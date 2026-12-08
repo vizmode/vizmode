@@ -5,7 +5,9 @@
 // sources they cite, merged. Who sees what is the service's to decide
 // (contract/series.ts): anyone else sees only the stories they could
 // see anyway, numbered with no gap; its owner sees every story, a badge
-// on each narrower than the series, and a line on where it stands. A
+// on each narrower than the series, and a line on where it stands,
+// with what only they can do (islands/SeriesOwner.tsx: reorder, add and
+// remove stories, Edit details, Share with Publish, Delete). A
 // series with nothing a visitor may see is not found, word for word as
 // one that is private or never was. Rendered on demand, never kept by a
 // cache: who is looking decides what it shows.
@@ -13,8 +15,9 @@ import { Play, TextAlignStart } from "lucide-react";
 import PosterImage from "../../../components/PosterImage.tsx";
 import { categoryOf } from "../../../contract/categories.ts";
 import { profilePath } from "../../../contract/handles.ts";
-import type { Narrower, SeriesView } from "../../../contract/series.ts";
+import type { SeriesView } from "../../../contract/series.ts";
 import { siteEnv } from "../../../env.ts";
+import SeriesOwner from "../../../islands/SeriesOwner.tsx";
 import SeriesShare from "../../../islands/SeriesShare.tsx";
 import Layout from "../../../layouts/Layout.astro";
 import { day, duration } from "../../../present.ts";
@@ -69,54 +72,9 @@ const meta: { text: string; href?: string; lead?: string }[] =
           : [{ text: category.label, ...(view.access === "published" ? { href: `/gallery?category=${category.id}` } : {}) }]),
         { text: storiesCount(count) },
         ...(count === 0 ? [] : [{ text: seriesLength(view.durationSeconds) }]),
-        ...(owner && view.own !== undefined
-          ? [{ text: `Made ${day(view.own.createdAt)}` }]
-          : view.updatedAt === null
-            ? []
-            : [{ text: `Updated ${day(view.updatedAt)}` }]),
+        ...(view.updatedAt === null ? [] : [{ text: `Updated ${day(view.updatedAt)}` }]),
       ];
 
-// The owner's line on where the series stands, once: a badge, and a
-// sentence on what each viewer sees of it.
-const reach =
-  view?.own === undefined
-    ? null
-    : view.own.publication?.state === "published"
-      ? "published"
-      : view.own.publication?.state === "in-review"
-        ? "in-review"
-        : view.own.publication?.state === "held"
-          ? "held"
-          : view.own.shared
-            ? "shared"
-            : "private";
-const BADGES = {
-  private: { label: "Private", tone: undefined },
-  shared: { label: "Shared", tone: "cue" },
-  published: { label: "Published", tone: "success" },
-  "in-review": { label: "In review", tone: "attention" },
-  held: { label: "Held", tone: "attention" },
-} as const;
-const narrowerCount = view?.stories.filter((s) => s.narrower != null).length ?? 0;
-const statusLine =
-  reach === null || view === null
-    ? null
-    : reach === "private"
-      ? "Only you can see this series."
-      : narrowerCount === 0
-        ? reach === "shared"
-          ? "Anyone with the link sees every story in it."
-          : reach === "published"
-            ? "The gallery shows every story in it."
-            : "Review reads its title and description; each story is reviewed as itself."
-        : reach === "shared"
-          ? `People with the link see ${count - narrowerCount} of its ${count} stories: not those marked below, which are private.`
-          : `The gallery shows ${count - narrowerCount} of its ${count} stories: it skips those marked below, which aren’t published.`;
-const NARROWER: Record<Narrower, { label: string; tone?: "cue" | "attention" }> = {
-  private: { label: "Private" },
-  "link-only": { label: "Link only", tone: "cue" },
-  "in-review": { label: "In review", tone: "attention" },
-};
 const title = view?.title ?? "";
 const description = view?.description ?? null;
 ---
@@ -160,133 +118,126 @@ const description = view?.description ?? null;
       image={{ path: seriesCardPath(id), alt: seriesCardAlt(title) }}
       noindex={view.access !== "published"}
     >
-      <section class="series-head">
-        <div class="stacked">
-          <div class="poster">
-            {cover === null ? null : (
-              <PosterImage
-                src={`${storyPath(cover.page)}/poster.png`}
-                width={1040}
-                height={585}
-                eager
-              />
-            )}
-            <span class="count">
-              <TextAlignStart aria-hidden="true" />
-              {storiesCount(count)}
-            </span>
-          </div>
-        </div>
-        <div>
-          <p class="eyebrow">Series</p>
-          <h1 class="h2">{title}</h1>
-          {description !== null && <p class="lede">{description}</p>}
-          <p class="meta">
-            {meta.map((m) =>
-              m.href === undefined ? (
-                <span>
-                  {m.lead}
-                  {m.text}
+      {owner ? (
+        <SeriesOwner client:load view={view} origin={origin} work={visitor?.account === "work"} />
+      ) : (
+        <>
+          <section class="series-head">
+            <div class="stacked">
+              <div class="poster">
+                {cover === null ? null : (
+                  <PosterImage
+                    src={`${storyPath(cover.page)}/poster.png`}
+                    width={1040}
+                    height={585}
+                    eager
+                  />
+                )}
+                <span class="count">
+                  <TextAlignStart aria-hidden="true" />
+                  {storiesCount(count)}
                 </span>
-              ) : m.lead === undefined ? (
-                <a href={m.href}>{m.text}</a>
-              ) : (
-                <span>
-                  {m.lead}
-                  <a href={m.href}>{m.text}</a>
-                </span>
-              ),
-            )}
-          </p>
-          <div class="series-actions">
-            {first !== undefined && (
-              <a class="vm-button" data-variant="primary" href={`${storyPath(first.page)}?play`}>
-                <Play aria-hidden="true" />
-                Play from the start
-              </a>
-            )}
-            <SeriesShare client:load title={title} link={link} />
-          </div>
-          {reach !== null && statusLine !== null && (
-            <p class="series-status">
-              <span class="vm-badge" data-tone={BADGES[reach].tone}>
-                {BADGES[reach].label}
-              </span>
-              <span>{statusLine}</span>
-            </p>
-          )}
-        </div>
-      </section>
-      <section class="series-body">
-        <div>
-          <h2 id="series-stories">
-            Stories
-            {count > 0 && (
-              <span class="dim">
-                {count} · {seriesLength(view.durationSeconds)}
-              </span>
-            )}
-          </h2>
-          {count === 0 ? (
-            <p class="dim">No stories in it yet.</p>
-          ) : (
-            <ol class="episodes" aria-labelledby="series-stories">
-              {view.stories.map((s, i) => (
-                <li class="episode">
-                  <span class="n" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <div class="poster">
-                    <PosterImage src={`${storyPath(s.page)}/poster.png`} width={384} height={216} eager={i < 3} />
-                    {s.durationSeconds !== null && (
-                      <span class="length">
-                        <span class="vm-visually-hidden">Length </span>
-                        {duration(s.durationSeconds)}
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <a class="cover title" href={storyPath(s.page)}>
-                      <span class="vm-visually-hidden">{i + 1}. </span>
-                      {s.title}
-                    </a>
-                    {s.description !== null && <p class="description">{s.description}</p>}
-                    {s.narrower != null && (
-                      <span class="vm-badge" data-tone={NARROWER[s.narrower].tone}>
-                        {NARROWER[s.narrower].label}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-        {view.sources.length > 0 && (
-          <aside aria-labelledby="series-sources">
-            <h2 id="series-sources">Sources across the series</h2>
-            <ul>
-              {view.sources.map((s) => (
-                <li>
-                  {s.url === undefined ? (
-                    <span>{s.title}</span>
-                  ) : (
-                    <a class="vm-link" href={s.url} rel="noopener noreferrer">
-                      {s.title}
-                    </a>
-                  )}
-                  {(s.by !== undefined || s.year !== undefined) && (
-                    <span class="dim">
-                      {" "}
-                      {[s.by, s.year].filter((x) => x !== undefined).join(", ")}
+              </div>
+            </div>
+            <div>
+              <p class="eyebrow">Series</p>
+              <h1 class="h2">{title}</h1>
+              {description !== null && <p class="lede">{description}</p>}
+              <p class="meta">
+                {meta.map((m) =>
+                  m.href === undefined ? (
+                    <span>
+                      {m.lead}
+                      {m.text}
                     </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
-      </section>
+                  ) : m.lead === undefined ? (
+                    <a href={m.href}>{m.text}</a>
+                  ) : (
+                    <span>
+                      {m.lead}
+                      <a href={m.href}>{m.text}</a>
+                    </span>
+                  ),
+                )}
+              </p>
+              <div class="series-actions">
+                {first !== undefined && (
+                  <a class="vm-button" data-variant="primary" href={`${storyPath(first.page)}?play`}>
+                    <Play aria-hidden="true" />
+                    Play from the start
+                  </a>
+                )}
+                <SeriesShare client:load title={title} link={link} />
+              </div>
+            </div>
+          </section>
+          <section class="series-body">
+            <div>
+              <h2 id="series-stories">
+                Stories
+                {count > 0 && (
+                  <span class="dim">
+                    {count} · {seriesLength(view.durationSeconds)}
+                  </span>
+                )}
+              </h2>
+              {count === 0 ? (
+                <p class="dim">No stories in it yet.</p>
+              ) : (
+                <ol class="episodes" aria-labelledby="series-stories">
+                  {view.stories.map((s, i) => (
+                    <li class="episode">
+                      <span class="n" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <div class="poster">
+                        <PosterImage src={`${storyPath(s.page)}/poster.png`} width={384} height={216} eager={i < 3} />
+                        {s.durationSeconds !== null && (
+                          <span class="length">
+                            <span class="vm-visually-hidden">Length </span>
+                            {duration(s.durationSeconds)}
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <a class="cover title" href={storyPath(s.page)}>
+                          <span class="vm-visually-hidden">{i + 1}. </span>
+                          {s.title}
+                        </a>
+                        {s.description !== null && <p class="description">{s.description}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+            {view.sources.length > 0 && (
+              <aside aria-labelledby="series-sources">
+                <h2 id="series-sources">Sources across the series</h2>
+                <ul>
+                  {view.sources.map((s) => (
+                    <li>
+                      {s.url === undefined ? (
+                        <span>{s.title}</span>
+                      ) : (
+                        <a class="vm-link" href={s.url} rel="noopener noreferrer">
+                          {s.title}
+                        </a>
+                      )}
+                      {(s.by !== undefined || s.year !== undefined) && (
+                        <span class="dim">
+                          {" "}
+                          {[s.by, s.year].filter((x) => x !== undefined).join(", ")}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            )}
+          </section>
+        </>
+      )}
     </Layout>
   )
 }

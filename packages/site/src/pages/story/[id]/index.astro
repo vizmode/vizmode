@@ -29,6 +29,7 @@ import Layout from "../../../layouts/Layout.astro";
 import { videoRights } from "../../../license.ts";
 import { profilePath } from "../../../contract/handles.ts";
 import { audienceLabel, beats, day, duration, received, titleOf, views } from "../../../present.ts";
+import { canSeries } from "../../../series.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { storyCardAlt, storyCardPath } from "../../../social.ts";
 import { storyPath, storyUrl, viewOf } from "../../../story-page.ts";
@@ -203,6 +204,7 @@ const byline =
             more
             button={view.story.beats === 0}
             work={work}
+            series={canSeries(env)}
             {...(fixtures ? { videoRehearsal: rehearsalOf(view.story.id) } : {})}
           />
         </Fragment>
