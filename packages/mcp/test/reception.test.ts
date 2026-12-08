@@ -21,6 +21,7 @@ const ViewSql = await import("../src/view/view-sql.ts");
 const RankSql = await import("../src/rank/rank-sql.ts");
 const ShareSql = await import("../src/share/share-sql.ts");
 const VerdictSql = await import("../src/verdict/verdict-sql.ts");
+const SeriesPageSql = await import("../src/series-page/series-page-sql.ts");
 // Typed by what the tests call, as the ops below are: its own types
 // bring in the Worker's.
 const PublicOps = (await import(
@@ -135,6 +136,7 @@ beforeEach(() => {
     ...ViewSql.migrations,
     ...RankSql.migrations,
     ...VerdictSql.migrations,
+    ...SeriesPageSql.migrations,
   ]);
   access = { context: { sql } };
 });

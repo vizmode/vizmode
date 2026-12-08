@@ -24,7 +24,21 @@ import { preparedAtOnce } from "./prepared.ts";
 import { memorySql } from "./sqlite.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
-const StudioSql = await import("../src/studio/studio-sql.ts");
+// The studio's storage brings in the Worker's types: typed by what is called.
+interface StudioSqlT {
+  readonly migrations: readonly import("../src/util/migrations.ts").Migration[];
+  insertExplainer(
+    sql: SqlStorage,
+    ref: { studioId: string; storyId: string },
+  ): unknown;
+  selectExplainer(
+    sql: SqlStorage,
+    ref: { studioId: string; storyId: string },
+  ): unknown;
+}
+const StudioSql = (await import(
+  new URL("../src/studio/studio-sql.ts", import.meta.url).href
+)) as StudioSqlT;
 const SeriesSql = await import("../src/series/series-sql.ts");
 const SeriesPageSql = await import("../src/series-page/series-page-sql.ts");
 const SeriesPageRules = await import("../src/series-page/series-page.ts");
@@ -297,11 +311,6 @@ function share(storyId: string, studioId = ADA): string {
   return ShareOps.share(access, { storyId, studioId }).shareId;
 }
 
-/** A story's page, made now if it had none. */
-function pageOf(storyId: string, studioId = ADA): string {
-  return ShareOps.page(access, { storyId, studioId }).shareId;
-}
-
 function made_(step: Step<Series.Held>): Series.Held {
   assert.ok(step.ok, JSON.stringify(step));
   return step.value;
@@ -554,7 +563,10 @@ void suite("the studio's series", () => {
     ]);
     assert.equal(SeriesOps.heldRows(sql, held.series), null);
     for (const storyId of [a, c]) {
-      assert.ok(StudioSql.selectExplainer(sql, { studioId: ADA, storyId }));
+      assert.ok(
+        StudioSql.selectExplainer(sql, { studioId: ADA, storyId }) !==
+          undefined,
+      );
       assert.equal(SeriesOps.seriesOfRows(sql, ADA, storyId), null);
     }
     assert.equal(SeriesOps.deleteRows(sql, held.series).ok, false);
