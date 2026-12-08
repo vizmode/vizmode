@@ -10,6 +10,10 @@ import { publicDomain } from "../public/public-client.ts";
 import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
+import type * as Series from "../series/series.ts";
+import type { Changing, Listed, Making, Step } from "../series/series-ops.ts";
+import * as SeriesOps from "../series/series-ops.ts";
+import * as SeriesSql from "../series/series-sql.ts";
 import type * as Studio from "./studio.ts";
 import type { ConversationAsk } from "./studio-ops.ts";
 import * as StudioOps from "./studio-ops.ts";
@@ -164,6 +168,89 @@ export class StudioDomain extends DurableObject<Env> {
     StudioOps.savePrefs({ context: required(this) }, prefs);
   }
 
+  // ---- Series (series/): the person's own stories, in an order. ----
+
+  /** The person's series, newest first, each with its count and cover. */
+  seriesList(): Listed[] {
+    const context = required(this);
+    return SeriesOps.listRows(context.sql, context.entity.studioId);
+  }
+
+  /** One of the person's series, with its stories in order; null if none. */
+  series(seriesId: string): Series.Held | null {
+    const context = required(this);
+    return SeriesOps.heldRows(context.sql, {
+      studioId: context.entity.studioId,
+      seriesId,
+    });
+  }
+
+  /** The series a story of the person's is in, and its place; null if none. */
+  seriesOfStory(
+    storyId: string,
+  ): (Series.Held & { readonly position: number }) | null {
+    const context = required(this);
+    return SeriesOps.seriesOfRows(
+      context.sql,
+      context.entity.studioId,
+      storyId,
+    );
+  }
+
+  /** The series as the PublicDomain mirrors it; null if none. */
+  seriesMirror(seriesId: string): Series.Mirror | null {
+    return SeriesOps.mirror({ context: required(this) }, seriesId);
+  }
+
+  createSeries(making: Making): Promise<Step<Series.Held>> {
+    const access = { context: required(this) };
+    const studioId = access.context.entity.studioId;
+    return SeriesOps.run(access, (sql, now) =>
+      SeriesOps.createRows(sql, studioId, making, now),
+    );
+  }
+
+  updateSeries(
+    seriesId: string,
+    changing: Changing,
+  ): Promise<Step<Series.Held>> {
+    const access = { context: required(this) };
+    const ref = { studioId: access.context.entity.studioId, seriesId };
+    return SeriesOps.run(access, (sql, now) =>
+      SeriesOps.updateRows(sql, ref, changing, now),
+    );
+  }
+
+  arrangeSeries(
+    seriesId: string,
+    stories: readonly string[],
+    o: { readonly by: Series.By; readonly exact: boolean },
+  ): Promise<Step<Series.Held>> {
+    const access = { context: required(this) };
+    const ref = { studioId: access.context.entity.studioId, seriesId };
+    return SeriesOps.run(access, (sql, now) =>
+      SeriesOps.arrangeRows(sql, ref, stories, o, now),
+    );
+  }
+
+  placeStory(
+    storyId: string,
+    seriesId: string | null,
+    by: Series.By,
+  ): Promise<Step<Series.Held | null>> {
+    const access = { context: required(this) };
+    const studioId = access.context.entity.studioId;
+    return SeriesOps.run(access, (sql, now) =>
+      SeriesOps.placeRows(sql, studioId, storyId, seriesId, by, now),
+    );
+  }
+
+  deleteSeries(seriesId: string): Promise<Step<Series.Ref>> {
+    const access = { context: required(this) };
+    const ref = { studioId: access.context.entity.studioId, seriesId };
+    return SeriesOps.run(access, (sql) => SeriesOps.deleteRows(sql, ref));
+  }
+
   /** The clean-up of explainers nothing was made in (studio-ops.ts). */
   override async alarm(): Promise<void> {
     const context = initStudioDomain(this);
@@ -174,7 +261,7 @@ export class StudioDomain extends DurableObject<Env> {
 }
 
 function migrations() {
-  return StudioSql.migrations;
+  return [...StudioSql.migrations, ...SeriesSql.migrations];
 }
 
 function initStudioDomain(domain: StudioDomain): Studio.Context | undefined {

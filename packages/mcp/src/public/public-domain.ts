@@ -22,10 +22,13 @@
  */
 
 import { DurableObject } from "cloudflare:workers";
+import type { CategoryId } from "@vizmode/core/categories";
 import type {
   Byline,
+  GalleryItem,
   GalleryPage,
   GalleryQuery,
+  GallerySeries,
   GalleryStory,
   HeldHandle,
   ProfileView,
@@ -33,7 +36,11 @@ import type {
   Viewing,
   Vote,
 } from "@vizmode/site/contract";
+import { SERIES_SHOWN_FROM } from "@vizmode/site/contract";
+import { queryTerms } from "@vizmode/site/search";
+import * as CardR2 from "../card/card-r2.ts";
 import type { Env } from "../cloudflare.ts";
+import { decodeKeyset, encodeKeyset, listScope } from "../util/keyset.ts";
 import type * as Feedback from "../feedback/feedback.ts";
 import type { PageAsk } from "../feedback/feedback-ops.ts";
 import * as FeedbackOps from "../feedback/feedback-ops.ts";
@@ -52,6 +59,11 @@ import * as PublicationOps from "../publication/publication-ops.ts";
 import * as PublicationSql from "../publication/publication-sql.ts";
 import * as RankOps from "../rank/rank-ops.ts";
 import * as RankSql from "../rank/rank-sql.ts";
+import type * as Series from "../series/series.ts";
+import type * as SeriesPage from "../series-page/series-page.ts";
+import { entryRevision } from "../series-page/series-page.ts";
+import * as SeriesPageOps from "../series-page/series-page-ops.ts";
+import * as SeriesPageSql from "../series-page/series-page-sql.ts";
 import type * as Share from "../share/share.ts";
 import * as StoryClient from "../story/story-client.ts";
 import type { Owner } from "../share/share-ops.ts";
@@ -356,20 +368,35 @@ export class PublicDomain extends DurableObject<Env> {
     if (found === undefined) {
       return null;
     }
-    const cards = PublicationOps.profile({ context }, found.personId, cursor);
-    if (cards.total === 0) {
+    const total = PublicationSql.countPublished(context.sql, found.personId);
+    if (total === 0) {
       return null;
     }
     if (found.kind === "moved") {
       return { kind: "moved", handle: found.handle };
     }
+    // Newest published first, each shown series of theirs standing in
+    // for its stories, a page at a time by the last card's place.
+    const list = listScope("profile", found.personId);
+    const at = decodeKeyset(cursor, list, ["int"] as const);
+    const cards = RankOps.profileCards(
+      { context },
+      found.personId,
+      at?.[0],
+      PublicationOps.PROFILE_PAGE + 1,
+    );
+    const page = cards.slice(0, PublicationOps.PROFILE_PAGE);
+    const last = page.at(-1);
     return {
       kind: "profile",
       page: {
         handle: found.handle,
-        stories: cards.stories.map((c) => withPage(context, c)),
-        total: cards.total,
-        next: cards.next,
+        stories: drawn(context, page),
+        total,
+        next:
+          cards.length > PublicationOps.PROFILE_PAGE && last !== undefined
+            ? encodeKeyset(list, [last.at])
+            : null,
       },
     };
   }
@@ -382,6 +409,7 @@ export class PublicDomain extends DurableObject<Env> {
    */
   async forgetStudio(studioId: string): Promise<boolean> {
     const context = contextOf(this);
+    const series: string[] = [];
     const more = context.storage.transactionSync(() => {
       const stories = new Set([
         ...ShareSql.selectStoriesOf(context.sql, studioId, FORGET_BATCH),
@@ -393,6 +421,12 @@ export class PublicDomain extends DurableObject<Env> {
       if (stories.size > 0) {
         return true;
       }
+      // Then their series' pages, listings and submissions.
+      series.push(...SeriesPageOps.forgetStudio({ context }, studioId));
+      if (series.length > 0) {
+        RankSql.markChanged(context.sql, "members");
+        return true;
+      }
       // Then the votes they cast, their stories' totals recounted.
       if (VoteSql.deleteByPerson(context.sql, studioId, FORGET_BATCH) > 0) {
         RankSql.markChanged(context.sql, "scores");
@@ -402,6 +436,9 @@ export class PublicDomain extends DurableObject<Env> {
       HandleOps.forget({ context }, studioId);
       return false;
     });
+    for (const pageId of series) {
+      await CardR2.deleteSeriesCard(context.env.media, pageId);
+    }
     await alarmBy(context, Date.now() + RankOps.snapshotEvery(context.env));
     return more;
   }
@@ -646,6 +683,19 @@ export class PublicDomain extends DurableObject<Env> {
    */
   gallery(query: GalleryQuery): GalleryPage {
     const context = contextOf(this);
+    if (queryTerms(query.q).length === 0) {
+      // Browsing: each shown series stands in for its stories (rank/).
+      const folded = context.storage.transactionSync(() =>
+        RankOps.browse({ context }, query, Date.now()),
+      );
+      return {
+        stories: drawn(context, folded.cards),
+        counts: folded.counts,
+        total: folded.total,
+        cards: folded.cardsTotal,
+        next: folded.next,
+      };
+    }
     const found = context.storage.transactionSync(() =>
       PublicationOps.gallery({ context }, query, (asked) =>
         RankOps.snapshotFor({ context }, asked, Date.now()),
@@ -727,6 +777,191 @@ export class PublicDomain extends DurableObject<Env> {
       );
     }
     return decided;
+  }
+
+  // ---- Series (series-page/): their pages, mirrors and review. ----
+
+  /**
+   * The pages of a studio's series, made now for any that has none, by
+   * series id: as its owner's list asks, each series has its page from
+   * then on. Only this studio's.
+   */
+  seriesPages(studioId: string, seriesIds: readonly string[]): SeriesOwned[] {
+    const context = contextOf(this);
+    return seriesIds.slice(0, MAX_STATUSES).map((seriesId) => {
+      const page = SeriesPageOps.page({ context }, { studioId, seriesId });
+      return ownedOf(context, page);
+    });
+  }
+
+  /** A series' page by its id, for the caller to decide who may see it. */
+  seriesPage(pageId: string): SeriesOwned | null {
+    const context = contextOf(this);
+    const page = SeriesPageOps.pageOf({ context }, pageId);
+    return page === undefined ? null : ownedOf(context, page);
+  }
+
+  /** What the studio told of a series after a change (series-ops.ts). */
+  mirrorSeries(m: Series.Mirror): void {
+    const context = contextOf(this);
+    context.storage.transactionSync(() => SeriesPageOps.mirror({ context }, m));
+  }
+
+  /** Forgets a deleted series: its page, listing, submission and card. */
+  async forgetSeries(owner: SeriesPageOps.Owner): Promise<void> {
+    const context = contextOf(this);
+    const page = SeriesPageSql.selectPageOf(context.sql, owner);
+    context.storage.transactionSync(() =>
+      SeriesPageOps.forget({ context }, owner),
+    );
+    if (page !== undefined) {
+      RankSql.markChanged(context.sql, "members");
+      await CardR2.deleteSeriesCard(context.env.media, page.pageId).catch(
+        (err: unknown) => console.error(err),
+      );
+    }
+  }
+
+  /** Shares a series by its link, or stops; never a story's sharing. */
+  shareSeries(m: Series.Mirror, shared: boolean): SeriesOwned {
+    const context = contextOf(this);
+    return context.storage.transactionSync(() =>
+      ownedOf(context, SeriesPageOps.share({ context }, m, shared)),
+    );
+  }
+
+  /**
+   * Submits a series to review, or new words for a published one; the
+   * agent reads them while it runs. Answers where it stands, or why not.
+   */
+  async submitSeries(
+    m: Series.Mirror,
+  ): Promise<
+    | { readonly ok: true; readonly owned: SeriesOwned }
+    | { readonly ok: false; readonly problems: readonly string[] }
+  > {
+    const context = contextOf(this);
+    const revision = await entryRevision({
+      title: m.title,
+      description: m.description?.trim() ?? "",
+    });
+    const now = Date.now();
+    const done = context.storage.transactionSync(() => {
+      const submitted = SeriesPageOps.submit({ context }, m, revision, now);
+      if (!submitted.ok) {
+        return submitted;
+      }
+      RankSql.markChanged(context.sql, "members");
+      const owned = ownedOf(
+        context,
+        SeriesPageSql.selectPage(context.sql, submitted.submission)!,
+      );
+      const asked =
+        agentConfigured(context.env) &&
+        VerdictOps.requestSeries({ context }, submitted.submission, now);
+      return { ok: true as const, owned, asked };
+    });
+    if (done.ok && done.asked) {
+      await alarmBy(context, now);
+    }
+    return done.ok ? { ok: true, owned: done.owned } : done;
+  }
+
+  /** Takes a series out of the gallery, or out of review. */
+  withdrawSeries(m: Series.Mirror): SeriesOwned | null {
+    const context = contextOf(this);
+    return context.storage.transactionSync(() => {
+      SeriesPageOps.withdraw({ context }, m);
+      RankSql.markChanged(context.sql, "members");
+      const page = SeriesPageSql.selectPageOf(context.sql, m);
+      return page === undefined ? null : ownedOf(context, page);
+    });
+  }
+
+  /**
+   * A series as anyone but its owner may see it (SeriesPageOps.seen),
+   * with the card of each published story; or null, alike for a private
+   * series, one with nothing they may see, and no series at all.
+   */
+  seriesSeen(pageId: string): SeriesSeen | null {
+    const context = contextOf(this);
+    const page = SeriesPageOps.pageOf({ context }, pageId);
+    const s =
+      page === undefined ? undefined : SeriesPageOps.seen({ context }, page);
+    return s === undefined ? null : seenOf(context, s);
+  }
+
+  /**
+   * The series a story is in, as anyone looking at the story's page
+   * (`access`, as its page shows it to them) may see it; or null.
+   */
+  storySeriesSeen(
+    storyId: string,
+    access: "published" | "shared",
+  ): SeriesSeen | null {
+    const context = contextOf(this);
+    const s = SeriesPageOps.seenFromStory({ context }, storyId, access);
+    return s === undefined ? null : seenOf(context, s);
+  }
+
+  /** The page a story is listed in, for its owner's page; null if none. */
+  storySeriesPage(storyId: string): string | null {
+    const context = contextOf(this);
+    return SeriesPageOps.pageOfStory({ context }, storyId)?.pageId ?? null;
+  }
+
+  /** A published series' card, as the gallery shows it; null otherwise. */
+  gallerySeries(pageId: string): GallerySeries | null {
+    const context = contextOf(this);
+    return seriesCardOf(context, pageId);
+  }
+
+  /** The series' submissions in a state, oldest first, for review. */
+  seriesSubmissions(
+    state: Publication.State,
+    limit = 50,
+  ): SeriesPage.SubmissionVal[] {
+    return SeriesPageOps.inState({ context: contextOf(this) }, state, limit);
+  }
+
+  /** A series' submission, whatever its state; null for none. */
+  seriesSubmission(pageId: string): SeriesPage.SubmissionVal | null {
+    return (
+      SeriesPageOps.submission({ context: contextOf(this) }, pageId) ?? null
+    );
+  }
+
+  /** Review's decision on a series (SeriesPageOps.decide), recorded. */
+  decideSeries(
+    pageId: string,
+    decision: Publication.Decision,
+    reason: string | null,
+    own: boolean,
+  ): SeriesPageOps.Decided {
+    const context = contextOf(this);
+    return context.storage.transactionSync(() => {
+      const had = SeriesPageOps.submission({ context }, pageId);
+      const decided = SeriesPageOps.decide(
+        { context },
+        pageId,
+        decision,
+        reason,
+        own,
+        Date.now(),
+      );
+      if (decided.ok && had !== undefined) {
+        RankSql.markChanged(context.sql, "members");
+        VerdictOps.recordMaintainerSeries(
+          { context },
+          had,
+          own,
+          decision,
+          decided.submission,
+          Date.now(),
+        );
+      }
+      return decided;
+    });
   }
 
   // ---- The review agent (verdict/), for its Workflow and the maintainer. ----
@@ -938,8 +1173,171 @@ function withPage(
   const owner = { storyId: val.storyId, studioId: val.studioId };
   return {
     ...card,
+    kind: "story",
     page: ShareOps.page({ context }, owner).shareId,
     views: ViewSql.selectCounts(context.sql, [val.storyId])[0]?.views ?? 0,
+  };
+}
+
+/**
+ * A folded page's cards, drawn: each story's gallery card with its page
+ * and views, each series' card (seriesCardOf). A card that left the
+ * gallery between the two reads is left out.
+ */
+function drawn(
+  context: Public.Context,
+  folded: readonly RankSql.Folded[],
+): GalleryItem[] {
+  const cards = PublicationOps.cardsByStory(
+    { context },
+    folded.filter((f) => f.kind === "story").map((f) => f.id),
+  );
+  return folded.flatMap((f): GalleryItem[] => {
+    if (f.kind === "series") {
+      const series = seriesCardOf(context, f.id);
+      return series === null ? [] : [series];
+    }
+    const card = cards.get(f.id);
+    return card === undefined ? [] : [withPage(context, card)];
+  });
+}
+
+/** A series' page as its owner and review know it, with its submission. */
+export interface SeriesOwned {
+  readonly page: string;
+  readonly studioId: string;
+  readonly seriesId: string;
+  readonly shared: boolean;
+  readonly createdAt: number;
+  /** Its words as its studio last told them, while shared or submitted. */
+  readonly live: SeriesPage.Live | null;
+  readonly submission: SeriesPage.SubmissionVal | null;
+}
+
+function ownedOf(
+  context: Public.Context,
+  page: SeriesPage.PageVal,
+): SeriesOwned {
+  return {
+    page: page.pageId,
+    studioId: page.studioId,
+    seriesId: page.seriesId,
+    shared: page.shared,
+    createdAt: page.createdAt,
+    live: page.live,
+    submission: SeriesPageSql.selectSubmission(context.sql, page) ?? null,
+  };
+}
+
+/** A story of a series, as anyone but its owner may see it. */
+export interface SeenMember {
+  readonly storyId: string;
+  /** Its page's id: /story/<page>. */
+  readonly page: string;
+  /** Its gallery card while it is published; null for one shared by link alone. */
+  readonly card: GalleryStory | null;
+}
+
+/**
+ * A series as anyone but its owner may see it: its words, its maker by
+ * handle, and the stories they may see, in order. Its studio's id is
+ * the caller's alone, to read a story shared by link as it stands; the
+ * site is never told it.
+ */
+export interface SeriesSeen {
+  readonly seeing: SeriesPage.Seeing;
+  readonly page: string;
+  readonly studioId: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly category: CategoryId | null;
+  readonly coverStoryId: string | null;
+  readonly by: Byline;
+  readonly members: readonly SeenMember[];
+}
+
+function seenOf(context: Public.Context, s: SeriesPageOps.Seen): SeriesSeen {
+  const cards = PublicationOps.cardsByStory(
+    { context },
+    s.members.filter((m) => m.galleryId !== null).map((m) => m.storyId),
+  );
+  return {
+    seeing: s.seeing,
+    page: s.page.pageId,
+    studioId: s.page.studioId,
+    title: s.title,
+    description: s.description,
+    category: s.category,
+    coverStoryId: s.coverStoryId,
+    by: bylineOf(context, s.page.studioId),
+    members: s.members.flatMap((m): SeenMember[] => {
+      const card = cards.get(m.storyId);
+      if (m.page === null) {
+        return [];
+      }
+      return [
+        {
+          storyId: m.storyId,
+          page: m.page,
+          card:
+            card === undefined
+              ? null
+              : {
+                  ...card,
+                  kind: "story",
+                  page: m.page,
+                  views:
+                    ViewSql.selectCounts(context.sql, [m.storyId])[0]?.views ??
+                    0,
+                },
+        },
+      ];
+    }),
+  };
+}
+
+/**
+ * A series' card as the gallery shows it (the contract's
+ * GallerySeries): while it is published and has SERIES_SHOWN_FROM
+ * published stories, its approved words and its published stories
+ * alone; otherwise null.
+ */
+function seriesCardOf(
+  context: Public.Context,
+  pageId: string,
+): GallerySeries | null {
+  const page = SeriesPageOps.pageOf({ context }, pageId);
+  const s =
+    page === undefined ? undefined : SeriesPageOps.seen({ context }, page);
+  if (s?.seeing !== "published" || s.members.length < SERIES_SHOWN_FROM) {
+    return null;
+  }
+  const cards = PublicationOps.cardsByStory(
+    { context },
+    s.members.map((m) => m.storyId),
+  );
+  const shown = s.members.flatMap((m) => {
+    const card = cards.get(m.storyId);
+    return card === undefined || m.page === null
+      ? []
+      : [{ ...m, page: m.page, card }];
+  });
+  const cover = shown.find((m) => m.storyId === s.coverStoryId) ?? shown[0];
+  if (cover === undefined) {
+    return null;
+  }
+  return {
+    kind: "series",
+    id: pageId,
+    title: s.title,
+    description: s.description ?? "",
+    category: s.category ?? cover.card.category,
+    stories: shown.length,
+    durationSeconds: shown.reduce((t, m) => t + m.card.durationSeconds, 0),
+    cover: { id: cover.card.id, page: cover.page },
+    updatedAt: shown
+      .map((m) => m.card.publishedAt)
+      .reduce((a, b) => (a > b ? a : b)),
   };
 }
 
@@ -977,6 +1375,7 @@ function migrations() {
     ...VoteSql.migrations,
     ...ViewSql.migrations,
     ...RankSql.migrations,
+    ...SeriesPageSql.migrations,
     ...HandleSql.migrations,
     ...FeedbackSql.migrations,
     ...VerdictSql.migrations,

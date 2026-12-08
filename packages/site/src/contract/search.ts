@@ -427,6 +427,8 @@ export function searchGallery(
     stories: page.map((m) => toStory(m.story)),
     counts,
     total: matched.length,
+    // The fixtures hold no series: a card for each story.
+    cards: matched.length,
     next:
       rest.length > limit && last !== undefined
         ? encodeCursor({

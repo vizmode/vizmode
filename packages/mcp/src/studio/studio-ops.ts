@@ -6,6 +6,7 @@
 
 import type { ViewerPrefs } from "@vizmode/core/hosted";
 import { publicDomain } from "../public/public-client.ts";
+import * as SeriesOps from "../series/series-ops.ts";
 import * as StoryClient from "../story/story-client.ts";
 import {
   decodeKeyset,
@@ -188,7 +189,17 @@ export async function deleteStory(
   await pd.forget(ref);
   await StoryClient.deleteStory(context.env, { storyId }, { studioId });
   await pd.forget(ref);
+  // Out of its series, the rest closing up (series-ops.ts); the
+  // PublicDomain dropped its place there as it forgot it.
   StudioSql.forgetExplainer(context.storage, ref);
+  const left = context.storage.transactionSync(() =>
+    SeriesOps.forgetStoryRows(context.sql, studioId, storyId, Date.now()),
+  );
+  if (left !== null) {
+    await SeriesOps.tell(access, [left], []).catch((err: unknown) =>
+      console.error(err),
+    );
+  }
   console.log(`vizmode studio ${studioId}: deleted ${storyId}`);
   return true;
 }

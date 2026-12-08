@@ -44,6 +44,20 @@
  *         which drops its change too. One submitted a moment ago is
  *         decided once its story has kept it for review, waiting up to
  *         two minutes.
+ *     pnpm --filter @vizmode/mcp review series [list] [--state in-review] [--json]
+ *     pnpm --filter @vizmode/mcp review series show <page> [--json]
+ *     pnpm --filter @vizmode/mcp review series create --title "…" --description "…"
+ *             [--category <id>] [--cover <gallery id>] <gallery ids in order…> --yes
+ *     pnpm --filter @vizmode/mcp review series order <page> <gallery ids in order…> --yes
+ *     pnpm --filter @vizmode/mcp review series delete <page> --yes
+ *         series (scripts/review-series.ts): those in review, one with
+ *         its stories, and the curated studio's own, made of its
+ *         imported stories by their gallery ids, in order, and sent to
+ *         review; `order` gives its whole list from then on. A series
+ *         is approved, held or declined as a story is, by its page's
+ *         id (`review approve <page> --yes`; with --story, on the series
+ *         itself rather than new words waiting on it). `list` lists
+ *         series in the state after the stories.
  *     pnpm --filter @vizmode/mcp review import <session> [--category id]
  *             [--license by|by-sa|by-nc|by-nc-sa|cc0] [--credit "…"] [--again] --yes
  *         a story on this computer (~/.vizmode/sessions/<session>, or
@@ -155,6 +169,8 @@ import { LISTED, REPORT_ID } from "../src/feedback/feedback.ts";
 import { MAX_UPLOAD_BYTES } from "../src/review/review-upload.ts";
 import { accountId, durableObjects, wranglerToken } from "./cloudflare-api.ts";
 import { ENV, readConfig, varOf } from "./production.ts";
+import type { SeriesShown } from "./review-series.ts";
+import { SERIES_USAGE, series, seriesLine } from "./review-series.ts";
 
 /** A submission as the routes answer (publication-ops.ts's Submission). */
 export interface Submission {
@@ -258,7 +274,7 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review approve <id> [--story] --yes
        review hold <id> [--story] --reason "…" --yes
        review decline <id> [--story] --reason "…" --yes
-       review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
+${SERIES_USAGE}       review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
        review assets [status] [--json]
        review assets backfill --yes
        review assets seal [--no-backfill] --yes
@@ -356,7 +372,23 @@ export async function runReview(
         `more: review list --state ${state} --cursor ${page.next}${limit === undefined ? "" : ` --limit ${limit}`}\n`,
       );
     }
+    // Then the series in the state, on the first page only.
+    if (values.cursor === undefined) {
+      const r2 = await io.fetch(
+        `${io.origin}/review/series?state=${encodeURIComponent(state)}`,
+        { headers: { authorization: `Bearer ${io.token}` } },
+      );
+      if (r2.ok) {
+        const { series: listed } = (await r2.json()) as {
+          series: readonly SeriesShown[];
+        };
+        io.out(listed.map(seriesLine).join(""));
+      }
+    }
     return 0;
+  }
+  if (command === "series") {
+    return series(id, positionals.slice(2), values, io, USAGE);
   }
   if (command === "import") {
     return importSession(id, values, io);
@@ -478,7 +510,12 @@ export async function runReview(
     if (!r.ok) {
       return refused(r);
     }
-    io.out(line((await r.json()) as Submission));
+    const decided = (await r.json()) as Submission | SeriesShown;
+    io.out(
+      "kind" in decided && decided.kind === "series"
+        ? seriesLine(decided)
+        : line(decided as Submission),
+    );
     return 0;
   }
   io.err(USAGE);
@@ -515,6 +552,9 @@ const OPTIONS = {
   resolve: { type: "boolean" },
   story: { type: "boolean" },
   frames: { type: "boolean" },
+  title: { type: "string" },
+  description: { type: "string" },
+  cover: { type: "string" },
 } as const;
 
 /** An agent verdict or a decision, as the verdicts route answers. */

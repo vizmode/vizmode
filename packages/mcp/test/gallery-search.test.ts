@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { beforeEach, suite, test } from "node:test";
 import type { CategoryId } from "@vizmode/core/categories";
 import type { GalleryPage, GalleryQuery } from "@vizmode/site/contract";
+import { storyCards } from "@vizmode/site/contract";
 import { encodeCursor, searchKey } from "@vizmode/site/search";
 import type * as Publication from "../src/publication/publication.ts";
 import { prepareFtsContent, prepareFtsQuery } from "../src/util/fts.ts";
@@ -291,7 +292,13 @@ void suite("the index follows every decision", () => {
     const declined = publish({ narration: ["And again: quokka."] });
     PublicationOps.decide(access, declined, "decline", "No.");
     const shown = page({ q: "quokka" });
-    assert.deepEqual(shown, { stories: [], counts: {}, total: 0, next: null });
+    assert.deepEqual(shown, {
+      stories: [],
+      counts: {},
+      total: 0,
+      cards: 0,
+      next: null,
+    });
     assert.ok(waiting !== held);
     // A published card never carries its narration.
     const id = publish({ narration: ["The narration says pangolin."] });
@@ -305,14 +312,14 @@ void suite("the index follows every decision", () => {
   void test("a fork's card credits its original only while that is published", () => {
     const original = publish({ title: "The original" });
     const fork = publish({ title: "The fork", forkedFrom: original });
-    const card = page({ q: "fork" }).stories[0];
+    const card = storyCards(page({ q: "fork" }).stories)[0];
     assert.deepEqual(card?.forkedFrom, {
       id: original,
       title: "The original",
       license: null,
     });
     PublicationOps.decide(access, original, "hold", "Wait.");
-    assert.equal(page({ q: "fork" }).stories[0]?.forkedFrom, null);
+    assert.equal(storyCards(page({ q: "fork" }).stories)[0]?.forkedFrom, null);
     assert.equal(PublicationOps.galleryStory(access, fork)?.forkedFrom, null);
   });
 });

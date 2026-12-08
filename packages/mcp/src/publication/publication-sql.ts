@@ -727,6 +727,30 @@ function selectProfilePage(
   );
 }
 
+/**
+ * The cards of these published stories, by story, those that are
+ * published: as a folded page of the gallery (rank/) and a series'
+ * page (series-page/) list them.
+ */
+function selectCardsByStories(
+  sql: SqlStorage,
+  storyIds: readonly string[],
+): (CardRow & { readonly storyId: string })[] {
+  if (storyIds.length === 0) {
+    return [];
+  }
+  return rows<CardRow & { readonly storyId: string }>(
+    sql,
+    "SELECT p.storyId AS storyId, " +
+      CARD +
+      ", NULL AS score FROM Publication AS p" +
+      CREDIT +
+      " WHERE p.state = 'published' AND p.publishedSeq IS NOT NULL" +
+      " AND p.storyId IN (SELECT value FROM json_each(?))",
+    JSON.stringify(storyIds),
+  );
+}
+
 /** How many of a studio's stories are in the gallery. */
 function countPublished(sql: SqlStorage, studioId: string): number {
   return one<{ n: number }>(
@@ -813,6 +837,8 @@ export {
   selectGalleryTop,
   selectRankable,
   selectProfilePage,
+  selectCardsByStories,
+  orderSql,
   countPublished,
   renameCredit,
   selectStoriesOf,

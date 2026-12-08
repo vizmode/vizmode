@@ -10,11 +10,25 @@
 import { retrying } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
 
-/** Whose card: the story as it stands, or as the gallery shows it. */
-export type CardOf = "live" | "gallery";
+/**
+ * Whose card: the story as it stands, or as the gallery shows it; or a
+ * series' (its ref then names the series' page, not a story), one per
+ * series, as anyone but its owner sees it.
+ */
+export type CardOf = "live" | "gallery" | "series";
 
 function objectKey(ref: Story.Ref, of: CardOf): string {
-  return `cards/${ref.storyId}${of === "gallery" ? "-gallery" : ""}.png`;
+  return of === "series"
+    ? `cards/series/${ref.storyId}.png`
+    : `cards/${ref.storyId}${of === "gallery" ? "-gallery" : ""}.png`;
+}
+
+/** Deletes a series' card, as the series is deleted. */
+async function deleteSeriesCard(
+  media: R2Bucket,
+  pageId: string,
+): Promise<void> {
+  await retrying(() => media.delete(objectKey({ storyId: pageId }, "series")));
 }
 
 /** The stamp the stored card was drawn from, or null for none. */
@@ -78,4 +92,11 @@ async function serveCard(
     : new Response(object.body, { headers: headers(object) });
 }
 
-export { objectKey as cardKey, stampOf, putCard, deleteCards, serveCard };
+export {
+  deleteSeriesCard,
+  objectKey as cardKey,
+  stampOf,
+  putCard,
+  deleteCards,
+  serveCard,
+};
