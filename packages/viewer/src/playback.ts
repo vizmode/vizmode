@@ -222,6 +222,9 @@ export class Playback {
     }
     this.#visible = visible;
     if (visible) {
+      if (work !== undefined) {
+        work.visible = true;
+      }
       // Drawn now rather than at the next animation frame: told by the
       // page becoming shown or the stage taking a size, that is before
       // the browser paints, so the first picture it shows is now's.
@@ -235,6 +238,9 @@ export class Playback {
     }
     this.#narration.quiet();
     this.#follow();
+    if (work !== undefined) {
+      work.visible = false;
+    }
   }
 
   /** Asks for the next animation frame, while the story can be seen. */

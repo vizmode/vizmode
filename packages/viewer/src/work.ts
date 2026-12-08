@@ -13,6 +13,11 @@ export interface Work {
   evaluations: number;
   /** Frames drawn into the SVG. */
   draws: number;
+  /**
+   * Whether the playback takes the story as seen (visibility.ts), as it
+   * last changed: once false, it does no more work until true again.
+   */
+  visible?: boolean;
 }
 
 export const work: Work | undefined = (globalThis as { vizmodeWork?: Work })
