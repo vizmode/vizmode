@@ -10,6 +10,12 @@
  * Chromium and WebKit.
  *
  *     node --test packages/host-local/e2e/visibility.e2e.ts
+ *
+ * Nothing here counts on how fast a machine draws: a test waits on the
+ * work it expects, and on the playback saying it has taken the story as
+ * unseen, never on a time. `VIZMODE_E2E_CPU=6` slows Chromium's CPU six
+ * times, as a slow CI runner is, keeping sandboxed frames in the page's
+ * process so the slowdown reaches them.
  */
 
 import assert from "node:assert/strict";
@@ -37,10 +43,17 @@ import {
 let server: Awaited<ReturnType<typeof serve>>;
 let chromium: Browser;
 
+/** How many times slower Chromium's CPU runs (VIZMODE_E2E_CPU). */
+const CPU = Number(process.env.VIZMODE_E2E_CPU ?? "1");
+
 before(async () => {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
   server = await serve(await stories(home));
-  chromium = watch(await Launch.launchChromium());
+  chromium = watch(
+    await Launch.launchChromium(
+      CPU > 1 ? { args: ["--disable-features=IsolateSandboxedIframes"] } : {},
+    ),
+  );
 });
 
 after(async () => {
@@ -62,6 +75,10 @@ async function open(b: Browser, url: string): Promise<Page> {
   const errors: string[] = [];
   thrown.set(page, errors);
   page.on("pageerror", (e) => errors.push(e.message));
+  if (CPU > 1 && b === chromium) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
+  }
   await page.goto(url);
   return page;
 }
@@ -95,14 +112,52 @@ async function over(frame: Frame, ms: number): Promise<Counts> {
   return delta(a, await countsOf(frame));
 }
 
-/** Waits for a frame's story to work out a frame past its `from`th. */
+/**
+ * Waits for a frame's story to work out a frame past its `from`th. Each
+ * wait here looks on a timer, not at animation frames, Playwright's
+ * default: a frame out of view runs none, so it would never look.
+ */
 async function resumed(frame: Frame, from: number): Promise<void> {
   await frame.waitForFunction(
     (n) =>
       (window as unknown as { vizmodeWork: { evaluations: number } })
         .vizmodeWork.evaluations > n,
     from,
-    { timeout: 10_000 },
+    { timeout: 10_000, polling: 50 },
+  );
+}
+
+/**
+ * Waits until a frame's story works out a few frames more: it is drawing,
+ * at whatever rate this machine manages.
+ */
+async function working(frame: Frame): Promise<void> {
+  await resumed(frame, (await countsOf(frame)).evaluations + 4);
+}
+
+/**
+ * Waits until a frame's playback takes its story as seen, or as unseen
+ * (work.ts's `visible`): unseen, it has stopped, so a window measured
+ * from then holds only what it does while it can't be seen.
+ */
+async function taken(frame: Frame, visible: boolean): Promise<void> {
+  await frame.waitForFunction(
+    (v) =>
+      (window as unknown as { vizmodeWork: { visible?: boolean } }).vizmodeWork
+        .visible === v,
+    visible,
+    { timeout: 10_000, polling: 50 },
+  );
+}
+
+/** Waits until as many of a frame's oscillators sound as `n`. */
+async function sounding(frame: Frame, n: number): Promise<void> {
+  await frame.waitForFunction(
+    (k) =>
+      (window as unknown as { vizmodeProbe: { oscillators: number } })
+        .vizmodeProbe.oscillators === k,
+    n,
+    { timeout: 10_000, polling: 50 },
   );
 }
 
@@ -143,11 +198,10 @@ void suite("a story that can't be seen", () => {
         const frame = storyFrames(page)[0]!;
         await playThrough(frame);
         // At rest, its clock runs: it draws every frame.
-        const resting = await over(frame, 500);
-        assert.ok(resting.evaluations > 10, `at rest: ${resting.evaluations}`);
+        await working(frame);
         const left = await drawing(frame);
         await page.evaluate(() => scrollTo(0, 2500));
-        await page.waitForTimeout(300);
+        await taken(frame, false);
         const away = await over(frame, 6000);
         assert.equal(away.evaluations, 0, "no frame worked out");
         assert.equal(away.draws, 0, "none drawn");
@@ -159,8 +213,8 @@ void suite("a story that can't be seen", () => {
         const was = (await countsOf(frame)).evaluations;
         await page.evaluate(() => scrollTo(0, 0));
         await resumed(frame, was);
-        const back = await over(frame, 500);
-        assert.ok(back.evaluations > 10, "and on from there");
+        // And on from there.
+        await working(frame);
         assert.notEqual(
           await drawing(frame),
           left,
@@ -177,24 +231,19 @@ void suite("a story that can't be seen", () => {
     try {
       const frame = page.mainFrame();
       await playThrough(frame);
-      await page.waitForTimeout(300);
-      assert.equal(
-        (await countsOf(frame)).oscillators,
-        1,
-        "the Tone hums at rest, its pitch on a clock",
-      );
+      // The Tone hums at rest, its pitch on a clock.
+      await sounding(frame, 1);
       await hide(frame);
-      await page.waitForTimeout(300);
+      await taken(frame, false);
       const away = await over(frame, 2000);
       assert.equal(away.ticks, 0);
       assert.equal(away.evaluations, 0);
       assert.equal(away.draws, 0);
       assert.equal(away.oscillators, 0, "the Tone is quiet");
       await show(frame);
-      await page.waitForTimeout(300);
-      const back = await over(frame, 500);
-      assert.ok(back.evaluations > 10);
-      assert.equal(back.oscillators, 1, "and hums again");
+      await working(frame);
+      // And hums again.
+      await sounding(frame, 1);
     } finally {
       await close(page);
     }
@@ -208,13 +257,15 @@ void suite("a story that can't be seen", () => {
       await page.waitForTimeout(500);
       const started = await barTime(frame);
       await page.evaluate(() => scrollTo(0, 2500));
+      await taken(frame, false);
       // Out of view at the end of the first turn: the second's line
       // starts, and nothing is drawn.
       const away = await nextLine(frame);
       assert.equal(away.evaluations, 0);
       assert.equal(away.raf, 0);
       await page.evaluate(() => scrollTo(0, 0));
-      await page.waitForTimeout(400);
+      await taken(frame, true);
+      await working(frame);
       const at = await barTime(frame);
       assert.ok(
         at >= started + 4,
@@ -226,11 +277,12 @@ void suite("a story that can't be seen", () => {
       );
       // Hidden, as in another tab: the third turn's line starts too.
       await hide(frame);
+      await taken(frame, false);
       const hidden = await nextLine(frame);
       assert.equal(hidden.evaluations, 0);
       assert.equal(hidden.ticks, 0);
       await show(frame);
-      await page.waitForTimeout(400);
+      await working(frame);
       assert.ok((await barTime(frame)) >= at + 4);
     } finally {
       await close(page);
@@ -238,22 +290,25 @@ void suite("a story that can't be seen", () => {
   });
 
   void test("never yet in view, on a page of twenty, costs nothing: the page costs one story", async () => {
-    const one = await open(chromium, host("tub", "seen"));
     const many = await open(chromium, host("tub", "many", "&n=20"));
     try {
-      await one.waitForTimeout(3000);
-      const single = await over(storyFrames(one)[0]!, 2000);
       const frames = storyFrames(many);
       assert.equal(frames.length, 20);
+      // The first, in view, opens and draws.
+      await frames[0]!.waitForSelector(".cover .start", { timeout: 20_000 });
+      await working(frames[0]!);
       const counts = async () => Promise.all(frames.map(countsOf));
       const at = await counts();
       await many.waitForTimeout(2000);
       const then = await counts();
       const each = then.map((c, i) => delta(at[i]!, c));
       const whole = sum(each);
-      assert.ok(
-        whole.evaluations <= single.evaluations * 1.25,
-        `twenty cost ${whole.evaluations} evaluations against one's ${single.evaluations}`,
+      // The page's work is the one story's in view, and only that.
+      assert.ok(each[0]!.evaluations > 0, "the story in view draws");
+      assert.equal(
+        whole.evaluations,
+        each[0]!.evaluations,
+        `twenty cost ${whole.evaluations} evaluations against the one's ${each[0]!.evaluations}`,
       );
       for (const [i, c] of then.entries()) {
         if (i === 0) {
@@ -271,7 +326,6 @@ void suite("a story that can't be seen", () => {
       await frames[9]!.waitForSelector(".cover .start", { timeout: 20_000 });
       await resumed(frames[9]!, 0);
     } finally {
-      await close(one);
       await close(many);
     }
   });
@@ -282,9 +336,9 @@ void suite("a story that can't be seen", () => {
       const page = await open(webkit, host("tub", "seen"));
       const frame = storyFrames(page)[0]!;
       await frame.waitForSelector(".cover .start", { timeout: 20_000 });
-      assert.ok((await over(frame, 500)).evaluations > 0);
+      await working(frame);
       await page.evaluate(() => scrollTo(0, 2500));
-      await page.waitForTimeout(300);
+      await taken(frame, false);
       const away = await over(frame, 2000);
       assert.equal(away.evaluations, 0);
       assert.equal(away.raf, 0);
