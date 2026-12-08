@@ -577,7 +577,8 @@ void suite(
         // on the frame. WebKit lets a frame sound only on a gesture of
         // its own, so a press on the poster, before the player's page
         // is in, plays the story there and asks for one more press to
-        // let its sound start.
+        // let its sound start. WebKit presses keys: its clicks land in
+        // the wrong place while this Mac's display sleeps (STATUS.md).
         {
           const story = `${SITE}/story/${publishedPage}`;
           const strict = await launchChromium({
@@ -591,8 +592,11 @@ void suite(
           }
           const webkit = await launchWebkit();
           try {
-            await pressBeforeLoad(webkit, story, "frame");
-            await pressBeforeLoad(webkit, story, "poster", false);
+            await pressBeforeLoad(webkit, story, "frame", { keys: true });
+            await pressBeforeLoad(webkit, story, "poster", {
+              keys: true,
+              sounds: false,
+            });
           } finally {
             await webkit.close();
           }
@@ -1031,13 +1035,16 @@ async function homeViews(
  * Where the browser lets a frame sound only on its own gesture (`sounds`
  * false), a press on the poster still plays the story, which then waits
  * on its Play for sound, as any story does whose sound has yet to start.
+ * With `keys`, each press is Enter or Space on what has the focus, as a
+ * person at a keyboard presses, which is a gesture all the same.
  */
 async function pressBeforeLoad(
   b: Chrome,
   url: string,
   when: "poster" | "frame",
-  sounds = true,
+  o: { readonly sounds?: boolean; readonly keys?: boolean } = {},
 ): Promise<void> {
+  const { sounds = true, keys = false } = o;
   const context = await b.newContext({
     viewport: { width: 1280, height: 900 },
   });
@@ -1078,12 +1085,24 @@ async function pressBeforeLoad(
     const tab = await context.newPage();
     await tab.goto(url);
     if (when === "poster") {
-      await tab.locator(".player-press").click({ timeout: 30_000 });
+      const press = tab.locator(".player-press");
+      await (keys
+        ? press.press("Enter", { timeout: 30_000 })
+        : press.click({ timeout: 30_000 }));
     } else {
       // The player's page is in: the frame takes the press.
       await tab.locator(".player.framed").waitFor({ timeout: 30_000 });
       assert.equal(await tab.locator(".player-press").count(), 0);
-      await tab.locator(".player").click();
+      if (keys) {
+        // The keyboard in the frame, as Tab from the page brings it.
+        const inside = await (
+          await tab.locator(".player iframe").elementHandle()
+        )?.contentFrame();
+        await inside?.evaluate(() => window.focus());
+        await tab.keyboard.press("Space");
+      } else {
+        await tab.locator(".player").click();
+      }
     }
     const status = tab.locator(".player-loading.pressed");
     await status.waitFor({ timeout: 5000 });
@@ -1101,7 +1120,10 @@ async function pressBeforeLoad(
     assert.ok(frame !== null && frame !== undefined);
     if (!sounds) {
       // The story is under way, waiting on its Play for sound.
-      await frame.locator(".start").click({ timeout: 30_000 });
+      const start = frame.locator(".start");
+      await (keys
+        ? start.press("Enter", { timeout: 30_000 })
+        : start.click({ timeout: 30_000 }));
     }
     await frame
       .locator('.transport button[aria-label^="Pause"]')
