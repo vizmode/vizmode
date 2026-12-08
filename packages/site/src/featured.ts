@@ -20,7 +20,7 @@ import cards from "./featured.json" with { type: "json" };
 /** Gallery ids (GalleryStory.id), in the order the row shows them. */
 export const FEATURED: readonly string[] = [
   "RXqzvWv0ydUm", // How a sewing machine works
-  "h8wevpj54kHj", // How VizMode works, 1: From a question to a narrated scene
+  "uhn8neMCyoew", // How VizMode turns a question into a narrated scene
   "C4SLxUeJcGmi", // How the Riemann hypothesis proof works
   "aORUaN8z22wx", // Soft scrambled eggs
 ];
