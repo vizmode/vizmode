@@ -79,7 +79,7 @@ import {
   person,
   viewPage,
 } from "../test/stack.ts";
-import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { openStoryShare } from "./story-share.ts";
 
 const siteConfig = new URL(
@@ -569,6 +569,34 @@ void suite(
           );
           await early.close();
         }
+
+        // A press on Play before the player has loaded is held, says so,
+        // and plays the story with its narration once the player is
+        // ready: in Chromium holding to the autoplay policy browsers
+        // apply to people, on the poster and on the frame; and in WebKit
+        // on the frame. WebKit lets a frame sound only on a gesture of
+        // its own, so a press on the poster, before the player's page
+        // is in, plays the story there and asks for one more press to
+        // let its sound start.
+        {
+          const story = `${SITE}/story/${publishedPage}`;
+          const strict = await launchChromium({
+            args: ["--autoplay-policy=document-user-activation-required"],
+          });
+          try {
+            await pressBeforeLoad(strict, story, "poster");
+            await pressBeforeLoad(strict, story, "frame");
+          } finally {
+            await strict.close();
+          }
+          const webkit = await launchWebkit();
+          try {
+            await pressBeforeLoad(webkit, story, "frame");
+            await pressBeforeLoad(webkit, story, "poster", false);
+          } finally {
+            await webkit.close();
+          }
+        }
         for (const scheme of ["light", "dark"] as const) {
           for (const [width, options] of Object.entries(VIEWPORTS)) {
             const at = (name: string) => `${name}-${width}-${scheme}`;
@@ -984,6 +1012,121 @@ async function homeViews(
       .locator('.transport button[aria-label="Replay (space)"]')
       .waitFor({ timeout: 120_000 });
     await look("home-view-1-end", frame);
+  }
+}
+
+/**
+ * Presses Play on a story page's player before it has loaded, as a
+ * person may before the page shows the player, and checks the press is
+ * held, said, and played, its narration sounding, once the player is
+ * ready (StoryPlayer's held press; relay.ts's `pressed` and `held`):
+ * - `poster`: before the player's own page has loaded (held back until
+ *   the press), on the poster, which takes it; the frame's sound then
+ *   starts from the page's press, which a browser allows a frame the
+ *   page lets autoplay (`allow="autoplay"`), as Chromium does;
+ * - `frame`: once the player's page has loaded but while the story
+ *   itself is still loading (held back until the press), on the frame,
+ *   which holds the press itself, as the person's own gesture there.
+ *
+ * Where the browser lets a frame sound only on its own gesture (`sounds`
+ * false), a press on the poster still plays the story, which then waits
+ * on its Play for sound, as any story does whose sound has yet to start.
+ */
+async function pressBeforeLoad(
+  b: Chrome,
+  url: string,
+  when: "poster" | "frame",
+  sounds = true,
+): Promise<void> {
+  const context = await b.newContext({
+    viewport: { width: 1280, height: 900 },
+  });
+  // Counts the narration started, and keeps the audio contexts, to see
+  // whether sound is running.
+  await context.addInitScript(() => {
+    const heard = { started: 0, contexts: [] as AudioContext[] };
+    (window as unknown as { heard: typeof heard }).heard = heard;
+    window.AudioContext = class extends window.AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        heard.contexts.push(this);
+      }
+    };
+    // oxlint-disable-next-line typescript/unbound-method
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (
+      this: AudioBufferSourceNode,
+      ...args: Parameters<AudioBufferSourceNode["start"]>
+    ) {
+      heard.started++;
+      start.apply(this, args);
+    };
+  });
+  let release!: () => void;
+  const pressed = new Promise<void>((resolve) => (release = resolve));
+  await context.route(
+    (u) =>
+      when === "poster"
+        ? /^\/viewer\/[^/]+\/frame$/.test(u.pathname) && u.search === ""
+        : /^\/story\/[^/]+\/story\.json$/.test(u.pathname),
+    async (route) => {
+      await pressed;
+      await route.continue();
+    },
+  );
+  try {
+    const tab = await context.newPage();
+    await tab.goto(url);
+    if (when === "poster") {
+      await tab.locator(".player-press").click({ timeout: 30_000 });
+    } else {
+      // The player's page is in: the frame takes the press.
+      await tab.locator(".player.framed").waitFor({ timeout: 30_000 });
+      assert.equal(await tab.locator(".player-press").count(), 0);
+      await tab.locator(".player").click();
+    }
+    const status = tab.locator(".player-loading.pressed");
+    await status.waitFor({ timeout: 5000 });
+    assert.equal(await status.textContent(), "Starting the story…");
+    assert.equal(
+      await tab.locator(".player-press").getAttribute("aria-busy"),
+      "true",
+    );
+    assert.equal(await tab.locator(".player.loaded").count(), 0);
+    release();
+    await tab.locator(".player.loaded").waitFor({ timeout: 60_000 });
+    const frame = await (
+      await tab.locator(".player iframe").elementHandle()
+    )?.contentFrame();
+    assert.ok(frame !== null && frame !== undefined);
+    if (!sounds) {
+      // The story is under way, waiting on its Play for sound.
+      await frame.locator(".start").click({ timeout: 30_000 });
+    }
+    await frame
+      .locator('.transport button[aria-label^="Pause"]')
+      .waitFor({ timeout: 30_000 });
+    await frame.waitForFunction(
+      () => {
+        const { heard } = window as unknown as {
+          heard: { started: number; contexts: AudioContext[] };
+        };
+        return (
+          heard.started > 0 && heard.contexts.some((c) => c.state === "running")
+        );
+      },
+      undefined,
+      { timeout: 30_000 },
+    );
+    assert.equal(await tab.locator(".player-press").count(), 0);
+    assert.equal(
+      await frame.locator(".start").count(),
+      0,
+      "no Play asks for sound",
+    );
+  } finally {
+    release();
+    await context.close();
   }
 }
 
