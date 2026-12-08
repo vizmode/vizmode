@@ -303,14 +303,14 @@ void suite("an edge of the frame fixes one axis", () => {
     const twice = run(scene([anchor, box([{ at: "right" }, { beside: "a" }])]));
     assert.match(
       errors(twice).join("\n"),
-      /place \{"beside":"a"\} fixes x and y, which an earlier relation already fixes/,
+      /place \{"beside":"a"\} fixes x and y, but \{"at":"right"\} already fixes x; give each axis one relation\. "beside" fixes both axes: x by its side, and y by its "align"/,
     );
     const corner = run(
       scene([anchor, box([{ at: "topRight" }, { align: "top", with: "a" }])]),
     );
     assert.match(
       errors(corner).join("\n"),
-      /place \{"align":"top","with":"a"\} fixes y, which an earlier relation already fixes/,
+      /place \{"align":"top","with":"a"\} fixes y, but \{"at":"topRight"\} already fixes y; give each axis one relation\. "at": "topRight" fixes both axes; its edge alone, \{"at":"right"\}, fixes only x/,
     );
   });
 });
@@ -499,7 +499,7 @@ void suite("relations combined, as the diagrams guide teaches them", () => {
       ]),
     );
     assert.deepEqual(errors(f), [
-      'node "side": place {"align":"top","with":"title"} fixes y, which an earlier relation already fixes; give each axis one relation. "beside" fixes both axes, the one across its side by its own "align" ("start", "center" or "end" of the node it is beside); to line the node up with another node or a part of one, give beside "with": {"beside": "pan", "side": "below", "with": "pan.body"}',
+      'node "side": place {"align":"top","with":"title"} fixes y, but {"beside":"parse","side":"right"} already fixes y; give each axis one relation. "beside" fixes both axes: x by its side, and y by its "align" ("start", "center" or "end" of "parse"). To keep it right of "parse" and line it up with "title", give beside that align and with instead: {"beside":"parse","side":"right","align":"start","with":"title"}',
     ]);
     const both = f.nodes.get("both")!.box;
     near(both.x0, f.nodes.get("parse")!.box.x0, 1e-6);

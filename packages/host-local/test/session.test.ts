@@ -1896,6 +1896,56 @@ void suite("Components pending from checks", () => {
     assert.match(s.record.libraries[0]!.sources.Disc!, /fill: "red" \}\)/);
   });
 
+  void test("a new component that never compiled is not kept, and a beat that uses it says why it is unknown", async () => {
+    const { s } = await session();
+    const broken = await s.check({
+      library: { Disc: COMPONENT.replace("circle(p.r", "circle(p.r,,") },
+      script: [disc("a")],
+    });
+    assert.equal(broken.ok, false);
+    assert.deepEqual(s.pending(), []);
+    assert.equal(
+      s.componentStates(),
+      "components: Disc not kept (the check that sent it was refused for a compile error; send its whole source again)",
+    );
+    const r = await s.submit({ script: [{ say: "A disc." }, disc("a")] });
+    assert.match(
+      errorsOf(r).join("\n"),
+      /node "a": uses unknown component "Disc": the check that sent Disc was refused for a compile error, so Disc was not kept; it is neither committed nor pending, so send its whole source in "library"/,
+    );
+    // Sent whole again and compiling, it is pending, then committed.
+    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    assert.equal(
+      s.componentStates(),
+      "components: Disc pending (as last checked; the next beat takes it unless it names it)",
+    );
+    assert.ok((await s.submit({ script: [{ say: "A disc." }, disc("a")] })).ok);
+    assert.equal(s.componentStates(), "components: Disc committed");
+  });
+
+  void test("the components line states each one: committed, changed by a check, pending, not kept", async () => {
+    const { s } = await session();
+    assert.equal(s.componentStates(), "components: none of the session's own");
+    await s.submit({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    await s.check({
+      library: {
+        Disc: COMPONENT.replace('fill: "teal"', 'fill: "red"'),
+        Ring: COMPONENT,
+      },
+      script: [disc("b")],
+    });
+    await s.check({
+      library: { Bad: "export default nope(" },
+      script: [disc("b")],
+    });
+    assert.equal(
+      s.componentStates(),
+      "components: Disc committed, a check's changes pending; Ring pending (as last checked; the next beat takes it unless it names it); Bad not kept (the check that sent it was refused for a compile error; send its whole source again)",
+    );
+    await s.reset();
+    assert.equal(s.componentStates(), "components: none of the session's own");
+  });
+
   void test("null drops a pending component, and names what is pending when none was", async () => {
     const { s } = await session();
     await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });

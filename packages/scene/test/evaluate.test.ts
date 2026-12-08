@@ -161,8 +161,38 @@ void suite("evaluateScene", () => {
     );
     assert.match(
       errors(f).join("\n"),
-      /node "b": place .* fixes x, which an earlier relation already fixes/,
+      /node "b": place \{"align":"left","with":"a"\} fixes x, but \{"beside":"a"\} already fixes x; give each axis one relation/,
     );
+  });
+
+  void test("a beside and an edge that clash name the axis each claims, and the fix", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Box", props: {} },
+        {
+          id: "b",
+          use: "Box",
+          props: {},
+          place: [{ beside: "a", side: "right" }, { at: "left" }],
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), [
+      'node "b": place {"at":"left"} fixes x, but {"beside":"a","side":"right"} already fixes x; give each axis one relation. "beside" fixes both axes: x by its side, and y by its "align" ("start", "center" or "end" of "a"). Keep one: beside alone, or drop beside and give y a relation of its own: [{"at":"left"},{"align":"centerY","with":"a"}]',
+    ]);
+    // The fix it gives places the node.
+    const fixed = run(
+      scene([
+        { id: "a", use: "Box", props: {} },
+        {
+          id: "b",
+          use: "Box",
+          props: {},
+          place: [{ at: "left" }, { align: "centerY", with: "a" }],
+        },
+      ]),
+    );
+    assert.deepEqual(errors(fixed), []);
   });
 
   void test("names unknown components, params and nodes, with a suggestion", () => {
@@ -1871,6 +1901,56 @@ void suite("evaluateScene", () => {
       dashed.marks.some((m) => m.key.endsWith("shaft") && m.dash !== null),
       "an Arrow takes dash",
     );
+  });
+
+  void test("an unknown prop suggests the name this component gives what another calls it", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Box", props: { title: "x" } },
+        { id: "g", use: "Group", props: { items: ["a"], label: "y" } },
+        { id: "c", use: "Code", props: { code: "let x = 1;" } },
+        { id: "t", use: "Text", props: { text: "z", fontSize: 0.4 } },
+      ]),
+    );
+    const lines = f.issues.map(formatIssue).join("\n");
+    assert.match(lines, /Box has no prop "title" \(did you mean "label"\?\)/);
+    assert.match(lines, /Group has no prop "label" \(did you mean "title"\?\)/);
+    // A required prop given under another name is an error, and says so.
+    assert.match(
+      lines,
+      /node "c": Code: prop "source": .*; it was given "code", which Code calls "source"/,
+    );
+    assert.match(
+      lines,
+      /Text has no prop "fontSize" \(did you mean "size"\?\)/,
+    );
+  });
+
+  void test("an Arrow or a Line given node ids says it takes points, and names Connector", () => {
+    const f = run(
+      scene([
+        { id: "a", use: "Box", props: { label: "a" } },
+        { id: "b", use: "Box", props: { label: "b" } },
+        { id: "ab", use: "Arrow", props: { from: "a", to: "b" } },
+        { id: "l", use: "Line", props: { from: "a", to: [1, 1] } },
+      ]),
+    );
+    const lines = errors(f);
+    assert.ok(
+      lines.includes(
+        'node "ab": Arrow: prop "from": Arrow takes points, [x, y] or {"$": "@a.right"}; to join two nodes, use a Connector, whose "from" and "to" are node ids',
+      ),
+      lines.join("\n"),
+    );
+    assert.match(
+      lines.join("\n"),
+      /node "l": Line: prop "from": Line takes points/,
+    );
+    // A point of the wrong shape keeps the plain message.
+    const short = run(
+      scene([{ id: "ab", use: "Arrow", props: { from: [0], to: [1, 1] } }]),
+    );
+    assert.doesNotMatch(errors(short).join("\n"), /Connector/);
   });
 
   void test("a clock cannot be set by a Slider, a drag or an orbit", () => {

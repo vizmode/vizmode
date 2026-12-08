@@ -3,9 +3,17 @@ import { suite, test } from "node:test";
 import { ICON_NAMES, STANDARD_COMPONENTS, offered } from "@vizmode/scene";
 import { TOPICS, guideFor, guideText } from "../src/guides.ts";
 import { DESCRIPTION_BUDGET } from "../src/tools.ts";
+import { STORY_TITLE_LIMIT } from "../src/naming.ts";
 import { CORE, manual } from "../src/primer.ts";
 
 void suite("guides", () => {
+  void test("the manual gives the story title's limit", () => {
+    assert.match(
+      manual(STANDARD_COMPONENTS),
+      new RegExp(`"title": "[^"]*up to ${STORY_TITLE_LIMIT} characters"`),
+    );
+  });
+
   void test("every standard component is taught: in the core, or in a guide", () => {
     for (const name of offered(STANDARD_COMPONENTS)) {
       assert.ok(

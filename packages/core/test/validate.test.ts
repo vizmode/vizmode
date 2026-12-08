@@ -224,6 +224,82 @@ void suite("validating the order steps play in", () => {
     ]);
     assert.deepEqual(inOrder.errors, []);
   });
+
+  void test("a word said earlier as well as later names the occurrence that would follow", async () => {
+    const said = (at: string, also: Beat["script"] = []) =>
+      check([
+        {
+          say: "Effort sets the depth. A connector joins them, and effort flows along it.",
+        },
+        { add: { id: "a", use: "Box", props: { label: "a" } } },
+        {
+          add: {
+            id: "b",
+            use: "Box",
+            props: { label: "b" },
+            place: { beside: "a", gap: 2 },
+          },
+        },
+        {
+          add: { id: "c", use: "Connector", props: { from: "a", to: "b" } },
+          at: "connector",
+        },
+        ...also,
+        { flow: "c", at },
+      ]);
+    const { errors } = await said("effort");
+    assert.match(
+      errors.join("\n"),
+      /it plays before step 4 \(add "c"\), written ahead of it\. "effort" is the first "effort" in line l1, before it; write "effort#2" for the one after\. Time it later, or move what it needs earlier/,
+    );
+    // Written so, it plays in order.
+    assert.deepEqual((await said("effort#2")).errors, []);
+    // In a later line, the occurrence is named by its line.
+    const { errors: later } = await check([
+      { say: "Effort sets the depth." },
+      { add: { id: "a", use: "Box", props: { label: "a" } } },
+      {
+        add: {
+          id: "b",
+          use: "Box",
+          props: { label: "b" },
+          place: { beside: "a", gap: 2 },
+        },
+      },
+      {
+        add: { id: "c", use: "Connector", props: { from: "a", to: "b" } },
+        at: "depth",
+      },
+      { flow: "c", at: "effort" },
+      { say: "Then effort flows along the connector." },
+    ]);
+    assert.match(later.join("\n"), /write "l2:effort" for the one after/);
+  });
+});
+
+void suite("validating narration", () => {
+  void test("a line too long to follow says where to split it", async () => {
+    const say =
+      "The request arrives at the harness with the whole conversation attached, every earlier turn and every tool result in order. " +
+      "The harness trims what no longer fits, keeps the newest turns whole, and hands the rest to the model, which reads it all before it writes a single word of the reply.";
+    assert.ok(say.length > 280);
+    const { warnings } = await checkBeat({ script: [{ say }] });
+    assert.deepEqual(
+      warnings.filter((w) => w.includes("characters")),
+      [
+        `line l1 is ${say.length} characters; split it into shorter lines so each change can follow its sentence: end one after "every tool result in order."`,
+      ],
+    );
+  });
+
+  void test("a line with no sentence to end on is split at a comma or a space", async () => {
+    const say = Array.from({ length: 60 }, (_, i) => `w${i}`).join(" ");
+    const long = `${say} ${say}`;
+    const { warnings } = await checkBeat({ script: [{ say: long }] });
+    const line = warnings.find((w) => w.includes("characters")) ?? "";
+    // 459 characters make three pieces.
+    assert.match(line, /: end one after "[^"]+", and one after "[^"]+"$/);
+  });
 });
 
 void suite("validating the moments a beat plays through", () => {
