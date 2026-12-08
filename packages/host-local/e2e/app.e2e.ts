@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { build } from "esbuild";
-import type { Frame, Page } from "playwright-core";
+import type { Frame, Locator, Page } from "playwright-core";
 import {
   built,
   call as hostedCall,
@@ -28,7 +28,7 @@ import {
   stack,
 } from "../../mcp/test/stack.ts";
 import { autoplayPolicy } from "./autoplay.ts";
-import { launchChromium } from "./launch.ts";
+import { launchChromium, launchWebkit } from "./launch.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -93,7 +93,21 @@ window.mount = async (html, policy, result, name) => {
   bridges[name] = bridge;
   return true;
 };
-window.theme = (name, theme) => bridges[name].setHostContext({ ...context, theme });
+// What the host has told each view beyond the context it opened with.
+const told = {};
+const tell = (name, change) => {
+  told[name] = { ...told[name], ...change };
+  bridges[name].setHostContext({ ...context, ...told[name] });
+};
+window.theme = (name, theme) => tell(name, { theme });
+// A view opened to fullscreen fills the page, as Claude's does; back
+// inline it is a frame in the conversation again.
+window.display = (name, displayMode, width, height) => {
+  const frame = document.querySelector('iframe[name="' + name + '"]');
+  frame.style.width = width + "px";
+  frame.style.height = height + "px";
+  tell(name, { displayMode });
+};
 `;
 
 const COMPONENT = `import { component, z, axes, fn, circle } from "vizmode";
@@ -120,6 +134,27 @@ interface LoggedEvent {
   readonly reply?: number;
 }
 
+/**
+ * The browser a host page runs in: Playwright's Chromium unless named,
+ * and, `touch`, a touch screen as a phone's or an iPad's is.
+ */
+interface Device {
+  readonly engine?: "chromium" | "webkit";
+  readonly touch?: boolean;
+}
+
+/**
+ * A page's errors, less WebKit's notice of the view's script sandbox
+ * reading the window's properties as it loads: each read that a
+ * sandboxed frame is refused is caught where it is made, but WebKit
+ * reports it to the page all the same.
+ */
+function pageErrors(errors: readonly string[]): string[] {
+  return errors.filter(
+    (e) => !/^Blocked a frame at "null" from accessing a frame at/.test(e),
+  );
+}
+
 /** A tool call as the view's host forwards it, and its answer. */
 type CallTool = (params: {
   name: string;
@@ -141,6 +176,7 @@ async function hostPage(
    * as those origins would; without it, the host refuses them.
    */
   serve?: (url: string) => Promise<Response>,
+  device: Device = {},
 ) {
   const bundle = await build({
     stdin: {
@@ -161,17 +197,22 @@ async function hostPage(
     } else {
       res.writeHead(200, { "content-type": "text/html" });
       res.end(
-        '<!doctype html><body style="background:#222;margin:0"><script type="module" src="/host.js"></script></body>',
+        // Laid out at the device's width, as Claude's app is on a phone.
+        '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="background:#222;margin:0"><script type="module" src="/host.js"></script></body>',
       );
     }
   });
   await new Promise<void>((r) => hostServer.listen(0, "127.0.0.1", () => r()));
-  const browser = await launchChromium();
+  const browser =
+    device.engine === "webkit" ? await launchWebkit() : await launchChromium();
   const errors: string[] = [];
   const violations: string[] = [];
   let page: Page;
   try {
-    page = await browser.newPage({ viewport });
+    page = await browser.newPage({
+      viewport,
+      ...(device.touch === true ? { hasTouch: true, isMobile: true } : {}),
+    });
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
       if (/Content Security Policy|Refused to/.test(m.text())) {
@@ -254,12 +295,27 @@ async function hostPage(
         ),
       [name, t] as const,
     );
+  const display = (
+    name: string,
+    mode: "inline" | "fullscreen",
+    size: { width: number; height: number },
+  ) =>
+    page.evaluate(
+      ([n, m, w, h]) =>
+        (
+          window as unknown as {
+            display: (n: string, m: string, w: number, h: number) => void;
+          }
+        ).display(n, m, w, h),
+      [name, mode, size.width, size.height] as const,
+    );
   return {
     page,
     errors,
     violations,
     mount,
     theme,
+    display,
     close: async () => {
       await browser.close();
       hostServer.close();
@@ -302,6 +358,7 @@ async function appHost(
   viewport = { width: 1000, height: 760 },
   /** Changes a tool's answer on its way to the view, as another server's would differ. */
   answer?: (name: string, result: unknown) => unknown,
+  device: Device = {},
 ) {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-app-"));
   const transport = new StdioClientTransport({
@@ -330,6 +387,8 @@ async function appHost(
       return answer === undefined ? result : answer(params.name, result);
     },
     viewport,
+    undefined,
+    device,
   );
 
   const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -395,6 +454,326 @@ function dotBeat(id: string, x: number, words: number) {
       },
     ],
   };
+}
+
+/** A touch screen the sources card is turned on, and its inline view's width. */
+interface CardDevice {
+  readonly name: string;
+  readonly viewport: { readonly width: number; readonly height: number };
+  /** A view's width in Claude's conversation on it. */
+  readonly inline: number;
+}
+
+const CARD_DEVICES: readonly CardDevice[] = [
+  { name: "ipad", viewport: { width: 1024, height: 768 }, inline: 720 },
+  { name: "phone", viewport: { width: 390, height: 844 }, inline: 358 },
+];
+
+/** An inline view's frame: the scene at 16:9 and the bar below it. */
+function inlineSize(device: CardDevice) {
+  return {
+    width: device.inline,
+    height: Math.round((device.inline * 9) / 16) + 64,
+  };
+}
+
+/**
+ * A story that cites `count` sources, each online, in one line, and
+ * closes on their card; `long`, with titles, bylines and addresses as
+ * long as real ones run.
+ */
+function citingBeat(count: number, long: boolean) {
+  const sources = Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      `s${i + 1}`,
+      long
+        ? {
+            title: `Seasonal movements of the Arctic tern across the North Atlantic, a tracking study, part ${i + 1}`,
+            by: "Egevang, C., Stenhouse, I. J., Phillips, R. A. and others",
+            year: 2010 + i,
+            note: "supplementary data",
+            url: `https://www.example-journal.org/articles/2010/arctic-tern-tracking-part-${i + 1}/full-text`,
+          }
+        : {
+            title: `Source ${i + 1}`,
+            by: "A. Author",
+            year: 2000 + i,
+            url: `https://example.org/s${i + 1}`,
+          },
+    ]),
+  );
+  return {
+    story: { sources, sourcesCard: true },
+    script: [
+      { add: { id: "claim", use: "Box", props: { label: "A claim" } } },
+      {
+        say: "Every one of these sources says so.",
+        cite: Object.keys(sources),
+      },
+    ],
+  };
+}
+
+/** The sources card, once the story has played to its end. */
+async function cardOf(view: Frame, page: Page) {
+  const card = view.getByRole("dialog", { name: "Sources" });
+  const start = view.locator(".start");
+  // A browser that holds sound until a gesture waits on Play.
+  for (let i = 0; i < 200 && !(await card.isVisible()); i++) {
+    if (await start.isVisible()) {
+      await start.tap();
+    }
+    await page.waitForTimeout(200);
+  }
+  await card.waitFor({ timeout: 20000 });
+  return card;
+}
+
+/** What the card shows now: its sources' numbers, its pager, and whether all of it is in sight. */
+async function cardPage(card: Locator) {
+  return card.evaluate((el) => {
+    const list = el.querySelector(".sources-card-list")!;
+    const frame = el.closest(".frame")!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const room = list.getBoundingClientRect();
+    const rows = [...list.querySelectorAll(".vm-list-row")].map((r) =>
+      r.getBoundingClientRect(),
+    );
+    const live = el.querySelector("[aria-live]");
+    return {
+      numbers: [...list.querySelectorAll(".source-n")].map((n) =>
+        Number(n.textContent),
+      ),
+      marker: el.querySelector(".sources-card-page")?.textContent ?? null,
+      live: live?.textContent ?? null,
+      // Every row whole inside the list, the list holding nothing out of
+      // sight, the card nothing it scrolls to, and the card in the scene.
+      whole:
+        rows.every(
+          (r) => r.top >= room.top - 0.5 && r.bottom <= room.bottom + 0.5,
+        ) &&
+        list.scrollHeight <= list.clientHeight + 1 &&
+        el.scrollHeight <= el.clientHeight + 1 &&
+        box.top >= frame.top - 0.5 &&
+        box.bottom <= frame.bottom + 0.5,
+    };
+  });
+}
+
+/**
+ * A finger drawn across the card's list by `dx` and `dy` pixels. In
+ * Chromium it is a real touch, through the browser's own gestures
+ * (CDP), so the card's `touch-action` is tested too; WebKit under
+ * Playwright has no touch but a tap, so there the swipe is the pointer
+ * events a finger makes, dispatched in the view.
+ */
+async function swipe(
+  engine: "chromium" | "webkit",
+  page: Page,
+  card: Locator,
+  dx: number,
+  dy = 0,
+) {
+  const list = card.locator(".sources-card-list");
+  if (engine === "webkit") {
+    await list.evaluate(
+      (el, [x, y]) => {
+        const r = el.getBoundingClientRect();
+        const at = (k: number) => ({
+          pointerId: 7,
+          pointerType: "touch",
+          isPrimary: true,
+          bubbles: true,
+          cancelable: true,
+          clientX: r.left + r.width / 2 + k * x,
+          clientY: r.top + r.height / 2 + k * y,
+        });
+        el.dispatchEvent(new PointerEvent("pointerdown", at(0)));
+        el.dispatchEvent(new PointerEvent("pointermove", at(0.5)));
+        el.dispatchEvent(new PointerEvent("pointerup", at(1)));
+      },
+      [dx, dy] as const,
+    );
+    return;
+  }
+  const box = (await list.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = async (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    k: number,
+  ) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints:
+        type === "touchEnd" ? [] : [{ x: x + k * dx, y: y + k * dy }],
+    });
+  await touch("touchStart", 0);
+  for (let k = 1; k <= 8; k++) {
+    await touch("touchMove", k / 8);
+    await page.waitForTimeout(16);
+  }
+  await touch("touchEnd", 1);
+  await cdp.detach();
+}
+
+/**
+ * The card of 14 long sources on `device` in `engine`: inline it turns
+ * in pages, by a swipe either way, by Previous and Next, and by the
+ * arrow keys, holding every source once and cutting none; its links
+ * open through the host; in fullscreen it measures again.
+ */
+async function cardByTouch(
+  engine: "chromium" | "webkit",
+  device: CardDevice,
+): Promise<void> {
+  const app = await appHost(
+    `card-${engine}-${device.name}`,
+    device.viewport,
+    undefined,
+    { engine, touch: true },
+  );
+  const { page } = app;
+  const shot = async (name: string) => {
+    const frame = (await page.locator('iframe[name="card"]').boundingBox())!;
+    await page.screenshot({
+      path: app.shot(`card-${engine}-${device.name}-${name}.png`),
+      clip: frame,
+    });
+  };
+  try {
+    const shown = await app.call("scene_show");
+    await app.call("scene_beat", citingBeat(14, true));
+    const view = await app.mount("card", shown);
+    await app.display("card", "inline", inlineSize(device));
+    const card = await cardOf(view, page);
+    const next = card.getByRole("button", { name: "Next sources" });
+    const previous = card.getByRole("button", { name: "Previous sources" });
+    // Turned one way to its end and back, every page whole.
+    const walk = async (mode: string) => {
+      const first = await cardPage(card);
+      const pages = Number(/of (\d+)/.exec(first.marker ?? "")?.[1]);
+      assert.ok(pages >= 2, `${mode}: ${first.marker}`);
+      assert.equal(first.marker, `1 of ${pages}`);
+      assert.equal(await previous.getAttribute("aria-disabled"), "true");
+      const seen = [...first.numbers];
+      assert.ok(first.whole, `${mode}: page 1 whole`);
+      for (const theme of ["dark", "light"] as const) {
+        await app.theme("card", theme);
+        await page.waitForTimeout(250);
+        await shot(`${mode}-first-${theme}`);
+      }
+      await app.theme("card", "dark");
+      for (let p = 2; p <= pages; p++) {
+        await next.tap();
+        await page.waitForTimeout(250);
+        const now = await cardPage(card);
+        assert.equal(now.marker, `${p} of ${pages}`);
+        assert.ok(now.whole, `${mode}: page ${p} whole`);
+        assert.match(now.live ?? "", new RegExp(`^Page ${p} of ${pages}: `));
+        seen.push(...now.numbers);
+      }
+      // Every source once, in order, none cut.
+      assert.deepEqual(
+        seen,
+        Array.from({ length: 14 }, (_, i) => i + 1),
+      );
+      assert.equal(await next.getAttribute("aria-disabled"), "true");
+      // Still there to tap, keeping its focus, and turning nothing.
+      await next.tap({ force: true });
+      assert.equal((await cardPage(card)).marker, `${pages} of ${pages}`);
+      for (const theme of ["dark", "light"] as const) {
+        await app.theme("card", theme);
+        await page.waitForTimeout(250);
+        await shot(`${mode}-last-${theme}`);
+      }
+      await app.theme("card", "dark");
+      // Back to the first page by Previous.
+      for (let p = pages - 1; p >= 1; p--) {
+        await previous.tap();
+      }
+      await page.waitForTimeout(250);
+      assert.equal((await cardPage(card)).marker, `1 of ${pages}`);
+      return pages;
+    };
+
+    const inline = await walk("inline");
+    // A swipe to the left turns to the next page, to the right back.
+    await swipe(engine, page, card, -160);
+    await page.waitForTimeout(250);
+    assert.equal((await cardPage(card)).marker, `2 of ${inline}`);
+    await swipe(engine, page, card, 160);
+    await page.waitForTimeout(250);
+    assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
+    // Up or down turns nothing: that is the conversation's.
+    await swipe(engine, page, card, 0, -120);
+    await page.waitForTimeout(250);
+    assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
+    // A source on the next page opens through the host, as before.
+    await swipe(engine, page, card, -160);
+    await page.waitForTimeout(250);
+    const onTwo = (await cardPage(card)).numbers;
+    assert.equal(
+      await page.evaluate(
+        () => (window as unknown as { opened: string[] }).opened.length,
+      ),
+      0,
+      "a swipe opened nothing",
+    );
+    await card.locator("a.vm-list-row").first().tap();
+    await page.waitForFunction(
+      () => (window as unknown as { opened: string[] }).opened.length === 1,
+    );
+    assert.deepEqual(
+      await page.evaluate(
+        () => (window as unknown as { opened: string[] }).opened,
+      ),
+      [
+        `https://www.example-journal.org/articles/2010/arctic-tern-tracking-part-${onTwo[0]}/full-text`,
+      ],
+    );
+    assert.equal(
+      await view.evaluate(() => location.href.startsWith("about:")),
+      true,
+    );
+    // The arrow keys turn it too, and the focus goes to the new page's
+    // first row rather than off the card with the old one's.
+    await card.locator("a.vm-list-row").first().press("ArrowRight");
+    await page.waitForTimeout(250);
+    const three = await cardPage(card);
+    assert.equal(three.marker, `3 of ${inline}`);
+    assert.equal(
+      await view.evaluate(
+        () =>
+          document.activeElement?.querySelector(".source-n")?.textContent ??
+          null,
+      ),
+      String(three.numbers[0]),
+    );
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(250);
+    assert.equal((await cardPage(card)).marker, `2 of ${inline}`);
+
+    // Opened to fullscreen it measures again, keeping the first source
+    // it showed in sight, and turns the same way.
+    await app.display("card", "fullscreen", device.viewport);
+    await page.waitForTimeout(400);
+    const full = await cardPage(card);
+    assert.ok(full.whole, "fullscreen: whole");
+    assert.ok(full.numbers.includes(onTwo[0]!), "kept in sight");
+    while (!((await cardPage(card)).marker ?? "1 of").startsWith("1 of")) {
+      await previous.tap();
+    }
+    await page.waitForTimeout(250);
+    const fullscreen =
+      (await cardPage(card)).marker === null ? 1 : await walk("fullscreen");
+    assert.ok(fullscreen <= inline);
+    assert.deepEqual(pageErrors(app.errors), []);
+    assert.deepEqual(app.violations, []);
+  } finally {
+    await app.close();
+  }
 }
 
 /**
@@ -854,6 +1233,74 @@ export default component({
       assert.deepEqual(app.violations, []);
     } finally {
       await app.close();
+    }
+  });
+
+  // The user, on an iPad: "I can't scroll the sources card that appears
+  // at the end of a video." Inline in Claude nothing scrolls inside a
+  // view, so the card turns in pages instead, by touch, in both
+  // engines, on an iPad and a phone, inline and in fullscreen.
+  for (const engine of ["chromium", "webkit"] as const) {
+    for (const device of CARD_DEVICES) {
+      void test(`the sources card turns its pages by touch and never scrolls: ${engine}, ${device.name}`, async () => {
+        await cardByTouch(engine, device);
+      });
+    }
+  }
+
+  // A phone's inline view is a strip some 200 pixels tall, where even
+  // three sources take two pages; everywhere else they show whole.
+  void test("a short list of sources shows whole, with no pager, but in a phone's inline strip", async () => {
+    for (const engine of ["chromium", "webkit"] as const) {
+      for (const device of CARD_DEVICES) {
+        const app = await appHost(
+          `card-three-${engine}-${device.name}`,
+          device.viewport,
+          undefined,
+          { engine, touch: true },
+        );
+        try {
+          const shown = await app.call("scene_show");
+          await app.call("scene_beat", citingBeat(3, false));
+          const view = await app.mount("card", shown);
+          const card = await cardOf(view, app.page);
+          for (const mode of ["inline", "fullscreen"] as const) {
+            await app.display(
+              "card",
+              mode,
+              mode === "inline" ? inlineSize(device) : device.viewport,
+            );
+            await view.waitForTimeout(300);
+            const at = `${engine} ${device.name} ${mode}`;
+            const seen = await cardPage(card);
+            assert.ok(seen.whole, at);
+            if (device.name === "phone" && mode === "inline") {
+              assert.equal(seen.marker, "1 of 2", at);
+              const numbers = [...seen.numbers];
+              await card.getByRole("button", { name: "Next sources" }).tap();
+              await view.waitForTimeout(250);
+              const two = await cardPage(card);
+              assert.ok(two.whole, at);
+              numbers.push(...two.numbers);
+              assert.deepEqual(numbers, [1, 2, 3], at);
+            } else {
+              assert.deepEqual(seen.numbers, [1, 2, 3], at);
+              assert.equal(seen.marker, null, `${at}: no pager`);
+            }
+            await app.page.screenshot({
+              path: app.shot(
+                `card-three-${engine}-${device.name}-${mode}-dark.png`,
+              ),
+              clip: (await app.page
+                .locator('iframe[name="card"]')
+                .boundingBox())!,
+            });
+          }
+          assert.deepEqual(pageErrors(app.errors), []);
+        } finally {
+          await app.close();
+        }
+      }
     }
   });
 

@@ -88,6 +88,8 @@
   --vm-control-md: 32px;
   --vm-control-lg: 40px;
   --vm-icon-button: 32px;
+  /* The least a control a finger is meant to take may be, 44 points. */
+  --vm-touch-target: 44px;
   --vm-icon-sm: 14px;
   --vm-icon-md: 18px;
   --vm-check-size: 16px;
