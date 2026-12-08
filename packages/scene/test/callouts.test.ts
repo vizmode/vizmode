@@ -10,7 +10,8 @@ import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS, circle } from "../src/std.ts";
+import { STANDARD_COMPONENTS, circle, rect } from "../src/std.ts";
+import { labelSides } from "../src/callouts.ts";
 
 const shaper = await testShaper();
 
@@ -522,5 +523,108 @@ void suite("Callouts approach", () => {
   void test("a curve, which a leader can meet end on without seeming to continue it, keeps the plain leader", () => {
     const f = runRods([{ to: "rods.cord", text: "the cord", side: "right" }]);
     assert.ok(slant(f, "cord") < 1, "level, as before");
+  });
+});
+
+void suite("Callouts' side while a clock runs", () => {
+  /**
+   * A tub with a filter right of its middle, and water dots that a
+   * clock carries round past the filter, as the hot tub report drew.
+   * `still` adds a block right of the filter that stays put, which the
+   * leader should keep off; `x` slides the filter, as a slider would.
+   */
+  const Tub = component({
+    props: z.object({
+      t: z.number().default(0),
+      x: z.number().default(1.9),
+      still: z.boolean().default(false),
+    }),
+    render: (p) => [
+      rect(6, 3, { key: "body", fill: "#1d3344", color: "blue", width: 0.06 }),
+      rect(0.5, 0.9, { key: "filter", at: [p.x, 0], fill: "#556070" }),
+      ...(p.still
+        ? [rect(0.3, 0.6, { key: "block", at: [p.x + 0.6, 0], fill: "#a33" })]
+        : []),
+      ...Array.from({ length: 8 }, (_, i) => {
+        const a = p.t * 0.8 + (i * Math.PI * 2) / 8;
+        return circle(0.13, {
+          key: `dot${i}`,
+          at: [2.2 * Math.cos(a), Math.sin(a)],
+          fill: "teal",
+          stroke: null,
+        });
+      }),
+    ],
+    bounds: () => [-3, -1.5, 3, 1.5],
+  });
+  const lib = new Map<string, Component>([...LIBRARY, ["Tub", Tub]]);
+  const tub = (props: Record<string, unknown> = {}): Scene => ({
+    name: "tub",
+    nodes: [
+      {
+        id: "tub",
+        use: "Tub",
+        props: { t: { $: "t" }, x: { $: "x" }, ...props },
+      },
+      {
+        id: "labels",
+        use: "Callouts",
+        props: { labels: [{ to: "tub.filter", text: "filter" }] },
+      },
+    ],
+    params: {
+      t: { value: 0, clock: true },
+      x: { value: 1.9, min: -2.5, max: 2.5 },
+    },
+    camera: {},
+  });
+  const sideAt = (s: Scene, params: Record<string, number>): string =>
+    labelSides(evaluateScene(s, lib, shaper, { params })).get(
+      "labels.filter",
+    ) ?? "none";
+  const readings = Array.from({ length: 64 }, (_, i) => i * 0.125);
+
+  void test("keeps one side as the clock carries the dots past the label", () => {
+    const sides = new Set(readings.map((t) => sideAt(tub(), { t })));
+    assert.deepEqual([...sides], ["right"]);
+  });
+
+  void test("chooses it from what holds still, leaving out what the clock moves", () => {
+    // At 2.8 a dot sits where a leader to the right would run; it moves
+    // on, so the label keeps the side its part lies toward.
+    assert.equal(sideAt(tub(), { t: 2.8 }), "right");
+    // A block that stays is kept off, at every reading of the clock.
+    const blocked = new Set(
+      readings.map((t) => sideAt(tub({ still: true }), { t })),
+    );
+    assert.equal(blocked.size, 1, [...blocked].join(", "));
+    assert.notEqual([...blocked][0], "right");
+  });
+
+  void test("still follows what is not a clock, a slider moving the part across", () => {
+    assert.equal(sideAt(tub(), { t: 2, x: 1.9 }), "right");
+    assert.equal(sideAt(tub(), { t: 2, x: -1.9 }), "left");
+  });
+
+  void test("labelSides reads each label's side from its leader", () => {
+    const f = run(
+      scene([
+        organ,
+        {
+          id: "labels",
+          use: "Callouts",
+          props: {
+            labels: [
+              { to: "organ.core", text: "core", side: "right" },
+              { to: "organ.body", text: "body", side: "above" },
+            ],
+          },
+        },
+      ]),
+    );
+    assert.deepEqual(Object.fromEntries(labelSides(f)), {
+      "labels.body": "above",
+      "labels.core": "right",
+    });
   });
 });

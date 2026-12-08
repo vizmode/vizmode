@@ -138,6 +138,12 @@ export interface Mark {
    * cutaway goes through it.
    */
   readonly opening?: "window" | "rim";
+  /**
+   * Drawn by a magnifier: another node's mark, enlarged in its lens.
+   * The lens's own background, open to the leaders of labels on what
+   * it shows.
+   */
+  readonly enlarged?: true;
 }
 
 /**

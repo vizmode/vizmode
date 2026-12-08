@@ -215,4 +215,155 @@ void suite("Magnifier", () => {
     const part = f.nodes.get("lens")!.parts.outer!;
     near(part.x1, 4 + 0.15 * 4, 1e-2);
   });
+
+  /** A line mark's two ends, in scene space. */
+  const ends = (m: Mark): [[number, number], [number, number]] => {
+    const pts = m.path[0]!.pts;
+    const at = (i: number): [number, number] => [
+      m.matrix[0] * pts[i]! + m.matrix[2] * pts[i + 1]! + m.matrix[4],
+      m.matrix[1] * pts[i]! + m.matrix[3] * pts[i + 1]! + m.matrix[5],
+    ];
+    return [at(0), at(pts.length - 2)];
+  };
+
+  void test("its lines join ring and lens, run a stub's length toward it, or are left out", () => {
+    const full = run([disc(), lens()]);
+    const stub = run([disc(), lens({ lines: "stub" })]);
+    const none = run([disc(), lens({ lines: "none" })]);
+    for (const key of ["lens/line1", "lens/line2"]) {
+      const [a, b] = ends(mark(full, key));
+      const [c, d] = ends(mark(stub, key));
+      // The stub leaves the ring where the full line does, the same way.
+      near(c[0], a[0], 1e-6);
+      near(c[1], a[1], 1e-6);
+      const length = Math.hypot(d[0] - c[0], d[1] - c[1]);
+      near(length, 0.5, 1e-6);
+      const along =
+        ((d[0] - c[0]) * (b[0] - a[0]) + (d[1] - c[1]) * (b[1] - a[1])) /
+        (length * Math.hypot(b[0] - a[0], b[1] - a[1]));
+      near(along, 1, 1e-6);
+      assert.ok(!none.marks.some((m) => m.key === key), `no ${key}`);
+    }
+    // Ring and lens stay without the lines.
+    mark(none, "lens/ring");
+    mark(none, "lens/rim");
+  });
+
+  // The egg report's shape: an egg moving down a tract, a lens far from
+  // it at zoom 6, and labels on the tract and in the lens. The enlarged
+  // wall fills the lens around the egg.
+  const egg = (lines: string): string[] => {
+    const f = evaluateScene(
+      {
+        name: "t",
+        nodes: [
+          {
+            id: "tract",
+            use: "Duct",
+            props: {
+              sections: [
+                {
+                  name: "magnum",
+                  points: [
+                    [-6, 1.5],
+                    [-3.5, 2],
+                    [-1.5, 1.6],
+                  ],
+                  width: 0.5,
+                },
+                {
+                  name: "isthmus",
+                  points: [
+                    [-1, 1],
+                    [-2.5, 0],
+                  ],
+                  width: 0.36,
+                },
+                {
+                  name: "gland",
+                  points: [
+                    [-3, -0.8],
+                    [-5, -1.6],
+                    [-6, -2.2],
+                  ],
+                  width: 0.7,
+                },
+              ],
+            },
+          },
+          {
+            id: "egg",
+            use: "Dot",
+            props: { r: 0.12, color: "gold" },
+            place: { origin: { $: "@tract.at(s)" } },
+            z: 1,
+          },
+          {
+            id: "zoom",
+            use: "Magnifier",
+            props: {
+              of: "egg",
+              at: [4.5, 0.6],
+              zoom: 6,
+              radius: 1.9,
+              lines,
+            },
+            z: 2,
+          },
+          {
+            id: "names",
+            use: "Callouts",
+            props: {
+              around: "tract",
+              labels: [
+                { to: "tract.magnum", text: "magnum" },
+                { to: "tract.isthmus", text: "isthmus" },
+                { to: "tract.gland", text: "shell gland" },
+              ],
+            },
+            z: 3,
+          },
+          {
+            id: "inLens",
+            use: "Callouts",
+            props: {
+              around: "zoom.rim",
+              labels: [{ to: "zoom.egg", text: "egg" }],
+            },
+            z: 3,
+          },
+        ],
+        params: { s: { value: 2.6, min: 0, max: 3 } },
+        camera: {},
+      },
+      STANDARD_COMPONENTS,
+      shaper,
+    );
+    assert.deepEqual(errors(f), []);
+    return f.issues.filter((i) => i.severity === "warning").map(formatIssue);
+  };
+
+  void test("labels on what it shows may cross the rest of what it shows", () => {
+    const said = egg("none");
+    assert.deepEqual(
+      said.filter((w) => w.includes("zoom")),
+      [],
+      said.join("\n"),
+    );
+  });
+
+  void test("lines swinging through labels are named, with the prop that cuts them", () => {
+    const said = egg("full").filter((w) => w.startsWith('node "zoom"'));
+    assert.ok(said.length > 0);
+    for (const w of said) {
+      assert.match(
+        w,
+        /a line joining its ring to its lens runs through the text of "(names|inLens)"; give it "lines": "stub"/,
+      );
+    }
+    assert.deepEqual(
+      egg("stub").filter((w) => w.includes("zoom")),
+      [],
+    );
+  });
 });

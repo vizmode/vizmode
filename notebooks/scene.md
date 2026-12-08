@@ -839,3 +839,28 @@ The user, after the flat figures shipped: "In the crop sheet showing all the ani
   - whiskers and wing bars measure the same at scales 1 and 3;
   - an element's pen adds to a scaled width, is never widened, and thins with a node drawn at half its size.
   - Golden hashes were recomputed where whiskers, wing bars or tail strands are drawn.
+
+## A distant lens, and labels that hold their side while a clock runs: #166, #167 (2026-12-08)
+
+Two hosted reports. "From hen to egg to chick" (#166): a Magnifier far from a moving egg swung its two lines across the whole scene, through the tract's labels, and the Callouts in the lens warned that their leaders ran through the enlarged wall. "Keeping Hot Tub Water Healthy" (#167): a label with `"side": "auto"` flapped from side to side as dots a clock carried passed it.
+
+**Reproduced first.** A Duct tract, an egg riding it, a lens at zoom 6 far to the right, Callouts on the tract and on the lens: the check warned of both lines crossing labels and of the lens's leader "runs along the edge of zoom.tract". A tub whose eight dots a clock carries past its filter, labeled "auto": the sweep showed the label above at t = 2.8 and right elsewhere, and the film flapped at 5.75, 7.00 and 8.00 s.
+
+**#166, the Magnifier:**
+- **`lines`:** `"full"` (the default, unchanged), `"stub"` (each line leaves the ring toward the lens for half the lens's radius, so it points the way), or `"none"`. Keys stay `line1` and `line2`, so a set from full to stub shortens them.
+- **The lens's background is open** to a label on what the lens shows: copies a magnifier draws are marked `enlarged` (`Mark`, `InkMark`), and both the Callouts layout and the leader lint pass over the enlarged marks of the node a label points into, as they pass over its own part. No prop: a label in a lens always has to cross what surrounds its part to get out.
+- **A false warning found on the way:** with the lines gone, the check still said a line of the lens ran through the lens label's text. The enlarged wall is 4.2 wide, and the crossings lint padded its centerline samples by half that, past the lens's clip. A clipped stroke now reaches text only where the text's nearest point lies inside the clip.
+- **The check names the cure:** a magnifier line through text says `give it "lines": "stub" … or "none", or move the lens`.
+
+**#167, the rule chosen: an "auto" side is chosen from what holds still, and held while the clocks run.**
+- **Why not hysteresis:** it needs the frames before, and a VizMode picture is a function of its moment alone. A scrub, a frame at a word, a film, a video and each Desktop view draw moments independently, so a side with memory would differ between scrubbing to a moment and playing to it.
+- **Why not once per beat:** the evaluator has no beat in hand, and a slider, an animate or a set that moves the part should still move the label ("labels come and go with a slider"). What must not move it is only the clocks' counting.
+- **Why not simply ignore clock-moved nodes:** the dots are drawn by the same component as the tub's walls. Ignoring the node would drop the walls too. What a clock moves can only be told mark by mark.
+- **How (`RenderContext.steady`, `ComponentSpec.steady`):** a component that declares `steady` passes a choice through `ctx.steady(key, choose)`. In a scene with a clock, the evaluator draws two still pictures, the clocks at their starting readings and 0.7071 s later. In the first, `inkOf` marks each mark the second draws elsewhere, or not at all, as `moving`, and the choice is made there with those marks left out. Every other picture keeps it. Callouts choose an "auto" side this way, keyed `side/<label>`. The side depends on everything but the clocks.
+- **Cost:** the still pictures are kept per library by the scene and its other params (32 kept), so a scene at rest while a clock runs draws them once. A frame caught mid-change, or a slider being dragged, draws them each frame, only in scenes with both a clock and Callouts. Measured on the tub: 0.54 ms a frame unheld, 0.53 held with only the clock running, 0.82 while a slider moves.
+- **Left live, by intent:** where the leader leaves its part. At t = 2.8 a dot sits on the level leader and it steps to a slant for a moment. Holding it too would draw leaders through moving dots, which the leader lint would then report at those readings.
+- **The check:** `scene_check` with a sweep that varies a clock now reads each label's side in each picture (`labelSides`, from where its words lie from its leader's end). It warns of a label that stands on different sides in pictures differing only in their clocks: `its label "filter" stands on the right at t = 0, above at t = 2.8, so as the clock runs it would jump from side to side; give it a "side"`. With the hold it should not fire; I confirmed by hand that the tub sweep fires it with `steady` turned off. It guards what the hold might miss.
+
+**Tests:** the tub keeps one side over 64 readings; a dot on the leader's way at 2.8 does not move it; a block that stays does, at every reading; a slider still moves it; `labelSides` reads explicit sides; stubs leave the ring where full lines do, the same way, half the radius long; `"none"` draws no lines; the egg scene's lens label gives no warning naming the lens; full lines through labels name `"lines": "stub"`, and stubs clear them; the session check of the tub over a clock sweep has no jump warning; the jump warning's grouping by non-clock values.
+
+**Looked at:** films and sweeps of both, before and after (the report lists the paths). After: the tub's label stays right through every frame; the stub lens's lines are short ticks toward the lens and cross nothing.

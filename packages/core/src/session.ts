@@ -38,6 +38,7 @@ import {
   formatIssue,
   isModuleName,
   moduleImports,
+  splitPart,
   suggest,
   timingFromAlignment,
 } from "@vizmode/scene/fold";
@@ -1044,6 +1045,7 @@ export class Session {
           width: 1600,
           columns: sheetColumns(tiles.tiles.length),
           images,
+          sides: true,
         },
         libraries,
       );
@@ -1067,6 +1069,7 @@ export class Session {
         warnings: [
           ...v.warnings,
           ...[...found].map(([line, at]) => `at ${at.join("; ")}: ${line}`),
+          ...sidesThatJump(tiles.tiles, sheet.sides, beatParams(v.folded)),
         ],
         png: await this.#png(sheet.svg),
         sweep: tiles.tiles.map((t) => t.label),
@@ -4110,6 +4113,66 @@ function clockReadings(
   for (const [name, value] of Object.entries(params)) {
     if (isClock(defs[name]) && typeof value === "number") {
       out[name] = value;
+    }
+  }
+  return out;
+}
+
+/**
+ * Warnings for the Callouts labels that stand on different sides in
+ * pictures of a sweep that differ only in their clocks' readings: as
+ * the scene plays, such a label would jump from side to side. Callouts
+ * hold an "auto" side while clocks run, so this names one they could
+ * not hold.
+ */
+export function sidesThatJump(
+  tiles: readonly {
+    readonly label: string;
+    readonly params: Readonly<Record<string, number | boolean>>;
+  }[],
+  sides: readonly Readonly<Record<string, string>>[] | undefined,
+  defs: Readonly<Record<string, ParamDef>>,
+): string[] {
+  if (sides === undefined) {
+    return [];
+  }
+  // The pictures that differ only in their clocks, together.
+  const groups = new Map<string, number[]>();
+  tiles.forEach((t, i) => {
+    const others = Object.entries(t.params).filter(
+      ([name]) => !isClock(defs[name]),
+    );
+    if (others.length === Object.keys(t.params).length) {
+      return;
+    }
+    const key = JSON.stringify(others);
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  });
+  const out: string[] = [];
+  for (const group of groups.values()) {
+    const names = new Set(group.flatMap((i) => Object.keys(sides[i] ?? {})));
+    for (const name of names) {
+      // Each side it takes, at the first picture where it does.
+      const at = new Map<string, string>();
+      for (const i of group) {
+        const side = sides[i]?.[name];
+        if (side !== undefined && !at.has(side)) {
+          at.set(side, tiles[i]!.label);
+        }
+      }
+      if (at.size < 2) {
+        continue;
+      }
+      const { node, part } = splitPart(name);
+      const where = [...at]
+        .map(
+          ([side, label]) =>
+            `${side === "above" || side === "below" ? side : `on the ${side}`} at ${label}`,
+        )
+        .join(", ");
+      out.push(
+        `node "${node}": its label "${part ?? node}" stands ${where}, so as the clock runs it would jump from side to side; give it a "side"`,
+      );
     }
   }
   return out;
