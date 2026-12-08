@@ -128,6 +128,7 @@ interface Inherited {
   readonly joint: Joint | undefined;
   readonly trueColor: boolean;
   readonly scaleWidth: boolean;
+  readonly pen: number;
   readonly blur: number;
   readonly glow: number;
   readonly blend: "screen" | undefined;
@@ -152,6 +153,7 @@ const ROOT_STYLE: Inherited = {
   joint: undefined,
   trueColor: false,
   scaleWidth: false,
+  pen: 0,
   blur: 0,
   glow: 0,
   blend: undefined,
@@ -483,12 +485,12 @@ export function flatten(
         // to lint; its geometry still holds its place in the layout, so
         // hiding a line moves nothing around it.
         const stroke =
-          style.width <= 0
+          style.width + style.pen <= 0
             ? null
             : style.stroke === undefined || style.stroke === "current"
               ? current
               : style.stroke;
-        if (style.width <= 0 && fill === null) {
+        if (style.width + style.pen <= 0 && fill === null) {
           box = union(
             box,
             clippedBox(transformBox(m, pathBounds(path)), style.clip),
@@ -498,7 +500,8 @@ export function flatten(
         const filled = painted(fill, m, "fill");
         const stroked = painted(stroke, m, "stroke");
         // A stroke that scales with its drawing, by the drawing's own
-        // transforms here, and by its node's where the node is placed.
+        // transforms here, and by its node's where the node is placed;
+        // a pen's width is added after, and no scale widens it.
         const k = style.scaleWidth
           ? Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]))
           : 1;
@@ -509,7 +512,7 @@ export function flatten(
           matrix: m,
           fill: filled.color,
           stroke: stroked.color,
-          width: style.width * k,
+          width: style.width * k + style.pen,
           dash:
             k === 1 || style.dash === null
               ? style.dash
@@ -521,6 +524,7 @@ export function flatten(
           ...depthOf(style),
           ...(style.trueColor ? { trueColor: true } : {}),
           ...(style.scaleWidth ? { scaleWidth: true as const } : {}),
+          ...(style.pen > 0 ? { pen: style.pen } : {}),
           ...(el.keepClear === true ? { keepClear: true } : {}),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
           ...(style.joint === undefined ? {} : { joint: style.joint }),
@@ -1385,6 +1389,7 @@ function inherit(
     depth: parent.depth,
     trueColor: s.trueColor ?? parent.trueColor,
     scaleWidth: s.scaleWidth ?? parent.scaleWidth,
+    pen: s.pen ?? parent.pen,
     blur:
       s.blur === undefined
         ? parent.blur

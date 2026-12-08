@@ -601,6 +601,8 @@ function segment(
   length: number,
   width: number,
   color: string,
+  /** A pen's width added, which no scale widens: an outline's. */
+  pen = 0,
 ): Element {
   return line([0, 0], [0, -length], {
     key,
@@ -608,6 +610,7 @@ function segment(
     rotate,
     width,
     color,
+    ...(pen === 0 ? {} : { pen }),
   });
 }
 
@@ -629,8 +632,8 @@ function drawLimb(
     outline === undefined
       ? []
       : [
-          segment(`${p1}Edge`, l.root, l.a1, l.l1, width + INTERIOR, outline),
-          segment(`${p2}Edge`, l.mid, l.a2, l.l2, width + INTERIOR, outline),
+          segment(`${p1}Edge`, l.root, l.a1, l.l1, width, outline, INTERIOR),
+          segment(`${p2}Edge`, l.mid, l.a2, l.l2, width, outline, INTERIOR),
         ];
   return group({ key: name }, [
     ...edges,

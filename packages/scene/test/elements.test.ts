@@ -56,7 +56,7 @@ void suite("element options", () => {
     assert.ok(
       out.some((w) =>
         w.startsWith(
-          'node "d": polygon() has no option "smooth", so it is ignored; for a smooth line through points, use curve(points), with {closed: true} for an outline; its options are color, fill, stroke, width, dash, opacity, cap, join, trueColor, scaleWidth, blur, glow, blend, key, at, rotate, scale, pivot, depth',
+          'node "d": polygon() has no option "smooth", so it is ignored; for a smooth line through points, use curve(points), with {closed: true} for an outline; its options are color, fill, stroke, width, dash, opacity, cap, join, trueColor, scaleWidth, pen, blur, glow, blend, key, at, rotate, scale, pivot, depth',
         ),
       ),
       out.join("\n"),
@@ -356,5 +356,63 @@ void suite("a stroke of width 0", () => {
     const filled = draw(() => circle(1, { key: "c", fill: "blue", width: 0 }));
     assert.equal(filled.marks.length, 1);
     assert.equal(filled.marks[0]!.stroke, null);
+  });
+});
+
+void suite("a pen's width", () => {
+  void test("is added to a stroke's, and no scale widens it", () => {
+    const library = new Map<string, Component>([
+      ...STANDARD_COMPONENTS,
+      [
+        "Drawing",
+        component({
+          props: z.object({}),
+          render: () => ({
+            kind: "group",
+            scaleWidth: true,
+            scale: 2,
+            children: [
+              circle(1, { key: "drawn", width: 0.1, stroke: "#ffffff" }),
+              circle(1, {
+                key: "penned",
+                width: 0.1,
+                pen: 0.05,
+                stroke: "#ffffff",
+              }),
+              circle(1, {
+                key: "pen",
+                width: 0,
+                pen: 0.05,
+                stroke: "#ffffff",
+              }),
+            ],
+          }),
+        }),
+      ],
+    ]);
+    const widths = (scale: number) => {
+      const f = evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "d", use: "Drawing", place: [{ center: [0, 0] }, { scale }] },
+          ],
+          params: {},
+          camera: {},
+        },
+        library,
+        shaper,
+      );
+      return Object.fromEntries(
+        f.marks.map((m): [string, number] => [
+          m.key.split("/").at(-1) ?? "",
+          Math.round(m.width * 1e9) / 1e9,
+        ]),
+      );
+    };
+    // The drawing's own scale of 2 and the node's widen the width; the
+    // pen keeps its 0.05 at every size.
+    assert.deepEqual(widths(1), { drawn: 0.2, penned: 0.25, pen: 0.05 });
+    assert.deepEqual(widths(3), { drawn: 0.6, penned: 0.65, pen: 0.05 });
   });
 });
