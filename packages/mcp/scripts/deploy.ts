@@ -13,6 +13,11 @@
  * --dry-run it then bundles each Worker as wrangler would upload it,
  * and stops. Otherwise it asks before deploying (--yes does not ask).
  *
+ * A deploy, not a dry run, first requires that HEAD is on GitHub, that
+ * the tree has no changes to it, and that CI's fast lane passed it,
+ * waiting while that run is in progress (scripts/ci-gate.ts).
+ * --skip-ci=<reason> deploys without asking CI, and prints the reason.
+ *
  * Whenever wrangler is logged in, both modes also look at the account,
  * reading only: which required secrets are set, whether the KV
  * namespace and R2 bucket exist, whether R2 is enabled at all, and
@@ -56,6 +61,7 @@ import {
   chunkBuild,
   playerBuild,
 } from "../../site/scripts/player-build.ts";
+import { requireCi } from "./ci-gate.ts";
 import type { Config, Worker } from "./production.ts";
 import {
   ENV,
@@ -97,6 +103,7 @@ const { values: args } = parseArgs({
   options: {
     "dry-run": { type: "boolean", default: false },
     yes: { type: "boolean", default: false },
+    "skip-ci": { type: "string" },
   },
 });
 const dryRun = args["dry-run"];
@@ -197,7 +204,9 @@ interface Account {
 
 function lookAtAccount(): Account | undefined {
   const auth = WORKERS[0]!;
-  if (!wrangler(auth, ["whoami"]).ok) {
+  // wrangler whoami exits 0 when not logged in, too.
+  const who = wrangler(auth, ["whoami"]);
+  if (!who.ok || who.out.includes("You are not authenticated")) {
     return undefined;
   }
   const secrets = new Map<string, string[] | null>();
@@ -441,6 +450,17 @@ async function probe(url: string, tries: number): Promise<string> {
     await new Promise((done) => setTimeout(done, 10_000));
   }
   return last;
+}
+
+if (!dryRun) {
+  const reason = args["skip-ci"];
+  if (reason === undefined) {
+    await requireCi(root, fail);
+  } else {
+    console.log(
+      `vizmode deploy: NOT ASKING CI whether HEAD passed, because: ${reason.trim() === "" ? "(no reason given)" : reason}`,
+    );
+  }
 }
 
 // Build everything the Workers load: the viewer, then vizmode-mcp's
