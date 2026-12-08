@@ -15,7 +15,7 @@
  */
 
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { KeyboardEventHandler, ReactNode } from "react";
 import { Dialog } from "radix-ui";
 import { IconButton } from "./buttons.tsx";
 import type { OutsidePress } from "./outside.ts";
@@ -32,6 +32,11 @@ export interface PanelProps {
   readonly className?: string;
   /** What a press outside the open panel does (outside.ts). */
   readonly outsidePress?: OutsidePress;
+  /**
+   * Keys pressed anywhere in it, its head's Close button too: the
+   * arrows, for a panel whose contents turn in pages.
+   */
+  readonly onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   readonly children: ReactNode;
 }
 
@@ -53,6 +58,9 @@ export function Panel(props: PanelProps) {
         onCloseAutoFocus={(e) => e.preventDefault()}
         onFocusOutside={(e) => e.preventDefault()}
         {...onOutsidePress(props.outsidePress)}
+        {...(props.onKeyDown === undefined
+          ? {}
+          : { onKeyDown: props.onKeyDown })}
       >
         <div className="vm-surface-head">
           <Dialog.Title className="vm-surface-title">

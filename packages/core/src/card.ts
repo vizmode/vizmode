@@ -4,7 +4,8 @@
  * the story cites, numbered as its captions mark them, with its title,
  * author, year and note. A video can't be tapped, so each address is
  * written out whole, wrapping rather than cut short, to be read off the
- * picture and typed.
+ * picture and typed. Sources more than a page holds are shown a page
+ * at a time, each held long enough to read, so none is ever left off.
  *
  * Text is shaped into outlines, as captions are, so the rasterizer
  * needs no fonts.
@@ -40,9 +41,9 @@ export function cardSources(notes: Footnotes): CardSource[] {
 }
 
 /**
- * How long a video holds the card: long enough to read a few sources'
- * names, and a moment more for each, up to a limit. A viewer who wants
- * longer pauses.
+ * How long a video holds a page of the card: long enough to read a few
+ * sources' names, and a moment more for each, up to a limit. A viewer
+ * who wants longer pauses.
  */
 export function cardSeconds(count: number): number {
   return Math.min(12, 3 + 1.5 * count);
@@ -50,6 +51,53 @@ export function cardSeconds(count: number): number {
 
 /** The card fades in over this long, in seconds. */
 export const CARD_FADE = 0.4;
+
+/**
+ * The most sources a page of the video's card holds. Seven of the
+ * longest a card draws, each with a title of two lines, a byline and an
+ * address of three, fit the picture at the card's smallest size, so no
+ * source is ever left off.
+ */
+export const CARD_PAGE_MOST = 7;
+
+/** A page of the card in a video: which sources, and for how long. */
+export interface CardPage {
+  /** The index of its first source in the card's list. */
+  readonly first: number;
+  readonly count: number;
+  readonly seconds: number;
+}
+
+/**
+ * The card's pages: one for as many as a page holds, else as few pages
+ * as hold them all, evenly filled, each held for its own sources.
+ */
+export function cardPages(count: number): CardPage[] {
+  const n = Math.max(1, Math.ceil(count / CARD_PAGE_MOST));
+  const pages: CardPage[] = [];
+  let first = 0;
+  for (let i = 0; i < n; i++) {
+    const size = Math.floor(count / n) + (i < count % n ? 1 : 0);
+    pages.push({ first, count: size, seconds: cardSeconds(size) });
+    first += size;
+  }
+  return pages;
+}
+
+/** The page shown `t` seconds into the card, and when it began. */
+export function cardPageAt(
+  pages: readonly CardPage[],
+  t: number,
+): { readonly page: number; readonly since: number } {
+  let start = 0;
+  for (let i = 0; i < pages.length - 1; i++) {
+    if (t < start + pages[i]!.seconds) {
+      return { page: i, since: start };
+    }
+    start += pages[i]!.seconds;
+  }
+  return { page: pages.length - 1, since: start };
+}
 
 /**
  * The viewer's card in pixels at 1280 wide (style.css's `.sources-card`),
@@ -68,6 +116,8 @@ const CARD = {
   leading: 1.35,
   rowGap: 12,
   gutter: 40,
+  /** The least space between a source's mark and its text. */
+  markGap: 10,
   /** The most of the picture's height the card may take. */
   fill: 0.88,
   scrim: "#191919",
@@ -85,28 +135,35 @@ interface Placed {
   readonly fill: string;
 }
 
-/** Draws the card into frames of a video `width` pixels wide. */
+/**
+ * Draws the card into frames of a video `width` pixels wide, a page at
+ * a time: every page at one size, in a panel of one height, so only
+ * the sources change as the pages turn.
+ */
 export class CardPainter {
   readonly #shaper: Shaper;
   readonly #width: number;
   readonly #height: number;
   readonly #sources: readonly CardSource[];
-  #drawn: string | null = null;
+  readonly #pages: readonly CardPage[];
+  #drawn: readonly string[] | null = null;
 
   constructor(
     shaper: Shaper,
     width: number,
     height: number,
     sources: readonly CardSource[],
+    pages: readonly CardPage[] = cardPages(sources.length),
   ) {
     this.#shaper = shaper;
     this.#width = width;
     this.#height = height;
     this.#sources = sources;
+    this.#pages = pages;
   }
 
-  /** The card as SVG elements to add over a frame, at `opacity`. */
-  async draw(opacity: number): Promise<string> {
+  /** A page of the card as SVG elements to add over a frame, at `opacity`. */
+  async draw(opacity: number, page = 0): Promise<string> {
     if (this.#drawn === null) {
       // A glyph still loading is waited for, as a frame's are.
       for (let tries = 0; ; tries++) {
@@ -121,34 +178,56 @@ export class CardPainter {
         }
       }
     }
-    return `<g opacity="${r(Math.max(0, Math.min(1, opacity)))}">${this.#drawn}</g>`;
+    const drawn = this.#drawn[Math.min(page, this.#drawn.length - 1)]!;
+    return `<g opacity="${r(Math.max(0, Math.min(1, opacity)))}">${drawn}</g>`;
   }
 
-  /** The card laid out at the largest size that fits the picture. */
-  #layout(): string {
+  /**
+   * Every page laid out at the largest size at which the fullest fits
+   * the picture, which a page of at most `CARD_PAGE_MOST` always does.
+   */
+  #layout(): string[] {
+    const lists = this.#pages.map((p) =>
+      this.#sources.slice(p.first, p.first + p.count),
+    );
+    const marker = (i: number) =>
+      lists.length === 1 ? null : `${i + 1} of ${lists.length}`;
+    const tallest = (scale: number) =>
+      Math.max(...lists.map((l, i) => this.#at(scale, l, marker(i)).height));
     let scale = 1;
-    let laid = this.#at(scale, this.#sources.length);
+    let height = tallest(scale);
     const room = this.#height * CARD.fill;
-    for (let k = 0; k < 3 && laid.height > room; k++) {
-      scale = Math.max(0.6, scale * (room / laid.height));
-      laid = this.#at(scale, this.#sources.length);
+    for (let k = 0; k < 3 && height > room; k++) {
+      scale = Math.max(0.6, scale * (room / height));
+      height = tallest(scale);
     }
-    // Too many even at the smallest size: as many as fit, and a word
-    // on the rest.
-    let shown = this.#sources.length;
-    while (laid.height > room && shown > 1) {
-      shown--;
-      laid = this.#at(scale, shown);
-    }
-    return laid.svg;
+    return lists.map((l, i) => this.#at(scale, l, marker(i), height).svg);
   }
 
-  /** The card at `scale`, listing its first `shown` sources. */
-  #at(scale: number, shown: number): { svg: string; height: number } {
+  /**
+   * The card at `scale`, listing `list`, with which page it is beside
+   * its heading when there are more, at least `least` tall.
+   */
+  #at(
+    scale: number,
+    list: readonly CardSource[],
+    marker: string | null,
+    least = 0,
+  ): { svg: string; height: number } {
     const s = (this.#width / CARD.reference) * scale;
     const w = Math.min(CARD.width * s, this.#width * 0.84);
     const inner = w - 2 * CARD.padX * s;
-    const text = inner - CARD.gutter * s;
+    // Wide enough for the widest mark on any page, [14] as well as [1],
+    // so every page's text starts at one place.
+    const gutter = Math.max(
+      CARD.gutter * s,
+      ...this.#sources.map(
+        (src) =>
+          this.#measure(`[${src.n}]`, CARD.title * s, "semibold") +
+          CARD.markGap * s,
+      ),
+    );
+    const text = inner - gutter;
     const placed: Placed[] = [];
     // Laid out from the panel's top left, then moved to center.
     let y = CARD.padY * s;
@@ -166,11 +245,20 @@ export class CardPainter {
       placed.push({ d: outline(shaped, x - shaped.box.x0, baseline), fill });
       return lead;
     };
+    if (marker !== null) {
+      // Which page, at the heading's far end.
+      line(
+        marker,
+        CARD.heading,
+        w - CARD.padX * s - this.#measure(marker, CARD.heading * s),
+        CARD.dim,
+      );
+    }
     y += line("Sources", CARD.heading, CARD.padX * s, CARD.dim, "semibold");
     y += CARD.rowGap * s * 0.5;
     const x0 = CARD.padX * s;
-    const x1 = x0 + CARD.gutter * s;
-    for (const src of this.#sources.slice(0, shown)) {
+    const x1 = x0 + gutter;
+    for (const src of list) {
       line(`[${src.n}]`, CARD.title, x0, CARD.accent, "semibold");
       for (const t of this.#wrap(src.title, CARD.title * s, text, 2, "words")) {
         y += line(t, CARD.title, x1, CARD.ink);
@@ -199,17 +287,7 @@ export class CardPainter {
       }
       y += CARD.rowGap * s;
     }
-    const rest = this.#sources.length - shown;
-    if (rest > 0) {
-      y += line(
-        `and ${rest} more in the story's Sources`,
-        CARD.byline,
-        x1,
-        CARD.dim,
-      );
-      y += CARD.rowGap * s;
-    }
-    const h = y - CARD.rowGap * s + CARD.padY * s;
+    const h = Math.max(least, y - CARD.rowGap * s + CARD.padY * s);
     const left = (this.#width - w) / 2;
     const top = (this.#height - h) / 2;
     const radius = CARD.radius * s;
@@ -234,8 +312,12 @@ export class CardPainter {
     });
   }
 
-  #measure(t: string, size: number): number {
-    const b = this.#shape(t, size, "regular").box;
+  #measure(
+    t: string,
+    size: number,
+    weight: "regular" | "semibold" = "regular",
+  ): number {
+    const b = this.#shape(t, size, weight).box;
     return b.x1 - b.x0;
   }
 

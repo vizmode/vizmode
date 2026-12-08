@@ -21,6 +21,8 @@ import {
   BookOpen,
   Captions,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ListVideo,
   CaptionsOff,
   Download,
@@ -40,7 +42,15 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useMemo, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { flushSync } from "react-dom";
 import {
   IconButton,
   IconToggle,
@@ -183,9 +193,17 @@ export function Overlay({
  * The card a story may close on, over its last picture, dimmed: every
  * source it cites, numbered as its captions mark them, each a link
  * where it is online. Closed, it shows the picture, and it comes back
- * the next time the story plays to its end. It scrolls where the view
- * is small. A press outside it only closes it, as over the scene a
- * press would play the story again.
+ * the next time the story plays to its end. A press outside it only
+ * closes it, as over the scene a press would play the story again.
+ *
+ * It never scrolls. A view inline in Claude's conversation on a phone
+ * or an iPad can't: a vertical pan that starts in it scrolls the
+ * conversation, and the host cuts off what runs past the view. So when
+ * the sources don't all fit, the card turns in pages, as many whole
+ * sources to a page as fit, with Previous and Next, the arrow keys, and
+ * a sideways swipe, which a host leaves to the view. The card measures
+ * itself with every source in it before it is drawn, and again when the
+ * view changes size, keeping the first source it showed in sight.
  */
 function SourcesCard({
   items,
@@ -194,6 +212,84 @@ function SourcesCard({
   items: readonly SourceItem[];
   onClose: () => void;
 }): ReactNode {
+  const cited = useMemo(
+    () => items.filter((item) => item.n !== undefined),
+    [items],
+  );
+  // Where each page starts, measured for these sources; until then,
+  // and while the view changes size, every source is laid out to be
+  // measured, before anything is drawn.
+  const [measured, setMeasured] = useState<{
+    readonly of: readonly SourceItem[];
+    readonly starts: readonly number[];
+  } | null>(null);
+  const starts = measured?.of === cited ? measured.starts : null;
+  const [page, setPage] = useState(0);
+  // Which way the last turn went, for the way the page comes in.
+  const [turned, setTurned] = useState<"next" | "back" | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // The first source in sight, kept through a new measure.
+  const first = useRef(0);
+  // Whether a turn moved the focus off a row it took away.
+  const refocus = useRef(false);
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = body.current;
+    if (starts !== null || el === null) {
+      return;
+    }
+    const at = pageStarts(el);
+    setMeasured({ of: cited, starts: at });
+    setPage(pageOf(at, first.current));
+    // Measured again, the page is there at once, not slid in.
+    setTurned(null);
+  }, [starts, cited]);
+
+  // A view that changes size measures again: rotated, or opened to
+  // fullscreen.
+  useEffect(() => {
+    const room = body.current?.closest(".sources-card")?.parentElement;
+    if (room === null || room === undefined) {
+      return;
+    }
+    let size = `${room.clientWidth}x${room.clientHeight}`;
+    const watch = new ResizeObserver(() => {
+      const now = `${room.clientWidth}x${room.clientHeight}`;
+      if (now !== size) {
+        size = now;
+        flushSync(() => setMeasured(null));
+      }
+    });
+    watch.observe(room);
+    return () => watch.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (refocus.current) {
+      refocus.current = false;
+      body.current?.querySelector<HTMLElement>(".vm-list-row")?.focus();
+    }
+  }, [page]);
+
+  const pages = starts?.length ?? 1;
+  const from = starts?.[page] ?? 0;
+  const to =
+    starts === null ? cited.length : (starts[page + 1] ?? cited.length);
+  const turn = (by: -1 | 1) => {
+    const next = page + by;
+    if (starts === null || next < 0 || next >= starts.length) {
+      return;
+    }
+    // A row with the focus goes with its page: the focus moves to the
+    // first row of the next.
+    refocus.current =
+      document.activeElement?.closest(".sources-card-list") != null;
+    first.current = starts[next]!;
+    setTurned(by > 0 ? "next" : "back");
+    setPage(next);
+  };
+  const shown = cited.slice(from, to);
   return (
     <>
       <div className="sources-card-dim" aria-hidden />
@@ -206,17 +302,55 @@ function SourcesCard({
         }}
         title="Sources"
         closeLabel="Close the sources"
-        className="sources-card"
+        className={pages > 1 ? "sources-card paged" : "sources-card"}
         outsidePress="closes"
+        onKeyDown={(e) => {
+          if (pages > 1 && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+            e.preventDefault();
+            turn(e.key === "ArrowRight" ? 1 : -1);
+          }
+        }}
       >
-        <List label="The story's sources" className="sources-card-list">
-          {items
-            .filter((item) => item.n !== undefined)
-            .map((item) => (
+        <div
+          ref={body}
+          className="sources-card-body"
+          onPointerDown={(e) => {
+            // A finger or a pen; a mouse selects text, as it would.
+            swipe.current =
+              e.pointerType === "mouse" || !e.isPrimary
+                ? null
+                : { id: e.pointerId, x: e.clientX, y: e.clientY };
+          }}
+          onPointerUp={(e) => {
+            const s = swipe.current;
+            swipe.current = null;
+            if (s === null || s.id !== e.pointerId) {
+              return;
+            }
+            const dx = e.clientX - s.x;
+            const dy = e.clientY - s.y;
+            if (Math.abs(dx) >= SWIPE && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+              turn(dx < 0 ? 1 : -1);
+            }
+          }}
+          onPointerCancel={() => {
+            swipe.current = null;
+          }}
+        >
+          <List
+            key={starts === null ? "measuring" : page}
+            label="The story's sources"
+            className={
+              turned === null
+                ? "sources-card-list"
+                : `sources-card-list turned-${turned}`
+            }
+          >
+            {shown.map((item) => (
               <ListRow
                 key={item.id}
                 icon={<span className="source-n">{item.n}</span>}
-                label={item.title}
+                label={<span className="source-title">{item.title}</span>}
                 hint={<SourceHint item={item} />}
                 {...(item.url === undefined
                   ? {}
@@ -227,10 +361,94 @@ function SourcesCard({
                     })}
               />
             ))}
-        </List>
+          </List>
+          {starts === null ? (
+            // Measuring: the pager's room, kept as if it were there.
+            <div className="sources-card-pager" aria-hidden />
+          ) : pages === 1 ? null : (
+            <div className="sources-card-pager">
+              <IconButton
+                label="Previous sources"
+                tipSide="top"
+                aria-disabled={page === 0}
+                onClick={() => turn(-1)}
+              >
+                <ChevronLeft aria-hidden />
+              </IconButton>
+              <span className="sources-card-page" aria-hidden>
+                {page + 1} of {pages}
+              </span>
+              <span className="vm-visually-hidden" aria-live="polite">
+                {`Page ${page + 1} of ${pages}: sources ${from + 1} to ${to} of ${cited.length}`}
+              </span>
+              <IconButton
+                label="Next sources"
+                tipSide="top"
+                aria-disabled={page === pages - 1}
+                onClick={() => turn(1)}
+              >
+                <ChevronRight aria-hidden />
+              </IconButton>
+            </div>
+          )}
+        </div>
       </Panel>
     </>
   );
+}
+
+/** How far a finger goes sideways to turn the sources' page, in pixels. */
+const SWIPE = 40;
+
+/**
+ * Where each of the card's pages starts, as the card is now laid out,
+ * with every source in its list and room kept for the pager: one page
+ * if every source fits without the pager, else as many whole sources
+ * to a page as the list has room for, and at least one.
+ */
+function pageStarts(body: HTMLElement): number[] {
+  const list = body.querySelector<HTMLElement>(".sources-card-list");
+  const pager = body.querySelector<HTMLElement>(".sources-card-pager");
+  if (list === null) {
+    return [0];
+  }
+  const rows = [...list.children];
+  // The room the pager takes from the list: none where it sits in the
+  // card's head, as in a small view.
+  const pagerRoom =
+    pager === null || getComputedStyle(pager).position === "absolute"
+      ? 0
+      : pager.offsetHeight;
+  if (list.scrollHeight <= list.clientHeight + pagerRoom) {
+    return [0];
+  }
+  const pad = getComputedStyle(list);
+  const room =
+    list.clientHeight -
+    parseFloat(pad.paddingTop) -
+    parseFloat(pad.paddingBottom);
+  const starts = [0];
+  let top = rows[0]?.getBoundingClientRect().top ?? 0;
+  for (let i = 1; i < rows.length; i++) {
+    const box = rows[i]!.getBoundingClientRect();
+    // A half pixel's grace for a fractional layout.
+    if (box.bottom - top > room + 0.5) {
+      starts.push(i);
+      top = box.top;
+    }
+  }
+  return starts;
+}
+
+/** The page that shows source `index`. */
+function pageOf(starts: readonly number[], index: number): number {
+  let page = 0;
+  starts.forEach((start, i) => {
+    if (start <= index) {
+      page = i;
+    }
+  });
+  return page;
 }
 
 /** Beneath a source's title: its author, year and note, and its address. */

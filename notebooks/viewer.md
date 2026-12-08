@@ -829,3 +829,42 @@ What the bench leaves out:
   - plays a known story with no reload and no notice;
   - on a session holding an unknown component and prop, it reloads once, then the bar says so and the dot draws.
 - **Screenshots** of the in-chat view, desktop (960 px) and phone (390 px), in light and dark: `older-view-{desktop,phone}-{dark,light}.png` from the app e2e.
+
+## The sources card turns in pages, never scrolls (2026-12-07)
+
+The user, on an iPad: "I can't scroll the sources card that appears at the end of a video. At least not with my finger on my iPad. I haven't tried on a desktop."
+
+**Why it couldn't scroll:**
+- **The host.** In claude.ai and Claude's apps on an iPad or a phone, an inline view can't scroll inside itself. Claude's design guidelines ("Scrolling and gestures") say a vertical pan that starts in an inline app goes to the conversation, and the host cuts off what runs past the view's height. Sideways gestures and taps reach the app; fullscreen allows its own vertical scroll. The card was `overflow: auto` with its height capped at the scene's, so a long list ran out of reach.
+- **Not the viewer's touch handling.** `touch-action: none` is only on the scrubber and the scene's controls, neither an ancestor of the card. The `preventDefault` calls in `controls.ts` and `Scrubber.tsx` are on pointer events, which never cancel a scroll, and `viewer.ts`'s are on keys and link clicks. Nothing listens to `touchstart` or `touchmove`.
+
+**The decision: the card never scrolls, anywhere.** It pages instead, on every surface (inline, fullscreen, the side panel, the site's player, the local window). Scrolling only where a host allows it would mean two behaviors, and a nested scroller in an overlay over the scene fights the page's own scroll even where it works. In fullscreen most lists fit on one page anyway.
+- **When the sources fit,** the card shows them all, as before, with no pager.
+- **When they don't,** it shows as many whole sources as fit, never cutting one, with:
+  - Previous and Next, 44 px targets (`--vm-touch-target`);
+  - a "2 of 5" marker;
+  - the arrow keys anywhere in the card (Panel now passes `onKeyDown`);
+  - a sideways swipe of 40 px or more. The card's body is `touch-action: pan-y pinch-zoom`, so the sideways pan is the card's and an up-and-down one still scrolls whatever holds the view.
+- **Measured, not guessed.** Before anything is drawn, the card lays out every source with room kept for the pager, and splits them at the rows' real heights. When the view changes size (rotated, opened to fullscreen) it measures again, keeping the first source it showed in sight. A paged card keeps its full height on every page, so the pager stays under the finger. A title runs to at most three lines (two in a small view), so one source always fits a page.
+- **In a small view** (a phone, or an inline strip), the pager moves into the card's head, beside Close, leaving the sources the card's whole height. A phone's inline scene is about 200 px tall: there one long source fits a page, and three short ones take two.
+- **Accessible.** The buttons are named "Previous sources" and "Next sources". At either end a button stays focusable with `aria-disabled` rather than dropping the focus. A visually hidden polite live region says "Page 2 of 5: sources 4 to 6 of 14". A turn from the keyboard with the focus on a row moves the focus to the new page's first row. The card still never takes the focus when it opens.
+- **The design system.** `.vm-icon-button[aria-disabled="true"]` is drawn as disabled. `.vm-list-text` is now a `minmax(0, 1fr)` column: a long byline or address had widened the row past its end, which on a phone ran the title under the link icon and off the card. The cause predates this change (the grid's `auto` column took the hint's unwrapped width), though it showed only with long sources on a narrow card.
+
+**The video's card had the same overflow.** With 14 long sources it shrank to 0.6 and dropped five, ending "and 5 more in the story's Sources", a menu a video doesn't have. It now pages in time (`core/src/card.ts`):
+- pages of at most seven (`CARD_PAGE_MOST`), evenly filled: 14 is 7 and 7, 8 is 4 and 4;
+- seven of the longest a card draws fit the picture at its smallest size, so none is left off;
+- each page is held for its own sources (`cardSeconds`), the first fading in, with "1 of 2" beside the heading, every page at one size in a panel of one height;
+- the mark's gutter widens for two-digit marks, where [10] had touched its title.
+
+**Verified:**
+- **Unit** (`core/test/card.test.ts`): page sizes and timing, and every page of 14 of the longest sources fits the picture in panels of one height.
+- **E2E, app suite** (Playwright's Chromium and WebKit with `hasTouch` and `isMobile`, an iPad at 1024×768 with a 720 px inline view, and a phone at 390×844 with a 358 px one):
+  - 14 long sources, inline then fullscreen. Every page is whole (no row cut, nothing hidden, the card inside the scene), and each source appears once across the pages.
+  - Next to the end and Previous back, by tap. An end's button is tappable and turns nothing.
+  - A swipe left and right turns the page; one up or down doesn't.
+  - A link on page 2 opens through the host, and a swipe opens nothing.
+  - The arrow keys turn the page and move the focus. Fullscreen measures again and keeps the shown source.
+  - 3 sources show whole with no pager, except in a phone's inline strip, where they take two pages.
+  - Chromium's swipe is a real touch through CDP, so `touch-action` is exercised. WebKit under Playwright has only taps, so there the swipe is the pointer events a finger makes, dispatched in the view.
+- **Not verified:** a real iPad, and the Claude app itself. The simulator wasn't run this time.
+- **Screenshots** from the app e2e, `card-{chromium,webkit}-{ipad,phone}-{inline,fullscreen}-{first,last}-{dark,light}.png` and `card-three-…`.

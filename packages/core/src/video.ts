@@ -33,8 +33,14 @@ import {
   wordsOf,
 } from "@vizmode/scene";
 import type { BeatEntry, Session } from "./session.ts";
-import type { CardSource } from "./card.ts";
-import { CARD_FADE, CardPainter, cardSeconds, cardSources } from "./card.ts";
+import type { CardPage, CardSource } from "./card.ts";
+import {
+  CARD_FADE,
+  CardPainter,
+  cardPageAt,
+  cardPages,
+  cardSources,
+} from "./card.ts";
 import { drawn } from "./engine.ts";
 import { footnoteNumbers, footnoteText, footnotes } from "./sources.ts";
 import type { Timeline } from "./timeline.ts";
@@ -152,10 +158,12 @@ export interface VideoPlan {
   readonly notes: readonly StoryNote[];
   /**
    * The card of the story's sources it closes on, when it asks for one:
-   * held after the story's end, from `start` for `seconds`.
+   * held after the story's end, from `start` for `seconds`, its pages
+   * in turn when its sources are more than a page holds.
    */
   readonly card?: {
     readonly sources: readonly CardSource[];
+    readonly pages: readonly CardPage[];
     readonly start: number;
     readonly seconds: number;
   };
@@ -182,13 +190,15 @@ export function planVideo(
     options.card !== false && beats.at(-1)?.sourcesCard === true
       ? cardSources(numbered)
       : [];
+  const pages = cardPages(listed.length);
   const card =
     listed.length === 0
       ? undefined
       : {
           sources: listed,
+          pages,
           start: tl.total,
-          seconds: cardSeconds(listed.length),
+          seconds: pages.reduce((sum, p) => sum + p.seconds, 0),
         };
   const frames = Math.max(
     1,
@@ -430,6 +440,7 @@ export function videoOf(
           o.width,
           videoHeight(o.width),
           plan.card.sources,
+          plan.card.pages,
         )
       : null;
   // Each line's footnote marks, for its burned caption.
@@ -473,7 +484,12 @@ export function videoOf(
       // Under the card the story has ended, and no caption shows.
       const over =
         card !== null && plan.card !== undefined && at >= plan.card.start
-          ? await card.draw((at - plan.card.start + 1 / plan.fps) / CARD_FADE)
+          ? await cardFrame(
+              card,
+              plan.card.pages,
+              at - plan.card.start,
+              1 / plan.fps,
+            )
           : "";
       const line = frame.caption;
       const caption =
@@ -616,6 +632,21 @@ function srtTime(seconds: number): string {
   const ms = Math.max(0, Math.round(seconds * 1000));
   const pad = (n: number, w = 2) => String(n).padStart(w, "0");
   return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
+}
+
+/**
+ * The sources card in the frame `t` seconds after it comes, which
+ * lasts `frame` seconds: fading in over its first page, then each page
+ * in its turn, the scrim held under them.
+ */
+function cardFrame(
+  card: CardPainter,
+  pages: readonly CardPage[],
+  t: number,
+  frame: number,
+): Promise<string> {
+  const { page } = cardPageAt(pages, t);
+  return card.draw(page === 0 ? (t + frame) / CARD_FADE : 1, page);
 }
 
 /** `1:05` for 65 seconds. */
