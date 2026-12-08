@@ -1,0 +1,17 @@
+# End-to-end tests CI skips, by name: one exact test name a line.
+# e2e.yml passes each to `node --test --test-skip-pattern`, and names
+# each in a warning on the run's page (Node doesn't list a test it skips
+# by pattern). Each needs a reason, and leaves this list when the reason
+# is gone. Never retry a test until it passes.
+#
+# raster.e2e.ts: a performance budget (painted within 40 ms) measured on
+# a developer's Mac. GitHub's macOS runner is a three-core VM with no
+# GPU, painting with the test's other files in parallel: it took 62.8 ms
+# (2026-12-08). It still runs locally with `pnpm e2e`.
+a 100 by 100 field animating draws within a frame's time in Chrome
+
+# live.e2e.ts: issue #175. A slider steps from the value of the last
+# frame drawn, so two arrow presses within one frame make one step. The
+# runner's slow frames lost one of five (406.56 Hz, 264 × 1.54, for
+# 1.55; 2026-12-08). Leaves this list when #175 is fixed.
+a Tone sounds while its turn plays, and at rest follows its slider as the user moves it

@@ -1,0 +1,71 @@
+# The fast lane: what every push and pull request must pass. It is
+# `pnpm build && pnpm check && pnpm lint && pnpm test` as on a laptop,
+# plus the production deploy's dry run, and it is what
+# packages/mcp/scripts/deploy.ts waits for before it deploys a commit.
+#
+# No secrets: nothing here can reach ElevenLabs, Anthropic or Cloudflare
+# with a key. The browser tests run in e2e.yml, on main and nightly.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Build, check, lint, test
+    # A branch of this repository is checked on push already, so its pull
+    # request runs only for a fork's.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    # Arm, as the Macs the drawing tests' golden hashes were made on are:
+    # on x86 a few of them differ in the last bits of a float.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    # No keys, explicitly.
+    env:
+      ELEVENLABS_API_KEY: ""
+      ANTHROPIC_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      # host-local's MCP test exports a video, which needs ffmpeg.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+
+      # pnpm's version comes from package.json's packageManager.
+      - uses: pnpm/action-setup@v4
+
+      # The repo runs its .ts files directly on Node 26.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The viewer bundle, the MCP Worker's assets and the site, which
+      # the type checks and the tests read.
+      - run: pnpm build
+
+      - run: pnpm check
+
+      - run: pnpm lint
+
+      - run: pnpm test
+
+      # Builds everything for production, checks each Worker's config
+      # against scripts/production.ts and bundles each as wrangler would
+      # upload it. With no Cloudflare login it reads no account and
+      # uploads nothing. It runs last because it leaves a production
+      # build of the site, which the tests' stack refuses.
+      - name: Production deploy, dry run
+        run: pnpm --filter @vizmode/mcp deploy:production --dry-run
