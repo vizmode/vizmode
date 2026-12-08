@@ -324,7 +324,7 @@ switch (command) {
   }
   case "snapshot": {
     const session = await open();
-    console.log(await session.snapshot({ markSeen: false }));
+    console.log(await session.snapshot({ markSeen: false, full: true }));
     break;
   }
   case "remove": {

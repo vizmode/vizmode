@@ -5,6 +5,7 @@
 
 import type {
   BeatEntry,
+  CheckedBeat,
   EditEntry,
   ImageEntry,
   LibraryVersion,
@@ -18,6 +19,7 @@ import migration0004 from "../../migrations/story/0004-story-fields.sql";
 import migration0005 from "../../migrations/story/0005-forked-from.sql";
 import migration0006 from "../../migrations/story/0006-citations.sql";
 import migration0007 from "../../migrations/story/0007-named.sql";
+import migration0008 from "../../migrations/story/0008-checked.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Story from "./story.ts";
@@ -30,6 +32,7 @@ const storyMigrations: readonly Migration[] = [
   { aspect: "story", version: 5, name: "forked-from", sql: migration0005 },
   { aspect: "story", version: 6, name: "citations", sql: migration0006 },
   { aspect: "story", version: 7, name: "named", sql: migration0007 },
+  { aspect: "story", version: 8, name: "checked", sql: migration0008 },
 ];
 
 interface StoryRow {
@@ -347,6 +350,33 @@ function replacePending(
   });
 }
 
+/** The beat the latest check checked, if one is kept (core's SessionStore). */
+function selectChecked(sql: SqlStorage, ref: Story.Ref): CheckedBeat | null {
+  const row = first<{ checked: string }>(
+    sql,
+    "SELECT checked FROM Checked WHERE storyId = ?",
+    ref.storyId,
+  );
+  return row === undefined ? null : (JSON.parse(row.checked) as CheckedBeat);
+}
+
+/** Replaces the latest check's beat; null forgets it. */
+function replaceChecked(
+  sql: SqlStorage,
+  ref: Story.Ref,
+  checked: CheckedBeat | null,
+): void {
+  if (checked === null) {
+    sql.exec("DELETE FROM Checked WHERE storyId = ?", ref.storyId);
+    return;
+  }
+  sql.exec(
+    "INSERT OR REPLACE INTO Checked (storyId, checked) VALUES (?, ?)",
+    ref.storyId,
+    JSON.stringify(checked),
+  );
+}
+
 /** Notes that a client or a viewer reached the explainer just now. */
 function touch(sql: SqlStorage, ref: Story.Ref, now: number): void {
   sql.exec("UPDATE Story SET touched = ? WHERE storyId = ?", now, ref.storyId);
@@ -389,6 +419,8 @@ export {
   selectContents,
   selectPending,
   replacePending,
+  selectChecked,
+  replaceChecked,
   selectStory as select,
   insertStory as insert,
   loadRecord,

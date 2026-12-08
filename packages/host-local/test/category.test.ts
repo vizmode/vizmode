@@ -65,12 +65,20 @@ void suite("a story's category", () => {
 
   void test("until one is set, the readout asks for one and lists the shelves", async () => {
     const s = await open();
-    const readout = await s.snapshot();
+    const readout = await s.snapshot({ full: true });
     assert.match(readout, /"category"/);
     assert.match(
       readout,
       new RegExp(`^category: none; .*${CATEGORY_IDS.join(", ")}$`, "m"),
     );
+    // A later readout asks again, and says where the shelves are listed
+    // rather than listing them every time (#157).
+    const later = await s.snapshot();
+    assert.match(
+      later,
+      /^category: none; set "story": \{"category"\} to the one that fits, one of those scene_beat's "story" lists$/m,
+    );
+    assert.doesNotMatch(later, new RegExp(CATEGORY_IDS.join(", ")));
   });
 
   void test("the model sets it, and may change it, until the person chooses", async () => {

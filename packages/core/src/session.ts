@@ -63,7 +63,7 @@ import { speechCharacters } from "./speech.ts";
 import type { VoiceFailure, VoiceStep } from "./voicing.ts";
 import { voiceFailure, voiceLines } from "./voicing.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
-import { resolvePatch } from "./patch.ts";
+import { beatText, editBeat, resolvePatch } from "./patch.ts";
 import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
 import type { SourceEntry, Sources } from "./sources.ts";
 import {
@@ -491,6 +491,37 @@ export interface CheckBasis {
   readonly lastRejected?: true;
 }
 
+/**
+ * The beat a story's latest check checked, kept until the next check so
+ * that scene_beat with `"checked": true` commits it without its author
+ * sending it again (#156). It holds the scene as it stood then, so the
+ * beat is refused once that has changed. A host whose session can leave
+ * memory between a check and its commit keeps it in its store.
+ */
+export interface CheckedBeat {
+  /**
+   * The beat as checked: a patch resolved to the whole beat, without
+   * what the check only drew ("sweep", "at", "parts"), and without its
+   * library when the check left its components pending, which hold
+   * them. Absent when the check never had a beat, as when its edits
+   * did not apply.
+   */
+  readonly beat?: Readonly<Record<string, unknown>>;
+  /** Whether it would have committed. */
+  readonly ok: boolean;
+  /** Each committed beat when it was checked, as `b3@<when committed>`. */
+  readonly beats: readonly string[];
+  /** The components pending after it, by name, as digests of their sources. */
+  readonly pending: Readonly<Record<string, string>>;
+  /** The beat it was committed as, once a scene_beat committed it. */
+  readonly committed?: string;
+}
+
+/** A beat taken from the latest check: how many edits changed it. */
+export interface FromCheck {
+  readonly edits: number;
+}
+
 export type CheckResult = (
   | {
       readonly ok: true;
@@ -521,6 +552,8 @@ export type CheckResult = (
 ) & {
   /** What it was checked against; every check from `check` has it. */
   readonly basis?: CheckBasis;
+  /** Present when it is the latest check's beat again (`"checked": true`). */
+  readonly fromCheck?: FromCheck;
 };
 
 export type SubmitResult =
@@ -540,6 +573,8 @@ export type SubmitResult =
       readonly pending?: readonly string[];
       /** What failed after it committed (AfterCommit), which it did. */
       readonly faults?: readonly string[];
+      /** Present when it was the latest check's beat (`"checked": true`). */
+      readonly fromCheck?: FromCheck;
     }
   | {
       readonly ok: false;
@@ -729,6 +764,8 @@ export class Session {
    */
   #unkept = new Set<string>();
   #queue: Promise<unknown> = Promise.resolve();
+  /** The latest check's beat, for `"checked": true`; see CheckedBeat. */
+  #checked: CheckedBeat | undefined;
   /** The latest beat submitted was rejected, and none committed since. */
   #lastRejected = false;
   /**
@@ -753,6 +790,7 @@ export class Session {
     };
     const session = new Session(host, record);
     session.#pending = { ...(await host.store.loadPending?.()) };
+    session.#checked = (await host.store.loadChecked?.()) ?? undefined;
     await session.#prepare();
     return session;
   }
@@ -854,9 +892,23 @@ export class Session {
     const run = this.#queue.then(async (): Promise<SubmitResult> => {
       const before = JSON.stringify(this.#pending);
       this.#landed = undefined;
+      // With "checked": true, the beat is the latest check's, or the
+      // reason it cannot be.
+      const from = this.#fromChecked(input, "commit");
+      const fromCheck =
+        "fromCheck" in from && from.fromCheck !== undefined
+          ? { fromCheck: from.fromCheck }
+          : {};
       try {
-        const result = await this.#submit(input);
+        const result =
+          "errors" in from
+            ? rejected(from.errors)
+            : await this.#submit(from.input);
         this.#lastRejected = !result.ok;
+        if (result.ok && "fromCheck" in fromCheck) {
+          await this.#committedCheck(result.beat);
+          return { ...result, ...fromCheck };
+        }
         return result;
       } catch (err) {
         const beat = this.#landed;
@@ -865,12 +917,16 @@ export class Session {
           // committed, so it is never sent again, and what failed.
           this.#lastRejected = false;
           this.#fault("submit", err);
+          if ("fromCheck" in fromCheck) {
+            await this.#committedCheck(beat);
+          }
           return {
             ok: true,
             beat,
             warnings: [],
             snapshot: await this.snapshot(),
             faults: [AFTER_COMMIT.answer],
+            ...fromCheck,
           };
         }
         // Whatever a beat contains, the answer is a verdict, never a crash.
@@ -906,11 +962,214 @@ export class Session {
     options: { width?: number } = {},
   ): Promise<CheckResult> {
     const run = this.#queue.then(async (): Promise<CheckResult> => {
-      const basis = this.#basis(input);
-      return { ...(await this.#check(input, options)), basis };
+      const from = this.#fromChecked(input, "check");
+      if ("errors" in from) {
+        // Nothing was checked, so the latest check stays the latest.
+        return rejected(from.errors);
+      }
+      const basis = this.#basis(from.input);
+      const pendingBefore = JSON.stringify(this.#pending);
+      let seen: Record<string, unknown> | undefined;
+      const result = await this.#check(from.input, options, (beat) => {
+        seen = beat;
+      });
+      await this.#keepCheck({
+        ...(seen === undefined
+          ? {}
+          : {
+              beat: checkedBody(
+                seen,
+                pendingBefore === JSON.stringify(this.#pending),
+              ),
+            }),
+        ok: result.ok,
+        beats: this.#beatsNow(),
+        pending: this.#pendingDigests(),
+      });
+      return {
+        ...result,
+        basis,
+        ...(from.fromCheck === undefined ? {} : { fromCheck: from.fromCheck }),
+      };
     });
     this.#queue = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * The beat `"checked": true` stands for: the latest check's, changed
+   * by any "edits", "library" and "story" that came with it, put where
+   * it was checked; any other input as it came. Refused, with errors
+   * that say why and what to send instead, when there is no such check,
+   * when the scene or the pending components changed after it, when it
+   * was committed already, or, to commit with no edits, when the check
+   * found errors. To check, "sweep", "at" and "parts" may come too.
+   */
+  #fromChecked(
+    input: unknown,
+    use: "check" | "commit",
+  ): { input: unknown; fromCheck?: FromCheck } | { errors: string[] } {
+    if (
+      typeof input !== "object" ||
+      input === null ||
+      Array.isArray(input) ||
+      !("checked" in input)
+    ) {
+      return { input };
+    }
+    const { checked, ...sent } = input as Record<string, unknown>;
+    if (checked === false || checked === undefined) {
+      return { input: sent };
+    }
+    if (checked !== true) {
+      return {
+        errors: [
+          `checked: true for the beat the last scene_check sent, or leave it out`,
+        ],
+      };
+    }
+    const last = this.#checked;
+    if (last === undefined) {
+      return {
+        errors: [
+          `checked: no scene_check of this story is held to ${use === "commit" ? "commit" : "check again"}${this.host.store.saveChecked === undefined ? " (this server holds a check in memory only, so one from before it started, or before this story was last opened, is gone; a check of another story never counts)" : " (a check of another story never counts)"}: check the beat first, or send it whole`,
+        ],
+      };
+    }
+    if (last.committed !== undefined) {
+      return {
+        errors: [
+          `checked: the beat the last scene_check sent is committed already, as ${last.committed}; check the next beat, or send it whole`,
+        ],
+      };
+    }
+    const changed = sceneSince(last.beats, this.record.beats);
+    if (changed !== undefined) {
+      return {
+        errors: [
+          `checked: ${changed} after the last scene_check, so the scene it was checked against is gone: check the beat again, or send it whole`,
+        ],
+      };
+    }
+    const moved = pendingSince(last.pending, this.#pendingDigests());
+    if (moved.length > 0) {
+      return {
+        errors: [
+          `checked: a scene_beat sent since the last scene_check changed the pending components (${moved.join(", ")}), so the beat would not commit as checked: check it again, or send it whole`,
+        ],
+      };
+    }
+    if (last.beat === undefined) {
+      return {
+        errors: [
+          `checked: the last scene_check had no beat to keep, since its edits did not apply: send the beat whole`,
+        ],
+      };
+    }
+    const { replace, library, ...body } = last.beat;
+    const extra = use === "check" ? ["sweep", "at", "parts"] : [];
+    const errors: string[] = [];
+    for (const k of Object.keys(sent)) {
+      if (k === "replace") {
+        if (sent.replace !== replace) {
+          errors.push(
+            `replace: the beat the last scene_check sent goes ${replace === undefined ? "after the latest" : `in place of ${typeof replace === "string" ? replace : JSON.stringify(replace)}`}, and "checked" puts it there; to put a beat elsewhere, send it whole`,
+          );
+        }
+      } else if (!["edits", "library", "story", ...extra].includes(k)) {
+        errors.push(
+          `${k}: with "checked", change the beat the last scene_check sent with "edits" to its JSON, not "${k}"; or send the whole beat without "checked"`,
+        );
+      }
+    }
+    if (errors.length > 0) {
+      return { errors };
+    }
+    if (!last.ok && sent.edits === undefined && use === "commit") {
+      return {
+        errors: [
+          `checked: the last scene_check found errors in its beat, so it would not commit: fix them with "edits" beside "checked" (scene_check takes the same, to see the fix first), or send the beat whole`,
+        ],
+      };
+    }
+    let beat: Record<string, unknown> = body;
+    if (sent.edits !== undefined) {
+      const edited = editBeat(checkedText(body), sent.edits, {
+        what: "the checked beat's JSON",
+        read: "it is the beat the last scene_check sent, one step per line",
+      });
+      if ("errors" in edited) {
+        return edited;
+      }
+      beat = edited.value;
+    }
+    const story =
+      sent.story === undefined
+        ? {}
+        : {
+            story:
+              isPlainObject(beat.story) && isPlainObject(sent.story)
+                ? { ...beat.story, ...sent.story }
+                : sent.story,
+          };
+    const components =
+      library === undefined && sent.library === undefined
+        ? {}
+        : {
+            library:
+              isPlainObject(library) && isPlainObject(sent.library)
+                ? { ...library, ...sent.library }
+                : (sent.library ?? library),
+          };
+    const drawn = Object.fromEntries(
+      extra.filter((k) => k in sent).map((k) => [k, sent[k]]),
+    );
+    return {
+      input: {
+        ...beat,
+        ...story,
+        ...components,
+        ...(replace === undefined ? {} : { replace }),
+        ...drawn,
+      },
+      fromCheck: {
+        edits: Array.isArray(sent.edits) ? sent.edits.length : 0,
+      },
+    };
+  }
+
+  /** Keeps the latest check's beat, where the host keeps it if it does. */
+  async #keepCheck(checked: CheckedBeat | undefined): Promise<void> {
+    this.#checked = checked;
+    try {
+      await this.host.store.saveChecked?.(checked ?? null);
+    } catch (err) {
+      // Lost only if the session then leaves memory: a later
+      // "checked" is refused, never wrong, since it is stamped.
+      this.host.log?.(`the checked beat was not stored: ${String(err)}`);
+    }
+  }
+
+  /** Marks the latest check's beat committed, as `beat`. */
+  async #committedCheck(beat: string): Promise<void> {
+    if (this.#checked !== undefined) {
+      await this.#keepCheck({ ...this.#checked, committed: beat });
+    }
+  }
+
+  /** Each committed beat, as a check is stamped with them. */
+  #beatsNow(): string[] {
+    return this.record.beats.map((b) => `${b.id}@${b.committed}`);
+  }
+
+  /** The pending components, by name, as digests of their sources. */
+  #pendingDigests(): Record<string, string> {
+    return Object.fromEntries(
+      Object.entries(this.#pending).map(([name, source]) => [
+        name,
+        sourceDigest(source),
+      ]),
+    );
   }
 
   /**
@@ -940,6 +1199,7 @@ export class Session {
   async #check(
     input: unknown,
     options: { width?: number },
+    seen: (beat: Record<string, unknown>) => void,
   ): Promise<CheckResult> {
     const before = JSON.stringify(this.#pending);
     try {
@@ -959,6 +1219,10 @@ export class Session {
         return rejected(patched.errors);
       }
       body = patched.input;
+      if (isPlainObject(body)) {
+        // Kept as the latest check's beat, for "checked" (CheckedBeat).
+        seen(body);
+      }
       const words = checkWords(at);
       const listed = partNames(parts);
       const asked = [
@@ -2144,8 +2408,9 @@ export class Session {
   /** The readout, and the faults it says it has, as an answer carries them. */
   async #answer(
     faults: readonly string[],
+    full = false,
   ): Promise<{ snapshot: string; faults?: readonly string[] }> {
-    const snapshot = await this.snapshot();
+    const snapshot = await this.snapshot({ full });
     const all = [
       ...faults,
       ...unreadParts(snapshot).map((p) => `the readout's ${p}`),
@@ -2836,7 +3101,9 @@ export class Session {
       beat: entry.id,
       warnings: plan.warnings,
       ...(plan.pending.length === 0 ? {} : { pending: plan.pending }),
-      ...(await this.#answer(faults)),
+      // A story's first beat is the first readout a conversation that
+      // went straight to scene_beat gets of it, so it is given in full.
+      ...(await this.#answer(faults, this.record.beats.length === 1)),
     };
   }
 
@@ -3444,7 +3711,9 @@ export class Session {
    * (snapshot.ts's readoutPart). The host's `faults` makes a part fail
    * on purpose, for the tests.
    */
-  async snapshot(options: { markSeen?: boolean } = {}): Promise<string> {
+  async snapshot(
+    options: { markSeen?: boolean; full?: boolean } = {},
+  ): Promise<string> {
     try {
       return await this.#snapshot(options);
     } catch (err) {
@@ -3454,7 +3723,13 @@ export class Session {
     }
   }
 
-  async #snapshot(options: { markSeen?: boolean }): Promise<string> {
+  async #snapshot(options: {
+    markSeen?: boolean;
+    full?: boolean;
+  }): Promise<string> {
+    // What reads the same on every readout is said in full only on the
+    // first a conversation gets of the story (#157).
+    const full = options.full === true;
     const faults = this.host.faults;
     const line = (name: string, build: () => string): string =>
       readoutPart(name, faults, () => {
@@ -3510,6 +3785,7 @@ export class Session {
                 events: "value" in events ? events.value : [],
                 edits: this.record.edits ?? [],
                 images: this.images(),
+                ...(full ? { full: true } : {}),
                 ...(faults === undefined ? {} : { faults }),
               },
               this.#jobLibraries(),
@@ -3532,12 +3808,16 @@ export class Session {
         theirs.length === 0
           ? ""
           : ` (the user's ${theirs.join(" and ")}, which ${theirs.length === 1 ? "stays" : "stay"})`;
-      return `story: "${r.title}"${r.description === undefined ? "" : ` · ${r.description}`}${kept}`;
+      // The model's own description it wrote, so a later readout leaves
+      // it out; one the person wrote it has seen only here.
+      const described =
+        r.description !== undefined && (full || theirs.includes("description"));
+      return `story: "${r.title}"${described ? ` · ${r.description}` : ""}${kept}`;
     });
     const poster =
       this.record.title === undefined
         ? ""
-        : line("poster", () => posterLine(this.poster()));
+        : line("poster", () => posterLine(this.poster(), full));
     // Why new lines are silent, where voice is metered and paused,
     // and which lines are still being voiced, or never will be.
     const voice = line("voice", () => {
@@ -3556,7 +3836,7 @@ export class Session {
     const shelf = line("category", () => {
       const category = this.record.category;
       return category === undefined
-        ? `category: none; set "story": {"category"} to the one that fits: ${CATEGORY_IDS.join(", ")}`
+        ? `category: none; set "story": {"category"} to the one that fits${full ? `: ${CATEGORY_IDS.join(", ")}` : `, one of those scene_beat's "story" lists`}`
         : `category: ${category.id}${category.by === "person" ? " (the user's choice, which stays)" : ""}`;
     });
     const told = line("audience", () =>
@@ -3945,6 +4225,7 @@ export class Session {
       this.#pending = {};
       this.#unkept.clear();
       await this.#storePending(before);
+      await this.#keepCheck(undefined);
       this.#libraries.clear();
       const faults: string[] = [];
       try {
@@ -4414,6 +4695,85 @@ function rejected(errors: string[]): Rejected {
   return { ok: false, errors, warnings: [] };
 }
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * A checked beat as CheckedBeat keeps it. Its library goes only when
+ * the check left the pending components as they were: then each entry
+ * reads the same again, edits included, as it did for the check. When
+ * the check changed them, pending holds what it sent, edits applied,
+ * and the entries' edits would apply twice.
+ */
+function checkedBody(
+  body: Readonly<Record<string, unknown>>,
+  pendingSame: boolean,
+): Record<string, unknown> {
+  const { library, ...rest } = body;
+  return pendingSame && library !== undefined ? { ...rest, library } : rest;
+}
+
+/**
+ * The text a checked beat's "edits" change: its JSON one step per line,
+ * as scene_get shows a committed beat's, or whole, for a beat that never
+ * had a list of steps.
+ */
+function checkedText(body: Readonly<Record<string, unknown>>): string {
+  return Array.isArray(body.script)
+    ? beatText(body as unknown as Beat)
+    : JSON.stringify(body);
+}
+
+/**
+ * What changed in the committed beats since a check stamped them
+ * (CheckedBeat.beats), in words, or undefined when nothing did.
+ */
+function sceneSince(
+  then: readonly string[],
+  now: readonly BeatEntry[],
+): string | undefined {
+  const was = new Map(
+    then.map((s) => {
+      const at = s.indexOf("@");
+      return [s.slice(0, at), s.slice(at + 1)];
+    }),
+  );
+  const ids = new Set(now.map((b) => b.id));
+  const said = (list: readonly string[], done: string): string =>
+    `${list.join(", ")} ${list.length === 1 ? "was" : "were"} ${done}`;
+  const removed = [...was.keys()].filter((id) => !ids.has(id));
+  const replaced = now
+    .filter((b) => was.has(b.id) && was.get(b.id) !== b.committed)
+    .map((b) => b.id);
+  const committed = now.filter((b) => !was.has(b.id)).map((b) => b.id);
+  const parts = [
+    ...(committed.length === 0 ? [] : [said(committed, "committed")]),
+    ...(replaced.length === 0 ? [] : [said(replaced, "replaced")]),
+    ...(removed.length === 0 ? [] : [said(removed, "removed")]),
+  ];
+  return parts.length === 0 ? undefined : parts.join(" and ");
+}
+
+/** The pending components that differ between two sets of digests. */
+function pendingSince(
+  then: Readonly<Record<string, string>>,
+  now: Readonly<Record<string, string>>,
+): string[] {
+  return [...new Set([...Object.keys(then), ...Object.keys(now)])]
+    .filter((name) => then[name] !== now[name])
+    .sort();
+}
+
+/** FNV-1a of a text and its length: tells two sources apart without either. */
+function sourceDigest(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  }
+  return `${text.length.toString(36)}-${(h >>> 0).toString(16)}`;
+}
+
 /** The most words a check draws the beat at. */
 const MOMENTS_LIMIT = 11;
 
@@ -4668,6 +5028,7 @@ function posterLine(
   p:
     | { readonly beat: string; readonly at: string; readonly chosen: boolean }
     | undefined,
+  full: boolean,
 ): string {
   if (p === undefined) {
     return "";
@@ -4675,7 +5036,9 @@ function posterLine(
   const moment = p.at === "end" ? `${p.beat}'s end` : `${p.beat} at "${p.at}"`;
   return p.chosen
     ? `poster: ${moment}\n`
-    : `poster: ${moment}, the latest beat's; choose one with "story": {"poster": {"beat", "at"}} when one moment shows the story best\n`;
+    : full
+      ? `poster: ${moment}, the latest beat's; choose one with "story": {"poster": {"beat", "at"}} when one moment shows the story best\n`
+      : `poster: ${moment}, the latest beat's, until one is chosen\n`;
 }
 
 /**
