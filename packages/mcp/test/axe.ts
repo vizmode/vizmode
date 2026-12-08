@@ -42,8 +42,27 @@ const RUN = `(() => {
   })));
 })()`;
 
-/** What axe finds wrong in a page or a frame, as it shows now. */
+/**
+ * Resolves once every CSS transition running in the page has ended, or
+ * after 2 s. A control that has just changed state fades to its new
+ * colors (--vm-fast), and axe, measuring contrast mid-fade, would find a
+ * color the control never rests at: the share popover's Copy button,
+ * enabled as its link arrives, failed so on a slower machine.
+ * Asking for the animations flushes style, so a transition the last
+ * change starts is among them. Only transitions: an animation may loop.
+ */
+const SETTLED = `(() => Promise.race([
+  Promise.all(
+    document.getAnimations()
+      .filter((a) => typeof CSSTransition !== "undefined" && a instanceof CSSTransition)
+      .map((a) => a.finished.catch(() => undefined)),
+  ),
+  new Promise((done) => setTimeout(done, 2000)),
+]))()`;
+
+/** What axe finds wrong in a page or a frame, once it has settled. */
 export async function audit(where: Page | Frame): Promise<Violation[]> {
+  await where.evaluate(SETTLED);
   await where.evaluate(axe.source);
   return where.evaluate<Violation[]>(RUN);
 }
