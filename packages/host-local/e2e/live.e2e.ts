@@ -150,6 +150,25 @@ async function liveSession(name: string, speech = false) {
   };
 }
 
+/**
+ * Reads `read` until `holds` says its value does, or 5 s pass, and
+ * answers the last value read. A control says the value of the last
+ * frame drawn, and a slow machine draws a frame later than a fast one:
+ * a test asserts on what it waits for, never on a fixed time.
+ */
+async function eventually<T>(
+  read: () => Promise<T>,
+  holds: (value: T) => boolean,
+): Promise<T> {
+  const until = Date.now() + 5000;
+  let value = await read();
+  while (!holds(value) && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    value = await read();
+  }
+  return value;
+}
+
 /** Presses the button at `selector` from the keyboard (press.ts). */
 function press(page: Page, selector: string): Promise<void> {
   return pressKey(page.locator(selector));
@@ -2159,8 +2178,9 @@ export default component({
       );
       const before = await admiration();
       await praise.click();
-      await page.waitForTimeout(100);
-      const after = await admiration();
+      // The control says the value of the last frame drawn, so it shows
+      // the click at the next frame, however long that takes.
+      const after = await eventually(admiration, (v) => v > before + 0.2);
       assert.ok(
         after > before + 0.2,
         `praise topped it up: ${before} → ${after}`,
@@ -2172,9 +2192,8 @@ export default component({
             e.kind === "click" && (e as { node?: string }).node === "praise",
         ),
       );
-      await page.waitForTimeout(800);
       assert.ok(
-        (await admiration()) < after - 0.04,
+        (await eventually(admiration, (v) => v < after - 0.04)) < after - 0.04,
         "and it drains again from there",
       );
 
@@ -2211,15 +2230,14 @@ export default component({
       await page.mouse.down();
       await page.mouse.move(near, y, { steps: 4 });
       await page.mouse.up();
-      await page.waitForTimeout(100);
-      assert.equal(await fold.getAttribute("aria-valuenow"), "0.4");
+      const folded = () => fold.getAttribute("aria-valuenow");
+      assert.equal(await eventually(folded, (v) => v === "0.4"), "0.4");
       assert.equal(
         await fold.getAttribute("aria-valuetext"),
         "0.4, square base",
       );
       await page.keyboard.press("PageUp");
-      await page.waitForTimeout(100);
-      assert.equal(await fold.getAttribute("aria-valuenow"), "1");
+      assert.equal(await eventually(folded, (v) => v === "1"), "1");
       assert.ok(await playing(), "still playing after the slide");
       const shots = process.env.VIZMODE_E2E_OUT ?? live.home;
       await page.screenshot({ path: path.join(shots, "interact-dark.png") });
