@@ -1,6 +1,7 @@
 /**
  * Retired standard components, kept under their old names so that the
- * stories that used them draw as they always did.
+ * stories that used them still draw, as their forms now draw: Dog,
+ * Rodent and Bird flat, as Quadruped and Avian are (anatomy.ts).
  *
  * Dog, Rodent and Bird drew one species each, and Pour and Heap one
  * use of a liquid and of particles; the standard set keeps forms, not

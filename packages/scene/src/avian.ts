@@ -4,8 +4,8 @@
  * they fly, and what an owl does with a mouse. A robin, a crow, an
  * owl, a hawk, a duck or a heron is a choice of parts and proportions.
  *
- * It is drawn as Quadruped is: outlined fills in the bird's own
- * colors, each part keyed so a lesson can point at it ("owl.beak",
+ * It is drawn as Quadruped is: flat fills in the bird's own colors,
+ * its parts told apart by tone (anatomy.ts), each part keyed so a lesson can point at it ("owl.beak",
  * "owl.wing", "owl.eye"), and a few numbers a param can drive: `wings`
  * raises the wings, `flap` counts wingbeats, `mouth` opens the beak,
  * `eyes` shuts them, `head` tips the head and `neck` stretches it. The
@@ -21,8 +21,8 @@
  * a notched, square or pointed tail, barred or spotted breast.
  *
  * It keeps its true colors in a light theme, and a dark bird, a crow,
- * is rimmed in a lighter tone of its own so it shows on the dark
- * ground. An invisible path keyed "gullet" runs from prey held before
+ * is lifted to a tone that shows on the dark ground, its near wing a
+ * step lighter still. An invisible path keyed "gullet" runs from prey held before
  * the beak, through the gape, down to the belly, so prey placed
  * {"along": "owl.gullet"} is swallowed head first.
  *
@@ -30,14 +30,20 @@
  * make; the retired Bird makes one too (aliases.ts).
  */
 
+import type { Tones } from "./anatomy.ts";
 import {
+  INTERIOR,
   RIM,
   add,
-  filledWith,
+  body,
   isDark,
+  litBand,
   mirrored,
-  outlineFor,
+  painted,
   scaled,
+  silhouette,
+  toned,
+  tonesOf,
 } from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
@@ -68,16 +74,9 @@ const SCLERA = "#fbfaf7";
 /** Where the feet stand: the bottom of the layout box. */
 const GROUND = -0.95;
 
-/**
- * Parts filled and outlined as the bird's back has them outlined, or in
- * the one outline color given for the whole bird.
- */
+/** Parts filled, with the thin inside line of an outline if one is given. */
 function filledFor(b: AvianBuild) {
-  const one = b.outline;
-  return filledWith(
-    EDGE,
-    one === undefined ? outlineFor(b.plumage.back) : () => one,
-  );
+  return painted(b.outline);
 }
 
 // ----- The build ------------------------------------------------------------
@@ -119,7 +118,7 @@ export interface AvianBuild {
   readonly talons: boolean;
   readonly markings: (typeof BIRD_MARKINGS)[number];
   readonly plumage: Plumage;
-  /** One color outlining every part, in place of each part's own. */
+  /** A cartoon's line in this color, heavy round the bird, or none. */
   readonly outline?: string;
   readonly pose: string;
   /** How far from perched into the pose, 0 to 1. */
@@ -328,7 +327,7 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
           ],
           {
             key: `bar${i}`,
-            color: outlineFor(r.b.plumage.back)(color),
+            color: toned(color, -0.14, 0.012),
             width: EDGE,
           },
         ),
@@ -351,7 +350,8 @@ function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
   const base = 0.16 * len + 0.06;
   const hinge: Vec = [0, 0];
   const gape = 28 * clamp(open);
-  const color = plumage.beak;
+  const tones = tonesOf(plumage.beak);
+  const color = tones.base;
   const upper =
     b.beak === "hook"
       ? path(
@@ -399,7 +399,7 @@ function drawBeak(r: Rig, plumage: Plumage, open: number): Element {
     ],
     {
       key: "lower",
-      ...filledFor(r.b)(mix(color, DARK, 0.15)),
+      ...filledFor(r.b)(tones.shade),
       rotate: -gape,
       pivot: hinge,
     },
@@ -484,7 +484,7 @@ function roundEye(
   ]);
 }
 
-function drawHead(r: Rig, plumage: Plumage): Element {
+function drawHead(r: Rig, plumage: Plumage, back: Tones): Element {
   const { b } = r;
   const R = b.head;
   const out: Element[] = [];
@@ -498,7 +498,7 @@ function drawHead(r: Rig, plumage: Plumage): Element {
             [-0.62 * R, 1.22 * R],
             [-0.08 * R, 0.86 * R],
           ],
-          { key: "tuftL", ...filledFor(r.b)(plumage.back) },
+          { key: "tuftL", ...filledFor(r.b)(back.shade) },
         ),
         polygon(
           [
@@ -506,7 +506,7 @@ function drawHead(r: Rig, plumage: Plumage): Element {
             [0.62 * R, 1.22 * R],
             [0.08 * R, 0.86 * R],
           ],
-          { key: "tuftR", ...filledFor(r.b)(plumage.back) },
+          { key: "tuftR", ...filledFor(r.b)(back.shade) },
         ),
       );
     }
@@ -589,7 +589,7 @@ function drawHead(r: Rig, plumage: Plumage): Element {
         ),
         {
           key: "brow",
-          color: outlineFor(r.b.plumage.back)(plumage.face),
+          color: toned(plumage.face, -0.22, 0.012),
           width: EDGE * 2.2,
         },
       ),
@@ -714,10 +714,19 @@ export function drawAvian(
   scaleWidth = false,
 ): Element[] {
   const r = solve(b, who);
-  const plumage = b.plumage;
+  // The bird's tones: the body as its back is colored, the near wing a
+  // step into light and the far one a step into shade, so the wings
+  // show against the body without an outline; a dark bird lifted so it
+  // shows on the dark ground.
+  const tones = tonesOf(b.plumage.back);
+  const plumage: Plumage = {
+    ...b.plumage,
+    back: tones.base,
+    breast: body(b.plumage.breast),
+    face: body(b.plumage.face),
+  };
   const out: Element[] = [];
   const back = plumage.back;
-  const farBack = mix(back, DARK, 0.25);
   if (b.perch) {
     out.push(
       line([-1.1, GROUND + 0.02], [1.0, GROUND - 0.03], {
@@ -732,7 +741,7 @@ export function drawAvian(
   const legs = drawLegs(r, plumage);
   const tucked = r.pose.tuck > 0.5;
   const front = b.face === "front";
-  out.push(drawWing(r, "wingFar", farBack, true));
+  out.push(drawWing(r, "wingFar", tones.shade, true));
   out.push(...(tucked ? legs : front ? [] : legs.slice(0, 1)));
   // The tail: a wedge from the rump, back and down, its end notched,
   // square or drawn to a point.
@@ -759,7 +768,8 @@ export function drawAvian(
       { key: "tail", ...filledFor(r.b)(back), join: "round" },
     ),
   );
-  // The body, its breast paler, kept inside its outline.
+  // The body, its breast paler, kept inside its outline if it has one.
+  const inset = b.outline === undefined ? 0 : INTERIOR / 2;
   const bodyPath = P.ellipse(0, 0, b.along, b.across);
   const breast: Element[] = [
     ellipse(b.along * 0.85, b.across * 0.8, {
@@ -775,17 +785,22 @@ export function drawAvian(
   out.push(
     group({ key: "bodyGroup", at: r.body, rotate: r.tilt }, [
       path(bodyPath, { key: "body", ...filledFor(r.b)(back) }),
+      // A dark bird's back is lit, so its top shows on the dark ground;
+      // an outline, given, shows it instead.
+      ...(b.outline === undefined && isDark(b.plumage.back)
+        ? [litBand("bodyLight", "body", bodyPath, {}, tones, 0.4 * b.across)]
+        : []),
       group(
         {
           key: "breast",
-          clip: P.ellipse(0, 0, b.along - EDGE / 2, b.across - EDGE / 2),
+          clip: P.ellipse(0, 0, b.along - inset, b.across - inset),
         },
         breast,
       ),
     ]),
   );
   out.push(...(tucked ? [] : front ? legs : legs.slice(1)));
-  out.push(drawWing(r, "wing", back, false));
+  out.push(drawWing(r, "wing", tones.lit, false));
   // A stretched neck, from the shoulders up into the head, fading in
   // as it starts to stretch rather than appearing at once.
   if (b.neck > 0.001) {
@@ -801,7 +816,7 @@ export function drawAvian(
       }),
     );
   }
-  out.push(drawHead(r, plumage));
+  out.push(drawHead(r, plumage, tones));
   // The way down: from prey held out before the beak, into the gape,
   // through the throat, to the belly. The first stretch is outside,
   // so a rider at 0 is in full view, and goes in head first.
@@ -830,7 +845,9 @@ export function drawAvian(
         ...(scaleWidth ? { scaleWidth: true } : {}),
         ...(b.facing === "left" ? { scale: [-1, 1] as Vec } : {}),
       },
-      out,
+      // Given an outline, a cartoon's line: heavy round the whole bird,
+      // under it, and thin where one part crosses another.
+      b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
     ),
   ];
 }
@@ -1053,7 +1070,7 @@ function buildOf(p: Props): AvianBuild {
 
 export const Avian = component({
   describe:
-    'A bird in profile, composed from its parts and proportions rather than named by kind. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26 by default, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs and beak colors, each taken from the back unless given; outline: one color ringing every part, such as a light one to set it off a dark ground. pose: perch, peck, fly; amount (0 to 1) carries it in from perched. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird in profile, composed from its parts and proportions rather than named by kind. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat; tail: notched, square, pointed; tufts: true (ear tufts on a front face, a crest on a side one); iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. posture: degrees the body leans up when perched (26 by default, to 80 nearly upright). proportions scales length, girth, head, beak, wing, tail and height (legs) from 1. color is its back and wings; plumage gives breast, face, legs and beak colors, each taken from the back unless given; outline: a color for a cartoon line, heavy round the bird and thin inside; figures are drawn flat without one, parts told apart by tone, so use it sparingly, for a figure that must stand off a busy picture. pose: perch, peck, fly; amount (0 to 1) carries it in from perched. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp. perch: true draws a branch under its feet. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip), feet, belly. Keyed parts include head, beak, eye, wing, tail, body, breast, leg. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   fixes: { outline: "outline" },
   blends: ["pose", "amount"],

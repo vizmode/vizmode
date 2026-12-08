@@ -24,22 +24,31 @@
  * times.
  *
  * Every part is keyed (head, ear, eye, mouth, nose, body, tail, legs),
- * so a lesson can point at it. Like Person, it keeps its true colors
- * in a light theme, and a dark coat is rimmed in a lighter tone of its
- * own so it shows on the dark ground (anatomy.ts).
+ * so a lesson can point at it. Like Person, it is drawn flat, without
+ * an outline round each part: the near legs and haunch carry a little
+ * more light than the body, the far legs a step less, so a leg across
+ * the body shows by tone (anatomy.ts). It keeps its true colors in a
+ * light theme, and a dark coat is lifted until its far legs show on the
+ * dark ground and lit along its back.
  *
  * The drawing comes from a resolved `Build`, which the props make; the
  * retired Dog and Rodent make one too (aliases.ts), so the scenes they
- * drew draw the same.
+ * drew draw as these do.
  */
 
+import type { Tones } from "./anatomy.ts";
 import {
+  INTERIOR,
   add,
-  filledWith,
+  inkOn,
   isDark,
+  litBand,
   mirrored,
-  outlineFor,
+  painted,
   scaled,
+  silhouette,
+  tonesOf,
+  toned,
 } from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
@@ -168,7 +177,7 @@ export interface Build {
   /** The muzzle's own color, or the coat's. */
   readonly muzzleColor: string | null;
   readonly coat: string;
-  /** One color outlining every part, in place of each part's own. */
+  /** A cartoon's line in this color, heavy round the animal, or none. */
   readonly outline?: string;
   /** A paler underside, or none. */
   readonly belly: string | null;
@@ -776,20 +785,21 @@ function roundPoint(h: HeadFrame, v: Vec): Vec {
   return add(h.at, h.look === 0 ? s : turn(s, h.look));
 }
 
+/**
+ * The coat's tones: `fur` for the body, head and neck, `near` for the
+ * near legs and haunch, a step into light, and `far` for the far legs
+ * and ear, a step into shade, so parts of one coat show apart by tone.
+ */
 interface Colors {
   readonly fur: string;
+  readonly near: string;
   readonly far: string;
   readonly earFur: string;
 }
 
-/**
- * Each part's outline color: one given for the whole animal, or the
- * part's own color darkened, lightened on a dark coat. Lines inside the
- * drawing, a brow, the rim of an eye's white, keep the part's own.
- */
-function ringOf(b: Build): (fill: string) => string {
-  const one = b.outline;
-  return one === undefined ? outlineFor(b.coat) : () => one;
+function colorsOf(coat: string): Colors {
+  const t: Tones = tonesOf(coat);
+  return { fur: t.base, near: t.lit, far: t.shade, earFur: t.shade };
 }
 
 /** Whiskers a shade off the coat: paler on a dark one, so they show. */
@@ -809,7 +819,7 @@ function roundHead(
   c: Colors,
   edge: number,
 ): { behind: Element[]; face: Element[]; over: Element[] } {
-  const filled = filledWith(edge, ringOf(b));
+  const filled = painted(b.outline);
   const sn = b.snout;
   const deep = Math.sqrt(sn);
   const hp = (v: Vec): Vec => roundPoint(h, v);
@@ -846,7 +856,7 @@ function roundHead(
       circle(0.15 * e, {
         key: "earFar",
         at: hp([0.06, 0.26]),
-        ...filled(c.far),
+        ...filled(toned(c.far, -0.04)),
       }),
       group({ key: "ear", at: hp([-0.12, 0.25]), rotate: -(r.earsBack + 6) }, [
         circle(0.15 * e, { key: "outer", ...filled(earFur) }),
@@ -887,7 +897,7 @@ function roundHead(
     );
   }
   if (b.horns !== "none") {
-    face.push(horns(b, h, edge));
+    face.push(horns(b, h));
   }
   face.push(
     ellipse(0.27 * h.k * sn, 0.16 * h.k * deep * b.muzzle, {
@@ -921,7 +931,7 @@ function roundHead(
       polygon([corner, lip, jaw], {
         key: "mouthOpen",
         fill: "#5e2a2c",
-        stroke: outlineFor(b.coat)(fur),
+        stroke: inkOn(fur),
         width: edge,
       }),
       curve(
@@ -963,7 +973,7 @@ function roundHead(
       // It caps the snout, so an outline given the animal rings it too.
       ...(b.outline === undefined
         ? { stroke: null }
-        : { stroke: b.outline, width: edge * 0.8 }),
+        : { stroke: b.outline, width: INTERIOR }),
     }),
   );
   if (b.whiskers) {
@@ -981,7 +991,7 @@ function roundHead(
         ...tilt,
         at: eyeAt,
         fill: SCLERA,
-        stroke: outlineFor(b.coat)(fur),
+        stroke: inkOn(fur),
         width: 0.015,
         opacity: white,
       }),
@@ -1039,7 +1049,7 @@ function roundHead(
       add(eyeAt, [0.07 * h.k, (0.1 - brow * 0.4) * h.k]),
       {
         key: "brow",
-        color: outlineFor(b.coat)(fur),
+        color: inkOn(fur),
         width: 0.03 * h.k,
       },
     ),
@@ -1083,7 +1093,7 @@ function whiskersAt(
 }
 
 /** Horns on the crown: short and rising, or curled round as a ram's. */
-function horns(b: Build, h: HeadFrame, edge: number): Element {
+function horns(b: Build, h: HeadFrame): Element {
   const hp = (v: Vec): Vec => roundPoint(h, v);
   const k = h.k;
   if (b.horns === "curved") {
@@ -1100,9 +1110,7 @@ function horns(b: Build, h: HeadFrame, edge: number): Element {
     }
     return path(P.smooth(ribbon(pts, [0.13 * k, 0.09 * k, 0.03 * k]), true), {
       key: "horns",
-      fill: HORN,
-      stroke: ringOf(b)(HORN),
-      width: edge,
+      ...painted(b.outline)(HORN),
     });
   }
   const pair = [
@@ -1122,9 +1130,7 @@ function horns(b: Build, h: HeadFrame, edge: number): Element {
         P.smooth(ribbon(pts, [0.09 * k, 0.055 * k, 0.014 * k]), true),
         {
           key,
-          fill: key === "hornFar" ? mix(HORN, DARK, 0.2) : HORN,
-          stroke: ringOf(b)(HORN),
-          width: edge,
+          ...painted(b.outline)(key === "hornFar" ? tonesOf(HORN).shade : HORN),
         },
       );
     }),
@@ -1142,7 +1148,7 @@ function pointedHead(
   c: Colors,
   edge: number,
 ): Element {
-  const filled = filledWith(edge, ringOf(b));
+  const filled = painted(b.outline);
   const K = h.k;
   const unit = b.legs === "long" ? 1.5 : 1;
   const R = 0.2 * K;
@@ -1188,7 +1194,7 @@ function pointedHead(
     );
   }
   if (b.horns !== "none") {
-    parts.push(horns(b, { at: [-0.1 * R, 0], look: 0, k: R / 0.3 }, edge));
+    parts.push(horns(b, { at: [-0.1 * R, 0], look: 0, k: R / 0.3 }));
   }
   parts.push(path(headPath, { key: "skull", ...filled(coat) }));
   if (b.ears === "round") {
@@ -1215,7 +1221,7 @@ function pointedHead(
       ellipse(0.07 * K, 0.06 * K * open, {
         key: "white",
         fill: SCLERA,
-        stroke: outlineFor(b.coat)(coat),
+        stroke: inkOn(coat),
         width: 0.012 * unit,
         opacity: white,
       }),
@@ -1245,9 +1251,7 @@ function pointedHead(
     circle(0.04 * K, {
       key: "nose",
       at: [s + 0.005 * unit, (0.005 + 0.012 * tw) * unit],
-      fill: b.skin,
-      stroke: ringOf(b)(b.skin),
-      width: edge * 0.8,
+      ...filled(b.skin),
     }),
   );
   if (b.whiskers) {
@@ -1290,13 +1294,20 @@ function pointedHead(
 
 // ----- Bodies, tails, legs and coats ----------------------------------------
 
+/**
+ * How far inside a body's edge its markings stop: at the edge, or
+ * inside the line an outline draws there.
+ */
+function insetOf(b: Build): number {
+  return b.outline === undefined ? 0 : INTERIOR / 2;
+}
+
 /** Markings and a pale belly, clipped to a body's outline in its frame. */
 function coatPattern(
   b: Build,
   rx: number,
   ry: number,
-  edge: number,
-  clip: P.Path = P.ellipse(0, 0, rx - edge / 2, ry - edge / 2),
+  clip: P.Path = P.ellipse(0, 0, rx - insetOf(b), ry - insetOf(b)),
 ): Element[] {
   const out: Element[] = [];
   if (b.legs === "long" && b.belly !== null) {
@@ -1359,18 +1370,22 @@ function coatPattern(
  * thin taper, a thin tail ending in a tuft, a fall of hair, or a stub.
  */
 function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
-  const filled = filledWith(edge, ringOf(b));
+  const filled = painted(b.outline);
   const pts = r.tail;
   const long = b.legs === "long";
   const width = (long ? 0.15 : 0.06) * b.tailWidth;
   switch (b.tail) {
     case "brush":
       return group({ key: "tail" }, [
-        curve(pts, {
-          key: "tailEdge",
-          color: ringOf(b)(coat),
-          width: width + 2 * edge,
-        }),
+        ...(b.outline === undefined
+          ? []
+          : [
+              curve(pts, {
+                key: "tailEdge",
+                color: b.outline,
+                width: width + INTERIOR,
+              }),
+            ]),
         curve(pts, { key: "tailFill", color: coat, width }),
       ]);
     case "thin": {
@@ -1431,7 +1446,7 @@ function drawTail(b: Build, r: Skeleton, coat: string, edge: number): Element {
               ]),
             {
               key: `strand${i}`,
-              color: outlineFor(b.coat)(b.accent),
+              color: inkOn(b.accent),
               width: edge * 0.8,
             },
           ),
@@ -1491,10 +1506,10 @@ function longLeg(
   bend: 1 | -1,
   width: number,
   fur: string,
-  edge: number,
+  hoof: string,
   hock = 0,
 ): Element {
-  const filled = filledWith(edge, ringOf(b));
+  const filled = painted(b.outline);
   let pts: Vec[];
   let end: Vec;
   if (hock > 0) {
@@ -1516,11 +1531,15 @@ function longLeg(
     pts = [root, leg.joint, end];
   }
   return group({ key }, [
-    path(P.polyline(pts), {
-      key: `${key}Edge`,
-      color: ringOf(b)(fur),
-      width: width + 2 * edge,
-    }),
+    ...(b.outline === undefined
+      ? []
+      : [
+          path(P.polyline(pts), {
+            key: `${key}Edge`,
+            color: b.outline,
+            width: width + INTERIOR,
+          }),
+        ]),
     path(P.polyline(pts), { key: `${key}Fill`, color: fur, width }),
     b.feet === "hooves"
       ? // A hoof a little wider than the leg, so it caps the leg's end.
@@ -1531,7 +1550,7 @@ function longLeg(
             [width * 0.58, 0.07],
             [-width * 0.55, 0.07],
           ],
-          { key: `${key}Hoof`, at: end, ...filled(HOOF) },
+          { key: `${key}Hoof`, at: end, ...filled(hoof) },
         )
       : ellipse(0.12, 0.065, {
           key: `${key}Paw`,
@@ -1544,14 +1563,11 @@ function longLeg(
 function drawLong(b: Build, rootKey: string): Element[] {
   const r = solveLong(b);
   const edge = EDGE_LONG;
-  const filled = filledWith(edge, ringOf(b));
+  const filled = painted(b.outline);
   const { shoulder, hip, head, st } = r;
-  const fur = b.coat;
-  const c: Colors = {
-    fur,
-    far: mix(fur, INK, 0.22),
-    earFur: mix(fur, INK, 0.3),
-  };
+  const c = colorsOf(b.coat);
+  const fur = c.fur;
+  const hooves = tonesOf(HOOF);
   const ground = r.ground + 0.065;
   const out: Element[] = [];
 
@@ -1587,7 +1603,7 @@ function drawLong(b: Build, rootKey: string): Element[] {
       1,
       0.2 * b.limbs,
       c.far,
-      edge,
+      hooves.shade,
       b.hock,
     ),
     longLeg(
@@ -1600,7 +1616,7 @@ function drawLong(b: Build, rootKey: string): Element[] {
       -1,
       0.16 * b.limbs,
       c.far,
-      edge,
+      hooves.shade,
     ),
   );
 
@@ -1637,14 +1653,28 @@ function drawLong(b: Build, rootKey: string): Element[] {
           ...filled(fur),
         }),
   );
+  // A dark coat's back is lit, so its top shows on the dark ground;
+  // an outline, given, shows it instead.
+  if (b.outline === undefined && isDark(b.coat)) {
+    out.push(
+      litBand(
+        "bodyLight",
+        "body",
+        shape,
+        { at: mid, rotate: tilt },
+        tonesOf(b.coat),
+        0.38 * ry,
+      ),
+    );
+  }
+  const inset = insetOf(b);
   const pattern = coatPattern(
     b,
     rx,
     ry,
-    edge,
     b.boxy > 0
-      ? boxBody(rx - edge / 2, ry - edge / 2, b.boxy)
-      : P.ellipse(0, 0, rx - edge / 2, ry - edge / 2),
+      ? boxBody(rx - inset, ry - inset, b.boxy)
+      : P.ellipse(0, 0, rx - inset, ry - inset),
   );
   if (pattern.length > 0) {
     out.push(group({ key: "markings", at: mid, rotate: tilt }, pattern));
@@ -1666,13 +1696,14 @@ function drawLong(b: Build, rootKey: string): Element[] {
       ]),
     );
   }
-  // Near legs over the body, the hind one with a haunch.
+  // Near legs over the body, the hind one with a haunch, a step into
+  // light, so they show against it by tone.
   out.push(
     ellipse(0.32, 0.37 * b.girth, {
       key: "haunch",
       at: add(hip, [0.02, 0.1]),
       rotate: tilt,
-      ...filled(fur),
+      ...filled(c.near),
     }),
     longLeg(
       b,
@@ -1683,8 +1714,8 @@ function drawLong(b: Build, rootKey: string): Element[] {
       HIND[1] * H,
       1,
       0.22 * b.limbs,
-      fur,
-      edge,
+      c.near,
+      hooves.base,
       b.hock,
     ),
     longLeg(
@@ -1696,8 +1727,8 @@ function drawLong(b: Build, rootKey: string): Element[] {
       FRONT[1] * H,
       -1,
       0.18 * b.limbs,
-      fur,
-      edge,
+      c.near,
+      hooves.base,
     ),
   );
   // Cover the neck's seam with the body where they meet.
@@ -1727,7 +1758,7 @@ function drawLong(b: Build, rootKey: string): Element[] {
       }),
     );
   } else if (b.mane === "ruff") {
-    out.push(ruff(b, h, edge));
+    out.push(ruff(b, h));
   }
 
   if (b.head === "round") {
@@ -1761,7 +1792,7 @@ function boxBody(rx: number, ry: number, boxy: number): P.Path {
 }
 
 /** A lion's ruff: a scalloped mane round the head, behind it. */
-function ruff(b: Build, h: HeadFrame, edge: number): Element {
+function ruff(b: Build, h: HeadFrame): Element {
   const pts: Vec[] = [];
   const n = 14;
   for (let i = 0; i < n * 2; i++) {
@@ -1774,29 +1805,27 @@ function ruff(b: Build, h: HeadFrame, edge: number): Element {
   }
   return path(P.smooth(pts, true), {
     key: "mane",
-    ...filledWith(edge, ringOf(b))(b.accent),
+    ...painted(b.outline)(b.accent),
   });
 }
 
 function drawShort(b: Build, rootKey: string): Element[] {
   const r = solveShort(b);
   const edge = EDGE_SHORT;
-  const filled = filledWith(edge, ringOf(b));
+  const filled = painted(b.outline);
   const { st, shoulder, hip } = r;
   const ground = r.ground;
-  const coat = b.coat;
-  const far = mix(coat, DARK_SHORT, 0.25);
-  const c: Colors = { fur: coat, far, earFur: coat };
+  const c = { ...colorsOf(b.coat), earFur: colorsOf(b.coat).fur };
+  const coat = c.fur;
+  const far = c.far;
   const out: Element[] = [];
 
   out.push(drawTail(b, r, coat, edge));
 
   // Far legs, darker, behind the body.
   const hooves = b.feet === "hooves";
-  const footColor = hooves ? HOOF : b.skin;
-  const farFoot = hooves
-    ? mix(HOOF, DARK_SHORT, 0.15)
-    : mix(b.skin, DARK_SHORT, 0.15);
+  const footColor = hooves ? tonesOf(HOOF).base : b.skin;
+  const farFoot = tonesOf(hooves ? HOOF : b.skin).shade;
   const foot = (key: string, at: Vec, len: number, color: string) =>
     ellipse(len, 0.045, {
       key,
@@ -1855,6 +1884,11 @@ function drawShort(b: Build, rootKey: string): Element[] {
     true,
   );
   const torso: Element[] = [path(egg, { key: "body", ...filled(coat) })];
+  if (b.outline === undefined && isDark(b.coat)) {
+    torso.push(
+      litBand("bodyLight", "body", egg, {}, tonesOf(b.coat), 0.4 * ry),
+    );
+  }
   if (b.belly !== null) {
     torso.push(
       group({ key: "underside", clip: egg }, [
@@ -1868,7 +1902,7 @@ function drawShort(b: Build, rootKey: string): Element[] {
     );
   }
   if (b.markings !== "none") {
-    torso.push(...coatPattern(b, rx, ry, edge));
+    torso.push(...coatPattern(b, rx, ry));
   }
   out.push(group({ key: "torso", at: mid, rotate: tilt }, torso));
 
@@ -1879,7 +1913,7 @@ function drawShort(b: Build, rootKey: string): Element[] {
         key: "haunch",
         at: add(hip, [0.02, 0.04]),
         rotate: tilt,
-        ...filled(coat),
+        ...filled(c.near),
       }),
       foot(
         "hindFoot",
@@ -1894,7 +1928,7 @@ function drawShort(b: Build, rootKey: string): Element[] {
     group({ key: "legFront" }, [
       line(add(shoulder, [0.02, -0.06]), paw, {
         key: "arm",
-        color: coat,
+        color: c.near,
         width: 0.08 * b.limbs,
       }),
       foot("paw", add(paw, [0.035, 0]), 0.065, footColor),
@@ -1902,7 +1936,7 @@ function drawShort(b: Build, rootKey: string): Element[] {
   );
 
   if (b.mane === "ruff") {
-    out.push(ruff(b, headFrame(b, r), edge));
+    out.push(ruff(b, headFrame(b, r)));
   }
   const h = headFrame(b, r);
   if (b.head === "pointed") {
@@ -1946,7 +1980,9 @@ function rootGroup(b: Build, rootKey: string, out: Element[]): Element[] {
           : { scale: [flip * k * q, k] as Vec }),
         ...(b.turn === undefined ? {} : { at: [turnedX(b.turn, 0), 0] as Vec }),
       },
-      out,
+      // Given an outline, a cartoon's line: heavy round the whole
+      // animal, under it, and thin where one part crosses another.
+      b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
     ),
   ];
 }
@@ -2307,7 +2343,7 @@ function buildOf(p: Props, ctx?: RenderContext): Build {
 
 export const Quadruped = component({
   describe:
-    'A four-legged animal in profile, composed from its parts and proportions rather than named by kind. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round; tail: brush, thin (bare and tapering), tuft (ending in a tuft), hair (a long fall of hair), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. age: adult or young (smaller, a larger head, longer legs). color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; outline: one color ringing every part, such as a light one to set it off a dark ground. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, and on hooves or whiskers close the eyes softly instead. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in from standing. reach puts pawFront, pawBack, pawFrontFar or pawBackFar on a point, [x, y] or a named one ("ball"), the leg bending to it; stride counts the strides of a walk: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, saddle (where a rider sits: {"on": "mount"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.',
+    'A four-legged animal in profile, composed from its parts and proportions rather than named by kind. legs: long (jointed legs that bend to sit and lie) or short (tucked under a low body); head: round (a skull and muzzle) or pointed (a wedge to the nose); ears: floppy, pointy, round; tail: brush, thin (bare and tapering), tuft (ending in a tuft), hair (a long fall of hair), stub; feet: paws or hooves; whiskers: true; mane: none, crest (along the neck), ruff (round the head); horns: none, short, curved; markings: none, spots, stripes. proportions scales height (leg length), length, girth, neck, neckWidth, head, snout, ears, tail, tailWidth and limbs from 1; jaw (from 1) deepens the head into one long shape, and muzzle deepens or narrows its end; boxy (0 to 1) squares the body toward a barrel with a straight back; hock (0 to 1) gives the hind legs a hock and a long cannon. udder: true. age: adult or young (smaller, a larger head, longer legs). color: tan, golden, cream, brown, chestnut, black, gray, white or any color; belly: a paler underside (true, or a color); accent colors markings, mane and tuft; muzzleColor the muzzle; outline: a color for a cartoon line, heavy round the animal and thin inside; figures are drawn flat without one, parts told apart by tone, so use it sparingly, for a figure that must stand off a busy picture. mood: calm (the default), relaxed, happy, alert, anxious, afraid; relaxed and happy pant on paws without whiskers, and on hooves or whiskers close the eyes softly instead. Or drive unease (0 to 1: it sinks, ears pin back, tail tucks, the whites of its eyes show), alert (head, ears and tail up) and pant (mouth open, tongue out, on any build), each winning over the mood. wag, lick and sniff count tail wags, tongue flicks and nose twitches: animate a param from 0 to 3 for three. eyes: 1 open, 0 shut. pose: stand, sit, lie, bow, run; amount (0 to 1) carries it in from standing. reach puts pawFront, pawBack, pawFrontFar or pawBackFar on a point, [x, y] or a named one ("ball"), the leg bending to it; stride counts the strides of a walk: animate a param from 0 to 4 for four. joints adds degrees to ears (back), tail (up) and head (up). facing: right or left. Anchors: mouth, nose, eye, ear, head (its top), tail (its tip), rump, paw, saddle (where a rider sits: {"on": "mount"} in the place of what rides it). Keyed parts include head, ear, eye, mouth, nose, snout, whiskers, body, tail, legFront, legBack, mane, horns.',
   props,
   fixes: { outline: "outline" },
   nodeProps: ["reach.*"],
