@@ -32,6 +32,7 @@ import type { Narration, Sounding } from "./audio.ts";
 import type { Source } from "./source.ts";
 import { libraryFor } from "./library.ts";
 import { cannotDraw } from "./stale.ts";
+import { work } from "./work.ts";
 import type { Renderer } from "./renderer.ts";
 import type { Scrubbed, Timeline } from "./timeline.ts";
 import {
@@ -186,6 +187,9 @@ export class Playback {
     this.#connection = connection;
     this.#view = view;
     const tick = () => {
+      if (work !== undefined) {
+        work.ticks++;
+      }
       this.#tick();
       // The Tones on screen sound with the picture: while a run plays,
       // and at rest only as the user moves them (tones.ts).
@@ -1071,6 +1075,9 @@ export class Playback {
               this.#holds,
               user.readings,
             );
+            if (work !== undefined) {
+              work.evaluations++;
+            }
             this.#present(held);
             return;
           }
@@ -1154,6 +1161,9 @@ export class Playback {
       }
     }
     if (frame !== null) {
+      if (work !== undefined) {
+        work.evaluations++;
+      }
       this.#present(frame);
     }
     if (this.#waitingOn === null && this.#onSettled.length > 0) {
@@ -1212,6 +1222,9 @@ export class Playback {
       return;
     }
     this.#renderer.draw(this.#guard(frame), frame.view);
+    if (work !== undefined) {
+      work.draws++;
+    }
     this.#tones = frame.tones ?? [];
     this.#view.drawn?.(frame);
     // A formula left out because a part of MathJax did not load: the
