@@ -730,6 +730,9 @@ void suite(
           const tab = await context.newPage();
           await tab.goto(`${SITE}/story/${one.page}`);
           const frame = tab.frameLocator(".player iframe");
+          // Pressed only once the page says its player has drawn, as
+          // interface.e2e.ts presses it: a press before was lost.
+          await tab.locator(".player.loaded").waitFor({ timeout: 60_000 });
           await frame.locator(".cover .start").click({ timeout: 60_000 });
           await frame.locator(".up-next").waitFor({ timeout: 60_000 });
           assert.equal(
