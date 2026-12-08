@@ -1,0 +1,257 @@
+/**
+ * A scene's controls take the keyboard: each key steps from the value
+ * the control has, counting steps the user took that no frame has drawn
+ * yet. Frames are drawn when the browser draws, and a slow one may come
+ * after two presses: both must count (issue #175).
+ *
+ * The page here is a stand-in, as much of the DOM as the controls touch.
+ */
+
+import assert from "node:assert/strict";
+import { beforeEach, suite, test } from "node:test";
+import type { NodeInfo, PlayFrame } from "@vizmode/scene";
+import type { ControlActions } from "../src/controls.ts";
+import { SceneControls } from "../src/controls.ts";
+
+type Listener = (e: unknown) => void;
+
+/** An element, as far as the controls use one. */
+class Element {
+  readonly style: Record<string, string> = {};
+  readonly dataset: Record<string, string> = {};
+  readonly attributes = new Map<string, string>();
+  readonly listeners = new Map<string, Listener[]>();
+  readonly children: Element[] = [];
+  readonly classList = {
+    add: () => undefined,
+    remove: () => undefined,
+    toggle: () => false,
+    contains: () => false,
+  };
+  className = "";
+  textContent = "";
+  tabIndex = 0;
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+  getAttribute(name: string): string | null {
+    return this.attributes.get(name) ?? null;
+  }
+  removeAttribute(name: string): void {
+    this.attributes.delete(name);
+  }
+  hasAttribute(name: string): boolean {
+    return this.attributes.has(name);
+  }
+  addEventListener(type: string, listener: Listener): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+  removeEventListener(): void {}
+  appendChild(child: Element): Element {
+    this.children.push(child);
+    return child;
+  }
+  append(...children: Element[]): void {
+    this.children.push(...children);
+  }
+  remove(): void {}
+  focus(): void {}
+  blur(): void {}
+  contains(): boolean {
+    return false;
+  }
+  closest(): null {
+    return null;
+  }
+  querySelector(): null {
+    return null;
+  }
+  getBoundingClientRect() {
+    return {
+      left: 0,
+      top: 0,
+      right: 960,
+      bottom: 540,
+      width: 960,
+      height: 540,
+    };
+  }
+  /** Presses a key on it, as the browser would. */
+  press(key: string): void {
+    this.#fire("keydown", { key, repeat: false });
+  }
+  /** Clicks it. */
+  click(): void {
+    this.#fire("click", {});
+  }
+  #fire(type: string, fields: object): void {
+    const e = {
+      ...fields,
+      preventDefault: () => undefined,
+      stopPropagation: () => undefined,
+    };
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener(e);
+    }
+  }
+}
+
+const made: Element[] = [];
+Object.assign(globalThis, {
+  document: {
+    createElement: () => {
+      const el = new Element();
+      made.push(el);
+      return el;
+    },
+    activeElement: null,
+  },
+  ResizeObserver: class {
+    observe(): void {}
+    disconnect(): void {}
+  },
+  addEventListener: () => undefined,
+});
+
+/** A frame showing a slider at `value` and a toggle at `on`. */
+function frame(value: number, on = false): PlayFrame {
+  const node = (id: string, control: NodeInfo["control"]): NodeInfo => ({
+    id,
+    component: control?.kind === "toggle" ? "Toggle" : "Slider",
+    box: { x0: -2, y0: -0.25, x1: 2, y1: 0.25 },
+    anchors: { start: [-2, 0], end: [2, 0] },
+    parts: {},
+    scale: 1,
+    fixed: false,
+    ...(control === undefined ? {} : { control }),
+  });
+  const nodes: NodeInfo[] = [
+    node("ratio", {
+      kind: "slider",
+      param: "ratio",
+      value,
+      min: 1,
+      max: 2,
+      step: 0.01,
+      label: "Ratio",
+    }),
+    node("sound", {
+      kind: "toggle",
+      param: "sound",
+      value: on,
+      label: "Sound",
+    }),
+  ];
+  return {
+    marks: nodes.map((n) => ({ node: n.id, opacity: 1 })),
+    view: { center: [0, 0], zoom: 1, rotate: 0 },
+    nodes: new Map(nodes.map((n) => [n.id, n])),
+    caption: null,
+    issues: [],
+    paramsRead: new Set(["ratio", "sound"]),
+  } as unknown as PlayFrame;
+}
+
+void suite("a control's keys and clicks", () => {
+  let set: number[];
+  let committed: number[];
+  let flipped: boolean[];
+  let controls: SceneControls;
+  let slider: Element;
+  let toggle: Element;
+
+  beforeEach(() => {
+    set = [];
+    committed = [];
+    flipped = [];
+    const actions = {
+      set: (name: string, value: number | boolean) => {
+        if (name === "ratio") {
+          set.push(value as number);
+        } else {
+          flipped.push(value as boolean);
+        }
+      },
+      commit: (name: string, value: number | boolean) => {
+        if (name === "ratio") {
+          committed.push(value as number);
+        }
+      },
+      press: () => undefined,
+      strike: () => () => undefined,
+      played: () => undefined,
+      land: () => undefined,
+      trace: () => [],
+    } satisfies ControlActions;
+    made.length = 0;
+    controls = new SceneControls(
+      new Element() as unknown as HTMLElement,
+      new Element() as unknown as SVGSVGElement,
+      actions,
+    );
+    controls.update(frame(1.5), 960);
+    const labeled = (label: string): Element => {
+      const el = made.find((e) => e.attributes.get("aria-label") === label);
+      assert.ok(el !== undefined, `${label} has its element`);
+      return el;
+    };
+    slider = labeled("Ratio");
+    toggle = labeled("Sound");
+  });
+
+  void test("two presses before the next frame make two steps", () => {
+    slider.press("ArrowRight");
+    slider.press("ArrowRight");
+    assert.deepEqual(set, [1.51, 1.52]);
+    assert.deepEqual(committed, [1.51, 1.52]);
+  });
+
+  void test("five presses, a frame drawn after only some of them, make five steps", () => {
+    slider.press("ArrowRight");
+    slider.press("ArrowRight");
+    controls.update(frame(1.52), 960);
+    slider.press("ArrowRight");
+    slider.press("ArrowRight");
+    slider.press("ArrowRight");
+    assert.equal(set.at(-1), 1.55);
+    // And back down the same way.
+    slider.press("ArrowLeft");
+    slider.press("ArrowLeft");
+    assert.equal(set.at(-1), 1.53);
+  });
+
+  void test("a frame drawn with the value steps from it", () => {
+    slider.press("ArrowRight");
+    controls.update(frame(1.51), 960);
+    slider.press("ArrowRight");
+    assert.deepEqual(set, [1.51, 1.52]);
+  });
+
+  void test("the ends hold however fast the presses come", () => {
+    slider.press("End");
+    slider.press("ArrowRight");
+    slider.press("ArrowRight");
+    assert.deepEqual(set, [2, 2, 2]);
+    slider.press("Home");
+    slider.press("ArrowLeft");
+    assert.deepEqual(set.slice(3), [1, 1]);
+  });
+
+  void test("two clicks on a toggle before the next frame flip it twice", () => {
+    toggle.click();
+    toggle.click();
+    assert.deepEqual(flipped, [true, false]);
+    // And by the keyboard, Space and Enter, the same.
+    toggle.press(" ");
+    toggle.press("Enter");
+    toggle.press(" ");
+    assert.deepEqual(flipped.slice(2), [true, false, true]);
+  });
+
+  void test("a toggle flips from the value a frame drew", () => {
+    toggle.click();
+    controls.update(frame(1.5, true), 960);
+    toggle.click();
+    assert.deepEqual(flipped, [true, false]);
+  });
+});
