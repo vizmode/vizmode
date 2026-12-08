@@ -1,21 +1,30 @@
 /**
- * What the animal rigs share: vector sums and the outline a cartoon fill
- * takes. Their bones are solved by the skeleton (skeleton.ts).
+ * What the figures share: vector sums, the tones their parts are
+ * painted in, and the cartoon line an author may ask for.
  *
- * The outline is the one thing here with an opinion. A fill's outline
- * is normally its own hue much darker (`edgeOf`), which reads on either
- * background; but a black coat or a crow is already nearly as dark as
- * the dark ground, and an outline darker still leaves the animal a
- * hole in the picture. A dark fill is rimmed in a lighter tone of its
- * own instead, as a backlit animal is, so its shape and the seams
- * between its parts show on the dark ground; on a light one the dark
- * fill carries the shape and the rim reads as sheen.
+ * A figure is drawn as flat illustration draws one, without an outline
+ * round each part. Parts are told apart by tone: the near limbs and
+ * the near side carry a little more light than the body, the far limbs
+ * and the far side a step less, a little cooler, so a limb crossing the
+ * body shows by the step in value where it crosses. A part's tones come
+ * from its own color (`tonesOf`).
+ *
+ * A dark figure on the dark ground (#191919) has no room below it: a
+ * black cat or a crow would vanish there, far side first. So a fill too
+ * dark for its shade to show is lifted until it does, and its tones
+ * with it; on a light ground it still reads as black. A fill too light
+ * for its light to show under white is lowered the same way.
+ *
+ * `outline` is the author's: one color, drawn as a cartoon line is,
+ * heavy round the silhouette and thin inside it (`silhouette`,
+ * `painted`).
  */
 
-import { parseColor, toOklab } from "./color.ts";
-import type { Opts } from "./draw.ts";
-import { edgeOf, mix } from "./draw.ts";
+import { formatColor, fromOklab, parseColor, toOklab } from "./color.ts";
+import type { Element, Opts } from "./draw.ts";
+import { group, mix, path } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
+import type * as P from "./path.ts";
 
 export function add(a: Vec, b: Vec): Vec {
   return [a[0] + b[0], a[1] + b[1]];
@@ -32,42 +41,254 @@ export function scaled(v: Vec, k: number): Vec {
  */
 const DARK_FILL = 0.42;
 
-/** True for a fill too dark to show against the dark ground alone. */
-export function isDark(color: string): boolean {
+/** Oklab lightness of a color, or of a bad one, middling. */
+export function lightnessOf(color: string): number {
   try {
-    return toOklab(parseColor(color))[0] < DARK_FILL;
+    return toOklab(parseColor(color))[0];
   } catch {
     // A bad color is reported by the flattener in the author's words.
-    return false;
+    return 0.5;
   }
 }
 
-/** The pale tone a dark fill is rimmed in. */
-export const RIM = "#e8e0d4";
-
-/**
- * The outlines of an animal whose coat (or back) is `coat`: each
- * fill's own hue darker, or, on an animal as dark as the ground, a
- * dark part's lighter, so its shape still shows there. Only a dark
- * animal is rimmed: a hawk's shaded far wing or an owl's dark beak sit
- * against its own lighter feathers, where a dark outline reads.
- */
-export function outlineFor(coat: string): (fill: string) => string {
-  const dark = isDark(coat);
-  return (fill) => (dark && isDark(fill) ? mix(fill, RIM, 0.42) : edgeOf(fill));
+/** True for a fill too dark to show against the dark ground alone. */
+export function isDark(color: string): boolean {
+  return lightnessOf(color) < DARK_FILL;
 }
 
-/** A part filled and outlined, with the rig's outline width. */
-export function filledWith(
-  edge: number,
-  outline: (fill: string) => string,
+/** A pale tone a dark feature is lightened toward, so it shows: a crow's eye ring. */
+export const RIM = "#e8e0d4";
+
+// ----- Tones ------------------------------------------------------------------
+
+/**
+ * A color moved `dL` in Oklab lightness, and `cool` toward blue (a
+ * negative `cool` warms it), its chroma otherwise kept.
+ */
+export function toned(color: string, dL: number, cool = 0): string {
+  let c;
+  try {
+    c = parseColor(color);
+  } catch {
+    return color;
+  }
+  const [L, a, b] = toOklab(c);
+  const [r, g, bl] = fromOklab([
+    Math.max(0, Math.min(1, L + dL)),
+    a - 0.3 * cool,
+    b - cool,
+  ]);
+  return formatColor([r, g, bl, c[3]]);
+}
+
+/** How much more light a near part carries than its body, in Oklab lightness. */
+const LIT = 0.05;
+/** How much less a far part carries. */
+const SHADE = 0.08;
+/** How far a shade cools toward blue, and a light warms. */
+const COOL = 0.012;
+const WARM = 0.006;
+/**
+ * The least lightness a far part keeps: enough to show on the dark
+ * ground, at 0.21, as a step down from the body rather than a hole.
+ */
+const FLOOR = 0.29;
+/** The steps of a dark fill, lifted to its floor: more light, less shade. */
+const DARK_LIT = 0.075;
+const DARK_SHADE = 0.06;
+/** The most a near part takes, so it still shows on white. */
+const CEILING = 0.91;
+/** The steps of a light fill, lowered to its ceiling: less light, more shade. */
+const LIGHT_LIT = 0.02;
+const LIGHT_SHADE = 0.09;
+
+/** A part's three tones: in light, as it is, and in shade. */
+export interface Tones {
+  readonly lit: string;
+  readonly base: string;
+  readonly shade: string;
+}
+
+/**
+ * The tones a fill is painted in: its own color for the body, a step
+ * lighter and warmer for what is near, a step darker and cooler for
+ * what is far. A fill so dark its shade would vanish on the dark ground
+ * is lifted until it shows, and one so light its light would vanish on
+ * white is lowered, each with its tones.
+ */
+export function tonesOf(fill: string): Tones {
+  const L = lightnessOf(fill);
+  // A dark fill keeps as much of its dark as it can: its light side
+  // takes the larger step, so the near side shows on the dark ground
+  // while the body still reads as black on a light one. A light fill
+  // is the other way about: its shade takes the larger step, so a white
+  // coat still shows on white by its far side.
+  const dark = L - SHADE < FLOOR;
+  const light = L + LIT > CEILING;
+  const up = dark ? DARK_LIT : light ? LIGHT_LIT : LIT;
+  const down = dark ? DARK_SHADE : light ? LIGHT_SHADE : SHADE;
+  const lift = Math.max(0, FLOOR - (L - down));
+  const drop = Math.min(0, CEILING - (L + up));
+  const base = lift + drop === 0 ? fill : toned(fill, lift + drop);
+  return {
+    lit: toned(base, up, -WARM),
+    base,
+    shade: toned(base, -down, COOL),
+  };
+}
+
+/** A fill as a body is painted in it: `tonesOf(fill).base`. */
+export function body(fill: string): string {
+  return tonesOf(fill).base;
+}
+
+/**
+ * The lit side of a dark part, as flat illustration draws it: a band of
+ * its light along its top, `depth` deep, inside its shape. The part is
+ * drawn again inside itself in light, and once more in its own tone a
+ * little lower, so only the band along its top is left lit. It shows a
+ * dark body's top against the dark ground; on a light one it reads as
+ * sheen. Its marks are keyed `part` within a group keyed `key`, so they
+ * belong to the part they light.
+ */
+export function litBand(
+  key: string,
+  part: string,
+  shape: P.Path,
+  place: { readonly at?: Vec; readonly rotate?: number },
+  tones: Tones,
+  depth: number,
+  /**
+   * The degrees the part is turned in its frame, so its band still
+   * lies along its top as drawn: a bone pointing down is lit along its
+   * side that faces up.
+   */
+  turned = 0,
+): Element {
+  const a = (turned * Math.PI) / 180;
+  return group({ key }, [
+    group({ key: part, clip: shape, ...place }, [
+      path(shape, { key: "light", fill: tones.lit, stroke: null }),
+      path(shape, {
+        key: "rest",
+        at: [-depth * Math.sin(a), -depth * Math.cos(a)],
+        fill: tones.base,
+        stroke: null,
+      }),
+    ]),
+  ]);
+}
+
+/**
+ * The color of a line drawn on a fill, a brow, a wing's bar, a lock of
+ * hair: the fill's own hue much darker, or on a dark fill, lighter,
+ * so it shows on it either way.
+ */
+export function inkOn(fill: string): string {
+  return isDark(fill) ? mix(fill, RIM, 0.42) : mix(fill, "#140f0c", 0.55);
+}
+
+// ----- The cartoon line -------------------------------------------------------
+
+/**
+ * How far the silhouette's line reaches outside the figure, and how
+ * wide its lines inside are, when an outline is given. A cartoon's line
+ * is heaviest round the whole shape and light where one part crosses
+ * another.
+ */
+export const SILHOUETTE = 0.042;
+export const INTERIOR = 0.016;
+
+/**
+ * A part filled, its outline none unless the author gave one, and then
+ * the thin line inside the figure (its silhouette is drawn apart).
+ */
+export function painted(
+  outline: string | undefined,
 ): (fill: string, extra?: Opts) => Opts {
-  return (fill, extra = {}) => ({
-    fill,
-    stroke: outline(fill),
-    width: edge,
-    ...extra,
-  });
+  return (fill, extra = {}) =>
+    outline === undefined
+      ? { fill, stroke: null, ...extra }
+      : { fill, stroke: outline, width: INTERIOR, ...extra };
+}
+
+/** A line drawn alone at least this wide is a part of the body, a limb or a tail. */
+const LIMB = 0.06;
+
+/**
+ * The figure's silhouette in `color`: each solid part again, widened by
+ * `reach` all round, as one group to draw under the figure, so the
+ * line shows only round the whole shape. Parts keep their keys, so a
+ * part named in a lesson takes its share of the line. Thin lines (a
+ * whisker, a brow), see-through marks and what is clipped inside a part
+ * add nothing.
+ */
+export function silhouette(
+  parts: readonly Element[],
+  color: string,
+  reach = SILHOUETTE,
+): Element {
+  return group({ key: "silhouette" }, widened(parts, color, reach));
+}
+
+function widened(
+  parts: readonly Element[],
+  color: string,
+  reach: number,
+): Element[] {
+  const out: Element[] = [];
+  for (const el of parts) {
+    if (el.opacity !== undefined && el.opacity < 0.99) {
+      continue;
+    }
+    const place = {
+      ...(el.key === undefined ? {} : { key: el.key }),
+      ...(el.at === undefined ? {} : { at: el.at }),
+      ...(el.rotate === undefined ? {} : { rotate: el.rotate }),
+      ...(el.scale === undefined ? {} : { scale: el.scale }),
+      ...(el.pivot === undefined ? {} : { pivot: el.pivot }),
+    };
+    if (el.kind === "group") {
+      const g = el;
+      if (g.clip !== undefined) {
+        continue;
+      }
+      const inner = widened(g.children, color, reach);
+      if (inner.length > 0) {
+        out.push(group(place, inner));
+      }
+      continue;
+    }
+    if (el.kind !== "path") {
+      continue;
+    }
+    const p = el;
+    const filled = p.fill !== undefined && p.fill !== null;
+    if (filled) {
+      out.push(
+        path(p.d, {
+          ...place,
+          fill: color,
+          stroke: color,
+          width: 2 * reach,
+          join: "round",
+        }),
+      );
+    } else if (p.stroke !== null && (p.width ?? 0) >= LIMB) {
+      out.push(
+        path(p.d, {
+          ...place,
+          fill: null,
+          color,
+          stroke: color,
+          width: p.width! + 2 * reach,
+          ...(p.cap === undefined ? {} : { cap: p.cap }),
+          join: "round",
+        }),
+      );
+    }
+  }
+  return out;
 }
 
 /** A box mirrored about x = 0, for a figure facing left. */

@@ -10,13 +10,27 @@
  * counted. While a set changes the pose the joints turn from where
  * they were, so limbs swing about their joints and stay joined.
  *
- * Every bone is keyed by its name, its outline under a layer's fills
- * keyed by the same name, so "arm.elbow" is a part to point at, focus
- * and pulse, and a bone matches itself from pose to pose. The layout
+ * Every bone is keyed by its name, so "arm.elbow" is a part to point
+ * at, focus and pulse, and a bone matches itself from pose to pose.
+ * Bones are told apart by tone, not outlined: a layer above the body
+ * a step into light, one below it a step into shade (anatomy.ts). An
+ * outline, given, is a cartoon's line: heavy round the whole rig and
+ * thin round each layer over the one below, each keyed as its bone. The layout
  * box is the resting pose's, so a moving rig never moves its neighbors.
  */
 
-import { add, filledWith, isDark, mirrored, outlineFor } from "./anatomy.ts";
+import {
+  INTERIOR,
+  add,
+  inkOn,
+  isDark,
+  litBand,
+  mirrored,
+  painted,
+  silhouette,
+  toned,
+  tonesOf,
+} from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
@@ -126,7 +140,7 @@ interface Built {
   readonly ground: boolean;
   readonly color: string;
   readonly accent: string;
-  /** One color outlining every part, in place of each part's own. */
+  /** A cartoon's line round the rig, in this color, or none. */
   readonly outline: string | null;
 }
 
@@ -509,21 +523,32 @@ function posedIn(
 
 // ----- Drawing ------------------------------------------------------------------
 
-/** A bone's color, its look's names resolved against the rig's. */
+/**
+ * A bone's color, its look's names resolved against the rig's, in the
+ * tone its layer takes: a step into light above the body, a step into
+ * shade below it or named "far", as it is in each plan's far limbs.
+ */
 function colorOf(r: Built, look: Look): string {
-  switch (look.color) {
-    case "body":
-      return r.color;
-    case "accent":
-      return r.accent;
-    case "far":
-      return mix(r.color, DARK, 0.24);
-    case "farAccent":
-      return mix(r.accent, DARK, 0.24);
-    default:
-      return named(look.color, {});
-  }
+  const tones = tonesOf(givenOf(r, look));
+  return farOf(look) ? tones.shade : look.layer > 0 ? tones.lit : tones.base;
 }
+
+/** The color a bone's look names, before its tone. */
+function givenOf(r: Built, look: Look): string {
+  return look.color === "body" || look.color === "far"
+    ? r.color
+    : look.color === "accent" || look.color === "farAccent"
+      ? r.accent
+      : named(look.color, {});
+}
+
+/** Whether a bone is on the far side: named so, or under the body. */
+function farOf(look: Look): boolean {
+  return look.color === "far" || look.color === "farAccent" || look.layer < 0;
+}
+
+/** A dark bone at least this wide, a body rather than a limb, is lit along its top. */
+const BROAD = 0.25;
 
 /** A shape in its bone's frame: the root at 0,0, the end at length,0. */
 function shapePath(
@@ -599,14 +624,14 @@ function capsule(length: number, r0: number, r1: number): P.Path {
 }
 
 /** An eye: its white, a pupil looking along its bone, and a glint. */
-function eyeOf(key: string, at: Placed, w: number, edge: string): Element {
+function eyeOf(key: string, at: Placed, w: number, rim: string): Element {
   const r = w / 2;
   const center = add(at.root, [
     (at.length - r) * Math.cos((at.angle * Math.PI) / 180),
     (at.length - r) * Math.sin((at.angle * Math.PI) / 180),
   ]);
   return group({ key, at: center, rotate: at.angle }, [
-    circle(r, { key: "white", fill: SCLERA, stroke: edge, width: EDGE }),
+    circle(r, { key: "white", fill: SCLERA, stroke: rim, width: EDGE }),
     circle(r * 0.55, {
       key: "pupil",
       at: [r * 0.32, 0],
@@ -689,8 +714,7 @@ function drawRig(
   pins: boolean,
   turn?: Turn,
 ): Element[] {
-  const one = r.outline;
-  const outline = one === null ? outlineFor(r.color) : () => one;
+  const outline = r.outline ?? undefined;
   const layers = [...new Set(r.bones.map((b) => b.look.layer))].sort(
     (a, b) => a - b,
   );
@@ -704,7 +728,7 @@ function drawRig(
       const at = placed.get(b.name)!;
       const color = colorOf(r, b.look);
       if (b.look.shape === "eye") {
-        eyes.push(eyeOf(b.name, at, b.look.width[0], outline(color)));
+        eyes.push(eyeOf(b.name, at, b.look.width[0], outline ?? inkOn(color)));
         continue;
       }
       const d = shapePath(b.look.shape, at.length, b.look.width);
@@ -712,17 +736,44 @@ function drawRig(
         continue;
       }
       const place = { at: at.root, rotate: at.angle };
-      const rim = outline(color);
-      edges.push(
-        path(d, {
-          key: b.name,
-          ...place,
-          fill: rim,
-          stroke: rim,
-          width: 2 * EDGE,
-        }),
-      );
+      if (outline !== undefined) {
+        // The thin line a layer's bones draw over what lies under them.
+        edges.push(
+          path(d, {
+            key: b.name,
+            ...place,
+            fill: outline,
+            stroke: outline,
+            width: 2 * INTERIOR,
+          }),
+        );
+      }
       fills.push(path(d, { key: b.name, ...place, fill: color, stroke: null }));
+      // A dark body's top is lit, so it shows on the dark ground; an
+      // outline, given, shows it instead.
+      const given = givenOf(r, b.look);
+      const broad = Math.max(...b.look.width);
+      if (
+        outline === undefined &&
+        !farOf(b.look) &&
+        isDark(given) &&
+        broad >= BROAD
+      ) {
+        const tones = tonesOf(given);
+        fills.push(
+          litBand(
+            `${b.name}Light`,
+            b.name,
+            d,
+            place,
+            b.look.layer > 0
+              ? { ...tones, base: tones.lit, lit: toned(tones.lit, 0.07) }
+              : tones,
+            0.35 * broad,
+            at.angle,
+          ),
+        );
+      }
     }
     if (edges.length > 0) {
       out.push(group({ key: edgesKey(layer) }, edges));
@@ -750,10 +801,7 @@ function drawRig(
           circle(radius, {
             key: `${b.name}Pin`,
             at: at.root,
-            ...filledWith(
-              EDGE * 0.8,
-              outline,
-            )(
+            ...painted(outline)(
               isDark(color)
                 ? mix(color, "#ffffff", 0.45)
                 : mix(color, DARK, 0.45),
@@ -779,7 +827,8 @@ function drawRig(
           : {}),
         ...(turn === undefined ? {} : { at: [turnedX(turn, 0), 0] as Vec }),
       },
-      out,
+      // Given an outline, its heavy line round the whole rig, under it.
+      outline === undefined ? out : [silhouette(out, outline), ...out],
     ),
   ];
 }
@@ -907,7 +956,7 @@ function rigAnchors(
 
 export const Rig = component({
   describe:
-    'Anything with a body, drawn as bones that turn at their joints, each wearing a shape: a machine arm, a lamp, a creature of your own, or a ready body plan reshaped. plan: biped, quadruped, winged or legs (pairs: how many pairs of legs, 3 by default) gives a skeleton with named bones, poses and shapes. bones: {name: {from, length, angle, at, offset, shape, width, color, layer, mirror, min, max, foot}} adds bones or reshapes a plan\'s; null removes one and what hangs from it. A bone hangs from the end of "from" ("at" 0 to 1 moves it along; "offset" [along, across] shifts it), "angle" is its degrees from its parent\'s direction (a root\'s from +x), and with no "from" it is a root starting at its offset. shape: limb, taper, oval, box, ball, eye, spike, leaf, none; width a number or [root, end]; layer orders drawing (below 0 behind). poses: {name: {bone: degrees}}; pose names one and amount (0 to 1) carries it in from the first. joints adds degrees at any bone\'s joint; "rise" lifts the whole rig. reach puts a bone\'s end, or a plan\'s handL, footR, pawFront…, on a point, [x, y] in its own frame or a named one ("cup.top"), bending it and the bone above. stride counts a plan\'s walking steps and flap its wingbeats: animate a param 0 to 3 for three. ground: true stands it on its lowest feet ("foot": true marks them). color, accent; outline: one color ringing every part, such as a light one to set it off a dark ground; facing: right, left, or front (biped); pins: true draws each joint\'s pin. Anchors and keyed parts: every bone by name; the quadruped plan\'s saddle and the biped plan\'s seat, which {"on": "mount"} sets on it.',
+    'Anything with a body, drawn as bones that turn at their joints, each wearing a shape: a machine arm, a lamp, a creature of your own, or a ready body plan reshaped. plan: biped, quadruped, winged or legs (pairs: how many pairs of legs, 3 by default) gives a skeleton with named bones, poses and shapes. bones: {name: {from, length, angle, at, offset, shape, width, color, layer, mirror, min, max, foot}} adds bones or reshapes a plan\'s; null removes one and what hangs from it. A bone hangs from the end of "from" ("at" 0 to 1 moves it along; "offset" [along, across] shifts it), "angle" is its degrees from its parent\'s direction (a root\'s from +x), and with no "from" it is a root starting at its offset. shape: limb, taper, oval, box, ball, eye, spike, leaf, none; width a number or [root, end]; layer orders drawing (below 0 behind). poses: {name: {bone: degrees}}; pose names one and amount (0 to 1) carries it in from the first. joints adds degrees at any bone\'s joint; "rise" lifts the whole rig. reach puts a bone\'s end, or a plan\'s handL, footR, pawFront…, on a point, [x, y] in its own frame or a named one ("cup.top"), bending it and the bone above. stride counts a plan\'s walking steps and flap its wingbeats: animate a param 0 to 3 for three. ground: true stands it on its lowest feet ("foot": true marks them). color, accent; outline: a color for a cartoon line, heavy round the body and thin inside; figures are drawn flat without one, parts told apart by tone, so use it sparingly, for a body that must stand off a busy picture; facing: right, left, or front (biped); pins: true draws each joint\'s pin. Anchors and keyed parts: every bone by name; the quadruped plan\'s saddle and the biped plan\'s seat, which {"on": "mount"} sets on it.',
   props,
   fixes: { outline: "outline" },
   nodeProps: ["reach.*", "reach.*.to"],

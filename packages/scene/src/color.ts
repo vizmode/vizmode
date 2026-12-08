@@ -230,7 +230,10 @@ export function toOklab(c: RGBA): [number, number, number] {
   ];
 }
 
-function fromOklab(lab: [number, number, number]): [number, number, number] {
+/** An Oklab color back in sRGB, each channel 0 to 1, clipped to the gamut. */
+export function fromOklab(
+  lab: [number, number, number],
+): [number, number, number] {
   const l = (lab[0] + 0.3963377774 * lab[1] + 0.2158037573 * lab[2]) ** 3;
   const m = (lab[0] - 0.1055613458 * lab[1] - 0.0638541728 * lab[2]) ** 3;
   const s = (lab[0] - 0.0894841775 * lab[1] - 1.291485548 * lab[2]) ** 3;
