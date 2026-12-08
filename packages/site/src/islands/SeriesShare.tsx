@@ -5,9 +5,8 @@
  * a sheet from the bottom on a phone. A series has no embed or download
  * yet (PLAN.md, "Series", deferred).
  *
- * Its owner's sheet, with sharing by link and publishing, is the next
- * step's (#172); until then the owner's page shares the same link,
- * which shows only what each person may see.
+ * Its owner has their own sheet, with sharing by link and publishing
+ * (SeriesShareSheet.tsx).
  *
  * Hydrated on load (client:load), so Share answers the first tap.
  */

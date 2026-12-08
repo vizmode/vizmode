@@ -28,6 +28,14 @@ const METHODS = [
 
 let fixtures: FixtureSeries | undefined;
 
+/**
+ * Whether a person can make and change series here: only with
+ * vizmode-mcp's service behind, whose studio keeps them.
+ */
+export function canSeries(env: Env): boolean {
+  return env.VIZMODE_STORIES === "service";
+}
+
 export function seriesOf(env: Env): SeriesService {
   switch (env.VIZMODE_STORIES) {
     case "fixtures":

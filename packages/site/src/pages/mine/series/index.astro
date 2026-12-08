@@ -1,0 +1,276 @@
+---
+// My stories' Series tab: the person's own series, newest first, each
+// leading to its page (series/[id]), with its cover and plates, title,
+// what it is, how many stories it holds and when it was made, and where
+// it stands. New series makes one, by title. Rendered on demand, never
+// cached. `?deleted` says, once, that a series was just deleted, by its
+// title where its page left it (SERIES_DELETED_KEY).
+//
+// - GET as JSON: the person's series ({ok, series}), which the "Add to
+//   a series" dialog lists (islands/SeriesPicker.tsx).
+// - POST: makes a series (`action=create`: its title, and what else is
+//   given: a description, and stories of the person's to put in it, in
+//   order), answered as JSON (SeriesOutcome); without script, on to its
+//   page. Only from this site's own pages (account.ts's fromThisSite).
+import { TextAlignStart } from "lucide-react";
+import { fromThisSite } from "../../../account.ts";
+import MineHeader from "../../../components/MineHeader.astro";
+import PosterImage from "../../../components/PosterImage.tsx";
+import type { MySeries, SeriesOutcome } from "../../../contract/series.ts";
+import { siteEnv } from "../../../env.ts";
+import NewSeries from "../../../islands/NewSeries.tsx";
+import Layout from "../../../layouts/Layout.astro";
+import { REACH_BADGE, reachOf, seriesSummary } from "../../../series-owner.ts";
+import { canSeries, seriesOf, seriesPath, storiesCount } from "../../../series.ts";
+import { signInUrl, visitorOf } from "../../../session.ts";
+import { ServiceUnavailable } from "../../../stories.ts";
+import { storyPath } from "../../../story-paths.ts";
+
+export const prerender = false;
+
+const env = siteEnv();
+Astro.response.headers.set("cache-control", "private, no-store");
+const visitor = await visitorOf(env, Astro.request);
+const json = (Astro.request.headers.get("accept") ?? "").includes("application/json");
+const unavailableProblem = "VizMode's story service did not answer. Try again in a minute.";
+if (visitor === undefined) {
+  if (json || Astro.request.method === "POST") {
+    return Response.json(
+      { ok: false, problems: ["Sign in again to change your series."] },
+      { status: 401, headers: { "cache-control": "no-store" } },
+    );
+  }
+  return Astro.redirect(signInUrl(env, "/mine/series"));
+}
+// Series need the story service: without it, My stories alone.
+if (!canSeries(env) && !json && Astro.request.method !== "POST") {
+  return Astro.redirect("/mine", 302);
+}
+const service = seriesOf(env);
+
+if (Astro.request.method === "POST") {
+  if (!fromThisSite(Astro.request, env)) {
+    return new Response("Cross-site posts are not accepted here.", {
+      status: 403,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+  const form = await Astro.request.formData();
+  const action = form.get("action");
+  const title = form.get("title");
+  const description = form.get("description");
+  const stories = form.getAll("story").filter((s): s is string => typeof s === "string");
+  let outcome: SeriesOutcome;
+  try {
+    outcome =
+      action === "create"
+        ? await service.createSeries(visitor.personId, {
+            title: typeof title === "string" ? title : "",
+            ...(typeof description === "string" && description.trim() !== ""
+              ? { description }
+              : {}),
+            ...(stories.length > 0 ? { stories } : {}),
+          })
+        : { ok: false, problems: ["That is not something this page can do."] };
+  } catch (error) {
+    if (!(error instanceof ServiceUnavailable)) {
+      throw error;
+    }
+    outcome = { ok: false, problems: [unavailableProblem] };
+  }
+  if (json) {
+    return Response.json(outcome, { headers: { "cache-control": "no-store" } });
+  }
+  return Astro.redirect(outcome.ok ? seriesPath(outcome.series.page) : "/mine/series", 303);
+}
+
+let list: readonly MySeries[] | null = null;
+let unavailable = false;
+try {
+  list = await service.mySeries(visitor.personId);
+} catch (error) {
+  if (!(error instanceof ServiceUnavailable)) {
+    throw error;
+  }
+  unavailable = true;
+}
+if (json) {
+  return Response.json(
+    list === null ? { ok: false, problems: [unavailableProblem] } : { ok: true, series: list },
+    { headers: { "cache-control": "no-store" } },
+  );
+}
+const deleted = Astro.url.searchParams.has("deleted");
+---
+
+<Layout title="My series" description="The series you made with VizMode." noindex>
+  <MineHeader visitor={visitor} tab="series">
+    {list !== null && list.length > 0 && (
+      <div slot="action">
+        <NewSeries client:visible count={list.length} />
+      </div>
+    )}
+  </MineHeader>
+  {deleted && (
+    <p class="vm-note deleted" role="status" data-deleted>
+      Series deleted.
+    </p>
+  )}
+  {
+    unavailable || list === null ? (
+      <div class="vm-note" data-tone="attention">
+        <p>VizMode's story service did not answer. Try again in a minute.</p>
+      </div>
+    ) : list.length === 0 ? (
+      <div class="empty-state">
+        <h2 class="h3">No series yet</h2>
+        <p>
+          A series is stories meant to be watched in order. Make one here, or ask
+          your AI to put the stories it makes in a series.
+        </p>
+        <p class="actions">
+          <NewSeries client:visible count={0} primary />
+        </p>
+      </div>
+    ) : (
+      <ul class="mine series-list">
+        {list.map((s) => {
+          const badge = REACH_BADGE[reachOf(s)];
+          return (
+            <li data-series={s.page} class="story-row">
+              <div class="stacked">
+                <div class="poster">
+                  {s.cover === null ? (
+                    <span class="missing">No stories yet</span>
+                  ) : (
+                    <PosterImage src={`${storyPath(s.cover)}/poster.png`} width={320} height={180} />
+                  )}
+                  {s.stories > 0 && (
+                    <span class="count">
+                      <TextAlignStart aria-hidden="true" />
+                      <span class="vm-visually-hidden">{storiesCount(s.stories)}</span>
+                      <span aria-hidden="true">{s.stories}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div class="what">
+                <a class="cover title" href={seriesPath(s.page)}>
+                  {s.title}
+                </a>
+                {s.description !== null && <p class="description">{s.description}</p>}
+                <p class="meta">
+                  <span>{seriesSummary(s)}</span>
+                </p>
+              </div>
+              <div class="side">
+                <span class="vm-badge" data-tone={badge.tone}>
+                  {badge.label}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    )
+  }
+</Layout>
+
+<script>
+  import { SERIES_DELETED_KEY } from "../../../series-owner.ts";
+
+  // Said once: the title the deleting page left, and no ?deleted to
+  // say it again on a reload.
+  const note = document.querySelector<HTMLElement>("[data-deleted]");
+  if (note !== null) {
+    const title = sessionStorage.getItem(SERIES_DELETED_KEY);
+    sessionStorage.removeItem(SERIES_DELETED_KEY);
+    if (title !== null) {
+      note.textContent = `Deleted the series “${title}.” Its stories are still in My stories.`;
+    }
+    history.replaceState(history.state, "", location.pathname);
+  }
+</script>
+
+<style>
+  .deleted {
+    margin: 0 0 var(--vm-space-5);
+  }
+  /* The list is one surface, each series a row on it, as My stories'
+     stories are. */
+  .mine {
+    margin: 0;
+    padding: var(--vm-space-3) var(--vm-space-5);
+    list-style: none;
+    border-radius: var(--vm-radius-lg);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+  }
+  .mine li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr) auto;
+    gap: var(--vm-space-6);
+    align-items: center;
+    padding: var(--vm-space-5) 0 var(--vm-space-4);
+  }
+  .mine li + li {
+    border-top: 1px solid var(--vm-line);
+  }
+  /* The plates rise into the row's own padding. */
+  .stacked {
+    --vm-plate-rise: 4px;
+    --vm-plate-inset: 6px;
+  }
+  .stacked::before,
+  .stacked::after {
+    height: var(--vm-space-4);
+  }
+  .poster .missing {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--vm-well);
+    color: var(--vm-dim-text);
+    font-size: var(--vm-size-xs);
+  }
+  .title {
+    font-weight: 600;
+  }
+  .description {
+    margin: 2px 0 var(--vm-space-2);
+    font-size: var(--vm-size-sm);
+    color: var(--vm-dim-text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .meta {
+    margin-top: var(--vm-space-1);
+    margin-bottom: 0;
+  }
+  .side {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .actions {
+    margin-top: var(--vm-space-5);
+  }
+  @media (max-width: 760px) {
+    .mine {
+      padding: var(--vm-space-2) var(--vm-space-4);
+    }
+    .mine li {
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: var(--vm-space-2) var(--vm-space-4);
+      align-items: start;
+    }
+    .side {
+      grid-column: 2;
+      justify-content: flex-start;
+    }
+  }
+</style>

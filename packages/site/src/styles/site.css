@@ -1176,3 +1176,358 @@ a.cover::after {
 .series-actions .vm-button[data-variant="primary"] svg {
   fill: currentColor;
 }
+
+/* ---- A person's own series (#172): the owner's series page, the
+   "Add to a series" dialog, a series' Edit details and Share sheet. ---- */
+
+/* The owner's list of stories: its heading with Reorder at its end. */
+.episodes-head {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-3);
+  min-height: var(--vm-control-sm);
+  margin-bottom: var(--vm-space-4);
+}
+.series-body .episodes-head h2 {
+  margin: 0;
+}
+.episodes-saving {
+  margin-left: auto;
+  font-size: var(--vm-size-sm);
+}
+.episodes-problems {
+  margin-bottom: var(--vm-space-4);
+}
+/* An owner's row: a grip to drag it by, then the row as anyone sees it,
+   then its More, or its Move up and Move down while reordering. The
+   grip hangs in the margin, so the numbers line up with the heading. */
+.episode[data-owner] {
+  grid-template-columns:
+    var(--vm-space-5) var(--vm-space-5) 192px minmax(0, 1fr)
+    auto;
+  gap: var(--vm-space-3);
+  margin-left: calc(-1 * var(--vm-space-7));
+}
+.grip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: var(--vm-control-sm);
+  color: var(--vm-dim-text);
+  cursor: grab;
+  touch-action: none;
+  border-radius: var(--vm-radius-sm);
+  opacity: 0.55;
+  transition:
+    opacity var(--vm-fast) var(--vm-ease),
+    background-color var(--vm-fast) var(--vm-ease);
+}
+.grip svg {
+  width: var(--vm-icon-sm);
+  height: var(--vm-icon-sm);
+}
+.episode:hover .grip,
+.episode[data-lifted] .grip {
+  opacity: 1;
+}
+.grip:hover {
+  background: var(--vm-fill-strong);
+}
+.episode-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: var(--vm-space-1);
+}
+/* While a row is dragged, the others make room for it smoothly, and it
+   rides the pointer, lifted above them. */
+.episodes[data-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.episodes[data-dragging] .episode {
+  transition: transform var(--vm-base) var(--vm-ease);
+}
+.episodes[data-dragging] .episode:hover {
+  background: none;
+}
+.episodes[data-dragging] .episode:hover .title {
+  text-decoration: none;
+}
+.episodes .episode[data-lifted],
+.episodes[data-dragging] .episode[data-lifted]:hover {
+  z-index: 3;
+  background: var(--vm-overlay);
+  box-shadow: var(--vm-shadow-overlay);
+  transition: none;
+}
+.episodes[data-dragging] .episode[data-lifted] .grip {
+  cursor: grabbing;
+}
+.episodes[data-settling] .episode {
+  transition: none;
+}
+/* Reordering by buttons: each row's place is the thing, so the rows
+   sit on the surface's tint, and the buttons line up at the end. */
+.episodes[data-reordering] .episode {
+  background: var(--vm-fill);
+}
+.episodes[data-reordering] .episode .description {
+  -webkit-line-clamp: 1;
+}
+.episode-actions .vm-button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+.episodes-empty {
+  padding: var(--vm-space-7) var(--vm-space-5);
+  border: 1px dashed var(--vm-line-strong);
+  border-radius: var(--vm-radius-lg);
+  color: var(--vm-dim-text);
+  text-align: center;
+}
+.episodes-empty p {
+  margin: 0;
+}
+.episodes-add {
+  margin-top: var(--vm-space-5);
+}
+@media (max-width: 1100px) {
+  .episode[data-owner] {
+    margin-left: calc(-1 * var(--vm-space-2));
+  }
+}
+/* A screen the pointer is a finger on reorders by Reorder's buttons,
+   or More: no grip. */
+@media (pointer: coarse) {
+  .episode[data-owner] {
+    grid-template-columns: var(--vm-space-6) 192px minmax(0, 1fr) auto;
+    margin-left: calc(-1 * var(--vm-space-2));
+  }
+  .grip {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .episode[data-owner] {
+    grid-template-columns:
+      var(--vm-space-5) var(--vm-space-4) 120px minmax(0, 1fr)
+      auto;
+    gap: var(--vm-space-2);
+  }
+}
+@media (max-width: 600px) and (pointer: coarse) {
+  .episode[data-owner] {
+    grid-template-columns: var(--vm-space-4) 112px minmax(0, 1fr) auto;
+  }
+}
+/* Reordering on a phone: the poster gives way to the buttons. */
+@media (max-width: 600px) {
+  .episodes[data-reordering] .episode[data-owner] {
+    grid-template-columns: var(--vm-space-4) 72px minmax(0, 1fr) auto;
+  }
+  .episodes[data-reordering] .grip,
+  .episodes[data-reordering] .episode .description,
+  .episodes[data-reordering] .episode .length {
+    display: none;
+  }
+}
+
+/* "Add to a series": the person's series, one choice each (the system's
+   Choices), with its cover, title, and how many stories and where it
+   stands. */
+.series-choices {
+  display: grid;
+  gap: var(--vm-space-2);
+  min-width: 0;
+  margin: 0 calc(-1 * var(--vm-space-2));
+}
+.series-choice-cover {
+  flex: none;
+  width: 64px;
+  --vm-plate-rise: 3px;
+  --vm-plate-inset: 4px;
+}
+.series-choice-cover.stacked::before,
+.series-choice-cover.stacked::after {
+  height: var(--vm-space-2);
+  border-radius: var(--vm-radius-xs) var(--vm-radius-xs) 0 0;
+}
+.series-choice-cover .poster {
+  display: block;
+  border-radius: var(--vm-radius-xs);
+  box-shadow: var(--vm-shadow-hairline);
+}
+.series-choices .vm-choice:disabled .series-choice-cover,
+.series-choices .vm-choice:disabled .series-choice-title {
+  opacity: 0.6;
+}
+.series-choice-plus {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border: 1px dashed var(--vm-line-strong);
+  border-radius: var(--vm-radius-xs);
+  color: var(--vm-dim-text);
+  font-size: var(--vm-size-body);
+  line-height: 1;
+}
+.series-choice-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.series-choice-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.series-choices .vm-field {
+  margin: 0 var(--vm-space-2);
+}
+.series-choices-wait {
+  margin: 0;
+}
+
+/* A series' cover in its Edit details: its stories' posters to choose
+   from, each a tile, the chosen one ringed, its mark over the poster. */
+.cover-choices {
+  display: grid;
+  gap: var(--vm-space-2);
+  min-width: 0;
+}
+.cover-choices-label {
+  margin: 0;
+  font-size: var(--vm-size-sm);
+  font-weight: 600;
+}
+.vm-choices.cover-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--vm-space-2);
+  max-height: 280px;
+  overflow: auto;
+  margin: 0 calc(-1 * var(--vm-space-1));
+}
+.cover-grid .vm-choice {
+  align-items: start;
+  padding: var(--vm-space-1);
+}
+.cover-grid .vm-choice-mark {
+  position: absolute;
+  top: var(--vm-space-2);
+  left: var(--vm-space-2);
+  z-index: 1;
+  background: var(--vm-overlay);
+}
+.cover-choice {
+  display: grid;
+  gap: var(--vm-space-1);
+  width: 100%;
+  min-width: 0;
+}
+.cover-choice .poster {
+  border-radius: var(--vm-radius-sm);
+  box-shadow: var(--vm-shadow-hairline);
+}
+.cover-grid .vm-choice[data-state="checked"] {
+  background: none;
+}
+.cover-grid .vm-choice[data-state="checked"] .poster {
+  box-shadow: 0 0 0 2px var(--vm-cue);
+}
+.cover-choice-name {
+  font-size: var(--vm-size-xs);
+  color: var(--vm-dim-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Add stories": the person's stories in no series, each a poster and
+   a checkbox with its title. */
+.add-stories {
+  display: grid;
+  gap: var(--vm-space-1);
+  max-height: min(420px, 50dvh);
+  margin: 0 calc(-1 * var(--vm-space-2));
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.add-stories li {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--vm-space-3);
+  padding: var(--vm-space-1-5) var(--vm-space-2);
+  border-radius: var(--vm-radius-md);
+}
+.add-stories li:hover {
+  background: var(--vm-fill);
+}
+.add-stories li:has([data-state="checked"]) {
+  background: var(--vm-cue-soft);
+}
+.add-stories .poster {
+  display: block;
+  border-radius: var(--vm-radius-xs);
+  box-shadow: var(--vm-shadow-hairline);
+}
+.add-stories .poster.own {
+  background: var(--vm-well);
+}
+.add-stories .vm-check {
+  align-items: center;
+}
+.add-stories .vm-check label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.add-stories-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.add-stories-more {
+  justify-self: center;
+}
+.add-stories-none {
+  margin: 0;
+  color: var(--vm-dim-text);
+}
+
+/* The series' Share sheet: the stories the link skips, and the stories
+   publishing still waits on. */
+.series-skips {
+  display: grid;
+  gap: var(--vm-space-2);
+  justify-items: start;
+}
+.publish-unpublished {
+  display: grid;
+  gap: var(--vm-space-1);
+  margin: calc(-1 * var(--vm-space-1)) 0 0;
+  padding: 0 0 0 calc(var(--vm-icon-sm) + var(--vm-space-2));
+  list-style: none;
+  font-size: var(--vm-size-sm);
+}
+.new-series-full {
+  display: block;
+  max-width: 260px;
+  margin-top: var(--vm-space-1);
+}
+/* A badge on the page's own ground, not a surface: the cue and the
+   attention tones are drawn for a surface, and fall short of 4.5:1 on
+   the page's slightly darker light ground, so here they take their text
+   shades. */
+:is(.series-status, .episode) .vm-badge[data-tone="cue"] {
+  color: var(--vm-cue-text);
+}
+:is(.series-status, .episode) .vm-badge[data-tone="attention"] {
+  color: color-mix(in oklab, var(--vm-attention) 78%, var(--vm-ink));
+}

@@ -42,6 +42,8 @@ export type {
   MenuItem,
   MenuProps,
 } from "./dialogs.tsx";
+export { Choices } from "./Choices.tsx";
+export type { ChoiceItem, ChoicesProps } from "./Choices.tsx";
 export { CheckRow, Checklist, FieldValue, TextField } from "./fields.tsx";
 export type {
   CheckRowProps,

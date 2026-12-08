@@ -287,6 +287,7 @@ void suite(
       const id = sessionOf(committed.text);
       const chrome = await launchChromium({ scale: 2 });
       let page = "";
+      let seriesPage = "";
       try {
         for (const setting of SETTINGS) {
           const open = await call(claudeAi, "scene_view_site_link", {
@@ -356,6 +357,79 @@ void suite(
           await tab.getByText(`Work account · ${EMAIL}`).waitFor();
           await clean(tab, `${setting.name} My stories`);
           await shot(tab, setting.name, "mine");
+
+          // A series of the member's, made from the story's More: shared
+          // by link, never published (#172).
+          if (seriesPage === "") {
+            await tab
+              .locator(`li[data-story="${id}"]`)
+              .getByRole("button", { name: /^More for / })
+              .click();
+            await tab.getByRole("menuitem", { name: "Add to series…" }).click();
+            const picker = tab.getByRole("dialog", { name: "Add to a series" });
+            await picker
+              .getByLabel("New series' title")
+              .fill("Customer walkthroughs");
+            await picker.getByRole("button", { name: "Make series" }).click();
+            await picker.waitFor({ state: "hidden" });
+            const href = await tab
+              .locator(`li[data-story="${id}"] [data-place] a`)
+              .getAttribute("href");
+            seriesPage = href!.split("/").pop()!;
+          }
+          await tab.goto(`${SITE}/series/${seriesPage}`);
+          await tab.getByRole("button", { name: "Share" }).click();
+          const seriesSheet = tab.getByRole("dialog", { name: "Share" });
+          await seriesSheet
+            .getByText("Only you can see this series.")
+            .waitFor();
+          await seriesSheet
+            .getByText(/including people outside your organization/)
+            .waitFor();
+          assert.equal(
+            await seriesSheet.getByText("Publish to the gallery").count(),
+            0,
+            "no Publish for a work account's series",
+          );
+          await clean(tab, `${setting.name} series Share sheet`);
+          await shot(tab, setting.name, "series-share-private");
+          await seriesSheet
+            .getByRole("button", { name: "Create link" })
+            .click();
+          await seriesSheet
+            .getByText(
+              "Anyone with the link can watch its shared stories, including people outside your organization.",
+            )
+            .waitFor();
+          await clean(tab, `${setting.name} series Share sheet, shared`);
+          await shot(tab, setting.name, "series-share");
+          // Publishing is refused by the service all the same, and
+          // sharing ends, for the next setting's sheet.
+          const asked = (action: string) =>
+            tab.evaluate(
+              async ([page, a]) => {
+                const body = new FormData();
+                body.set("action", a!);
+                const r = await fetch(`/mine/series/${page}`, {
+                  method: "POST",
+                  body,
+                  headers: { accept: "application/json" },
+                });
+                return (await r.json()) as {
+                  ok: boolean;
+                  problems?: string[];
+                };
+              },
+              [seriesPage, action],
+            );
+          assert.deepEqual(await asked("publish"), {
+            ok: false,
+            problems: [
+              "Work accounts don't publish to the gallery. You can still share this series by its link.",
+            ],
+          });
+          assert.equal((await asked("unshare")).ok, true);
+          await tab.keyboard.press("Escape");
 
           // Account, a work account's.
           await tab.goto(`${SITE}/account`);
