@@ -28,8 +28,14 @@ void suite("featured stories", () => {
     );
     for (const { story } of row) {
       assert.ok(story.title.trim() !== "", `${story.id}: a title`);
-      assert.match(story.page, /^[\w-]{1,64}$/, `${story.id}: a page id`);
-      assert.ok(story.durationSeconds > 0, `${story.id}: a length`);
+      if ("kind" in story && story.kind === "series") {
+        assert.ok(story.stories >= 2, `${story.id}: stories`);
+        assert.match(story.cover.page, /^[\w-]{1,64}$/, `${story.id}: a cover`);
+      } else {
+        const s = story as { page: string; durationSeconds: number };
+        assert.match(s.page, /^[\w-]{1,64}$/, `${story.id}: a page id`);
+        assert.ok(s.durationSeconds > 0, `${story.id}: a length`);
+      }
     }
   });
 

@@ -59,9 +59,10 @@ export type Decision = "approve" | "hold" | "decline";
 
 /**
  * What a decision is on: the story's own submission, or the change
- * waiting on its published version.
+ * waiting on its published version; or a series' words (series-page/),
+ * its change while one waits, else its own.
  */
-export type Target = "story" | "change";
+export type Target = "story" | "change" | "series";
 
 /** A source as the gallery shows it (the site's contract's Source). */
 export interface Source {

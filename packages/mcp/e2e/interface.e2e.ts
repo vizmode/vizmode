@@ -661,7 +661,10 @@ void suite(
               shown.map(({ title, href, poster }) => ({ title, href, poster })),
               featuredStories().map(({ story, poster }) => ({
                 title: story.title,
-                href: `/story/${story.page}`,
+                href:
+                  "kind" in story
+                    ? `/series/${story.id}`
+                    : `/story/${story.page}`,
                 poster,
               })),
               "More stories are the featured stories, in order",

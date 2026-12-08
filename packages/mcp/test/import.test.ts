@@ -15,6 +15,7 @@ import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { imageKey } from "@vizmode/core";
 import type { GalleryPage } from "@vizmode/site/contract";
+import { storyCards } from "@vizmode/site/contract";
 import { positionalsLast, runReview } from "../scripts/review.ts";
 import type { Submission } from "../scripts/review.ts";
 import {
@@ -505,7 +506,7 @@ void suite(
         [gid],
       );
       assert.deepEqual(byTitle.counts, { science: 1 });
-      const card = byTitle.stories[0]!;
+      const card = storyCards(byTitle.stories)[0]!;
       assert.equal(card.forkedFrom, null, "it credits nothing");
       assert.deepEqual(card.license, {
         id: "by",

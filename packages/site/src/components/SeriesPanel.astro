@@ -1,0 +1,103 @@
+---
+// The series panel beside a story in a series (StoryView.astro's
+// aside, above Sources): the series' name, linked, with how many
+// stories and how long; Previous and Next as icon buttons, labeled with
+// the stories they lead to and disabled at the ends; and its stories,
+// each a row that is one link, the current one tinted and marked with a
+// level icon (aria-current). Up to PANEL_WHOLE show whole; a longer
+// series shows a window of one before and four after, with "All N
+// stories". On a phone, where the panel follows the story's actions,
+// the window is one before and two after. Numbers count only the
+// stories the person looking may see (StoryInSeries).
+import { AudioLines, ChevronLeft, ChevronRight } from "lucide-react";
+import type { StoryInSeries } from "../contract/series.ts";
+import PosterImage from "./PosterImage.tsx";
+import { duration } from "../present.ts";
+import { panelWindow, seriesLength, seriesPath, storiesCount } from "../series-paths.ts";
+import { storyPath } from "../story-paths.ts";
+
+interface Props {
+  readonly series: StoryInSeries;
+}
+
+const { series } = Astro.props;
+const at = series.position - 1;
+const previous = series.stories[at - 1];
+const next = series.stories[at + 1];
+// A phone shows four rows at most: one before, this one, two after.
+const lists = [
+  { kind: "wide", ...panelWindow(series, 4) },
+  { kind: "narrow", ...panelWindow(series, 2, 4) },
+] as const;
+const href = seriesPath(series.page);
+---
+
+<section class="series-panel" aria-labelledby="series-panel-name">
+  <header class="series-panel-head">
+    <div>
+      <a class="series-panel-name" id="series-panel-name" href={href}>{series.title}</a>
+      <p class="series-panel-sub">
+        {storiesCount(series.count)} · {seriesLength(series.durationSeconds)}
+      </p>
+    </div>
+    {
+      previous === undefined ? (
+        <button class="vm-icon-button" type="button" disabled aria-label="No previous story">
+          <ChevronLeft aria-hidden="true" />
+        </button>
+      ) : (
+        <a class="vm-icon-button" href={storyPath(previous.page)} aria-label={`Previous: ${previous.title}`} title={`Previous: ${previous.title}`}>
+          <ChevronLeft aria-hidden="true" />
+        </a>
+      )
+    }
+    {
+      next === undefined ? (
+        <button class="vm-icon-button" type="button" disabled aria-label="No next story">
+          <ChevronRight aria-hidden="true" />
+        </button>
+      ) : (
+        <a class="vm-icon-button" href={storyPath(next.page)} aria-label={`Next: ${next.title}`} title={`Next: ${next.title}`}>
+          <ChevronRight aria-hidden="true" />
+        </a>
+      )
+    }
+  </header>
+  {
+    lists.map((list) => (
+      <>
+        <ol class="series-panel-list" data-wide={list.kind === "wide" ? "" : undefined} data-narrow={list.kind === "narrow" ? "" : undefined}>
+          {list.shown.map(({ n, story }) => (
+            <li aria-current={n === series.position ? "true" : undefined}>
+              <span class="n">
+                {n === series.position ? (
+                  <>
+                    <AudioLines aria-hidden="true" />
+                    <span class="vm-visually-hidden">{n}</span>
+                  </>
+                ) : (
+                  n
+                )}
+              </span>
+              <div class="poster">
+                <PosterImage src={`${storyPath(story.page)}/poster.png`} width={208} height={117} />
+                {story.durationSeconds !== null && (
+                  <span class="length">
+                    <span class="vm-visually-hidden">Length </span>
+                    {duration(story.durationSeconds)}
+                  </span>
+                )}
+              </div>
+              <a href={storyPath(story.page)}>{story.title}</a>
+            </li>
+          ))}
+        </ol>
+        {!list.whole && (
+          <a class="series-panel-all vm-link" href={href} data-wide={list.kind === "wide" ? "" : undefined} data-narrow={list.kind === "narrow" ? "" : undefined}>
+            All {storiesCount(series.count)}
+          </a>
+        )}
+      </>
+    ))
+  }
+</section>

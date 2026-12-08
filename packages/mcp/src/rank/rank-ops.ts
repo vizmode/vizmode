@@ -33,6 +33,16 @@
 
 import type { Ranked } from "@vizmode/site/ranking";
 import { NO_TALLY, rank } from "@vizmode/site/ranking";
+import type { CategoryId } from "@vizmode/core/categories";
+import { isCategoryId } from "@vizmode/core/categories";
+import type { GalleryQuery } from "@vizmode/site/contract";
+import {
+  decodeCursor,
+  encodeCursor,
+  pageLimit,
+  searchKey,
+  sortOf,
+} from "@vizmode/site/search";
 import * as PublicationSql from "../publication/publication-sql.ts";
 import type * as Public from "../public/public.ts";
 import * as ViewSql from "../view/view-sql.ts";
@@ -135,6 +145,97 @@ export function refresh(access: RankContextAccess, now: number): number | null {
   }
   const next = RankSql.deleteSuperseded(sql, now - KEEP_MS);
   return next === null ? null : next + KEEP_MS;
+}
+
+// ---- Browsing: each shown series stands in for its stories. ----
+
+/** A folded page of the gallery: its cards by key, to be drawn by the caller. */
+export interface FoldedPage {
+  readonly cards: readonly RankSql.Folded[];
+  /** Stories per shelf in the order's gallery, as a search's counts. */
+  readonly counts: Readonly<Partial<Record<CategoryId, number>>>;
+  /** How many stories, in the shelf asked for. */
+  readonly total: number;
+  /** How many cards, in the shelf asked for: stories less those folded, plus series. */
+  readonly cardsTotal: number;
+  readonly next: string | null;
+}
+
+/**
+ * One page of the gallery while browsing, no words searched for: the
+ * cards in the order asked for (RankSql's foldedSql), from where a
+ * cursor left a browse begun earlier, as the gallery stood then. The
+ * counts still count stories; `cardsTotal` counts cards.
+ */
+export function browse(
+  access: RankContextAccess,
+  query: GalleryQuery,
+  now: number,
+): FoldedPage {
+  const { sql } = access.context;
+  const sort = sortOf(query);
+  const search = searchKey([], query.category, sort);
+  const given = decodeCursor(query.cursor, search);
+  const order: PublicationSql.Order =
+    sort === "newest"
+      ? {
+          sort,
+          asOf: given?.asOf ?? PublicationSql.selectGalleryTop(sql),
+        }
+      : { sort, snapshot: snapshotFor(access, given?.asOf, now) };
+  const asOf = order.sort === "newest" ? order.asOf : order.snapshot;
+  const limit = pageLimit(query.limit);
+  const ask = { order, category: query.category, studioId: undefined };
+  const found = RankSql.selectFoldedPage(sql, ask, given?.at, limit + 1);
+  const counts: Partial<Record<CategoryId, number>> = {};
+  for (const c of PublicationSql.countGallery(sql, [], order)) {
+    if (isCategoryId(c.category)) {
+      counts[c.category] = c.stories;
+    }
+  }
+  const total =
+    query.category === undefined
+      ? Object.values(counts).reduce((a, b) => a + b, 0)
+      : (counts[query.category] ?? 0);
+  const page = found.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    cards: page,
+    counts,
+    total,
+    cardsTotal: RankSql.countFolded(sql, ask),
+    next:
+      found.length > limit && last !== undefined
+        ? encodeCursor({ search, asOf, score: null, at: last.at, id: last.id })
+        : null,
+  };
+}
+
+/**
+ * One page of a studio's cards on its public page, newest published
+ * first, each shown series of theirs standing in for its stories: the
+ * first, or the one after `before`, a place in the order of publishing.
+ */
+export function profileCards(
+  access: RankContextAccess,
+  studioId: string,
+  before: number | undefined,
+  limit: number,
+): RankSql.Folded[] {
+  const { sql } = access.context;
+  return RankSql.selectFoldedPage(
+    sql,
+    {
+      order: {
+        sort: "newest",
+        asOf: PublicationSql.selectGalleryTop(sql),
+      },
+      category: undefined,
+      studioId,
+    },
+    before,
+    limit,
+  );
 }
 
 export type { RankContextAccess as ContextAccess };

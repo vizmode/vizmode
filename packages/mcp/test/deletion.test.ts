@@ -26,6 +26,7 @@ import type {
   MyStoryPage,
   Outcome,
 } from "@vizmode/site/contract";
+import { storyCards } from "@vizmode/site/contract";
 import { runReview } from "../scripts/review.ts";
 import type { SubmissionPage } from "../scripts/review.ts";
 import {
@@ -526,7 +527,7 @@ void suite(
         q: "original",
       });
       assert.deepEqual(
-        listing.stories.map((g) => [g.id, g.forkedFrom]),
+        storyCards(listing.stories).map((g) => [g.id, g.forkedFrom]),
         [[theirs, { ...credit, id: null }]],
       );
       assert.equal(await media({ gallery: theirs }, "story"), 200);

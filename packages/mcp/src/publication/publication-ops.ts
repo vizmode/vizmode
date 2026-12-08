@@ -460,6 +460,8 @@ export function gallery(
     stories: page.map(cardOf),
     counts,
     total,
+    // A search lists stories alone: a card for each.
+    cards: total,
     next:
       found.length > limit && last !== undefined
         ? encodeCursor({
@@ -471,6 +473,22 @@ export function gallery(
           })
         : null,
   };
+}
+
+/**
+ * The cards of these stories, by story, those that are published: as a
+ * folded page of the gallery (rank/) and a series (series-page/) list
+ * them.
+ */
+export function cardsByStory(
+  access: PublicationContextAccess,
+  storyIds: readonly string[],
+): Map<string, Card> {
+  return new Map(
+    PublicationSql.selectCardsByStories(access.context.sql, storyIds).map(
+      (row) => [row.storyId, cardOf(row)],
+    ),
+  );
 }
 
 /** How many stories a page of a person's public page holds. */

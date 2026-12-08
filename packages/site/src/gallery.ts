@@ -34,7 +34,13 @@ export function askedOf(url: URL): Asked {
   };
 }
 
-const EMPTY: GalleryPage = { stories: [], counts: {}, total: 0, next: null };
+const EMPTY: GalleryPage = {
+  stories: [],
+  counts: {},
+  total: 0,
+  cards: 0,
+  next: null,
+};
 
 /** The page asked for, or an empty one and `unavailable` if the service failed. */
 export async function galleryPage(

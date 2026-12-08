@@ -160,7 +160,9 @@ export class AnthropicReviewer implements Reviewer {
         NO_USAGE,
       );
     }
-    const messages: MessageParam[] = [{ role: "user", content: FIRST_TURN }];
+    const messages: MessageParam[] = [
+      { role: "user", content: r.firstTurn ?? FIRST_TURN },
+    ];
     const first = await this.#client.messages.create(
       request(this.model, this.#effort, messages),
     );

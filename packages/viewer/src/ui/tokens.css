@@ -45,6 +45,9 @@
   --vm-cue-text: var(--vm-cue);
   --vm-attention: #ee9a4d;
   --vm-success: #7cc46a;
+  /* A length over a picture, as video sites set it: dark in either theme. */
+  --vm-media-badge-ground: rgba(0, 0, 0, 0.72);
+  --vm-media-badge-ink: #ffffff;
 
   /* Type: the host's Inter, and a system mono for code to copy. */
   --vm-display: "Inter", system-ui, sans-serif;

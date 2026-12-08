@@ -3,8 +3,17 @@
 // what it explains and its particulars, the actions on it beneath them
 // (the "actions" slot: the share sheet, which the player's Share opens,
 // a vote for everyone else, and the owner's More and status), then
-// anything else of it (the default slot), and its sources beside.
+// anything else of it (the default slot), and its sources beside. A
+// story in a series the person may see is headed by the series' name
+// and its place ("How VizMode works · 3 of 8"), has the series' panel
+// first beside it (SeriesPanel.astro), and offers the next story at its
+// end (Up next), which waits for a press.
 import type { Source } from "../contract/contract.ts";
+import type { StoryInSeries } from "../contract/series.ts";
+import SeriesPanel from "./SeriesPanel.astro";
+import type { UpNextStory } from "../islands/StoryPlayer.tsx";
+import { duration } from "../present.ts";
+import { seriesPath } from "../series-paths.ts";
 import type { VideoRights } from "../license.ts";
 import StoryPlayer from "../islands/StoryPlayer.tsx";
 import { sessionPlayer, storyPlayer } from "../player.ts";
@@ -51,6 +60,13 @@ interface Props {
    * the player's own Share opens, the page's one Share (share-asked.ts).
    */
   readonly shares?: boolean;
+  /** Its series, as the person looking may see it; none for none. */
+  readonly series?: StoryInSeries | null | undefined;
+  /**
+   * Whether the person came by pressing Play next on the story before
+   * (`?play`): it starts at once where the browser lets it.
+   */
+  readonly play?: boolean;
 }
 
 const {
@@ -64,7 +80,21 @@ const {
   rights,
   countViews = false,
   shares = false,
+  series = null,
+  play = false,
 } = Astro.props;
+// The story after this one, as Up next offers it at the end.
+const following = series === null ? undefined : series.stories[series.position];
+const upNext: UpNextStory | undefined =
+  series === null || following === undefined
+    ? undefined
+    : {
+        page: following.page,
+        title: following.title,
+        label: `Up next · ${series.position + 1} of ${series.count}`,
+        length: following.durationSeconds === null ? null : duration(following.durationSeconds),
+        poster: `/story/${encodeURIComponent(following.page)}/poster.png`,
+      };
 ---
 
 <article class="story">
@@ -77,12 +107,13 @@ const {
       <StoryPlayer
         client:visible
         story={story}
-        player={storyPlayer()}
+        player={storyPlayer({ play })}
         video={contentVideo(story, rights)}
         poster={poster}
         title={title}
         shares={shares}
         {...(countViews ? { countView: `${story}/view` } : {})}
+        {...(upNext === undefined ? {} : { upNext })}
       />
     ) : (
       <StoryPlayer
@@ -99,6 +130,16 @@ const {
   }
   <div class="about">
     <div class="head">
+      {
+        series !== null && (
+          <p class="in-series">
+            <a href={seriesPath(series.page)}>{series.title}</a>
+            <span>
+              {series.position} of {series.count}
+            </span>
+          </p>
+        )
+      }
       <h1 class="h2" data-story-title>{title}</h1>
       <p class="lede" data-story-description hidden={description === null}>{description}</p>
       <p class="meta">
@@ -126,10 +167,11 @@ const {
       <slot />
     </div>
     {
-      sources.length > 0 && (
+      (series !== null || sources.length > 0) && (
         <aside class="sources">
-          <h2 class="h3">Sources</h2>
-          <ul>
+          {series !== null && <SeriesPanel series={series} />}
+          {sources.length > 0 && <h2 class="h3">Sources</h2>}
+          {sources.length > 0 && <ul>
             {sources.map((s) => (
               <li>
                 {s.url === undefined ? (
@@ -147,7 +189,7 @@ const {
                 )}
               </li>
             ))}
-          </ul>
+          </ul>}
         </aside>
       )
     }
@@ -220,6 +262,9 @@ const {
   }
   aside h2 {
     margin-bottom: var(--vm-space-3);
+  }
+  aside :global(.series-panel) + h2 {
+    margin-top: var(--vm-space-8);
   }
   .sources ul {
     margin: 0;

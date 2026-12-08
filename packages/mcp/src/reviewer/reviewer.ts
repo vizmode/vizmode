@@ -181,6 +181,8 @@ export type ReviewOutcome =
 export interface ReviewRequest {
   readonly input: ReviewInput;
   readonly pictures: readonly Pick<ReviewPicturePng, "label" | "png">[];
+  /** The first turn, ours alone: FIRST_TURN unless said (a series' is SERIES_FIRST_TURN). */
+  readonly firstTurn?: string;
 }
 
 /** Asks a model for a verdict: Anthropic's, or a fixture in tests. */
@@ -256,6 +258,17 @@ Your verdict:
 /** The first turn: ours alone, asking Claude to read the story. */
 export const FIRST_TURN =
   "A story was submitted to the gallery. Read it with read_submission, then give your verdict.";
+
+/**
+ * A series' first turn: the system prompt and the standards are a
+ * story's, unchanged, so a series is judged by the same policy. Its
+ * document is text alone, its title and description the author's own
+ * words for an ordered list of their stories; each chapter's one line
+ * is a story's title, there for context, since each story was reviewed
+ * as itself.
+ */
+export const SERIES_FIRST_TURN =
+  "A series was submitted to the gallery: an author's ordered list of their own stories, each already reviewed as itself. Judge only the series' own title and description, which the author wrote for it. Its document has no pictures, and each chapter's one line is the title of a story in it, in order, given for context. Read it with read_submission, then give your verdict.";
 
 /** The one tool, and what its result is. */
 export const READ_SUBMISSION = {

@@ -334,7 +334,7 @@ export default function GallerySearch(props: GallerySearchProps) {
           </a>
           {props.later !== true && (
             <p className="dim small">
-              Showing {stories.length} of {page.total}
+              Showing {stories.length} of {page.cards}
             </p>
           )}
         </div>

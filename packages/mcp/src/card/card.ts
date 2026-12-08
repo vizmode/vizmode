@@ -29,6 +29,12 @@ export interface CardFacts {
   readonly category: string | null;
   /** How long it plays, in seconds, or null where unknown. */
   readonly seconds: number | null;
+  /**
+   * A series' card: the cover is drawn with two plates behind it, as
+   * the site draws a series' cover, and `category` says "Series · 8
+   * stories · 30 min". Absent for a story's.
+   */
+  readonly plates?: boolean;
 }
 
 /** What a card is drawn from: what it says, and its poster's stamp. */

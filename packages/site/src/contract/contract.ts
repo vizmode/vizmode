@@ -51,6 +51,7 @@ import type { CategoryId } from "./categories.ts";
 import type { LicenseId, StoryLicense } from "./licenses.ts";
 import type { StoryName } from "./naming.ts";
 import type { GallerySort, Tally } from "./ranking.ts";
+import type { StoryInSeries } from "./series.ts";
 
 export type { GallerySort, Tally } from "./ranking.ts";
 
@@ -86,6 +87,11 @@ export interface MadeFrom {
  * Only an approved publication is ever a GalleryStory.
  */
 export interface GalleryStory {
+  /**
+   * What the card is: a story. The gallery's pages hold series too
+   * (GallerySeries), each standing in for its stories while browsing.
+   */
+  readonly kind?: "story";
   /**
    * The gallery's id for it: stable, URL-safe ([A-Za-z0-9_-], at most
    * 64 characters), and not the story's own id, so it says nothing
@@ -164,9 +170,69 @@ export interface GalleryQuery {
   readonly limit?: number;
 }
 
+/**
+ * A series as the gallery shows it, on a card in place of its stories
+ * while browsing (Popular, Top, Newest, a shelf, a profile; never a
+ * search, which finds each story): its title and description as review
+ * approved them, counting only its published stories. Shown only while
+ * it has two published stories or more (SERIES_SHOWN_FROM).
+ */
+export interface GallerySeries {
+  readonly kind: "series";
+  /** Its page's id, as the card's key: the series' page is /series/<id>. */
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  /** Its own shelf, the one shelf on which it stands in for its stories. */
+  readonly category: CategoryId;
+  /** How many of its stories are published: the ones the card stands for. */
+  readonly stories: number;
+  /** How long those play, together. */
+  readonly durationSeconds: number;
+  /**
+   * The story whose poster is the cover: its gallery id (its poster is
+   * /gallery/<id>/poster.png) and its page.
+   */
+  readonly cover: { readonly id: string; readonly page: string };
+  /** When its newest story was published, which Newest dates it by. */
+  readonly updatedAt: string;
+}
+
+/**
+ * What a compact card of a series shows: its cover, its count and its
+ * title, linking to its page. The home page's featured row keeps only
+ * this of a series it features (featured.ts).
+ */
+export type CompactSeries = Pick<
+  GallerySeries,
+  "kind" | "id" | "title" | "stories" | "cover"
+>;
+
+/** A card of the gallery: a story, or a series standing in for its stories. */
+export type GalleryItem = GalleryStory | GallerySeries;
+
+/** Whether a gallery card is a series'. */
+export function isSeriesCard(item: GalleryItem): item is GallerySeries {
+  return item.kind === "series";
+}
+
+/** The stories among a page's cards, leaving out its series. */
+export function storyCards(
+  items: readonly GalleryItem[],
+): readonly GalleryStory[] {
+  return items.filter((i): i is GalleryStory => i.kind !== "series");
+}
+
+/** How many published stories a series needs before the gallery shows it. */
+export const SERIES_SHOWN_FROM = 2;
+
 /** One page of the gallery. */
 export interface GalleryPage {
-  readonly stories: readonly GalleryStory[];
+  /**
+   * Its cards: stories, and while browsing (no `q`) series standing in
+   * for theirs (GallerySeries). A search lists stories alone.
+   */
+  readonly stories: readonly GalleryItem[];
   /**
    * How many stories each category holds under the same `q`, ignoring
    * `category`, so the filter can show its counts; categories with
@@ -175,6 +241,11 @@ export interface GalleryPage {
   readonly counts: Readonly<Partial<Record<CategoryId, number>>>;
   /** How many stories match in all, in the chosen category. */
   readonly total: number;
+  /**
+   * How many cards the listing holds in all: `total`, less the stories
+   * series stand in for, plus those series. "Showing N of M" counts these.
+   */
+  readonly cards: number;
   /** The cursor of the next page, or null on the last. */
   readonly next: string | null;
 }
@@ -371,6 +442,8 @@ export type StoryView =
       readonly story: MyStory;
       readonly sources: readonly Source[];
       readonly publishing: Publishing;
+      /** Its series, with every story of it (series.ts's StoryInSeries). */
+      readonly series?: StoryInSeries | null;
     }
   | {
       readonly access: "published";
@@ -378,6 +451,8 @@ export type StoryView =
       readonly by: Byline | null;
       /** The vote of the person looking, if signed in; null for none. */
       readonly vote: Vote | null;
+      /** Its series while that is published, with its published stories. */
+      readonly series?: StoryInSeries | null;
     }
   | {
       readonly access: "shared";
@@ -385,6 +460,11 @@ export type StoryView =
       readonly by: Byline | null;
       /** The vote of the person looking, if signed in; null for none. */
       readonly vote: Vote | null;
+      /**
+       * Its series while that is shared or published, with the stories
+       * anyone holding its link may watch.
+       */
+      readonly series?: StoryInSeries | null;
     };
 
 /**
@@ -513,7 +593,8 @@ export type AccountOutcome =
  */
 export interface ProfilePage {
   readonly handle: string;
-  readonly stories: readonly GalleryStory[];
+  /** Their stories, with each series of theirs standing in for its own. */
+  readonly stories: readonly GalleryItem[];
   /** How many of their stories are in the gallery. */
   readonly total: number;
   /** The cursor of the next page, or null on the last. */
