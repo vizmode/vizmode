@@ -181,6 +181,21 @@ async function shot(page: Page, name: string, full = true): Promise<void> {
   }
 }
 
+/**
+ * Presses Play on a story page's player, once the page shows it. Until
+ * the player says it has drawn, the page shows the story's poster over
+ * it and the frame takes no click (site.css, `.player:not(.loaded)`),
+ * though the Play inside the frame is already there: a press before
+ * then is lost, and the story never starts.
+ */
+async function pressPlay(page: Page): Promise<void> {
+  await page.locator(".player.loaded").waitFor({ timeout: 60_000 });
+  await page
+    .frameLocator(".player iframe")
+    .locator(".cover .start")
+    .click({ timeout: 60_000 });
+}
+
 /** Waits until every poster on the page has loaded. */
 async function postersLoaded(page: Page): Promise<void> {
   // Lazy posters load once near the view: down the page, and back.
@@ -574,6 +589,45 @@ void suite(
         }
       }
 
+      // A long story played to its end by the scrubber's End: it rests
+      // there, finished, and Up next offers the next story, and waits.
+      for (const width of ["desktop", "phone"] as const) {
+        for (const scheme of ["dark", "light"] as const) {
+          const context = await contextFor(chrome, width, scheme);
+          const tab = await context.newPage();
+          await tab.goto(`${SITE}/story/${pages[2]}`);
+          const frame = tab.frameLocator(".player iframe");
+          await pressPlay(tab);
+          await frame
+            .locator('.transport button[aria-label^="Pause"]')
+            .waitFor({ timeout: 60_000 });
+          const scrubber = frame.locator('[role="slider"]').first();
+          await scrubber.focus();
+          await scrubber.press("End");
+          await frame
+            .locator('.transport button[aria-label^="Replay"]')
+            .waitFor({ timeout: 10_000 });
+          await frame.locator(".up-next").waitFor({ timeout: 10_000 });
+          assert.equal(
+            await frame.locator(".up-next-label").textContent(),
+            `Up next · 4 of ${count}`,
+          );
+          // Nothing counts down: it is still there a while later.
+          await tab.waitForTimeout(1500);
+          assert.ok(await frame.locator(".up-next-play").isVisible());
+          await shot(tab, `up-next-long-${width}-${scheme}`, false);
+          // Replay plays it again from its start, and Up next goes.
+          if (width === "desktop" && scheme === "dark") {
+            await frame.locator(".up-next-replay").click();
+            await frame
+              .locator('.transport button[aria-label^="Pause"]')
+              .waitFor({ timeout: 10_000 });
+            assert.equal(await frame.locator(".up-next").count(), 0);
+          }
+          await context.close();
+        }
+      }
+
       // The gallery: the series stands in for its stories while browsing;
       // a search still finds each story.
       const browse = (await (await get("/gallery.json")).json()) as GalleryPage;
@@ -730,7 +784,7 @@ void suite(
           const tab = await context.newPage();
           await tab.goto(`${SITE}/story/${one.page}`);
           const frame = tab.frameLocator(".player iframe");
-          await frame.locator(".cover .start").click({ timeout: 60_000 });
+          await pressPlay(tab);
           await frame.locator(".up-next").waitFor({ timeout: 60_000 });
           assert.equal(
             await frame.locator(".up-next-label").textContent(),

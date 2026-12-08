@@ -220,6 +220,33 @@ void suite("transport: a scrub", () => {
     assert.equal(closed.phase, "finished");
   });
 
+  void test("playing, let go at the very end rests there: finished, or waiting while more may come, never playing on at nothing", () => {
+    // End on the scrubber of a playing story: playback rests at the last
+    // turn's end (playback.ts's seek), and nothing is left to play.
+    const finished = run(
+      state({ phase: "playing", head: at(1, 1), last: 2, open: false }),
+      { type: "scrub" },
+      { type: "scrubbed", head: endOf(2) },
+    ).s;
+    assert.equal(finished.phase, "finished");
+    assert.equal(face(finished), "replay");
+    assert.equal(finished.intent, "play");
+    const waiting = run(
+      state({ phase: "playing", head: at(1, 1), last: 2 }),
+      { type: "scrub" },
+      { type: "scrubbed", head: endOf(2) },
+    ).s;
+    assert.equal(waiting.phase, "waiting");
+    // From there, a step back plays on only once pressed: a scrub keeps
+    // the phase it began in.
+    const back = run(
+      finished,
+      { type: "scrub" },
+      { type: "scrubbed", head: at(2, 3) },
+    ).s;
+    assert.equal(back.phase, "paused");
+  });
+
   void test("the button keeps its face while dragging, and a press does nothing", () => {
     const s = run(state({ phase: "playing", head: at(0, 1) }), {
       type: "scrub",
