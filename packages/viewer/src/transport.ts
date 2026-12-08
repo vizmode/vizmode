@@ -33,7 +33,9 @@
  * - behind: a play waits for the view above, which plays first, so the
  *   conversation's views play as one narration; "Play now" skips that.
  * - scrubbing: the user is dragging the timeline. A scrub never changes
- *   the intent; it ends where it lets go, playing on if it was playing.
+ *   the intent; it ends where it lets go, playing on if it was playing
+ *   and anything is left to play. Let go at the very end (End on the
+ *   scrubber), it rests there, finished or waiting, as playback does.
  *
  * Losing focus ("blur": the viewer sends it when the page is hidden, as
  * by another tab) while playing does not pause. Losing it at an
@@ -263,8 +265,14 @@ export function step(s: Transport, e: TransportEvent): Step {
         return [s, []];
       }
       const at = { ...s, head: e.head, before: null, held: false };
-      const phase: Phase =
-        s.before === "playing" ? "playing" : ahead(at) ? "paused" : rested(at);
+      // At the very end nothing is left to play: playback rests there
+      // (playback.ts's seek), and so does the view, or it would say it
+      // plays while nothing does, and never reach its end.
+      const phase: Phase = !ahead(at)
+        ? rested(at)
+        : s.before === "playing"
+          ? "playing"
+          : "paused";
       return [{ ...at, phase }, [{ do: "share" }]];
     }
     case "arrive": {
