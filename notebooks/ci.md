@@ -152,6 +152,12 @@ So a sheet opened before the fullscreen ends can be closed by the focus the endi
 - **sharing.e2e, the download step** (48208187094, fc52f1e): the test failed 52 s in with "page.waitForEvent: Target page, context or browser has been closed … waiting for event "download"", and left no "making video" screenshot, so it failed between starting the video and seeing its Stop. That message hid the step: a failed step closes the browser, and the download wait made before it then fails unawaited, which the test reported instead (this morning's 48143087925 failed the same way). The wait's failure is now handled (64c13a9), so the next failure names its step, and a missing Stop says what the bar and menu showed and leaves `sharing-no-stop.png` in the artifact. A Download pressed while its menu is still closing opens it here, so that isn't it.
 - **interface.e2e, the presses before load, WebKit on the poster** (48210702814, a probe job of 64c13a9): the story's Play for sound (`.start`) never showed within 30 s. Not looked into further. Since the split, that test runs beside two audits instead of before them.
 
+**After rebasing on main (b6e0055), a slow machine made here.** The coordinator saw share-view.e2e fail one test in two of its full runs on main, and pass alone. Here share-view.e2e passed three copies at once with 8 of the 10 cores held busy, and the mcp suite passed twice as it is. With 6 cores held busy, the whole mcp suite failed two other tests, both the same race as import.e2e's, a control pressed before its island woke:
+- my-stories.e2e: the More menu of a row that "More stories" had just added (`client:visible`, so it wakes as it scrolls into view);
+- work-account.e2e: the series page's Share, pressed as the page opened (and, to be safe, the story's More and the account menu in the same test).
+
+Each now waits for its island (`e2e/island.ts`'s `awake`, which my-stories.e2e also had a copy of). The suite then passed with the cores held busy. The share-view failure wasn't reproduced; which of its tests failed isn't known here.
+
 **Runs of the final code:** 48205752976 (f8e1267) and 48210679288 (64c13a9) green, all three jobs; of the four extra mcp jobs run beside them, two green and the two failures above.
 
 **Cancelled runs.** Two causes, told apart by the job's runner and annotations:
