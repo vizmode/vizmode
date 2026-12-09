@@ -321,9 +321,12 @@ void suite(
     });
 
     void test("the routes are limited, even for the maintainer", async () => {
-      // MCP_LIMIT's 300 a minute, under a key of the routes' own.
+      // MCP_LIMIT's 300 a minute, under a key of the routes' own. The
+      // local limiter counts in fixed windows, so requests that straddle
+      // a window's turn can stay under 300 in each: enough are sent to
+      // fill a whole window wherever the turn falls.
       let limited = 0;
-      for (let i = 0; i < 400 && limited === 0; i++) {
+      for (let i = 0; i < 1000 && limited === 0; i++) {
         const r = await s.fetch(`${MCP}/review/stats`, {
           headers: { authorization: `Bearer ${TOKEN}` },
         });
@@ -335,7 +338,7 @@ void suite(
           await r.body?.cancel();
         }
       }
-      assert.equal(limited, 1, "a 429 within 400 requests");
+      assert.equal(limited, 1, "a 429 within 1000 requests");
     });
   },
 );
