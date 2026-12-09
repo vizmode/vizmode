@@ -152,6 +152,70 @@ void suite("the vizmode command", () => {
     await fs.rm(home, { recursive: true });
   });
 
+  void test("delete takes away what was made of the session elsewhere, and its name in the log", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
+    const env = { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" };
+    const tag = Math.random().toString(36).slice(2, 8);
+    const [gone, kept] = [`gone-${tag}`, `gone-${tag}-2`];
+    const vizmode = async (...args: string[]) =>
+      (await run(process.execPath, [cli, ...args], { env })).stdout;
+    const beat = JSON.stringify({
+      story: { title: "A private dot" },
+      script: [
+        { say: "A dot." },
+        { add: { id: "d", use: "Dot", props: { at: [0, 0] } } },
+      ],
+    });
+    const made: Record<string, string[]> = {};
+    for (const s of [gone, kept]) {
+      await vizmode("beat", beat, "-s", s);
+      made[s] = [
+        /(\/\S+\.html)/.exec(await vizmode("export", "html", "-s", s))![1]!,
+        /(\/\S+\.png)/.exec(await vizmode("frame", "-s", s))![1]!,
+      ];
+    }
+    const exists = (p: string) =>
+      fs.stat(p).then(
+        () => true,
+        () => false,
+      );
+    for (const file of [...made[gone]!, ...made[kept]!]) {
+      assert.ok(await exists(file), file);
+    }
+    // The server's log, as viewers' requests wrote it.
+    const log = path.join(home, "logs", "server.log");
+    await fs.mkdir(path.dirname(log), { recursive: true });
+    await fs.writeFile(
+      log,
+      [
+        `2026-12-08T10:00:00.000Z 1 GET /s/${gone} origin=-`,
+        `2026-12-08T10:00:01.000Z 1 websocket ${gone}`,
+        `2026-12-08T10:00:02.000Z 1 GET /s/${kept} origin=-`,
+        "",
+      ].join("\n"),
+    );
+
+    await vizmode("delete", gone, "--yes");
+    for (const file of made[gone]!) {
+      assert.equal(await exists(path.dirname(file)), false, file);
+    }
+    for (const file of made[kept]!) {
+      assert.ok(await exists(file), `${file}, another session's, stays`);
+    }
+    const left = await fs.readFile(log, "utf8");
+    assert.equal(
+      left,
+      [
+        "2026-12-08T10:00:00.000Z 1 GET /s/(deleted) origin=-",
+        "2026-12-08T10:00:01.000Z 1 websocket (deleted)",
+        `2026-12-08T10:00:02.000Z 1 GET /s/${kept} origin=-`,
+        "",
+      ].join("\n"),
+    );
+    await vizmode("delete", kept, "--yes");
+    await fs.rm(home, { recursive: true });
+  });
+
   void test("exports a video into a temporary folder, with progress on stderr", async (t) => {
     if ((await findFfmpeg().catch(() => null)) === null) {
       t.skip("ffmpeg is not installed");

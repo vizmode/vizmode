@@ -6,7 +6,6 @@
  */
 
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Session } from "@vizmode/core";
@@ -19,6 +18,7 @@ import {
 import { FONT_FILES } from "@vizmode/scene";
 import subsetFont from "subset-font";
 import { FONT_DIR } from "./fonts.ts";
+import { sessionTemp } from "./store.ts";
 
 /** The viewer's build of the exported page, with places for a story. */
 export const EXPORT_TEMPLATE = path.join(
@@ -67,8 +67,7 @@ export async function writePage(
 ): Promise<{ readonly file: string; readonly bytes: number }> {
   const page = await exportPage(session);
   const file =
-    out ??
-    path.join(await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-")), page.name);
+    out ?? path.join(await sessionTemp(session.record.id), page.name);
   const bytes = Buffer.from(page.html, "utf8");
   try {
     await fs.writeFile(file, bytes, { flag: fresh ? "wx" : "w" });

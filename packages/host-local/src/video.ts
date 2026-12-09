@@ -37,6 +37,7 @@ import {
   storyVideo,
 } from "@vizmode/core";
 import { RasterizerPool } from "./rasterizer.ts";
+import { sessionTemp } from "./store.ts";
 
 export interface ExportOptions extends VideoRequest {
   /** Where the MP4 goes. It appears only once it is complete. */
@@ -556,7 +557,7 @@ export async function writeVideo(
   const file =
     out ??
     path.join(
-      await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-")),
+      await sessionTemp(session.record.id),
       storyFileName(session.record.title, session.record.id, "mp4"),
     );
   return exportVideo(session, { ...rest, out: file });
