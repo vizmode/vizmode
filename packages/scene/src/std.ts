@@ -661,7 +661,10 @@ export interface AxesOptions {
   /** Plain text, or TeX wrapped in dollars: "$\\theta$". */
   readonly xLabel?: string;
   readonly yLabel?: string;
-  /** Labels the ticks with their values. */
+  /**
+   * Labels the ticks with their values: by default, since a tick with
+   * no number cannot be read; false for bare ticks.
+   */
   readonly numbers?: boolean;
   readonly color?: string;
   /**
@@ -771,6 +774,7 @@ export function axes(o: AxesOptions): {
   // other's range, so they do not fall inside the plot.
   const xOut = ay === y1 && ay !== y0 && o.xAxisAt !== undefined ? 1 : -1;
   const yOut = ax === x1 && ax !== x0 && o.yAxisAt !== undefined ? 1 : -1;
+  const numbered = o.numbers !== false;
   const color = o.color ?? "gray-light";
   const children: Element[] = [
     arrow(map(x0, ay), map(x1, ay), { key: "xAxis", head: 0.16, width: 0.03 }),
@@ -791,7 +795,7 @@ export function axes(o: AxesOptions): {
           { key, width: 0.025 },
         ),
       );
-      if (o.numbers === true && major) {
+      if (numbered && major) {
         ticks.push(number(axis, logLabel(value), `${key}n`, p));
       }
     }
@@ -871,7 +875,7 @@ export function axes(o: AxesOptions): {
           { key: `${axis}${i}`, width: 0.025 },
         ),
       );
-      if (o.numbers === true) {
+      if (numbered) {
         ticks.push(
           number(axis, String(Number(value.toPrecision(6))), `${axis}${i}n`, p),
         );
@@ -882,13 +886,45 @@ export function axes(o: AxesOptions): {
   addTicks("y", o.yStep);
   children.push({ kind: "group", key: "ticks", children: ticks });
   if (o.xLabel !== undefined) {
+    // Past the arrow's tip, unless the number of a tick at the axis's
+    // end reaches there, as "10" under the end of "time (s)" did, the
+    // two read as one phrase. Then the label moves clear of it, and
+    // stays clear of the data: under the row of numbers, ending at the
+    // tip, when the axis runs along the plot's foot, and otherwise on
+    // past the number, beside the axis, out of the plot.
+    const tip = map(x1, ay);
+    const beside = vecAdd(tip, [0.15, -0.12]);
+    const reach = Math.max(
+      -Infinity,
+      ...ticks.flatMap((t) =>
+        t.kind === "text" && isXNumber(t.key) ? [roughTextBox(t).x1] : [],
+      ),
+    );
+    const blocked = xOut < 0 && reach > beside[0] - TICK_GAP;
+    const foot = Math.min(map(x0, y0)[1], map(x0, y1)[1]);
     children.push(
-      axisLabel(o.xLabel, "xLabel", vecAdd(map(x1, ay), [0.15, -0.12])),
+      !blocked
+        ? axisLabel(o.xLabel, "xLabel", beside)
+        : tip[1] <= foot + 1e-9
+          ? axisLabel(
+              o.xLabel,
+              "xLabel",
+              [tip[0], tip[1] - NUMBER_ROW],
+              "right",
+            )
+          : axisLabel(o.xLabel, "xLabel", [reach + LABEL_APART, beside[1]]),
     );
   }
   if (o.yLabel !== undefined) {
+    // Beside the top of the axis, on the side its numbers leave free.
+    const numbersRight = yOut > 0 && numbered;
     children.push(
-      axisLabel(o.yLabel, "yLabel", vecAdd(map(ax, y1), [0.18, 0])),
+      axisLabel(
+        o.yLabel,
+        "yLabel",
+        vecAdd(map(ax, y1), [numbersRight ? -0.18 : 0.18, 0]),
+        numbersRight ? "right" : "left",
+      ),
     );
   }
   const plot = (
@@ -937,11 +973,49 @@ function looksLikeTex(label: string): boolean {
   return texOf(label) === null && /\\[A-Za-z]|\^/.test(label);
 }
 
-function axisLabel(label: string, key: string, at: Vec): Element {
+function axisLabel(
+  label: string,
+  key: string,
+  at: Vec,
+  align: "left" | "right" = "left",
+): Element {
   const tex = texOf(label);
+  const aligned = align === "left" ? {} : { align };
   return tex === null
-    ? text(label, { key, size: 0.32, at, valign: "top" })
-    : math(tex, { key, size: 0.36, at, valign: "top" });
+    ? text(label, { key, size: 0.32, at, valign: "top", ...aligned })
+    : math(tex, { key, size: 0.36, at, valign: "top", ...aligned });
+}
+
+/**
+ * How far under an x axis its label drops to clear the row of numbers
+ * beneath it: the numbers' offset and height, and a little room.
+ */
+const NUMBER_ROW = 0.16 + 0.26 * 1.25 + 0.06;
+
+/**
+ * Room between an x axis's label and the number it moves on past: an
+ * em of the label, so the two read apart, not as "10 time (s)".
+ */
+const LABEL_APART = 0.32;
+
+/** Whether a tick's text is a number on the x axis: "x3n", "xt7n", "xL3000n". */
+function isXNumber(key: string | undefined): boolean {
+  return key !== undefined && /^x(t|L)?[\w-]*n$/.test(key);
+}
+
+/**
+ * A tick number's box, roughly, from its characters, since axes() has
+ * no shaper to measure with: wide enough for digits and short words.
+ * A Plot measures its numbers exactly afterward (tidyAxes).
+ */
+function roughTextBox(t: TextElement): Extent {
+  const size = t.size ?? 0.42;
+  const w = t.text.length * size * 0.62;
+  const h = size * 1.25;
+  const [x, y] = t.at ?? [0, 0];
+  const x0 = t.align === "center" ? x - w / 2 : t.align === "right" ? x - w : x;
+  const y1 = t.valign === "top" ? y : t.valign === "middle" ? y + h / 2 : y + h;
+  return { x0, y0: y1 - h, x1: x0 + w, y1 };
 }
 
 // ----- Built-in components --------------------------------------------------
@@ -1893,7 +1967,8 @@ const plotProps = z.object({
   yLog: z.boolean().optional(),
   xLabel: z.string().optional(),
   yLabel: z.string().optional(),
-  numbers: z.boolean().default(false),
+  /** Each tick's number; false for bare ticks. */
+  numbers: z.boolean().default(true),
   color: colorSchema.default("blue"),
   colors: z.array(colorSchema).optional(),
   points: z.record(z.string(), plotPoint).default({}),
@@ -2242,8 +2317,11 @@ function tidyAxes(
   }
   // The x axis's label sits past its arrow, where the number of a tick
   // at the axis's end can reach: "10 years" under the end of a bottom
-  // axis runs into the label beside it. Moved past that number, the
-  // label stays beside its axis.
+  // axis runs into the label beside it. axes() moves the label clear
+  // when it judges a number reaches it; where its rough judgment
+  // missed, as measured here, the label moves the same way: under the
+  // numbers, ending at the arrow's tip, on an axis along the plot's
+  // foot, and otherwise on past the number.
   const label = el.children.find(
     (c): c is TextElement | MathElement =>
       (c.kind === "text" || c.kind === "math") && c.key === "xLabel",
@@ -2258,13 +2336,33 @@ function tidyAxes(
   if (blocking.length === 0) {
     return el;
   }
-  const shift = Math.max(...blocking.map((b) => b.x1)) + TICK_GAP - box.x0;
+  const space = plotSpace(p);
+  const tip = space.map(p.x[1], crossingOf(p.y, p.xAxisAt));
+  const foot = Math.min(
+    space.map(p.x[0], p.y[0])[1],
+    space.map(p.x[0], p.y[1])[1],
+  );
   const at = label.at ?? [0, 0];
+  const moved: TextElement | MathElement =
+    tip[1] <= foot + 1e-9
+      ? {
+          ...label,
+          at: [tip[0], Math.min(...blocking.map((b) => b.y0)) - 0.06],
+          align: "right",
+        }
+      : {
+          ...label,
+          at: [
+            at[0] +
+              Math.max(...blocking.map((b) => b.x1)) +
+              LABEL_APART -
+              box.x0,
+            at[1],
+          ],
+        };
   return {
     ...el,
-    children: el.children.map((c) =>
-      c === label ? { ...label, at: [at[0] + shift, at[1]] } : c,
-    ),
+    children: el.children.map((c) => (c === label ? moved : c)),
   };
 }
 

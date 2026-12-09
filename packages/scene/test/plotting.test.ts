@@ -21,7 +21,9 @@ import {
 import { pathBounds } from "../src/path.ts";
 import { logLabel, logTicks } from "../src/plotting.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { STANDARD_COMPONENTS, axes } from "../src/std.ts";
+import { component, z } from "../src/component.ts";
+import type { GroupElement } from "../src/element.ts";
 
 const shaper = await testShaper();
 
@@ -739,6 +741,99 @@ void suite("Plot readings, axes, asymptotes and bars", () => {
     near(box(mark(beyond, "p/axes/yAxis/shaft")).x0, -3.5, 0.05);
   });
 
+  void test("numbers its ticks unless told not to, in a Plot and in axes()", () => {
+    const numbered = plot({ xStep: 1, yStep: 1 });
+    assert.ok(
+      numbered.marks.some((m) => m.key.startsWith("p/axes/ticks/x1n/")),
+    );
+    assert.ok(
+      numbered.marks.some((m) => m.key.startsWith("p/axes/ticks/y1n/")),
+    );
+    const bare = plot({ xStep: 1, yStep: 1, numbers: false });
+    assert.ok(bare.marks.some((m) => m.key === "p/axes/ticks/x1"));
+    assert.equal(
+      bare.marks.some((m) => /^p\/axes\/ticks\/[xy]\d+n\//.test(m.key)),
+      false,
+    );
+    const ticks = (o: Parameters<typeof axes>[0]) =>
+      (axes(o).el.children.find((c) => c.key === "ticks") as GroupElement)
+        .children;
+    const o = { x: [0, 4] as const, y: [0, 2] as const, width: 4, height: 2 };
+    assert.ok(ticks({ ...o, xStep: 1 }).some((t) => t.key === "x1n"));
+    assert.equal(
+      ticks({ ...o, xStep: 1, numbers: false }).some((t) => t.kind === "text"),
+      false,
+    );
+  });
+
+  void test("keeps the x label clear of the number at the axis's end, and out of the data", () => {
+    const Chart = component({
+      props: z.object({ y: z.tuple([z.number(), z.number()]) }),
+      render: (p) =>
+        axes({
+          x: [0, 10],
+          y: p.y,
+          width: 6,
+          height: 4,
+          xStep: 2,
+          yStep: 2,
+          xLabel: "time (s)",
+          yLabel: "speed",
+        }).el,
+    });
+    const library = new Map([...STANDARD_COMPONENTS, ["Chart", Chart]]);
+    const chart = (y: [number, number]) =>
+      evaluateScene(
+        {
+          name: "test",
+          nodes: [{ id: "c", use: "Chart", props: { y } }],
+          params: {},
+          camera: {},
+        },
+        library,
+        shaper,
+      );
+    const boxOf = (f: Frame, prefix: string): Box =>
+      f.marks
+        .filter((m) => m.key.startsWith(prefix))
+        .map(box)
+        .reduce((a, b) => ({
+          x0: Math.min(a.x0, b.x0),
+          y0: Math.min(a.y0, b.y0),
+          x1: Math.max(a.x1, b.x1),
+          y1: Math.max(a.y1, b.y1),
+        }));
+    const apart = (a: Box, b: Box) =>
+      a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0;
+    // Along the foot of the plot: under the row of numbers, ending at
+    // the axis's tip.
+    const foot = chart([0, 8]);
+    const ten = boxOf(foot, "c/axes/ticks/x5n/");
+    const label = boxOf(foot, "c/axes/xLabel/");
+    assert.ok(label.y1 < ten.y0, "under the numbers");
+    near(label.x1, boxOf(foot, "c/axes/xAxis/head").x1, 0.06);
+    // Across the middle, where under the numbers is inside the data:
+    // on past the number, an em clear of it, so the two read apart.
+    const middle = chart([-4, 8]);
+    const end = boxOf(middle, "c/axes/ticks/x5n/");
+    const past = boxOf(middle, "c/axes/xLabel/");
+    assert.ok(past.x0 - end.x1 > 0.25, `${past.x0 - end.x1} apart`);
+    assert.ok(past.x0 > boxOf(middle, "c/axes/xAxis/head").x1);
+    // The y label keeps clear of the ticks and numbers either way.
+    for (const [f, top] of [
+      [foot, "y4"],
+      [middle, "y6"],
+    ] as const) {
+      const y = boxOf(f, "c/axes/yLabel/");
+      for (const k of [`c/axes/ticks/${top}`, "c/axes/yAxis/head"]) {
+        assert.ok(apart(y, boxOf(f, k)), k);
+      }
+      assert.ok(
+        apart(boxOf(f, "c/axes/xLabel/"), boxOf(f, "c/axes/ticks/x5n/")),
+      );
+    }
+  });
+
   void test("ticks at chosen values, labeled in words", () => {
     const f = run([
       {
@@ -772,7 +867,9 @@ void suite("Plot readings, axes, asymptotes and bars", () => {
       warnings(f).join("\n"),
       /xTicks at 5000 lies outside the x range \[0.1, 3650\], so it is not drawn/,
     );
-    // The axis's label moves clear of the number at the axis's end.
+    // The axis's label moves clear of the number at the axis's end: on
+    // an axis along the plot's foot, under the numbers, ending at the
+    // axis's tip, rather than on from the number as one phrase.
     const end = f.marks
       .filter((m) => m.key.startsWith("p/axes/ticks/xt3650n/"))
       .map(box);
@@ -780,9 +877,11 @@ void suite("Plot readings, axes, asymptotes and bars", () => {
       .filter((m) => m.key.startsWith("p/axes/xLabel/"))
       .map(box);
     assert.ok(
-      Math.min(...label.map((b) => b.x0)) > Math.max(...end.map((b) => b.x1)),
-      "the x label clears the last tick's number",
+      Math.max(...label.map((b) => b.y1)) < Math.min(...end.map((b) => b.y0)),
+      "the x label sits under the last tick's number",
     );
+    const tip = box(mark(f, "p/axes/xAxis/head"));
+    near(Math.max(...label.map((b) => b.x1)), tip.x1, 0.06);
     const crowded = run([
       {
         id: "p",
