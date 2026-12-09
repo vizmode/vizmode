@@ -403,7 +403,7 @@ Built on the branch after `3ab5739`: steps 1 to 7 and the eval (step 8), runnabl
 - **Screen text** takes the plan's fallback: every string prop a beat gives a node, its params' labels and its scene's name, and the string literals of its components; no engine job. A word shown mid-beat and removed is read (host-local's review.test.ts).
 - **End frames** are moment tiles at a share of the beat (a new `DrawTile` with `share`, placed by the engine, which alone knows a beat's duration). For all 199 committed beats of the 35 local stories, the end frame is byte-identical to `Session.frame({beat, at: "end"})` (`VIZMODE_REVIEW_PARITY=1`).
 - **Structured output beside a tool** works as the docs say; both turns send the same tools, system prompt and `output_config`, so the prefix caches. A verdict given without calling `read_submission` is a failure (`no-read`), so a hold.
-- **Failures hold:** API errors after the SDK's retries and one step retry, refusals, `max_tokens`, invalid JSON, a missing standard, over the 60,000-token cap, the ceiling, the daily cap (`REVIEW_DAILY_PER_PERSON`, 100, the user's number since 2026-12-09; it was 5 until a person's sixth story of a day was held unread, 2026-12-07, then 20 until a series past a day's twentieth review was held unread, 2026-12-09), an animated GIF, more than 8 pictures, an unreadable one. Urgent or suspected injection holds with the plain reason only.
+- **Failures hold:** API errors after the SDK's retries and one step retry, refusals, `max_tokens`, invalid JSON, a missing standard, over the 60,000-token cap, the ceiling, the daily cap (`REVIEW_DAILY_PER_PERSON`, 100, the user's number since 2026-12-09; it was 5 until a person's sixth story of a day was held unread, 2026-12-07, then 20 until a series past a day's twentieth review was held unread, 2026-12-09; since then, a submission past it waits for the next day instead, and is held only after seven, "Past the daily cap" below), an animated GIF, more than 8 pictures, an unreadable one. Urgent or suspected injection holds with the plain reason only.
 - **Shadow by default** (`ReviewSettings` has no row until `review agent mode` sets one). Assist and auto are refused while the Worker has no key. Without `ANTHROPIC_API_KEY` nothing is queued or started.
 - **The standards** are `@vizmode/core/standards`, rendered by the site's `/standards` and quoted verbatim in the prompt; tests on both sides hold them to it, and the interface e2e reads the rendered page for every line.
 
@@ -571,3 +571,23 @@ Nothing is deployed. Once it is, `review rerun` would record the new verdict in 
   - `--withdrawn` on a hold refused.
 
   Its stories are published by a second person, since the suite's first already publishes ten in the hour, the publishing limit.
+
+## Past the daily cap, a submission waits for the next day (2026-12-09)
+
+At 17:31Z a person's series was submitted after their twentieth agent review of the UTC day (`DAILY_REVIEWS_PER_PERSON`). It was held unread, and its owner's page read "Held" and "A person will look at it before it's listed." Nothing in it had been judged: it was held over a quota. The maintainer reran it by hand (`review rerun`), and the agent approved it. The same day, at the user's word, the cap went from 20 to 100 (`2ad48e9`); the fix below is what happens past it, whatever its number.
+
+- **The cause.** The Workflow settled every refusal of the gate as an `over-budget` failure, and every failure holds. That is right for the monthly ceiling, the global spend, where the maintainer should decide, and for mode off and an unpriced model. It is wrong for the daily cap, which says only "not today". A series' stories already waited their turn for the cap (`series-queue/`), but its words, and a story published on its own, went straight to the gate.
+- **The fix.**
+  - Past the cap, the gate answers when the person's next budget day begins (`retryAt`, `nextBudgetDay`). The Workflow sleeps until then (`step.sleepUntil`), checks that the submission is still in review at its revision, and asks the gate again. The submission stays in review all the while, and is then reviewed as any other.
+  - The wait is bounded: a review still past the cap after seven of the person's days (`CAP_WAITS`) is held as before. Every other refusal (off, ceiling, unpriced) still holds at once.
+  - A submission withdrawn, decided or replaced while its review waits is never reviewed: the check on waking finds it out of review, and the review ends without asking. Without that check, the withdrawn submission took the next day's review: the gate counted it, and drawing it failed on its deleted content.
+  - Such a review now also ends its task (`reviewEnded`). Before, a review that found its submission out of review left its task behind, on the load step's "no longer in review at this revision" path. The task then counted as begun in the person's room (`room`, for the series queue) until the story was submitted again. That was rare while reviews began within seconds of the submission, and would be common once they could wait a day.
+- **The waiting review is not counted twice.** It keeps its task (started, not a rerun), so `room` counts it as begun:
+  - on the day it waits, the cap is reached anyway, so nothing changes;
+  - on the next day, it takes one of the person's reviews, as begun before its gate and as counted after;
+  - between its gate and its end, it is both, for the minute or so it runs, as every review is; that only makes a queued story wait a little longer;
+  - once it ends, it is counted once.
+- **Tests:**
+  - `test/verdict.test.ts`: the gate's `retryAt`, and the gate opening on the next day; a review waiting past the cap takes one of the next day's reviews, not two, and none once it ends; ending a review leaves a newer one of the same story waiting.
+  - `test/review-daily-cap.test.ts` (workerd, the fixture in auto, one review a day in a 30-second day): three stories published in one day. The first is approved. The second stays in review with no verdict, and is approved on the next day. The third is withdrawn while it waits: its review wakes, ends with "no longer in review at this revision", and records nothing. Two reviews are asked, not three, and nothing stays reserved. With the ceiling spent, another person's story is held at once ("not asked: ceiling").
+  - Against the code before the fix, the second story was held; without the check on waking, the withdrawn story took the next day's review, and the second was approved a day later.

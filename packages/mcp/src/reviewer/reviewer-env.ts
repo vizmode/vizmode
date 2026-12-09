@@ -45,7 +45,7 @@ export function effortOf(env: ReviewEnv): Effort {
     : DEFAULT_REVIEW_EFFORT;
 }
 
-/** Agent reviews one person may have in a day; past it, the maintainer's. */
+/** Agent reviews one person may have in a day; past it, the next day's. */
 export function dailyCapOf(env: ReviewEnv): number {
   const n = Number(env.REVIEW_DAILY_PER_PERSON);
   return Number.isInteger(n) && n > 0 ? n : DAILY_REVIEWS_PER_PERSON;
