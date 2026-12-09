@@ -38,7 +38,7 @@ interface Guide {
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, labels against bars, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes that draw on with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, who sends what to whom in order (sequence diagrams: participants over lifelines, messages, replies, busy bars, notes, loops and alternatives), labels against bars, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes that draw on with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -55,6 +55,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Bands",
       "Module",
       "Table",
+      "Sequence",
       "Connector",
       "Callouts",
       "Dots",
@@ -130,6 +131,22 @@ A comparison, a truth table or a record's fields is a Table, not a Grid of Texts
   {"add": {"id": "cmp", "use": "Table", "props": {"columns": ["", "C", "Rust"],
     "rows": [["Who frees it", "you", "the compiler"], ["Use after free", {"text": "possible", "color": "red"}, "rejected"]]}}}
 "cmp.row2", "cmp.col3" and "cmp.r2c3" (rows counted from 1 below the header) are parts for focus, pulse and Connectors; a word per row brings the header, then the rows, in one by one.
+
+WHO SENDS WHAT TO WHOM
+An exchange over time, each party's messages to the others in order, is a Sequence, not Boxes and Arrows: the participants stand side by side, each a head over a dashed lifeline, and each message is an arrow from one lifeline to another, a row of its own, read down.
+  {"add": {"id": "talk", "use": "Sequence", "props": {"lifelines": ["Sender", "Relay", {"label": "Far end", "name": "far"}], "rows": 6,
+    "messages": [{"from": "Sender", "to": "Relay", "label": "pass this on"}, {"from": "Relay", "to": "far", "label": "forward", "kind": "async"},
+                 {"from": "Relay", "to": "Sender", "label": "sent", "kind": "reply"}]},
+    "place": [{"beside": "title", "side": "below", "gap": 0.3}, {"fit": true}]},
+   "at": ["three", "asks", "forwards", "done"], "style": "draw"}
+The first word brings the lifelines, then one word per row, in order, and "style": "draw" draws each arrow out from its sender. A later beat adds rows with a list edit, a word per new row; the rows already there keep their keys and their places:
+  {"set": "talk", "props": {"messages": {"add": [{"from": "far", "to": "Relay", "label": "got it", "kind": "reply"}]}}, "at": ["got"], "style": "draw"}
+Place it by its top, under a title, so it grows down, and give "rows" the count it will reach: it holds that room from the start, so with {"fit": true} it is sized once and never shrinks as rows arrive. About ten rows fit under a title.
+Kinds: "call" (the default) is solid with a filled head, and starts a busy bar on its receiver that runs to the first "reply" from it back to the caller, or on down while none has come ("activate": false for no bar, true for one on an "async"). "async" has an open head and waits for nothing; "reply" is dashed; "lost" stops short of its receiver at an x, red: a message that never arrives. A row whose "from" and "to" are the same lifeline loops back to it.
+A note is a row too: {"note": "…", "over": "Relay"}, or "over": ["Sender", "far"] to span them.
+"groups" frame a run of rows by their keys: {"kind": "loop", "label": "until it answers", "from": "m2", "to": "m3"}, "opt" for a part that may not happen, "alt" with "else": [{"at": "m4", "label": "otherwise"}] for branches. Groups nest; two that overlap without one holding the other are refused. A group arrives with its first row; set "groups" again with a later "to" to stretch it over rows added since.
+Parts: messages are keyed m1, m2, … and notes n1, …, counted apart, or by their own "key"; groups g1, …; lifelines by name, "lifelines" all of them. "talk.m1" is a message with the bar it starts, so {"focus": "talk.m1"} lights one exchange, and {"flow": ["talk.m1", "talk.m2"]} carries a packet along the arrows in turn. "numbers": true numbers the messages.
+Lifelines stand as far apart as their heads and labels need, and a diagram wider than the frame wraps its longest labels; a label that still runs past its arrow or into another row is warned of by its row.
 
 GROWING A LAYOUT
 "into" adds nodes to the end of a Row, Column, Grid, Group or Graph, or of a level of a Tiers ("into": "levels.low"), in the step that adds them; they arrive in their places while the rest make room. For a Graph, "edges" adds edges with them:

@@ -864,3 +864,48 @@ Two hosted reports. "From hen to egg to chick" (#166): a Magnifier far from a mo
 **Tests:** the tub keeps one side over 64 readings; a dot on the leader's way at 2.8 does not move it; a block that stays does, at every reading; a slider still moves it; `labelSides` reads explicit sides; stubs leave the ring where full lines do, the same way, half the radius long; `"none"` draws no lines; the egg scene's lens label gives no warning naming the lens; full lines through labels name `"lines": "stub"`, and stubs clear them; the session check of the tub over a clock sweep has no jump warning; the jump warning's grouping by non-clock values.
 
 **Looked at:** films and sweeps of both, before and after (the report lists the paths). After: the tub's label stays right through every frame; the stub lens's lines are short ticks toward the lens and cross nothing.
+
+## A sequence diagram: #164 (2026-12-08)
+
+From a hosted report on a session that built about 23 stories on one program's internals: "A built-in sequence diagram (two or more lifelines, messages revealed in order) would cover a lot of protocol explanations… I had to write one." The maintainer took it off probation the same day: a sequence diagram is a form, not a subject.
+
+**The breadth rule, met by three unrelated subjects,** each built as a real short story with the CLI and looked at in films and frames, desktop and phone width, light and dark:
+- **A software protocol:** signing in through an authorization server (browser, app, authorization server, API), three beats, eleven rows, the later beats adding rows.
+- **A biological signaling cascade:** a hormone's signal relayed to the nucleus (hormone, receptor, G protein, cAMP, kinase A, nucleus): asynchronous signals, a busy receptor from binding to letting go, a loop "while bound", a self-message.
+- **A human exchange:** a restaurant order whose ticket is lost and sent again (diner, waiter, kitchen): a lost message, a note over one lifeline, an `opt` group, nested busy bars, icons over the heads.
+
+**The form (`Sequence`, sequence.ts):**
+- **Lifelines:** a head (a label in a tinted box, an optional icon over it) over a dashed line. Given as strings or `{label, name, icon, color}`; messages name them by name or label. Each takes its own hue unless `color` sets one for all.
+- **Messages:** one row each, read down. `kind`: `call` (the default: solid, filled head), `async` (open head), `reply` (dashed, open head) and `lost` (stops 62% of the way at a red x). `from` and `to` alike loop back to the same lifeline, its label beside the loop.
+- **Busy bars:** a call starts a bar on its receiver, ended by the first reply from it back to the caller (a stack, so nested calls nest); unanswered, it runs on down. `activate` turns one off, or on for an `async`. A bar inside another stands over by 0.09. Arrows end at the edge of the bar, not the line.
+- **Notes** are rows too: `{"note", "over": a lifeline or a list}`, a folded-corner box over one lifeline or across several. A note across several wraps to the room they give it.
+- **Groups:** `{"kind": "loop" | "alt" | "opt" | …, "label", "from", "to", "else": [{"at", "label"}]}` frames rows by key: a tab with its kind, the condition in brackets, dashed dividers for branches. Groups nest; overlapping without nesting is refused.
+- **`numbers`** prefixes the messages' labels 1., 2., …; **`rows`** holds room for that many rows (below).
+
+**Identity and step reveal.**
+- **Keys:** the lifelines sit in a group keyed `lifelines`, each keyed by name. Each row is a group keyed by its own `key`, or m1, m2, … for messages and n1, … for notes, counted apart, so appending never renumbers. A message's group holds its shaft, head, label and the bar it starts, so `{"focus": "s.m2"}` lights a call and the work it sets going, and a `flow` along `s.m2` travels its shaft. A group's frame is keyed by the group (g1, …) inside its first row's group, so it arrives with that row.
+- **Arrivals** are `lifelines`, then each row: a step that adds the diagram takes a word for the lifelines and one per row, and a set that adds rows takes a word per new row. Rows already there keep their keys and only move.
+- **A list edit keyed messages by their `to`.** `{"messages": {"add": [...]}}` would have put a new message in place of an older one to the same lifeline, since `itemKey` keys an item by its `to`, as labels are. A new optional hook, `itemKeys(props, prop)`, lets a component say how it keys a list's items, and `editList` uses it; Sequence keys messages by place, groups g1, … and lifelines by name. `itemKeys` joins the manifest's hooks, so a hosted fold asks the engine as it does for `arrivals`. A drop naming a key no item has now says "none of its items has a key" rather than "it is empty" when the list isn't empty.
+
+**Layout, with no coordinates.**
+- **Across:** neighbors stand at least 1.5 apart and clear of each other's heads. Each row then asks for room: a message's label plus margins and a bar across the lifelines it spans, a lost message's label over the 62% it draws, a self-message's loop and label before the next lifeline, a note's half width each side of its lifeline, a group's tab and condition. Narrow spans are served first, and a wide span's deficit is shared over its gaps.
+- **Too wide:** labels wrap narrower, 18% at a time, down to 2.5 times the text size. Past that it warns, naming the widest row: `it needs … across, more than the 15.5 the frame has, even with its labels wrapped; its widest row is the label "…" of messages[i], from "…" to "…"`.
+- **Down:** rows are evenly spaced (one-line rows alike), a wrapped label growing only its row. Groups add a header band above their first row and a foot below their last. Over 7.4 tall, the rows close up toward 0.1 apart.
+- **Labels off bars:** a label whose arrow passes a lifeline busy at that row moves along the arrow to the clear stretch nearest its middle. Where none holds it, it warns by row: `the label "…" sits on the busy bar of "B", which its arrow from "A" to "C" passes, and no clear stretch of the arrow holds it`. A group's tab moves left of a bar running through the frame's top, and conditions start clear of bars.
+- **Errors name the prop and the row:** an unknown lifeline (with a suggestion and the list), a row or group key unknown or used twice, a group running backward, a branch outside its group, overlapping groups, a lost message to itself.
+
+**What the films changed.**
+- **Fit rescaled every set.** The first restaurant film, placed with `{"fit": true}` under a title, rescaled the whole diagram at each set that added rows, so old rows slid while new ones arrived at their end places, and crossed mid-change. Card's `height` holds a panel still; `rows` does the same here, holding the room for that many one-line rows from the start, so fit sizes it once. The guide says to place it by its top and give `rows`.
+- **It slid sideways too.** A self-message's label past the last lifeline widened the box and re-centered everything. The drawing is now centered on its lifelines' middle, with bounds symmetric about it (falling back to its own box's middle where that would not fit the width). In the refilmed beat, nothing already drawn moves as rows arrive.
+- **The too-tall warning was dropped.** The component can't see its place, so it warned even when `fit` had shrunk it into the room; the framing check already reports a real overflow.
+- **Open heads were drawn from a barb.** The short-arrow lint reads a head's first point as its tip, and so warned of a self-message to itself. Open heads are now drawn from the tip, and loops are 0.34 tall.
+- **The tab covered a bar.** The `opt` tab hid the waiter's bar until it moved clear.
+
+**Breadth, as seen:** all three read without hand placement. The protocol is the densest (eleven rows), the cascade the widest (six lifelines, mostly asynchronous), the restaurant the richest in kinds. About ten rows fit under a title at the default size.
+
+**Tests (sequence.test.ts, 15):**
+- **Layout:** order and keys; spacing from label widths, across a lifeline in between too; even rows; a wrapped row growing alone.
+- **Kinds and parts:** every kind's marks; bars from call to reply, unanswered and nested; notes over one and across; nested groups with a branch, the tab off the bar; a label moved off a bar, and the warning when it can't be.
+- **Reveal and identity:** the stagger items of an add; a later beat's list edit keeps every mark key and, with `rows`, moves nothing already there; a drop and an in-place replace by key.
+- **Words for the model:** the errors and warnings, word for word or by pattern; numbering.
+- **Description and guide:** the description is 833 characters, within the 900 budget. The diagrams guide gains WHO SENDS WHAT TO WHOM, and the manual's core names the Sequence. Neither names a subject: the examples are a sender, a relay and a far end.
