@@ -26,6 +26,7 @@ import type {
   Halo,
   LineCap,
   LineJoin,
+  PathElement,
   Rendered,
   Style,
 } from "./element.ts";
@@ -671,6 +672,36 @@ export function flatten(
               : undefined;
           const textSize =
             size * Math.sqrt(Math.abs(gm[0] * gm[3] - gm[1] * gm[2]));
+          // A backing first, beneath its halo and letters: a patch of
+          // the background over the whole text, which knocks out what
+          // is drawn under it, as a Sequence's labels break the
+          // lifelines they cross. A halo rings only each letter, so a
+          // dashed line still shows between them.
+          const backing =
+            el.kind === "text" ? haloColor(el.backing, "backing") : null;
+          if (backing !== null) {
+            const b = shaped.box;
+            const pad = size * BACKING_PAD;
+            out.marks.push({
+              key: `${keyPath}/backing${HALO_SUFFIX}`,
+              node,
+              path: knockout(b.x0, b.y0, b.x1, b.y1, pad).d as Path,
+              matrix: gm,
+              fill: backing,
+              stroke: null,
+              // As a halo this wide: it paints out any line beneath it.
+              width: textSize * 4,
+              dash: null,
+              opacity: style.opacity,
+              cap: "butt",
+              join: "miter",
+              fixed: env.fixed,
+              ...depthOf(style),
+              halo: true,
+              ...(style.clip === undefined ? {} : { clip: style.clip }),
+              joint,
+            });
+          }
           // Every halo before every letter: a letter's halo reaches past
           // its ink into its neighbor's, and drawn between the two it
           // would cut into the letter before.
@@ -1111,9 +1142,52 @@ function unknownOptions(el: Element): string[] {
  */
 export const HALO_WIDTH = 0.25;
 
-/** A halo's paint: the background for true, or the color it names. */
-function haloColor(value: Halo | undefined): RGBA | null {
-  if (value === undefined || value === false) {
+/**
+ * How far a text's backing reaches past its words, in ems: about the
+ * room a halo keeps around the ink.
+ */
+const BACKING_PAD = 0.15;
+
+/**
+ * How far a knockout reaches past its words across, by default: a
+ * Sequence label's, in its own units.
+ */
+export const KNOCKOUT_PAD = 0.05;
+
+/**
+ * A patch of the background behind words, x0 to x1 across and y0 to y1
+ * up, padded across, so the lines it lies over break behind the words
+ * rather than running through them, as a Magnifier's face paints out
+ * what lies under it: a Sequence's labels over its lifelines, and text
+ * given a "backing".
+ */
+export function knockout(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  pad: number = KNOCKOUT_PAD,
+): PathElement {
+  return {
+    kind: "path",
+    key: "knockout",
+    d: rectPath(x0 - pad, y0, x1 - x0 + 2 * pad, y1 - y0, 0),
+    fill: "background",
+    stroke: null,
+  };
+}
+
+/**
+ * A halo's or a backing's paint: the background for true, or the color
+ * it names; none for false, null or "none".
+ */
+function haloColor(value: Halo | null | undefined, what = "halo"): RGBA | null {
+  if (
+    value === undefined ||
+    value === null ||
+    value === false ||
+    value === "none"
+  ) {
     return null;
   }
   // Component code is untyped at run time: a number here must fail with
@@ -1121,11 +1195,11 @@ function haloColor(value: Halo | undefined): RGBA | null {
   const given: unknown = value;
   const c =
     typeof given === "string" || given === true
-      ? flatColor(value === true ? "background" : value, "halo")
+      ? flatColor(value === true ? "background" : value, what)
       : "current";
   if (c === "current") {
     throw new RenderError(
-      'halo is true, for the background\'s color, or a color such as "green-dark"',
+      `${what} is true, for the background's color, or a color such as "green-dark"`,
     );
   }
   return c;
@@ -1310,6 +1384,14 @@ function color(
 
 /** A color that cannot be a gradient: `color` itself, a term's color. */
 function flatColor(value: string, what: string): RGBA | "current" {
+  // Component code is untyped at run time: anything but a string fails
+  // with words, not inside the color parser.
+  const given: unknown = value;
+  if (typeof given !== "string") {
+    throw new RenderError(
+      `${what}: ${JSON.stringify(given) ?? String(given)} is not a color; give a palette name such as "teal", "#rrggbb", or leave it out`,
+    );
+  }
   if (value === "currentColor") {
     return "current";
   }
@@ -1610,8 +1692,16 @@ function isPathElement(
   );
 }
 
-function paintColor(value: string | undefined): RGBA | null {
-  const c = value === undefined ? undefined : flatColor(value, "color");
+/**
+ * The `color` an element gives what it and its children draw in: none
+ * given, `null` or "none", as component code writes `color: p.color ??
+ * null`, inherits it, as an unset fill or stroke does.
+ */
+function paintColor(value: string | null | undefined): RGBA | null {
+  const c =
+    value === undefined || value === null || value === "none"
+      ? undefined
+      : flatColor(value, "color");
   if (c === "current") {
     throw new RenderError(
       `color cannot be "currentColor"; it is what currentColor refers to`,
@@ -1627,8 +1717,8 @@ function termColor(
 ): RGBA | undefined {
   const scopes = glyphKey.split("/").slice(0, -1);
   for (let i = scopes.length - 1; i >= 0; i--) {
-    const c = colors[scopes[i]!];
-    if (c !== undefined) {
+    const c: string | null | undefined = colors[scopes[i]!];
+    if (c !== undefined && c !== null && c !== "none") {
       const rgba = flatColor(c, `colors.${scopes[i]!}`);
       return rgba === "current" ? undefined : rgba;
     }
