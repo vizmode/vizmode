@@ -244,4 +244,19 @@ void suite("the page's share sheet, asked from the player", () => {
       assert.equal(shareAtOf(bad), null, JSON.stringify(bad));
     }
   });
+
+  void test("when its press began is taken where it is a time, and left out where it isn't", () => {
+    const at = { right: 48, bottom: 6, width: 32, height: 32 };
+    assert.deepEqual(shareAtOf({ ...at, pressedAt: 1_800_000_000_000.5 }), {
+      ...at,
+      pressedAt: 1_800_000_000_000.5,
+    });
+    for (const pressedAt of [0, -1, Number.NaN, Infinity, "1", null]) {
+      assert.deepEqual(
+        shareAtOf({ ...at, pressedAt }),
+        at,
+        JSON.stringify(pressedAt),
+      );
+    }
+  });
 });

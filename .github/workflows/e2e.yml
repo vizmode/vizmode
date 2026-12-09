@@ -26,9 +26,13 @@ on:
   workflow_dispatch:
   workflow_call:
 
+# One run at a time for each branch. On main a run in progress finishes,
+# so main always has a finished answer: a push waits for it, and a newer
+# push takes the waiting one's place. Elsewhere a push cancels the run
+# in progress (notebooks/ci.md).
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read

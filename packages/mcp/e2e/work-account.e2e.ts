@@ -47,6 +47,7 @@ import {
 } from "../../auth/test/jwt.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { audit } from "../test/axe.ts";
+import { awake } from "./island.ts";
 import {
   BEAT,
   MCP,
@@ -343,9 +344,11 @@ void suite(
           // The header: the Work badge, and the menu on the email.
           const header = tab.locator("header.site-header");
           await header.locator(".vm-badge", { hasText: "Work" }).waitFor();
-          await tab
-            .getByRole("button", { name: /^Account, .*work account$/ })
-            .click();
+          const account = tab.getByRole("button", {
+            name: /^Account, .*work account$/,
+          });
+          await awake(account);
+          await account.click();
           const menu = tab.getByRole("menu");
           await menu.getByText(EMAIL).waitFor();
           await menu.getByText("Work account, through Claude").waitFor();
@@ -361,10 +364,13 @@ void suite(
           // A series of the member's, made from the story's More: shared
           // by link, never published (#172).
           if (seriesPage === "") {
-            await tab
+            // Each control below is pressed once its island has woken:
+            // a press before then does nothing.
+            const more = tab
               .locator(`li[data-story="${id}"]`)
-              .getByRole("button", { name: /^More for / })
-              .click();
+              .getByRole("button", { name: /^More for / });
+            await awake(more);
+            await more.click();
             await tab.getByRole("menuitem", { name: "Add to series…" }).click();
             const picker = tab.getByRole("dialog", { name: "Add to a series" });
             await picker
@@ -378,7 +384,9 @@ void suite(
             seriesPage = href!.split("/").pop()!;
           }
           await tab.goto(`${SITE}/series/${seriesPage}`);
-          await tab.getByRole("button", { name: "Share" }).click();
+          const shareSeries = tab.getByRole("button", { name: "Share" });
+          await awake(shareSeries);
+          await shareSeries.click();
           const seriesSheet = tab.getByRole("dialog", { name: "Share" });
           await seriesSheet
             .getByText("Only you can see this series.")

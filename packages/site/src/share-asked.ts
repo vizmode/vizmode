@@ -24,22 +24,36 @@ const PLAYER = "[data-shares]";
 /**
  * How soon after a press in the player closed the sheet a Share from it
  * is taken as that same press, which closes it rather than opening it
- * again.
+ * again, when the player doesn't say when its press began.
  */
 const SAME_PRESS_MS = 500;
 
+/** How far apart the player's clock and the page's may read, in ms. */
+const CLOCKS_MS = 100;
+
+/** The time now, in ms since the Unix epoch, as ShareAt's `pressedAt`. */
+function epochNow(): number {
+  return performance.timeOrigin + performance.now();
+}
+
 /**
- * Whether the page's window losing focus to the player at `blurredAt`
- * closes the sheet, which a word from the player's Share opened at
- * `openedAt`: only a press in the player well after the sheet opened.
- * The press on Share that opened it moved the focus into the frame,
- * which the page hears as a blur, and its word came by the relay's
- * port; the frame is another process, so either may reach the page
- * first, and that press's own blur, heard just before or just after
- * the sheet opened, closed it again as it opened.
+ * Whether a Share from the player, pressed at `pressedAt`, is the press
+ * that closed the sheet at `leftAt`, and so leaves it closed rather than
+ * opening it again. A press on Share moves the focus into the player,
+ * which closes the sheet, before its message reaches the page: on a busy
+ * machine, well over half a second before. So the player says when the
+ * press began, and a press that began before the sheet closed is that
+ * press. Without its word, a Share soon after the close is taken as the
+ * same press. All three times are ms since the Unix epoch.
  */
-export function leaveCloses(blurredAt: number, openedAt: number): boolean {
-  return blurredAt > openedAt + SAME_PRESS_MS;
+export function samePress(
+  pressedAt: number | undefined,
+  leftAt: number,
+  now: number,
+): boolean {
+  return pressedAt === undefined
+    ? now - leftAt < SAME_PRESS_MS
+    : pressedAt <= leftAt + CLOCKS_MS;
 }
 
 /** Tells the page the player's Share was pressed, and where it is. */
@@ -100,36 +114,45 @@ export function useAskedToShare(
   const now = useRef({ open, onOpenChange });
   now.current = { open, onOpenChange };
   useEffect(() => {
-    // When a press in the player last closed the sheet.
+    // When a press in the player last closed the sheet (samePress).
     let leftAt = -Infinity;
-    // When a word from the player's Share last opened it.
-    let openedAt = -Infinity;
+    /**
+     * Whether the press that opened the sheet still owes this page its
+     * blur. A press on Share moves the focus into the player, and this
+     * page hears of that as its window's blur, which comes before the
+     * player's word as a rule; but on a busy machine it can come after,
+     * once the sheet is open, and it is no press that closes the sheet.
+     * The page still has the focus as it opens the sheet then.
+     */
+    let blurOwed = false;
     const asked = (event: Event) => {
-      if (now.current.open || performance.now() - leftAt < SAME_PRESS_MS) {
+      const at = (event as CustomEvent<ShareAt>).detail;
+      if (now.current.open || samePress(at.pressedAt, leftAt, epochNow())) {
         now.current.onOpenChange(false);
         return;
       }
-      setAnchor(besideShare((event as CustomEvent<ShareAt>).detail));
-      openedAt = performance.now();
+      blurOwed = document.hasFocus();
+      setAnchor(besideShare(at));
       now.current.onOpenChange(true);
     };
     // A press in the player moves focus into its frame, which this page
     // hears only as its own window losing focus.
-    const left = () => {
-      const blurredAt = performance.now();
+    const left = () =>
       setTimeout(() => {
+        if (blurOwed) {
+          blurOwed = false;
+          return;
+        }
         const frame = playerFrame();
         if (
           now.current.open &&
-          leaveCloses(blurredAt, openedAt) &&
           frame !== null &&
           document.activeElement === frame
         ) {
-          leftAt = performance.now();
+          leftAt = epochNow();
           now.current.onOpenChange(false);
         }
       }, 0);
-    };
     window.addEventListener(EVENT, asked);
     window.addEventListener("blur", left);
     return () => {

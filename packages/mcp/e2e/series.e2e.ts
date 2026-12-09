@@ -271,8 +271,24 @@ void suite(
       await review(sessions, "approve", gid, "--yes");
       return gid;
     };
-    const get = async (pathname: string): Promise<Response> =>
-      s.fetch(new URL(pathname, SITE).toString(), { redirect: "manual" });
+    /**
+     * A page or file of the site, its body read whole at once. The test
+     * compares answers side by side, holding one while it asks for the
+     * next; but the harness hands over a body to be read before anything
+     * else is awaited (miniflare's dispatchFetch), and a body held so was
+     * found already used on the runner ("Body has already been read").
+     */
+    const get = async (pathname: string): Promise<Response> => {
+      const r = await s.fetch(new URL(pathname, SITE).toString(), {
+        redirect: "manual",
+      });
+      const body = await r.arrayBuffer();
+      return new Response([204, 205, 304].includes(r.status) ? null : body, {
+        status: r.status,
+        statusText: r.statusText,
+        headers: r.headers,
+      });
+    };
     /** A page's main text, as a reader sees it. */
     const mainText = (html: string): string =>
       (/<main[^>]*>([\s\S]*)<\/main>/.exec(html)?.[1] ?? "")
