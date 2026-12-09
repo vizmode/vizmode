@@ -55,6 +55,12 @@ import { faultLine, recordFault, toModel } from "./faults.ts";
 import { seriesTool } from "./series.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
+/**
+ * The key of scene_beat's result `_meta` that says, for a program, what
+ * was committed: `{beat, session, viewer}`. Models are shown the text.
+ */
+export const BEAT_META = "vizmode.ai/beat";
+
 /** What the server tells the client about itself, on every host. */
 export const SERVER_INSTRUCTIONS =
   "VizMode explains by drawing: a live, narrated, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build one. Before the first beat in a conversation, read the manual with scene_guide (no topic), then the guide for each kind of visual you will use. Build the scene with scene_beat, checking larger beats with scene_check first, and where scene_show is available, call it once at the start of each reply that commits beats. While a scene is open, start each turn with scene_get to see what the user did in the viewer.";
@@ -451,33 +457,24 @@ export function registerTools(
       const r = await sessions.current.submit(beat);
       if (!r.ok && r.fault === true) {
         // VizMode failed, not the beat: nothing to fix in it.
-        return {
-          isError: true,
-          content: [text(r.errors.join("\n"))],
-          structuredContent: { ok: false, errors: [...r.errors], fault: true },
-        };
+        return { isError: true, content: [text(r.errors.join("\n"))] };
       }
       if (!r.ok) {
+        const s = sessions.current;
+        const components = componentsOn(s, r.errors);
         return {
           isError: true,
           content: [
             text(
               [
-                `rejected; nothing was committed. Fix these and resubmit:${pendingNote(sessions.current.pending(), "pending")}`,
+                `rejected; nothing was committed. Fix these and resubmit:${components === undefined ? pendingNote(s.pending(), "pending") : ""}`,
                 ...r.errors.map((e) => `error: ${e}`),
-                ...guideHints(r.errors, sessions.current),
+                ...guideHints(r.errors, s),
                 ...r.warnings.map((w) => `warning: ${w}`),
+                ...(components === undefined ? [] : [components]),
               ].join("\n"),
             ),
           ],
-          // Some clients show a model only the structured result, so it
-          // carries everything the text does.
-          structuredContent: {
-            ok: false,
-            errors: [...r.errors],
-            hints: guideHints(r.errors, sessions.current),
-            warnings: [...r.warnings],
-          },
         };
       }
       // Committed: from here on, whatever fails, the answer says so.
@@ -512,19 +509,12 @@ export function registerTools(
               ].join("\n"),
             ),
           ],
-          // Some clients show a model only this, not the text above, so
-          // it carries the warnings, the note and the readout too.
-          structuredContent: {
-            ok: true,
-            beat: r.beat,
-            session: sessions.current.record.id,
-            viewer: url,
-            note,
-            ...(faults.length === 0 ? {} : { faults }),
-            ...(notes.length === 0 ? {} : { notes: [...(r.notes ?? [])] }),
-            warnings: [...r.warnings],
-            scene: r.snapshot,
-          },
+          // No structuredContent: a client that has one shows the model
+          // it in place of the text (Claude Code, Codex, VS Code) or
+          // beside it (ChatGPT), and the text is what a model reads
+          // best. What a program needs is here, where no model looks
+          // (notebooks/authoring.md, #174).
+          _meta: { [BEAT_META]: { beat: r.beat, session: id, viewer: url } },
         };
       } catch (err) {
         return afterCommit(sessions.current, r.beat, "committed", err);
@@ -542,7 +532,18 @@ export function registerTools(
     },
     async (beat) => {
       const r = await sessions.current.check(beat, { width: 1024 });
-      const pending = pendingNote(sessions.current.pending(), "pending");
+      // What a check leaves pending, or an error naming a component,
+      // shows every component's state; otherwise nothing is said of them.
+      const components = componentsOn(
+        sessions.current,
+        r.ok ? [] : r.errors,
+        true,
+      );
+      const pending =
+        components === undefined
+          ? pendingNote(sessions.current.pending(), "pending")
+          : "";
+      const stated = components === undefined ? [] : [components];
       const against =
         r.basis === undefined
           ? ""
@@ -560,6 +561,7 @@ export function registerTools(
                 ...r.errors.map((e) => `error: ${e}`),
                 ...guideHints(r.errors, sessions.current),
                 ...r.warnings.map((w) => `warning: ${w}`),
+                ...stated,
                 // Ran, so the beat is kept: a fix need not resend it.
                 ...(r.basis === undefined ? [] : [FIX_CHECKED]),
               ].join("\n"),
@@ -591,10 +593,11 @@ export function registerTools(
         content: [
           text(
             r.warnings.length === 0
-              ? `${ok}${plain ? " " : "\n"}${end}`
+              ? `${ok}${plain && components === undefined ? " " : "\n"}${stated.map((l) => `${l}\n`).join("")}${end}`
               : [
                   `ok, but fix these before committing${against}:${pending}`,
                   ...r.warnings.map((w) => `warning: ${w}`),
+                  ...stated,
                   FIX_CHECKED,
                   end,
                 ].join("\n"),
@@ -735,7 +738,7 @@ export function registerTools(
         return {
           content: [
             text(
-              `${what}${brought}${kept}${where}\n\n${await s.snapshot({ full: true })}`,
+              `${what}${brought}${kept}${where}${carried === undefined ? "" : `\n${s.componentStates()}`}\n\n${await s.snapshot({ full: true })}`,
             ),
           ],
         };
@@ -1325,6 +1328,24 @@ function committedBeat(
  * Names the components a check left pending, or that a commit took
  * from one, so a component never joins the library unannounced.
  */
+/**
+ * The line stating each of the session's own components (#158's
+ * Session.componentStates), where it informs: on errors that name a
+ * component, and, `unsettled`, after a check while any component is
+ * pending or was not kept. Undefined everywhere else, so a readout
+ * says nothing of components that are simply committed (#157).
+ */
+function componentsOn(
+  s: Session,
+  errors: readonly string[],
+  unsettled = false,
+): string | undefined {
+  return (unsettled && s.componentsUnsettled()) ||
+    errors.some((e) => s.namesComponent(e))
+    ? s.componentStates()
+    : undefined;
+}
+
 function pendingNote(
   names: readonly string[] | undefined,
   kind: "pending" | "it took",

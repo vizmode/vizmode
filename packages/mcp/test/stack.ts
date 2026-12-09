@@ -12,6 +12,7 @@ import fs from "node:fs";
 import type { Client } from "@modelcontextprotocol/client";
 import type { TestHarness } from "wrangler";
 import { createTestHarness } from "wrangler";
+import { BEAT_META } from "@vizmode/core/hosted";
 import { NETWORK_REFUSED } from "../src/util/net.ts";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
@@ -214,20 +215,36 @@ export async function call(
   content: Content[];
   isError: boolean;
   structured: Record<string, unknown> | undefined;
+  meta: Record<string, unknown> | undefined;
 }> {
   const r = (await client.callTool({ name, arguments: args })) as {
     content: Content[];
     isError?: boolean;
     structuredContent?: Record<string, unknown>;
+    _meta?: Record<string, unknown>;
   };
   return {
     structured: r.structuredContent,
+    meta: r._meta,
     text: r.content
       .filter((c) => c.type === "text")
       .map((c) => c.text)
       .join("\n"),
     content: r.content,
     isError: r.isError === true,
+  };
+}
+
+/** What scene_beat's result says, for a program, it committed (#174). */
+export function beatMeta(r: { meta: Record<string, unknown> | undefined }): {
+  beat: string;
+  session: string;
+  viewer: string;
+} {
+  return r.meta?.[BEAT_META] as {
+    beat: string;
+    session: string;
+    viewer: string;
   };
 }
 
