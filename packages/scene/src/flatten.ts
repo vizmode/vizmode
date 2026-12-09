@@ -1278,7 +1278,8 @@ export function placement(el: Element): Matrix {
 
 /**
  * A fill or stroke as given: a color, a gradient (whose points are in
- * the coordinates `m` takes to node space), none, or currentColor.
+ * the coordinates `m` takes to node space), none (null, or "none" as
+ * SVG writes it), or currentColor.
  */
 function color(
   value: string | Gradient | null | undefined,
@@ -1287,6 +1288,9 @@ function color(
 ): Paint {
   if (value === undefined || value === null) {
     return value;
+  }
+  if (value === "none") {
+    return null;
   }
   if (value === "currentColor") {
     return "current";

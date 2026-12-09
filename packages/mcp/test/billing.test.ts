@@ -247,7 +247,7 @@ void suite(
       assert.equal(r.isError, false, r.text);
       assert.ok(
         r.text.includes(
-          `\nvoice: paused: the user is out of voice minutes (this month's free 0 minutes are used, and none bought are left), so new lines play with captions until the free minutes refill on ${nextMonth()}. Lines voiced already keep their voice. Tell the user once, and keep building.\n`,
+          `\nvoice: paused: the user is out of voice minutes (this month's free 0 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on ${nextMonth()} or more are bought. Tell the user once, and keep building.\n`,
         ),
         r.text,
       );

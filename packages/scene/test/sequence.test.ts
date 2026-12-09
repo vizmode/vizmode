@@ -427,6 +427,20 @@ void suite("Sequence", () => {
     );
   });
 
+  void test("a drop names rows by their keys before the edit, so two rows go at once", () => {
+    const start = foldBeat(EMPTY_SCENE, {
+      script: [{ add: sequence(EXCHANGE) }],
+    }).end;
+    const edited = foldBeat(start, {
+      script: [{ set: "s", props: { messages: { drop: ["m3", "m4"] } } }],
+    });
+    assert.deepEqual(edited.issues, []);
+    const rows = (
+      edited.end.nodes[0]!.props as { messages: { label: string }[] }
+    ).messages;
+    assert.equal(rows.length, 2);
+  });
+
   void test("errors and warnings name the node, the prop and the row", () => {
     const unknown = run(
       sequence({

@@ -33,7 +33,14 @@ import type { Direction } from "./graph.ts";
 import { graphSize } from "./graph.ts";
 import type { Clip, Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { markBox, moveMark } from "./mark.ts";
-import { elementKeys, elementMarks, marksBox, marksWithin } from "./parts.ts";
+import {
+  elementEnd,
+  elementKeys,
+  elementMarks,
+  inElement,
+  marksBox,
+  marksWithin,
+} from "./parts.ts";
 import { pathBounds } from "./path.ts";
 import {
   SKIM,
@@ -982,7 +989,7 @@ function lintLeaders(
     const own =
       part === undefined
         ? undefined
-        : marks.find((m) => m.node === target && elementKeys(m).includes(part));
+        : marks.find((m) => m.node === target && inElement(m, part));
     const keyed = own !== undefined;
     // The keys above the labeled part: a part beside it in the same
     // group, the intestine beside the gizzard, is named by its own key
@@ -990,7 +997,7 @@ function lintLeaders(
     const chain =
       own === undefined
         ? []
-        : elementKeys(own).slice(0, elementKeys(own).indexOf(part!) + 1);
+        : elementKeys(own).slice(0, elementEnd(own, part!) + 1);
     const nameOf = (m: Mark): string => {
       if (m.node === target && chain.length > 0) {
         const ks = elementKeys(m);
@@ -1066,7 +1073,7 @@ function lintLeaders(
         backdrops.has(m.node) ||
         infos.get(m.node)?.component === "Callouts" ||
         isOpen(open, m.node, m.key.slice(m.node.length + 1)) ||
-        (m.node === target && (!keyed || elementKeys(m).includes(part!))) ||
+        (m.node === target && (!keyed || inElement(m, part!))) ||
         // What a lens shows around the part labeled in it is the
         // lens's background, which the leader must cross to get out.
         (m.node === target && m.enlarged === true) ||

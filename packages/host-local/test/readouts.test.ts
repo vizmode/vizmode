@@ -222,6 +222,16 @@ void suite("lean readouts", () => {
         bad.text,
         /^Fix it without resending it: "checked": true with "edits" to this beat, in scene_check or scene_beat\.$/m,
       );
+      // Edits to it that are refused are not kept, and it says so.
+      const refusedEdit = await call("scene_check", {
+        checked: true,
+        edits: [{ old: '"Boxx"', new: '"Boxy"' }],
+      });
+      assert.equal(refusedEdit.isError, true);
+      assert.match(
+        refusedEdit.text,
+        /^Nothing this call sent was kept: the checked beat and the pending components are as they were before it, /m,
+      );
       const fixed = await call("scene_beat", {
         checked: true,
         edits: [{ old: '"Boxx"', new: '"Box"' }],
