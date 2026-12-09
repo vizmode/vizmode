@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import type { Component } from "../src/component.ts";
+import type { Element } from "../src/element.ts";
 import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
@@ -10,7 +11,7 @@ import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS, circle, rect } from "../src/std.ts";
+import { STANDARD_COMPONENTS, circle, group, rect, text } from "../src/std.ts";
 import { labelSides } from "../src/callouts.ts";
 
 const shaper = await testShaper();
@@ -718,6 +719,174 @@ void suite("Callouts set inside the figure", () => {
     const hidden = marksOf(inside(1), "labels/f1/text");
     assert.ok(hidden.length > 0);
     assert.deepEqual(boxOf(hidden), shownAt);
+  });
+});
+
+/**
+ * A wide board of cells in rows, each keyed c0, c1, … and with a code
+ * written in it: parts so deep in the drawing that a leader from any
+ * side crosses others to reach them.
+ */
+const Board = component({
+  props: z.object({
+    cols: z.number().default(5),
+    rows: z.number().default(3),
+  }),
+  render: (p) => {
+    const out: Element[] = [
+      rect(p.cols * 1.6 + 0.4, p.rows * 1.1 + 0.4, {
+        key: "frame",
+        fill: "#20262e",
+      }),
+    ];
+    for (let r = 0; r < p.rows; r++) {
+      for (let c = 0; c < p.cols; c++) {
+        out.push(
+          group(
+            {
+              key: `c${r * p.cols + c}`,
+              at: [(c - (p.cols - 1) / 2) * 1.6, ((p.rows - 1) / 2 - r) * 1.1],
+            },
+            [
+              rect(1.45, 0.95, { fill: "#1d3a3a", color: "teal" }),
+              text(`U${r * p.cols + c + 1}`, { size: 0.24 }),
+            ],
+          ),
+        );
+      }
+    }
+    return out;
+  },
+});
+
+void suite("Callouts numbered, and leaders ended where asked", () => {
+  const library = new Map<string, Component>([...LIBRARY, ["Board", Board]]);
+  const board = (props: Record<string, unknown> = {}): SceneNode => ({
+    id: "b",
+    use: "Board",
+    props,
+  });
+  const parts = [6, 7, 8, 2, 12];
+  const names = ["controller", "cache", "bridge", "clock", "power"];
+  const labels = () => parts.map((c, i) => ({ to: `b.c${c}`, text: names[i] }));
+  const draw = (nodes: SceneNode[]) =>
+    evaluateScene(scene(nodes), library, shaper);
+
+  void test("numbered: a badge on each part, the labels in a legend beside the drawing, and nothing crossed", () => {
+    const f = draw([board(), callouts(labels(), { numbered: true })]);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    const figure = boxOf(marksOf(f, "b"));
+    const letters = f.marks.filter(
+      (m) => m.node === "b" && m.glyph !== undefined,
+    );
+    assert.ok(letters.length >= 15, "every cell's code is drawn");
+    const badges: Box[] = [];
+    parts.forEach((c, i) => {
+      const key = `labels/c${c}`;
+      assert.equal(marksOf(f, `${key}/leader`).length, 0, "no leader");
+      // On its own part, covering none of the drawing's letters.
+      const disc = boxOf(marksOf(f, `${key}/badge`));
+      const cell = boxOf(marksOf(f, `b/c${c}`));
+      assert.ok(
+        disc.x0 >= cell.x0 &&
+          disc.x1 <= cell.x1 &&
+          disc.y0 >= cell.y0 &&
+          disc.y1 <= cell.y1,
+        `badge ${i + 1} at ${JSON.stringify(disc)}, its part at ${JSON.stringify(cell)}`,
+      );
+      for (const t of letters) {
+        assert.equal(
+          overlapArea(disc, boxOf([t])),
+          0,
+          `badge ${i + 1} covers ${t.key}`,
+        );
+      }
+      assert.ok(marksOf(f, `${key}/badgeNumber`).length > 0, "numbered");
+      badges.push(disc);
+      // Its line of the legend: beside the drawing, in the list's order.
+      const words = boxOf(marksOf(f, `${key}/text`));
+      assert.ok(words.x0 > figure.x1, `${names[i]} lies beside the drawing`);
+      if (i > 0) {
+        const before = boxOf(marksOf(f, `labels/c${parts[i - 1]}/text`));
+        assert.ok(
+          words.y1 <= before.y0 + 1e-6,
+          `${names[i]} under ${names[i - 1]}`,
+        );
+      }
+    });
+    badges.forEach((a, i) =>
+      badges.forEach((b, j) => assert.ok(i === j || overlapArea(a, b) === 0)),
+    );
+  });
+
+  void test("numbered: a drawing as wide as the frame takes its legend below, in rows", () => {
+    const f = draw([
+      board({ cols: 8, rows: 2 }),
+      callouts(
+        labels().map((l, i) => (i === 4 ? { ...l, to: "b.c13" } : l)),
+        { numbered: true },
+      ),
+    ]);
+    assert.deepEqual(errors(f), []);
+    const figure = boxOf(marksOf(f, "b"));
+    const legend = boxOf(
+      parts.flatMap((c) => marksOf(f, `labels/c${c === 12 ? 13 : c}/text`)),
+    );
+    assert.ok(legend.y1 < figure.y0, "below the drawing");
+    assert.ok(legend.x0 >= -8 && legend.x1 <= 8, "within the frame");
+    assert.ok(legend.y1 - legend.y0 < 0.5, "in one row");
+  });
+
+  void test("numbered: a hidden label keeps its badge and its line, so the legend holds still", () => {
+    const all = draw([board(), callouts(labels(), { numbered: true })]);
+    const some = draw([
+      board(),
+      callouts(
+        labels().map((l, i) => (i === 1 ? { ...l, show: 0 } : l)),
+        { numbered: true },
+      ),
+    ]);
+    for (const c of parts) {
+      assert.deepEqual(
+        boxOf(marksOf(some, `labels/c${c}/text`)),
+        boxOf(marksOf(all, `labels/c${c}/text`)),
+      );
+    }
+  });
+
+  void test('at: "edge" ends a leader on the outline nearest its label, a point of the box pins it there', () => {
+    const f = draw([
+      board(),
+      callouts([{ to: "b.c7", text: "cache", side: "right", at: "edge" }]),
+    ]);
+    const cell = boxOf(marksOf(f, "b/c7"));
+    const start = leader(f, "c7")[0]!;
+    // On the side of the cell's outline that faces the label.
+    assert.ok(
+      Math.abs(start[0] - cell.x1) < 0.05,
+      `starts at ${start[0]}, the edge at ${cell.x1}`,
+    );
+    const top = draw([
+      board(),
+      callouts([{ to: "b.c2", text: "clock", side: "above", at: "topLeft" }]),
+    ]);
+    const corner = boxOf(marksOf(top, "b/c2"));
+    const from = leader(top, "c2")[0]!;
+    assert.ok(
+      Math.hypot(from[0] - corner.x0, from[1] - corner.y1) < 0.05,
+      `starts at ${from.join(", ")}`,
+    );
+    assert.deepEqual(errors(top), []);
+  });
+
+  void test("the warning of a leader no side runs clear of names inside, numbered and open", () => {
+    const f = draw([board(), callouts([{ to: "b.c7", text: "cache" }])]);
+    const said = warnings(f, "labels").find((w) => w.includes("runs through"));
+    assert.ok(said !== undefined);
+    assert.match(said, /"side": "inside"/);
+    assert.match(said, /"numbered": true/);
+    assert.match(said, /"open"/);
   });
 });
 
