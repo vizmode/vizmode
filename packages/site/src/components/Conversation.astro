@@ -52,7 +52,7 @@ const { exchanges, next, continues = false, title, label } = Astro.props;
               <StoryPlayer
                 client:visible
                 story={CONVERSATION_STORY}
-                player={storyPlayer({ turn: x.turn })}
+                player={storyPlayer({ turn: x.turn, stays: true })}
                 poster={turnPoster(x.turn)}
                 title={x.ask}
               />

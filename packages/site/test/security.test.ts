@@ -152,6 +152,11 @@ void suite("the story sandbox", () => {
   void test("every story page frames the site's one player, told only by the fragment", () => {
     assert.match(storyPlayer(), /^[^?#]+#relay&story$/);
     assert.match(storyPlayer({ turn: "b2" }), /^[^?#]+#relay&story&turn=b2$/);
+    // The home page's players never have the page reloaded.
+    assert.match(
+      storyPlayer({ turn: "b2", stays: true }),
+      /^[^?#]+#relay&story&turn=b2&stays$/,
+    );
     // A turn is only ever a turn's id, never more of an address.
     assert.equal(storyPlayer({ turn: "b2&x=1" }), storyPlayer());
     assert.match(

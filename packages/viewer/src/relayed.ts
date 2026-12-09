@@ -315,9 +315,11 @@ function startRelayed(q: URLSearchParams): void {
       requestAnimationFrame(() => requestAnimationFrame(() => relay.painted())),
     // A turn this player can't draw, with another viewer on the server:
     // the page loads it, once per build (it says so with `reloaded`),
-    // and after that the bar says so.
+    // and after that the bar says so. A page whose player is only a part
+    // of it (`stays`, as the home page's) is never reloaded: the bar says
+    // so at once.
     onStale: (build) => {
-      if (q.get("reloaded") === build) {
+      if (q.has("stays") || q.get("reloaded") === build) {
         return false;
       }
       relay.stale(build);
