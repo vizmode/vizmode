@@ -9,10 +9,12 @@
  */
 
 import type {
+  CodeOutcome,
   CreditsNotice,
   CreditsView,
   HistoryItem,
   Pack,
+  PackPrice,
 } from "./contract/billing.ts";
 
 /** A whole number as people read it: "1,000". */
@@ -75,9 +77,72 @@ export function fullDay(iso: string): string {
   });
 }
 
-/** What is left now, in characters: free and bought, less what is being voiced. */
+/** Characters codes gave that expire, left now. */
+export function expiringChars(c: CreditsView): number {
+  return c.expiring.reduce((n, l) => n + Math.max(0, l.chars), 0);
+}
+
+/**
+ * What is left now, in characters: free, from codes and bought, less
+ * what is being voiced.
+ */
 export function charsLeft(c: CreditsView): number {
-  return Math.max(0, c.free.left) + Math.max(0, c.bought) - c.held;
+  return (
+    Math.max(0, c.free.left) + expiringChars(c) + Math.max(0, c.bought) - c.held
+  );
+}
+
+/**
+ * The title over minutes that never expire: "Bought", or "Given" when
+ * the history shows only minutes given (by a code or by VizMode), or
+ * "Bought and given" when it shows both.
+ */
+export function keptTitle(c: CreditsView): string {
+  const bought = c.history.some(
+    (h) => h.kind === "purchase" || h.kind === "auto",
+  );
+  const given = c.history.some(
+    (h) => (h.kind === "code" && h.expiresAt === null) || h.kind === "grant",
+  );
+  return given && !bought ? "Given" : given ? "Bought and given" : "Bought";
+}
+
+/**
+ * Minutes codes gave that expire, as their stat says them: how many,
+ * and when the soonest expire, and, beside bought minutes, that these
+ * are used first; null when there are none.
+ */
+export function expiringWords(
+  c: CreditsView,
+  besideBought = true,
+): { readonly minutes: number; readonly hint: string } | null {
+  if (c.expiring.length === 0) {
+    return null;
+  }
+  const first = c.expiring[0]!;
+  const minutes = minutesIn(expiringChars(c), c.charsPerMinute);
+  const soonest = minutesIn(first.chars, c.charsPerMinute);
+  const when =
+    c.expiring.length === 1
+      ? `Expire on ${fullDay(first.expiresAt)}.`
+      : `${minutesWord(soonest)} expire on ${fullDay(first.expiresAt)}.`;
+  return {
+    minutes,
+    hint: besideBought ? `${when} Used before bought minutes.` : when,
+  };
+}
+
+/**
+ * Whether to show the minutes that never expire: where buying is
+ * offered, where some are left, or where nothing else would say how
+ * many minutes there are.
+ */
+export function showsKept(c: CreditsView, paying = true): boolean {
+  return (
+    offersBuying(c, paying) ||
+    c.bought > 0 ||
+    (c.free.allowance <= 0 && c.expiring.length === 0)
+  );
 }
 
 /** Whether new lines go unvoiced: nothing left of either. */
@@ -120,7 +185,12 @@ export function offersBuying(c: CreditsView, paying = true): boolean {
  * Usage, and says nothing of paying.
  */
 export function showsMinutes(c: CreditsView, paying = true): boolean {
-  return offersBuying(c, paying) || c.bought > 0 || c.history.length > 0;
+  return (
+    offersBuying(c, paying) ||
+    c.bought > 0 ||
+    c.expiring.length > 0 ||
+    c.history.length > 0
+  );
 }
 
 /** The section's title. */
@@ -200,12 +270,17 @@ export interface HistoryWords {
 }
 
 export function historyWords(item: HistoryItem): HistoryWords {
-  const what = {
-    purchase: "Bought",
-    auto: "Auto top-up",
-    refund: "Refunded",
-    grant: "From VizMode",
-  }[item.kind];
+  const what =
+    item.kind === "code"
+      ? `Code ${item.code ?? ""}`.trim()
+      : item.kind === "purchase" && item.code !== null
+        ? `Bought with ${item.code}`
+        : {
+            purchase: "Bought",
+            auto: "Auto top-up",
+            refund: "Refunded",
+            grant: "From VizMode",
+          }[item.kind];
   return {
     what,
     when: fullDay(item.at),
@@ -230,6 +305,44 @@ export function usageWords(c: CreditsView): string | null {
     u.publications > 0 ? `${count(u.publications)} sent to the gallery` : null,
   ].filter((p) => p !== null);
   return parts.length === 0 ? null : `This month: ${parts.join(" · ")}.`;
+}
+
+/** A discount code applied at the pack choice: its name and terms. */
+export type AppliedCode = Extract<CodeOutcome, { kind: "discount" }>;
+
+/** What a discount takes off: "20%", or "$2.50". */
+export function offWords(d: AppliedCode): string {
+  return d.percent !== null ? `${d.percent}%` : money(d.offCents ?? 0);
+}
+
+/** The line a discount shows at the pack choice. */
+export function appliedWords(d: AppliedCode): string {
+  return `${d.code}: ${offWords(d)} off one pack.`;
+}
+
+/** A pack's price with the discount, if the code applies to it. */
+export function priceWith(
+  d: AppliedCode | null,
+  pack: Pack,
+): PackPrice["cents"] {
+  if (d === null) {
+    return null;
+  }
+  const cents = d.prices.find((p) => p.pack === pack.id)?.cents ?? null;
+  return cents === null || cents >= pack.cents ? null : cents;
+}
+
+/** What a code typed in "Have a code?" did, said once it did it. */
+export function redeemedWords(o: CodeOutcome): string {
+  if (!o.ok) {
+    return o.reason;
+  }
+  if (o.kind === "discount") {
+    return `${offWords(o)} off one pack. Choose a pack to use it.`;
+  }
+  return o.expiresAt === null
+    ? `Added ${minutesWord(o.minutes)}. They never expire.`
+    : `Added ${minutesWord(o.minutes)}. They expire on ${fullDay(o.expiresAt)}.`;
 }
 
 /** Whole dollars typed for a limit, as cents; NaN for anything else. */
