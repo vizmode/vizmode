@@ -784,6 +784,17 @@ void suite(
             });
             const page = await context.newPage();
             const consoled: string[] = [];
+            // Every error the page's console shows, said beside an island
+            // that never woke: an island that fails to hydrate says so
+            // only there ("[astro-island] Error hydrating …").
+            const consoleErrors: string[] = [];
+            page.on("console", (m) => {
+              if (m.type() === "error") {
+                consoleErrors.push(
+                  `${m.location().url.slice(0, 80)}: ${m.text().slice(0, 400)}`,
+                );
+              }
+            });
             page.on("console", (m) => {
               // The player's frame refusing eval, as above.
               if (m.location().url.includes("/viewer/")) {
@@ -791,6 +802,18 @@ void suite(
               }
               if (/Content[- ]Security[- ]Policy|Refused to/i.test(m.text())) {
                 consoled.push(m.text());
+              }
+            });
+            // Requests that failed, and the page's own navigations, said
+            // beside an island that never woke.
+            const failed: string[] = [];
+            page.on("requestfailed", (r) =>
+              failed.push(`${r.url()}: ${r.failure()?.errorText ?? ""}`),
+            );
+            const navigated: string[] = [];
+            page.on("framenavigated", (f) => {
+              if (f === page.mainFrame()) {
+                navigated.push(`${Math.round(performance.now())} ${f.url()}`);
               }
             });
             const errors: string[] = [];
@@ -810,6 +833,10 @@ void suite(
             for (const path of paths) {
               const where = `${name}, ${who}, ${path}`;
               await page.goto(`${SITE}${path}`, { waitUntil: "load" });
+              const shownAs = await page.evaluate(
+                () =>
+                  `${document.visibilityState}, focus ${document.hasFocus()}`,
+              );
               // Islands below the fold hydrate once seen.
               await page.evaluate(async () => {
                 for (let y = 0; y < document.body.scrollHeight; y += 400) {
@@ -818,25 +845,47 @@ void suite(
                 }
                 scrollTo(0, 0);
               });
-              // Each island still waiting is brought into view, so one
-              // that hydrates when visible does, and waited for: its
+              // The first island still waiting is brought into view, so
+              // one that hydrates when visible does, and waited for: its
               // script may come slowly, as WebKit's did on GitHub's
-              // runner, past the 5 s this once gave them all. One that
-              // never wakes costs 20 s, then fails below.
-              const uids = await page
-                .locator("astro-island[ssr]")
-                .evaluateAll((els) => els.map((el) => el.getAttribute("uid")));
-              for (const uid of uids) {
-                const waiting = page.locator(`astro-island[uid="${uid}"][ssr]`);
-                // Gone already, or never there: nothing to wait for.
-                await waiting
-                  .evaluate((el) => el.scrollIntoView({ block: "center" }), {
-                    timeout: 1000,
-                  })
-                  .catch(() => undefined);
-                await waiting
-                  .waitFor({ state: "detached", timeout: 20_000 })
-                  .catch(() => undefined);
+              // runner, past the 5 s this once gave them all. Then the
+              // next, until none waits; one that doesn't wake in 20 s
+              // ends it, and fails below. Where each was, as it was
+              // brought into view, is said beside a failure.
+              const asleep = () => page.locator("astro-island[ssr]").count();
+              const looked: string[] = [];
+              for (let n = await asleep(); n > 0; n = await asleep()) {
+                looked.push(
+                  await page
+                    .locator("astro-island[ssr]")
+                    .first()
+                    .evaluate((el) => {
+                      el.scrollIntoView({ block: "center" });
+                      const child =
+                        el.firstElementChild?.getBoundingClientRect();
+                      return `${el.getAttribute("client")} ${el.getAttribute("component-url")}: ${el.childElementCount} children, first at ${
+                        child === undefined
+                          ? "none"
+                          : `${Math.round(child.top)} of ${innerHeight}, ${Math.round(child.width)}x${Math.round(child.height)}`
+                      }`;
+                    })
+                    .catch((e: unknown) => `gone: ${String(e).slice(0, 80)}`),
+                );
+                const woke = await page
+                  .waitForFunction(
+                    (before) =>
+                      document.querySelectorAll("astro-island[ssr]").length <
+                      before,
+                    n,
+                    { timeout: 20_000, polling: 100 },
+                  )
+                  .then(
+                    () => true,
+                    () => false,
+                  );
+                if (!woke) {
+                  break;
+                }
               }
               assert.deepEqual(
                 await page.evaluate(() =>
@@ -846,7 +895,37 @@ void suite(
                   ),
                 ),
                 [],
-                `every island hydrated: ${where}`,
+                `every island hydrated: ${where}; ${JSON.stringify({
+                  looked,
+                  shownAs,
+                  shownNow: await page.evaluate(
+                    () =>
+                      `${document.visibilityState}, focus ${document.hasFocus()}`,
+                  ),
+                  pages: browser.contexts().map((c) => c.pages().length),
+                  navigated,
+                  navigation: await page.evaluate(() => {
+                    const n = performance.getEntriesByType("navigation")[0] as
+                      | PerformanceNavigationTiming
+                      | undefined;
+                    return n?.type;
+                  }),
+                  stored: await page.evaluate(() =>
+                    Object.keys(sessionStorage),
+                  ),
+                  failed,
+                  consoleErrors,
+                  errors,
+                  consoled,
+                  violations: await page.evaluate(
+                    () => (globalThis as unknown as { __csp: string[] }).__csp,
+                  ),
+                  directives: await page.evaluate(() =>
+                    Object.keys(
+                      (globalThis as unknown as { Astro?: object }).Astro ?? {},
+                    ),
+                  ),
+                })}`,
               );
               // The header's account link, a server island, arrived.
               if (!path.startsWith("/embed/")) {

@@ -122,7 +122,9 @@ export function useAskedToShare(
      * page hears of that as its window's blur, which comes before the
      * player's word as a rule; but on a busy machine it can come after,
      * once the sheet is open, and it is no press that closes the sheet.
-     * The page still has the focus as it opens the sheet then.
+     * The page itself still has the focus as it opens the sheet then,
+     * not the player's frame. (`document.hasFocus()` can't tell: it is
+     * true while the frame has the focus too.)
      */
     let blurOwed = false;
     const asked = (event: Event) => {
@@ -131,7 +133,8 @@ export function useAskedToShare(
         now.current.onOpenChange(false);
         return;
       }
-      blurOwed = document.hasFocus();
+      blurOwed =
+        document.hasFocus() && document.activeElement !== playerFrame();
       setAnchor(besideShare(at));
       now.current.onOpenChange(true);
     };
