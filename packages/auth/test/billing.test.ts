@@ -21,7 +21,7 @@ import { suite, test } from "node:test";
 import { memorySql } from "./sqlite.ts";
 import {
   FakeStripe,
-  PACK_75_CHARS,
+  PACK_70_CHARS,
   TEST_SECRET_KEY,
   TEST_WEBHOOK_SECRET,
   charge,
@@ -222,8 +222,8 @@ void suite("events read down to what minutes need", () => {
     assert.deepEqual(s?.payment, {
       intent: "pi_test1",
       cents: 1000,
-      chars: PACK_75_CHARS,
-      pack: "75",
+      chars: PACK_70_CHARS,
+      pack: "70",
       kind: "checkout",
       attempt: null,
       paid: true,
@@ -327,7 +327,7 @@ void suite("events applied to minutes", () => {
       ),
       "applied",
     );
-    assert.equal(balance(), PACK_75_CHARS);
+    assert.equal(balance(), PACK_70_CHARS);
     assert.equal(account()?.customerId, "cus_test1");
     assert.equal(account()?.paymentMethod, null);
     assert.equal(
@@ -336,7 +336,7 @@ void suite("events applied to minutes", () => {
       ),
       "applied",
     );
-    assert.equal(balance(), PACK_75_CHARS);
+    assert.equal(balance(), PACK_70_CHARS);
     assert.equal(account()?.paymentMethod, "pm_test1");
   });
 
@@ -348,7 +348,7 @@ void suite("events applied to minutes", () => {
     );
     assert.equal(apply(e), "applied");
     assert.equal(apply(e), "duplicate");
-    assert.equal(balance(), PACK_75_CHARS);
+    assert.equal(balance(), PACK_70_CHARS);
   });
 
   void test("a Checkout not yet paid credits nothing until its PaymentIntent succeeds", () => {
@@ -364,7 +364,7 @@ void suite("events applied to minutes", () => {
     );
     assert.equal(balance(), 0);
     apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
-    assert.equal(balance(), PACK_75_CHARS);
+    assert.equal(balance(), PACK_70_CHARS);
   });
 
   void test("a refund in parts takes back each part once, and never more than is left", () => {
@@ -376,12 +376,12 @@ void suite("events applied to minutes", () => {
       apply(event("charge.refunded", charge({ refunded: 400 }))),
       "applied",
     );
-    assert.equal(balance(), PACK_75_CHARS - Math.round(PACK_75_CHARS * 0.4));
+    assert.equal(balance(), PACK_70_CHARS - Math.round(PACK_70_CHARS * 0.4));
     assert.equal(
       apply(event("charge.refunded", charge({ refunded: 400 }))),
       "applied",
     );
-    assert.equal(balance(), PACK_75_CHARS - Math.round(PACK_75_CHARS * 0.4));
+    assert.equal(balance(), PACK_70_CHARS - Math.round(PACK_70_CHARS * 0.4));
     // Most of what is left is spent before the rest is refunded.
     CreditsOps.spend(access, [{ chars: 30_000, at: Date.now() }], Date.now());
     assert.equal(
@@ -423,7 +423,7 @@ void suite("events applied to minutes", () => {
     );
     assert.equal(apply(theirs), "another customer");
     assert.equal(apply(theirs), "duplicate");
-    assert.equal(balance(), PACK_75_CHARS);
+    assert.equal(balance(), PACK_70_CHARS);
   });
 
   void test("an event for someone who never signed in is not kept", () => {
@@ -445,7 +445,7 @@ void suite("events applied to minutes", () => {
     assert.equal(
       CreditsOps.setAutoTopUp(
         access,
-        { on: true, pack: "75", ceilingCents: 3000 },
+        { on: true, pack: "70", ceilingCents: 3000 },
         Date.now(),
       ),
       null,
@@ -484,7 +484,7 @@ void suite("buying and forgetting", () => {
     const link = await BillingOps.checkout(
       access,
       api,
-      "75",
+      "70",
       returns,
       Date.now,
     );
@@ -496,11 +496,11 @@ void suite("buying and forgetting", () => {
     assert.equal(api.customers[0]!.email, "ada@example.com");
     assert.equal(account()?.customerId, `cus_for_${ADA.slice(0, 8)}`);
     assert.deepEqual(api.checkouts[0]!.pack, {
-      id: "75",
-      minutes: 75,
+      id: "70",
+      minutes: 70,
       cents: 1000,
     });
-    assert.equal(api.checkouts[0]!.chars, PACK_75_CHARS);
+    assert.equal(api.checkouts[0]!.chars, PACK_70_CHARS);
     assert.equal(
       api.checkouts[0]!.successUrl,
       "https://vizmode.ai/account?billing=done#minutes",
@@ -510,7 +510,7 @@ void suite("buying and forgetting", () => {
       "https://vizmode.ai/account?billing=cancelled#minutes",
     );
     // A second reuses the customer.
-    await BillingOps.checkout(access, api, "35", returns, Date.now);
+    await BillingOps.checkout(access, api, "30", returns, Date.now);
     assert.equal(api.customers.length, 1);
     assert.equal(api.checkouts[1]!.customer, `cus_for_${ADA.slice(0, 8)}`);
   });
@@ -524,7 +524,7 @@ void suite("buying and forgetting", () => {
     );
     const nobody = ledger(false);
     assert.equal(
-      (await BillingOps.checkout(nobody.access, api, "75", returns, Date.now))
+      (await BillingOps.checkout(nobody.access, api, "70", returns, Date.now))
         .ok,
       false,
     );
@@ -539,7 +539,7 @@ void suite("buying and forgetting", () => {
     const link = await BillingOps.checkout(
       access,
       api,
-      "75",
+      "70",
       returns,
       Date.now,
     );
@@ -559,7 +559,7 @@ void suite("buying and forgetting", () => {
     apply(e);
     CreditsOps.setAutoTopUp(
       access,
-      { on: true, pack: "75", ceilingCents: 2000 },
+      { on: true, pack: "70", ceilingCents: 2000 },
       Date.now(),
     );
     const api = new FakeStripe();
@@ -574,7 +574,7 @@ void suite("buying and forgetting", () => {
       BillingSql.hasEvent(sql, { personId: ADA }, e["id"] as string),
       false,
     );
-    assert.equal(balance(), PACK_75_CHARS);
+    assert.equal(balance(), PACK_70_CHARS);
     assert.deepEqual(await BillingOps.forget(access, api, Date.now), {
       customer: false,
     });
@@ -614,7 +614,7 @@ void suite("the Stripe client's requests", () => {
   }
   const ok = (body: unknown) =>
     new Response(JSON.stringify(body), { status: 200 });
-  const pack = { id: "75", minutes: 75, cents: 1000 };
+  const pack = { id: "70", minutes: 70, cents: 1000 };
 
   void test("a pack's Checkout pays once, prices itself, saves the card, names the person, and pins the API version", async () => {
     const { sent, api } = fake(() =>
@@ -627,7 +627,7 @@ void suite("the Stripe client's requests", () => {
       personId: ADA,
       customer: "cus_1",
       pack,
-      chars: PACK_75_CHARS,
+      chars: PACK_70_CHARS,
       successUrl: "https://vizmode.ai/account?billing=done",
       cancelUrl: "https://vizmode.ai/account?billing=cancelled",
     });
@@ -641,7 +641,7 @@ void suite("the Stripe client's requests", () => {
     assert.equal(s.body.get("line_items[0][price_data][unit_amount]"), "1000");
     assert.equal(
       s.body.get("line_items[0][price_data][product_data][name]"),
-      "75 minutes of narration",
+      "70 minutes of narration",
     );
     assert.equal(s.body.has("line_items[0][price]"), false);
     assert.equal(
@@ -651,7 +651,7 @@ void suite("the Stripe client's requests", () => {
     assert.equal(s.body.get("payment_intent_data[metadata][personId]"), ADA);
     assert.equal(
       s.body.get("payment_intent_data[metadata][chars]"),
-      String(PACK_75_CHARS),
+      String(PACK_70_CHARS),
     );
     assert.equal(s.body.get("payment_intent_data[metadata][kind]"), "checkout");
     assert.equal(s.body.get("metadata[personId]"), ADA);
@@ -666,7 +666,7 @@ void suite("the Stripe client's requests", () => {
       customer: "cus_1",
       paymentMethod: "pm_1",
       pack,
-      chars: PACK_75_CHARS,
+      chars: PACK_70_CHARS,
       attempt: 4,
     });
     assert.deepEqual(intent, { id: "pi_1", status: "succeeded" });

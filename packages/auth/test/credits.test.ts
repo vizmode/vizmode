@@ -192,7 +192,7 @@ void suite("auto top-up's settings", () => {
     assert.match(
       CreditsOps.setAutoTopUp(
         access,
-        { on: true, pack: "75", ceilingCents: 2000 },
+        { on: true, pack: "70", ceilingCents: 2000 },
         T0,
       ) ?? "",
       /Buy minutes once first/,
@@ -207,12 +207,12 @@ void suite("auto top-up's settings", () => {
     assert.match(set("12", 2000) ?? "", /packs on offer/);
     for (const bad of [500, 1050, 50_100, Number.NaN]) {
       assert.match(
-        set("75", bad) ?? "",
+        set("70", bad) ?? "",
         /whole dollars, from \$10 to \$500/,
         String(bad),
       );
     }
-    assert.equal(set("75", 1000), null);
+    assert.equal(set("70", 1000), null);
     assert.equal(account()?.autoTopUp, 1);
     assert.equal(account()?.autoCeilingCents, 1000);
   });
@@ -222,7 +222,7 @@ void suite("auto top-up's settings", () => {
     assert.match(
       CreditsOps.setAutoTopUp(
         work.access,
-        { on: false, pack: "75", ceilingCents: 2000 },
+        { on: false, pack: "70", ceilingCents: 2000 },
         T0,
       ) ?? "",
       /Work accounts/,
@@ -234,7 +234,7 @@ void suite("auto top-up's settings", () => {
     assert.match(
       CreditsOps.setAutoTopUp(
         access,
-        { on: false, pack: "75", ceilingCents: 2000 },
+        { on: false, pack: "70", ceilingCents: 2000 },
         T0,
       ) ?? "",
       /isn't open yet/,
@@ -243,14 +243,14 @@ void suite("auto top-up's settings", () => {
 });
 
 void suite("auto top-up", () => {
-  /** A ledger with a card saved and auto top-up on for the 75-minute pack. */
+  /** A ledger with a card saved and auto top-up on for the 70-minute pack. */
   function topping(o: { free?: number; ceiling?: number } = {}) {
     const l = ledger({ free: o.free ?? 0 });
     l.saveCard();
     assert.equal(
       CreditsOps.setAutoTopUp(
         l.access,
-        { on: true, pack: "75", ceilingCents: o.ceiling ?? 2000 },
+        { on: true, pack: "70", ceilingCents: o.ceiling ?? 2000 },
         T0,
       ),
       null,
@@ -269,10 +269,10 @@ void suite("auto top-up", () => {
     assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
     CreditsOps.spend(access, [{ chars: 2 * MINUTE, at: T0 }], T0);
     assert.equal(await CreditsOps.topUp(access, api, clock()), "bought");
-    assert.equal(left().bought, 4 * MINUTE + 75 * MINUTE);
+    assert.equal(left().bought, 4 * MINUTE + 70 * MINUTE);
     assert.deepEqual(
       api.charges.map((c) => [c.pack.id, c.paymentMethod, c.attempt]),
-      [["75", "pm_1", 1]],
+      [["70", "pm_1", 1]],
     );
     const auto = entries().find((e) => e.auto === 1)!;
     assert.deepEqual(
@@ -285,7 +285,7 @@ void suite("auto top-up", () => {
     assert.equal(
       CreditsOps.credit(
         access,
-        { intent: "pi_auto_1", cents: 1000, chars: 75 * MINUTE, auto: true },
+        { intent: "pi_auto_1", cents: 1000, chars: 70 * MINUTE, auto: true },
         T0,
       ),
       "duplicate",
@@ -406,7 +406,7 @@ void suite("auto top-up", () => {
     assert.equal(
       CreditsOps.setAutoTopUp(
         access,
-        { on: true, pack: "75", ceilingCents: 2000 },
+        { on: true, pack: "70", ceilingCents: 2000 },
         T0,
       ),
       null,
@@ -439,11 +439,11 @@ void suite("auto top-up", () => {
     assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
     CreditsOps.credit(
       access,
-      { intent: "pi_auto_1", cents: 1000, chars: 75 * MINUTE, auto: true },
+      { intent: "pi_auto_1", cents: 1000, chars: 70 * MINUTE, auto: true },
       T0,
     );
     CreditsOps.settle(access, 1, null, T0);
-    assert.equal(left().bought, 75 * MINUTE);
+    assert.equal(left().bought, 70 * MINUTE);
     assert.equal(account()?.topUpStartedAt, null);
   });
 
@@ -455,7 +455,7 @@ void suite("auto top-up", () => {
         pricing: {
           ...DEFAULT_PRICING,
           freeMinutes: 0,
-          packs: DEFAULT_PRICING.packs.filter((p) => p.id !== "75"),
+          packs: DEFAULT_PRICING.packs.filter((p) => p.id !== "70"),
         },
       },
     };
@@ -479,7 +479,7 @@ void suite("auto top-up", () => {
 void suite("the account's view", () => {
   void test("says free minutes used and left, bought, auto top-up, and purchases newest first", () => {
     const { access, buy } = ledger();
-    buy(75 * MINUTE, "pi_1", T0 - 1000);
+    buy(70 * MINUTE, "pi_1", T0 - 1000);
     CreditsOps.grant(access, 5, null, T0);
     CreditsOps.spend(access, [{ chars: 3 * MINUTE, at: T0 }], T0);
     const view = CreditsOps.view(
@@ -498,11 +498,11 @@ void suite("the account's view", () => {
       used: 3 * MINUTE,
       left: 7 * MINUTE,
     });
-    assert.equal(view.bought, 80 * MINUTE);
+    assert.equal(view.bought, 75 * MINUTE);
     assert.equal(view.refillsAt, "2027-01-01T00:00:00.000Z");
     assert.deepEqual(view.autoTopUp, {
       on: false,
-      pack: "75",
+      pack: "70",
       ceilingCents: 2000,
       spentCents: 0,
       cardSaved: false,
@@ -512,7 +512,7 @@ void suite("the account's view", () => {
       view.history.map((h) => [h.kind, h.minutes, h.cents]),
       [
         ["grant", 5, null],
-        ["purchase", 75, 1000],
+        ["purchase", 70, 1000],
       ],
     );
     assert.deepEqual(view.usage, { stories: 2, exports: 1, publications: 0 });
@@ -541,18 +541,18 @@ void suite("pricing is configured", () => {
     );
     assert.deepEqual(pricingOf({}), DEFAULT_PRICING);
     assert.deepEqual(
-      pricingOf({ VIZMODE_FREE_MINUTES: "lots", VIZMODE_PACKS: "35:5.00" }),
+      pricingOf({ VIZMODE_FREE_MINUTES: "lots", VIZMODE_PACKS: "30:5.00" }),
       DEFAULT_PRICING,
     );
-    assert.equal(packsOf("35:500,35:600"), null);
+    assert.equal(packsOf("30:500,30:600"), null);
     assert.equal(packsOf("0:500"), null);
     assert.equal(DEFAULT_PRICING.freeMinutes, 10);
     assert.deepEqual(
       DEFAULT_PRICING.packs.map((p) => [p.minutes, p.cents]),
       [
-        [35, 500],
-        [75, 1000],
-        [160, 2000],
+        [30, 500],
+        [70, 1000],
+        [150, 2000],
       ],
     );
   });

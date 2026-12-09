@@ -43,7 +43,7 @@
     // STRIPE_WEBHOOK_SECRET, are set (src/billing/billing.ts,
     // README.md); nothing needs making in Stripe first.
     "VIZMODE_FREE_MINUTES": "10",
-    "VIZMODE_PACKS": "35:500,75:1000,160:2000",
+    "VIZMODE_PACKS": "30:500,70:1000,150:2000",
     "VIZMODE_TOPUP_BELOW_MINUTES": "5",
     "VIZMODE_TOPUP_CEILING_CENTS": "2000",
   },
@@ -139,7 +139,7 @@
         // notebooks/costs.md recommends 10. The packs and auto top-up
         // are the model's, and matter only once billing is on.
         "VIZMODE_FREE_MINUTES": "1200",
-        "VIZMODE_PACKS": "35:500,75:1000,160:2000",
+        "VIZMODE_PACKS": "30:500,70:1000,150:2000",
         "VIZMODE_TOPUP_BELOW_MINUTES": "5",
         "VIZMODE_TOPUP_CEILING_CENTS": "2000",
       },

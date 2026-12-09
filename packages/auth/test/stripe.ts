@@ -19,8 +19,8 @@ import { StripeError } from "../src/billing/stripe.ts";
 export const TEST_WEBHOOK_SECRET = "whsec_test0000000000000000000000000000";
 export const TEST_SECRET_KEY = "sk_test_0000000000000000000000000000";
 
-/** The 75-minute pack's characters, as this service sets them (75 × 860). */
-export const PACK_75_CHARS = 64_500;
+/** The 70-minute pack's characters, as this service sets them (70 × 860). */
+export const PACK_70_CHARS = 60_200;
 
 /** The `Stripe-Signature` header Stripe would send for this body. */
 export function sign(
@@ -64,14 +64,14 @@ function meta(o: {
 }): Record<string, string> {
   return {
     personId: o.personId,
-    pack: "75",
-    chars: String(o.chars ?? PACK_75_CHARS),
+    pack: "70",
+    chars: String(o.chars ?? PACK_70_CHARS),
     kind: o.kind ?? "checkout",
     ...(o.attempt === undefined ? {} : { attempt: String(o.attempt) }),
   };
 }
 
-/** A completed payment-mode Checkout Session for the 75-minute pack. */
+/** A completed payment-mode Checkout Session for the 70-minute pack. */
 export function checkoutSession(o: {
   personId: string;
   customer?: string;
