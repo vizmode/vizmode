@@ -7,8 +7,15 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { CreditsView } from "../src/contract/billing.ts";
+import type { CreditsView, HistoryItem } from "../src/contract/billing.ts";
+import type { AppliedCode } from "../src/credit-words.ts";
 import {
+  appliedWords,
+  expiringWords,
+  keptTitle,
+  priceWith,
+  showsKept,
+  redeemedWords,
   ceilingCents,
   charsLeft,
   freeFraction,
@@ -36,6 +43,7 @@ function credits(o: Partial<CreditsView> = {}): CreditsView {
     refillsAt: "2027-01-01T00:00:00.000Z",
     free: { allowance: 8_600, used: 0, left: 8_600 },
     bought: 0,
+    expiring: [],
     held: 0,
     billing: true,
     canBuy: true,
@@ -123,6 +131,8 @@ void suite("when buying is offered", () => {
           kind: "grant",
           minutes: 10,
           cents: null,
+          code: null,
+          expiresAt: null,
         },
       ],
     });
@@ -229,38 +239,30 @@ void suite("auto top-up", () => {
 });
 
 void suite("the history and the month's work", () => {
+  const at = "2026-12-08T15:00:00.000Z";
+  /** A history line of a kind, with no code. */
+  const h = (
+    kind: HistoryItem["kind"],
+    minutes: number,
+    cents: number | null,
+  ): HistoryItem => ({ at, kind, minutes, cents, code: null, expiresAt: null });
+
   void test("each kind of line", () => {
-    const at = "2026-12-08T15:00:00.000Z";
-    assert.deepEqual(
-      historyWords({ at, kind: "purchase", minutes: 75, cents: 1000 }),
-      {
-        what: "Bought",
-        when: "December 8, 2026",
-        minutes: "75 minutes",
-        amount: "$10",
-      },
-    );
-    assert.equal(
-      historyWords({ at, kind: "auto", minutes: 75, cents: 1000 }).what,
-      "Auto top-up",
-    );
-    assert.deepEqual(
-      historyWords({ at, kind: "refund", minutes: -75, cents: -1000 }),
-      {
-        what: "Refunded",
-        when: "December 8, 2026",
-        minutes: "−75 minutes",
-        amount: "−$10",
-      },
-    );
-    assert.equal(
-      historyWords({ at, kind: "grant", minutes: 1, cents: null }).amount,
-      null,
-    );
-    assert.equal(
-      historyWords({ at, kind: "grant", minutes: 1, cents: null }).minutes,
-      "1 minute",
-    );
+    assert.deepEqual(historyWords(h("purchase", 75, 1000)), {
+      what: "Bought",
+      when: "December 8, 2026",
+      minutes: "75 minutes",
+      amount: "$10",
+    });
+    assert.equal(historyWords(h("auto", 75, 1000)).what, "Auto top-up");
+    assert.deepEqual(historyWords(h("refund", -75, -1000)), {
+      what: "Refunded",
+      when: "December 8, 2026",
+      minutes: "−75 minutes",
+      amount: "−$10",
+    });
+    assert.equal(historyWords(h("grant", 1, null)).amount, null);
+    assert.equal(historyWords(h("grant", 1, null)).minutes, "1 minute");
   });
 
   void test("the month's other work, where there was any", () => {
@@ -270,6 +272,144 @@ void suite("the history and the month's work", () => {
         credits({ usage: { stories: 3, exports: 1, publications: 0 } }),
       ),
       "This month: 3 stories begun · 1 page exported.",
+    );
+  });
+
+  void test("a code's line names it; a purchase with a discount names its code", () => {
+    assert.deepEqual(
+      historyWords({
+        ...h("code", 180, null),
+        code: "TEACHER",
+        expiresAt: "2027-01-07T15:00:00.000Z",
+      }),
+      {
+        what: "Code TEACHER",
+        when: "December 8, 2026",
+        minutes: "180 minutes",
+        amount: null,
+      },
+    );
+    assert.equal(
+      historyWords({ ...h("purchase", 75, 800), code: "SPRING" }).what,
+      "Bought with SPRING",
+    );
+  });
+});
+
+void suite("promo codes", () => {
+  const at = "2026-12-08T15:00:00.000Z";
+  const discount: AppliedCode = {
+    ok: true,
+    kind: "discount",
+    code: "SPRING",
+    percent: 20,
+    offCents: null,
+    prices: [
+      { pack: "35", cents: 400 },
+      { pack: "75", cents: 800 },
+      { pack: "160", cents: null },
+    ],
+  };
+  const pack = (id: string, cents: number) => ({
+    id,
+    minutes: Number(id),
+    cents,
+  });
+
+  void test("a discount says what it takes off, and each pack's price with it, where it applies", () => {
+    assert.equal(appliedWords(discount), "SPRING: 20% off one pack.");
+    assert.equal(
+      appliedWords({ ...discount, percent: null, offCents: 250 }),
+      "SPRING: $2.50 off one pack.",
+    );
+    assert.equal(priceWith(discount, pack("75", 1000)), 800);
+    assert.equal(priceWith(discount, pack("160", 2000)), null);
+    assert.equal(priceWith(null, pack("75", 1000)), null);
+  });
+
+  void test("what a code did, said once it did it", () => {
+    assert.equal(
+      redeemedWords({
+        ok: true,
+        kind: "minutes",
+        code: "TEACHER",
+        minutes: 180,
+        expiresAt: null,
+        credits: credits(),
+      }),
+      "Added 180 minutes. They never expire.",
+    );
+    assert.equal(
+      redeemedWords({
+        ok: true,
+        kind: "minutes",
+        code: "TEACHER",
+        minutes: 1,
+        expiresAt: "2027-01-07T15:00:00.000Z",
+        credits: credits(),
+      }),
+      "Added 1 minute. They expire on January 7, 2027.",
+    );
+    assert.equal(
+      redeemedWords(discount),
+      "20% off one pack. Choose a pack to use it.",
+    );
+    assert.equal(
+      redeemedWords({ ok: false, reason: "That code isn't valid." }),
+      "That code isn't valid.",
+    );
+  });
+
+  void test("minutes a code gave that expire are counted, and their soonest expiry said", () => {
+    const c = credits({
+      free: { allowance: 8_600, used: 8_600, left: 0 },
+      expiring: [
+        { chars: 8_600, expiresAt: "2027-01-07T00:00:00.000Z" },
+        { chars: 4_300, expiresAt: "2027-02-07T00:00:00.000Z" },
+      ],
+    });
+    assert.equal(charsLeft(c), 12_900);
+    assert.equal(outOfMinutes(c), false);
+    assert.deepEqual(expiringWords(c), {
+      minutes: 15,
+      hint: "10 minutes expire on January 7, 2027. Used before bought minutes.",
+    });
+    assert.equal(
+      expiringWords(c, false)?.hint,
+      "10 minutes expire on January 7, 2027.",
+    );
+    assert.equal(expiringWords(credits()), null);
+    assert.equal(showsMinutes(c, false), true);
+    // Nothing bought, and none offered: no "0 minutes" bought beside them.
+    assert.equal(showsKept(c, false), false);
+    assert.equal(showsKept(c, true), true);
+    assert.equal(showsKept(credits({ bought: 860 }), false), true);
+  });
+
+  void test("minutes that never expire are titled by where they came from", () => {
+    const line = (
+      kind: HistoryItem["kind"],
+      code: string | null,
+    ): HistoryItem => ({
+      at,
+      kind,
+      minutes: 35,
+      cents: kind === "purchase" ? 500 : null,
+      code,
+      expiresAt: null,
+    });
+    assert.equal(keptTitle(credits()), "Bought");
+    assert.equal(
+      keptTitle(credits({ history: [line("code", "TEACHER")] })),
+      "Given",
+    );
+    assert.equal(
+      keptTitle(
+        credits({
+          history: [line("code", "TEACHER"), line("purchase", null)],
+        }),
+      ),
+      "Bought and given",
     );
   });
 });

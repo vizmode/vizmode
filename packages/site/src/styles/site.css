@@ -1669,6 +1669,50 @@ a.cover::after {
 .minutes-why {
   font-size: var(--vm-size-sm);
 }
+/* A discount code applied at the pack choice: each pack its price
+   struck through and its price with the code, and the code named
+   beneath, with a way to take it off. */
+.minutes-pack[data-discounted] {
+  border-color: color-mix(
+    in oklab,
+    var(--vm-success) 55%,
+    var(--vm-line-strong)
+  );
+}
+.minutes-pack-was {
+  color: var(--vm-dim-text);
+  text-decoration-thickness: 1px;
+}
+.minutes-pack-now {
+  color: var(--vm-ink);
+  font-weight: 600;
+}
+.minutes-applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--vm-space-1) var(--vm-space-4);
+  margin: 0;
+  font: 400 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+}
+.minutes-applied-code {
+  color: var(--vm-success);
+  font-weight: 600;
+}
+/* "Have a code?" beneath the packs: a quiet line until it is opened. */
+.minutes-code-inline {
+  display: grid;
+  justify-items: start;
+  gap: var(--vm-space-2);
+}
+.minutes-code {
+  width: 100%;
+  max-width: 24rem;
+}
+.minutes-code input {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .minutes-topup {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) auto;
