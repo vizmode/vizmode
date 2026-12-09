@@ -1810,7 +1810,7 @@ async function importSession(
     io.out(planText((await r.json()) as Plan));
     return 0;
   }
-  const s = (await r.json()) as Submission;
+  const s = (await r.json()) as Submission & { readonly review?: Reviewing };
   io.out(line(s));
   const where =
     values.origin !== undefined
@@ -1818,14 +1818,42 @@ async function importSession(
       : values.local === true
         ? " --local"
         : "";
+  const decides = decider(s.review, s.galleryId, where);
   io.out(
     s.target === "change"
-      ? `a change to the published story, in review; the gallery and its page show the approved version until: review approve ${s.galleryId} --yes${where}\n`
+      ? `a change to the published story, in review; the gallery and its page show the approved version until it is approved. ${decides}\n`
       : s.state === "published"
         ? "the same as the published version, as the public sees it: nothing waits for review\n"
-        : `in review; to publish it: review approve ${s.galleryId} --yes${where}\n`,
+        : `in review. ${decides}\n`,
   );
   return 0;
+}
+
+/** Who decides an import, as the import route says it (review-ops.ts). */
+export interface Reviewing {
+  readonly mode: "off" | "shadow" | "assist" | "auto";
+  readonly agent: boolean;
+}
+
+/**
+ * Who decides what an import sent, in the mode the review agent runs
+ * in: in auto the agent, approving only when every check passes, else
+ * holding it for the maintainer; otherwise the maintainer, whom assist
+ * lets the agent hold or decline before. A server that doesn't say is
+ * taken to leave it to the maintainer.
+ */
+function decider(
+  review: Reviewing | undefined,
+  galleryId: string,
+  where: string,
+): string {
+  if (review?.agent === true && review.mode === "auto") {
+    return `The review agent decides it in a moment (auto mode), approving it only when every check passes, else holding it for you; see where it stands: review show ${galleryId}${where}`;
+  }
+  const approve = `review approve ${galleryId} --yes${where}`;
+  return review?.agent === true && review.mode === "assist"
+    ? `The review agent may hold or decline it first (assist mode); approving it is yours: ${approve}`
+    : `Approving it is yours: ${approve}`;
 }
 
 /** What an import --into would change, as the route answers a dry run. */
@@ -1835,6 +1863,13 @@ export interface Plan {
   readonly state: string;
   readonly waiting: string | null;
   readonly beats: { readonly from: number; readonly to: number };
+  /** How the beats differ from the approved version's; null where it couldn't be read. */
+  readonly content?: {
+    readonly changed: number;
+    readonly added: number;
+    readonly removed: number;
+    readonly lines: number;
+  } | null;
   readonly lines: { readonly voiced: number; readonly total: number };
   readonly title: { readonly from: string; readonly to: string };
   readonly description: { readonly from: string; readonly to: string };
@@ -1844,6 +1879,7 @@ export interface Plan {
     readonly to: NonNullable<Submission["license"]>;
   };
   readonly as: "change" | "submission";
+  readonly review?: Reviewing;
 }
 
 /** A dry run's plan, as `import --into --dry-run` prints it. */
@@ -1855,17 +1891,54 @@ export function planText(p: Plan): string {
   const said = licenseText;
   return [
     `dry run, nothing written: ${p.galleryId} (${p.state}${p.waiting === null ? "" : `, a change ${p.waiting} waiting, which this replaces`})`,
-    `beats: ${p.beats.from === p.beats.to ? `unchanged, ${p.beats.to}` : `${p.beats.from} → ${p.beats.to}`}`,
+    beatsText(p),
+    ...(p.content == null
+      ? []
+      : [`lines new or rewritten: ${p.content.lines} of ${p.lines.total}`]),
     `lines voiced: ${p.lines.voiced} of ${p.lines.total}`,
     ...words("title", p.title),
     ...words("description", p.description),
     `category: ${p.category.from === p.category.to ? `unchanged, ${p.category.to}` : `${p.category.from} → ${p.category.to}`}`,
     `license: ${said(p.license.from) === said(p.license.to) ? `unchanged, ${said(p.license.to)}` : `${said(p.license.from)} → ${said(p.license.to)}`}`,
     p.as === "change"
-      ? "it would wait in review as a change; the gallery and its page show the approved version until it is approved"
-      : "it would go to review anew, as the story's own submission, under the same gallery id",
+      ? `it would wait in review as a change; the gallery and its page show the approved version until it is approved, ${approver(p.review)}`
+      : `it would go to review anew, as the story's own submission, under the same gallery id, to be approved ${approver(p.review)}`,
     "",
   ].join("\n");
+}
+
+/**
+ * The beats line of a dry run: their count, and what changed in them
+ * against the approved version, so a revision that keeps the count and
+ * changes what its beats say never reads "unchanged".
+ */
+function beatsText(p: Plan): string {
+  const count =
+    p.beats.from === p.beats.to
+      ? `${p.beats.to}`
+      : `${p.beats.from} → ${p.beats.to}`;
+  if (p.content === undefined || p.content === null) {
+    return `beats: ${count}${p.content === null ? ", content not compared: the approved version's public form is not kept" : ""}`;
+  }
+  const c = p.content;
+  const parts = [
+    ...(c.changed > 0 ? [`${c.changed} changed`] : []),
+    ...(c.added > 0 ? [`${c.added} added`] : []),
+    ...(c.removed > 0 ? [`${c.removed} removed`] : []),
+  ];
+  return parts.length === 0
+    ? `beats: unchanged, ${count}`
+    : `beats: ${count}, ${parts.join(", ")}`;
+}
+
+/** Who approves, as a dry run's last line ends. */
+function approver(review: Reviewing | undefined): string {
+  if (review?.agent === true && review.mode === "auto") {
+    return "by the review agent in auto mode, which approves only when every check passes, else holds it for you";
+  }
+  return review?.agent === true && review.mode === "assist"
+    ? "by you (the review agent, in assist mode, may hold or decline it first)"
+    : "by you";
 }
 
 function line(s: Submission): string {

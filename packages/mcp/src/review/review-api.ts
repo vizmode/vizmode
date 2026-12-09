@@ -109,6 +109,7 @@ import {
   issuersRoute,
   membersRoute,
 } from "./review-issuers.ts";
+import type { Reviewing } from "./review-ops.ts";
 import { importStory } from "./review-ops.ts";
 import { PROMO_PATH, promoRoute } from "./review-promo.ts";
 import { SERIES_PATH, decideSeries, seriesRoute } from "./review-series.ts";
@@ -263,9 +264,13 @@ async function importRoute(env: Env, request: Request): Promise<Response> {
   if (!imported.ok) {
     throw new HttpError(imported.status, imported.error);
   }
+  // Who decides it, so the maintainer is told whether to approve it
+  // or to wait for the agent's verdict.
+  const agent = await publicDomain(env).reviewAgent();
+  const review: Reviewing = { mode: agent.mode, agent: agent.configured };
   return "plan" in imported
-    ? json(imported.plan)
-    : json(imported.submission, 201);
+    ? json({ ...imported.plan, review })
+    : json({ ...imported.submission, review }, 201);
 }
 
 const ASSETS_PREFIX = "/review/assets";
