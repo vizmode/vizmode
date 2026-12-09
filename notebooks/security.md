@@ -389,3 +389,148 @@ The review's two recommendations, made the same day on the same branch.
 - **Prototype pollution.** core and scene have no nested writes keyed by input. The `Object.assign` and record writes keyed by input can at most reset one local object's prototype, never `Object.prototype`. Edits patch the beat's text and parse it again.
 - **Voice metering.** Only `#speak` calls the voice. It admits a beat's new characters against the person's hourly limit and monthly allowance before speaking, and it counts the spoken form, after `pronounce`, so a short line can't expand unmetered. Each line is counted once, after its audio is stored. Revoicing goes through the same meter.
 - **Other costly work.** Exports are limited to 30 an hour per person and reused while the story is unchanged. Videos are made in the browser. The review agent runs at most 5 times a day per person, under a monthly ceiling.
+
+## Privacy and data exposure (2026-12-08)
+
+An authorized, defensive review of what VizMode exposes and keeps, checked against what the privacy page (`packages/site/src/pages/privacy.astro`) promises. It ran only against the local stack (`packages/mcp/test/stack.ts`) with made-up people and stories. Production got one passive read of public JSON (`/gallery.json?limit=2`). Nothing reached ElevenLabs, Anthropic or Stripe.
+
+Fixed on branch `worktree-agent-a1ac68fe12eefa52b`. Each fix has a test that failed before it.
+
+### Fixed
+
+1. **High: any website could read the local server's stories and write into the live session.**
+   - **Cause.** `packages/host-local/src/server.ts` sent `Access-Control-Allow-Origin: *` and `Access-Control-Allow-Private-Network: true` on every response. `/` redirected to the live session's name. The live WebSocket checked no Origin, and no route checked Host.
+   - **Effect.** A page open in the same browser could fetch `/api/sessions/<id>`, which returns every beat, narration line and title, and could download its export. It could also send events over the socket, which `scene_get` then reports to the model as the user's own. DNS rebinding passed too.
+   - **Reproduction.** `vizmode view --port 47991`, then `curl -H 'Origin: https://attacker.example' http://127.0.0.1:47991/api/sessions/dev`. This returned 200 with the story and ACAO `*`.
+   - **Fix.** The wildcard dates from when Desktop framed the local server (`6705b1f`); the in-chat view has carried the whole viewer since, and fetches nothing from it. The server now answers only requests addressed to a loopback name on its own port that carry no Origin or its own. That covers HTTP and the WebSocket.
+   - **Test.** `packages/host-local/test/server-origin.test.ts`.
+   - **Commit.** `efbc85a`.
+2. **Medium: series review records outlived deleting the series, and their R2 files outlived deleting the account.**
+   - **Cause.** Review keeps a series' input under `reviews/<page>/`: its title, its description, and its stories' titles. It keeps the reviewer's answer there too. `PublicDomain.forgetSeries` deleted neither the R2 files nor the Verdict and ReviewTask rows. `forgetStudio` deleted the rows but not the files.
+   - **Effect.** The maintainer's verdicts route still answered a deleted series, with the owner's studio id.
+   - **Fix.** Both now delete the rows and the files, as story deletion does.
+   - **Test.** `review-agent.test.ts`, "deleting a series, or its person's account, deletes what review kept of it".
+   - **Commit.** `d19fbe3`.
+3. **Low to medium: a half-done series deletion left a public page that no retry could remove.**
+   - **Cause.** The studio's transaction deletes the row and then tells the PublicDomain. If telling failed, every later delete was refused with "no such series among yours".
+   - **Fix.** The site's delete, once it has proved the page is the person's, now finishes the PublicDomain's side.
+   - **Test.** `series-service.test.ts`, "a deletion the PublicDomain never heard of is finished by deleting again". It reproduces the state by deleting the studio's row in place.
+   - **Commit.** `aabd3b0`.
+4. **Low: a review still running when its story was deleted left files no one could delete.**
+   - **Cause.** The agent's answer, and any pictures still being drawn, were written after deletion had cleared `reviews/<story>/`.
+   - **Fix.** A review that settles and finds its story or series gone now deletes what review kept of it.
+   - **Test.** `review-agent.test.ts`, "a story deleted while the agent reviews it…". It uses a new `FIXTURE:SLOW` marker on the fixture reviewer.
+   - **Commit.** `1228360`.
+5. **Low: feedback text went to Workers Logs twice in full.**
+   - **Cause.** Core's log line and the sink each wrote the report, the sink with its story's title and the studio id.
+   - **Effect.** Workers Logs keeps lines for 7 days, past clearing the report and past deleting the account. The privacy page says both remove the report's words.
+   - **Fix.** The sink logs the report only when storing it failed, which is when the log is the only copy. Otherwise it logs only the key. Core logs the words only for a host that keeps no reports.
+   - **Test.** `feedback.test.ts`, "a report's words stay out of the Worker's log". It reads the harness's `getLogs()`.
+   - **Commit.** `2c57fbd`.
+6. **Low: shared and published stories said when their author worked.**
+   - **What leaked.** Every beat's `committed` and every picture's `added` time, to the millisecond. They appeared in `story.json` and `fork.json` and in the exported HTML, hosted and local.
+   - **Fix.** What leaves the author now carries `UNDATED`, the epoch. `undated` and `undatedStory` are in core. A player only asks whether a beat is seconds old.
+   - **What doesn't move.** The publication digest is still taken over the record, so no published revision moves.
+   - **Old exports.** Hosted export pages are made again once (`revisionOf` gains `undated: true`). That counts one export against each person who downloads again.
+   - **Not covered.** Snapshots kept before this fix keep their times in `story.json` until the story is next published.
+   - **Tests.** `sharing.test.ts` (shared and published content), `fork.test.ts` (the public form) and `host-local/test/export.test.ts`.
+   - **Commit.** `a22dc0d`.
+7. **Low: an untitled story downloaded as `vizmode-<story id>.html`.** That applied from its share link and the gallery as well as for its owner. The story id is the time the story was begun, and the page id exists to keep it hidden. The file is now `vizmode-story.html`. Tested in `exports.test.ts`. Commit `43c815b`.
+8. **Low: the analytics beacon ran on `/account`.** That page is signed in and shows the email. The module's own comment and its test said the beacon never goes on a signed-in page. Tested in `site/test/analytics.test.ts`. Commit `28382ea`.
+9. **Low: `~/.vizmode` was 0755 and its files 0644.** Any other user of the computer could read every story, `feedback.jsonl` and the server log; on macOS the `staff` group holds them all. The command now makes the home 0700 before writing, and narrows an existing one. Tested in `cli.test.ts`. Commit `8cb1819`.
+10. **Low: the hosted viewer's assets went out `public, max-age=31536000`.** They are served only to the cookie holder whose story holds them, so they are now `private`, as the site already sends. Tested in `exports.test.ts`. Commit `cd0d0f3`.
+
+### Found, left for the owner
+
+These are design or wording decisions, so they are proposed rather than made.
+
+- **Medium: a story's share link is its gallery address.** One page id serves both (`story-page.ts`, `share-ops.ts`).
+  - **Reproduction** (stack helpers, as in `sharing.test.ts`):
+    1. Share a story, then publish it and approve it.
+    2. Commit another beat.
+    3. Unpublish it.
+    4. `stories("story", page, null)` now answers `access: "shared"`, and `story.json` carries the unreviewed line.
+  - **Effect.** After a published and shared story leaves the gallery, anyone who saw the gallery card can still play it at that address, as it now stands, unreviewed beats included. A review hold or decline does the same.
+  - **The share sheet misleads.** For a published story that isn't shared, it says "Only you can watch this story." Its "Create link" button then shares the public gallery address. "Stop sharing" says "The link and every embed of it stop working" while the gallery keeps serving that address.
+  - **The privacy page.** It says the link "isn't listed anywhere".
+  - **Options:**
+    - when a story leaves the gallery while unshared, give it a new page id, so a link made later isn't the address the gallery listed;
+    - or say it in the sheet and on Unpublish, and offer Stop sharing there.
+  - **Proposed privacy wording,** added to "Sharing, embedding and publishing":
+    > "A story's link is the address of its page. Once a story has been in the gallery, its link is the address the gallery showed, so if you take it out of the gallery while it is shared, anyone who has that address can still watch it as it now stands. Stop sharing it to end that."
+  - `sharing.test.ts` ("the share stays") currently asserts this behavior as intended.
+- **Low: sharing again restores the old link.** After Stop sharing, sharing again brings back the same link and every old embed (`share-ops.ts`). An owner who stopped because a link leaked restores it silently.
+  - **Options:** a new id for an unpublished story shared again, or a Rotate action.
+  - **Proposed wording,** for the "Stop sharing?" dialog and the privacy page: "If you share it again later, the same link works again, for everyone who had it."
+- **Medium (operational): assets from before the registry.** With the registry unsealed, assets stored before it are never deleted (`asset-ops.ts`; `deletion.test.ts:231` asserts this). That breaks "its copies are deleted with it".
+  - **Fix:** the backfill, then `review assets seal --yes`, which is already waiting on the owner.
+  - **Until then, proposed wording:** "Narration and pictures stored before December 6, 2026 are deleted once the service finishes its first full sweep of storage."
+- **Medium (wording): request logs.** All three Workers set `invocation_logs: true`. Cloudflare's invocation logs keep request metadata and headers for 7 days: likely the IP address, the user agent and the derived location.
+  - **Not verified.** Whether the IP header is redacted was not checked in the dashboard.
+  - **Conflict.** The privacy page describes only "request logs, kept without query strings". It also says view counting keeps "never the address or the user agent", and that "nothing we keep can be traced back to you".
+  - **Options:** set `invocation_logs: false` on the site Worker, which serves `/story/<id>/view`, or change the words.
+  - **Proposed wording,** for "How long we keep it":
+    > "the service's request logs, for finding faults and abuse: 7 days. Each entry holds the address asked for, without its query string, your IP address, your browser's user agent and the approximate location Cloudflare derives from the address, and may name your account's internal ID and the story asked for."
+  - **And in "Votes and views",** after "never the address or the user agent", add: "(the service's request logs, kept 7 days, record the address and user agent of every request, as above)".
+- **Low (wording): what Stripe would receive.** `stripe.ts` sends `email`, `name`, `metadata[personId]` and `client_reference_id`. Billing is off.
+  - **Proposed wording:** "Stripe would receive your payment details directly, and from us your email address, your name if your provider gave one, and your account's internal ID, so that the subscription is tied to your account; …"
+- **Low (wording): what Anthropic receives about series.**
+  - **What the code sends.** For a series under review, `verdict-ops.ts` sends the series' title, its description, its shelf, and the titles of its published stories. Unpublished members are correctly left out.
+  - **Proposed addition** to the Anthropic bullet: "When you publish a series, it also receives the series' title and description and the titles of its stories already in the gallery."
+  - **Retention.** The retention line could read: "a published story's or series' review … until the story or series is deleted".
+  - **Workflow history.** It keeps each step's output, the reviewer's answer included, for Cloudflare's retention period, believed to be up to 30 days. Proposed: "the review's working record in our host's workflow history: up to 30 days".
+- **Low (wording): local use does reach the service.** "VizMode run on your own computer … sends nothing to us" is not quite true: `scene_new` from a share link fetches `fork.json` from vizmode.ai with a plain GET.
+  - **Proposed:** "…sends nothing to us, unless you ask it to copy a story shared on vizmode.ai, which it fetches from us as a browser would."
+  - **Rate limiting.** IP rate limiting also covers the site's pages (`site/src/limits.ts`). Proposed: "…limit how often one address can call sign-in, the endpoint and the site's pages".
+- **Low (wording): feedback in the story's history.** A report is also kept in its story's events (`core/src/tools.ts`, by design, as `feedback-store.ts` says). Clearing the report leaves that copy, which goes with the story.
+  - **Proposed:** "…and clearing a report deletes its content, except the copy in the story's own history, which goes when the story does."
+- **Low: drafts nobody can see.** Explainers that never showed a beat but hold a checked component, a library or a picture are "kept" by the 7-day sweep (`story-ops.ts emptiness`). They are never listed in My stories, so the person can't delete them, and they stay until the account goes.
+  - **Proposed:** sweep drafts never shown after 30 days idle, and say so.
+- **Low: the home page's featured stories are a committed copy.** `site/src/featured.json` and `site/featured/*.png` are fetched once by `scripts/featured.ts`.
+  - **Effect.** If an author unpublishes or deletes their account, the title and posters stay on the home page and in git history until the script is rerun.
+  - **Options:** feature only the maintainer's stories, or check each one is still published at render.
+- **Low: in-house leftovers.**
+  - **Escalation reasons.** A report's `escalatedReason` survives account deletion by design (`feedback.ts`); consider nulling it when the disposition is "deleted".
+  - **Legacy triage records.** `feedback-triage/` R2 objects from before the index are never deleted; about 6 in production. A one-off delete closes it.
+  - **The last sweep.** `closeAccount`'s final sweep is logged and never retried if it fails (`site/src/account.ts`).
+  - **Proof contact.** `Standing.proofContact`, the contact of an organization admin, is kept with no stated retention.
+- **Low, unconfirmed: internal referrers.** The site sends `strict-origin-when-cross-origin`, so a same-origin move from `/story/<unlisted id>` to a page with the beacon carries the full path as its referrer. Cloudflare Web Analytics may record internal referrers.
+  - **Fix if it does:** `referrer-policy: strict-origin` on `/story`, `/mine`, `/s`, `/series` and `/embed`.
+- **Local leftovers.** `vizmode delete` leaves video and HTML exports under `$TMPDIR/vizmode-export-*` and the session's id in `~/.vizmode/logs/server.log`. `feedback.jsonl` is kept on purpose.
+
+### Checked and sound
+
+- **Public JSON.**
+  - Gallery cards and `gallery.json` carry no story id, person id, email, votes or review reason. That was checked in code, in the test and in production.
+  - Votes are shown only to the voter, and totals only to the owner. View counts are public only on published stories.
+- **Submissions under review.** Held, declined and in-review submissions never appear publicly. The FTS index holds only published stories, and a pending change never shows.
+- **Profiles** list only published stories and shown series. They are 404 until the first story is published. An old handle redirects for 90 days, and a deleted person's handle finds nothing.
+- **Series.**
+  - A published series shows only its published stories, with the approved words. A shared series shows only stories that are shared or published.
+  - A private series is 404, the same as one that never existed. Visitors' views carry no story ids.
+- **Every story part goes through the one "may this person see it" check.** That covers card, poster, `story.json`, `fork.json`, export, assets, oEmbed and embed. Each is 404 once a story is unshared or unpublished, apart from the first item left for the owner above.
+- **Cache headers.**
+  - Shared: `no-store`. Owner's own: `private`. Published: `no-cache` with an ETag.
+  - Site assets: `private`, immutable. Cards and posters: `private`, `no-cache`.
+  - No edge Cache API is used. Gallery and profile pages are cached at most `max-age=60, stale-while-revalidate=600`, in the browser.
+- **Public forms leave out** replaced and removed beats, viewer events, file paths, component sources the beats don't use, and the original's share id.
+- **Meta tags, oEmbed and robots.**
+  - `author` meta and oEmbed `author_name` carry only the chosen credit.
+  - Embeds and shared or owner series pages are `noindex`.
+  - There is no sitemap, RSS or JSON-LD.
+- **Deletion, overall.** Account deletion (mcp and auth), story deletion, work-account expiry, the organization's deletion and the Stripe hook all delete what the privacy page lists, in a retry-safe order. The 180-day alarm runs the same `deleteAccount` as self-deletion. The viewer cookie is checked against auth on every use.
+- **Logs.**
+  - The auth Worker logs no emails, tokens or subs.
+  - The `caps … ui …` line in `service.ts` holds the MCP method, studio and story ids, the client name and capability keys, capped at 120 characters. No tokens or content.
+  - Secrets travel only in query strings, which are redacted, or in headers: the sign-in link code, the OAuth code and state, and bearer tokens.
+- **Third parties.**
+  - ElevenLabs gets the line's text and its neighbor lines (`previous_text`/`next_text`), the model and the speed. It gets no user, story or request ids.
+  - The reviewer's `ReviewInput` holds only the public fields, the credit and pictures. It has no email, handle, studio id or other stories, and the SDK sends no `metadata.user_id`.
+  - Google and GitHub scopes are as the privacy page states.
+- **Referrers and third-party fetches.**
+  - Auth pages send `no-referrer` and `no-transform`.
+  - Story frames have `connect-src 'none'`.
+  - Citation and source links use `noopener noreferrer`, and the embed reads no `document.referrer`.
+  - The only external host is the beacon, and it stays off sign-in, consent, `/story`, `/mine`, `/s`, `/series`, `/embed`, the player and now `/account`.
+- **View counting.** It keys an HMAC with a daily salt, and deletes the salt and the digests at the end of the day, as the privacy page says. The request logs are the exception, as noted above.
+- **Local export HTML.** It carries no local paths, username, session name, viewer events, feedback, replaced beats or API key. Component sources are stripped. The only leak was the commit times, fixed above.
