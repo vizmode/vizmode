@@ -963,3 +963,12 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
   - focus, pulse, flow, a Text placed beside, a Callouts label and a remove, on a component whose groups repeat keys, with the drawing checked;
   - a path no element fits, as an error in focus, pulse, flow and remove;
   - the ambiguous path, and the whole path that resolves it.
+
+**9. Two small ones.**
+- **`fill: "none"` and `stroke: "none"`** on an element are no fill and no stroke, as `null` is. SVG writes it that way, and a session reached for it by reflex. Before, "none" went to `parseColor` and failed as "not a color". `flatten.ts`'s `color()` now reads "none" as `null`. Standard components pass their color props through it too, so they take it as well. Test: `scene/test/elements.test.ts`.
+- **Edits match a number by its value.** `"r": 5.0` finds the `"r":5` a beat is stored with, and `.50` finds `0.5`. Before, a beat's JSON was matched with only the spacing outside strings ignored. `matchAt` now compares a number outside a string with the number at the same place in the text, by `Number()`, when both are whole numbers: neither runs on into a word or another number. Nothing else loosens:
+  - inside a string every character still counts ("v 5 of 2" does not find "v 5.0 of 2");
+  - 5 still never matches the start of 5.25;
+  - a component's source is still matched exactly.
+
+  Test: `core/test/edits.test.ts`.
