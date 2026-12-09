@@ -429,6 +429,11 @@ export interface Folded {
   /** What folding found that leaves the beat valid but likely wrong. */
   readonly warnings?: readonly BeatIssue[];
   /**
+   * What a check tells beside its warnings, which neither a commit nor
+   * the warnings a check holds count: where an anchor said twice bound.
+   */
+  readonly notes?: readonly BeatIssue[];
+  /**
    * For an opening that zooms through a node: the name, and the scene
    * it must be drawn in, so the check can find a part the fold cannot
    * see. That is the scene being left for a dive, and the new scene
@@ -950,8 +955,78 @@ export function foldBeat(
     cues,
     issues,
     warnings: leftBehind(scene, leftBy, beat.script, library),
+    notes: ambiguousWords(beat.script, cues, lines),
     ...(zoom === undefined ? {} : { zoom }),
   };
+}
+
+/**
+ * Steps whose "at" names a word said more than once in its line, with
+ * no "#n" to say which: the step binds to the first, which is most
+ * often the one meant, so the check notes where it bound and how to
+ * name the others, and nothing warns. "word#1" says the first outright.
+ * A list's later words walk forward from the one before, so only its
+ * first is noted.
+ */
+function ambiguousWords(
+  script: readonly Step[],
+  cues: readonly Cue[],
+  lines: readonly Line[],
+): BeatIssue[] {
+  // The steps on each ambiguous word, one warning for them all.
+  const found = new Map<
+    string,
+    { steps: number[]; at: string; line: Line; text: string; said: number[] }
+  >();
+  for (const cue of cues) {
+    const step = script[cue.step] as { at?: unknown } | undefined;
+    const at: unknown = Array.isArray(step?.at)
+      ? (step.at as readonly unknown[])[0]
+      : step?.at;
+    if (
+      typeof at !== "string" ||
+      at.includes("#") ||
+      cue.start.kind !== "word"
+    ) {
+      continue;
+    }
+    const { line: id, word } = cue.start;
+    const line = lines.find((l) => l.id === id);
+    const text = line?.words[word]?.text;
+    if (line === undefined || text === undefined) {
+      continue;
+    }
+    const said = line.words.flatMap((w, k) => (w.text === text ? [k] : []));
+    // Bound otherwise than to the first said so, as "--model" binds
+    // to the "model" written with its dashes, it is not ambiguous.
+    if (said.length < 2 || said[0] !== word) {
+      continue;
+    }
+    const key = `${id}\u0000${at}`;
+    const entry = found.get(key);
+    if (entry === undefined) {
+      found.set(key, { steps: [cue.step], at, line, text, said });
+    } else if (!entry.steps.includes(cue.step)) {
+      entry.steps.push(cue.step);
+    }
+  }
+  return [...found.values()].map(({ steps, at, line, text, said }) => {
+    // The words around each, as the line reads.
+    const around = (k: number): string => {
+      const from = line.words[Math.max(0, k - 2)]!.start;
+      const to = line.words[Math.min(line.words.length - 1, k + 2)]!.end;
+      return `"…${line.text.slice(from, to)}…"`;
+    };
+    const prefix = at.includes(":") ? `${line.id}:` : "";
+    const others = said
+      .slice(1, 4)
+      .map((k, n) => `"${prefix}${text}#${n + 2}" for ${around(k)}`);
+    const named = steps.map((i) => describeStep(script[i]!, i));
+    return {
+      step: steps[0]!,
+      message: `${named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`}: "at": "${at}" bound to its first of ${said.length} in line ${line.id}, ${around(said[0]!)}; ${others.join(", ")}${said.length > 4 ? ", and so on" : ""} name the others`,
+    };
+  });
 }
 
 /**

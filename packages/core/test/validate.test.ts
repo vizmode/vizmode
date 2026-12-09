@@ -478,6 +478,283 @@ void suite("validating the moments a beat plays through", () => {
     // Straight across, it stays in view.
     assert.doesNotMatch((await travel()).warnings.join("\n"), /travel/);
   });
+
+  void test("a node set to a new place that passes over another's words on its way is warned of, straight or on an arc", async () => {
+    const travel = (
+      from: [number, number],
+      to: [number, number],
+      via?: "arc",
+    ) =>
+      checkBeat({
+        script: [
+          {
+            add: {
+              id: "token",
+              use: "Box",
+              props: { label: "A9", width: 1, height: 1 },
+              place: { center: from },
+            },
+          },
+          {
+            add: {
+              id: "note",
+              use: "Text",
+              props: { text: "the register file" },
+              place: { center: [0, 0.2] },
+            },
+          },
+          { say: "The byte hops across to the other side of the chip." },
+          {
+            set: "token",
+            place: { center: to },
+            at: "hops",
+            over: "line",
+            ...(via === undefined ? {} : { via }),
+          },
+        ],
+      });
+    // Straight through the words, its own lie on them on its way.
+    const straight = await travel([-6, 0.2], [6, 0.2]);
+    assert.match(
+      straight.warnings.join("\n"),
+      /^node "token": on its way in step 4 \(set "token"\) it crosses "note" where there are words, its own or theirs \(at "[a-z]+"(, "[a-z]+")*\), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top$/m,
+    );
+    // Below them, it passes clear; an arc over them lifts it into them.
+    const below = await travel([-2, -1.2], [2, -1.2]);
+    assert.doesNotMatch(below.warnings.join("\n"), /on its way/);
+    const arc = await travel([-2, -1.2], [2, -1.2], "arc");
+    assert.match(
+      arc.warnings.join("\n"),
+      /^node "token": on its way in step 4 .* crosses "note" where there are words/m,
+    );
+  });
+
+  void test("a quick hop over a short word is motion, not a fault", async () => {
+    const { warnings } = await checkBeat({
+      script: [
+        {
+          add: {
+            id: "token",
+            use: "Box",
+            props: { label: "A9", width: 0.6, height: 0.6 },
+            place: { center: [-6, 0] },
+          },
+        },
+        {
+          add: {
+            id: "cell",
+            use: "Text",
+            props: { text: "$0" },
+            place: { center: [0, 0] },
+          },
+        },
+        { say: "The byte hops across to the other side of the chip." },
+        { set: "token", place: { center: [6, 0] }, at: "hops" },
+      ],
+    });
+    assert.doesNotMatch(warnings.join("\n"), /on its way/);
+  });
+
+  void test("words carried between boxes are not judged against the box they leave on the way", async () => {
+    const { warnings } = await checkBeat({
+      params: { t: { value: 0 } },
+      script: [
+        {
+          add: {
+            id: "a",
+            use: "Box",
+            props: { width: 2, height: 1 },
+            place: { center: [-1.2, 0] },
+          },
+        },
+        {
+          add: {
+            id: "b",
+            use: "Box",
+            props: { width: 2, height: 1 },
+            place: { center: [1.2, 0] },
+          },
+        },
+        {
+          add: {
+            id: "word",
+            use: "Text",
+            props: { text: "packet" },
+            place: { center: { $: "[-1.2 + 2.4 * t, 0]" } },
+            z: 1,
+          },
+        },
+        { say: "The packet moves from one box to the other." },
+        { animate: "t", to: 1, at: "moves", over: "line" },
+      ],
+    });
+    assert.doesNotMatch(warnings.join("\n"), /past the edge|across the edge/);
+  });
+});
+
+void suite("what motion shows on its way", () => {
+  /** A word that k carries across another word. */
+  const carried = (ease?: "snap") =>
+    checkBeat({
+      params: { k: { value: 0 } },
+      script: [
+        {
+          add: {
+            id: "still",
+            use: "Text",
+            props: { text: "standing here" },
+            place: { center: [0, 0] },
+          },
+        },
+        {
+          add: {
+            id: "moving",
+            use: "Text",
+            props: { text: "passing through" },
+            place: { center: { $: "[-5 + 10 * k, 0]" } },
+          },
+        },
+        { say: "One word jumps across the other." },
+        {
+          animate: "k",
+          to: 1,
+          at: "jumps",
+          over: "line",
+          ...(ease === undefined ? {} : { ease }),
+        },
+      ],
+    });
+
+  void test("a snap has no values between its ends to sample", async () => {
+    assert.match(
+      (await carried()).warnings.join("\n"),
+      /^while k animates to 1 \(step 4\), at k = [\d.]+: .*overlaps/m,
+    );
+    assert.doesNotMatch((await carried("snap")).warnings.join("\n"), /at k = /);
+  });
+
+  void test("words that hold still are held to a box that fades or shrinks around them", async () => {
+    const { warnings } = await checkBeat({
+      params: { f: { value: 0 } },
+      script: [
+        {
+          add: {
+            id: "box",
+            use: "Box",
+            props: { width: 1.5, height: 0.8 },
+            opacity: { $: "1 - f" },
+          },
+        },
+        {
+          add: {
+            id: "word",
+            use: "Text",
+            props: { text: "far too long for it" },
+            z: 1,
+          },
+        },
+        { say: "The box fades away, and the words stay." },
+        { animate: "f", to: 1, at: "fades", over: "line" },
+      ],
+    });
+    assert.match(
+      warnings.join("\n"),
+      /^while f animates to 1 \(step 4\), at f = [\d.]+: node "word": its text "far too long for it" lies across the edge of "box/m,
+    );
+  });
+
+  void test("items of a layout reordered slide past each other, and are told of", async () => {
+    const word = (id: string, text: string) => ({
+      add: { id, use: "Text", props: { text, size: 0.5 } },
+    });
+    const { warnings } = await checkBeat({
+      script: [
+        word("a", "the first word"),
+        word("b", "the second word"),
+        {
+          add: {
+            id: "row",
+            use: "Row",
+            props: { items: ["a", "b"], gap: 0.3 },
+          },
+        },
+        { say: "Then they trade places." },
+        { set: "row", props: { items: ["b", "a"] }, at: "trade", over: "line" },
+      ],
+    });
+    assert.match(
+      warnings.join("\n"),
+      /^node "(a|b)": on its way in step 5 \(set "row"\) it crosses "(a|b)" where there are words/m,
+    );
+  });
+
+  void test("a flow's tag that rides over words on its route is told of", async () => {
+    const { warnings } = await checkBeat({
+      script: [
+        {
+          add: {
+            id: "a",
+            use: "Box",
+            props: { label: "client" },
+            place: { center: [-4, 0] },
+          },
+        },
+        {
+          add: {
+            id: "b",
+            use: "Box",
+            props: { label: "server" },
+            place: { center: [4, 0] },
+          },
+        },
+        {
+          add: {
+            id: "c",
+            use: "Connector",
+            props: { from: "a", to: "b", label: "request" },
+          },
+        },
+        { say: "A request goes out to the server." },
+        { flow: "c", label: "GET /users", at: "goes" },
+      ],
+    });
+    assert.match(
+      warnings.join("\n"),
+      /step 5 \(flow "c"\): its tag "GET \/users" passes over the text "request" of "c" \([\d%, ]+ of the way\); send it by other waypoints, or move the words off its route/,
+    );
+  });
+});
+
+void suite("anchors on a word said more than once", () => {
+  void test("are noted where they bound and how to name the others, and never warned of", async () => {
+    const folded = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "The cell divides, and then the cell splits again." },
+        {
+          add: { id: "a", use: "Dot", props: {} },
+          at: "cell",
+        },
+        { add: { id: "b", use: "Dot", props: { at: [1, 0] } }, at: "cell#2" },
+        { add: { id: "c", use: "Dot", props: { at: [2, 0] } }, at: "cell#1" },
+        { add: { id: "d", use: "Dot", props: { at: [3, 0] } }, at: "splits" },
+        { add: { id: "e", use: "Dot", props: { at: [4, 0] } }, at: "cell" },
+      ],
+    });
+    assert.deepEqual(
+      (folded.notes ?? []).map((w) => w.message),
+      [
+        // Steps on the same word are one note.
+        'step 2 (add "a") and step 6 (add "e"): "at": "cell" bound to its first of 2 in line l1, "…The cell divides, and…"; "cell#2" for "…then the cell splits again…" name the others',
+      ],
+    );
+    assert.deepEqual(folded.warnings, []);
+    const { warnings } = await validateStates(
+      folded,
+      STANDARD_COMPONENTS,
+      shaper,
+    );
+    assert.doesNotMatch(warnings.join("\n"), /"cell"/);
+  });
 });
 
 void suite("validating motion", () => {

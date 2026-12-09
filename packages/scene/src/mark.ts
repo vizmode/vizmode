@@ -80,6 +80,8 @@ export interface Mark {
   readonly trueColor?: boolean;
   /** Kept clear of while unseen; see `PathElement.keepClear`. */
   readonly keepClear?: true;
+  /** Holds no text, whatever lies over it; see `Style.container`. */
+  readonly container?: false;
   /**
    * Its stroke widens with the node's scale, as its shape does; see
    * `Style.scaleWidth`. Its width is already scaled by the drawing's own

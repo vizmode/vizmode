@@ -279,7 +279,7 @@ void suite("lint", () => {
     const high = y1 - 0.3 * (y1 - y0);
     assert.match(
       across([-4, high], [4, high]),
-      /node "edge": a line of it runs through the text of "title"/,
+      /node "edge": a line of it runs through the text "[^"]*" of "title"/,
     );
     // Clear of the ink, it is not.
     assert.doesNotMatch(
@@ -308,7 +308,7 @@ void suite("lint", () => {
           ]),
         ),
       ),
-      /node "rule": a line of it runs through the text of "caption"/,
+      /node "rule": a line of it runs through the text "[^"]*" of "caption"/,
     );
   });
 
@@ -458,7 +458,7 @@ void suite("lint", () => {
     // Drawn last, it runs across the label.
     assert.match(
       warnings(run(scene([box, rule]))),
-      /node "rule": a line of it runs through the text of "box"/,
+      /node "rule": a line of it runs through the text "[^"]*" of "box"/,
     );
   });
 
@@ -978,7 +978,7 @@ void suite("lines through letters, texts at a corner, a moved camera", () => {
     // yet through every letter it passes.
     assert.match(
       across(0.04),
-      /node "loop": a line of it runs through the text of "title"/,
+      /node "loop": a line of it runs through the text "[^"]*" of "title"/,
     );
     // Clear of the letters, it is not.
     assert.equal(across(-0.05), "");

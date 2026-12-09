@@ -214,6 +214,26 @@ void suite("vizmode serve over MCP", () => {
       assert.ok(
         ((check.content ?? []) as Content[]).some((c) => c.type === "image"),
       );
+      // An anchor said twice is told in a note, not warned of.
+      const twice = textOf(
+        await client.callTool({
+          name: "scene_check",
+          arguments: {
+            script: [
+              { say: "A dot, and then a dot beside it." },
+              {
+                add: { id: "dot", use: "Dot", props: { at: [1, 1] } },
+                at: "dot",
+              },
+            ],
+          },
+        }),
+      );
+      assert.match(
+        twice,
+        /^ok: the beat would commit with no warnings .*\nnote: step 2 \(add "dot"\): "at": "dot" bound to its first of 2 in line l1, /,
+      );
+      assert.doesNotMatch(twice, /warning:/);
       // A check commits nothing.
       assert.match(
         textOf(await client.callTool({ name: "scene_get", arguments: {} })),
