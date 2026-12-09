@@ -193,7 +193,8 @@ void suite("the story sandbox", () => {
     assert.equal(
       media.match(/headers\.set\("content-security-policy", DATA_CSP\)/g)
         ?.length,
-      2,
+      // A story's content and form, its assets, and a revision's data.
+      3,
     );
   });
 });
