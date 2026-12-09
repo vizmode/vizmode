@@ -396,6 +396,50 @@ void suite("player", () => {
     }
   });
 
+  void test("a node whose props cannot blend still sets out from its center as it travels and changes", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          {
+            add: {
+              id: "t",
+              use: "Text",
+              props: { text: "short", size: 0.4 },
+              place: { at: "left", margin: 1 },
+            },
+          },
+          { say: "The words change as they move across the frame." },
+          {
+            set: "t",
+            props: { text: "a much longer line of words", size: 0.5 },
+            place: { at: "top", margin: 1 },
+            over: "line",
+          },
+        ],
+      },
+    });
+    const change = p.schedule(0).changes[1]!;
+    const mid = (t: number) => {
+      const ms = p.frame(0, t, "alone").marks.filter((m) => m.node === "t");
+      const bs = ms.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+      return [
+        (Math.min(...bs.map((b) => b.x0)) + Math.max(...bs.map((b) => b.x1))) /
+          2,
+        (Math.min(...bs.map((b) => b.y0)) + Math.max(...bs.map((b) => b.y1))) /
+          2,
+      ];
+    };
+    const was = mid(change.start - 0.01);
+    const set = mid(change.start + 0.001);
+    assert.ok(
+      Math.hypot(set[0]! - was[0]!, set[1]! - was[1]!) < 0.2,
+      `it jumps from ${was.join(", ")} to ${set.join(", ")}`,
+    );
+  });
+
   void test("captions the line being spoken and its current word", () => {
     const p = player();
     const line = p.schedule(1).lines[0]!;

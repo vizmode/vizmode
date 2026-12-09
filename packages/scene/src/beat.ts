@@ -1833,7 +1833,7 @@ function editRecord(
   ) {
     // Not an edit, but entries that happen to be named "add" or "drop",
     // set whole as any other value is.
-    return edit as PropValue;
+    return edit;
   }
   const out: Record<string, PropValue> = { ...current };
   for (const name of (drop ?? []) as readonly string[]) {

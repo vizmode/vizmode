@@ -1996,7 +1996,10 @@ function evaluatePass(
         const scale = lerp(move.scale, t.s, move.t);
         const at =
           move.at?.(to) ??
-          (move.box === undefined
+          // A node whose props could not blend is drawn at its new size
+          // from the start and morphed from its old marks about its
+          // center, so it travels by its center, as it always has.
+          (move.box === undefined || unblended.has(it.id)
             ? [
                 lerp(move.from[0], to[0], move.t),
                 lerp(move.from[1], to[1], move.t),
