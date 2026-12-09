@@ -318,7 +318,7 @@ Bands draws full-width regions behind a stack, top to bottom, each spanning the 
 "layers.kernel" names a band, for focus, pulse and Connectors.
 
 CONNECTING
-Join nodes by id with Connector, not Arrows between anchors. It leaves the side that faces the other node: straight when they line up, one rounded turn when they sit diagonally, and around a box in the way, such as the middle of a row it would run through. An end may name a part, "code.l12" (a line of a Code node), "eq.lr" (a TeX term). An end that draws a shape, a Blob, a closed Shape or a keyed element ("cell.nucleus"), ends on its outline rather than its box, and follows it as a param changes the shape.
+Join nodes by id with Connector, not Arrows between anchors. It leaves the side that faces the other node: straight when they line up, one rounded turn when they sit diagonally, and around a box in the way, such as the middle of a row it would run through. An end may name a part, "code.l12" (a line of a Code node), "eq.lr" (a TeX term). An end that draws a shape, a Blob, a closed Shape or a keyed element ("cell.nucleus"), ends on its outline rather than its box, and follows it as a param changes the shape. A keyed element drawn unseen, at opacity 0, for lines to meet ("engine.halo"), gives its outline all the same.
   {"add": {"id": "c1", "use": "Connector", "props": {"from": "parse", "to": "check", "label"?: "ok"}}}
 A Shape drawn inline takes "anchors", named points in its own coordinates, so Connectors, placement and expressions can reach its ports as they reach a component's:
   {"add": {"id": "alu", "use": "Shape", "props": {"points": [[-1, 0.8], [-0.25, 0.8], [0, 0.5], [0.25, 0.8], [1, 0.8], [0.5, -0.8], [-0.5, -0.8]], "closed": true, "anchors": {"inA": [-0.6, 0.8], "inB": [0.6, 0.8], "out": [0, -0.8]}}}}
@@ -1329,7 +1329,7 @@ A component you are still writing needs its whole source only once: scene_check 
   scene_beat   {"script": […]}   ← commits Gear with 16 teeth
 A commit takes every pending component it does not name; "Gear": null discards Gear's pending changes instead, and the committed Gear stays.
 "Gear": null on a committed component with nothing pending drops it from that beat on, once nothing draws with it: no node on screen or added by the beat, and no component's use("Gear"); while one does, the beat is refused and names it. Earlier beats keep it, and replay as they did.
-Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it, and an earlier beat only when that beat is committed again: {"replace": "b4"} alone, as the readout's "versions:" line says.
+Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it, and an earlier beat only when that beat is committed again: {"replace": "b4"} alone, which carries the new one on through the beats after b4 too, so the earliest beat the readout's "versions:" line names brings them all.
 
 SHARED CODE
 Code several components need, a palette, a projection, a helper, goes in a module of its own: a library entry with a camelCase name, which exports what it likes and is imported as "./name". It runs once per library version, shared by every component that imports it, and changing it changes them all from that beat on. A module may import "vizmode" and other modules, but not components: draw those with use("Name", props).

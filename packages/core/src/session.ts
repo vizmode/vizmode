@@ -681,9 +681,9 @@ export interface FrameOptions {
   /** A sheet's tiles to a row; by default as many as fit its count. */
   readonly columns?: number;
   /**
-   * Only this part of a single picture, [x0, y0, x1, y1] in the frame's
+   * Only this part of the picture, [x0, y0, x1, y1] in the frame's
    * units as drawn (16 by 9, 0,0 its middle, y up), enlarged to the
-   * picture's width.
+   * picture's width; of a sweep, of each tile.
    */
   readonly region?: Region;
   /**
@@ -707,7 +707,10 @@ export interface Still {
   readonly parts?: string;
 }
 
-/** How a check's pictures are drawn: their width, a sheet's columns, a region. */
+/**
+ * How a check's pictures are drawn: their width, a sheet's columns, and
+ * a region, of the single picture or of each tile of a sheet.
+ */
 export interface PictureOptions {
   readonly width?: number;
   readonly columns?: number;
@@ -1522,6 +1525,7 @@ export class Session {
           ...(options.columns === undefined
             ? {}
             : { columns: options.columns }),
+          ...(options.region === undefined ? {} : { region: options.region }),
         });
       }
       if (sweep === undefined) {
@@ -1550,6 +1554,7 @@ export class Session {
           columns: options.columns ?? sheetColumns(tiles.tiles.length),
           images,
           sides: true,
+          ...(options.region === undefined ? {} : { region: options.region }),
         },
         libraries,
       );
@@ -1606,6 +1611,7 @@ export class Session {
       readonly extra: Partial<Extract<CheckResult, { ok: true }>>;
       readonly audience: Audience | undefined;
       readonly columns?: number;
+      readonly region?: Region;
     },
   ): Promise<CheckResult> {
     const last = o.timeline.length - 1;
@@ -1640,6 +1646,7 @@ export class Session {
         width: 1600,
         columns: o.columns ?? sheetColumns(tiles.length),
         images: o.images,
+        ...(o.region === undefined ? {} : { region: o.region }),
       },
       o.libraries,
     );
@@ -1714,7 +1721,10 @@ export class Session {
    * library as it stands now. Refused when none did, since it would
    * commit what is there. With `"library"` beside it, the beat as
    * committed with that library: a component changed from this beat
-   * on, in one call. Undefined for any other input.
+   * on, in one call. With `"story"` beside it and no library, the beat
+   * as committed, its components too, with the story's fields changed:
+   * a poster or a title set on a beat already committed. Undefined for
+   * any other input.
    */
   async #refresh(
     input: unknown,
@@ -1722,10 +1732,11 @@ export class Session {
     if (!isPlainObject(input) || typeof input.replace !== "string") {
       return undefined;
     }
-    const { replace, edits, library } = input;
+    const { replace, edits, library, story } = input;
     if (
       Object.keys(input).some(
-        (k) => k !== "replace" && k !== "edits" && k !== "library",
+        (k) =>
+          k !== "replace" && k !== "edits" && k !== "library" && k !== "story",
       ) ||
       (edits !== undefined && !(Array.isArray(edits) && edits.length === 0))
     ) {
@@ -1736,11 +1747,17 @@ export class Session {
     if (entry === undefined) {
       return { errors: [noBeatToReplace(replace, this.record.beats)] };
     }
+    const told = story === undefined ? {} : { story };
     // A change to components alone, from this beat on: the beat as
     // committed, with the library sent, which #plan resolves and holds
     // to every later beat.
     if (library !== undefined) {
-      return { input: { ...entry.beat, library, replace } };
+      return { input: { ...entry.beat, library, ...told, replace } };
+    }
+    // A change to the story alone: the beat as committed, components
+    // and all, so nothing it draws changes.
+    if (story !== undefined) {
+      return { input: { ...entry.beat, story, replace } };
     }
     const folded = await this.#folding(() => this.#fold(index));
     const drawn = new Set(
@@ -1776,9 +1793,17 @@ export class Session {
       visit(name);
     }
     if (Object.keys(changed).length === 0) {
+      // Its own components it draws, each the current one already: as
+      // committed, or carried on to it by a bare replace of an earlier
+      // beat, which brings the beats after it along.
+      const own = [...seen].filter((name) => !isModuleName(name));
+      const why =
+        own.length === 0
+          ? "it draws none of the story's own components"
+          : `the ${listOf(own)} it draws ${own.length === 1 ? "is" : "are"} the current ${own.length === 1 ? "one" : "ones"} already (a bare replace of an earlier beat carries what it changes on through the beats after it)`;
       return {
         errors: [
-          `replace: ${replace} would commit as it is: no component it draws changed since it was committed, so nothing would change; to change it, send "edits" to it or the whole beat`,
+          `replace: ${replace} would commit as it is: ${why}, so nothing would change; to change it, send "edits" to it or the whole beat, or "story" beside "replace" to change the story's fields`,
         ],
       };
     }
@@ -2221,7 +2246,7 @@ export class Session {
         libraries,
       );
     const notes: string[] = [];
-    for (const { name, via, drew, carried } of changes) {
+    for (const { name, via, drew, older, carried } of changes) {
       const shown: string[] = [];
       for (const b of drew) {
         if (
@@ -2257,8 +2282,20 @@ export class Session {
       const from = switching
         ? `, and ${carried.join(", ")}, on screen as ${own} begins, ${carried.length === 1 ? "switches" : "switch"} to the new ${name} at its start, with no transition`
         : "";
+      // The earliest beat that drew an older one: a bare replace of it
+      // holds the new one from it on, through every beat up to this
+      // one, so it brings the later ones that drew it too. A later
+      // beat's leaves the earlier ones older, and the readout's
+      // "versions:" line naming them.
+      const first = older[0] ?? shown[0]!;
+      const all = this.record.beats.map((b) => b.id);
+      const on = older.filter((id) => all.indexOf(id) > all.indexOf(first));
+      const replace =
+        on.length === 0
+          ? `send {"replace": "${first}"} alone, which commits ${first} again as it is, with the new ${name}`
+          : `send {"replace": "${first}"} alone${shown[0] === first ? "" : `, the earliest beat with an older ${name}`}: it commits ${first} again as it is, with the new ${name}, which carries on through ${beatList(on, all)}`;
       notes.push(
-        `${name}${via === undefined ? "" : `, through its import of ${via},`} changes in ${own}: ${beats} ${one ? "keeps" : "keep"} the ${name} ${one ? "it was" : "they were"} committed with${from}; to change how ${beats} ${one ? "draws" : "draw"} it, send {"replace": "${shown[0]}"} alone, which commits ${shown[0]} again as it is, with the new ${name}`,
+        `${name}${via === undefined ? "" : `, through its import of ${via},`} changes in ${own}: ${beats} ${one ? "keeps" : "keep"} the ${name} ${one ? "it was" : "they were"} committed with${from}; to change how ${beats} ${one ? "draws" : "draw"} it, ${replace}`,
       );
     }
     return notes;
@@ -2399,6 +2436,7 @@ export class Session {
     name: string;
     via: string | undefined;
     drew: { id: string; library: number; states: Scene[] }[];
+    older: string[];
     carried: string[];
   }[] {
     const made = fresh.find((f) => f.version.version === version)?.version;
@@ -2468,10 +2506,22 @@ export class Session {
       if (drew.length === 0) {
         continue;
       }
+      // The beats that drew it with a source other than the new one,
+      // its own or that of the module it imports, whether or not it
+      // looks different there.
+      const via = through.get(name);
+      const differs = (library: number) => {
+        const had = this.record.libraries[library - 1]?.sources ?? {};
+        return (
+          had[name] !== made.sources[name] ||
+          (via !== undefined && had[via] !== made.sources[via])
+        );
+      };
       out.push({
         name,
-        via: through.get(name),
+        via,
         drew,
+        older: drew.filter((b) => differs(b.library)).map((b) => b.id),
         carried: scene.nodes
           .filter((n) => n.use === name)
           .map((n) => `"${n.id}"`),
@@ -2868,6 +2918,7 @@ export class Session {
       readonly columns?: number;
       readonly parts?: readonly string[];
       readonly light?: boolean;
+      readonly region?: Region;
     },
   ): Promise<Drawing> {
     const reach = Math.max(
@@ -4704,6 +4755,7 @@ export class Session {
       width: options.width ?? 1600,
       columns: options.columns ?? sheetColumns(sheet.length),
       ...list,
+      ...(options.region === undefined ? {} : { region: options.region }),
     });
     return {
       png: await this.#png(drawing.svg),
@@ -5901,6 +5953,13 @@ function beatList(ids: readonly string[], all: readonly string[]): string {
   return named.length === 1
     ? named[0]!
     : `${named.slice(0, -1).join(", ")} and ${named.at(-1)!}`;
+}
+
+/** Names in a sentence: "Disc", "Disc and Gear", "Disc, Gear and Pipe". */
+function listOf(names: readonly string[]): string {
+  return names.length <= 1
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
 }
 
 async function digest(text: string): Promise<string> {

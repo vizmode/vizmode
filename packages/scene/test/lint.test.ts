@@ -622,6 +622,45 @@ void suite("text against text, outlines, and boxes", () => {
     }
   });
 
+  void test("text sits in the topmost fill beneath it, not a dot hidden under that fill", () => {
+    // A dot drawn first, a filled box over it, and the box's label: the
+    // dot is smaller and holds the label's middle, but the box hides it
+    // there, so the label is in the box, which it fits.
+    const Chip = component({
+      props: z.object({ over: z.boolean() }),
+      render: (p) => [
+        circle(0.25, { key: "dot", fill: "#e33", stroke: null }),
+        ...(p.over
+          ? [
+              rect(1.4, 0.7, {
+                key: "panel",
+                fill: "#22262d",
+                stroke: "#888",
+                width: 0.03,
+              }),
+            ]
+          : []),
+        text("4200", {
+          key: "label",
+          size: 0.24,
+          align: "center",
+          valign: "middle",
+        }),
+      ],
+    });
+    const library = new Map([...STANDARD_COMPONENTS, ["Chip", Chip]]);
+    const chip = (over: boolean) =>
+      warnings(
+        run(scene([{ id: "c", use: "Chip", props: { over } }]), library),
+      );
+    assert.doesNotMatch(chip(true), /past the edge/);
+    // With no box over it, the dot is what the label is set on.
+    assert.match(
+      chip(false),
+      /node "c": its text "4200" runs [\d.]+ past the edge of "c\.dot", the shape it sits in/,
+    );
+  });
+
   void test("a title drawn down over a sentence's capitals is overlap, however thin", () => {
     // Long lines crossing in a band: too little of either box for the
     // area measure, yet letter on letter.

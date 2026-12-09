@@ -2430,20 +2430,22 @@ function inkBy(
     return undefined;
   }
   const chosen = part === undefined ? marks : elementMarks(marks, node, part);
+  const paints = (m: Mark) =>
+    ((m.fill !== null && m.fill[3] > 0) ||
+      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0)) &&
+    (m.opacity > 0 || m.keepClear === true);
+  // What is unseen is not there to meet, unless it is to be kept clear
+  // of all the same. But a part named for itself, as a Connector's
+  // "engine.halo" or edge(@engine.halo, …), is meant: a shape drawn
+  // unseen, at opacity 0 or with neither fill nor stroke, so that lines
+  // can meet it, gives its outline when nothing of the part shows.
+  const unseen = part !== undefined && !chosen.some(paints);
   const out: InkMark[] = [];
   let box = EMPTY_BOX;
   for (const m of chosen) {
-    const paints =
-      (m.fill !== null && m.fill[3] > 0) ||
-      (m.stroke !== null && m.stroke[3] > 0 && m.width > 0);
     // A halo is part of its text, the color of the ground beneath: no
-    // outline of its own to meet or keep clear of. What is unseen is
-    // not there to meet, unless it is to be kept clear of all the same.
-    if (
-      !paints ||
-      (m.opacity <= 0 && m.keepClear !== true) ||
-      m.halo === true
-    ) {
+    // outline of its own to meet or keep clear of.
+    if ((!unseen && !paints(m)) || m.halo === true) {
       continue;
     }
     const b = exactMarkBox(m);
