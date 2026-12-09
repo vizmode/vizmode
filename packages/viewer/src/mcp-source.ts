@@ -34,6 +34,14 @@ const WATCH_EVERY = 4000;
  */
 const EXPECT_EVERY = 1000;
 const EXPECT_FOR = 5 * 60_000;
+/**
+ * The longest a look waits after looks that failed, doubling from
+ * POLL_EVERY. A refused look is most often the service saying the
+ * person has asked too much this minute; asking again every half
+ * second only spends what is left of their minute on more refusals,
+ * and their other views' calls, Share's among them, are refused too.
+ */
+const BACKOFF_MOST = 30_000;
 /** How long an event's call may go unanswered before the next is sent. */
 const SEND_WAIT = 10_000;
 
@@ -137,6 +145,8 @@ export class McpSource implements Source {
     let busyUntil = Date.now() + POLL_FOR;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let onScreen = true;
+    /** How long the next look waits at least, after looks that failed. */
+    let backoff = 0;
     const look = async (): Promise<void> => {
       timer = null;
       try {
@@ -156,8 +166,14 @@ export class McpSource implements Source {
           seen = stamp;
           onOpen();
         }
+        backoff = 0;
       } catch {
-        // The host may be busy; the next look tries again.
+        // The host may be busy, or the service may have refused: the
+        // next look tries again, later each time it fails.
+        backoff = Math.min(
+          backoff === 0 ? 2 * POLL_EVERY : 2 * backoff,
+          BACKOFF_MOST,
+        );
       }
       next();
     };
@@ -166,12 +182,15 @@ export class McpSource implements Source {
         return;
       }
       const visible = onScreen && document.visibilityState === "visible";
+      const after = (every: number) => {
+        timer = setTimeout(() => void look(), Math.max(every, backoff));
+      };
       if (Date.now() < busyUntil) {
-        timer = setTimeout(() => void look(), POLL_EVERY);
+        after(POLL_EVERY);
       } else if (visible && Date.now() < this.#expectUntil) {
-        timer = setTimeout(() => void look(), EXPECT_EVERY);
+        after(EXPECT_EVERY);
       } else if (visible) {
-        timer = setTimeout(() => void look(), WATCH_EVERY);
+        after(WATCH_EVERY);
       }
     };
     const back = (): void => {
@@ -180,7 +199,12 @@ export class McpSource implements Source {
         document.visibilityState === "visible" &&
         timer === null
       ) {
-        void look();
+        // At once, unless looks have been failing: then after the wait.
+        if (backoff === 0) {
+          void look();
+        } else {
+          next();
+        }
       }
     };
     // In a frame, the observer's root is the host page's viewport, so it

@@ -329,6 +329,9 @@ function filledIn(view: Frame, name: string) {
         `.share input[aria-label="${n}"]`,
       )?.value ?? "") !== "",
     name,
+    // On a timer, not animation frames, which a frame that isn't
+    // drawing (the gate's nested view, between paints) may not run.
+    { polling: 100 },
   );
 }
 
@@ -755,18 +758,30 @@ void suite(
     });
 
     void test("the popover fits the in-chat view at its real sizes, inline and fullscreen, desktop and phone, light and dark", async () => {
-      const di = await person(s, "di@example.com", true, "claude-ai");
-      const shown = await call(di.client, "scene_show");
-      const id = shown.structured?.["session"] as string;
-      const committed = await call(di.client, "scene_beat", {
-        ...BEAT,
-        session: id,
-      });
-      assert.equal(committed.isError, false, committed.text);
-      const html = (
-        (await di.client.readResource({ uri: "ui://vizmode/scene.html" }))
-          .contents[0] as { text: string }
-      ).text;
+      // A person whose story is private, and one whose story is shared.
+      // Each opens eight views in well under a minute, about 150 of the
+      // view's calls; one person opening all sixteen made about 300,
+      // the service's limit for a person in a minute (MCP_LIMIT), and a
+      // call past it, Share's among them, was refused.
+      const storyOf = async (email: string) => {
+        const who = await person(s, email, true, "claude-ai");
+        const shown = await call(who.client, "scene_show");
+        const id = shown.structured?.["session"] as string;
+        const committed = await call(who.client, "scene_beat", {
+          ...BEAT,
+          session: id,
+        });
+        assert.equal(committed.isError, false, committed.text);
+        const html = (
+          (await who.client.readResource({ uri: "ui://vizmode/scene.html" }))
+            .contents[0] as { text: string }
+        ).text;
+        return { client: who.client, shown, id, html };
+      };
+      const stories = {
+        private: await storyOf("di@example.com"),
+        shared: await storyOf("dj@example.com"),
+      };
       // claude.ai's sizes: the conversation's column on a desktop and on
       // a phone, and its fullscreen, whose header and message box the
       // view keeps clear of itself (insets.ts).
@@ -804,8 +819,9 @@ void suite(
       const chrome = await launchChromium({ scale: 2 });
       try {
         for (const state of ["private", "shared"] as const) {
+          const { client, shown, id, html } = stories[state];
           if (state === "shared") {
-            const on = await call(di.client, "scene_view_set_sharing", {
+            const on = await call(client, "scene_view_set_sharing", {
               session: id,
               shared: true,
             });
@@ -816,7 +832,7 @@ void suite(
               const { host, view, errors } = await openView(
                 chrome,
                 hostPort,
-                di.client,
+                client,
                 html,
                 shown,
                 { ...size, theme },
@@ -866,7 +882,8 @@ void suite(
       } finally {
         await chrome.close();
       }
-      await di.client.close();
+      await stories.private.client.close();
+      await stories.shared.client.close();
       assert.deepEqual(refused(harness), []);
     });
 
