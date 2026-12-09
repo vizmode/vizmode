@@ -95,7 +95,7 @@ import { Sun } from "./sun.ts";
 import { Icon } from "./icons.ts";
 import { Image } from "./image.ts";
 import { Page } from "./page.ts";
-import { MapC } from "./map.ts";
+import { MapC, mapProjection } from "./map.ts";
 import { Keyboard, NumberLine, PitchClock, Staff } from "./music.ts";
 import { Person } from "./person.ts";
 import { Rig } from "./rig.ts";
@@ -4513,6 +4513,7 @@ export const VIZMODE_MODULE = Object.freeze({
   fn,
   axes,
   camera3d,
+  mapProjection,
   clamp,
   lerp,
   smoothstep,
