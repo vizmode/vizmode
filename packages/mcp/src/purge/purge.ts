@@ -29,9 +29,11 @@
  * tags wait in the outbox (mirror-sql.ts) and go together, up to 100 a
  * request, and a refusal is tried again, backing off.
  *
- * Without a token (local development and the tests) nothing is cached
- * at the edge, and a purge is only logged, as "vizmode purge: <tags>",
- * which the tests read.
+ * Without a token (local development, the tests, and production until
+ * its owner makes one) the site keeps nothing at the edge, since its
+ * deploy turns its edge cache on only where vizmode-mcp has the token
+ * (scripts/deploy.ts), and a purge is only logged, as "vizmode purge:
+ * <tags>", which the tests read.
  */
 
 /** What every purge logs where there is no API to purge through. */
@@ -42,9 +44,9 @@ export const TAGS_PER_PURGE = 100;
 
 export interface PurgeEnv {
   /**
-   * A secret: an API token with Cache Purge on the site's zone. Unset,
-   * purges are logged, not made: right only where the site keeps
-   * nothing at the edge (VIZMODE_EDGE_CACHE off).
+   * A secret, optional: an API token with Cache Purge on the site's
+   * zone. Unset, purges are logged, not made, and the site's deploy
+   * leaves its edge cache off (VIZMODE_EDGE_CACHE).
    */
   readonly CLOUDFLARE_PURGE_TOKEN?: string;
   /** The site's zone, by name: vizmode.ai in production. */

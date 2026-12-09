@@ -164,6 +164,37 @@ function deployFrom(w: Worker): string[] {
 }
 
 /**
+ * Whether the site keeps public pages at the edge (its edge-cache.ts):
+ * only where vizmode-mcp has CLOUDFLARE_PURGE_TOKEN to purge them with
+ * (src/purge/), as the account says. Without it, or with the account
+ * unread, nothing is kept at the edge, so nothing needs purging, and
+ * "at once" holds. The committed config says off (production.ts checks
+ * it); the site's deploy says on, with --var, only here.
+ */
+function edgeCacheOn(account: Account | undefined): boolean {
+  return (
+    account?.secrets.get("vizmode-mcp")?.includes("CLOUDFLARE_PURGE_TOKEN") ===
+    true
+  );
+}
+
+/** The site's edge cache, as the deploy's plan says it. */
+function edgeCacheLine(account: Account | undefined): string {
+  return edgeCacheOn(account)
+    ? "Edge cache: on (vizmode-mcp has CLOUDFLARE_PURGE_TOKEN: public pages are kept at the edge and purged by tag as they change)"
+    : account === undefined
+      ? "Edge cache: on only if vizmode-mcp has CLOUDFLARE_PURGE_TOKEN; off otherwise"
+      : "Edge cache: off (vizmode-mcp has no CLOUDFLARE_PURGE_TOKEN: nothing is kept at the edge, and purges are only logged; set the secret and deploy again to turn it on)";
+}
+
+/** What the site's deploy adds: its edge cache on, where it may be. */
+function siteVars(w: Worker, account: Account | undefined): string[] {
+  return w.name === "vizmode" && edgeCacheOn(account)
+    ? ["--var", "VIZMODE_EDGE_CACHE:on"]
+    : [];
+}
+
+/**
  * The copy wrangler deploys from: wrangler.jsonc as wrangler reads it,
  * comments dropped, with the KV namespace's id where a failed first
  * deploy left one. Its paths are relative, so it sits beside the
@@ -445,6 +476,14 @@ async function planOf(
       `${w.name} lacks ${missing.join(", ")}: in packages/${path.basename(w.dir)}, run \`pnpm exec wrangler secret put <NAME> --env ${ENV}\` for each (README.md)`,
     );
   }
+  if (w.name === "vizmode") {
+    lines.push(edgeCacheLine(account));
+  }
+  if (w.name === "vizmode-mcp") {
+    lines.push(
+      "Read model: after deploying, fill it with `pnpm --filter @vizmode/mcp review reads backfill --yes`, then `review reads verify` (scripts/review-reads.ts)",
+    );
+  }
   if (w.name === "vizmode-auth") {
     // Billing is off, and nobody offered minutes to buy, until both
     // Stripe keys exist; that is never a blocker.
@@ -594,6 +633,7 @@ if (dryRun) {
       "deploy",
       "--dry-run",
       ...deployFrom(w),
+      ...siteVars(w, account),
       "--outdir",
       outdir,
     ]);
@@ -635,7 +675,13 @@ if (!args.yes) {
 
 // Without --keep-vars, so that vars set by hand in the dashboard go.
 for (const w of WORKERS) {
-  run(w.dir, "pnpm", ["exec", "wrangler", "deploy", ...deployFrom(w)]);
+  run(w.dir, "pnpm", [
+    "exec",
+    "wrangler",
+    "deploy",
+    ...deployFrom(w),
+    ...siteVars(w, account),
+  ]);
 }
 
 // What a client meets first, on each host. A new custom domain's
@@ -768,6 +814,10 @@ if (site !== undefined) {
     }
   }
 }
+console.log(`\n${edgeCacheLine(account)}`);
+console.log(
+  "Next: fill the read model the site reads, until which the gallery is empty and stories are not found:\n  pnpm --filter @vizmode/mcp review reads backfill --yes\n  pnpm --filter @vizmode/mcp review reads verify",
+);
 console.log(
   process.exitCode === 1
     ? "\nvizmode deploy: done, but a check above failed."

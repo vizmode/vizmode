@@ -644,21 +644,3 @@ export function writerKeys(
     limit,
   );
 }
-
-/**
- * Marks every entity the writer holds rows of, in one step, as the
- * read model's first fill (mirror-ops.ts's startFill): each source's
- * keys inserted into the outbox at once.
- */
-export function markAll(sql: SqlStorage): void {
-  sql.exec("UPDATE MirrorSeq SET value = value + 1 WHERE name = 'mark'");
-  for (const source of WRITER_SOURCES) {
-    sql.exec(
-      "INSERT OR REPLACE INTO MirrorDirty (key, mark, due, attempts) " +
-        "SELECT key, (SELECT value FROM MirrorSeq WHERE name = 'mark'), 0, 0 " +
-        "FROM (" +
-        source +
-        ")",
-    );
-  }
-}

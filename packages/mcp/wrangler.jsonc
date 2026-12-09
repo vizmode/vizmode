@@ -139,14 +139,13 @@
         // what the PublicDomain purges as what is public changes.
         "VIZMODE_PURGE_ZONE": "vizmode.ai",
       },
-      // Deploying fails while either is unset: hosted scenes speak, and
-      // the site caches public pages at the edge, which only a purge
-      // token can empty at once (src/purge/purge.ts). The review
-      // agent's ANTHROPIC_API_KEY is a secret too, and optional:
-      // without it the agent does not run.
-      "secrets": {
-        "required": ["ELEVENLABS_API_KEY", "CLOUDFLARE_PURGE_TOKEN"],
-      },
+      // Deploying fails while it is unset: hosted scenes speak. The
+      // review agent's ANTHROPIC_API_KEY is a secret too, and optional:
+      // without it the agent does not run. So is CLOUDFLARE_PURGE_TOKEN
+      // (src/purge/purge.ts): with it, deploy.ts turns the site's edge
+      // cache on, which it purges; without it, nothing is kept at the
+      // edge, and a purge is only logged.
+      "secrets": { "required": ["ELEVENLABS_API_KEY"] },
       // The whole hostname, so a custom domain: the first deploy makes
       // its DNS record and certificate.
       "routes": [{ "pattern": "mcp.vizmode.ai", "custom_domain": true }],

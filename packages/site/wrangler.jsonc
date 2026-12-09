@@ -79,9 +79,10 @@
         // Filled in once the site exists in Cloudflare's dashboard
         // (Analytics & Logs, Web Analytics). Until then, no beacon.
         "VIZMODE_WEB_ANALYTICS_TOKEN": "",
-        // vizmode-mcp purges what changes (its src/purge/), with its
-        // CLOUDFLARE_PURGE_TOKEN, which its deploy requires.
-        "VIZMODE_EDGE_CACHE": "on",
+        // Off as committed: vizmode-mcp's deploy.ts turns it on (with
+        // --var) only where vizmode-mcp has CLOUDFLARE_PURGE_TOKEN, to
+        // purge what it keeps (its src/purge/).
+        "VIZMODE_EDGE_CACHE": "off",
       },
       // The whole apex as a custom domain. vizmode-auth's path routes on
       // the apex outrank it, so sign-in, consent and OAuth stay that
