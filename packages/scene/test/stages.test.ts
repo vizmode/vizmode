@@ -132,8 +132,24 @@ void suite("Checklist", () => {
       0.02,
     );
     assert.ok(sameColor(ink(f, "list/s3/text"), "ink"), "current reads in ink");
-    assert.ok(sameColor(ink(f, "list/s1/text"), "gray"), "done is grayed");
+    assert.ok(sameColor(ink(f, "list/s1/text"), "ink"), "done reads in full");
     assert.ok(sameColor(ink(f, "list/s5/text"), "gray-light"));
+  });
+
+  void test("a finished list reads as done, not disabled: every step in ink, every check in its color", () => {
+    const f = run(checklist({ current: STEPS.length + 1 }));
+    assert.deepEqual(errors(f), []);
+    STEPS.forEach((_, i) => {
+      const row = `list/s${i + 1}`;
+      assert.ok(sameColor(ink(f, `${row}/text`), "ink"), `${row} in ink`);
+      assert.equal(mark(f, `${row}/check`).opacity, 1);
+      const badge = mark(f, `${row}/badge`).fill;
+      assert.ok(badge !== null && badge !== undefined);
+      assert.ok(sameColor(badge, "green"), `${row}'s badge is the done color`);
+    });
+    // A done color of one's own is kept.
+    const own = run(checklist({ current: STEPS.length + 1, done: "blue" }));
+    assert.ok(sameColor(mark(own, "list/s1/badge").fill!, "blue"));
   });
 
   void test("between two steps, the highlight is between their rows and the check half drawn", () => {
