@@ -8,6 +8,7 @@
   "exports": {
     "./service": "./src/service.ts",
     "./usage": "./src/usage/usage.ts",
+    "./census": "./src/census/census.ts",
     "./pricing": "./src/credits/credits.ts"
   },
   "scripts": {

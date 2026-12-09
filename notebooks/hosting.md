@@ -1290,3 +1290,60 @@ Step 3 of PLAN.md's "Series", built on branch `series-owner` from `137ca64` (#17
 - `e2e/series-owner.e2e.ts` (Playwright's Chromium through `host-local/e2e/launch.ts`): Ada's four lessons, two published, one shared, one private. Add to series makes one and adds to it; a used title is refused beside the field; Remove from series; Add stories; reorder by dragging (and Escape), by the keyboard through More, and by Reorder's buttons, each saved, read back from the service and after a reload; take one out; Edit details (words, category, cover); Create link, Share it too, the checklist, Submit, `review approve`, Unpublish; Delete, every story kept. axe clean on the empty tab, the picker, Add stories, reordering, Edit details, the Share sheet, the publish step, and the series page and Share sheet at 1280 and 390 wide, light and dark; no page errors or console errors.
 - `e2e/work-account.e2e.ts` gains the member's series: made from the story's More, its sheet without Publish and with the link's reach, axe clean, the service refusing publish, at 1280 and 390, light and dark.
 - `pnpm build`, `pnpm check`, `pnpm lint` (no warnings), `pnpm test` (2,600 pass, 1 skipped as before); `series.e2e.ts` and `my-stories.e2e.ts` again, since both pages changed. Run together with `my-stories.e2e.ts`, `series.e2e.ts`'s Up next timed out waiting for a story to play through; alone it passed, both tests. It plays real stories to their end, so it is timing under load, in the player's playback, which this step did not touch.
+
+## The census: `review stats` (2026-12-08)
+
+Built on branch `census`, not merged or deployed. The user: "Do we have metrics of how many accounts have been created? How many stories? That kind of thing… I don't want anything that would even get close to GDPR territory. Like, I have zero interest in who or any of that shit. Just basic operational stuff."
+
+**Before this, nothing counted across people.** Each person's `PersonDomain` holds their own account and `UsageMonth`; each studio holds its own stories and series. Only the indexes that already existed for other reasons span everyone: the directory's `Member` (work accounts), and the PublicDomain's `Share`, `Publication`, `PublicationChange`, `SeriesPage`, `SeriesSubmission` and `Feedback`.
+
+**What was built:**
+- **Bare totals in two singletons.** A `Census` table (name, period, count) in vizmode-auth's DirectoryDomain (accounts, usage) and vizmode-mcp's PublicDomain (stories, series). The period is a UTC day, a month, or '' for all time. No row names a person, story or anything that could find one; a total that falls to nothing is deleted. `CensusBackfill` notes when a backfill reached every object of a family.
+- **Each object tells only what changed** (`@vizmode/auth/census`, shared by both Workers). A person's object and a studio keep what they have told the census as the same bare numbers (`CensusSent`, their own aggregates, derived from rows they already hold). After a change they count what they hold now, send the difference, and record it as told only once the census has it. One `Serial` per object keeps two syncs from telling one change twice. A telling that fails never stops the change: it is logged and told with the next change or by the backfill.
+- **Where it is told:**
+  - a person's object: on sign-in, after each usage report, and as it is deleted (`close`, `erase`, so the work retention's deletion too), withdrawing the account and keeping the usage. The withdrawal comes after every promo code the person used forgets them: if a code's object can't be reached, nothing is deleted, and the account stays counted with it. The census counts no promo uses, so forgetting them changes no total;
+  - a studio: after a conversation or `start` (new explainers), `noteExplainer` (the first beat), `deleteStory`, `closeStories`, the clean-up's alarm (empty explainers after a day, and drafts never shown after 30 idle days, each taken out of its series), and every series step; `wipe` withdraws everything before the storage goes, whether the site's deletion or the account's retried last sweep on the studio's alarm runs it.
+- **The backfill is the same sync, run on every object:** `review stats backfill --yes` lists every `PersonDomain` and `StudioDomain` through Cloudflare's API (as the asset backfill lists stories), posts them a hundred at a time, and marks each family backfilled only if every object answered. A second run tells nothing, so it is safe to run again.
+- **The routes:** `GET /review/stats`, `POST /review/stats/backfill`, `POST /review/stats/active` (`src/review/review-stats.ts`), behind `VIZMODE_REVIEW_TOKEN` like every review route (404 without it, attempts rate limited by address), and limited even for the maintainer under a key of their own on `MCP_LIMIT` (300 a minute). The auth side is AuthRpc's `census`, `censusPeople`, `censusBackfilled` and `activePeople`, vizmode-mcp's alone.
+
+**What each number counts, and whether it is exact:**
+
+| Number | Source | Exact? |
+|---|---|---|
+| Accounts, personal, by Google/GitHub | census, by the day each was made | lower bound until the backfill reaches every person, exact after |
+| Accounts, work; new work accounts | directory's `Member` | exact always |
+| Accounts new in 7 and 30 days | census days + `Member.createdAt` | as the two above; counts accounts made then that still exist |
+| Organizations with work accounts, registered | `Member` issuers, `Listing` | exact always |
+| Stories (with empty ones), with a beat, new with a beat | census, by the day each was begun | lower bound until the backfill reaches every studio |
+| Stories in a series, series | census | as stories |
+| Shared by link (stories, series) | `Share.shared`, `SeriesPage.shared` | exact always |
+| Published, reviews by state (stories, changes, series) | `Publication`, `PublicationChange`, `SeriesSubmission` | exact always |
+| Narration characters and minutes, this month and last | census, from `UsageMonth` | lower bound until the backfill reaches every person |
+| Exports this month and last | census, from `UsageMonth` | as narration |
+| Feedback open and in all | `Feedback` | exact always |
+| Active in the last 7 days (`--active`) | each person's `signedInAt` and `LimitBucket.updatedAt`, read through the enumeration | exact as read; nothing new stored |
+
+Before the backfill, a person's or studio's totals reach the census whole the first time it changes after the deploy (its first difference is everything it holds), so a lower bound grows toward exact on its own. Minutes are characters at 860 a minute, as people's minutes are counted.
+
+**Not counted:** cached-audio reuse. Core's `#speak` reuses narration made before without counting it anywhere, so there is no counter to read; counting it would mean instrumenting core's speech path, which this step did not do.
+
+**Departures from the brief, and why:**
+- **A difference, not an increment at each site.** The brief asked for a counter "incremented where the thing is created or changes state". Each object telling the difference of what it holds does that at each such place, and it also makes the backfill the same code, idempotent, and self-healing after a telling that failed. The cost is `CensusSent` in each person's object and studio: bare counts of their own, never anything identifying, deleted with the object.
+- **Work accounts are not in the census.** The directory's `Member` index already holds each, exactly, so the census counts personal accounts only and the totals add the two.
+- **"Active" is read, not counted.** A rolling 7-day count of distinct people can't come from aggregate counters without per-person state, so `--active` reads each person's record through the same enumeration as the backfill. It costs one call per person per run, and it is opt-in.
+
+**Known:**
+- **A deletion whose telling fails** leaves that account's or studio's counts behind, logged ("the census was not told"), since the object is gone and no backfill can withdraw them. It needs the singleton unreachable at the moment of a deletion.
+- **A conversation's new story while its studio is being wiped** could be counted and then wiped with it. Both are rare enough to leave.
+- **The local stand-in provider** shows as "stand-in" in a local stack's accounts.
+
+**The privacy page** needed no change, since these are aggregates of data VizMode already holds and nothing new names anyone, but it says so now, under "Visit statistics", at the coordinator's word: "We also count totals across everyone, such as how many accounts and stories there are and how much narration was voiced each month, with nothing about who. Deleting your account takes you out of those totals at once, except the narration already voiced, which stays in its month's total and says nothing of whose it was." Its updated date, December 8, 2026, is today's.
+
+**Rebased on main** after credits, promo codes (the PromoDomain, auth's wrangler migration v3) and the security and privacy reviews. The census adds no Durable Object class, so no wrangler migration; its SQL migrations are aspects of their own (`census`, `census-sent`), applied after main's in each object's list.
+
+**To run after deploying:** `pnpm --filter @vizmode/mcp review stats backfill --yes`, then `review stats` should show no `≥`.
+
+**Verified:**
+- `auth/test/census.test.ts` (14, SQLite in Node): the difference rule, a failed telling told with the next, withdrawal; `Serial` order past a failure; UTC days, months and windows; malformed changes refused; totals added, taken back and deleted at nothing; a personal account counted on its day, a work account never, usage kept after the account goes; the DirectoryDomain's totals with work accounts and organizations from `Member`, and nothing identifying in them.
+- `mcp/test/census-counts.test.ts` (8, SQLite in Node): a studio's counts by day, shown, series and placed; a studio's life told step by step (an empty story, its first beat, a discarded empty one, placed in a series and out, deleted by its person, the series deleted); an account deleted taking everything back while another studio's counts stay; a backfill's visit telling all once and then nothing; the PublicDomain's exact counts from its rows; `review stats`'s table line by line, `≥` per family, the help naming every number.
+- `mcp/test/census.test.ts` (workerd, two stacks): the routes 404 without the token, with a wrong one and with a non-Bearer one; the census refused to the site's caller; Ada and Ben signed in, stories, a second story, a link, a series, a feedback report, each counted as it happens, the story deleted and both accounts deleted taking every count back but the usage; neither the JSON nor the table naming either person, email, story or title; a 429 within 400 requests. On a stack with `VIZMODE_TEST_CENSUS=later` (the census untold, as before the deploy): only the indexed counts before the backfill, exact totals after it through the CLI with `listDurableObjectIds` as the lister, a second run telling nothing and changing nothing, `--active` counting 2 of 2, malformed batches refused, and a local stack without a lister refused. On a third stack with short idle times and a last sweep that fails once: a draft never shown counted, then taken out of the counts when the clean-up deletes it; and an account whose last sweep failed, with a story made as it went, taken out of every count when the studio's alarm finishes the sweep.
