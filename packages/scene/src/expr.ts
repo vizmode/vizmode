@@ -121,7 +121,15 @@ const BOOLEANS: Readonly<Record<string, boolean>> = {
 
 type Fn = (...args: Value[]) => Value;
 
-const num = (v: Value, fn: string): number => {
+/**
+ * A truth as a number: a comparison counts as 1 or 0 in arithmetic and
+ * math, as the manual says ("(x > 1) * (y < 2)"), and stays true or
+ * false where it stands alone, for a prop that takes either.
+ */
+const counted = (v: Value): Value => (typeof v === "boolean" ? (v ? 1 : 0) : v);
+
+const num = (raw: Value, fn: string): number => {
+  const v = counted(raw);
   if (typeof v !== "number") {
     throw new ExprError(`${fn}() expects a number, got ${describe(v)}`);
   }
@@ -308,8 +316,12 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
   pow: (a, b) => num(a, "pow") ** num(b, "pow"),
   min: (...a) => Math.min(...a.map((v) => num(v, "min"))),
   max: (...a) => Math.max(...a.map((v) => num(v, "max"))),
+  // Between 0 and 1 unless told otherwise, as the component kit's.
   clamp: (x, lo, hi) =>
-    Math.min(num(hi, "clamp"), Math.max(num(lo, "clamp"), num(x, "clamp"))),
+    Math.min(
+      hi === undefined ? 1 : num(hi, "clamp"),
+      Math.max(lo === undefined ? 0 : num(lo, "clamp"), num(x, "clamp")),
+    ),
   lerp: (a, b, t) => {
     const tt = num(t, "lerp");
     return combine(a, b, (p, q) => p + (q - p) * tt, "lerp");
@@ -500,7 +512,8 @@ export function describe(v: Value): string {
   return typeof v === "string" ? JSON.stringify(v) : String(v);
 }
 
-function mapNumeric(v: Value, f: (n: number) => number, op: string): Value {
+function mapNumeric(raw: Value, f: (n: number) => number, op: string): Value {
+  const v = counted(raw);
   if (typeof v === "number") {
     return f(v);
   }
@@ -514,11 +527,13 @@ function mapNumeric(v: Value, f: (n: number) => number, op: string): Value {
 
 /** Applies a numeric operation elementwise, broadcasting scalars. */
 function combine(
-  a: Value,
-  b: Value,
+  left: Value,
+  right: Value,
   f: (p: number, q: number) => number,
   op: string,
 ): Value {
+  const a = counted(left);
+  const b = counted(right);
   if (typeof a === "number" && typeof b === "number") {
     return f(a, b);
   }

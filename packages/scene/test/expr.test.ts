@@ -46,6 +46,26 @@ void suite("expressions", () => {
     assert.ok(Math.abs((ev("sin(PI / 2)") as number) - 1) < 1e-12);
   });
 
+  void test("clamp holds to 0..1 unless given bounds, as the component kit's does", () => {
+    assert.equal(ev("clamp(k)", { k: 3 }), 1);
+    assert.equal(ev("clamp(k)", { k: -2 }), 0);
+    assert.equal(ev("clamp(k)", { k: 0.4 }), 0.4);
+    assert.equal(ev("clamp(k, 0.5)", { k: 0.2 }), 0.5);
+    assert.equal(ev("clamp(k, 0, 3)", { k: 2 }), 2);
+  });
+
+  void test("a comparison counts as 1 or 0 in arithmetic and math", () => {
+    assert.equal(ev("(x > 1) * (y < 2)", { x: 3, y: 1 }), 1);
+    assert.equal(ev("(x > 1) * (y < 2)", { x: 3, y: 5 }), 0);
+    assert.equal(ev("(x > 1) + (y < 2)", { x: 3, y: 1 }), 2);
+    assert.equal(ev("0.5 * (x >= 1)", { x: 1 }), 0.5);
+    assert.equal(ev("-(x > 1)", { x: 3 }), -1);
+    assert.deepEqual(ev("[1, 2] * (x > 1)", { x: 0 }), [0, 0]);
+    assert.equal(ev("max(x > 1, 0.25)", { x: 3 }), 1);
+    // Alone it is still true or false, for props that take either.
+    assert.equal(ev("x > 1", { x: 3 }), true);
+  });
+
   void test("does vector arithmetic elementwise and broadcasts scalars", () => {
     assert.deepEqual(ev("[1, 2] + [3, 4]"), [4, 6]);
     assert.deepEqual(ev("[1, 2] * 2"), [2, 4]);
