@@ -1705,7 +1705,7 @@ void suite("Pronouncing words the voice would guess at", () => {
     const { tts, calls } = recordingTts();
     const { s, channel } = await session(tts);
     const r = await s.submit({
-      story: { pronounce: { Vercingetorix: "Ver-sin-JET-or-ix" } },
+      story: { pronounce: { Vercingetorix: "ver-sin-jet-or-ix" } },
       script: [
         { say: "Vercingetorix rallied Gaul." },
         { add: { id: "d", use: "Dot" }, at: "rallied" },
@@ -1715,7 +1715,7 @@ void suite("Pronouncing words the voice would guess at", () => {
     await s.speech("b1");
     assert.deepEqual(
       calls.map((c) => c.text),
-      ["Ver-sin-JET-or-ix rallied Gaul."],
+      ["ver-sin-jet-or-ix rallied Gaul."],
     );
     // Once voiced, the next readout says its words are timed by the
     // audio now, once: the commit's own, when the voice was that quick.
@@ -1740,7 +1740,7 @@ void suite("Pronouncing words the voice would guess at", () => {
     );
     assert.match(
       r.snapshot,
-      /\npronounced: Vercingetorix as "Ver-sin-JET-or-ix"\n/,
+      /\npronounced: Vercingetorix as "ver-sin-jet-or-ix"\n/,
     );
   });
 
@@ -1814,7 +1814,7 @@ void suite("Pronouncing words the voice would guess at", () => {
         }),
       ),
       [
-        'story.pronounce["Gaul"]: how the voice should say it, as plain words or a respelling such as "Ver-sin-JET-or-ix"; null drops the entry',
+        'story.pronounce["Gaul"]: how the voice should say it, as plain words or a respelling such as "ver-sin-jet-or-ix"; null drops the entry',
       ],
     );
   });

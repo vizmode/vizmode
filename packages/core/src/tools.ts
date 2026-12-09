@@ -310,7 +310,7 @@ const BEAT_INPUT = z
           .record(z.string(), z.string().nullable())
           .optional()
           .describe(
-            'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "-p": "dash p"}. Captions show the words as written; null drops an entry. Code needs no entry to be read aloud: write --model, /fast, scene_beat or src/tools.ts as code.',
+            'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "ver-sin-jet-or-ix", "π": "pi", "-p": "dash p"}. The voice reads what you give it as written, and capitals as letters. Captions show the words as written; null drops an entry. Code needs no entry to be read aloud: write --model, /fast, scene_beat or src/tools.ts as code.',
           ),
         // A title, {"title", "description"} or null, as its description
         // says; any other value goes through to the beat's own check,
