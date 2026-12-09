@@ -39,6 +39,7 @@ import {
   MCP,
   MCP_URL,
   RING,
+  beatMeta,
   built,
   call,
   mcpConfig,
@@ -173,10 +174,11 @@ void suite(
         assert.equal(committed.isError, false, committed.text);
         assert.match(committed.text, /committed b1/);
         assert.equal(
-          committed.structured?.["viewer"],
+          beatMeta(committed).viewer,
           `${MCP}/s/${id}?beat=b1`,
           "the viewer's page, on this server",
         );
+        assert.equal(committed.structured, undefined);
         await until(
           () => v.messages.some((m) => m.type === "beat"),
           "the beat on the viewer's socket",
@@ -1279,10 +1281,7 @@ void suite(
         const committed = await call(client, "scene_beat", BEAT);
         assert.equal(committed.isError, false, committed.text);
         const id = sessionOf(committed.text);
-        assert.equal(
-          committed.structured?.["viewer"],
-          `${APP}/s/${id}?beat=b1`,
-        );
+        assert.equal(beatMeta(committed).viewer, `${APP}/s/${id}?beat=b1`);
         assert.doesNotMatch(committed.text, /localhost:8787\/s\//);
         const exported = await call(client, "scene_export", {
           session: id,
