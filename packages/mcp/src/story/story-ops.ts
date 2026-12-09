@@ -34,6 +34,7 @@ import {
   queuedSpeech,
   sharedTransport,
   storyContent,
+  undated,
 } from "@vizmode/core/hosted";
 import type { Audience } from "@vizmode/scene/fold";
 import type { Env } from "../cloudflare.ts";
@@ -426,7 +427,9 @@ export function publicFormOf(record: SessionRecord): PublicStory {
  * StoryContent): for its share link, and for its owner.
  */
 export function contentOf(session: Session): StoryContent {
-  return storyContent(session.record, session.poster());
+  const content = storyContent(session.record, session.poster());
+  // As it leaves its author: no beat says when it was made.
+  return { ...content, beats: undated(content.beats) };
 }
 
 /** A story as submitted to the gallery, or what stops it, said for its author. */

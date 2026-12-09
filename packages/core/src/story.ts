@@ -64,6 +64,22 @@ const DATA_MARK = `<script type="application/json" id="${STORY_ELEMENT}"></scrip
 export const UNTITLED = "A VizMode story";
 
 /**
+ * The commit time every beat carries once its story leaves its author:
+ * in an exported page, and in the content and form the site serves.
+ * Each beat's own time says to the millisecond when its author worked,
+ * which a viewer of a finished story has no need of: a player only
+ * asks whether a beat was committed moments ago, and this answers no.
+ */
+export const UNDATED = "1970-01-01T00:00:00.000Z";
+
+/** Beats as they leave their author, each committed at UNDATED. */
+export function undated<B extends { readonly committed: string }>(
+  beats: readonly B[],
+): B[] {
+  return beats.map((b) => ({ ...b, committed: UNDATED }));
+}
+
+/**
  * Gathers a session's story for export. Narration still being made in
  * this process is waited for, so a story exported just after a commit
  * keeps its voice. A line whose audio is missing from storage plays on
@@ -101,7 +117,7 @@ export async function storyBundle(session: Session): Promise<StoryBundle> {
             },
       );
     }
-    beats.push({ ...entry, lines });
+    beats.push({ ...entry, committed: UNDATED, lines });
   }
   // Every picture the session held when the latest beat was committed:
   // the beats take theirs from that table, as a viewer does.

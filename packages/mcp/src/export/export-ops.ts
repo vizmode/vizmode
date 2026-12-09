@@ -120,6 +120,8 @@ export async function revisionOf(session: Session): Promise<string> {
   return digestOf(
     JSON.stringify({
       viewer: BUILDS.viewer ?? null,
+      // Pages made before beats left undated (core's UNDATED) are made again.
+      undated: true,
       exporter: BUILDS.exporter,
       title: record.title ?? null,
       description: record.description ?? null,
