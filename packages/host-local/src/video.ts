@@ -115,6 +115,7 @@ export async function exportVideo(
     // The story's own sound, once every frame has said which Tones it
     // sounds, goes under the narration, dipping while a line is spoken,
     // and all of it through the viewer's limiter.
+    await video.prepareSound?.(RATE);
     const sound = video.sound(RATE);
     let audio: string | null = null;
     if (voice !== null || sound !== null) {
@@ -146,6 +147,7 @@ export async function exportVideo(
   } finally {
     encoder?.kill("SIGKILL");
     pool.close();
+    await video.close?.().catch(() => undefined);
     await fs.rm(dir, { recursive: true, force: true });
   }
 }
@@ -335,6 +337,7 @@ async function mixSound(
           8 * from,
         );
       }
+      await sound?.prepare?.(from, n);
       mixBlock(stereo, n, from, sound);
       await output.write(new Uint8Array(stereo.buffer, 0, 8 * n));
     }

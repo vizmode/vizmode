@@ -40,7 +40,8 @@ async function session(tts: TTSProvider | null = null) {
   const id = `aud${++counter}`;
   const s = await Session.open(
     id,
-    localHost({ session: id, shaper, channel, tts, root }),
+    // In this process: these tests read the player itself.
+    localHost({ session: id, shaper, channel, tts, root, inProcess: true }),
   );
   return { s, channel };
 }

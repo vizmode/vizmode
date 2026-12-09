@@ -36,7 +36,14 @@ void suite("Code in narration, spoken by the fake voice", () => {
     const channel = new NullChannel();
     const s = await Session.open(
       "code",
-      localHost({ session: "code", shaper, channel, tts, root }),
+      localHost({
+        session: "code",
+        shaper,
+        channel,
+        tts,
+        root,
+        inProcess: true,
+      }),
     );
     const caption = "The model you start with --model stays.";
     const checked = await s.check({

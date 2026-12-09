@@ -55,6 +55,19 @@ const toneTts: TTSProvider = {
 let counter = 0;
 
 /**
+ * The same session opened with its components in this process, whose
+ * player the tests read to know what the video, drawn in the engine's
+ * process, should hold.
+ */
+function inProcess(s: Session): Promise<Session> {
+  const id = s.record.id;
+  return Session.open(
+    id,
+    localHost({ session: id, shaper, tts: null, root, inProcess: true }),
+  );
+}
+
+/**
  * A short story of three turns, the last opening a new scene, committed
  * and spoken.
  */
@@ -140,7 +153,7 @@ void suite("exporting a story as video", { skip }, () => {
       workers: 2,
       progress: (p) => progress.push(p.done),
     });
-    const plan = planVideo(s.player(), s.record.beats, 12);
+    const plan = planVideo((await inProcess(s)).player(), s.record.beats, 12);
     assert.equal(video.path, out);
     assert.equal(video.frames, plan.frames);
     assert.deepEqual([video.voiced, video.lines], [4, 4]);
@@ -253,7 +266,7 @@ void suite("exporting a story as video", { skip }, () => {
     await s.speech(r.ok ? r.beat : "");
     const out = path.join(root, "notes.mp4");
     await exportVideo(s, { out, width: 320, fps: 12, workers: 1 });
-    const plan = planVideo(s.player(), s.record.beats, 12);
+    const plan = planVideo((await inProcess(s)).player(), s.record.beats, 12);
     const [c5, e5] = plan.notes;
     assert.deepEqual(
       plan.notes.map((n) => n.label),
@@ -310,7 +323,7 @@ void suite("exporting a story as video", { skip }, () => {
       `the voice at ${(under / voice).toFixed(2)} of itself while the note sounds`,
     );
     // The Tone sounds from its add on, to the story's end.
-    const add = s.player().schedule(0).changes.at(-1)!;
+    const add = (await inProcess(s)).player().schedule(0).changes.at(-1)!;
     const zero = plan.timeline.spans[0]!.start;
     assert.ok(level(300, 0, zero + add.start - 0.05) < 0.002);
     // Once added it sounds, dipped while the second line speaks and
