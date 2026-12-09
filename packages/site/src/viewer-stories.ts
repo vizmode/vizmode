@@ -135,6 +135,15 @@ export class ViewerStories implements StoryService {
     return Promise.resolve(null);
   }
 
+  /** Nothing is shared or published, so no revision is anyone's to see. */
+  revision(): Promise<Response | null> {
+    return Promise.resolve(null);
+  }
+
+  revisionAsset(): Promise<Response | null> {
+    return Promise.resolve(null);
+  }
+
   async myStories(personId: string, cursor?: string): Promise<MyStoryPage> {
     const page = await this.#viewer.explainers(personId, cursor);
     return { stories: page.explainers.map(mine), next: page.next };

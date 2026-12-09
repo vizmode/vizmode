@@ -11,6 +11,7 @@
 // the gallery do. Rendered on demand; shared caches keep it a minute.
 import type { ProfileView } from "../contract/contract.ts";
 import { isHandleForm, profilePath } from "../contract/handles.ts";
+import { PAGE_SECONDS, markEdge } from "../edge-cache.ts";
 import { siteEnv } from "../env.ts";
 import StoryCard from "../islands/StoryCard.tsx";
 import Layout from "../layouts/Layout.astro";
@@ -44,6 +45,11 @@ if (page === null) {
   Astro.response.headers.set("cache-control", "no-store");
 } else {
   Astro.response.headers.set("cache-control", "public, max-age=60, stale-while-revalidate=600");
+  // Kept at the edge a minute, and purged as the handle or its stories change.
+  markEdge(Astro.response.headers, {
+    seconds: PAGE_SECONDS,
+    tags: [`h:${page.handle}`, "lists"],
+  });
 }
 const later = cursor !== undefined;
 const count = page === null ? "" : `${page.total} ${page.total === 1 ? "story" : "stories"} in the gallery`;

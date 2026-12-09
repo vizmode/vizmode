@@ -150,6 +150,25 @@ async function liveSession(name: string, speech = false) {
   };
 }
 
+/**
+ * Reads `read` until `holds` says its value does, or 5 s pass, and
+ * answers the last value read. A control says the value of the last
+ * frame drawn, and a slow machine draws a frame later than a fast one:
+ * a test asserts on what it waits for, never on a fixed time.
+ */
+async function eventually<T>(
+  read: () => Promise<T>,
+  holds: (value: T) => boolean,
+): Promise<T> {
+  const until = Date.now() + 5000;
+  let value = await read();
+  while (!holds(value) && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    value = await read();
+  }
+  return value;
+}
+
 /** Presses the button at `selector` from the keyboard (press.ts). */
 function press(page: Page, selector: string): Promise<void> {
   return pressKey(page.locator(selector));
@@ -1217,22 +1236,36 @@ export default component({
     const plays = (log: LoggedEvent[], beat: string) =>
       log.filter((e) => e.kind === "play" && e.beat === beat);
     // Played before its voice is made, a turn plays without it; the
-    // play is wanted once the voice is on disk. The speech service has
-    // taken over 30 s to answer while other sessions used it.
-    const voiced = async (beat: string) => {
+    // play is wanted once the voice is on disk, and once the page has
+    // heard so: it fetches a line's audio as its word of it arrives, which
+    // a busy machine delivers later. The speech service has taken over
+    // 30 s to answer while other sessions used it.
+    const voiced = async (page: Page, beat: string) => {
       const file = path.join(live.home, "sessions", "prompt", "session.json");
       const deadline = Date.now() + 90_000;
+      let audio: string[];
       for (;;) {
         const s = JSON.parse(await fs.readFile(file, "utf8")) as {
           beats: { id: string; lines: { audio?: string }[] }[];
         };
         const lines = s.beats.find((b) => b.id === beat)?.lines ?? [];
         if (lines.length > 0 && lines.every((l) => l.audio !== undefined)) {
-          return;
+          audio = lines.map((l) => l.audio!);
+          break;
         }
         assert.ok(Date.now() < deadline, `${beat} was never voiced`);
         await new Promise((r) => setTimeout(r, 200));
       }
+      await page.waitForFunction(
+        (keys) => {
+          const fetched = performance
+            .getEntriesByType("resource")
+            .map((e) => e.name);
+          return keys.every((k) => fetched.some((name) => name.includes(k)));
+        },
+        audio,
+        { timeout: 30_000, polling: 100 },
+      );
     };
     try {
       // The bar's play button clicked while the overlay asks for sound:
@@ -1248,7 +1281,7 @@ export default component({
         ],
       });
       await page.waitForSelector(".start", { timeout: 30_000 });
-      await voiced("b1");
+      await voiced(page, "b1");
       await page.click('.transport button[aria-label^="Play"]');
       const heard = await live.until(
         "b1 never played",
@@ -1274,7 +1307,7 @@ export default component({
         ],
       });
       await fresh.waitForSelector(".start", { timeout: 30_000 });
-      await voiced("b2");
+      await voiced(fresh, "b2");
       await fresh.$eval('.transport button[aria-label^="Play"]', (b) =>
         (b as HTMLElement).click(),
       );
@@ -2159,8 +2192,9 @@ export default component({
       );
       const before = await admiration();
       await praise.click();
-      await page.waitForTimeout(100);
-      const after = await admiration();
+      // The control says the value of the last frame drawn, so it shows
+      // the click at the next frame, however long that takes.
+      const after = await eventually(admiration, (v) => v > before + 0.2);
       assert.ok(
         after > before + 0.2,
         `praise topped it up: ${before} → ${after}`,
@@ -2172,9 +2206,8 @@ export default component({
             e.kind === "click" && (e as { node?: string }).node === "praise",
         ),
       );
-      await page.waitForTimeout(800);
       assert.ok(
-        (await admiration()) < after - 0.04,
+        (await eventually(admiration, (v) => v < after - 0.04)) < after - 0.04,
         "and it drains again from there",
       );
 
@@ -2211,15 +2244,14 @@ export default component({
       await page.mouse.down();
       await page.mouse.move(near, y, { steps: 4 });
       await page.mouse.up();
-      await page.waitForTimeout(100);
-      assert.equal(await fold.getAttribute("aria-valuenow"), "0.4");
+      const folded = () => fold.getAttribute("aria-valuenow");
+      assert.equal(await eventually(folded, (v) => v === "0.4"), "0.4");
       assert.equal(
         await fold.getAttribute("aria-valuetext"),
         "0.4, square base",
       );
       await page.keyboard.press("PageUp");
-      await page.waitForTimeout(100);
-      assert.equal(await fold.getAttribute("aria-valuenow"), "1");
+      assert.equal(await eventually(folded, (v) => v === "1"), "1");
       assert.ok(await playing(), "still playing after the slide");
       const shots = process.env.VIZMODE_E2E_OUT ?? live.home;
       await page.screenshot({ path: path.join(shots, "interact-dark.png") });

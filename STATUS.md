@@ -104,6 +104,8 @@ Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and
 
 **Built, not merged or deployed:** publishing a series publishes its stories (notebooks/hosting.md, 2026-12-08), on branch `series-publish-all`: one license and credit for all, the nearest license a copy may take, one action against the publishing limit, stories past the day's reviews waiting their turn on the studio's alarm, and Unpublish asking whether its stories go too. Deploying adds a studio migration (`series-queue/0001`) and no Durable Object class.
 
+**Built, not merged or deployed:** public reads leave the PublicDomain (notebooks/hosting.md, 2026-12-08), on branch `public-reads-off-durable-objects`. The PublicDomain is the writer only and mirrors each change to a global D1 read model through a trigger-filled outbox. Revocations go to D1 and the edge first. Every visitor's read reaches D1 and R2 alone. Shared stories play R2 snapshots. Revisions have immutable addresses. The site keeps public pages at the edge, purged by tag. After deploying, run `review reads backfill --yes` and `review reads verify` at once. The edge cache turns on only once the owner adds a `CLOUDFLARE_PURGE_TOKEN` secret (Zone → Cache Purge) and deploys again; until then nothing is kept at the edge.
+
 **Running:** nothing.
 
 **Known:**

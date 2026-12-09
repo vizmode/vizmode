@@ -1,11 +1,15 @@
 /**
  * Before any page renders: the viewer's API is answered here
- * (viewer.ts), and every page the Worker renders leaves with the site's
- * headers (security.ts). Prerendered pages get the same headers from
+ * (viewer.ts); a public page is answered from the edge where it is kept
+ * there (edge-cache.ts), and kept if it asks to be; and every page the
+ * Worker renders leaves with the site's headers (security.ts), from
+ * the edge or not. Prerendered pages get the same headers from
  * public/_headers, since they never reach the Worker.
  */
 
 import { defineMiddleware } from "astro:middleware";
+import { sessionToken } from "./account.ts";
+import { defaultStore, throughEdge } from "./edge-cache.ts";
 import { siteEnv } from "./env.ts";
 import { analyticsAllowed } from "./analytics.ts";
 import {
@@ -50,10 +54,32 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (isViewerApi(context.url.pathname)) {
     return serveViewerApi(env, context.request);
   }
-  // A copy, since a redirect's headers can't be changed in place.
-  const response = new Response(...(await responseParts(next)));
   const issuer = new URL(env.VIZMODE_ISSUER).origin;
   const site = new URL(env.VIZMODE_ORIGIN).origin;
+  const waitUntil = (
+    context.locals as { cfContext?: { waitUntil(p: Promise<unknown>): void } }
+  ).cfContext;
+  // A copy, since a redirect's headers can't be changed in place.
+  const response = new Response(
+    ...(await responseParts(() =>
+      throughEdge({
+        request: context.request,
+        url: context.url,
+        origin: site,
+        enabled: env.VIZMODE_EDGE_CACHE === "on",
+        signedIn: sessionToken(context.request) !== undefined,
+        store: defaultStore(),
+        render: next,
+        later: (work) => {
+          if (waitUntil === undefined) {
+            void work;
+          } else {
+            waitUntil.waitUntil(work);
+          }
+        },
+      }),
+    )),
+  );
   // The CSP Astro rendered for the page names its inline scripts'
   // hashes (astro.config.ts): they join the site's policy, which takes
   // its place.

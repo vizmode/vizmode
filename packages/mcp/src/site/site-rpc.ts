@@ -12,6 +12,10 @@
  * The app signs the person in and names them; every `personId` is
  * taken on that trust, checked only for its shape, and every story of
  * theirs is checked against their own studio (site-ops.ts).
+ *
+ * What anyone may see is read from the read model in D1 and from R2
+ * (reads/), never from a Durable Object: only a person's own story,
+ * their account, and every change reach one.
  */
 
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -33,6 +37,7 @@ import type {
   Outcome,
   PublishRequest,
   RenameOutcome,
+  RevisionPart,
   SharedStory,
   StoryService,
   StoryView,
@@ -60,6 +65,7 @@ import type {
 } from "@vizmode/site/billing";
 import * as AccountOps from "../account/account-ops.ts";
 import type { Env } from "../cloudflare.ts";
+import { countedEnv, counting, doCalls } from "../util/do-count.ts";
 import { HttpError } from "../util/http.ts";
 import * as SiteOps from "./site-ops.ts";
 import * as SiteSeries from "./site-series.ts";
@@ -81,6 +87,23 @@ export class SiteRpc
     }
   }
 
+  /** The environment, every Durable Object call counted where asked. */
+  get #env(): Env {
+    return counting(this.env) ? countedEnv(this.env) : this.env;
+  }
+
+  /**
+   * The calls into Durable Objects counted since the last ask, by
+   * binding: for the tests and the read path's measurements alone.
+   */
+  async doCalls(reset: boolean): Promise<Record<string, number>> {
+    this.#caller();
+    if (!counting(this.env)) {
+      throw new HttpError(404, "not counting");
+    }
+    return doCalls(reset);
+  }
+
   #person(personId: string): string {
     this.#caller();
     if (typeof personId !== "string" || !PERSON.test(personId)) {
@@ -91,17 +114,17 @@ export class SiteRpc
 
   async listGallery(query: GalleryQuery): Promise<GalleryPage> {
     this.#caller();
-    return SiteOps.listGallery(this.env, query ?? {});
+    return SiteOps.listGallery(this.#env, query ?? {});
   }
 
   async galleryStory(id: string): Promise<GalleryStory | null> {
     this.#caller();
-    return SiteOps.galleryStory(this.env, id);
+    return SiteOps.galleryStory(this.#env, id);
   }
 
   async sharedStory(shareId: string): Promise<SharedStory | null> {
     this.#caller();
-    return SiteOps.sharedStory(this.env, shareId);
+    return SiteOps.sharedStory(this.#env, shareId);
   }
 
   async story(
@@ -112,7 +135,49 @@ export class SiteRpc
       this.#person(personId);
     }
     this.#caller();
-    return SiteOps.story(this.env, page, personId);
+    return SiteOps.story(this.#env, page, personId);
+  }
+
+  /**
+   * A part of a story's revision, by its page and revision (site-ops.ts's
+   * revision): what the site serves at /story/<page>/r/<revision>/, the
+   * same for anyone, from the read model and R2 alone.
+   */
+  async revision(
+    page: string,
+    revision: string,
+    part: RevisionPart,
+  ): Promise<Response | null> {
+    this.#caller();
+    if (
+      typeof page !== "string" ||
+      typeof revision !== "string" ||
+      (part !== "story" &&
+        part !== "poster" &&
+        part !== "poster-light" &&
+        part !== "card" &&
+        part !== "fork")
+    ) {
+      return null;
+    }
+    return SiteOps.revision(this.#env, page, revision, part);
+  }
+
+  /** A narration or picture of a story's revision, by its key. */
+  async revisionAsset(
+    page: string,
+    revision: string,
+    key: string,
+  ): Promise<Response | null> {
+    this.#caller();
+    if (
+      typeof page !== "string" ||
+      typeof revision !== "string" ||
+      typeof key !== "string"
+    ) {
+      return null;
+    }
+    return SiteOps.revisionAsset(this.#env, page, revision, key);
   }
 
   async media(of: MediaOf, part: MediaPart): Promise<Response | null> {
@@ -133,7 +198,7 @@ export class SiteRpc
     if ("personId" in of) {
       this.#person(of.personId);
     }
-    return SiteOps.media(this.env, of, part);
+    return SiteOps.media(this.#env, of, part);
   }
 
   async asset(of: MediaOf, key: string): Promise<Response | null> {
@@ -144,23 +209,23 @@ export class SiteRpc
     if ("personId" in of) {
       this.#person(of.personId);
     }
-    return SiteOps.asset(this.env, of, key);
+    return SiteOps.asset(this.#env, of, key);
   }
 
   async myStories(personId: string, cursor?: string): Promise<MyStoryPage> {
-    return SiteOps.myStories(this.env, this.#person(personId), cursor);
+    return SiteOps.myStories(this.#env, this.#person(personId), cursor);
   }
 
   async myStory(personId: string, storyId: string): Promise<MyStory | null> {
-    return SiteOps.myStory(this.env, this.#person(personId), storyId);
+    return SiteOps.myStory(this.#env, this.#person(personId), storyId);
   }
 
   async share(personId: string, storyId: string): Promise<Outcome> {
-    return SiteOps.share(this.env, this.#person(personId), storyId);
+    return SiteOps.share(this.#env, this.#person(personId), storyId);
   }
 
   async unshare(personId: string, storyId: string): Promise<Outcome> {
-    return SiteOps.unshare(this.env, this.#person(personId), storyId);
+    return SiteOps.unshare(this.#env, this.#person(personId), storyId);
   }
 
   async setCategory(
@@ -169,7 +234,7 @@ export class SiteRpc
     category: CategoryId,
   ): Promise<Outcome> {
     return SiteOps.setCategory(
-      this.env,
+      this.#env,
       this.#person(personId),
       storyId,
       category,
@@ -181,7 +246,7 @@ export class SiteRpc
     storyId: string,
     name: StoryName,
   ): Promise<RenameOutcome> {
-    return SiteOps.rename(this.env, this.#person(personId), storyId, name);
+    return SiteOps.rename(this.#env, this.#person(personId), storyId, name);
   }
 
   async publish(
@@ -190,7 +255,7 @@ export class SiteRpc
     request: PublishRequest,
   ): Promise<Outcome> {
     return SiteOps.publish(
-      this.env,
+      this.#env,
       this.#person(personId),
       storyId,
       request ?? {},
@@ -198,11 +263,11 @@ export class SiteRpc
   }
 
   async unpublish(personId: string, storyId: string): Promise<Outcome> {
-    return SiteOps.unpublish(this.env, this.#person(personId), storyId);
+    return SiteOps.unpublish(this.#env, this.#person(personId), storyId);
   }
 
   async deleteStory(personId: string, storyId: string): Promise<Deletion> {
-    return SiteOps.deleteStory(this.env, this.#person(personId), storyId);
+    return SiteOps.deleteStory(this.#env, this.#person(personId), storyId);
   }
 
   async vote(
@@ -210,7 +275,7 @@ export class SiteRpc
     page: string,
     vote: Vote | null,
   ): Promise<VoteOutcome> {
-    return SiteOps.vote(this.env, this.#person(personId), page, vote ?? null);
+    return SiteOps.vote(this.#env, this.#person(personId), page, vote ?? null);
   }
 
   async view(
@@ -222,7 +287,12 @@ export class SiteRpc
       this.#person(personId);
     }
     this.#caller();
-    await SiteOps.view(this.env, page, viewing, personId);
+    // Counted after the answer: a view never waits on its count.
+    this.ctx.waitUntil(
+      SiteOps.view(this.#env, page, viewing, personId).catch((err: unknown) =>
+        console.error("counting a view", err),
+      ),
+    );
   }
 
   // Series (@vizmode/site/series): reads by page as the person may see
@@ -236,23 +306,23 @@ export class SiteRpc
       this.#person(personId);
     }
     this.#caller();
-    return SiteSeries.series(this.env, page, personId);
+    return SiteSeries.series(this.#env, page, personId);
   }
 
   async seriesCard(page: string): Promise<Response | null> {
     this.#caller();
-    return SiteSeries.seriesCard(this.env, page);
+    return SiteSeries.seriesCard(this.#env, page);
   }
 
   async mySeries(personId: string): Promise<readonly MySeries[]> {
-    return SiteSeries.mySeries(this.env, this.#person(personId));
+    return SiteSeries.mySeries(this.#env, this.#person(personId));
   }
 
   async createSeries(
     personId: string,
     series: NewSeries,
   ): Promise<SeriesOutcome> {
-    return SiteSeries.createSeries(this.env, this.#person(personId), series);
+    return SiteSeries.createSeries(this.#env, this.#person(personId), series);
   }
 
   async updateSeries(
@@ -261,7 +331,7 @@ export class SiteRpc
     change: SeriesChange,
   ): Promise<SeriesOutcome> {
     return SiteSeries.updateSeries(
-      this.env,
+      this.#env,
       this.#person(personId),
       page,
       change,
@@ -274,7 +344,7 @@ export class SiteRpc
     page: string | null,
   ): Promise<SeriesOutcome> {
     return SiteSeries.placeStory(
-      this.env,
+      this.#env,
       this.#person(personId),
       storyId,
       page ?? null,
@@ -287,7 +357,7 @@ export class SiteRpc
     stories: readonly string[],
   ): Promise<SeriesOutcome> {
     return SiteSeries.orderSeries(
-      this.env,
+      this.#env,
       this.#person(personId),
       page,
       stories,
@@ -295,7 +365,7 @@ export class SiteRpc
   }
 
   async deleteSeries(personId: string, page: string): Promise<Deletion> {
-    return SiteSeries.deleteSeries(this.env, this.#person(personId), page);
+    return SiteSeries.deleteSeries(this.#env, this.#person(personId), page);
   }
 
   async shareSeries(
@@ -304,7 +374,7 @@ export class SiteRpc
     shared: boolean,
   ): Promise<SeriesOutcome> {
     return SiteSeries.shareSeries(
-      this.env,
+      this.#env,
       this.#person(personId),
       page,
       // Whatever the binding was sent, only true shares.
@@ -317,7 +387,7 @@ export class SiteRpc
     page: string,
   ): Promise<SeriesPublishing | null> {
     return SiteSeriesPublish.seriesPublishing(
-      this.env,
+      this.#env,
       this.#person(personId),
       page,
     );
@@ -329,7 +399,7 @@ export class SiteRpc
     request: SeriesPublishRequest,
   ): Promise<SeriesOutcome> {
     return SiteSeriesPublish.publishSeries(
-      this.env,
+      this.#env,
       this.#person(personId),
       page,
       request,
@@ -342,7 +412,7 @@ export class SiteRpc
     stories: boolean,
   ): Promise<SeriesOutcome> {
     return SiteSeriesPublish.unpublishSeries(
-      this.env,
+      this.#env,
       this.#person(personId),
       page,
       // Whatever the binding was sent, only true takes its stories out.
@@ -354,7 +424,7 @@ export class SiteRpc
   // person's object in vizmode-auth, which alone holds Stripe's keys.
 
   async credits(personId: string): Promise<CreditsView> {
-    return this.env.AUTH.creditsOf(this.#person(personId));
+    return this.#env.AUTH.creditsOf(this.#person(personId));
   }
 
   async buyMinutes(
@@ -363,7 +433,7 @@ export class SiteRpc
     code?: string | null,
     address?: string,
   ): Promise<BillingLink> {
-    return this.env.AUTH.buyMinutes(
+    return this.#env.AUTH.buyMinutes(
       this.#person(personId),
       typeof pack === "string" ? pack : "",
       typeof code === "string" ? code.slice(0, 64) : null,
@@ -378,7 +448,7 @@ export class SiteRpc
     attempt: string | null,
     address: string,
   ): Promise<CodeOutcome> {
-    return this.env.AUTH.redeemCode(
+    return this.#env.AUTH.redeemCode(
       this.#person(personId),
       typeof code === "string" ? code.slice(0, 64) : "",
       typeof attempt === "string" ? attempt.slice(0, 64) : null,
@@ -391,7 +461,7 @@ export class SiteRpc
     setting: TopUpSetting,
   ): Promise<CreditsOutcome> {
     const given = (setting ?? {}) as Partial<TopUpSetting>;
-    return this.env.AUTH.setAutoTopUp(this.#person(personId), {
+    return this.#env.AUTH.setAutoTopUp(this.#person(personId), {
       on: given.on === true,
       pack: typeof given.pack === "string" ? given.pack : "",
       ceilingCents:
@@ -402,46 +472,46 @@ export class SiteRpc
   async forgetBilling(
     personId: string,
   ): Promise<{ readonly customer: boolean }> {
-    return this.env.AUTH.forgetBilling(this.#person(personId));
+    return this.#env.AUTH.forgetBilling(this.#person(personId));
   }
 
   // ---- The person's account (account/). ----
 
   async handleOf(personId: string): Promise<string> {
-    return AccountOps.handleOf(this.env, this.#person(personId));
+    return AccountOps.handleOf(this.#env, this.#person(personId));
   }
 
   async account(personId: string): Promise<Account> {
-    return AccountOps.account(this.env, this.#person(personId));
+    return AccountOps.account(this.#env, this.#person(personId));
   }
 
   async checkHandle(personId: string, handle: string): Promise<HandleCheck> {
-    return AccountOps.checkHandle(this.env, this.#person(personId), handle);
+    return AccountOps.checkHandle(this.#env, this.#person(personId), handle);
   }
 
   async changeHandle(
     personId: string,
     handle: string,
   ): Promise<AccountOutcome> {
-    return AccountOps.changeHandle(this.env, this.#person(personId), handle);
+    return AccountOps.changeHandle(this.#env, this.#person(personId), handle);
   }
 
   async setCredit(
     personId: string,
     credit: string | null,
   ): Promise<AccountOutcome> {
-    return AccountOps.setCredit(this.env, this.#person(personId), credit);
+    return AccountOps.setCredit(this.#env, this.#person(personId), credit);
   }
 
   async profile(handle: string, cursor?: string): Promise<ProfileView | null> {
     this.#caller();
-    return AccountOps.profile(this.env, handle, cursor);
+    return AccountOps.profile(this.#env, handle, cursor);
   }
 
   async deleteAccount(personId: string, last?: boolean): Promise<Deletion> {
     const id = this.#person(personId);
     return last === true
-      ? AccountOps.finishDeletion(this.env, id)
-      : AccountOps.deleteAccount(this.env, id);
+      ? AccountOps.finishDeletion(this.#env, id)
+      : AccountOps.deleteAccount(this.#env, id);
   }
 }

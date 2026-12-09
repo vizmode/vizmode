@@ -36,6 +36,7 @@ import type {
   ViewerEvent,
 } from "./session.ts";
 import {
+  ESTIMATE_ERROR,
   beatsStamp,
   playbackTimes,
   playedBeats,
@@ -48,10 +49,13 @@ import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
 import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
-import { TOPICS, guideFor, guideText } from "./guides.ts";
+import { GUIDE_PAGES, guidePage, guidePageFor } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import { faultLine, recordFault, toModel } from "./faults.ts";
+import { sourceHash } from "./library.ts";
+import type { Region } from "./region.ts";
+import { regionProblem } from "./region.ts";
 import { seriesTool } from "./series.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
@@ -354,7 +358,42 @@ const PARTS = z.union([z.string(), z.array(z.string()).min(1)]).optional();
  * scene_check's input: a beat, and param values to draw its end at, or
  * words to draw it at, and nodes to list the parts of.
  */
+/** Pictures twice as large: a single one wider, a sheet two to a row. */
+const LARGE = z
+  .boolean()
+  .optional()
+  .describe(
+    "true for larger pictures, to judge small text: a single picture 1600 wide, a contact sheet's two to a row.",
+  );
+
+/** A part of the frame to enlarge in a single picture. */
+const REGION = z
+  .tuple([z.number(), z.number(), z.number(), z.number()])
+  .optional()
+  .refine((r) => r === undefined || regionProblem(r) === undefined, {
+    message:
+      "region: [x0, y0, x1, y1] within the frame, x from -8 to 8 and y from -4.5 to 4.5, each right of and above the one before",
+  })
+  .describe(
+    "Only this part of a single picture, enlarged to its width: [x0, y0, x1, y1] in the frame's units (16 by 9, 0,0 its middle, y up), [2, -1, 8, 3] for its right side. To read small text.",
+  );
+
+/** A check's or still's pictures as `large` and `region` ask. */
+function pictures(
+  large: boolean | undefined,
+  region: Region | undefined,
+  width: number,
+): { width: number; columns?: number; region?: Region } {
+  return {
+    width: large === true ? 1600 : width,
+    ...(large === true ? { columns: 2 } : {}),
+    ...(region === undefined ? {} : { region }),
+  };
+}
+
 const CHECK_INPUT = BEAT_INPUT.extend({
+  large: LARGE,
+  region: REGION,
   sweep: SWEEP.describe(
     'Draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
   ),
@@ -596,8 +635,11 @@ export function registerTools(
       inputSchema: CHECK_INPUT,
       annotations: { readOnlyHint: true },
     },
-    async (beat) => {
-      const r = await sessions.current.check(beat, { width: 1024 });
+    async ({ large, region, ...beat }) => {
+      const r = await sessions.current.check(
+        beat,
+        pictures(large, region, 1024),
+      );
       // What a check leaves pending, or an error naming a component,
       // shows every component's state; otherwise nothing is said of them.
       const components = componentsOn(
@@ -649,10 +691,10 @@ export function registerTools(
       const end = `${
         r.spoken === undefined
           ? ""
-          : `Spoken otherwise than written, as code is read aloud or the story's "pronounce" says; captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
+          : `As the voice is sent each line that it says otherwise than written (code read aloud, the story's "pronounce"), or that holds numbers it reads as it judges, which "pronounce" can settle ({"1956": "nineteen fifty-six"}); captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
       }${r.parts === undefined ? "" : `Parts where it ends:\n${r.parts}\n`}${
         r.moments !== undefined
-          ? `The beat at ${r.moments.join(", ")}, left to right and top to bottom, each labeled with its time, line and word, timed by an estimate of the narration:`
+          ? `The beat at ${r.moments.join(", ")}, left to right and top to bottom, each labeled with its time, line and word, timed by an estimate of the narration (${ESTIMATE_ERROR}):`
           : r.sweep === undefined
             ? "Its end:"
             : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
@@ -916,14 +958,24 @@ export function registerTools(
         parts: PARTS.describe(
           'List every keyed element these nodes draw at the moment shown, each with the middle and size of what it draws (and depth, for 3D), and their anchors: "helix" or ["helix", "cell"]. To see which part of a turning drawing is where.',
         ),
+        large: LARGE,
+        region: REGION,
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ beat, step, at, params, sweep, parts }) => {
+    async ({ beat, step, at, params, sweep, parts, large, region }) => {
       try {
+        const asked = pictures(large, region, 1024);
         const still = await sessions.current.frame({
           // One picture at the view's width; a sheet at its own.
-          ...(sweep === undefined ? { width: 1024 } : { sweep }),
+          ...(sweep === undefined
+            ? asked
+            : {
+                sweep,
+                ...(asked.columns === undefined
+                  ? {}
+                  : { columns: asked.columns }),
+              }),
           ...(beat === undefined ? {} : { beat }),
           ...(step === undefined ? {} : { step }),
           ...(at === undefined ? {} : { at }),
@@ -981,12 +1033,14 @@ export function registerTools(
             "true to begin with the scene cut into a beat that opens a scene, as the story plays straight through: a fade, or a zoom through a node.",
           ),
         params: PARAMS,
+        large: LARGE,
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ beat, frames, from, to, cut, params }) => {
+    async ({ beat, frames, from, to, cut, params, large }) => {
       try {
         const film = await sessions.current.film({
+          ...(large === true ? { columns: 2 } : {}),
           ...(cut === true ? { mode: "sequence" as const } : {}),
           ...(beat === undefined ? {} : { beat }),
           ...(frames === undefined ? {} : { frames }),
@@ -996,11 +1050,11 @@ export function registerTools(
         });
         const timing = film.spoken
           ? "timed by its narration audio"
-          : "timed by an estimate, since some of its narration has no audio yet";
+          : `timed by an estimate, since some of its narration has no audio yet (${ESTIMATE_ERROR})`;
         return {
           content: [
             text(
-              `${film.beat}: ${film.times.length} frames from ${film.times[0]!.toFixed(2)} to ${film.times.at(-1)!.toFixed(2)} s of ${film.duration.toFixed(2)} s, ${timing}.`,
+              `${film.beat}: ${film.times.length} frames from ${film.times[0]!.toFixed(2)} to ${film.times.at(-1)!.toFixed(2)} s of ${film.duration.toFixed(2)} s, ${timing}.${film.opens === undefined ? "" : ` The frame is empty before its first entrance, so the film starts where that shows; "from": "start" films from 0.`}`,
             ),
             image(film.png),
           ],
@@ -1021,54 +1075,132 @@ export function registerTools(
     {
       title: "VizMode: components",
       description: LIBRARY_PRIMER,
-      inputSchema: z.object({ name: z.string().optional() }),
+      inputSchema: z.object({
+        name: z
+          .string()
+          .optional()
+          .describe(
+            "One component: your own one's TypeScript source, or a standard one's full props.",
+          ),
+        names: z
+          .array(z.string())
+          .optional()
+          .describe(
+            'Several at once, each answered as "name" answers it: ["Box", "Arrow", "Gear"].',
+          ),
+        props: z
+          .boolean()
+          .optional()
+          .describe(
+            "With name or names: each component's props alone, without what it is, and your own ones' props in place of their source.",
+          ),
+        lines: z
+          .tuple([z.number().int().min(1), z.number().int().min(1)])
+          .optional()
+          .describe(
+            "With name, of your own component: only those lines of its source, numbered, [40, 90].",
+          ),
+        find: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            "With name, of your own component: only the lines of its source holding this text, numbered, each with the line either side.",
+          ),
+      }),
       annotations: { readOnlyHint: true },
     },
-    ({ name }) => {
+    ({ name, names, props, lines, find }) => {
       const s = sessions.current;
       const own = s.record.libraries[s.libraryVersion - 1]?.sources ?? {};
-      if (name !== undefined) {
-        // The source edits go to: pending, as a check left it, or else
-        // the latest beat's.
-        const src = s.currentSource(name);
-        if (src !== undefined) {
+      const lib = s.library();
+      // The source edits go to: pending, as a check left it, or else
+      // the latest beat's.
+      const pendingNote = (n: string) =>
+        `${n} is pending, as the last check left it; the next commit takes it, and edits go to it:`;
+      if (lines !== undefined || find !== undefined) {
+        const src = name === undefined ? undefined : s.currentSource(name);
+        if (src === undefined || names !== undefined) {
           return {
+            isError: true,
             content: [
-              ...(src.pending
-                ? [
-                    text(
-                      `${name} is pending, as the last check left it; the next commit takes it, and edits go to it:`,
-                    ),
-                  ]
-                : []),
-              text(src.source),
+              text(
+                `"lines" and "find" read part of one of your own components' source: give its "name" alone${Object.keys(own).length === 0 ? "; this story has none" : `, one of ${Object.keys(own).join(", ")}`}`,
+              ),
             ],
           };
         }
-        const std = s.library(0).get(name);
         return {
-          ...(std === undefined ? { isError: true } : {}),
+          content: [
+            ...(src.pending ? [text(pendingNote(name!))] : []),
+            text(sourcePart(name!, src.source, lines, find)),
+          ],
+        };
+      }
+      const asked = [...(name === undefined ? [] : [name]), ...(names ?? [])];
+      const alone =
+        name !== undefined && names === undefined && props !== true
+          ? s.currentSource(name)
+          : undefined;
+      if (alone !== undefined) {
+        return {
+          content: [
+            ...(alone.pending ? [text(pendingNote(name!))] : []),
+            text(alone.source),
+          ],
+        };
+      }
+      if (asked.length > 0) {
+        const one = (n: string): string | undefined => {
+          const src = s.currentSource(n);
+          const comp = lib.get(n) ?? s.library(0).get(n);
+          if (src !== undefined && (props !== true || comp === undefined)) {
+            const head = src.pending
+              ? `${pendingNote(n)}\n`
+              : asked.length === 1
+                ? ""
+                : `${n}, its source:\n`;
+            return `${head}${src.source}`;
+          }
+          if (comp === undefined) {
+            return undefined;
+          }
+          return props === true
+            ? signature(n, comp, false)
+            : `${signature(n, comp)}\n(a standard component; its source is not part of the session)`;
+        };
+        const answers = [...new Set(asked)].map((n) => ({ n, a: one(n) }));
+        return {
+          ...(answers.every((x) => x.a === undefined) ? { isError: true } : {}),
           content: [
             text(
-              std !== undefined
-                ? `${signature(name, std)}\n(a standard component; its source is not part of the session)`
-                : `no component "${name}"`,
+              answers
+                .map(({ n, a }) => a ?? `no component "${n}"`)
+                .join(props === true ? "\n" : "\n\n"),
             ),
           ],
         };
       }
-      const lib = sessions.current.library();
-      const lines = [
+      // One line each: a list of names to choose from, not their docs.
+      const first = (c: { readonly describe?: string }) =>
+        (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
+      const listed = [
+        'Components, one a line. scene_library {"names": ["Box", "Arrow"]} gives their full props ("props": true, the props alone), and "name" your own one\'s source, or part of it with "lines": [40, 90] or "find": "text"; the guide named covers each.',
         ...[...lib]
           .filter(([, c]) => c.aliasOf === undefined)
-          .map(
-            ([n, c]) => `${n in own ? "own" : "standard"}  ${signature(n, c)}`,
-          ),
+          .map(([n, c]) => {
+            const src = own[n];
+            if (src !== undefined) {
+              return `own  ${n}: ${first(c)} ${sourceHash(src)} (${src.split("\n").length} lines)`;
+            }
+            const page = guidePageFor(n);
+            return `standard  ${n}: ${first(c)}${page === undefined ? "" : ` (${page})`}`;
+          }),
         ...Object.keys(own)
           .filter(isModuleName)
           .map((n) => `module  ${n}  (import from "./${n}")`),
       ];
-      return { content: [text(lines.join("\n"))] };
+      return { content: [text(listed.join("\n"))] };
     },
   );
 
@@ -1078,7 +1210,10 @@ export function registerTools(
       title: "VizMode: start here, the manual and guides",
       description: GUIDE_PRIMER,
       inputSchema: z.object({
-        topic: z.enum(TOPICS).optional().describe(TOPIC_PRIMER),
+        topic: z
+          .enum(GUIDE_PAGES as [string, ...string[]])
+          .optional()
+          .describe(TOPIC_PRIMER),
       }),
       annotations: { readOnlyHint: true },
     },
@@ -1092,7 +1227,7 @@ export function registerTools(
           text(
             topic === undefined
               ? manual(s.library(0))
-              : guideText(topic, s.library()),
+              : guidePage(topic, s.library()),
           ),
         ],
       };
@@ -1548,7 +1683,7 @@ function guideHints(errors: readonly string[], s: Session): string[] {
   const topics = new Set<string>();
   for (const e of errors) {
     for (const name of e.matchAll(/\b([A-Z][A-Za-z]+)(?=[:(])/g)) {
-      const topic = guideFor(name[1]!);
+      const topic = guidePageFor(name[1]!);
       if (topic !== undefined) {
         topics.add(topic);
       }
@@ -1573,7 +1708,9 @@ function guideHints(errors: readonly string[], s: Session): string[] {
     : [];
   return [
     ...manualHint,
-    ...[...topics].map((t) => `guide: scene_guide("${t}") covers this`),
+    ...[...topics].map(
+      (t) => `guide: scene_guide {"topic": "${t}"} covers this`,
+    ),
     ...unknown,
   ];
 }
@@ -1928,4 +2065,52 @@ function stripUndefined<T extends object>(o: T): T {
   return Object.fromEntries(
     Object.entries(o).filter(([, v]) => v !== undefined),
   ) as T;
+}
+
+/**
+ * Part of a component's source, its lines numbered as an editor numbers
+ * them: lines `[from, to]`, or those holding `find` with the line either
+ * side. Headed with the component's mark, so a part read now can be told
+ * from one read before a change.
+ */
+export function sourcePart(
+  name: string,
+  source: string,
+  lines: readonly [number, number] | undefined,
+  find: string | undefined,
+): string {
+  const all = source.split("\n");
+  const head = `${name} ${sourceHash(source)}, ${all.length} lines`;
+  const numbered = (i: number) => `${String(i + 1).padStart(4)}| ${all[i]}`;
+  if (lines !== undefined) {
+    const from = Math.max(1, Math.min(lines[0], lines[1]));
+    const to = Math.min(all.length, Math.max(lines[0], lines[1]));
+    if (from > all.length) {
+      return `${head}: it has no line ${from}`;
+    }
+    const shown: string[] = [];
+    for (let i = from - 1; i < to; i++) {
+      shown.push(numbered(i));
+    }
+    return `${head}; lines ${from} to ${to}:\n${shown.join("\n")}`;
+  }
+  const hits = all.flatMap((l, i) => (l.includes(find!) ? [i] : []));
+  if (hits.length === 0) {
+    return `${head}; no line holds ${JSON.stringify(find)}`;
+  }
+  const keep = new Set(
+    hits
+      .flatMap((i) => [i - 1, i, i + 1])
+      .filter((i) => i >= 0 && i < all.length),
+  );
+  const out: string[] = [];
+  let last = -2;
+  for (const i of [...keep].sort((a, b) => a - b)) {
+    if (i > last + 1 && out.length > 0) {
+      out.push("    …");
+    }
+    out.push(numbered(i));
+    last = i;
+  }
+  return `${head}; ${hits.length} ${hits.length === 1 ? "line holds" : "lines hold"} ${JSON.stringify(find)}:\n${out.join("\n")}`;
 }

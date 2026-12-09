@@ -95,3 +95,79 @@ It takes 4 s, and runs by hand with `node packages/mcp/scripts/smoke.ts` (`--sit
 - production signed in (above);
 - real Safari, and Safari on iOS or iPadOS (above);
 - Linux browsers, and Windows.
+
+## 2026-12-08, evening: the browser lane red since series (session `03a8833d`)
+
+The mcp job failed on every main run that got a runner after series merged (#171), each time on something else; main's run at 65bcf03 (48178637230) then passed. Four failures and two kinds of cancelled run, each found at its cause.
+
+**import.e2e, "import, approve, and find them page by page"** (run 48174772288): it timed out waiting for 26 gallery cards after "More stories".
+- The gallery's search is an island loaded with `client:load`, which wakes after the page's `load` event, when its script has arrived. Until then "More stories" is a plain link to the next page alone, as the page works without script. The test clicked it as soon as it showed, so on a slow runner Chrome opened the next page, which holds 2 cards, and the wait for 26 could never end.
+- Reproduced here by holding the site's scripts (`/_astro/*.js`) 4 s: the same timeout at the same line. With the fix, it passes under the same delay.
+- The fix is the test's: it waits for the island to wake (`e2e/island.ts`'s `awake`, which series-owner.e2e had its own copy of; both use it now). `cardsDrawn` also polls every 100 ms rather than on animation frames.
+- Gallery folding (#171) doesn't change the count: the lanterns are in no series, and the test passed on the runs where the island woke first.
+- My stories' "More stories" doesn't race the same way: its handler is a page script, which runs before `load`, and `goto` waits for `load`.
+
+**sharing.e2e, "share, embed, unshare, publish and approve"** (run 48162870905): "the poster drew" failed.
+- The embed's poster is an `img` placed absolutely at 100% of its frame, so it has a box, and Playwright calls it visible, before its picture has loaded. The test read `naturalWidth` as soon as it was visible.
+- Reproduced by holding `poster-light.png` 3 s: at "visible" the image was `complete: false`, `naturalWidth: 0`, 1264 px wide. It now waits for `decode()`, as interface.e2e's poster check does, and passes under the same delay.
+- "anyone on a gallery story's page shares it" failed 11 ms later only because it shares the story the first test publishes.
+
+**interface.e2e, the whole-interface audit**: it took 420 s, 476 s and 512 s on the runner, and timed out at its 600 s once (48162870905). Since the 221 s measured this morning it had gained a press on Play before load (Chromium and WebKit, four presses) and the home page's featured stories. Series added no surface to this file: series-owner.e2e audits its own.
+- It is now 14 tests. The suite's `before` makes the stack, the stories, the votes and the views, and launches Chromium. A video asked for as the page opens and the presses before load are a test each, and the audit is two tests for each width in each theme: what a visitor meets, and what someone signed in does. (At first it was one test for each width and theme; see the slow runner below.)
+- The suite runs 3 at a time (`concurrency`): much of each test is waiting, on 450 ms settles, page loads and a video's frames. One Chromium serves them all, a context each. Each width and theme has a voter of its own, so no test sees another's vote; before, one voter cast and took back a vote in turn.
+- Every surface is still audited: the same names in axe.json, the same 260.
+- Measured here (M-series, 2026-12-08): the file alone takes 81 s; each audit 28–48 s, the dark desktop one longest, since it plays a story to its end. The mcp suite takes 121 s, down from 214 s. The CI-only 600 s limit is gone: each test has `pnpm e2e`'s 300 s.
+- On the runner (48181717372), as 6 audits: the file took 322 s, and each audit 106–165 s. The job's tests took 815 s in all, about as before: three audits at once take the cores the other files would have had.
+- But on a slow runner (48198649317, a probe job whose every file ran about twice as long as usual) those 6 audits took 212–300 s each, and one passed 300 s. So each width and theme is now two tests, of about 20 surfaces each, still 3 at a time: each takes half as long, and the file as long as before. Here the file takes 79–93 s.
+- With all of this (48205752976, f8e1267, green, and two more mcp jobs of the same tree green beside it): the 12 audits took 23–52 s each on the runner, the file 153 s, and the mcp job's tests 261 s, down from 690–815 s. Not measured apart: part may be a quicker runner, and part the videos, which the audits now stop before they begin to draw, where before each drew for a second or more first, two per width and theme.
+
+**sharing.e2e again, the Share sheet in fullscreen** (48181717372, the first run of these fixes): after the player's Share had closed the sheet, the sheet never opened from the Share pressed in fullscreen. A product bug, not the test's.
+- A press on the player's Share moves the focus into the player's frame, which closes the page's sheet at once; the frame's word that Share was pressed reaches the page later, by postMessage. The page took a Share within 500 ms of such a close as the same press (`share-asked.ts`'s `SAME_PRESS_MS`). When the word took longer, the closing press opened the sheet again, and the next Share closed it. On the runner that is what happened; on a busy phone it would too.
+- Reproduced by holding every message the page hears 800 ms: the sheet came back after the press that closed it.
+- The fix: the frame says when the press on Share began (`ShareAt.pressedAt`: its pointer going down or its key, as `performance.timeOrigin` plus the event's `timeStamp`, which the frame and the page read alike), and a press that began before the close, give or take 100 ms for the two clocks, is the press that closed it, however late its word comes (`samePress`, with unit tests). A frame that doesn't say is judged by the old 500 ms. With the messages held 800 ms the test now passes.
+
+**The `[mcp-sdk] Could not refresh OAuth tokens` line**, in every run's log: the test harness, not the token endpoint.
+- wrangler's test harness answers with the Response class of the undici it bundles, not Node's. The SDK reads an OAuth error only from a Response it recognizes (`input instanceof Response`), and otherwise takes the input for the body itself, a string: "[object Response]".
+- The test client (`mcp/test/oauth-client.ts`) now hands the SDK Node's Response, as a real client gets. The SDK then reads the token endpoint's answer, JSON per RFC 6749 §5.2: `invalid_grant`, "Grant not found", after account.e2e deletes the account whose refresh token the client still holds.
+- The SDK next said the client couldn't forget the refused tokens. The test client now implements `invalidateCredentials`, and the line reads `OAuth "invalid_grant" — invalidating the stored tokens and retrying authorization`.
+
+**host-local's live.e2e, "clicking a node tops up a param that drains…"** (run 48151551200, once): "praise topped it up: 0.72 → 0.7". A control's `aria-valuenow` is the value of the last frame drawn, and the test read it a fixed 100 ms after the click; on the runner no frame had drawn the top-up yet. Its four fixed waits (the top-up, the drain after it, the slider's snap and Page Up) now poll until the value holds, up to 5 s.
+
+**sharing.e2e, the Share pressed in fullscreen, again** (48189396951, after the fix above): the sheet still never showed. A probe on the runner (temporary, branch `browser-lane-probe`, three mcp jobs at once) logged what the page heard. In every sample:
+- the Share's word came 3–15 ms after its press, so the run above wasn't a slow relay;
+- `exitFullscreen`'s promise settled before the `fullscreenchange` that ends the fullscreen, so StoryPlayer asked for the sheet while the player was still fullscreen, against its own comment ("out of fullscreen first"), and in one sample the sheet opened before the fullscreen ended;
+- and here, focus moving into the player's frame closes an open sheet, as a press in the player does (checked by focusing the frame with the sheet open).
+
+So a sheet opened before the fullscreen ends can be closed by the focus the ending gives back to the frame. The last step, the focus coming back, wasn't caught on the runner: the three probe runs all passed. StoryPlayer now opens the sheet once `fullscreenchange` says the fullscreen has ended, in a task after it, or after 2 s if it never says.
+
+**sharing.e2e, Stop in the Download menu** (48193337202, and, by its trace, 48143087925 this morning): after the video started, the busy Download button was clicked and its menu showed no Stop within 10 s. Not seen in the probe runs, but found here once the interface audit was split further (below): the same step in interface.e2e failed on three of six runs with screenshots on, "element was detached" on Stop. The story is 4 seconds long, and its video is made in a second or two: the video was finished, and its Stop gone, before the test had looked. The tests now hold each video they look at being made at its first step, the load of the player that draws it (`e2e/videos.ts`'s `holdVideos`), so its progress and Stop show for as long as the test needs; sharing.e2e then lets it go and waits for the file. The surfaces audited show "Loading the story" with Stop, where they showed a percentage when the test was quick enough.
+
+**my-stories.e2e, "renamed from its row and from its page…"** (48189396951): `AbortError` from its screenshot helper, which waited on every animation's `finished`; an animation cut short, as a menu's is when the dialog it opened takes over, rejects that promise. It now takes a rejection as an end, as `axe.ts` already did.
+
+**series.e2e, "a person's series…"** (48189396951): "Body is unusable: Body has already been read" when it read a 404 page it had held while asking for another. The harness's bodies are to be read at once (miniflare's `dispatchFetch` checks exactly that under `MINIFLARE_ASSERT_BODIES_CONSUMED`). Not reproduced; the test's `get` now reads each body as it arrives and hands back a Response of it.
+
+**host-local's live.e2e, "a click on the bar plays with sound…"** (here, once, with the whole host-local suite running): the play was reported silent, "its narration audio never arrived". The test waited for the line's audio on disk, then clicked; but the page hears of the audio by its live connection, later on a busy machine, and a turn played before the page has its voice plays without it, as it should. The test now also waits until the page has fetched each line's audio, which it does as its word arrives.
+
+**Still open, after the lane went green** (each seen once, in runs of the final code):
+- **sharing.e2e, the download step** (48208187094, fc52f1e): the test failed 52 s in with "page.waitForEvent: Target page, context or browser has been closed … waiting for event "download"", and left no "making video" screenshot, so it failed between starting the video and seeing its Stop. That message hid the step: a failed step closes the browser, and the download wait made before it then fails unawaited, which the test reported instead (this morning's 48143087925 failed the same way). The wait's failure is now handled (64c13a9), so the next failure names its step, and a missing Stop says what the bar and menu showed and leaves `sharing-no-stop.png` in the artifact. A Download pressed while its menu is still closing opens it here, so that isn't it.
+- **interface.e2e, the presses before load, WebKit on the poster** (48210702814, a probe job of 64c13a9): the story's Play for sound (`.start`) never showed within 30 s. Not looked into further. Since the split, that test runs beside two audits instead of before them.
+
+**After rebasing on main (b6e0055), a slow machine made here.** The coordinator saw share-view.e2e fail one test in two of its full runs on main, and pass alone. Here share-view.e2e passed three copies at once with 8 of the 10 cores held busy, and the mcp suite passed twice as it is. With 6 cores held busy, the whole mcp suite failed two other tests, both the same race as import.e2e's, a control pressed before its island woke:
+- my-stories.e2e: the More menu of a row that "More stories" had just added (`client:visible`, so it wakes as it scrolls into view);
+- work-account.e2e: the series page's Share, pressed as the page opened (and, to be safe, the story's More and the account menu in the same test).
+
+Each now waits for its island (`e2e/island.ts`'s `awake`, which my-stories.e2e also had a copy of). The suite then passed with the cores held busy. The share-view failure wasn't reproduced; which of its tests failed isn't known here.
+
+**interface.e2e on main (732b4a3), the share sheet found closed.** On main it failed in every local run, waiting in the sheet for Download, Stop sharing or Publish; it failed so on another branch too, and on this one after the rebase, with the fixes above. This Mac's load average was 60–140 at the time, from other sessions' work: a slower machine than any runner. A probe of the page's own events showed it:
+- `5415 share {pressedAt…}`, `5425 dialog open`, `5429 blur IFRAME`, `5431 dialog closed`: the player's word came, the sheet opened, and then came the page's blur from the very press that opened it, which `share-asked.ts` takes for a press in the player and closes the sheet on. As a rule that blur comes first, while the sheet is still closed.
+- The fix is the product's: a sheet opened while the page still has the focus lets the next blur go, since it is that press's.
+- And the tests' toggle helpers pressed again when the first press hadn't answered within 1–2 s (`openStoryShare`, and `clickUntil` in interface.e2e and account.e2e): on a slow machine the first press's answer was still coming, and the second closed it. They now wait for the page's islands (`island.ts`'s `pageAwake`), press once, and wait up to 30 s.
+- With both, interface.e2e passed twice at a load average of 66–82, where it had failed 1–7 tests a run.
+
+**Runs of the final code:** 48205752976 (f8e1267) and 48210679288 (64c13a9) green, all three jobs; of the four extra mcp jobs run beside them, two green and the two failures above.
+
+**Cancelled runs.** Two causes, told apart by the job's runner and annotations:
+- Most never got a runner. All three jobs of 48157350483 and 48173191828, host-local in 48143087925 and 48162870905, mcp and auth in 48168671658: each was cancelled after 15 minutes queued with "The job was not acquired by Runner of type hosted even after multiple attempts", beside GitHub's notice "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." That is GitHub's capacity, not this repository's; such a job is re-run by hand. The 10–20 minute waits noted this morning were probably the same.
+- One was this workflow's own concurrency: 48172463063 was cancelled after 4 minutes by the next push to main.
+
+**Decision: main's lane no longer cancels a run in progress.** `cancel-in-progress` is now `${{ github.ref != 'refs/heads/main' }}`. Only one run was lost that way today, but pushes to main come about every half hour, sometimes minutes apart, and the lane takes 15–20 minutes: in a busy stretch every run could be cancelled, and main would have no finished answer at all. Now a push to main waits for the run in progress, and a newer push replaces a waiting one (GitHub keeps one running and one pending in a group), so every run that starts on main finishes. On other branches a newer push still cancels the older run. Nightly calls the workflow from its own workflow, so its group is apart from the push's.

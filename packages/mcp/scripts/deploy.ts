@@ -164,12 +164,47 @@ function deployFrom(w: Worker): string[] {
 }
 
 /**
+ * Whether the site keeps public pages at the edge (its edge-cache.ts):
+ * only where vizmode-mcp has CLOUDFLARE_PURGE_TOKEN to purge them with
+ * (src/purge/), as the account says. Without it, or with the account
+ * unread, nothing is kept at the edge, so nothing needs purging, and
+ * "at once" holds. The committed config says off (production.ts checks
+ * it); the site's deploy says on, with --var, only here.
+ */
+function edgeCacheOn(account: Account | undefined): boolean {
+  return (
+    account?.secrets.get("vizmode-mcp")?.includes("CLOUDFLARE_PURGE_TOKEN") ===
+    true
+  );
+}
+
+/** The site's edge cache, as the deploy's plan says it. */
+function edgeCacheLine(account: Account | undefined): string {
+  return edgeCacheOn(account)
+    ? "Edge cache: on (vizmode-mcp has CLOUDFLARE_PURGE_TOKEN: public pages are kept at the edge and purged by tag as they change)"
+    : account === undefined
+      ? "Edge cache: on only if vizmode-mcp has CLOUDFLARE_PURGE_TOKEN; off otherwise"
+      : "Edge cache: off (vizmode-mcp has no CLOUDFLARE_PURGE_TOKEN: nothing is kept at the edge, and purges are only logged; set the secret and deploy again to turn it on)";
+}
+
+/** What the site's deploy adds: its edge cache on, where it may be. */
+function siteVars(w: Worker, account: Account | undefined): string[] {
+  return w.name === "vizmode" && edgeCacheOn(account)
+    ? ["--var", "VIZMODE_EDGE_CACHE:on"]
+    : [];
+}
+
+/**
  * The copy wrangler deploys from: wrangler.jsonc as wrangler reads it,
  * comments dropped, with the KV namespace's id where a failed first
  * deploy left one. Its paths are relative, so it sits beside the
  * original.
  */
-function writeDeployConfig(w: Worker, kvIds: Map<string, string>): void {
+function writeDeployConfig(
+  w: Worker,
+  kvIds: Map<string, string>,
+  d1Ids: Map<string, string>,
+): void {
   const { rawConfig } = experimental_readRawConfig({
     config: path.join(w.dir, "wrangler.jsonc"),
   });
@@ -178,6 +213,14 @@ function writeDeployConfig(w: Worker, kvIds: Map<string, string>): void {
     const id = kvIds.get(kv.binding);
     if (id !== undefined) {
       kv.id = id;
+    }
+  }
+  // A D1 database by its name: the one the account has, or one wrangler
+  // provisions on the first deploy.
+  for (const d1 of production?.d1_databases ?? []) {
+    const id = d1Ids.get(d1.database_name ?? "");
+    if (id !== undefined) {
+      d1.database_id = id;
     }
   }
   fs.writeFileSync(
@@ -200,6 +243,8 @@ interface Account {
   readonly secrets: Map<string, string[] | null>;
   /** KV titles to ids. */
   readonly kv: Map<string, string>;
+  /** D1 database names to ids. */
+  readonly d1: Map<string, string>;
   /** Each R2 bucket's state. */
   readonly r2: Map<string, "exists" | "absent" | "r2-disabled">;
 }
@@ -240,6 +285,16 @@ function lookAtAccount(): Account | undefined {
       kv.set(ns.title, ns.id);
     }
   }
+  const d1 = new Map<string, string>();
+  const databases = wrangler(auth, ["d1", "list", "--json"]);
+  if (databases.ok) {
+    for (const db of JSON.parse(databases.out) as {
+      uuid: string;
+      name: string;
+    }[]) {
+      d1.set(db.name, db.uuid);
+    }
+  }
   const r2 = new Map<string, "exists" | "absent" | "r2-disabled">();
   for (const w of WORKERS) {
     for (const b of readConfig(w.dir, ENV).r2_buckets) {
@@ -256,7 +311,7 @@ function lookAtAccount(): Account | undefined {
       }
     }
   }
-  return { secrets, kv, r2 };
+  return { secrets, kv, d1, r2 };
 }
 
 /** Whether a hostname resolves, as routes need for vizmode.ai. */
@@ -329,6 +384,18 @@ async function planOf(
               ? `the one the Worker is bound to is kept`
               : `"${title}" is created`
       }`,
+    );
+  }
+  for (const d of c.d1_databases) {
+    const name = d.database_name ?? "";
+    lines.push(
+      `D1 database ${d.binding}: "${name}" ${
+        account === undefined
+          ? "is created unless the account has it"
+          : account.d1.has(name)
+            ? "exists and is used"
+            : "is created"
+      }; then \`review reads backfill --yes\` fills it (scripts/review-reads.ts)`,
     );
   }
   for (const b of c.r2_buckets) {
@@ -407,6 +474,14 @@ async function planOf(
   if (account !== undefined && missing.length > 0) {
     blockers.push(
       `${w.name} lacks ${missing.join(", ")}: in packages/${path.basename(w.dir)}, run \`pnpm exec wrangler secret put <NAME> --env ${ENV}\` for each (README.md)`,
+    );
+  }
+  if (w.name === "vizmode") {
+    lines.push(edgeCacheLine(account));
+  }
+  if (w.name === "vizmode-mcp") {
+    lines.push(
+      "Read model: after deploying, fill it with `pnpm --filter @vizmode/mcp review reads backfill --yes`, then `review reads verify` (scripts/review-reads.ts)",
     );
   }
   if (w.name === "vizmode-auth") {
@@ -523,7 +598,7 @@ for (const w of WORKERS) {
       kvIds.set(kv.binding, id);
     }
   }
-  writeDeployConfig(w, kvIds);
+  writeDeployConfig(w, kvIds, account?.d1 ?? new Map<string, string>());
 }
 // The copies are what wrangler reads, so they are what is checked.
 const copies = readAll(DEPLOY_CONFIG);
@@ -558,6 +633,7 @@ if (dryRun) {
       "deploy",
       "--dry-run",
       ...deployFrom(w),
+      ...siteVars(w, account),
       "--outdir",
       outdir,
     ]);
@@ -599,7 +675,13 @@ if (!args.yes) {
 
 // Without --keep-vars, so that vars set by hand in the dashboard go.
 for (const w of WORKERS) {
-  run(w.dir, "pnpm", ["exec", "wrangler", "deploy", ...deployFrom(w)]);
+  run(w.dir, "pnpm", [
+    "exec",
+    "wrangler",
+    "deploy",
+    ...deployFrom(w),
+    ...siteVars(w, account),
+  ]);
 }
 
 // What a client meets first, on each host. A new custom domain's
@@ -732,6 +814,10 @@ if (site !== undefined) {
     }
   }
 }
+console.log(`\n${edgeCacheLine(account)}`);
+console.log(
+  "Next: fill the read model the site reads, until which the gallery is empty and stories are not found:\n  pnpm --filter @vizmode/mcp review reads backfill --yes\n  pnpm --filter @vizmode/mcp review reads verify",
+);
 console.log(
   process.exitCode === 1
     ? "\nvizmode deploy: done, but a check above failed."

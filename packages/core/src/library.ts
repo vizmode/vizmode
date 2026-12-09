@@ -114,7 +114,7 @@ export function resolveEdits(
  * check, made where components can run (Engine.library).
  */
 export async function compileLibrary(
-  changed: Readonly<Record<string, string>>,
+  changed: Readonly<Record<string, string | null>>,
   previous: LibraryVersion | undefined,
   compiler: Compiler,
   standard: Library,
@@ -125,6 +125,12 @@ export async function compileLibrary(
   const sources: Record<string, string> = { ...(previous?.sources ?? {}) };
   const compiled: Record<string, string> = { ...(previous?.compiled ?? {}) };
   for (const [name, source] of Object.entries(changed)) {
+    // Dropped from this version on; the versions before keep it.
+    if (source === null) {
+      delete sources[name];
+      delete compiled[name];
+      continue;
+    }
     // A retired name kept only for old stories is free to take: the
     // session's own component shadows it from this version on.
     if (standard.has(name) && standard.get(name)!.aliasOf === undefined) {
@@ -152,4 +158,24 @@ export async function compileLibrary(
     }
   }
   return errors.length > 0 ? { errors } : { version: { sources, compiled } };
+}
+
+/**
+ * A short mark of a component's source, "#3f9a2c1d": the same source
+ * gives the same mark, so an author holding a copy of their own sees in
+ * a readout when the committed one differs. FNV-1a over its UTF-16
+ * units, the same on every host.
+ */
+export function sourceHash(source: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < source.length; i++) {
+    h ^= source.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `#${h.toString(16).padStart(8, "0")}`;
+}
+
+/** How many lines a source has, as scene_library numbers them. */
+export function lineCount(source: string): number {
+  return source.split("\n").length;
 }

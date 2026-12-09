@@ -26,15 +26,30 @@ void suite("Spoken forms", () => {
       spokenForm("Gaul and the Gauls, π r², and x² in Gaul.", lexicon).text,
       "Gawl and the Gauls, pi r², and x squared in Gawl.",
     );
-    // Case counts: a lexicon entry is the word as the narration writes it.
-    assert.equal(spokenForm("gaul", lexicon).text, "gaul");
+    // Case does not count, so a name that starts a sentence is said
+    // as it is anywhere else.
+    assert.equal(spokenForm("gaul. GAUL", lexicon).text, "Gawl. Gawl");
+  });
+
+  void test("an acronym in capitals matches only as written, and an entry in the line's own case wins", () => {
+    const lexicon = { US: "you ess", IT: "eye tee", sql: "es queue el" };
+    assert.equal(
+      spokenForm("Tell us how IT runs it in the US.", lexicon).text,
+      "Tell us how eye tee runs it in the you ess.",
+    );
+    assert.equal(spokenForm("SQL", lexicon).text, "es queue el");
+    const both = { Mercury: "the planet", mercury: "the metal" };
+    assert.equal(
+      spokenForm("Mercury holds no mercury; MERCURY.", both).text,
+      "the planet holds no the metal; the planet.",
+    );
   });
 
   void test("the longest entry wins where entries overlap", () => {
     const lexicon = { New: "Noo", "New York": "Noo Yawk" };
     assert.equal(
       spokenForm("New York is new.", lexicon).text,
-      "Noo Yawk is new.",
+      "Noo Yawk is Noo.",
     );
   });
 

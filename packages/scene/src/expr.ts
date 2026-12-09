@@ -39,6 +39,11 @@ import {
   transposeName,
 } from "./theory.ts";
 import { UnitError, convertUnits, dualUnits } from "./units.ts";
+import * as Kit from "./kit.ts";
+import type { Ease } from "./beat.ts";
+
+/** The easings a window() takes, the beat's own. */
+const EASES: readonly Ease[] = ["smooth", "linear", "in", "out", "snap"];
 
 export type Value =
   | number
@@ -112,6 +117,7 @@ const CONSTANTS: Readonly<Record<string, number>> = {
   PI: Math.PI,
   TAU: 2 * Math.PI,
   E: Math.E,
+  Infinity,
 };
 
 const BOOLEANS: Readonly<Record<string, boolean>> = {
@@ -326,6 +332,46 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
     const tt = num(t, "lerp");
     return combine(a, b, (p, q) => p + (q - p) * tt, "lerp");
   },
+  // The component kit's timing functions (kit.ts), the same here, so a
+  // phase is computed alike in a component and in a prop.
+  smoothstep: (t) => Kit.smoothstep(num(t, "smoothstep")),
+  remap: (x, a0, a1, b0, b1) =>
+    Kit.remap(
+      num(x, "remap"),
+      num(a0, "remap"),
+      num(a1, "remap"),
+      b0 === undefined ? 0 : num(b0, "remap"),
+      b1 === undefined ? 1 : num(b1, "remap"),
+    ),
+  window: (phase, a, b, easing) => {
+    const kind = easing === undefined ? "smooth" : textOf(easing);
+    if (!(EASES as readonly string[]).includes(kind)) {
+      throw new ExprError(
+        `window(phase, a, b, ease)'s ease is one of ${EASES.map((e) => `'${e}'`).join(", ")}; got '${kind}'`,
+      );
+    }
+    return Kit.window(
+      num(phase, "window"),
+      num(a, "window"),
+      num(b, "window"),
+      kind as Ease,
+    );
+  },
+  between: (s, a, b, fade) =>
+    Kit.between(
+      num(s, "between"),
+      num(a, "between"),
+      num(b, "between"),
+      fade === undefined ? 0.05 : num(fade, "between"),
+    ),
+  wrap: (x, period) =>
+    Kit.wrap(num(x, "wrap"), period === undefined ? 1 : num(period, "wrap")),
+  triangle: (phase) => Kit.triangle(num(phase, "triangle")),
+  square: (phase, duty) =>
+    Kit.square(
+      num(phase, "square"),
+      duty === undefined ? 0.5 : num(duty, "square"),
+    ),
   len: (v) => Math.hypot(...vec(v, "len")),
   dist: (a, b) => {
     const p = vec(a, "dist");

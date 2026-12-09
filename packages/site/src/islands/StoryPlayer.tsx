@@ -126,20 +126,40 @@ async function upNextOf(next: UpNextStory): Promise<UpNext> {
   };
 }
 
+/** How long the page waits for the player to leave fullscreen, at most. */
+const LEAVING_FULLSCREEN_MS = 2000;
+
 /**
  * Has the page's share sheet open beside the player's Share, out of
  * fullscreen first: the player's fullscreen is its frame's, and nothing
- * of the page can show over it.
+ * of the page can show over it. The sheet opens once the fullscreen has
+ * ended, on its `fullscreenchange`, and in a task after it, where the
+ * browser has settled the focus: `exitFullscreen`'s promise settles
+ * before then, and a sheet opened so soon could be closed at once by
+ * the focus coming back to the frame, as a press in the player closes
+ * it.
  */
 function shareFromPlayer(at: ShareAt): void {
   if (document.fullscreenElement === null) {
     askToShare(at);
     return;
   }
-  void document
-    .exitFullscreen()
-    .catch(() => undefined)
-    .then(() => askToShare(at));
+  let asked = false;
+  const ask = () => {
+    if (!asked) {
+      asked = true;
+      document.removeEventListener("fullscreenchange", ended);
+      setTimeout(() => askToShare(at));
+    }
+  };
+  const ended = () => {
+    if (document.fullscreenElement === null) {
+      ask();
+    }
+  };
+  document.addEventListener("fullscreenchange", ended);
+  setTimeout(ask, LEAVING_FULLSCREEN_MS);
+  void document.exitFullscreen().catch(() => ask());
 }
 
 /**

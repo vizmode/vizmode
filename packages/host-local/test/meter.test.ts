@@ -83,6 +83,9 @@ class TestMeter implements SpeechMeter {
   note(): string | undefined {
     return this.reason;
   }
+  paused(): boolean {
+    return this.reason !== undefined;
+  }
 }
 
 async function session(tts: TTSProvider, meter?: SpeechMeter) {
@@ -139,7 +142,16 @@ void suite("metered speech", () => {
     // The next beat still commits, and the readout still says why.
     const next = await s.submit({ script: [{ say: "Ten eleven." }] });
     assert.equal(next.ok, true);
-    assert.match(await s.snapshot(), /\nvoice: paused/);
+    await s.speech("b2");
+    const readout = await s.snapshot();
+    assert.match(readout, /\nvoice: paused/);
+    // It names the lines waiting for voice, as scene_get reads it.
+    assert.ok(
+      readout.includes(
+        "\nvoice: not voiced yet: b1 l1, l2, l3; b2 l1 (voice is paused). They play with captions until then, and are voiced on their own once voice resumes. Nothing needs to be sent again.\n",
+      ),
+      readout,
+    );
   });
 
   void test("speech made before plays whatever the meter says, and costs nothing", async () => {
