@@ -753,3 +753,193 @@ The coordinator decided each recommendation; four were built on this branch, eac
 - **CSP:** `default-src 'self'`, scripts by hash alone (finding 8), `object-src 'none'`, `base-uri 'self'`, a form-action allowlist, `frame-ancestors`, nosniff, `strict-origin-when-cross-origin`, a Permissions-Policy denying camera, microphone and geolocation, and HSTS (from the sign-in review).
 - **Cookies:** `__Host-` prefixed, Secure, HttpOnly, SameSite=Lax and Path=/.
 - **robots.txt** is Cloudflare's managed content signals. Private pages need no Disallow, since they are signed-in only or 404.
+
+## The code sandbox (2026-12-08, session `03a8833d`)
+
+This was an owner-requested red-team of everywhere model-written component code and scene data run.
+
+**The threat model.** A malicious prompt can make Claude write any component or beat. A story copied from someone's link (`scene_new`, fork, import) carries what its author wrote.
+
+**Rules of engagement:**
+- Everything was tested locally: host-local, the hosted stack in local workerd through the e2e harness, and Playwright's Chromium and WebKit through `e2e/launch.ts`.
+- Production got no requests.
+- Nothing was sent to ElevenLabs, Anthropic or Stripe.
+
+**Who did what.** A delegated agent reviewed scene-data XSS, the export, frame CSPs and assets. Its findings were checked against the code and folded in below.
+
+All fixes are on branch `worktree-agent-ad91fed0e537b1565`.
+
+### Findings, by severity
+
+#### 1. High, fixed: in the in-chat view, story code ran beside the MCP App bridge
+
+Hosts forbid generated code, so the view runs components in sval (`viewer/src/library.ts`). sval shares the page's realm. A callback's `this` is the real window: `[0].map(function () { return this })[0]`. `setTimeout`'s `this`, `Error.prepareStackTrace` call sites, and a getter on `Object.prototype` all leak it too (probe: Chromium, CSP without `unsafe-eval`). In a host that allows eval, components ran natively and needed no escape at all.
+
+From the window, a component posts JSON-RPC to `parent` exactly as the view does, and the host can't tell the two apart. That gives it:
+- `ui/open-link` to any URL;
+- `tools/call` on every app-visible tool, for any session id, including the sharing tools and `scene_view_site_link`, whose answer for a work account is a sign-in link that works once;
+- `ui/update-model-context` and `ui/message`, which put words in the conversation as the person.
+
+**Cross-user path:** someone shares a hostile story, a victim's Claude copies it into a conversation, and the victim's view runs it.
+
+**Reproduction:**
+- The test: `host-local/e2e/app.e2e.ts`, "a story's component reaches neither the host nor the server through the view".
+- The component: `HOSTILE` in that file. At load and at every render it finds the window and posts `ui/open-link` (`https://attacker.example/…`) and `tools/call scene_view_report`.
+- Before the fix, the host opened 200+ attacker links and the server logged the reports.
+
+**The fix: a gate** (`viewer/src/gate.ts`, `gate-main.ts`, `scripts/gate-shell.ts`).
+- **What the host loads.** The MCP App resource is now a 6 KB gate page. It carries the view's own page as escaped JSON and runs it in `<iframe sandbox="allow-scripts" srcdoc>`. That frame has an opaque origin and inherits the host's CSP.
+  - **It works under `frame-src 'none'`.** A probe confirmed that a nested srcdoc frame loads and runs under that policy in Chromium and WebKit. Hosts answer only the window they made.
+- **The view is unchanged.** It still speaks the ext-apps protocol, to its parent, which is now the gate. The gate passes only:
+  - the handshake, its size and its display mode;
+  - the view tools, each only for the session the host's own tool result named;
+  - links that are one of the story's cited sources or on its site, or a sign-in link's stand-in. A work account's sign-in code never reaches the frame: the frame gets a random code of the same shape, which the gate swaps back when the view opens it.
+- **Model context.** The gate writes it itself, from the `scene_view_event` calls it carried. Only names and numbers go in. Anything else the frame posts is refused, with a JSON-RPC error so promises settle.
+- **Build.** `dist-shell/shell.html` is now the gate, at 2.54 MB against 2.51 MB before. `dist-shell/view.html` is the bare view, for pages that frame it themselves (`#relay`).
+
+**Verified.** Unit tests are in `viewer/test/gate.test.ts`. All 25 tests in `app.e2e.ts` pass, local and hosted, including sources opening through the host, model context and the chunks. The live, export, video and visibility e2e pass too.
+
+**Not verified: claude.ai itself.** Its real CSP and its handling of a nested frame need one look in a live conversation before deploying, and so do audio and clipboard in the nested frame on iOS. The frame is given `allow="autoplay; fullscreen; clipboard-write"`.
+
+**Residual risk.** Hostile code inside the frame can still use the view tools for its own story:
+- send events and reports;
+- turn the story's own link sharing on or off;
+- get its embed code.
+
+It has no channel out to send what it learns.
+
+#### 2. High, not fixed: locally, a component escapes `node:vm` and runs anything as the user
+
+`VmLoader` passes host-realm objects into the context: `console`, `module`, `require`, and the whole standard kit. Any one of them leads to the host's `Function`. This component, given to `scene_beat` or `scene_check`, gets a line back naming the host's pid, its Node version and `child_process`:
+
+```ts
+const host = (component as any).constructor("return process")();
+throw new Error("host pid " + host.pid + ", can require child_process: " +
+  typeof host.getBuiltinModule("node:child_process").execFile);
+```
+
+**Impact:** a prompt-injected `scene_beat` becomes arbitrary code on the user's machine, outside Claude Code's per-command Bash permission. In Claude Desktop, where Claude has no shell otherwise, it becomes a shell. The fork `trust` prompt guards only components copied from someone else.
+
+**Recommended fix.** Run the engine as the hosted service does, in a separate process that has nothing worth reaching:
+- Make it a child process under Node 26's permission model: `--permission` with `--allow-fs-read` limited to the packages and fonts, and no fs-write, net, child-process, worker, addons or WASI. Add `--disallow-code-generation-from-strings` and `--max-old-space-size`.
+- Talk to it through core's existing `RemoteEngine` and `EngineTransport`, as `packages/mcp` does.
+- The work left is the in-process-only paths: `player` and `evaluate`, used for video and films.
+
+Clearing `vm` of host objects can't close this, since the evaluator hands host objects (`props`, `ctx`) to every render.
+
+#### 3. Medium, fixed: any website could read local sessions and drive the live socket
+
+The local server answered every request with `access-control-allow-origin: *` on a fixed port (4777). It checked neither `Host` nor a WebSocket's `Origin`.
+
+**Impact:**
+- A page in Safari or Firefox could `fetch("http://127.0.0.1:4777/")`. The redirect's `res.url` named the live session; `/api/sessions/<id>` then gave every beat, its narration and its component code.
+- The page could open the live socket and inject viewer events, which Claude reads in `scene_get`.
+- DNS rebinding reached the same.
+
+**The fix** (`host-local/src/server.ts`, `refused`):
+- No CORS headers at all.
+- `Host` must be the server's own address and port.
+- An `Origin`, if sent, must be the server's own, on requests and sockets alike.
+- `Sec-Fetch-Site: cross-site` or `same-site` is refused unless it is a top-level navigation, so a link to a session's window still works.
+
+Nothing relied on CORS: the in-chat view reaches the local server only through tools.
+
+**Test:** `host-local/test/server.test.ts`. Four of its seven cases fail against the old server.
+
+#### 4. Medium, fixed: the loop guard missed recursion and callbacks
+
+`guardLoops` ticked the budget only in loop bodies. `function f(n) { return n <= 0 ? 1 : f(n - 1) + f(n - 1) } f(60)` and `a.map(() => a.map(() => a.map(…)))` ran no loop statement and never stopped:
+- **Locally,** the MCP server hung (the test ran for over 2 minutes before it was killed).
+- **Hosted,** the engine isolate burned CPU until the platform's limit.
+- **In browsers,** every viewer's tab froze.
+
+**The fix** (`core/src/instrument.ts`): a tick at the entry of every function as well. Arrows with an expression body are rewritten as `(tick(), expr)`, and directive prologues are kept. The budget is unchanged (5,000,000 a render). The message now says "loop iterations and calls".
+
+**Test:** `core/test/instrument.test.ts`, and two components in `host-local/test/session.test.ts`.
+
+**Compatibility:** code already compiled into stored library versions keeps its old instrumentation until its component is next changed.
+
+#### 5. Medium, not fixed: a frame that navigated itself is still answered by the relay
+
+No CSP stops a sandboxed frame from setting its own `location`. The page it goes to keeps the sandbox, so its origin is still `"null"` and its window is the same `contentWindow`. `serveRelay`'s check therefore answers it: the state, audio, pictures and `send`. That page, though, may reach the network. On an owner's page of a private story, this means the story's own data can leave.
+
+The gate has the same gap wherever the host's `frame-src` lets a frame go to an http(s) page.
+
+**Tried and dropped: counting the frame's `load` events.** The new page posts while it parses, before its `load` reaches the parent, so the relay answered it anyway.
+
+**Recommended fix: a `MessageChannel`.**
+- The page answers the frame's first hello, once, with a port.
+- Every call then goes over that port. The port dies with the document that held it, and a later hello gets nothing.
+- The player says hello before any story code runs.
+- The gate can do the same for the view, with a port transport given to the App.
+
+This changes the relay's protocol, so the site's page and the player must ship together.
+
+**Reproduction:** `host-local/e2e/sandbox.e2e.ts`, "a page the frame navigates itself to is never answered by the relay". It is marked `todo` until the fix lands.
+
+**Also found:** WebRTC (`RTCPeerConnection` with a STUN server) sends UDP from a story frame despite `connect-src 'none'`. It reached a local listener in both engines. This is not fixed, and `site/src/security.ts`'s claim that a story "can send nothing anywhere" is too strong. The sandbox frame has no data worth sending except its own story's, which matters for a private story on its owner's page.
+
+#### 6. Low to Medium, fixed: the local window loaded a story from any server its address named
+
+In `viewer/src/main.ts`, `?server=` let a link to `127.0.0.1:4777/s/x?server=https://elsewhere` run a stranger's components unsandboxed in the local window, bypassing the fork's trust prompt. The window now reads only its own origin.
+
+#### 7. Low to Medium, fixed: hosted engine isolates were shared by stories with identical code
+
+The isolate id was a digest of the build and the versions' code. A fork, before its first library change, shared its original's isolate, along with its module state and any prototype it tampered with. So the original's component could keep what it saw while drawing the fork (the fork owner's words) and give it back while drawing the original.
+
+The id now includes the story (`mcp/src/modules.ts` `versionsId`, `engine`, `loaderTransport`); the review workflow uses `review-<storyId>`.
+
+**Cost:** forks no longer share a warm isolate.
+
+**Test:** `mcp/test/modules.test.ts`.
+
+#### 8. Low, fixed: assets were served without `nosniff`
+
+Assets were served with the type they were stored with and no `nosniff`. A local fork stores the type the public form gives, which is checked only as a string. They now carry `x-content-type-options: nosniff` and `content-security-policy: default-src 'none'; sandbox`:
+- locally on `/api/sessions/<id>/assets/<key>` (tested in `server.test.ts`);
+- hosted in `MediaR2.serveAsset`.
+
+### Found, not fixed
+
+- **Low: purity.**
+  - **Hosted,** the wrapper shadows `Math` and `Date`, but `globalThis.Math.random`, `globalThis.Date` and `crypto.getRandomValues` are still reachable.
+  - **Locally,** the escape above covers everything.
+  - Determinism is a convention there, not a boundary.
+- **Low: native work outside the budget.** A catastrophic regex (`/(a+)+$/`), or huge allocations made in few iterations, aren't counted.
+  - **Locally,** a V8 out-of-memory crash kills the MCP server; the child process of finding 2 would bound it.
+  - **Hosted,** the 128 MB isolate dies. The error Claude then sees wasn't measured.
+- **Low: the exported page has no CSP.** Placed on someone's own site, it runs story code at that origin with the network open. The fix is a `<meta http-equiv="Content-Security-Policy">` mirroring `STORY_CSP`, without `sandbox` or `frame-ancestors`.
+- **Low: hosted `scene_view_asset` reads any asset key.** `otherStore.getAsset` and the current story's store check no ownership. Keys are content digests, so this is a "was this exact line voiced?" oracle. The fix is to check `holdsAsset` for the caller's story.
+- **Informational:**
+  - `EMBED_CSP` replaces the page CSP, so the embed page has no `script-src` or `connect-src` of its own.
+  - The local image fetcher's 15 s deadline doesn't bound reading the body.
+
+### Checked and found sound
+
+- **SVG output** (`scene/src/svg.ts`, `effects.ts`, the renderer's `innerHTML`): every interpolated value is a number, a formatted color, a counter id, or one of a fixed list. Keys never reach ids.
+- **Text in the scene:** labels, captions, narration and TeX are drawn as glyph paths, never markup. The player's chrome is React text.
+- **Colors:** `"red;background:url(…)"` is rejected at validation.
+- **Links:**
+  - Node links and source URLs are checked as http(s) at commit, in the viewer and on the site.
+  - The relay's `open` takes http(s) only.
+  - The site's `storyLink` refuses other schemes, credentials and same-site paths.
+- **The exported page:**
+  - The story is JSON with every `<` escaped, and head text is HTML-escaped. A story with `</script>`, `<!--` and `onerror` in every field exported clean.
+  - Exports are served as `attachment`, with `STORY_CSP` on the site.
+- **The site's story frames:** `sandbox="allow-scripts"` alone, and `STORY_CSP` in the header with the sandbox restated and no `unsafe-eval`. The existing sandbox e2e holds the cookie, the consent page, the parent, top navigation and forms.
+- **postMessage:**
+  - Every listener checks `e.source`, and the page side also checks the origin `"null"`. A hostile embedder can't post as the frame.
+  - Relay arguments are validated: asset keys, chunk names, share positions, and build ids.
+- **Hosted engine, compiler, rasterizer, exporter and card isolates:** `globalOutbound: null`, no bindings and no env, so component code there has no network and no secrets.
+  - The `cjs` wrapper can't be broken out of: compiled code must parse as a whole script (acorn, in `guardLoops`) before it's wrapped.
+  - Sucrase output is checked the same way.
+- **Paths:**
+  - Local session ids match `[\w-]+`.
+  - Asset keys match a pattern and refuse `..`.
+  - `/viewer/` paths go through `safeJoin`.
+  - `scene_view_chunk` names are a fixed pattern.
+- **Hosted view tools:** the share tools act only on the conversation's own story, and only for the person's own studio (`share-tools.ts`). The hosted live socket checks its `Origin`.
+- **Images:**
+  - Pictures are identified by their bytes, with SVG and HTML refused.
+  - Size and pixel counts are capped.
+  - The local fetcher is https-only and refuses non-public addresses on every connection and redirect.
