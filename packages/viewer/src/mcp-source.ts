@@ -42,6 +42,12 @@ const EXPECT_FOR = 5 * 60_000;
  * and their other views' calls, Share's among them, are refused too.
  */
 const BACKOFF_MOST = 30_000;
+/**
+ * How long the view waits before asking for its state again after each
+ * failure, in ms: about half a minute in all, past a refused minute's
+ * worst, before it says it could not load.
+ */
+const STATE_RETRIES = [1000, 2000, 4000, 8000, 15_000];
 /** How long an event's call may go unanswered before the next is sent. */
 const SEND_WAIT = 10_000;
 
@@ -58,15 +64,31 @@ export class McpSource implements Source {
     this.#session = session;
   }
 
+  /**
+   * The session's state, asked again after a failure, waiting longer
+   * each time (STATE_RETRIES): a call refused because the person asked
+   * too much this minute, or one the host dropped, is often answered a
+   * few seconds later. Past the last, the view says it could not load.
+   */
   async state(): Promise<SessionState> {
-    const r = await this.#app.callServerTool({
-      name: "scene_view_state",
-      arguments: { session: this.#session },
-    });
-    if (r.isError === true || r.structuredContent === undefined) {
-      throw new Error(`the session could not be loaded: ${textOf(r)}`);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const r = await this.#app.callServerTool({
+          name: "scene_view_state",
+          arguments: { session: this.#session },
+        });
+        if (r.isError === true || r.structuredContent === undefined) {
+          throw new Error(`the session could not be loaded: ${textOf(r)}`);
+        }
+        return r.structuredContent as unknown as SessionState;
+      } catch (err) {
+        const wait = STATE_RETRIES[attempt];
+        if (wait === undefined) {
+          throw err;
+        }
+        await new Promise((r) => setTimeout(r, wait));
+      }
     }
-    return r.structuredContent as unknown as SessionState;
   }
 
   async audio(key: string): Promise<ArrayBuffer> {
