@@ -92,6 +92,8 @@
  *         names its organization, and with --tenant requires the tenant
  *         ID its admin entered in Claude as each assertion's aud_tenant.
  *         The URL is written exactly as its assertions' iss names it.
+ *         Removing one also forgets its proof (`issuer prove`), with
+ *         whom its code was given to; a block stays.
  *     pnpm --filter @vizmode/mcp review issuer show <issuer-url> [--json]
  *     pnpm --filter @vizmode/mcp review issuer block|unblock <issuer-url> --yes
  *     pnpm --filter @vizmode/mcp review issuer prove <issuer-url> --contact "…" --yes
@@ -1081,7 +1083,11 @@ async function issuers(
       return refused(r);
     }
     const { removed } = (await r.json()) as { removed: boolean };
-    io.out(removed ? `removed ${url}\n` : `${url} was not registered\n`);
+    io.out(
+      removed
+        ? `removed ${url}: its registration and its proof, with whom the code went to\n`
+        : `${url} was not registered, nor given a proof code\n`,
+    );
     return 0;
   }
   if (values.name === undefined) {

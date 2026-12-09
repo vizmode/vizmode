@@ -9,6 +9,8 @@
  *       name it or require the tenant ID its admin entered. Claude's
  *       issuers are trusted without one.
  *   POST /review/issuers/remove               {"issuer"}
+ *       removes the organization's record: its registration, and its
+ *       proof with whom the code went to; a block stays
  *   GET  /review/issuers/standing?issuer=…    its registration, block and proof
  *   POST /review/issuers/block                {"issuer", "blocked": true|false}
  *       blocks it: its assertions refused, its members' sign-in links

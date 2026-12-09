@@ -577,6 +577,30 @@ void suite("work accounts on the site", () => {
     );
   });
 
+  void test("removing an organization's connection forgets whom its proof went to, and keeps a block", async () => {
+    const ORG = "https://identity.anthropic.com/issuers/iss_removed";
+    await s.maint("/block", { issuer: ORG, blocked: "yes" });
+    await s.maint("/prove", { issuer: ORG, contact: "admin@removed.example" });
+    assert.equal(await s.maint("/remove", { issuer: ORG }), true);
+    const after = (await s.maint("/standing", { issuer: ORG })) as {
+      standing: Record<string, unknown> | null;
+    };
+    assert.ok(!JSON.stringify(after).includes("removed.example"));
+    assert.equal(after.standing?.["proofCode"], null);
+    assert.equal(after.standing?.["provenAt"], null);
+    // A block protects, and says nothing of anyone: it stays.
+    assert.notEqual(after.standing?.["blockedAt"], null);
+    // Unblocked and removed, nothing of the organization is kept.
+    await s.maint("/block", { issuer: ORG, blocked: "no" });
+    await s.maint("/prove", { issuer: ORG, contact: "admin@removed.example" });
+    assert.equal(await s.maint("/remove", { issuer: ORG }), true);
+    assert.equal(
+      ((await s.maint("/standing", { issuer: ORG })) as { standing: unknown })
+        .standing,
+      null,
+    );
+  });
+
   void test("nothing reached the network", () => {
     const logs = s.server.getLogs().map((l) => JSON.stringify(l));
     assert.deepEqual(
@@ -590,7 +614,10 @@ void suite("a work account's retention", () => {
   let s: Stack;
 
   before(async () => {
-    s = await stack({ VIZMODE_TEST_RETENTION_MS: "1500" });
+    s = await stack({
+      VIZMODE_TEST_RETENTION_MS: "1500",
+      VIZMODE_TEST_PROOF_TTL_MS: "1000",
+    });
   });
 
   after(async () => {
@@ -622,6 +649,24 @@ void suite("a work account's retention", () => {
       null,
       "its token reaches nothing",
     );
+  });
+
+  void test("a proof code never entered expires, and whom it went to with it", async () => {
+    const ORG = "https://identity.anthropic.com/issuers/iss_quiet";
+    await s.maint("/prove", { issuer: ORG, contact: "admin@quiet.example" });
+    let standing: unknown = null;
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => setTimeout(r, 200));
+      standing = (
+        (await s.maint("/standing", { issuer: ORG })) as {
+          standing: unknown;
+        }
+      ).standing;
+      if (standing === null) {
+        break;
+      }
+    }
+    assert.equal(standing, null, JSON.stringify(standing));
   });
 
   void test("each assertion pushes the deletion back", async () => {

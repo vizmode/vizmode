@@ -88,11 +88,17 @@ function deleteRegistration(sql: SqlStorage): boolean {
   return sql.exec("DELETE FROM Registration").rowsWritten > 0;
 }
 
+/** Deletes the issuer's standing whole. */
+function deleteStanding(sql: SqlStorage): boolean {
+  return sql.exec("DELETE FROM Standing").rowsWritten > 0;
+}
+
 export {
   issuerMigrations as migrations,
   selectRegistration as select,
   upsertRegistration as upsert,
   deleteRegistration as remove,
+  deleteStanding,
   selectStanding,
   upsertStanding,
 };
