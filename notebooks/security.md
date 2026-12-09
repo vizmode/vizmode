@@ -275,3 +275,90 @@ Read on 2026-12-08 through the API:
   - it asks for the exact SHA, of the one workflow file, by its path;
   - it sends the maintainer's GitHub token only to api.github.com;
   - `--skip-ci` must give a reason, and the reason is printed.
+
+## MCP service and costs
+
+2026-12-08, session `03a8833d`. Scope: the vizmode-mcp Worker and its Durable Objects (StoryDomain, StudioDomain, PublicDomain, AssetDomain), and core's tools as the hosted endpoint serves them. Branch `worktree-agent-af4890f7f1b85c4f9`. Every attack ran against a local copy of the stack (workerd under wrangler's test harness, as `packages/mcp/test/stack.ts` starts it), never against production; the stack's network guard refuses any address off the machine, and its keys are empty.
+
+The method: read the request path end to end (`service.ts`, `mcp/mcp-ops.ts`, `mcp/share-tools.ts`, `story/story-domain.ts`, `studio/`, `fork/`, `usage/`, `engine/isolates.ts`, core's `tools.ts` and `session.ts`), write down each hypothesis, and try it against the stack with a person signed in through the stand-in provider and requests sent by hand with their token. The regression tests are `packages/mcp/test/security.test.ts` (in workerd), with unit tests beside the code each fix changed.
+
+### Findings, by severity
+
+**1. High: one person's component could read what another person's beats passed it.** Fixed.
+- **Reproduction.** Mallory commits a beat with a component of her own that keeps every prop it is given on `globalThis` and throws them all when given `"probe"`, and shares the story. Vic copies it with `scene_new {from: <link>}` and commits a private beat that uses the component with `{secret: "vic-private"}`. Mallory calls `scene_check` with `{secret: "probe"}` on her own story. Her readout said `Spy threw while rendering: LEAK[mallory-public|victim-private-diagnosis]`.
+- **Root cause.** The engine's Dynamic Worker is keyed by a digest of the build and the story's library code alone (`isolates.ts`'s `versionsId`), so every story with the same library shares one isolate: a fork always does, and so would any two stories carrying the same components. A component's module scope and `globalThis` live as long as the isolate. The isolate is cached per machine, so in production the leak needs both stories' objects on one machine, which the attacker can retry until it happens.
+- **Fix.** An engine isolate whose versions hold a component of the story's own is also keyed by the story's person (`engineId`, with the studio passed from `story-ops.ts`), and the review workflow's by its submission. Stories with only the standard components, VizMode's own code, still share one.
+- **Test.** `security.test.ts`, "one person's component never sees what another's beats pass it".
+
+**2. Medium: quadratic work in a check or a beat, up to minutes of CPU per call.** Fixed where measured.
+- **Reproduction**, each a `scene_check` or the same code in node:
+  - a line of 2,000,000 characters: 104 s in workerd, now 0.6 s;
+  - a `Code` node of 1,000 lines (16 KB): 111 s in node, now 0.9 s; 4,000 lines took minutes, now 3.5 s;
+  - a line of 40,000 ticked words, or a lexicon of 20,000 entries over a long line: 31 s, now 0.1 s.
+- **Root causes.**
+  - The long-line warning's split advice (`validate.ts`'s `splitAdvice`) scanned the whole line once per piece and quoted from the whole line before each break. It also named every break, so a long line made a readout of hundreds of kilobytes.
+  - The text lint compared every pair of texts and runs, three times (`lintTextOverlap`). `lintOutlines` searched every mark for every run. `patchesOf` (contrast) looked back through every mark for every glyph. Code's `geometry` filtered every token for every row.
+  - `codeSaid` scanned every backticked stretch for every word. `spokenForm` tried every lexicon entry at every position, and tested every code stretch against every entry it had matched.
+- **Why it matters.** The validation and the drawing run in the engine isolate. One with the standard components alone is shared by everyone on the machine, so one person's slow check stalls everyone else's there. The spoken form runs in the story's object. Every second is CPU billed to VizMode.
+- **Fixes.**
+  - The split advice reads only the window around each mark, and names at most 12 breaks, then says how many pieces follow.
+  - `nearPairs` (lint.ts): the text lint visits only pairs whose boxes come within half an em of each other, found through a grid, in the order it always visited them. A unit test checks it against the loop over every pair.
+  - `lintOutlines` and `patchesOf` index the candidate marks by node first. Code finds each row's first column in one pass.
+  - `codeSaid` and `spokenForm` find overlaps by halving, and the lexicon is indexed by first character. One beat's `pronounce` takes at most 300 entries.
+- **Tests.**
+  - core `validate.test.ts`, "a line of any length is told where to split it in time linear in its length";
+  - core `pronounce.test.ts`, "the spoken form of a long line";
+  - scene `lint.test.ts`, "the lint's cost".
+
+**3. Medium: a batch of JSON-RPC messages passed the rate limit as one request.** Fixed.
+- **Reproduction.** A 2025-protocol client posts an array of tool calls. Each is answered (200, one answer per message), and `MCP_LIMIT` (300 a minute per person) counted the request once. The 2026 protocol's handler refuses batches, but the 2025 one serves them.
+- **Root cause.** `service.ts` read only the first message, to route the request, and took one token from the limiter.
+- **Fix.** A request of more than 10 messages is refused, and each message of a shorter one takes a token.
+- **Test.** "a batch is counted message by message, and a long one is refused".
+
+**4. Low: any `mcp-session-id` was kept as a conversation, at any length.** Fixed.
+- **Reproduction.** A request with `mcp-session-id: <60,000 characters>` was answered 200, and the id was stored as a row of the person's studio. A row was added for every new id, without end.
+- **Root cause.** The Worker mints conversation ids at `initialize` (`crypto.randomUUID()`), but accepted any id a client sent.
+- **Fix.** Only an id shaped as the Worker mints them names a conversation. Any other is answered 404 "session not found", Streamable HTTP's answer, after which a client initializes again. This also keeps a client off the internal `default` conversation.
+- **Test.** "a conversation is only one the Worker began".
+
+**5. Low: a feedback report or a view's event could be megabytes.** Fixed.
+- **Reproduction.** `scene_feedback` took a message of any length. It wrote it to R2, logged it whole, and indexed it in the PublicDomain, the one object everyone shares. `scene_view_event`'s strings were stored with the story whatever their size, and read back into Claude's readouts. `scene_view_report` logged its message whole.
+- **Fix.** A report is at most 20,000 characters, refused with words for the model. A view event's strings and a diagnostic are cut to 2,000 characters.
+- **Test.** "what a report or a view keeps is bounded".
+
+### Not fixed: risks that remain
+
+- **Large inputs are linear but not bounded.** No limit is placed on a beat's size, a line's length or a Text's length. A Text of 200,000 characters takes about 13 s to check, and 5,000 nodes end in a generic fault. Both are now linear, but a beat can still ask for tens of seconds.
+  - Recommended: a cap on a tool call's arguments, about 256 KB, and `limits: { cpuMs }` on the engine, compiler and exporter isolates. Today `isolates.ts` sets no limit, so they run to the platform's default.
+  - A component's own code gets a loop budget per call (`LOOP_BUDGET`, 5,000,000). Its regexes and array methods are not counted, but a component now runs only in its own person's isolate.
+- **The shared standard engine.** A person's slow check of the standard components alone still stalls others on the machine. Keying every engine isolate by person would end that, at the cost of a cold start per person.
+- **Limits are per account.** Every limit (voice: 24,000 characters an hour and the monthly allowance; stories: 30 an hour; exports: 30 an hour; agent reviews: 5 a day; `MCP_LIMIT`: 300 a minute) is per person, and accounts are free. Spend scales with the accounts someone makes. The interim production allowance of 1,000,000 voice characters a month per person is the largest exposure.
+- **Unmetered small work.**
+  - A tool call with no `session` makes a new, empty explainer each time. Only `MCP_LIMIT` bounds it, and the sweep discards it after a day.
+  - Conversations are never pruned.
+  - Feedback reports are bounded in size, but their count only by `MCP_LIMIT`.
+- **Speech retries.** `queuedSpeech` retries a failed request up to 7 times. A request that timed out after ElevenLabs made the speech may be billed twice by ElevenLabs. The person's meter counts it once.
+- **App-only tools.** `scene_view_site_link` makes a work account's sign-in link. Only the host's `visibility: ["app"]` keeps the model from calling it, and the server can't tell a view's call from the model's.
+
+### Checked and found sound
+
+- **Tenant isolation.** With person B's token and person A's story id, every tool was refused with the same words a nonexistent id gets, so a refusal shows nothing about whose a story is. The tools tried:
+  - scene_get, scene_beat, scene_open, scene_export and scene_frame;
+  - the view tools: scene_view_state, event and asset;
+  - the share tools: scene_view_sharing, set_sharing, embed and site_link;
+  - `scene_new` with `library` and A's session, and with `from` pointing at A's private page.
+  - How it holds: the Worker routes only to the caller's own stories (the studio's `has`). Every StoryDomain RPC and fetch checks the caller's studio (`#check`). Another story's view store goes through that check, and the share tools ask the studio again.
+  - Conversations (2025) and the default conversation are per studio. `from` takes only share and gallery ids, looked up in the PublicDomain. `library` copies only from the caller's own story (`ownLibrary` checks the caller).
+- **Assets.** An asset is served only if the story the request names holds its key (#77): through `scene_view_asset`, the viewer API, and a fork, which copies only the keys its original's record names. Keys are content digests made by the server, never named by a beat.
+- **Internal headers.** The Worker sets or deletes each of `x-vizmode-studio`, `-origin`, `-views`, `-client`, `-new` and `-carried` on every request into a story. Sent by a client, they reached nothing (test 1).
+  - `x-vizmode-person` is the site's to set, and the site drops a browser's (`site/src/viewer.ts`).
+  - ViewerRpc, SiteRpc and MemberRpc refuse any caller whose binding props don't name the app. A binding's props are set only in the calling Worker's own config.
+- **Tokens.** Every MCP request is checked by vizmode-auth for this resource (`OAuthResourceServer`), along with the scope. A browser request whose Origin is another site's is refused. A deleted account's surviving token reaches nothing (`deleted-grant.test.ts`). Tokens for another resource, expired or revoked tokens, and work accounts' tokens are vizmode-auth's to refuse, and its section covers them.
+- **Errors.**
+  - A failure in a tool is answered in fixed words (`guardTools`), and its stack goes only to the log. A 200,000-deep nested array in a beat ended in that generic fault in 60 ms.
+  - Refusals name no other person's ids.
+  - One small leak of runtime words: a failed export says the exporter isolate's own error message.
+- **Prototype pollution.** core and scene have no nested writes keyed by input. The `Object.assign` and record writes keyed by input can at most reset one local object's prototype, never `Object.prototype`. Edits patch the beat's text and parse it again.
+- **Voice metering.** Only `#speak` calls the voice. It admits a beat's new characters against the person's hourly limit and monthly allowance before speaking, and it counts the spoken form, after `pronounce`, so a short line can't expand unmetered. Each line is counted once, after its audio is stored. Revoicing goes through the same meter.
+- **Other costly work.** Exports are limited to 30 an hour per person and reused while the story is unchanged. Videos are made in the browser. The review agent runs at most 5 times a day per person, under a monthly ceiling.
