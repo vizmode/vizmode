@@ -360,6 +360,8 @@ So the split is by weight instead. MathJax is a lazy chunk, loaded only for a st
 - **Locally,** a fork reads a shared story's public form; hosted, the copy is made server-side into the person's studio.
 - **Credit:** a fork records where it came from, so the gallery can credit the original.
 
+**Sharing and publishing are the person's actions, never the model's.** The user, 2026-12-08: "Sharing and publishing should be a user action, not a tool that the model calls." So no tool the model sees shares, publishes, or changes who can see a story or series; the person does it from the view's Share button in the conversation or on the site. The view's sharing tools are the app's alone (`visibility: ["app"]`) and are registered only for clients that render views. The model may point the person to where they share, and nothing more.
+
 **Paying for voices:** "Any paid version will simply be to cover the costs." Voiceover is what costs money.
 - **Credits, never a subscription.** The user, 2026-12-08: "I don't want any recurring plans. It should just be pure credits. Some number free per either week or month, and then you can just buy more. If anything, we could do an auto top-up… but no subscription. And just a markup on what 11 Labs cost us. Though we don't position it that way… those are the costs we need to cover, plus Cloudflare."
   - **The unit is minutes of narration,** what a person understands ("42 minutes left"), metered underneath in characters actually voiced, re-voicing included, at the measured ~14 characters a second.
