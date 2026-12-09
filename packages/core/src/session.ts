@@ -65,7 +65,12 @@ import type { VoiceFailure, VoiceStep } from "./voicing.ts";
 import { voiceFailure, voiceLines } from "./voicing.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
 import { beatText, editBeat, resolvePatch } from "./patch.ts";
-import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
+import {
+  captionAlignment,
+  numbersReadByVoice,
+  spokenForm,
+  withLexicon,
+} from "./pronounce.ts";
 import type { SourceEntry, Sources } from "./sources.ts";
 import {
   sourceLabel,
@@ -3107,7 +3112,15 @@ export class Session {
     const lexicon = withLexicon(this.record.pronounce, changes);
     return lines.flatMap((line) => {
       const said = spokenForm(line.text, lexicon);
-      return said.swaps.length === 0 ? [] : [`${line.id}: "${said.text}"`];
+      const own = numbersReadByVoice(said.text);
+      if (said.swaps.length === 0 && own.length === 0) {
+        return [];
+      }
+      const numbers =
+        own.length === 0
+          ? ""
+          : ` · the voice reads as it judges: ${own.join(", ")}`;
+      return [`${line.id}: "${said.text}"${numbers}`];
     });
   }
 
