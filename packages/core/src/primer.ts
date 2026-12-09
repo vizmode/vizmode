@@ -160,7 +160,7 @@ export function manual(library: Library): string {
  * to write one. Short enough that every client shows all of it.
  */
 export const BEAT_PRIMER =
-  'Commit one beat of the VizMode scene: a chapter of spoken narration and the changes to the picture it shows. The scene persists across turns. A scene draws the thing itself, its parts and what they do; labels, charts and equations support the drawing and never stand in for it. If no standard component draws what you are explaining, write one: a component of your own, in TypeScript, in the beat\'s "library" (scene_guide topic "components"). Before your first beat in a conversation, read the manual, scene_guide with no topic: it gives the beat format, the components and how to draw; then the guide for each kind of visual you use. Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". Check a beat that adds or moves several things with scene_check first, then commit it with {"checked": true} rather than sending it again.';
+  'Commit one beat of the scene: a chapter of spoken narration and the changes to the picture it shows. The scene persists across turns. A scene draws the thing itself, its parts and what they do; labels, charts and equations support the drawing and never stand in for it. If no standard component draws what you are explaining, write one: a component of your own, in TypeScript, in the beat\'s "library" (scene_guide topic "components"). Before your first beat in a conversation, read the manual, scene_guide with no topic: it gives the beat format, the components and how to draw; then the guide for each kind of visual you use. Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". Check a beat that adds or moves several things with scene_check first, then commit it with {"checked": true} rather than sending it again.';
 
 /**
  * The scene_guide description: the first call, before any beat. A client
@@ -168,7 +168,7 @@ export const BEAT_PRIMER =
  * when it searches for VizMode's tools, so it says where to start.
  */
 export const GUIDE_PRIMER =
-  'Start here: VizMode\'s manual and its guides. Before your first beat in a conversation, call scene_guide with no topic: the manual says how to draw what you are explaining as a live, narrated, animated scene, and gives the beat format, every component and the guides. Then read the guide for each kind of visual before first using it: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
+  'Start here: the manual and its guides. Before your first beat in a conversation, call scene_guide with no topic: the manual says how to draw what you are explaining as a live, narrated, animated scene, and gives the beat format, every component and the guides. Then read the guide for each kind of visual before first using it: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
 
 /** What scene_guide's topic says. */
 export const TOPIC_PRIMER =
@@ -178,7 +178,7 @@ export const SHOW_PRIMER =
   "Show the VizMode scene in this reply: opens one view in the conversation, which plays every beat you commit in this reply, in order, as each commits. Call it once at the start of each reply that will commit beats (new ones or replacements), before the first scene_beat, and not again in that reply. A reply that commits no beats doesn't call it. The view waits quietly until the first beat arrives, so call it before you plan the beat, not after. If the scene needs reopening with scene_open, or a new story starting with scene_new, do that first.";
 
 export const GET_PRIMER =
-  'Read the open VizMode scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session\'s components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did. With "beat", it returns that beat\'s JSON as committed instead, the text a replacement\'s "edits" change.';
+  'Read the open scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session\'s components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did. With "beat", it returns that beat\'s JSON as committed instead, the text a replacement\'s "edits" change.';
 
 export const FRAME_PRIMER =
   'Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Or give "at" instead of step: a word of the beat\'s narration, written as a step\'s "at" is ("spiral", "spiral#2", "l2:spiral", "start", "end"), to see the picture mid-motion as that word begins; a change anchored to that word is only just starting there. "params" draws with other param values, as if the user had moved a slider or turned an orbit, and stores nothing: "params": {"yaw": 60}. "sweep" draws the same moment at several values as one contact sheet, as scene_check\'s does: "sweep": {"k": [3, 7, 12]}, every combination of several params, up to 24 pictures. A line beside the picture names the moment it drew, such as "b2 after step 5 of 9": check it is the one you meant.';
@@ -196,7 +196,7 @@ export const LIBRARY_PRIMER =
   'List the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own, or part of it with "lines": [40, 90] or "find": "text"; "props": true gives the props alone. Readouts mark each of your components with a short hash of its source, to see when a copy you hold differs.';
 
 export const RESET_PRIMER =
-  'Start the VizMode session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks to start this story over; for a new subject, scene_new starts a new story and keeps this one; to fix a beat, replace it (scene_beat with "replace").';
+  'Start the session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks to start this story over; for a new subject, scene_new starts a new story and keeps this one; to fix a beat, replace it (scene_beat with "replace").';
 
 /**
  * scene_new's description: a new story in the same conversation, empty
@@ -204,7 +204,7 @@ export const RESET_PRIMER =
  * since a fork is a new story that starts from somewhere.
  */
 export const NEW_PRIMER =
-  'Start a new VizMode story in this conversation and keep the current one as it is: scene_open reopens it by its session name. Use it when the user moves on to a new subject. A follow-up on the same subject, even a big turn, continues the current story instead, in a new scene if the picture changes. With "from", the new story begins as a copy of a shared or published one, from the link the user pasted: its beats, components, narration and sources, the user\'s own to change (scene_beat with "replace") or add to; the original never changes. Every readout after this names the new story\'s session.';
+  'Start a new story in this conversation and keep the current one as it is: scene_open reopens it by its session name. Use it when the user moves on to a new subject. A follow-up on the same subject, even a big turn, continues the current story instead, in a new scene if the picture changes. With "from", the new story begins as a copy of a shared or published one, from the link the user pasted: its beats, components, narration and sources, the user\'s own to change (scene_beat with "replace") or add to; the original never changes. Every readout after this names the new story\'s session.';
 
 /** What scene_new's "from" says. */
 export const FROM_PRIMER =
