@@ -6,6 +6,7 @@
  */
 
 import type { Refusal } from "@vizmode/auth/usage";
+import { CHARS_PER_MINUTE } from "@vizmode/auth/usage";
 
 /** "8,600". */
 function count(n: number): string {
@@ -27,9 +28,15 @@ function wait(ms: number, now: number): string {
   return minutes === 1 ? "about a minute" : `about ${minutes} minutes`;
 }
 
-/** Where the person's plan is, on the site. */
+/** "10 minutes": a month's free minutes, from their characters. */
+function minutes(chars: number): string {
+  const m = Math.round(chars / CHARS_PER_MINUTE);
+  return m === 1 ? "1 minute" : `${m} minutes`;
+}
+
+/** Where the person's voice minutes are, on the site. */
 export function accountUrl(site: string): string {
-  return `${new URL(site).origin}/account`;
+  return `${new URL(site).origin}/account#minutes`;
 }
 
 /**
@@ -40,12 +47,8 @@ export function accountUrl(site: string): string {
 export function voicePaused(r: Refusal, site: string, now: number): string {
   const kept = "Lines voiced already keep their voice.";
   switch (r.reason) {
-    case "allowance":
-      return r.upgrade
-        ? `paused: this month's free voice (${count(r.limit)} characters) is used, so new lines play with captions until ${day(r.until)}. ${kept} Tell the user once; they can upgrade at ${accountUrl(site)} for more voice.`
-        : `paused: this month's free voice (${count(r.limit)} characters) is used, so new lines play with captions until ${day(r.until)}. ${kept} Tell the user once, and keep building.`;
-    case "ceiling":
-      return `paused: this month's fair-use voice (${count(r.limit)} characters) is used, so new lines play with captions until ${day(r.until)}. ${kept} Tell the user once; they can write to vizmodeai@gmail.com if they need more.`;
+    case "minutes":
+      return `paused: the user is out of voice minutes (this month's free ${minutes(r.limit)} are used, and none bought are left), so new lines play with captions until the free minutes refill on ${day(r.until)}. ${kept} Tell the user once${r.buy ? `; they can buy minutes at ${accountUrl(site)}.` : ", and keep building."}`;
     case "rate":
       return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile. ${kept} Tell the user once, and keep building.`;
   }
@@ -86,10 +89,8 @@ export function publishRefused(r: Refusal, now: number): string {
  */
 export function publishUnvoiced(lines: string, r: Refusal): string {
   switch (r.reason) {
-    case "allowance":
-      return `Gallery stories are always voiced, and ${lines} no voice. This month's free voice is used${r.upgrade ? ": upgrade your plan to voice it now, or" : ";"} publish it after ${day(r.until)}.`;
-    case "ceiling":
-      return `Gallery stories are always voiced, and ${lines} no voice. This month's fair-use voice is used; publish it after ${day(r.until)}.`;
+    case "minutes":
+      return `Gallery stories are always voiced, and ${lines} no voice. You're out of voice minutes${r.buy ? ": buy minutes on your account to voice it now, or" : ";"} publish it after the free minutes refill on ${day(r.until)}.`;
     case "rate":
       return `Gallery stories are always voiced, and ${lines} no voice yet. Voice is paused for a few minutes: publish it again shortly.`;
   }

@@ -9,13 +9,18 @@ import { createHmac } from "node:crypto";
 import type {
   CheckoutParams,
   CustomerParams,
+  PaymentIntent,
   StripeApi,
+  TopUpParams,
 } from "../src/billing/stripe.ts";
+import { StripeError } from "../src/billing/stripe.ts";
 
 /** A signing secret in the shape Stripe gives one; it signs nothing real. */
 export const TEST_WEBHOOK_SECRET = "whsec_test0000000000000000000000000000";
 export const TEST_SECRET_KEY = "sk_test_0000000000000000000000000000";
-export const TEST_PRICE = "price_test0000monthly";
+
+/** The 75-minute pack's characters, as this service sets them (75 × 860). */
+export const PACK_75_CHARS = 64_500;
 
 /** The `Stripe-Signature` header Stripe would send for this body. */
 export function sign(
@@ -50,88 +55,108 @@ export function event(
   };
 }
 
-/** A subscription, as `customer.subscription.*` events carry it. */
-export function subscription(o: {
-  id?: string;
+/** What this service sets on a pack's payment. */
+function meta(o: {
   personId: string;
-  customer?: string;
-  status: string;
-  periodEnd?: number;
-  cancelAtPeriodEnd?: boolean;
-}): Record<string, unknown> {
+  kind?: "checkout" | "auto";
+  chars?: number;
+  attempt?: number;
+}): Record<string, string> {
   return {
-    id: o.id ?? "sub_test1",
-    object: "subscription",
-    customer: o.customer ?? "cus_test1",
-    status: o.status,
-    cancel_at: null,
-    cancel_at_period_end: o.cancelAtPeriodEnd ?? false,
-    canceled_at: null,
-    metadata: { personId: o.personId },
-    items: {
-      object: "list",
-      data: [
-        {
-          id: "si_test1",
-          object: "subscription_item",
-          current_period_end: o.periodEnd ?? 1_800_000_000,
-          current_period_start: 1_797_400_000,
-          price: { id: TEST_PRICE, object: "price" },
-          quantity: 1,
-          subscription: o.id ?? "sub_test1",
-        },
-      ],
-    },
+    personId: o.personId,
+    pack: "75",
+    chars: String(o.chars ?? PACK_75_CHARS),
+    kind: o.kind ?? "checkout",
+    ...(o.attempt === undefined ? {} : { attempt: String(o.attempt) }),
   };
 }
 
-/** A completed subscription Checkout Session. */
+/** A completed payment-mode Checkout Session for the 75-minute pack. */
 export function checkoutSession(o: {
   personId: string;
   customer?: string;
-  subscription?: string;
+  intent?: string;
+  paid?: boolean;
 }): Record<string, unknown> {
   return {
     id: "cs_test_1",
     object: "checkout.session",
-    mode: "subscription",
+    mode: "payment",
     status: "complete",
-    payment_status: "paid",
+    payment_status: o.paid === false ? "unpaid" : "paid",
+    amount_total: 1000,
+    currency: "usd",
     client_reference_id: o.personId,
     customer: o.customer ?? "cus_test1",
-    subscription: o.subscription ?? "sub_test1",
-    metadata: { personId: o.personId },
+    payment_intent: o.intent ?? "pi_test1",
+    metadata: meta(o),
   };
 }
 
-/** An invoice of the subscription, as `invoice.*` events carry it. */
-export function invoice(o: {
+/** A PaymentIntent, as `payment_intent.*` events carry it. */
+export function paymentIntent(o: {
   personId: string;
+  id?: string;
   customer?: string;
-  subscription?: string;
+  kind?: "checkout" | "auto";
+  attempt?: number;
+  failure?: string;
 }): Record<string, unknown> {
+  const failed = o.failure !== undefined;
   return {
-    id: "in_test1",
-    object: "invoice",
+    id: o.id ?? "pi_test1",
+    object: "payment_intent",
+    amount: 1000,
+    amount_received: failed ? 0 : 1000,
+    currency: "usd",
     customer: o.customer ?? "cus_test1",
-    status: "paid",
-    parent: {
-      type: "subscription_details",
-      quote_details: null,
-      subscription_details: {
-        metadata: { personId: o.personId },
-        subscription: o.subscription ?? "sub_test1",
-      },
-    },
+    status: failed ? "requires_payment_method" : "succeeded",
+    payment_method: "pm_test1",
+    setup_future_usage: o.kind === "auto" ? null : "off_session",
+    last_payment_error: failed
+      ? { code: o.failure, type: "card_error", message: "declined" }
+      : null,
+    metadata: meta(o),
   };
 }
+
+/** A charge refunded, in part or in full, as `charge.refunded` carries it. */
+export function charge(o: {
+  intent?: string;
+  refunded: number;
+  personId?: string;
+  customer?: string;
+}): Record<string, unknown> {
+  return {
+    id: "ch_test1",
+    object: "charge",
+    amount: 1000,
+    amount_refunded: o.refunded,
+    refunded: o.refunded === 1000,
+    customer: o.customer ?? "cus_test1",
+    payment_intent: o.intent ?? "pi_test1",
+    metadata: o.personId === undefined ? {} : { personId: o.personId },
+  };
+}
+
+/** What the fake's charge of a saved card does. */
+export type ChargeOutcome =
+  | "succeeded"
+  | "processing"
+  | "declined"
+  | "authentication"
+  | "unreachable";
 
 /** The calls this service makes to Stripe, answered and recorded. */
 export class FakeStripe implements StripeApi {
   readonly customers: CustomerParams[] = [];
   readonly checkouts: CheckoutParams[] = [];
-  readonly portals: { customer: string; returnUrl: string }[] = [];
+  readonly charges: TopUpParams[] = [];
   readonly deleted: string[] = [];
+  /** What the next charges do, in order; then they succeed. */
+  outcomes: ChargeOutcome[] = [];
+  /** Called while a charge waits, as other requests could run then. */
+  during: (() => void) | undefined;
 
   createCustomer(p: CustomerParams): Promise<{ id: string }> {
     this.customers.push(p);
@@ -146,11 +171,38 @@ export class FakeStripe implements StripeApi {
     });
   }
 
-  createPortal(customer: string, returnUrl: string): Promise<{ url: string }> {
-    this.portals.push({ customer, returnUrl });
-    return Promise.resolve({
-      url: "https://billing.stripe.com/p/session/test_made",
-    });
+  async chargeSaved(p: TopUpParams): Promise<PaymentIntent> {
+    this.charges.push(p);
+    this.during?.();
+    await Promise.resolve();
+    const outcome = this.outcomes.shift() ?? "succeeded";
+    switch (outcome) {
+      case "succeeded":
+      case "processing":
+        // The same attempt is the same charge, as Stripe's idempotency
+        // key makes it.
+        return { id: `pi_auto_${p.attempt}`, status: outcome };
+      case "declined":
+        throw new StripeError(
+          402,
+          "Your card was declined.",
+          "card_declined",
+          "card_error",
+        );
+      case "authentication":
+        throw new StripeError(
+          402,
+          "This payment requires authentication.",
+          "authentication_required",
+          "card_error",
+        );
+      case "unreachable":
+        throw new StripeError(503, "Stripe could not be reached", null);
+    }
+  }
+
+  paymentIntentMetadata(id: string): Promise<Record<string, string>> {
+    return Promise.resolve({ personId: "", intent: id });
   }
 
   deleteCustomer(customer: string): Promise<void> {

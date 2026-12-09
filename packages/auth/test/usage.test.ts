@@ -1,9 +1,10 @@
 /**
  * Usage and limits in a person's own SQLite, as their PersonDomain
- * keeps them: voice admitted against the plan's allowance and held
- * until reported, reports applied once however often they are sent,
- * and token buckets on costly work, attacked with what a buggy or
- * hostile reporter could send.
+ * keeps them: voice admitted against their minutes and held until
+ * reported, reports applied once however often they are sent, and
+ * token buckets on costly work, attacked with what a buggy or hostile
+ * reporter could send. The ledger of minutes itself is
+ * test/credits.test.ts's.
  */
 
 import assert from "node:assert/strict";
@@ -13,11 +14,11 @@ import { memorySql } from "./sqlite.ts";
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
 const UsageOps = await import("../src/usage/usage-ops.ts");
 const UsageSql = await import("../src/usage/usage-sql.ts");
-const PlanSql = await import("../src/plan/plan-sql.ts");
+const CreditsSql = await import("../src/credits/credits-sql.ts");
+const CreditsOps = await import("../src/credits/credits-ops.ts");
 const BillingSql = await import("../src/billing/billing-sql.ts");
 const { LIMITS, level, waitFor } = await import("../src/usage/usage-limit.ts");
-const { allowancesOf, DEFAULT_ALLOWANCES } =
-  await import("../src/plan/plan.ts");
+const { DEFAULT_PRICING } = await import("../src/credits/credits.ts");
 const { monthOf, nextMonthStart } = await import("../src/usage/usage.ts");
 const { applyAspectMigrations } = await import("../src/util/migrations.ts");
 
@@ -26,19 +27,24 @@ const ADA = "a".repeat(32);
 const T0 = Date.UTC(2026, 11, 10, 12);
 const HOUR = 3_600_000;
 
-function ledger(o: { free?: number; paid?: number; billing?: boolean } = {}) {
+/** A minute of narration, in characters. */
+const MINUTE = 860;
+
+function ledger(o: { free?: number; billing?: boolean } = {}) {
   const { sql } = memorySql();
   applyAspectMigrations(sql, [
     ...UsageSql.migrations,
-    ...PlanSql.migrations,
+    ...CreditsSql.migrations,
     ...BillingSql.migrations,
   ]);
+  const billing = o.billing ?? true;
   const access = {
     context: {
       sql,
       personId: ADA,
-      allowances: { free: o.free ?? 8_600, paid: o.paid ?? 150_000 },
-      billing: o.billing ?? true,
+      pricing: { ...DEFAULT_PRICING, freeMinutes: o.free ?? 10 },
+      billing,
+      canBuy: billing,
     },
   };
   let seq = 0;
@@ -52,16 +58,25 @@ function ledger(o: { free?: number; paid?: number; billing?: boolean } = {}) {
   return { sql, access, entry };
 }
 
-void suite("voice against the plan's allowance", () => {
-  void test("admitted whole within the allowance, held, then counted as it is reported", () => {
+/** Characters voiced in the month `at` falls in. */
+function voiced(access: Parameters<typeof UsageOps.monthUsage>[0], at = T0) {
+  return UsageOps.monthUsage(access, at).voiced;
+}
+
+/** Characters being voiced now. */
+function held(access: { context: { sql: SqlStorage } }) {
+  return UsageSql.heldAll(access.context.sql, { personId: ADA });
+}
+
+void suite("voice against the person's minutes", () => {
+  void test("admitted whole within the free minutes, held, then counted and spent as it is reported", () => {
     const { access, entry } = ledger();
     const a = UsageOps.admit(access, { kind: "voice", amount: 2_000 }, T0);
     assert.equal(a.granted, 2_000);
     assert.equal(a.refusal, null);
     assert.ok(a.hold !== null);
-    let month = UsageOps.monthUsage(access, T0);
-    assert.equal(month.voice.used, 0);
-    assert.equal(month.voice.held, 2_000);
+    assert.equal(voiced(access), 0);
+    assert.equal(held(access), 2_000);
     // 1,500 spoken of the 2,000 (the rest was found made before).
     UsageOps.report(
       access,
@@ -75,13 +90,15 @@ void suite("voice against the plan's allowance", () => {
       },
       T0,
     );
-    month = UsageOps.monthUsage(access, T0);
-    assert.equal(month.voice.used, 1_500);
-    assert.equal(month.voice.held, 0);
-    assert.equal(month.voice.allowance, 8_600);
+    assert.equal(voiced(access), 1_500);
+    assert.equal(held(access), 0);
+    assert.deepEqual(CreditsOps.left(access, T0), {
+      free: 8_600 - 1_500,
+      bought: 0,
+    });
   });
 
-  void test("near the end of the allowance, only what is left is admitted, and the refusal says why", () => {
+  void test("near the end of the minutes, only what is left is admitted, and the refusal says why and until when", () => {
     const { access, entry } = ledger();
     const a = UsageOps.admit(access, { kind: "voice", amount: 8_000 }, T0);
     UsageOps.report(
@@ -98,34 +115,59 @@ void suite("voice against the plan's allowance", () => {
     const b = UsageOps.admit(access, { kind: "voice", amount: 1_000 }, T0 + 1);
     assert.equal(b.granted, 600);
     assert.deepEqual(b.refusal, {
-      reason: "allowance",
+      reason: "minutes",
       kind: "voice",
-      plan: "free",
       limit: 8_600,
       until: Date.UTC(2027, 0, 1),
-      upgrade: true,
+      buy: true,
     });
-    // With billing off, paying is not offered.
+    // With billing off, buying is not offered.
     const off = ledger({ billing: false });
     const c = UsageOps.admit(off.access, { kind: "voice", amount: 9_000 }, T0);
-    assert.equal(c.refusal?.upgrade, false);
+    assert.equal(c.refusal?.buy, false);
+  });
+
+  void test("bought minutes are admitted after the free ones, and never expire", () => {
+    const { access, entry } = ledger({ free: 1 });
+    CreditsOps.credit(
+      access,
+      { intent: "pi_1", cents: 500, chars: 35 * MINUTE, auto: false },
+      T0,
+    );
+    const a = UsageOps.admit(access, { kind: "voice", amount: 5_000 }, T0);
+    assert.equal(a.granted, 5_000);
+    UsageOps.report(
+      access,
+      { source: "s1", entries: [entry("voice", 5_000, a.hold, true)] },
+      T0,
+    );
+    assert.deepEqual(CreditsOps.left(access, T0), {
+      free: 0,
+      bought: 35 * MINUTE - (5_000 - MINUTE),
+    });
+    // Next month: the free minute is back, and the bought ones remain.
+    const january = nextMonthStart(T0) + 1;
+    assert.deepEqual(CreditsOps.left(access, january), {
+      free: MINUTE,
+      bought: 35 * MINUTE - (5_000 - MINUTE),
+    });
   });
 
   void test("two stories speaking at once cannot both spend what is left", () => {
-    const { access } = ledger({ free: 1_000 });
+    const { access } = ledger({ free: 1 });
     const a = UsageOps.admit(access, { kind: "voice", amount: 700 }, T0);
     const b = UsageOps.admit(access, { kind: "voice", amount: 700 }, T0);
     assert.equal(a.granted, 700);
-    assert.equal(b.granted, 300);
+    assert.equal(b.granted, MINUTE - 700);
     const c = UsageOps.admit(access, { kind: "voice", amount: 1 }, T0);
     assert.equal(c.granted, 0);
     assert.equal(c.hold, null);
-    assert.equal(c.refusal?.reason, "allowance");
+    assert.equal(c.refusal?.reason, "minutes");
   });
 
   void test("a hold no report closes expires, and stops counting", () => {
-    const { access } = ledger({ free: 1_000 });
-    UsageOps.admit(access, { kind: "voice", amount: 1_000 }, T0);
+    const { access } = ledger({ free: 1 });
+    UsageOps.admit(access, { kind: "voice", amount: MINUTE }, T0);
     assert.equal(
       UsageOps.admit(access, { kind: "voice", amount: 1 }, T0 + 1).granted,
       0,
@@ -137,43 +179,25 @@ void suite("voice against the plan's allowance", () => {
     );
   });
 
-  void test("the paid plan's ceiling, and a new month, start again", () => {
-    const { access, sql, entry } = ledger({ paid: 20_000 });
-    PlanSql.update(
-      sql,
-      { personId: ADA, status: "active", subscriptionId: "sub_1" },
-      T0,
-    );
-    const a = UsageOps.admit(access, { kind: "voice", amount: 20_000 }, T0);
-    assert.equal(a.granted, 20_000);
+  void test("a new month refills the free minutes; what was left of the last one doesn't carry over", () => {
+    const { access, entry } = ledger({ free: 1 });
+    const a = UsageOps.admit(access, { kind: "voice", amount: 100 }, T0);
     UsageOps.report(
       access,
-      { source: "s1", entries: [entry("voice", 20_000, a.hold, true)] },
+      { source: "s1", entries: [entry("voice", 100, a.hold, true)] },
       T0,
     );
-    const b = UsageOps.admit(access, { kind: "voice", amount: 10 }, T0 + 1);
-    assert.equal(b.refusal?.reason, "ceiling");
-    assert.equal(b.refusal?.upgrade, false);
     const january = nextMonthStart(T0) + 1;
     assert.equal(monthOf(january), "2027-01");
-    assert.equal(
-      UsageOps.admit(access, { kind: "voice", amount: 10 }, january).granted,
-      10,
+    const b = UsageOps.admit(
+      access,
+      { kind: "voice", amount: 2 * MINUTE },
+      january,
     );
-    assert.equal(UsageOps.monthUsage(access, january).voice.used, 0);
-  });
-
-  void test("a subscription past due voices on the free allowance", () => {
-    const { access, sql } = ledger();
-    PlanSql.update(
-      sql,
-      { personId: ADA, status: "past_due", subscriptionId: "sub_1" },
-      T0,
-    );
-    const a = UsageOps.admit(access, { kind: "voice", amount: 9_000 }, T0);
-    assert.equal(a.granted, 8_600);
-    assert.equal(a.refusal?.reason, "allowance");
-    assert.equal(UsageOps.monthUsage(access, T0).voice.allowance, 8_600);
+    assert.equal(b.granted, MINUTE);
+    assert.equal(b.refusal?.reason, "minutes");
+    assert.equal(b.refusal?.until, Date.UTC(2027, 1, 1));
+    assert.equal(voiced(access, january), 0);
   });
 });
 
@@ -227,8 +251,11 @@ void suite("reports", () => {
       },
       january,
     );
-    assert.equal(UsageOps.monthUsage(access, december).voice.used, 100);
-    assert.equal(UsageOps.monthUsage(access, january).voice.used, 50);
+    assert.equal(voiced(access, december), 100);
+    assert.equal(voiced(access, january), 50);
+    // And are spent from that month's free minutes.
+    assert.deepEqual(CreditsOps.left(access, december).free, 8_600 - 100);
+    assert.deepEqual(CreditsOps.left(access, january).free, 8_600 - 50);
   });
 
   void test("a report that is not one is refused whole, changing nothing", () => {
@@ -371,8 +398,7 @@ void suite("limits on costly work", () => {
   });
 
   void test("voice faster than its hourly limit is admitted up to the bucket, and given back unspoken", () => {
-    const { access, entry } = ledger({ paid: 1_000_000 });
-    PlanSql.update(access.context.sql, { personId: ADA, status: "active" }, T0);
+    const { access, entry } = ledger({ free: 1_000 });
     const a = UsageOps.admit(access, { kind: "voice", amount: 24_000 }, T0);
     assert.equal(a.granted, 24_000);
     const b = UsageOps.admit(access, { kind: "voice", amount: 500 }, T0);
@@ -410,26 +436,5 @@ void suite("limits on costly work", () => {
     assert.equal(waitFor(0.5, 1, limit), HOUR / 60);
     // Asking for more than the bucket holds waits only for a full one.
     assert.equal(waitFor(0, 1_000, limit), HOUR);
-  });
-});
-
-void suite("allowances are configured", () => {
-  void test("from the Worker's vars, with the cost model's numbers when one is missing or unreadable", () => {
-    assert.deepEqual(
-      allowancesOf({
-        VIZMODE_FREE_VOICE_CHARS: "5000",
-        VIZMODE_PAID_VOICE_CHARS: "250000",
-      }),
-      { free: 5_000, paid: 250_000 },
-    );
-    assert.deepEqual(allowancesOf({}), DEFAULT_ALLOWANCES);
-    assert.deepEqual(
-      allowancesOf({
-        VIZMODE_FREE_VOICE_CHARS: "lots",
-        VIZMODE_PAID_VOICE_CHARS: "-1",
-      }),
-      DEFAULT_ALLOWANCES,
-    );
-    assert.deepEqual(DEFAULT_ALLOWANCES, { free: 8_600, paid: 150_000 });
   });
 });

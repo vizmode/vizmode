@@ -1,13 +1,19 @@
 /**
  * The few calls this service makes to Stripe's API, by plain `fetch`
  * with form-encoded bodies, as Stripe's API takes them, and no Stripe
- * library. Card details never pass through here: Checkout and the
- * customer portal are Stripe's own pages, and this only makes the
- * sessions that send a person to them.
+ * library. Card details never pass through here: Checkout is Stripe's
+ * own page, which saves the card with Stripe, and an auto top-up names
+ * the saved card only by its id.
+ *
+ * Nothing is made in Stripe ahead of time: no product, no price. Each
+ * Checkout Session states its pack's amount and name itself
+ * (`price_data`), and each top-up its amount.
  *
  * The secret key is read only by this Worker, from its secret
  * STRIPE_SECRET_KEY, and sent only to api.stripe.com.
  */
+
+import type { Pack } from "../credits/credits.ts";
 
 /** The API version every request pins, so a response's shape is known. */
 export const STRIPE_API_VERSION = "2026-11-18.endive";
@@ -17,13 +23,27 @@ const API = "https://api.stripe.com";
 /** Stripe's refusal, with its HTTP status and its error code. */
 export class StripeError extends Error {
   readonly status: number;
+  /** `card_declined`, `authentication_required`, `resource_missing`, …. */
   readonly code: string | null;
+  /** For a card error, Stripe's type of it: `card_error`. */
+  readonly type: string | null;
 
-  constructor(status: number, message: string, code: string | null) {
+  constructor(
+    status: number,
+    message: string,
+    code: string | null,
+    type: string | null = null,
+  ) {
     super(message);
     this.name = "StripeError";
     this.status = status;
     this.code = code;
+    this.type = type;
+  }
+
+  /** Whether the card was refused, as opposed to Stripe or the network failing. */
+  get declined(): boolean {
+    return this.type === "card_error" || this.status === 402;
   }
 }
 
@@ -34,13 +54,33 @@ export interface CustomerParams {
   readonly name: string | null;
 }
 
-/** What a subscription Checkout Session sends. */
+/** What a pack's Checkout Session sends. */
 export interface CheckoutParams {
   readonly personId: string;
   readonly customer: string;
-  readonly price: string;
+  readonly pack: Pack;
+  /** The characters the pack adds, as the ledger counts them. */
+  readonly chars: number;
   readonly successUrl: string;
   readonly cancelUrl: string;
+}
+
+/** What an auto top-up's charge of the saved card sends. */
+export interface TopUpParams {
+  readonly personId: string;
+  readonly customer: string;
+  readonly paymentMethod: string;
+  readonly pack: Pack;
+  readonly chars: number;
+  /** The top-up's number, the charge's idempotency key with the person. */
+  readonly attempt: number;
+}
+
+/** A PaymentIntent, as far as this service reads one back. */
+export interface PaymentIntent {
+  readonly id: string;
+  /** `succeeded`, `processing`, `requires_action`, …. */
+  readonly status: string;
 }
 
 export interface StripeApi {
@@ -50,21 +90,33 @@ export interface StripeApi {
    * the request's idempotency key is the person's.
    */
   createCustomer(params: CustomerParams): Promise<{ readonly id: string }>;
-  /** A Stripe-hosted Checkout page for a subscription to `price`. */
+  /**
+   * A Stripe-hosted Checkout page paying once for a pack, which saves
+   * the card for later charges the person isn't there for (auto top-up).
+   */
   createCheckout(
     params: CheckoutParams,
   ): Promise<{ readonly id: string; readonly url: string }>;
-  /** A Stripe-hosted portal page where the customer manages billing. */
-  createPortal(
-    customer: string,
-    returnUrl: string,
-  ): Promise<{ readonly url: string }>;
   /**
-   * Deletes the customer, which also cancels their subscriptions at
-   * once (Stripe's API reference, "Delete a customer"). A customer
-   * already gone is no error.
+   * Charges the saved card for a pack, off session, confirmed at once.
+   * A card refused, or a bank asking the person to confirm, is a
+   * StripeError that is `declined`. Sent again with the same attempt,
+   * it is the same charge (an idempotency key), never a second.
+   */
+  chargeSaved(params: TopUpParams): Promise<PaymentIntent>;
+  /** The metadata a PaymentIntent carries, to learn whose a refund is. */
+  paymentIntentMetadata(id: string): Promise<Readonly<Record<string, string>>>;
+  /**
+   * Deletes the customer, which also detaches their saved cards
+   * (Stripe's API reference, "Delete a customer"). A customer already
+   * gone is no error.
    */
   deleteCustomer(customer: string): Promise<void>;
+}
+
+/** "75 minutes of narration". */
+export function packName(pack: Pack): string {
+  return `${pack.minutes} minutes of narration`;
 }
 
 /** Stripe's API, with this secret key, over `fetcher` (fetch by default). */
@@ -73,7 +125,7 @@ export function stripeApi(
   fetcher: typeof fetch = (input, init) => fetch(input, init),
 ): StripeApi {
   const call = async (
-    method: "POST" | "DELETE",
+    method: "GET" | "POST" | "DELETE",
     path: string,
     form: Record<string, string>,
     idempotencyKey?: string,
@@ -110,10 +162,12 @@ export function stripeApi(
     >;
     if (!res.ok) {
       const error = (parsed["error"] ?? {}) as Record<string, unknown>;
+      const text = (v: unknown) => (typeof v === "string" ? v : null);
       throw new StripeError(
         res.status,
-        `Stripe answered ${res.status}: ${(typeof error["message"] === "string" ? error["message"] : "no message").slice(0, 200)}`,
-        typeof error["code"] === "string" ? error["code"] : null,
+        `Stripe answered ${res.status}: ${(text(error["message"]) ?? "no message").slice(0, 200)}`,
+        text(error["code"]),
+        text(error["type"]),
       );
     }
     return parsed;
@@ -132,6 +186,21 @@ export function stripeApi(
     }
     return url;
   };
+  /** What a pack's payment carries, so its events say whose and what. */
+  const metadata = (
+    prefix: string,
+    p: { personId: string; pack: Pack; chars: number },
+    kind: "checkout" | "auto",
+    attempt?: number,
+  ): Record<string, string> => ({
+    [`${prefix}[personId]`]: p.personId,
+    [`${prefix}[pack]`]: p.pack.id,
+    [`${prefix}[chars]`]: String(p.chars),
+    [`${prefix}[kind]`]: kind,
+    ...(attempt === undefined
+      ? {}
+      : { [`${prefix}[attempt]`]: String(attempt) }),
+  });
   return {
     async createCustomer(p) {
       const made = await call(
@@ -148,27 +217,66 @@ export function stripeApi(
     },
     async createCheckout(p) {
       const made = await call("POST", "/v1/checkout/sessions", {
-        mode: "subscription",
+        mode: "payment",
         customer: p.customer,
-        "line_items[0][price]": p.price,
         "line_items[0][quantity]": "1",
+        "line_items[0][price_data][currency]": "usd",
+        "line_items[0][price_data][unit_amount]": String(p.pack.cents),
+        "line_items[0][price_data][product_data][name]": packName(p.pack),
+        "line_items[0][price_data][product_data][description]":
+          "VizMode voice minutes. They never expire.",
+        // The card is kept with Stripe for auto top-up, which the
+        // person may turn on; Checkout says so beside the card.
+        "payment_intent_data[setup_future_usage]": "off_session",
+        ...metadata("payment_intent_data[metadata]", p, "checkout"),
+        ...metadata("metadata", p, "checkout"),
+        client_reference_id: p.personId,
         success_url: p.successUrl,
         cancel_url: p.cancelUrl,
-        client_reference_id: p.personId,
-        "metadata[personId]": p.personId,
-        "subscription_data[metadata][personId]": p.personId,
       });
       return {
         id: idOf(made, "checkout session"),
         url: urlOf(made, "checkout session"),
       };
     },
-    async createPortal(customer, returnUrl) {
-      const made = await call("POST", "/v1/billing_portal/sessions", {
-        customer,
-        return_url: returnUrl,
-      });
-      return { url: urlOf(made, "portal session") };
+    async chargeSaved(p) {
+      const made = await call(
+        "POST",
+        "/v1/payment_intents",
+        {
+          amount: String(p.pack.cents),
+          currency: "usd",
+          customer: p.customer,
+          payment_method: p.paymentMethod,
+          off_session: "true",
+          confirm: "true",
+          description: `VizMode: ${packName(p.pack)} (auto top-up)`,
+          ...metadata("metadata", p, "auto", p.attempt),
+        },
+        `vizmode-topup-${p.personId}-${p.attempt}`,
+      );
+      const status = made["status"];
+      return {
+        id: idOf(made, "payment intent"),
+        status: typeof status === "string" ? status : "unknown",
+      };
+    },
+    async paymentIntentMetadata(id) {
+      const got = await call(
+        "GET",
+        `/v1/payment_intents/${encodeURIComponent(id)}`,
+        {},
+      );
+      const out: Record<string, string> = {};
+      const m = got["metadata"];
+      if (typeof m === "object" && m !== null) {
+        for (const [k, v] of Object.entries(m)) {
+          if (typeof v === "string") {
+            out[k] = v;
+          }
+        }
+      }
+      return out;
     },
     async deleteCustomer(customer) {
       try {

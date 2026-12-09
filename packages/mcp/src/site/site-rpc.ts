@@ -51,7 +51,9 @@ import type {
 import type {
   BillingLink,
   BillingService,
-  PlanView,
+  CreditsOutcome,
+  CreditsView,
+  TopUpSetting,
 } from "@vizmode/site/billing";
 import * as AccountOps from "../account/account-ops.ts";
 import type { Env } from "../cloudflare.ts";
@@ -317,25 +319,31 @@ export class SiteRpc
     return SiteSeries.unpublishSeries(this.env, this.#person(personId), page);
   }
 
-  // The plan and billing (@vizmode/site/billing), kept by the person's
-  // object in vizmode-auth, which alone holds Stripe's keys.
+  // Voice minutes and billing (@vizmode/site/billing), kept by the
+  // person's object in vizmode-auth, which alone holds Stripe's keys.
 
-  async plan(personId: string): Promise<PlanView> {
-    return this.env.AUTH.planOf(this.#person(personId));
+  async credits(personId: string): Promise<CreditsView> {
+    return this.env.AUTH.creditsOf(this.#person(personId));
   }
 
-  async startCheckout(
-    personId: string,
-    interval?: "month" | "year",
-  ): Promise<BillingLink> {
-    return this.env.AUTH.checkout(
+  async buyMinutes(personId: string, pack: string): Promise<BillingLink> {
+    return this.env.AUTH.buyMinutes(
       this.#person(personId),
-      interval === "year" ? "year" : "month",
+      typeof pack === "string" ? pack : "",
     );
   }
 
-  async openPortal(personId: string): Promise<BillingLink> {
-    return this.env.AUTH.portal(this.#person(personId));
+  async setAutoTopUp(
+    personId: string,
+    setting: TopUpSetting,
+  ): Promise<CreditsOutcome> {
+    const given = (setting ?? {}) as Partial<TopUpSetting>;
+    return this.env.AUTH.setAutoTopUp(this.#person(personId), {
+      on: given.on === true,
+      pack: typeof given.pack === "string" ? given.pack : "",
+      ceilingCents:
+        typeof given.ceilingCents === "number" ? given.ceilingCents : NaN,
+    });
   }
 
   async forgetBilling(
