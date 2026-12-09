@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Run } from "../scripts/ci-gate.ts";
-import { repoOf, verdict } from "../scripts/ci-gate.ts";
+import { repoOf, verdict, vouching } from "../scripts/ci-gate.ts";
 
 function run(
   id: number,
   status: string,
   conclusion: string | null,
   minute: number,
+  from: Partial<Pick<Run, "event" | "path" | "head_repository">> = {},
 ): Run {
   return {
     id,
@@ -15,6 +16,10 @@ function run(
     conclusion,
     html_url: `https://github.com/vizmode/vizmode/actions/runs/${id}`,
     created_at: `2026-12-08T10:${String(minute).padStart(2, "0")}:00Z`,
+    event: "push",
+    path: ".github/workflows/ci.yml",
+    head_repository: { full_name: "vizmode/vizmode" },
+    ...from,
   };
 }
 
@@ -41,6 +46,35 @@ void suite("the deploy's gate on CI", () => {
       kind: "failed",
       run: cancelled,
     });
+  });
+
+  void test("only this repository's pushes and dispatches vouch", () => {
+    const push = run(1, "completed", "failure", 1);
+    const dispatch = run(2, "completed", "success", 2, {
+      event: "workflow_dispatch",
+    });
+    const fork = run(3, "completed", "success", 3, {
+      event: "pull_request",
+      head_repository: { full_name: "mallory/vizmode" },
+    });
+    const branchPr = run(4, "completed", "success", 4, {
+      event: "pull_request",
+    });
+    const forkPush = run(5, "completed", "success", 5, {
+      head_repository: { full_name: "mallory/vizmode" },
+    });
+    const otherFile = run(6, "completed", "success", 6, {
+      path: ".github/workflows/e2e.yml",
+    });
+    const gone = run(7, "completed", "success", 7, { head_repository: null });
+    const all = [push, dispatch, fork, branchPr, forkPush, otherFile, gone];
+    assert.deepEqual(vouching(all, "vizmode/vizmode"), [push, dispatch]);
+    assert.deepEqual(vouching(all, "VizMode/VizMode"), [push, dispatch]);
+    // A fork's passing run, alone beside a failed push, passes nothing.
+    assert.deepEqual(
+      verdict(vouching([push, fork, branchPr], "vizmode/vizmode")),
+      { kind: "failed", run: push },
+    );
   });
 
   void test("the repository is read from https and ssh remotes", () => {

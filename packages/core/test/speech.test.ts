@@ -173,6 +173,34 @@ void suite("speech requests", () => {
     assert.match(err.message, /ElevenLabs answered 429: .*concurrent_limit/);
   });
 
+  void test("with echo off, a refusal repeats only ElevenLabs' status code", async () => {
+    const refusing = (body: string) =>
+      new ElevenLabs({
+        apiKey: "k",
+        voice: "v",
+        model: "m",
+        echo: false,
+        fetch: () => Promise.resolve(new Response(body, { status: 401 })),
+      });
+    const quota = JSON.stringify({
+      detail: {
+        status: "quota_exceeded",
+        message:
+          "This request exceeds your quota. You have 52 credits remaining.",
+      },
+    });
+    const err = await refusing(quota)
+      .speak("x", {})
+      .catch((e: unknown) => e);
+    assert.ok(err instanceof SpeechError);
+    assert.equal(err.message, "ElevenLabs answered 401: quota_exceeded");
+    const plain = await refusing("<html>credits: 52</html>")
+      .speak("x", {})
+      .catch((e: unknown) => e);
+    assert.ok(plain instanceof SpeechError);
+    assert.equal(plain.message, "ElevenLabs answered 401");
+  });
+
   void test("a concurrency that is not a count is refused", () => {
     assert.throws(() => new SpeechQueue(0), /1 or more/);
     assert.throws(() => new SpeechQueue(2.5), /1 or more/);
