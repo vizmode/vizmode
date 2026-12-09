@@ -793,6 +793,11 @@ void suite(
                 consoled.push(m.text());
               }
             });
+            // Requests that failed, said beside an island that never woke.
+            const failed: string[] = [];
+            page.on("requestfailed", (r) =>
+              failed.push(`${r.url()}: ${r.failure()?.errorText ?? ""}`),
+            );
             const errors: string[] = [];
             page.on("pageerror", (e) => {
               // WebKit reports the sandboxed player's frame being kept
@@ -846,7 +851,19 @@ void suite(
                   ),
                 ),
                 [],
-                `every island hydrated: ${where}`,
+                `every island hydrated: ${where}; ${JSON.stringify({
+                  failed,
+                  errors,
+                  consoled,
+                  violations: await page.evaluate(
+                    () => (globalThis as unknown as { __csp: string[] }).__csp,
+                  ),
+                  directives: await page.evaluate(() =>
+                    Object.keys(
+                      (globalThis as unknown as { Astro?: object }).Astro ?? {},
+                    ),
+                  ),
+                })}`,
               );
               // The header's account link, a server island, arrived.
               if (!path.startsWith("/embed/")) {
