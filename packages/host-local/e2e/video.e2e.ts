@@ -259,7 +259,7 @@ void suite(
       plan = planVideo(session.player(), session.record.beats, 30);
       // The site's player, and the story's content beside its narration.
       const player = await fs.readFile(
-        path.join(here, "../../viewer/dist-shell/shell.html"),
+        path.join(here, "../../viewer/dist-shell/view.html"),
       );
       const content = JSON.stringify(
         storyContent(session.record, session.poster()),
