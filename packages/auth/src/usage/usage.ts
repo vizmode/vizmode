@@ -19,11 +19,12 @@ export { CHARS_PER_MINUTE } from "../credits/credits.ts";
 export type MeteredKind = "voice" | "story" | "export" | "publish";
 
 /**
- * Work whose rate is limited: the metered kinds, starting to pay, and
+ * Work whose rate is limited: the metered kinds, starting to pay,
  * voting on someone else's story, which costs nothing but would let a
- * script tilt the gallery.
+ * script tilt the gallery, and trying a promo code, which would let a
+ * script guess them.
  */
-export type LimitedKind = MeteredKind | "checkout" | "vote";
+export type LimitedKind = MeteredKind | "checkout" | "vote" | "promo";
 
 export const METERED_KINDS: readonly MeteredKind[] = [
   "voice",
@@ -36,6 +37,7 @@ export function isLimitedKind(kind: unknown): kind is LimitedKind {
   return (
     kind === "checkout" ||
     kind === "vote" ||
+    kind === "promo" ||
     METERED_KINDS.some((k) => k === kind)
   );
 }
