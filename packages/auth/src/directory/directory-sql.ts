@@ -5,7 +5,7 @@ import migration0002 from "../../migrations/directory/0002-member-issuer.sql";
 import migration0003 from "../../migrations/directory/0003-promo.sql";
 import type * as Issuer from "../issuer/issuer.ts";
 import type { Migration } from "../util/migrations.ts";
-import { rows } from "../util/sql.ts";
+import { first, rows } from "../util/sql.ts";
 import type * as Directory from "./directory.ts";
 
 const directoryMigrations: readonly Migration[] = [
@@ -117,6 +117,27 @@ function insertPromoCode(sql: SqlStorage, code: string, at: number): void {
   );
 }
 
+/**
+ * For the census: the work accounts there are, those made from `since`
+ * on, and the issuers that made them, as bare counts.
+ */
+function countMembers(
+  sql: SqlStorage,
+  since: number,
+): { members: number; recent: number; issuers: number } {
+  return first<{ members: number; recent: number; issuers: number }>(
+    sql,
+    "SELECT COUNT(*) AS members, COALESCE(SUM(createdAt >= ?), 0) AS recent, " +
+      "COUNT(DISTINCT issuer) AS issuers FROM Member",
+    since,
+  )!;
+}
+
+/** How many issuers the maintainer registered, for the census. */
+function countListings(sql: SqlStorage): number {
+  return first<{ n: number }>(sql, "SELECT COUNT(*) AS n FROM Listing")!.n;
+}
+
 export {
   directoryMigrations as migrations,
   selectPromoCodes,
@@ -129,4 +150,6 @@ export {
   selectMembersOfIssuer,
   selectAllMembers,
   deleteMember,
+  countMembers,
+  countListings,
 };

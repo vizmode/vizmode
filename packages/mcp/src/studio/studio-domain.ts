@@ -4,8 +4,11 @@
  */
 
 import { DurableObject } from "cloudflare:workers";
+import { Serial, sync, untold } from "@vizmode/auth/census";
 import type { ViewerPrefs } from "@vizmode/core/hosted";
 import * as AccountOps from "../account/account-ops.ts";
+import * as CensusOps from "../census/census-ops.ts";
+import * as CensusSql from "../census/census-sql.ts";
 import type { Env } from "../cloudflare.ts";
 import { publicDomain } from "../public/public-client.ts";
 import { HttpError } from "../util/http.ts";
@@ -65,7 +68,12 @@ export class StudioDomain extends DurableObject<Env> {
   }
 
   async conversation(ask: ConversationAsk): Promise<Studio.ConversationAnswer> {
-    return StudioOps.conversation({ context: required(this) }, ask);
+    const answer = await StudioOps.conversation(
+      { context: required(this) },
+      ask,
+    );
+    await this.#tellCensus();
+    return answer;
   }
 
   /** The name publishing offers to credit the person by; null for their handle. */
@@ -84,7 +92,12 @@ export class StudioDomain extends DurableObject<Env> {
    */
   async closeStories(): Promise<boolean> {
     const context = initStudioDomain(this);
-    return context === undefined ? false : StudioOps.closeStories({ context });
+    if (context === undefined) {
+      return false;
+    }
+    const more = await StudioOps.closeStories({ context });
+    await this.#tellCensus();
+    return more;
   }
 
   /**
@@ -94,6 +107,7 @@ export class StudioDomain extends DurableObject<Env> {
   async wipe(): Promise<void> {
     const context = initStudioDomain(this);
     if (context !== undefined) {
+      await this.#tellCensus(true);
       await StudioOps.wipe({ context });
     } else {
       // No studio, but perhaps a last sweep waiting (closeLater).
@@ -117,7 +131,12 @@ export class StudioDomain extends DurableObject<Env> {
 
   /** Deletes one of the person's explainers; false if there is none. */
   async deleteStory(storyId: string): Promise<boolean> {
-    return StudioOps.deleteStory({ context: required(this) }, storyId);
+    const deleted = await StudioOps.deleteStory(
+      { context: required(this) },
+      storyId,
+    );
+    await this.#tellCensus();
+    return deleted;
   }
 
   /** Whether the person deleted an explainer by this name. */
@@ -125,8 +144,10 @@ export class StudioDomain extends DurableObject<Env> {
     return StudioOps.deleted({ context: required(this) }, storyId);
   }
 
-  start(): Promise<string> {
-    return StudioOps.start({ context: required(this) });
+  async start(): Promise<string> {
+    const storyId = await StudioOps.start({ context: required(this) });
+    await this.#tellCensus();
+    return storyId;
   }
 
   has(storyId: string): boolean {
@@ -147,8 +168,9 @@ export class StudioDomain extends DurableObject<Env> {
     return StudioOps.switchTo({ context: required(this) }, ask);
   }
 
-  noteExplainer(note: Studio.ExplainerNote): void {
+  async noteExplainer(note: Studio.ExplainerNote): Promise<void> {
     StudioOps.noteExplainer({ context: required(this) }, note);
+    await this.#tellCensus();
   }
 
   noteOpenings(
@@ -271,8 +293,10 @@ export class StudioDomain extends DurableObject<Env> {
   createSeries(making: Making): Promise<Step<Series.Held>> {
     const access = { context: required(this) };
     const studioId = access.context.entity.studioId;
-    return SeriesOps.run(access, (sql, now) =>
-      SeriesOps.createRows(sql, studioId, making, now),
+    return this.#counted(
+      SeriesOps.run(access, (sql, now) =>
+        SeriesOps.createRows(sql, studioId, making, now),
+      ),
     );
   }
 
@@ -294,8 +318,10 @@ export class StudioDomain extends DurableObject<Env> {
   ): Promise<Step<Series.Held>> {
     const access = { context: required(this) };
     const ref = { studioId: access.context.entity.studioId, seriesId };
-    return SeriesOps.run(access, (sql, now) =>
-      SeriesOps.arrangeRows(sql, ref, stories, o, now),
+    return this.#counted(
+      SeriesOps.run(access, (sql, now) =>
+        SeriesOps.arrangeRows(sql, ref, stories, o, now),
+      ),
     );
   }
 
@@ -306,15 +332,19 @@ export class StudioDomain extends DurableObject<Env> {
   ): Promise<Step<Series.Held | null>> {
     const access = { context: required(this) };
     const studioId = access.context.entity.studioId;
-    return SeriesOps.run(access, (sql, now) =>
-      SeriesOps.placeRows(sql, studioId, storyId, seriesId, by, now),
+    return this.#counted(
+      SeriesOps.run(access, (sql, now) =>
+        SeriesOps.placeRows(sql, studioId, storyId, seriesId, by, now),
+      ),
     );
   }
 
   deleteSeries(seriesId: string): Promise<Step<Series.Ref>> {
     const access = { context: required(this) };
     const ref = { studioId: access.context.entity.studioId, seriesId };
-    return SeriesOps.run(access, (sql) => SeriesOps.deleteRows(sql, ref));
+    return this.#counted(
+      SeriesOps.run(access, (sql) => SeriesOps.deleteRows(sql, ref)),
+    );
   }
 
   /**
@@ -331,6 +361,7 @@ export class StudioDomain extends DurableObject<Env> {
     const context = initStudioDomain(this);
     if (context !== undefined) {
       await StudioOps.sweep({ context });
+      await this.#tellCensus();
     }
   }
 
@@ -355,6 +386,62 @@ export class StudioDomain extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(
       Date.now() + closeRetryMs(this.env, next.attempts),
     );
+  }
+
+  // ---- The census (census/): bare totals, never whose. ----
+
+  /** One sync at a time, since each reads what the last told. */
+  readonly #census = new Serial();
+
+  /**
+   * Tells the census what changed of the stories and series this studio
+   * holds (@vizmode/auth/census); `gone`, as its account is deleted,
+   * withdraws them all. Answers how many totals changed. Touches nothing
+   * in a studio never made.
+   */
+  #syncCensus(gone = false): Promise<number> {
+    return this.#census.run(async () => {
+      const context = initStudioDomain(this);
+      if (context === undefined) {
+        return 0;
+      }
+      return sync(
+        CensusSql.toldOf(context.sql),
+        CensusOps.studioCounts(context.sql, context.entity, gone),
+        (changed) => publicDomain(this.env).census(changed),
+      );
+    });
+  }
+
+  /**
+   * The census told as a change happens, which never stops the change:
+   * a telling that fails is told with the next, or by the backfill.
+   */
+  async #tellCensus(gone = false): Promise<void> {
+    if (untold(this.env)) {
+      return;
+    }
+    try {
+      await this.#syncCensus(gone);
+    } catch (err) {
+      console.error("vizmode studio: the census was not told", err);
+    }
+  }
+
+  /** A series' step, and then the census told what it changed. */
+  async #counted<T>(step: Promise<T>): Promise<T> {
+    const done = await step;
+    await this.#tellCensus();
+    return done;
+  }
+
+  /**
+   * The backfill's visit (`review stats backfill`): tells the census
+   * whatever it lacks of this studio. Throws when it could not, for the
+   * maintainer to run it again.
+   */
+  async census(): Promise<{ readonly changed: number }> {
+    return { changed: await this.#syncCensus() };
   }
 }
 
@@ -384,7 +471,11 @@ function closeRetryMs(env: Env, attempts: number): number {
 }
 
 function migrations() {
-  return [...StudioSql.migrations, ...SeriesSql.migrations];
+  return [
+    ...StudioSql.migrations,
+    ...SeriesSql.migrations,
+    ...CensusSql.sentMigrations,
+  ];
 }
 
 function initStudioDomain(domain: StudioDomain): Studio.Context | undefined {

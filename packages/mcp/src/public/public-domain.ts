@@ -12,7 +12,9 @@
  * reports Claude files (feedback/): like a share or gallery id, a
  * report must be found by its id and listed whole without knowing
  * whose it is, and one object takes each report up exactly once. The
- * reports' content stays in R2; the index holds no word of it. Its methods are
+ * reports' content stays in R2; the index holds no word of it. And it
+ * keeps the census's totals of stories and series (census/), bare
+ * numbers each studio tells it as they change. Its methods are
  * called by RPC from this Worker's own entrypoints (SiteRpc, the review
  * routes), never from the network.
  *
@@ -22,6 +24,8 @@
  */
 
 import { DurableObject } from "cloudflare:workers";
+import type { Count } from "@vizmode/auth/census";
+import { isCounts } from "@vizmode/auth/census";
 import type { CategoryId } from "@vizmode/core/categories";
 import type {
   Byline,
@@ -39,6 +43,9 @@ import type {
 import { SERIES_SHOWN_FROM } from "@vizmode/site/contract";
 import { queryTerms } from "@vizmode/site/search";
 import * as CardR2 from "../card/card-r2.ts";
+import type { StoriesCensus } from "../census/census.ts";
+import * as CensusOps from "../census/census-ops.ts";
+import * as CensusSql from "../census/census-sql.ts";
 import type { Env } from "../cloudflare.ts";
 import { decodeKeyset, encodeKeyset, listScope } from "../util/keyset.ts";
 import type * as Feedback from "../feedback/feedback.ts";
@@ -456,6 +463,30 @@ export class PublicDomain extends DurableObject<Env> {
     }
     await alarmBy(context, Date.now() + RankOps.snapshotEvery(context.env));
     return more;
+  }
+
+  // ---- The census (census/): bare totals, for review alone. ----
+
+  /** Adds what a studio says changed of what it holds. */
+  census(changed: readonly Count[]): void {
+    if (!isCounts(changed)) {
+      throw new HttpError(400, "not a census's changes");
+    }
+    const context = contextOf(this);
+    context.storage.transactionSync(() =>
+      CensusSql.addCounts(context.sql, changed),
+    );
+  }
+
+  /** The totals of stories, series and the queues. Only reads. */
+  storiesCensus(now = Date.now()): StoriesCensus {
+    return CensusOps.storiesCensus(contextOf(this), now);
+  }
+
+  /** Notes that a backfill reached every studio; answers when. */
+  censusBackfilled(at = Date.now()): number {
+    CensusSql.upsertBackfilled(contextOf(this).sql, "studios", at);
+    return at;
   }
 
   // ---- Feedback (feedback/): the index triage reads, for review alone. ----
@@ -1424,6 +1455,7 @@ function migrations() {
     ...HandleSql.migrations,
     ...FeedbackSql.migrations,
     ...VerdictSql.migrations,
+    ...CensusSql.migrations,
   ];
 }
 

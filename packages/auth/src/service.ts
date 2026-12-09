@@ -17,6 +17,8 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { handleAuthorize } from "./authorize/authorize-routes.ts";
 import type { GrantProps } from "./authorize/authorize-routes.ts";
 import type { BillingLink } from "./billing/billing-ops.ts";
+import type { Activity, PeopleCensus, Visited } from "./census/census.ts";
+import * as CensusOps from "./census/census-ops.ts";
 import { WEBHOOK_PATH, handleStripeWebhook } from "./billing/billing-routes.ts";
 import type { Env } from "./cloudflare.ts";
 import type * as Credits from "./credits/credits.ts";
@@ -633,6 +635,51 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
       throw new HttpError(400, "not a person id");
     }
     return person(this.env, { personId }).isAsserted(personId);
+  }
+
+  /**
+   * The census (census/census.ts), through vizmode-mcp's review routes,
+   * which only the maintainer's token opens: bare totals of accounts
+   * and usage, never whose.
+   */
+  async census(): Promise<PeopleCensus> {
+    this.#caller("vizmode-mcp");
+    return directory(this.env).peopleCensus();
+  }
+
+  /** One batch of the census's backfill over people's objects, by their ids. */
+  async censusPeople(objects: string[]): Promise<Visited> {
+    this.#caller("vizmode-mcp");
+    try {
+      return await CensusOps.visitPeople(this.env, objects);
+    } catch (err) {
+      throw new HttpError(
+        400,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
+
+  /** Notes that the backfill reached every person's object; answers when. */
+  async censusBackfilled(): Promise<number> {
+    this.#caller("vizmode-mcp");
+    return directory(this.env).censusBackfilled();
+  }
+
+  /** How many of these people's objects were active since a time. */
+  async activePeople(objects: string[], since: number): Promise<Activity> {
+    this.#caller("vizmode-mcp");
+    if (typeof since !== "number" || !Number.isFinite(since)) {
+      throw new HttpError(400, "since: a time in ms");
+    }
+    try {
+      return await CensusOps.activity(this.env, objects, since);
+    } catch (err) {
+      throw new HttpError(
+        400,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
   }
 
   /**
