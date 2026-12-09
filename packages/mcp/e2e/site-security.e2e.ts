@@ -822,6 +822,10 @@ void suite(
             for (const path of paths) {
               const where = `${name}, ${who}, ${path}`;
               await page.goto(`${SITE}${path}`, { waitUntil: "load" });
+              const shownAs = await page.evaluate(
+                () =>
+                  `${document.visibilityState}, focus ${document.hasFocus()}`,
+              );
               // Islands below the fold hydrate once seen.
               await page.evaluate(async () => {
                 for (let y = 0; y < document.body.scrollHeight; y += 400) {
@@ -859,6 +863,12 @@ void suite(
                 ),
                 [],
                 `every island hydrated: ${where}; ${JSON.stringify({
+                  shownAs,
+                  shownNow: await page.evaluate(
+                    () =>
+                      `${document.visibilityState}, focus ${document.hasFocus()}`,
+                  ),
+                  pages: browser.contexts().map((c) => c.pages().length),
                   navigated,
                   navigation: await page.evaluate(() => {
                     const n = performance.getEntriesByType("navigation")[0] as
