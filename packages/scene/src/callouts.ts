@@ -579,8 +579,8 @@ function chooseInside(
     );
   });
   const order = [
-    ...points.flatMap((_, i) => (open[i] ? [i] : [])),
-    ...points.flatMap((_, i) => (open[i] ? [] : [i])),
+    ...points.flatMap((_, i) => (open[i] === true ? [i] : [])),
+    ...points.flatMap((_, i) => (open[i] === true ? [] : [i])),
   ];
   for (let reach = 0; reach < INSIDE_REACH.length; reach++) {
     for (const along of order) {
