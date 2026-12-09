@@ -36,11 +36,7 @@ import { runningTime } from "../card/card-draw.ts";
 import type { Env } from "../cloudflare.ts";
 import { publicDomain } from "../public/public-client.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
-import type {
-  ReadEnv,
-  SeriesOwned,
-  SeriesSeen,
-} from "../reads/reads.ts";
+import type { ReadEnv, SeriesOwned, SeriesSeen } from "../reads/reads.ts";
 import * as ReadsOps from "../reads/reads-ops.ts";
 import * as ShareR2 from "../share/share-r2.ts";
 import type { Status } from "../reads/reads.ts";
@@ -423,8 +419,9 @@ export async function ownStoryInSeries(
   if (held === null) {
     return null;
   }
-  const owned = (await seriesPagesOf(env, personId, [held.series.seriesId]))
-    .get(held.series.seriesId);
+  const owned = (
+    await seriesPagesOf(env, personId, [held.series.seriesId])
+  ).get(held.series.seriesId);
   if (owned === undefined) {
     return null;
   }
@@ -564,7 +561,7 @@ export async function seriesCard(
   // A cover shared by link alone: its snapshot's poster.
   const found = await ReadsOps.pageOf(db, coverMember.page);
   const snapshot = found?.snapshot ?? null;
-  if (snapshot === null || snapshot.about.poster === null) {
+  if (snapshot?.about.poster == null) {
     return null;
   }
   return CardOps.serve(
@@ -605,7 +602,7 @@ export async function done(
   // answer stands in should the mirror have failed.
   const fresh =
     (await ReadsOps.seriesPage(ReadsOps.dbOf(env), owned.page)) ??
-    ((await publicDomain(env).seriesPage(owned.page)) as SeriesOwned | null);
+    (await publicDomain(env).seriesPage(owned.page));
   const view = fresh === null ? null : await ownerView(env, fresh);
   return view === null ? refused(NOT_YOUR_SERIES) : { ok: true, series: view };
 }

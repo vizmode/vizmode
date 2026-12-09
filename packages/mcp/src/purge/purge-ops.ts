@@ -18,7 +18,12 @@ export interface Purger {
 export function purgerOf(env: PurgeEnv): Purger {
   const token = env.CLOUDFLARE_PURGE_TOKEN;
   const zone = env.VIZMODE_PURGE_ZONE;
-  if (token === undefined || token === "" || zone === undefined || zone === "") {
+  if (
+    token === undefined ||
+    token === "" ||
+    zone === undefined ||
+    zone === ""
+  ) {
     return {
       purge: (tags) => {
         console.log(`${PURGE_LOGGED} ${tags.join(" ")}`);
@@ -36,10 +41,10 @@ export function purgerOf(env: PurgeEnv): Purger {
       const r = await fetch(`${API}/zones?name=${encodeURIComponent(zone)}`, {
         headers,
       });
-      const body = (await r.json()) as {
+      const body = await r.json<{
         success?: boolean;
         result?: { id: string }[];
-      };
+      }>();
       const id = body.result?.[0]?.id;
       if (!r.ok || body.success !== true || id === undefined) {
         throw new PurgeError(

@@ -12,7 +12,9 @@
  */
 
 import type { CategoryId } from "@vizmode/core/categories";
-import type { About } from "../story/story-ops.ts";
+import type { ForkOrigin } from "@vizmode/core/hosted";
+import type { Audience } from "@vizmode/scene/fold";
+import type * as Publication from "../publication/publication.ts";
 
 interface ShareRef {
   readonly shareId: string;
@@ -40,11 +42,17 @@ interface ShareVal extends ShareDef {
 
 /**
  * What a shared story's page, card and series show besides the story,
- * as its snapshot was kept: the story's own About (story-ops.ts), its
- * shelf, how long it plays, and its poster's stamp, which its card is
- * drawn from.
+ * as its snapshot was kept: what its story's About says (story-ops.ts,
+ * only what its own exported page says too), its shelf, how long it
+ * plays, and its poster's stamp, which its card is drawn from.
  */
-export interface SharedAbout extends About {
+export interface SharedAbout {
+  readonly title: string | null;
+  readonly description: string | null;
+  readonly audience: Audience;
+  readonly sources: readonly Publication.Source[];
+  /** What a copy credits of its original; never the link it was copied by. */
+  readonly forkedFrom: Omit<ForkOrigin, "share"> | null;
   readonly category: CategoryId | null;
   readonly durationSeconds: number;
   readonly poster: string | null;

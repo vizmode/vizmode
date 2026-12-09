@@ -11,9 +11,4 @@ import { serveRevision } from "../../../../../media.ts";
 export const prerender = false;
 
 export const GET: APIRoute = ({ params }) =>
-  serveRevision(
-    siteEnv(),
-    params.id ?? "",
-    params.revision ?? "",
-    "poster",
-  );
+  serveRevision(siteEnv(), params.id ?? "", params.revision ?? "", "poster");

@@ -217,10 +217,10 @@ export async function throughEdge(t: Through): Promise<Response> {
 
 /** The Worker's own cache, as the Cache API gives it. */
 export function defaultStore(): EdgeStore {
-  const cache = (globalThis as unknown as { caches: { default: Cache } })
-    .caches.default;
+  const cache = (globalThis as unknown as { caches: { default: Cache } }).caches
+    .default;
   return {
-    match: (key) => cache.match(key) as Promise<Response | undefined>,
+    match: (key) => cache.match(key),
     put: (key, response) => cache.put(key, response),
   };
 }

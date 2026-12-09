@@ -483,7 +483,10 @@ function seriesRevocation(
   switch (what) {
     case "unshare":
       return [
-        { sql: "UPDATE SeriesPage SET shared = 0 WHERE pageId = ?", params: id },
+        {
+          sql: "UPDATE SeriesPage SET shared = 0 WHERE pageId = ?",
+          params: id,
+        },
       ];
     case "withdraw":
       return [withdraw];
@@ -566,6 +569,43 @@ export async function differences(
 }
 
 /**
+ * Every source of keys, as a query for one table's: its keys after a
+ * cursor, in order, at most a limit. One query each, since SQLite in a
+ * Durable Object refuses a compound SELECT of so many terms.
+ */
+const KEY_SOURCES: readonly string[] = [
+  "SELECT 'story:' || storyId AS key FROM Share",
+  "SELECT 'story:' || storyId AS key FROM Publication",
+  "SELECT 'story:' || storyId AS key FROM PublicationChange",
+  "SELECT 'count:' || storyId AS key FROM VoteTally",
+  "SELECT 'count:' || storyId AS key FROM ViewCount",
+  "SELECT 'vote:' || storyId || ':' || personId AS key FROM Vote",
+  "SELECT 'series:' || pageId AS key FROM SeriesPage",
+  "SELECT 'series:' || pageId AS key FROM SeriesListing",
+  "SELECT 'series:' || pageId AS key FROM SeriesSubmission",
+  "SELECT 'handle:' || handle AS key FROM Handle",
+  "SELECT 'rank:' || snapshot AS key FROM RankSnapshot",
+];
+
+/** The writer alone tells its stories whether they are shared. */
+const WRITER_SOURCES: readonly string[] = [
+  ...KEY_SOURCES,
+  "SELECT 'tell:' || storyId AS key FROM Share WHERE shared = 1",
+];
+
+function keyQuery(source: string): string {
+  return `SELECT key FROM (${source}) WHERE key > ? ORDER BY key LIMIT ?`;
+}
+
+/** The first `limit` of several sorted lists of keys, merged, each once. */
+function merged(
+  lists: readonly (readonly string[])[],
+  limit: number,
+): string[] {
+  return [...new Set(lists.flat())].sort().slice(0, limit);
+}
+
+/**
  * Every key the read model holds rows of, a page at a time after
  * `after` in key order, for the verification to find rows the writer
  * no longer has.
@@ -575,25 +615,15 @@ export async function mirroredKeys(
   after: string,
   limit: number,
 ): Promise<string[]> {
-  const { results } = await db
-    .prepare(
-      "SELECT key FROM (" +
-        "SELECT 'story:' || storyId AS key FROM Share " +
-        "UNION SELECT 'story:' || storyId FROM Publication " +
-        "UNION SELECT 'story:' || storyId FROM PublicationChange " +
-        "UNION SELECT 'count:' || storyId FROM VoteTally " +
-        "UNION SELECT 'count:' || storyId FROM ViewCount " +
-        "UNION SELECT 'vote:' || storyId || ':' || personId FROM Vote " +
-        "UNION SELECT 'series:' || pageId FROM SeriesPage " +
-        "UNION SELECT 'series:' || pageId FROM SeriesListing " +
-        "UNION SELECT 'series:' || pageId FROM SeriesSubmission " +
-        "UNION SELECT 'handle:' || handle FROM Handle " +
-        "UNION SELECT 'rank:' || snapshot FROM RankSnapshot" +
-        ") WHERE key > ? ORDER BY key LIMIT ?",
-    )
-    .bind(after, limit)
-    .all<{ key: string }>();
-  return results.map((r) => r.key);
+  const results = await db.batch<{ key: string }>(
+    KEY_SOURCES.map((source) =>
+      db.prepare(keyQuery(source)).bind(after, limit),
+    ),
+  );
+  return merged(
+    results.map((r) => r.results.map((k) => k.key)),
+    limit,
+  );
 }
 
 /**
@@ -605,23 +635,12 @@ export function writerKeys(
   after: string,
   limit: number,
 ): string[] {
-  return rows<{ key: string }>(
-    sql,
-    "SELECT key FROM (" +
-      "SELECT 'story:' || storyId AS key FROM Share " +
-      "UNION SELECT 'story:' || storyId FROM Publication " +
-      "UNION SELECT 'story:' || storyId FROM PublicationChange " +
-      "UNION SELECT 'count:' || storyId FROM VoteTally " +
-      "UNION SELECT 'count:' || storyId FROM ViewCount " +
-      "UNION SELECT 'vote:' || storyId || ':' || personId FROM Vote " +
-      "UNION SELECT 'series:' || pageId FROM SeriesPage " +
-      "UNION SELECT 'series:' || pageId FROM SeriesListing " +
-      "UNION SELECT 'series:' || pageId FROM SeriesSubmission " +
-      "UNION SELECT 'handle:' || handle FROM Handle " +
-      "UNION SELECT 'rank:' || snapshot FROM RankSnapshot " +
-      "UNION SELECT 'tell:' || storyId FROM Share WHERE shared = 1" +
-      ") WHERE key > ? ORDER BY key LIMIT ?",
-    after,
+  return merged(
+    WRITER_SOURCES.map((source) =>
+      rows<{ key: string }>(sql, keyQuery(source), after, limit).map(
+        (k) => k.key,
+      ),
+    ),
     limit,
-  ).map((r) => r.key);
+  );
 }
