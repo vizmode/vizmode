@@ -6,7 +6,7 @@
  *
  * Ada signs in and opens her account: ten free minutes left, the packs
  * as minutes for a price, and auto top-up waiting for a card. She buys
- * 75 minutes; Chromium is sent to Checkout's address (answered here, so
+ * 70 minutes; Chromium is sent to Checkout's address (answered here, so
  * nothing leaves the computer); she comes back, Stripe's signed events
  * are delivered, and the page shows the minutes as they arrive, with
  * the purchase in the history. She turns auto top-up on and raises its
@@ -252,12 +252,12 @@ async function deliver(
   return (await r.json()) as Record<string, unknown>;
 }
 
-/** The 75-minute pack, paid through Checkout, its card saved. */
+/** The 70-minute pack, paid through Checkout, its card saved. */
 async function paid(s: Stack, personId: string, intent: string) {
   const meta = {
     personId,
-    pack: "75",
-    chars: String(75 * PER_MINUTE),
+    pack: "70",
+    chars: String(70 * PER_MINUTE),
     kind: "checkout",
   };
   const completed = await deliver(s, "checkout.session.completed", {
@@ -403,9 +403,9 @@ void suite(
         );
         await page.getByRole("progressbar").waitFor();
         for (const [minutes, price] of [
-          ["35", "$5"],
-          ["75", "$10"],
-          ["160", "$20"],
+          ["30", "$5"],
+          ["70", "$10"],
+          ["150", "$20"],
         ] as const) {
           await page
             .getByRole("button", {
@@ -424,7 +424,7 @@ void suite(
         await context.close();
       }
 
-      // She buys 75 minutes: sent to Stripe's Checkout.
+      // She buys 70 minutes: sent to Stripe's Checkout.
       const context = await contextFor(chrome, SETTINGS[0], cookies);
       const page = await context.newPage();
       await account(page, site);
@@ -434,7 +434,7 @@ void suite(
         tries++
       ) {
         await page
-          .getByRole("button", { name: "Buy 75 minutes for $10" })
+          .getByRole("button", { name: "Buy 70 minutes for $10" })
           .click()
           .catch(() => undefined);
         await page
@@ -455,12 +455,12 @@ void suite(
         .waitFor({ timeout: 40_000 });
       assert.match(
         (await page.locator("[data-bought]").textContent()) ?? "",
-        /75\s+minutes/,
+        /70\s+minutes/,
       );
       const line = page.locator(".minutes-history li").first();
       assert.match(
         (await line.textContent()) ?? "",
-        /Bought.*75 minutes.*\$10/,
+        /Bought.*70 minutes.*\$10/,
       );
       await page.waitForFunction(() => location.search === "");
 
@@ -474,7 +474,7 @@ void suite(
       await page.getByRole("button", { name: "Save" }).click();
       await page
         .getByText(
-          "Buys 75 minutes for $10 when fewer than 5 minutes are left, up to $30 a month.",
+          "Buys 70 minutes for $10 when fewer than 5 minutes are left, up to $30 a month.",
         )
         .waitFor();
       await page.reload();
@@ -508,8 +508,8 @@ void suite(
         last_payment_error: { code: "card_declined", type: "card_error" },
         metadata: {
           personId: adaId,
-          pack: "75",
-          chars: String(75 * PER_MINUTE),
+          pack: "70",
+          chars: String(70 * PER_MINUTE),
           kind: "auto",
           attempt: "1",
         },
@@ -572,7 +572,7 @@ void suite(
           )
           .waitFor();
         await page
-          .getByRole("button", { name: "Buy 35 minutes for $5" })
+          .getByRole("button", { name: "Buy 30 minutes for $5" })
           .waitFor();
         await clean(page, `out, ${setting.name}`);
         await shoot(page, setting.name, "out");

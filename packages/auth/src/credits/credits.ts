@@ -26,7 +26,7 @@ export const CHARS_PER_MINUTE = 860;
 
 /** A pack of minutes, offered for a price in US cents. */
 export interface Pack {
-  /** Stable while the pack is offered: its minutes, as "75". */
+  /** Stable while the pack is offered: its minutes, as "70". */
   readonly id: string;
   readonly minutes: number;
   readonly cents: number;
@@ -47,17 +47,19 @@ export interface Pricing {
 /**
  * The defaults, from the credits model (notebooks/costs.md,
  * 2026-12-08): ten minutes free a month, about three typical stories;
- * $5 for 35 minutes, $10 for 75 and $20 for 160, which breaks even if
- * about one creator in twenty buys; auto top-up below five minutes, up
+ * $5 for 30 minutes, $10 for 70 and $20 for 150: each above the
+ * break-even of about one creator in twenty buying, with margin for
+ * costs the model doesn't see, and a little less a minute the more
+ * bought; auto top-up below five minutes, up
  * to $20 a month unless the person sets otherwise. Used only where a
  * Worker var is missing or unreadable; wrangler.jsonc sets them all.
  */
 export const DEFAULT_PRICING: Pricing = {
   freeMinutes: 10,
   packs: [
-    { id: "35", minutes: 35, cents: 500 },
-    { id: "75", minutes: 75, cents: 1000 },
-    { id: "160", minutes: 160, cents: 2000 },
+    { id: "30", minutes: 30, cents: 500 },
+    { id: "70", minutes: 70, cents: 1000 },
+    { id: "150", minutes: 150, cents: 2000 },
   ],
   topUpBelowMinutes: 5,
   defaultCeilingCents: 2000,
@@ -105,7 +107,7 @@ function whole(value: string | undefined, fallback: number): number {
 
 /**
  * Packs as the var writes them, `minutes:cents` separated by commas
- * ("35:500,75:1000,160:2000"), smallest first; null if any is not one,
+ * ("30:500,70:1000,150:2000"), smallest first; null if any is not one,
  * or two offer the same minutes.
  */
 export function packsOf(value: string | undefined): readonly Pack[] | null {

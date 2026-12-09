@@ -36,8 +36,8 @@ const WEBHOOK_SECRET = "whsec_test0000000000000000000000000000";
 const SECRET_KEY = "sk_test_0000000000000000000000000000";
 /** Someone who never signed in here, whose payment a refund is of. */
 const STRANGER = "f".repeat(32);
-/** The 35-minute pack, in characters, as its payment's metadata says. */
-const PACK_CHARS = 35 * CHARS_PER_MINUTE;
+/** The 30-minute pack, in characters, as its payment's metadata says. */
+const PACK_CHARS = 30 * CHARS_PER_MINUTE;
 
 /** The fake of Stripe's API the network guard serves, by method and URL. */
 const STRIPE_FIXTURES = {
@@ -63,7 +63,7 @@ const STRIPE_FIXTURES = {
     object: "payment_intent",
     metadata: {
       personId: STRANGER,
-      pack: "35",
+      pack: "30",
       chars: "30100",
       kind: "checkout",
     },
@@ -180,13 +180,13 @@ function event(
 function packMeta(personId: string, kind = "checkout") {
   return {
     personId,
-    pack: "35",
+    pack: "30",
     chars: String(PACK_CHARS),
     kind,
   };
 }
 
-/** Checkout's completion for the 35-minute pack, paid. */
+/** Checkout's completion for the 30-minute pack, paid. */
 function checkoutCompleted(personId: string, intent: string) {
   return event("checkout.session.completed", {
     id: `cs_test_${intent}`,
@@ -284,14 +284,14 @@ void suite(
     });
 
     void test("with billing off, buying says so, auto top-up can't be set, and the webhook does not exist", async () => {
-      assert.deepEqual(await site<BillingLink>(s, "buyMinutes", ada.id, "35"), {
+      assert.deepEqual(await site<BillingLink>(s, "buyMinutes", ada.id, "30"), {
         ok: false,
         reason: "Buying minutes isn't open yet.",
       });
       assert.deepEqual(
         await site(s, "setAutoTopUp", ada.id, {
           on: true,
-          pack: "35",
+          pack: "30",
           ceilingCents: 2000,
         }),
         { ok: false, reason: "Buying minutes isn't open yet." },
@@ -413,7 +413,7 @@ void suite(
     });
 
     void test("buying makes the person's customer and opens Checkout for the pack; a pack not offered is refused", async () => {
-      assert.deepEqual(await site<BillingLink>(s, "buyMinutes", ada.id, "35"), {
+      assert.deepEqual(await site<BillingLink>(s, "buyMinutes", ada.id, "30"), {
         ok: true,
         url: "https://checkout.stripe.com/c/pay/cs_test_fixture",
       });
@@ -428,9 +428,9 @@ void suite(
       assert.deepEqual(
         credits.packs.map((p) => [p.id, p.minutes, p.cents]),
         [
-          ["35", 35, 500],
-          ["75", 75, 1000],
-          ["160", 160, 2000],
+          ["30", 30, 500],
+          ["70", 70, 1000],
+          ["150", 150, 2000],
         ],
       );
       // No card yet: auto top-up waits for a first purchase.
@@ -439,7 +439,7 @@ void suite(
         s,
         "setAutoTopUp",
         ada.id,
-        { on: true, pack: "75", ceilingCents: 2000 },
+        { on: true, pack: "70", ceilingCents: 2000 },
       );
       assert.equal(refusedTopUp.ok, false);
       assert.match(refusedTopUp.reason ?? "", /Buy minutes once first/);
@@ -486,7 +486,7 @@ void suite(
       assert.equal(credits.autoTopUp.cardSaved, true);
       assert.deepEqual(
         credits.history.map((h) => [h.kind, h.minutes, h.cents]),
-        [["purchase", 35, 500]],
+        [["purchase", 30, 500]],
       );
     });
 
@@ -522,7 +522,7 @@ void suite(
         s,
         "setAutoTopUp",
         ada.id,
-        { on: true, pack: "75", ceilingCents: 500 },
+        { on: true, pack: "70", ceilingCents: 500 },
       );
       assert.equal(low.ok, false);
       assert.match(low.reason ?? "", /whole dollars, from \$10/);
@@ -530,7 +530,7 @@ void suite(
         s,
         "setAutoTopUp",
         ada.id,
-        { on: true, pack: "75", ceilingCents: 2000 },
+        { on: true, pack: "70", ceilingCents: 2000 },
       );
       assert.equal(on.ok, true);
       assert.equal(on.credits?.autoTopUp.on, true);
@@ -540,7 +540,7 @@ void suite(
         () => site<CreditsView>(s, "credits", ada.id),
         (c) => c.bought > 0,
       );
-      assert.equal(credits.bought, 75 * CHARS_PER_MINUTE);
+      assert.equal(credits.bought, 70 * CHARS_PER_MINUTE);
       assert.equal(credits.autoTopUp.spentCents, 1000);
       assert.deepEqual(
         credits.history.map((h) => h.kind),
@@ -558,7 +558,7 @@ void suite(
         status: "requires_payment_method",
         customer: "cus_fixture",
         last_payment_error: { code: "card_declined", type: "card_error" },
-        metadata: { ...packMeta(ada.id, "auto"), pack: "75", attempt: "2" },
+        metadata: { ...packMeta(ada.id, "auto"), pack: "70", attempt: "2" },
       });
       assert.equal((await deliver(s, failed)).body["applied"], "applied");
       const credits = await site<CreditsView>(s, "credits", ada.id);
@@ -594,7 +594,7 @@ void suite(
     void test("deleting an account deletes its Stripe customer, and its saved card, before anything else", async () => {
       const bob = await signedIn(s, "bob@example.com");
       assert.equal(
-        (await site<BillingLink>(s, "buyMinutes", bob.id, "35")).ok,
+        (await site<BillingLink>(s, "buyMinutes", bob.id, "30")).ok,
         true,
       );
       assert.deepEqual(await site(s, "deleteAccount", bob.id), { ok: true });
@@ -614,7 +614,7 @@ void suite(
       assert.equal(credits.autoTopUp.cardSaved, false);
       assert.equal(credits.autoTopUp.on, false);
       // The minutes bought stay the person's.
-      assert.equal(credits.bought, 75 * CHARS_PER_MINUTE);
+      assert.equal(credits.bought, 70 * CHARS_PER_MINUTE);
       assert.deepEqual(refused(s.server), []);
     });
   },

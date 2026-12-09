@@ -101,6 +101,7 @@ The price is three things over the cost of a minute: Stripe's fee (6–9% on the
 **The recommended defaults,** set in `packages/auth/wrangler.jsonc` and `DEFAULT_PRICING`:
 - **10 free minutes a month** (8,600 characters, about three typical stories), refilling on the 1st (UTC), never accumulating.
 - **Three packs:** $5 for 35 minutes (14.3¢ a minute), $10 for 75 (13.3¢), $20 for 160 (12.5¢). The middle pack breaks even if one creator in twenty buys, and leaves a little over at one in ten, the "cover my costs, with a little extra" the user asked for. A larger pack costs less a minute because Stripe takes less of it.
+- **Rounded, 2026-12-08:** $5 for 30 minutes (16.7¢ a minute), $10 for 70 (14.3¢), $20 for 150 (13.3¢). The user found 35, 75 and 160 odd, and: "covering costs needs to account for unexpected costs and stuff too." Each pack now sits above the ~13¢ break-even, by 10–30%, as margin for what the model doesn't see (price changes, re-voicing above 15%, abuse, refunds and chargebacks), and each larger pack is still a little cheaper a minute.
 - **Auto top-up** buys when fewer than 5 minutes are left (under two typical stories), the middle pack unless the person picks another, up to $20 a month unless they set their own limit (whole dollars, from the pack's price to $500).
 - **Presented as minutes for a price**, never as a markup; the account page says "75 minutes, $10".
 
