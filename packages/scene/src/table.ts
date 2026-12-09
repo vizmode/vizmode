@@ -48,8 +48,11 @@ const tableProps = z.object({
   columns: z.array(columnSchema).min(1),
   rows: z.array(z.array(cellSchema)).default([]),
   size: z.number().positive().default(0.28),
-  /** The table's width; by default, its columns' natural widths, up to the frame's. */
-  width: z.number().positive().optional(),
+  /**
+   * The table's width; by default, its columns' natural widths, up to
+   * the frame's; "fill" for the frame's width inside its edges.
+   */
+  width: z.union([z.number().positive(), z.literal("fill")]).optional(),
   /** Tints every other row, for long rows read across. */
   stripes: z.boolean().default(false),
   color: z.string().default("ink"),
@@ -103,6 +106,7 @@ function numeric(c: Cell): boolean {
 
 function layOut(p: TableProps, ctx: RenderContext): Laid {
   const n = p.columns.length;
+  const given = p.width === "fill" ? ROOM : p.width;
   p.rows.forEach((row, r) => {
     if (row.length > n) {
       throw new RenderError(
@@ -163,7 +167,7 @@ function layOut(p: TableProps, ctx: RenderContext): Laid {
   );
   const widths = natural.map((w, c) => fixed[c] ?? w + 2 * PAD_X);
   const target =
-    p.width ??
+    given ??
     Math.min(
       ROOM,
       widths.reduce((a, b) => a + b, 0),
@@ -182,7 +186,7 @@ function layOut(p: TableProps, ctx: RenderContext): Laid {
     if (free.length === 0) {
       ctx.warn(
         `the table needs ${round(total)} across for its longest words, more than ${round(target)}; shorten its cells, give it a smaller "size", or fewer columns`,
-        p.width === undefined ? "columns" : "width",
+        given === undefined ? "columns" : "width",
       );
       break;
     }
@@ -200,8 +204,8 @@ function layOut(p: TableProps, ctx: RenderContext): Laid {
   }
   // A widened table shares its spare room among its columns.
   const total = widths.reduce((a, b) => a + b, 0);
-  if (p.width !== undefined && total < p.width) {
-    const spare = (p.width - total) / n;
+  if (given !== undefined && total < given) {
+    const spare = (given - total) / n;
     for (let c = 0; c < n; c++) {
       widths[c] = widths[c]! + spare;
     }
@@ -264,7 +268,7 @@ function round(v: number): number {
 
 export const Table = component({
   describe:
-    'A table: "columns" are the header ("Rust", or {"label", "align": left | center | right, "width"}), "rows" lists rows of cells (a string, a number, or {"text", "color", "bold"}). Columns are as wide as their widest cell; a table wider than the frame, or than its "width", narrows its widest columns, wrapping their cells. A column of numbers aligns right, others left. Parts, for focus, pulse and Connectors: "table.header", "table.row2" (body rows counted from 1), "table.col3", "table.r2c3" (a cell), "table.h3" (a header cell). "stripes": true tints every other row. Each row can arrive on its own word.',
+    'A table: "columns" are the header ("Rust", or {"label", "align": left | center | right, "width"}), "rows" lists rows of cells (a string, a number, or {"text", "color", "bold"}). Columns are as wide as their widest cell; a table wider than the frame, or than its "width", narrows its widest columns, wrapping their cells; "width": "fill" spans the frame. A column of numbers aligns right, others left. Parts, for focus, pulse and Connectors: "table.header", "table.row2" (body rows counted from 1), "table.col3", "table.r2c3" (a cell), "table.h3" (a header cell). "stripes": true tints every other row. Each row can arrive on its own word.',
   props: tableProps,
   arrivals: (props) => {
     const rows = (props as { rows?: unknown } | undefined)?.rows;

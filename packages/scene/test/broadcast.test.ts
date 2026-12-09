@@ -205,6 +205,29 @@ void suite("a Card whose words change (#140b)", () => {
     );
   });
 
+  void test("made small, its kicker and deck stay legible, never larger than the headline", () => {
+    const words = {
+      kicker: "PART TWO",
+      headline: "The valve",
+      deck: "and the flow",
+    };
+    const sizeOf = (f: Frame, k: string) =>
+      f.marks.find((m) => m.key.startsWith(`card/${k}/`))!.textSize!;
+    // At 0.37 the kicker was set at 0.185, under the legible 0.2.
+    const small = card({ ...words, size: 0.37 });
+    assert.deepEqual(warnings(small), []);
+    assert.ok(Math.abs(sizeOf(small, "kicker") - 0.2) < 1e-9);
+    assert.ok(Math.abs(sizeOf(small, "deck") - 0.37 * 0.62) < 1e-9);
+    const tiny = card({ ...words, size: 0.3 });
+    assert.ok(Math.abs(sizeOf(tiny, "deck") - 0.2) < 1e-9);
+    const smaller = card({ ...words, size: 0.15 });
+    assert.ok(Math.abs(sizeOf(smaller, "kicker") - 0.15) < 1e-9);
+    // At the usual sizes the ranks keep their proportions.
+    const usual = card(words);
+    assert.ok(Math.abs(sizeOf(usual, "kicker") - 0.25) < 1e-9);
+    assert.ok(Math.abs(sizeOf(usual, "deck") - 0.31) < 1e-9);
+  });
+
   void test("its ranks are parts", () => {
     const f = run([
       {
