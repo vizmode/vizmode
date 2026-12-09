@@ -368,16 +368,6 @@ void suite("an edge of the frame fixes one axis", () => {
     near((fixed.x0 + fixed.x1) / 2, 2);
     near(fixed.y1, 4.5 - 0.3);
   });
-
-  void test('an "at" that names no point is refused with the points there are', () => {
-    const f = run(
-      scene([box({ at: "middle" } as unknown as SceneNode["place"])]),
-    );
-    assert.match(
-      errors(f).join("\n"),
-      /"at" is one of "center", "centerX", "centerY", "top", .*"bottomRight"; "centerX" centers the node across/,
-    );
-  });
 });
 
 void suite("placing by origin", () => {

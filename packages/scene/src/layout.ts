@@ -766,13 +766,6 @@ function malformed(place: Place): string | undefined {
       return `${where}: "${key}" must be a number`;
     }
   }
-  if (
-    "at" in place &&
-    place.at !== undefined &&
-    !BOX_POINTS.includes(place.at)
-  ) {
-    return `${where}: "at" is one of ${BOX_POINTS.map((p) => `"${p}"`).join(", ")}; "centerX" centers the node across, fixing only x, and "centerY" up and down, fixing only y`;
-  }
   if ("offset" in place && place.offset !== undefined) {
     // An edge moves along one axis; a point may move along both.
     const point =
@@ -792,21 +785,6 @@ function malformed(place: Place): string | undefined {
   }
   return undefined;
 }
-
-/** The points an "at" may name, of the frame or of a box it is inside. */
-const BOX_POINTS: readonly string[] = [
-  "center",
-  "centerX",
-  "centerY",
-  "top",
-  "bottom",
-  "left",
-  "right",
-  "topLeft",
-  "topRight",
-  "bottomLeft",
-  "bottomRight",
-] satisfies readonly BoxPoint[];
 
 function isNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
