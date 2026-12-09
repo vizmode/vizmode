@@ -1,8 +1,9 @@
 /**
  * PersonDomain: one per person. It keeps who they are and their
  * signed-in browsers, what they use of VizMode's costly work and the
- * limits on it (usage/), their voice minutes (credits/), and what
- * Stripe's webhooks said of their payments (billing/). Its methods are called by
+ * limits on it (usage/), their voice minutes (credits/), what Stripe's
+ * webhooks said of their payments (billing/), and their uses of promo
+ * codes (redemption/). Its methods are called by
  * RPC from this Worker alone, never from the network; each that acts
  * on a session is given the secret that proves it, so a caller learns
  * nothing it did not already hold.
@@ -32,6 +33,11 @@ import type * as Person from "./person.ts";
 import { ASSERTED, isWork } from "./person.ts";
 import { deletedAt, retentionOf } from "./person-ops.ts";
 import * as PersonSql from "./person-sql.ts";
+import { promoPort } from "../promo/promo-client.ts";
+import type * as Redemption from "../redemption/redemption.ts";
+import { refusal } from "../redemption/redemption.ts";
+import * as RedemptionOps from "../redemption/redemption-ops.ts";
+import * as RedemptionSql from "../redemption/redemption-sql.ts";
 
 /** How long after a retention deletion that did not finish it is tried again. */
 const RETENTION_RETRY_MS = 60 * 60 * 1000;
@@ -269,6 +275,7 @@ export class PersonDomain extends DurableObject<Env> {
     if (!this.isAsserted(personId)) {
       return false;
     }
+    await this.#forgetPromos(personId);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.context = undefined;
@@ -309,10 +316,23 @@ export class PersonDomain extends DurableObject<Env> {
     ) {
       return false;
     }
+    await this.#forgetPromos(context.entity.personId);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.context = undefined;
     return true;
+  }
+
+  /**
+   * Every promo code the person used forgets them, before their object
+   * is emptied (redemption/redemption-ops.ts's forget); throws, deleting
+   * nothing here, if a code's object can't be reached.
+   */
+  async #forgetPromos(personId: string): Promise<void> {
+    await RedemptionOps.forget(
+      { context: this.#billing(personId) },
+      promoPort(this.env),
+    );
   }
 
   /** Whether the token is a session live on `audience`. */
@@ -444,11 +464,17 @@ export class PersonDomain extends DurableObject<Env> {
     );
   }
 
-  /** A Stripe Checkout page for a pack, limited like costly work. */
+  /**
+   * A Stripe Checkout page for a pack, limited like costly work; with a
+   * discount code, priced with it, holding one of the code's uses until
+   * the session is paid for or ends (redemption/redemption-ops.ts).
+   * Answers `why` with a code's refusal, which AuthRpc drops.
+   */
   async buyMinutes(
     personId: string,
     pack: string,
-  ): Promise<BillingOps.BillingLink> {
+    code: string | null = null,
+  ): Promise<RedemptionOps.Opened> {
     const config = billingOf(this.env);
     if (config === null) {
       return { ok: false, reason: BillingOps.BILLING_OFF };
@@ -463,12 +489,73 @@ export class PersonDomain extends DurableObject<Env> {
     if (limited !== undefined) {
       return { ok: false, reason: limited };
     }
-    return BillingOps.checkout(
+    const api = stripeApi(config.secretKey);
+    const packId = typeof pack === "string" ? pack : "";
+    const returns = BillingOps.returnsOf(this.env.VIZMODE_SITE_ORIGIN);
+    if (code === null || code === "") {
+      const opened = await BillingOps.checkout(
+        { context },
+        api,
+        packId,
+        returns,
+        () => Date.now(),
+      );
+      return opened.ok ? { ok: true, url: opened.url } : opened;
+    }
+    return RedemptionOps.checkoutWith(
       { context },
-      stripeApi(config.secretKey),
-      typeof pack === "string" ? pack : "",
-      BillingOps.returnsOf(this.env.VIZMODE_SITE_ORIGIN),
+      promoPort(this.env),
+      api,
+      { pack: packId, code },
+      (discount) =>
+        BillingOps.checkout(
+          { context },
+          api,
+          packId,
+          returns,
+          () => Date.now(),
+          discount,
+        ),
       () => Date.now(),
+    );
+  }
+
+  /**
+   * A promo code typed in "Have a code?": free minutes granted, or a
+   * discount code's prices for the pack choice, or why not
+   * (redemption/redemption-ops.ts). Only for the person signed in, as
+   * the site names them.
+   */
+  async redeemCode(
+    personId: string,
+    code: string,
+    attempt: string | null,
+  ): Promise<Redemption.Redeemed<Credits.View>> {
+    if (initPersonDomain(this) === undefined) {
+      return refusal("signin");
+    }
+    return RedemptionOps.redeem(
+      { context: this.#billing(personId) },
+      promoPort(this.env),
+      { code, attempt },
+      () => Date.now(),
+    );
+  }
+
+  /**
+   * What this object decided of a use of a promo code, for the code's
+   * object whose hold on it ran out (promo/promo-domain.ts): read
+   * without writing for someone not here, since their account may be
+   * gone, and then it was never given.
+   */
+  promoOutcome(personId: string, useId: string): Redemption.State {
+    if (initPersonDomain(this) === undefined) {
+      return "released";
+    }
+    return RedemptionOps.outcome(
+      { context: this.#billing(personId) },
+      typeof useId === "string" ? useId : "",
+      Date.now(),
     );
   }
 
@@ -502,21 +589,27 @@ export class PersonDomain extends DurableObject<Env> {
     return { ok: true, credits: this.creditsOf(personId) };
   }
 
-  /** A Stripe event whose signature verified, applied once (billing-ops.ts). */
-  applyStripeEvent(
+  /**
+   * A Stripe event whose signature verified, applied once
+   * (billing-ops.ts); a discount code's use it decided is then told to
+   * the code's object.
+   */
+  async applyStripeEvent(
     personId: string,
     event: StripeEventSummary,
-  ): BillingOps.Applied {
+  ): Promise<BillingOps.Applied> {
     // Read before anything is written: an event for someone who never
     // signed in, or whose account is gone, leaves no storage behind.
     if (initPersonDomain(this) === undefined) {
       return "unknown person";
     }
-    return BillingOps.applyEvent(
-      { context: this.#billing(personId) },
-      event,
-      Date.now(),
-    );
+    const context = this.#billing(personId);
+    const applied = BillingOps.applyEvent({ context }, event, Date.now());
+    const useId = event.ended?.promo ?? event.payment?.promo ?? null;
+    if (useId !== null) {
+      await RedemptionOps.tell({ context }, promoPort(this.env), useId);
+    }
+    return applied;
   }
 
   /**
@@ -640,6 +733,7 @@ function migrations() {
     ...UsageSql.migrations,
     ...CreditsSql.migrations,
     ...BillingSql.migrations,
+    ...RedemptionSql.migrations,
   ];
 }
 

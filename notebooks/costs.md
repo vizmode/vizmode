@@ -240,3 +240,117 @@ An excess request is refused and retried after 0.5 s and more, so it delays a li
   - **For `model.py`:** a `plan_fee` assumption, Scale's $299 by default, counted as overhead the packs must cover. That would move the modest-launch break-even well above the 13.3¢ a minute modeled (not run here).
 
 **Open:** ElevenLabs' answers to the eight questions; the production account's tier, Top Up settings and data-use toggle; Business's concurrency; and the real cadence of beats, which this entry assumed.
+
+## Promo codes (2026-12-08)
+
+By an agent, on branch `promo-codes`. The user, 2026-12-08: "I'd like a way that I can create promo codes either for a discount or a free top-up. The codes obviously can't be committed to GitHub, just the capability. I want to be able to create codes that can be used a limited number of times by anybody and a limited number of times per account. So I could have like a TEACHER code that can be used 50 times, at most once per account, for, a free 3 hours of credit or something. You get the idea."
+
+The maintainer decided the design: codes only in production storage; one Durable Object per code; the per-account limit in the person's ledger; free minutes, or a discount on one pack; the fields a code has; the outcomes a person is told; a `review promo` command line; the model never sees a code. This entry records what was built, the details refined and why, and the protocol between the two objects.
+
+### What a code is
+
+- **Kinds:**
+  - **Free minutes** (`--minutes`): a ledger entry, never expiring unless the code sets `--expire-days`. They work whether or not billing is on.
+  - **A percent off one pack** (`--percent`, 1 to 99).
+  - **A fixed amount off one pack** (`--off`, in dollars).
+- **Limits and dates:** total uses (`--uses`), uses per account (`--per-account`, 1 by default), and an optional start and end (`--starts`, `--ends`). A day means UTC, from the start of the `--starts` day through the whole of the `--ends` day.
+- **Who and state:** whether work accounts may use it (`--work`, off by default), a private note, and paused or active.
+- **The name:** letters, digits and single hyphens, 3 to 32, trimmed and upper-cased: `teacher` is TEACHER. That form names the code's object, so the same code is always the same object.
+
+**Refined, and why:**
+- **100% off is refused** at creation. A code for a whole pack is a minutes code, and a Checkout below Stripe's 50 cents can't be charged. A discount that would take a particular pack below 50 cents is refused for that pack at checkout, with the reason ("With that code, 35 minutes would cost less than Stripe's smallest charge, $0.50. Choose a larger pack."), and that pack is shown at its full price.
+- **Expiring minutes are a separate pot.** Free minutes that never expire join bought minutes, as the maintainer's grants do. Those that expire are their own lot, one per use, spent after the month's free minutes and before bought ones, the soonest to expire first. So expiring minutes are never lost while minutes that would have kept are spent. An expired lot simply stops counting: no entry is written, as no entry is written when a month's free minutes lapse.
+- **One field, not two.** The brief asked for "Have a code?" in the Voice minutes section, and a field at the pack choice for a discount. Two fields taking the same thing would make people choose between them. So there is one field for both kinds: beneath the packs where buying is offered, since that is where a discount is used, and a row of its own where it isn't (billing off, or a work account). A discount entered there is applied at the pack choice: each pack shows its price with the code and the price without it struck through, with "SPRING: 20% off one pack." and a way to remove it.
+- **The stat over minutes that never expire** is titled by where they came from: "Bought", "Given" (a code's or VizMode's), or "Bought and given". Someone who only redeemed TEACHER shouldn't read "Bought 180 minutes".
+
+### The protocol between the two objects
+
+Each use touches two objects: the code's (`PromoDomain`), which counts every use against the code's total, and the person's (`PersonDomain`), which records it in their ledger and holds the per-account limit. A Durable Object runs one request at a time, but it may take another while it awaits a call to a second object. So neither object's check is enough by itself. Each use goes through four steps, keyed by a random use id:
+
+1. **Pending.** The person's object writes the use, pending, before asking the code anything. Its count of the person's pending and committed uses of the code is their per-account count, so a second redemption of the same code a moment later already sees the first.
+2. **Reserve.** The code's object checks the definition, the dates, work accounts and both limits. It counts reserved and committed uses as one, and takes the larger of its own count for the person and the person's object's count. Then it reserves the use, counted at once, or refuses. Its check and its write run with no await between them, so two reservations can never both take the last use.
+3. **Decide.** The person's object decides the use, once, from pending to committed or released:
+   - **Free minutes:** the ledger entry and the decision are written in one step, with nothing awaited between them.
+   - **A discount:** committed when Stripe's webhook says the pack was paid for. Released when the session expires (`checkout.session.expired`), a delayed payment fails (`checkout.session.async_payment_failed`), or the person starts another checkout with the same code. A card refused on Checkout's own page leaves the use held, since the person may try another card there.
+4. **Tell.** The code's object is told: committed or released. Both are idempotent, and a committed use is never released.
+
+**Failure:**
+- **A lost reply at step 2** (the reservation made, its answer lost): the person's object releases the use and gives it back.
+- **A lost call at step 4,** or a person's object that failed between 2 and 3: the code's alarm asks once the use's hold runs out. That is 2 minutes for free minutes; for a checkout, the session's 31 minutes plus 5. The person's object answers what it decided. It decides "released" for a redemption still pending by then, which can then never be committed. A checkout waits for its session to end and then for the webhook, up to Stripe's three days of retries, and is asked again each hour meanwhile.
+- **A person's object that failed after step 1, before it asked the code,** leaves a pending use no code holds, so no alarm would ever ask about it. The person's next try of the same code releases any of their pending uses past its hold first, so a lost try never counts against them.
+- **A payment that arrives after its use was released** (later than three days) is committed anyway, since the money was taken. The code then counts it past its limit, by one, rather than refuse a paid customer. This is logged without the code. The coordinator confirmed this on 2026-12-08.
+- **An account deleted:** before the person's object is emptied, every code their ledger names forgets them. A use of theirs still held is released, and each of their uses loses its person id, so no code's object says who used it. Their committed uses still count against the code's total. So an account made again (the same Google or GitHub sign-in gets the same id) may redeem a once-per-account code again, still within the code's total uses. A code's object that can't be reached stops the deletion, which the person can try again; nothing is deleted with a code still naming them. The coordinator decided this on 2026-12-08: the user wants nothing near GDPR territory. The privacy page's deletion section says it in one sentence.
+
+**Retries:** the page names each try (a UUID). A try sent again after its answer was lost is answered again from the person's object, rather than redeemed twice. Starting a second checkout with the same code expires the first session at Stripe before reserving again. One that was already paid for is refused ("A checkout you began with that code is finishing."). So two tabs can't both pay at the discount on one use.
+
+### Security
+
+A red-team review of billing is under way, and codes are a target. What stops each attack:
+- **Concurrency on the counters:** each code is one object, and its check and reservation are one synchronous step. The person's pending row closes the gap between the two objects. Tested with 60 concurrent redemptions of a 50-use code in the unit tests, and 8 of a 5-use code against real Durable Objects in workerd.
+- **Replay and idempotency:** use ids are random and scoped to the person; reserve, commit and release are idempotent; a webhook event applies once by id, and a purchase once by PaymentIntent. The page's attempt id makes a resent try answer again. The use id travels in Stripe's metadata, never the code, and only inside events whose signatures verify.
+- **The price:** set server-side from the code's object and the pricing, at the moment Checkout is made. The prices the page shows are for display, and nothing the browser sends sets an amount.
+- **CSRF:** redeeming is a post to `/account`, behind the same check as every account change (`fromThisSite`: the Origin, or Sec-Fetch-Site, must be the site's), and then the signed-in session. SiteRpc only takes the site's binding, and AuthRpc only vizmode-mcp's.
+- **Enumeration:**
+  - **Same answer:** a code that doesn't exist and one paused give the same answer, word for word, and a malformed one gives it too.
+  - **Nothing written:** an unknown code's object writes nothing, so guesses don't create storage.
+  - **Limits:** each person may try 10 codes an hour (their `promo` bucket, exact). Each address may miss 20 times an hour, kept by a SHA-256 digest of the address in the directory, never the address. A try that named a real code gives its turn back, so a classroom on one address redeeming its teacher's code is never stopped.
+  - **What a refusal reveals:** other refusals (expired, not started, used up, already used, not for work accounts) do say that a code exists, as the brief's outcomes require. None says a limit or a count.
+  - **Timing:** an existing code reads a few more rows than an unknown one. The difference is well under a millisecond against an RPC hop of several, and at 10 tries an hour it can't be measured usefully. I didn't pad it.
+- **Work accounts:** free minutes only from a code made with `--work`. Never a discount, since work accounts don't buy (PLAN.md).
+- **Logs:**
+  - **Where a code travels:** only in a request's body (the maintainer's routes and the site's form), in RPC arguments, in the code's object, and in the person's ledger, where their own history shows it.
+  - **Tested:** the workerd suites check that no Worker's log line names any code they used.
+  - **The shell:** a code typed on the maintainer's command line is in the shell's history, unless the line begins with a space and the shell drops such lines (zsh's `HIST_IGNORE_SPACE`).
+- **The model** has no tool that sees or redeems a code. Redemption is the person's, like sharing.
+
+### Built
+
+- **vizmode-auth:**
+  - `src/promo/` (the code's object, its decisions and storage);
+  - `src/redemption/` (the person's side and the words they are told);
+  - `src/guard/` (the per-address bucket, in the directory);
+  - the ledger's `promo` entries and lots (`migrations/credits/0002-promo.sql`);
+  - Checkout's discount, expiry and two more webhook events (`billing/`);
+  - AuthRpc's `redeemCode`, `buyMinutes` with a code, and the maintainer's `createPromo`, `listPromos`, `promoUses` and `changePromo`;
+  - a new Durable Object class, `PromoDomain` (wrangler migration `v3`).
+- **vizmode-mcp:**
+  - SiteRpc's `redeemCode`, and `buyMinutes` with a code and the request's address;
+  - the review routes `/review/promo` (`src/review/review-promo.ts`);
+  - `review promo` (`scripts/review-promo.ts`).
+- **The site:** the contract's `redeemCode` and `CodeOutcome`, the account page's `redeem` action, and the Voice minutes island's code field, discounted packs and "From codes" stat.
+
+### Verified
+
+No test called Stripe, ElevenLabs or Anthropic.
+- **Unit tests,** 37, in `packages/auth/test/promo.test.ts`:
+  - concurrent redemptions never past the uses;
+  - the per-account limit;
+  - start and end dates;
+  - pause read as unknown;
+  - work accounts;
+  - reserve, commit and release idempotent;
+  - a lost reservation reply, a lost commit, a person's object that failed between reserving and deciding, and one that failed before it asked the code;
+  - expiring minutes spent in order and gone at expiry;
+  - a discount reserved, then committed by the webhook or released by expiry, a failed delayed payment, a second checkout, or Stripe unreachable;
+  - the minimum charge;
+  - late payment;
+  - the person's and the address's limits.
+- **Workerd,** 15, in `packages/mcp/test/promo.test.ts`:
+  - the command line end to end;
+  - redemption through SiteRpc;
+  - 8 people at once at a 5-use code;
+  - unknown and paused identical;
+  - `show` by handle;
+  - `change`;
+  - the address guard;
+  - only the app may call;
+  - a discount through Checkout and its signed webhooks;
+  - an account deleted through the site's Delete: the code forgets it, still counts its use, and the same sign-in, made again, may redeem once more;
+  - no log names a code.
+- **E2e** in Chromium (`packages/mcp/e2e/promo.e2e.ts`): a mistyped code, free minutes, a discount at the pack choice and on to Checkout, and the row with expiring minutes. axe is clean at 1280 and 390, light and dark. The voice minutes, account and work-account e2e suites pass as before.
+- **The whole repository:** `pnpm build`, `check`, `lint` and `test` pass: 2,771 tests after rebasing on main, and the one skipped before.
+
+### Open
+
+- **Deploying** adds the `PromoDomain` class (migration `v3`). Stripe's webhook endpoint must also send `checkout.session.expired` and `checkout.session.async_payment_failed`, and the restricted key needs read on Checkout Sessions (packages/auth/README.md, "Billing"). Free-minutes codes work before billing is on.
+- **The user's eye** on the account page's code field and discounted packs (screenshots in the agent's report).

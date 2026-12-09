@@ -13,7 +13,13 @@
  * pack again on the card saved then when their minutes run low, never
  * past the monthly limit they set. Every method takes the signed-in
  * person, as the site names them, and nothing a client sends adds a
- * minute: only Stripe's verified payments, and the maintainer, do.
+ * minute: only Stripe's verified payments, the maintainer, and promo
+ * codes the maintainer made do.
+ *
+ * A promo code gives free minutes, or takes money off one pack. The
+ * person types it in "Have a code?"; free minutes are theirs at once,
+ * and a discount shows at the pack choice, applied when they buy. What
+ * they are told never says a code's limits or how often it was used.
  */
 
 /** A pack of minutes for a price. */
@@ -39,12 +45,19 @@ export type CreditsNotice = "declined" | "authentication" | "ceiling" | "pack";
 export interface HistoryItem {
   /** When, as an ISO time. */
   readonly at: string;
-  /** `auto` is a purchase auto top-up made. */
-  readonly kind: "purchase" | "auto" | "refund" | "grant";
+  /**
+   * `auto` is a purchase auto top-up made; `grant`, minutes VizMode
+   * gave; `code`, minutes a promo code gave.
+   */
+  readonly kind: "purchase" | "auto" | "refund" | "grant" | "code";
   /** Minutes added, or taken back by a refund (negative). */
   readonly minutes: number;
   /** Paid, or given back (negative), in cents; null for minutes given. */
   readonly cents: number | null;
+  /** The code it came by: free minutes, or a discounted purchase. */
+  readonly code: string | null;
+  /** When minutes a code gave expire, as an ISO time, if they do. */
+  readonly expiresAt: string | null;
 }
 
 /** The person's voice minutes, as their account shows them. */
@@ -61,8 +74,21 @@ export interface CreditsView {
     readonly used: number;
     readonly left: number;
   };
-  /** Bought minutes left, in characters. */
+  /**
+   * Bought minutes left, in characters, with minutes given that never
+   * expire.
+   */
   readonly bought: number;
+  /**
+   * Minutes promo codes gave that expire, left of each, in characters,
+   * the soonest to expire first. Spent after the free minutes, before
+   * bought ones.
+   */
+  readonly expiring: readonly {
+    readonly chars: number;
+    /** As an ISO time. */
+    readonly expiresAt: string;
+  }[];
   /** Characters admitted and still being voiced, a moment from now. */
   readonly held: number;
   /** Whether buying is open: false until Stripe is configured. */
@@ -117,6 +143,41 @@ export type BillingLink =
   | { readonly ok: true; readonly url: string }
   | { readonly ok: false; readonly reason: string };
 
+/** What a pack costs with a discount code; null where it can't be used. */
+export interface PackPrice {
+  readonly pack: string;
+  readonly cents: number | null;
+}
+
+/**
+ * What came of a promo code typed in "Have a code?": free minutes
+ * granted, with the minutes as they now stand; a discount to apply at
+ * the pack choice, with each pack's price with it; or why not, in a
+ * sentence for the person.
+ */
+export type CodeOutcome =
+  | {
+      readonly ok: true;
+      readonly kind: "minutes";
+      /** The code, as it is named: upper case. */
+      readonly code: string;
+      readonly minutes: number;
+      /** When they expire, as an ISO time; null for never. */
+      readonly expiresAt: string | null;
+      readonly credits: CreditsView;
+    }
+  | {
+      readonly ok: true;
+      readonly kind: "discount";
+      readonly code: string;
+      /** A percent off, or null. */
+      readonly percent: number | null;
+      /** An amount off, in cents, or null. */
+      readonly offCents: number | null;
+      readonly prices: readonly PackPrice[];
+    }
+  | { readonly ok: false; readonly reason: string };
+
 export interface BillingService {
   /** The person's voice minutes, auto top-up and purchases. */
   credits(personId: string): Promise<CreditsView>;
@@ -125,9 +186,31 @@ export interface BillingService {
    * account page with `?billing=done` or `?billing=cancelled`; the
    * minutes arrive only when Stripe's webhook says the payment
    * succeeded, a moment later, so the page should read `credits` again
-   * rather than trust the query.
+   * rather than trust the query. With a discount `code`, the pack is
+   * priced with it, and one of the code's uses is held for the session
+   * until it is paid for or ends.
    */
-  buyMinutes(personId: string, pack: string): Promise<BillingLink>;
+  buyMinutes(
+    personId: string,
+    pack: string,
+    code?: string | null,
+    address?: string,
+  ): Promise<BillingLink>;
+  /**
+   * A promo code the person typed: free minutes granted, or a discount
+   * code's prices, or why not (CodeOutcome). `attempt` is the page's
+   * own name for the try (a UUID), so one sent again after its answer
+   * was lost is answered again rather than redeemed twice. `address`
+   * is the request's, as the site saw it: tries that name no code are
+   * limited per address, beside the person's own limit. A code with
+   * buyMinutes is guarded the same way, and priced there.
+   */
+  redeemCode(
+    personId: string,
+    code: string,
+    attempt: string | null,
+    address: string,
+  ): Promise<CodeOutcome>;
   /** Auto top-up on or off, its pack and its monthly limit. */
   setAutoTopUp(
     personId: string,

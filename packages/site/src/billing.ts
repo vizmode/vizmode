@@ -3,7 +3,8 @@
  * contract's billing.ts), by VIZMODE_STORIES as the story service is
  * (stories.ts): vizmode-mcp's SiteRpc in production, which passes it on
  * to the person's object in vizmode-auth; in development, a stand-in
- * with buying open, a purchase made and a little usage; and none where
+ * with buying open, a purchase made, a little usage and two fixture
+ * promo codes (WELCOME, SPRING; never real ones); and none where
  * the source is the viewer's alone. A call that fails becomes a
  * ServiceUnavailable. The words the page says of minutes are
  * credit-words.ts's.
@@ -12,8 +13,10 @@
 import type {
   BillingLink,
   BillingService,
+  CodeOutcome,
   CreditsOutcome,
   CreditsView,
+  HistoryItem,
   TopUpSetting,
 } from "./contract/billing.ts";
 import type { Env } from "./env.ts";
@@ -24,6 +27,7 @@ const METHODS = [
   "buyMinutes",
   "setAutoTopUp",
   "forgetBilling",
+  "redeemCode",
 ] as const satisfies readonly (keyof BillingService)[];
 
 /** Characters a minute, as vizmode-auth counts them (its credits.ts). */
@@ -38,12 +42,15 @@ function nextMonth(now: Date): string {
 
 /**
  * Minutes as the fixtures keep them: buying open (Stripe isn't, so a
- * pack's button says so), six of ten free minutes used, thirty bought
- * minutes left of a 35-minute pack, a card saved and auto top-up off,
- * which turns on and changes here for the session's life.
+ * pack's button says so), six of ten free minutes used, twenty-five bought
+ * minutes left of a 30-minute pack, a card saved and auto top-up off,
+ * which turns on and changes here for the session's life. Two promo
+ * codes, for development only: WELCOME gives 30 minutes once, and
+ * SPRING takes 20% off a pack.
  */
 class FixtureBilling implements BillingService {
-  #auto = { on: false, pack: "75", ceilingCents: 2000 };
+  #auto = { on: false, pack: "70", ceilingCents: 2000 };
+  #welcomed: HistoryItem | null = null;
 
   credits(): Promise<CreditsView> {
     const now = new Date();
@@ -54,14 +61,15 @@ class FixtureBilling implements BillingService {
       month: now.toISOString().slice(0, 7),
       refillsAt: nextMonth(now),
       free: { allowance: 8_600, used: 5_160, left: 3_440 },
-      bought: 25_800,
+      bought: 21_500 + (this.#welcomed === null ? 0 : 30 * PER_MINUTE),
+      expiring: [],
       held: 0,
       billing: true,
       canBuy: true,
       packs: [
-        { id: "35", minutes: 35, cents: 500 },
-        { id: "75", minutes: 75, cents: 1000 },
-        { id: "160", minutes: 160, cents: 2000 },
+        { id: "30", minutes: 30, cents: 500 },
+        { id: "70", minutes: 70, cents: 1000 },
+        { id: "150", minutes: 150, cents: 2000 },
       ],
       autoTopUp: {
         ...this.#auto,
@@ -71,8 +79,23 @@ class FixtureBilling implements BillingService {
       },
       notice: null,
       history: [
-        { at: days(3), kind: "purchase", minutes: 35, cents: 500 },
-        { at: days(20), kind: "grant", minutes: 20, cents: null },
+        ...(this.#welcomed === null ? [] : [this.#welcomed]),
+        {
+          at: days(3),
+          kind: "purchase",
+          minutes: 30,
+          cents: 500,
+          code: null,
+          expiresAt: null,
+        },
+        {
+          at: days(20),
+          kind: "grant",
+          minutes: 20,
+          cents: null,
+          code: null,
+          expiresAt: null,
+        },
       ],
       usage: { stories: 3, exports: 1, publications: 0 },
     });
@@ -102,6 +125,49 @@ class FixtureBilling implements BillingService {
 
   forgetBilling(): Promise<{ readonly customer: boolean }> {
     return Promise.resolve({ customer: false });
+  }
+
+  async redeemCode(_personId: string, code: string): Promise<CodeOutcome> {
+    const key = code.trim().toUpperCase();
+    if (key === "WELCOME") {
+      if (this.#welcomed !== null) {
+        return { ok: false, reason: "You've already used this code." };
+      }
+      this.#welcomed = {
+        at: new Date().toISOString(),
+        kind: "code",
+        minutes: 30,
+        cents: null,
+        code: "WELCOME",
+        expiresAt: null,
+      };
+      return {
+        ok: true,
+        kind: "minutes",
+        code: "WELCOME",
+        minutes: 30,
+        expiresAt: null,
+        credits: await this.credits(),
+      };
+    }
+    if (key === "SPRING") {
+      return {
+        ok: true,
+        kind: "discount",
+        code: "SPRING",
+        percent: 20,
+        offCents: null,
+        prices: [
+          { pack: "30", cents: 400 },
+          { pack: "70", cents: 800 },
+          { pack: "150", cents: 1600 },
+        ],
+      };
+    }
+    return {
+      ok: false,
+      reason: "That code isn't valid. Check how it's spelled and try again.",
+    };
   }
 }
 

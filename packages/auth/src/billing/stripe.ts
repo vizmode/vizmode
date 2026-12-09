@@ -63,7 +63,24 @@ export interface CheckoutParams {
   readonly chars: number;
   readonly successUrl: string;
   readonly cancelUrl: string;
+  /**
+   * A discount code's: what the pack costs with it, the code's use the
+   * payment is named by, what it takes off in words ("20%"), and when
+   * the session expires, in ms, so the use it holds is held no longer.
+   */
+  readonly discount?: CheckoutDiscount | null;
 }
+
+/** A discount on a Checkout, from a promo code (redemption/). */
+export interface CheckoutDiscount {
+  readonly cents: number;
+  readonly useId: string;
+  readonly off: string;
+  readonly expiresAt: number;
+}
+
+/** Where a Checkout Session stands, as Stripe says it. */
+export type CheckoutStatus = "open" | "complete" | "expired";
 
 /** What an auto top-up's charge of the saved card sends. */
 export interface TopUpParams {
@@ -106,6 +123,13 @@ export interface StripeApi {
   chargeSaved(params: TopUpParams): Promise<PaymentIntent>;
   /** The metadata a PaymentIntent carries, to learn whose a refund is. */
   paymentIntentMetadata(id: string): Promise<Readonly<Record<string, string>>>;
+  /** Whether a Checkout Session is open, complete or expired. */
+  checkoutStatus(id: string): Promise<CheckoutStatus>;
+  /**
+   * Expires an open Checkout Session, so it can no longer be paid. One
+   * not open is a StripeError.
+   */
+  expireCheckout(id: string): Promise<void>;
   /**
    * Deletes the customer, which also detaches their saved cards
    * (Stripe's API reference, "Delete a customer"). A customer already
@@ -192,6 +216,7 @@ export function stripeApi(
     p: { personId: string; pack: Pack; chars: number },
     kind: "checkout" | "auto",
     attempt?: number,
+    promo?: string,
   ): Record<string, string> => ({
     [`${prefix}[personId]`]: p.personId,
     [`${prefix}[pack]`]: p.pack.id,
@@ -200,6 +225,8 @@ export function stripeApi(
     ...(attempt === undefined
       ? {}
       : { [`${prefix}[attempt]`]: String(attempt) }),
+    // A promo code's use, never the code itself.
+    ...(promo === undefined ? {} : { [`${prefix}[promo]`]: promo }),
   });
   return {
     async createCustomer(p) {
@@ -216,23 +243,40 @@ export function stripeApi(
       return { id: idOf(made, "customer") };
     },
     async createCheckout(p) {
+      const d = p.discount ?? null;
+      const promo = d === null ? undefined : d.useId;
       const made = await call("POST", "/v1/checkout/sessions", {
         mode: "payment",
         customer: p.customer,
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": "usd",
-        "line_items[0][price_data][unit_amount]": String(p.pack.cents),
+        "line_items[0][price_data][unit_amount]": String(
+          d === null ? p.pack.cents : d.cents,
+        ),
         "line_items[0][price_data][product_data][name]": packName(p.pack),
         "line_items[0][price_data][product_data][description]":
-          "VizMode voice minutes. They never expire.",
+          d === null
+            ? "VizMode voice minutes. They never expire."
+            : `VizMode voice minutes. They never expire. ${d.off} off with your code.`,
         // The card is kept with Stripe for auto top-up, which the
         // person may turn on; Checkout says so beside the card.
         "payment_intent_data[setup_future_usage]": "off_session",
-        ...metadata("payment_intent_data[metadata]", p, "checkout"),
-        ...metadata("metadata", p, "checkout"),
+        ...metadata(
+          "payment_intent_data[metadata]",
+          p,
+          "checkout",
+          undefined,
+          promo,
+        ),
+        ...metadata("metadata", p, "checkout", undefined, promo),
         client_reference_id: p.personId,
         success_url: p.successUrl,
         cancel_url: p.cancelUrl,
+        // A discounted session holds a use of its code, so it is open
+        // only as long as Stripe allows at the least.
+        ...(d === null
+          ? {}
+          : { expires_at: String(Math.floor(d.expiresAt / 1000)) }),
       });
       return {
         id: idOf(made, "checkout session"),
@@ -277,6 +321,29 @@ export function stripeApi(
         }
       }
       return out;
+    },
+    async checkoutStatus(id) {
+      const got = await call(
+        "GET",
+        `/v1/checkout/sessions/${encodeURIComponent(id)}`,
+        {},
+      );
+      const status = got["status"];
+      if (status !== "open" && status !== "complete" && status !== "expired") {
+        throw new StripeError(
+          502,
+          "Stripe's checkout session has no status",
+          null,
+        );
+      }
+      return status;
+    },
+    async expireCheckout(id) {
+      await call(
+        "POST",
+        `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`,
+        {},
+      );
     },
     async deleteCustomer(customer) {
       try {

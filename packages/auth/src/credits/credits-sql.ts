@@ -1,6 +1,7 @@
 /** A person's billing, auto top-up and ledger of minutes (credits.ts). */
 
 import migration0001 from "../../migrations/credits/0001-initial.sql";
+import migration0002 from "../../migrations/credits/0002-promo.sql";
 import planMigration0001 from "../../migrations/plan/0001-initial.sql";
 import planMigration0002 from "../../migrations/plan/0002-into-credits.sql";
 import type { Migration } from "../util/migrations.ts";
@@ -21,6 +22,7 @@ const creditsMigrations: readonly Migration[] = [
     name: "into-credits",
     sql: planMigration0002,
   },
+  { aspect: "credits", version: 2, name: "promo", sql: migration0002 },
 ];
 
 interface PersonRef {
@@ -125,13 +127,18 @@ function clearBilling(sql: SqlStorage, ref: PersonRef, now: number): void {
   );
 }
 
+const ENTRY_COLUMNS =
+  "seq, at, kind, pot, month, chars, cents, paymentIntent, auto, note, lot, " +
+  "expiresAt";
+
 /** An entry to append; its number and nothing else is the ledger's. */
 type NewEntry = Omit<Credits.Entry, "seq">;
 
 function insertEntry(sql: SqlStorage, ref: PersonRef, e: NewEntry): void {
   sql.exec(
     "INSERT INTO CreditEntry (personId, at, kind, pot, month, chars, cents, " +
-      "paymentIntent, auto, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "paymentIntent, auto, note, lot, expiresAt) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     ref.personId,
     e.at,
     e.kind,
@@ -142,6 +149,8 @@ function insertEntry(sql: SqlStorage, ref: PersonRef, e: NewEntry): void {
     e.paymentIntent,
     e.auto,
     e.note,
+    e.lot,
+    e.expiresAt,
   );
 }
 
@@ -213,9 +222,8 @@ function selectPurchase(
 ): Credits.Entry | undefined {
   return first<Credits.Entry>(
     sql,
-    "SELECT seq, at, kind, pot, month, chars, cents, paymentIntent, auto, " +
-      "note FROM CreditEntry WHERE personId = ? AND kind = 'purchase' " +
-      "AND paymentIntent = ?",
+    `SELECT ${ENTRY_COLUMNS} FROM CreditEntry WHERE personId = ? AND ` +
+      "kind = 'purchase' AND paymentIntent = ?",
     ref.personId,
     paymentIntent,
   );
@@ -248,7 +256,10 @@ function autoSpentIn(sql: SqlStorage, ref: PersonRef, month: string): number {
   );
 }
 
-/** Purchases, refunds and grants of bought minutes, the newest first. */
+/**
+ * Purchases, refunds and grants of bought minutes, and minutes codes
+ * gave, the newest first.
+ */
 function selectHistory(
   sql: SqlStorage,
   ref: PersonRef,
@@ -256,9 +267,9 @@ function selectHistory(
 ): Credits.Entry[] {
   return rows<Credits.Entry>(
     sql,
-    "SELECT seq, at, kind, pot, month, chars, cents, paymentIntent, auto, " +
-      "note FROM CreditEntry WHERE personId = ? AND pot = 'bought' AND " +
-      "kind IN ('purchase', 'refund', 'grant') ORDER BY seq DESC LIMIT ?",
+    `SELECT ${ENTRY_COLUMNS} FROM CreditEntry WHERE personId = ? AND ` +
+      "((pot = 'bought' AND kind IN ('purchase', 'refund', 'grant')) OR " +
+      "kind = 'promo') ORDER BY seq DESC LIMIT ?",
     ref.personId,
     limit,
   );
@@ -268,9 +279,40 @@ function selectHistory(
 function selectEntries(sql: SqlStorage, ref: PersonRef): Credits.Entry[] {
   return rows<Credits.Entry>(
     sql,
-    "SELECT seq, at, kind, pot, month, chars, cents, paymentIntent, auto, " +
-      "note FROM CreditEntry WHERE personId = ? ORDER BY seq",
+    `SELECT ${ENTRY_COLUMNS} FROM CreditEntry WHERE personId = ? ORDER BY seq`,
     ref.personId,
+  );
+}
+
+/**
+ * Minutes codes gave that expire, as much as is left of each lot that
+ * hasn't expired by `at`, the soonest to expire first.
+ */
+function selectLots(
+  sql: SqlStorage,
+  ref: PersonRef,
+  at: number,
+): Credits.Lot[] {
+  return rows<Credits.Lot>(
+    sql,
+    "SELECT lot, SUM(chars) AS chars, MAX(expiresAt) AS expiresAt " +
+      "FROM CreditEntry WHERE personId = ? AND pot = 'promo' GROUP BY lot " +
+      "HAVING MAX(expiresAt) > ? AND SUM(chars) > 0 ORDER BY expiresAt, lot",
+    ref.personId,
+    at,
+  );
+}
+
+/** Whether a use of a code already gave its minutes. */
+function hasPromo(sql: SqlStorage, ref: PersonRef, lot: string): boolean {
+  return (
+    first<{ found: number }>(
+      sql,
+      "SELECT 1 AS found FROM CreditEntry WHERE personId = ? AND " +
+        "kind = 'promo' AND lot = ?",
+      ref.personId,
+      lot,
+    ) !== undefined
   );
 }
 
@@ -294,4 +336,6 @@ export {
   autoSpentIn,
   selectHistory,
   selectEntries,
+  selectLots,
+  hasPromo,
 };

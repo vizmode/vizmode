@@ -51,6 +51,7 @@ import type {
 import type {
   BillingLink,
   BillingService,
+  CodeOutcome,
   CreditsOutcome,
   CreditsView,
   TopUpSetting,
@@ -326,10 +327,32 @@ export class SiteRpc
     return this.env.AUTH.creditsOf(this.#person(personId));
   }
 
-  async buyMinutes(personId: string, pack: string): Promise<BillingLink> {
+  async buyMinutes(
+    personId: string,
+    pack: string,
+    code?: string | null,
+    address?: string,
+  ): Promise<BillingLink> {
     return this.env.AUTH.buyMinutes(
       this.#person(personId),
       typeof pack === "string" ? pack : "",
+      typeof code === "string" ? code.slice(0, 64) : null,
+      typeof address === "string" ? address.slice(0, 64) : "unknown",
+    );
+  }
+
+  /** A promo code typed in "Have a code?" (vizmode-auth's redemption/). */
+  async redeemCode(
+    personId: string,
+    code: string,
+    attempt: string | null,
+    address: string,
+  ): Promise<CodeOutcome> {
+    return this.env.AUTH.redeemCode(
+      this.#person(personId),
+      typeof code === "string" ? code.slice(0, 64) : "",
+      typeof attempt === "string" ? attempt.slice(0, 64) : null,
+      typeof address === "string" ? address.slice(0, 64) : "unknown",
     );
   }
 

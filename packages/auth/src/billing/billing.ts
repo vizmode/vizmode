@@ -52,9 +52,21 @@ export function billingOn(env: BillingEnv): boolean {
 /** The events this service acts on; Stripe may send others, ignored. */
 export const HANDLED_EVENTS: readonly string[] = [
   "checkout.session.completed",
+  "checkout.session.expired",
+  "checkout.session.async_payment_failed",
   "payment_intent.succeeded",
   "payment_intent.payment_failed",
   "charge.refunded",
+];
+
+/**
+ * The events that end a Checkout unpaid for good: the session expired,
+ * or a payment that settles later failed. A card refused on Checkout's
+ * page is neither, since the person may try another there.
+ */
+export const CHECKOUT_ENDED: readonly string[] = [
+  "checkout.session.expired",
+  "checkout.session.async_payment_failed",
 ];
 
 /** A pack's payment, as an event says it. */
@@ -78,6 +90,8 @@ export interface PaymentSummary {
   readonly saved: boolean;
   /** Why it failed, as Stripe's error code says, for a failure. */
   readonly failure: string | null;
+  /** The promo code's use it was discounted by, never the code. */
+  readonly promo: string | null;
 }
 
 /** A refund of a payment, as `charge.refunded` says it. */
@@ -103,6 +117,14 @@ export interface StripeEventSummary {
   readonly customer: string | null;
   readonly payment: PaymentSummary | null;
   readonly refund: RefundSummary | null;
+  /**
+   * A Checkout that ended unpaid (CHECKOUT_ENDED): its session, and the
+   * promo code's use it held, if any, to give back.
+   */
+  readonly ended: {
+    readonly session: string;
+    readonly promo: string | null;
+  } | null;
 }
 
 type Obj = Record<string, unknown>;
@@ -163,6 +185,7 @@ export function summarize(event: unknown): StripeEventSummary | null {
     customer: idOf(o["customer"]),
     payment: null,
     refund: null,
+    ended: null,
   };
   const meta = obj(o["metadata"]);
   if (type === "charge.refunded") {
@@ -187,6 +210,14 @@ export function summarize(event: unknown): StripeEventSummary | null {
     return null;
   }
   const attempt = countOf(meta["attempt"], Number.MAX_SAFE_INTEGER);
+  const promo = useIdOf(meta["promo"]);
+  if (CHECKOUT_ENDED.includes(type)) {
+    const session = str(o["id"]);
+    if (o["mode"] !== "payment" || session === null || kind !== "checkout") {
+      return null;
+    }
+    return { ...base, personId, ended: { session, promo } };
+  }
   if (type === "checkout.session.completed") {
     const intent = idOf(o["payment_intent"]);
     const cents = num(o["amount_total"]);
@@ -207,6 +238,7 @@ export function summarize(event: unknown): StripeEventSummary | null {
         method: null,
         saved: false,
         failure: null,
+        promo,
       },
     };
   }
@@ -232,6 +264,13 @@ export function summarize(event: unknown): StripeEventSummary | null {
       method: idOf(o["payment_method"]),
       saved: o["setup_future_usage"] === "off_session",
       failure: succeeded ? null : (str(error["code"]) ?? "payment_failed"),
+      promo,
     },
   };
+}
+
+/** A promo code's use as its metadata names it: a UUID, or nothing. */
+function useIdOf(value: unknown): string | null {
+  const s = str(value);
+  return s !== null && /^[0-9a-f-]{36}$/.test(s) ? s : null;
 }

@@ -11,8 +11,9 @@
  * ElevenLabs bills them, at CHARS_PER_MINUTE characters a minute.
  *
  * Every change is an entry appended to the ledger, never one edited: a
- * month's free grant, a purchase, a spend, a refund, or the
- * maintainer's grant of minutes. What is left is the sum of the
+ * month's free grant, a purchase, a spend, a refund, the maintainer's
+ * grant of minutes, or minutes a promo code gave (redemption/), which
+ * never expire unless the code says they do. What is left is the sum of the
  * entries, so it is exact by construction, and the object answers one
  * request at a time, so it is exact when it is read.
  */
@@ -168,11 +169,15 @@ interface AccountVal {
  */
 export type Notice = "declined" | "authentication" | "ceiling" | "pack";
 
-/** What an entry records. */
-export type EntryKind = "grant" | "purchase" | "spend" | "refund";
+/** What an entry records; `promo`, minutes a promo code gave. */
+export type EntryKind = "grant" | "purchase" | "spend" | "refund" | "promo";
 
-/** Which minutes an entry is in: the month's free ones, or bought ones. */
-export type Pot = "free" | "bought";
+/**
+ * Which minutes an entry is in: the month's free ones; bought ones,
+ * with those given that never expire; or `promo`, those a code gave
+ * that expire, in lots, one per use of a code.
+ */
+export type Pot = "free" | "bought" | "promo";
 
 /** One change to the ledger, never edited once written. */
 interface EntryVal {
@@ -191,6 +196,17 @@ interface EntryVal {
   /** Whether auto top-up made the purchase. */
   readonly auto: number;
   readonly note: string | null;
+  /** For promo minutes, and spends from them: the code's use they came by. */
+  readonly lot: string | null;
+  /** For promo minutes that expire: when, in ms. */
+  readonly expiresAt: number | null;
+}
+
+/** Minutes a code gave that expire, as much as is left of them. */
+export interface Lot {
+  readonly lot: string;
+  readonly chars: number;
+  readonly expiresAt: number;
 }
 
 /** The person's minutes, as the account page shows them. */
@@ -205,8 +221,21 @@ interface CreditsView {
     readonly used: number;
     readonly left: number;
   };
-  /** Bought characters left, never below none. */
+  /**
+   * Bought characters left, never below none, with those given that
+   * never expire.
+   */
   readonly bought: number;
+  /**
+   * Characters a promo code gave that expire, left in each lot, the
+   * soonest to expire first; spent after the free minutes, before the
+   * bought ones.
+   */
+  readonly expiring: readonly {
+    readonly chars: number;
+    /** ISO. */
+    readonly expiresAt: string;
+  }[];
   /** Characters admitted and still being voiced, a moment from now. */
   readonly held: number;
   /** Whether buying is open: Stripe is configured. */
@@ -226,7 +255,7 @@ interface CreditsView {
     readonly belowMinutes: number;
   };
   readonly notice: Notice | null;
-  /** Purchases, refunds and grants, the newest first, up to ten. */
+  /** Purchases, refunds, grants and codes, the newest first, up to ten. */
   readonly history: readonly HistoryItem[];
   /** This month's other costly work. */
   readonly usage: {
@@ -239,12 +268,16 @@ interface CreditsView {
 /** A line of the account page's history. */
 export interface HistoryItem {
   readonly at: string;
-  /** `auto` is a purchase auto top-up made. */
-  readonly kind: "purchase" | "auto" | "refund" | "grant";
+  /** `auto` is a purchase auto top-up made; `code`, minutes a code gave. */
+  readonly kind: "purchase" | "auto" | "refund" | "grant" | "code";
   /** Minutes added, or taken back by a refund (negative). */
   readonly minutes: number;
   /** Paid, or given back (negative), in cents; null for a grant. */
   readonly cents: number | null;
+  /** The code a line came by: free minutes, or a discounted purchase. */
+  readonly code: string | null;
+  /** When minutes a code gave expire (ISO), if they do. */
+  readonly expiresAt: string | null;
 }
 
 /** What the person may set of auto top-up. */

@@ -43,6 +43,10 @@
  *   GET  /review/minutes/:personId               a person's voice minutes
  *   POST /review/minutes/:personId               {"grant": minutes, "note"?}
  *       minutes given by hand, which never expire (minutesRoute)
+ *   GET  /review/promo, POST /review/promo, POST /review/promo/show,
+ *   POST /review/promo/change
+ *       promo codes: listed, made, shown with each use, and paused,
+ *       resumed or changed; a code only ever in a body (review-promo.ts)
  *   GET  /review/issuers, POST /review/issuers, POST /review/issuers/remove
  *   GET  /review/members?email=…, POST /review/members/:personId/delete
  *       auto-connect's issuers and the accounts it made (review-issuers.ts)
@@ -100,6 +104,7 @@ import {
   membersRoute,
 } from "./review-issuers.ts";
 import { importStory } from "./review-ops.ts";
+import { PROMO_PATH, promoRoute } from "./review-promo.ts";
 import { SERIES_PATH, decideSeries, seriesRoute } from "./review-series.ts";
 import { authorized } from "./review-token.ts";
 import type { Upload } from "./review-upload.ts";
@@ -584,6 +589,12 @@ export async function serve(env: Env, request: Request): Promise<Response> {
     url.pathname.startsWith(`${ISSUERS_PATH}/`)
   ) {
     return issuersRoute(env, request, url);
+  }
+  if (
+    url.pathname === PROMO_PATH ||
+    url.pathname.startsWith(`${PROMO_PATH}/`)
+  ) {
+    return promoRoute(env, request, url);
   }
   if (
     url.pathname === MEMBERS_PATH ||
