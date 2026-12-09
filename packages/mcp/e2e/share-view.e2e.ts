@@ -291,7 +291,19 @@ async function openView(
       mount,
     ] as const,
   );
-  const view = host.frame({ name: "view" })!;
+  // The host loads the gate, which runs the view in a frame of its own
+  // (packages/viewer's gate.ts).
+  const gate = host.frame({ name: "view" })!;
+  let view = gate.childFrames()[0];
+  for (let i = 0; view === undefined && i < 100; i++) {
+    await host.waitForTimeout(50);
+    view = gate.childFrames()[0];
+  }
+  if (view === undefined) {
+    throw new Error(
+      `the gate made no frame for the view: ${errors.join("; ")}`,
+    );
+  }
   await view.waitForFunction(
     () => document.body.dataset.state === "ready",
     null,
