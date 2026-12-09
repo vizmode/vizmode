@@ -920,12 +920,18 @@ export class Session {
         "fromCheck" in from && from.fromCheck !== undefined
           ? { fromCheck: from.fromCheck }
           : {};
+      // A beat made from the last check is taken whole or not at all.
+      const putBack =
+        "fromCheck" in fromCheck ? this.#holdPending() : undefined;
       try {
         const result =
           "errors" in from
             ? rejected(from.errors)
             : await this.#submit(from.input);
         this.#lastRejected = !result.ok;
+        if (!result.ok) {
+          await putBack?.();
+        }
         if (result.ok && "fromCheck" in fromCheck) {
           await this.#committedCheck(result.beat);
           return { ...result, ...fromCheck };
@@ -952,6 +958,7 @@ export class Session {
         }
         // Whatever a beat contains, the answer is a verdict, never a crash.
         this.#lastRejected = true;
+        await putBack?.();
         return this.#failed("submit", err);
       } finally {
         this.#landed = undefined;
@@ -990,10 +997,19 @@ export class Session {
       }
       const basis = this.#basis(from.input);
       const pendingBefore = JSON.stringify(this.#pending);
+      // A check of the last check's beat changed keeps nothing unless it
+      // passes: the beat held and the pending components stay as they
+      // were, so the same edits, the failing one fixed, apply again.
+      const putBack =
+        from.fromCheck === undefined ? undefined : this.#holdPending();
       let seen: Record<string, unknown> | undefined;
       const result = await this.#check(from.input, options, (beat) => {
         seen = beat;
       });
+      if (!result.ok && putBack !== undefined) {
+        await putBack();
+        return { ...result, basis, fromCheck: from.fromCheck };
+      }
       await this.#keepCheck({
         ...(seen === undefined
           ? {}
@@ -1176,6 +1192,23 @@ export class Session {
     if (this.#checked !== undefined) {
       await this.#keepCheck({ ...this.#checked, committed: beat });
     }
+  }
+
+  /**
+   * The pending components as they are now, and what puts them back:
+   * for a call that changes the last check's beat, which a rejection
+   * must leave as it found everything (#keep, #remember and #unkept
+   * change them before the beat is known to pass).
+   */
+  #holdPending(): () => Promise<void> {
+    const pending = { ...this.#pending };
+    const unkept = new Set(this.#unkept);
+    return async () => {
+      const now = JSON.stringify(this.#pending);
+      this.#pending = pending;
+      this.#unkept = unkept;
+      await this.#storePending(now);
+    };
   }
 
   /** Each committed beat, as a check is stamped with them. */

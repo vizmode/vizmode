@@ -901,3 +901,16 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
 - **Tests:**
   - `host-local/test/remote.test.ts`: notes, a keyed message, a row replaced by its key, a dropped note, and a group added and dropped by key, each through an engine "elsewhere". Each must answer as the session whose engine is here does.
   - `scene/test/sequence.test.ts`: two rows dropped at once.
+
+**2. A refused check with `"checked": true` and "edits" kept its edits.** Resending them, the failing one fixed, then failed with "old is not in the checked beat's JSON". Two sessions hit this.
+- **Cause:** `check` kept every check's beat as the latest, passed or not, so that a whole beat that failed can be fixed by edits (#156). A check of the latest check's beat *with edits* went the same way: its edited beat replaced the one it edited. The pending components changed before the beat was known to pass, too, on three paths:
+  - `#remember` keeps components once they compile, whatever happens to the beat;
+  - `#keep` drops a component sent as `null`;
+  - `#unkept` notes a component that failed to compile.
+
+  A refused `scene_beat {"checked": true, "edits", "library"}` changed them the same way, and the next `"checked": true` was refused because "a scene_beat changed the pending components".
+- **Fix:** a call that changes the latest check's beat, a check or a beat, is all or nothing. `#holdPending` notes the pending components and the unkept set before the call, and puts them back, stored, if it is refused or fails. A refused check of that kind no longer replaces the beat held. A whole beat checked and refused is still held, as #156 meant, so edits can fix it.
+- **Wording:** the refusal ends "Nothing this call sent was kept: the checked beat and the pending components are as they were before it, so send all its "edits" and "library" again, fixed." It replaces "Fix it without resending it", which would have pointed at a beat that was not held.
+- **Tests:**
+  - `host-local/test/checked.test.ts`: a check, then a beat, each with a component edit and two beat edits, one of which fails validation. The same edits with the failing one fixed then check and commit, and the component is edited once.
+  - `readouts.test.ts`: the wording over MCP.
