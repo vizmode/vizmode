@@ -338,10 +338,11 @@ void suite("what the gallery says of a license", () => {
     assert.deepEqual(storyCards(newest(access).stories)[0]?.forkedFrom, kept);
   });
 
-  void test("an original as publishing a fork weighs it: whose, and its license while published", () => {
+  void test("an original as publishing a fork weighs it: whose, which story, and its license while published", () => {
     const id = publish(def({ license: SA }));
     assert.deepEqual(PublicationOps.originalOf(access, id), {
       studioId: "a".repeat(32),
+      storyId: "s1",
       title: "A story",
       published: true,
       license: SA,

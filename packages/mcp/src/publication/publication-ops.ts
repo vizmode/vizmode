@@ -603,6 +603,7 @@ export function originalOf(
   galleryId: string,
 ): {
   readonly studioId: string;
+  readonly storyId: string;
   readonly title: string;
   readonly published: boolean;
   /** Its license while it is published; null otherwise. */
@@ -615,6 +616,7 @@ export function originalOf(
   const published = val.state === "published";
   return {
     studioId: val.studioId,
+    storyId: val.storyId,
     title: val.entry.title,
     published,
     license: published ? val.license : null,
