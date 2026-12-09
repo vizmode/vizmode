@@ -342,8 +342,9 @@ void suite(
       );
 
       // She changes her handle: the old one leads on and is hers alone.
+      // Controls in what she typed, which no handle holds, are taken out.
       const changed = okAccount(
-        await stories("changeHandle", ada.id, "ada-draws"),
+        await stories("changeHandle", ada.id, "\u200Bada-draws\u202E"),
       );
       assert.equal(changed.handle, "ada-draws");
       assert.equal(changed.previous[0]?.handle, given);
@@ -396,6 +397,18 @@ void suite(
       assert.equal(
         okAccount(await stories("setCredit", ada.id, "Pen")).credit,
         "Pen",
+      );
+      // Bidirectional controls and zero widths are taken out; a name in
+      // a right-to-left script is kept.
+      assert.equal(
+        okAccount(await stories("setCredit", ada.id, "\u202EPen\u2066\uFEFF"))
+          .credit,
+        "Pen",
+      );
+      assert.equal(
+        okAccount(await stories("setCredit", ada.id, "\u05E2\u05D3\u05D4"))
+          .credit,
+        "\u05E2\u05D3\u05D4",
       );
       assert.equal(
         okAccount(await stories("setCredit", ada.id, null)).credit,

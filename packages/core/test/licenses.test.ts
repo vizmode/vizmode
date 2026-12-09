@@ -69,14 +69,21 @@ void suite("the name an author is credited by", () => {
     assert.equal(creditOf("佐藤 花子"), "佐藤 花子");
   });
 
-  void test("refused empty, too long, or holding what could make it read as another", () => {
+  void test("refused empty, too long, or holding a control", () => {
     assert.equal(creditOf(""), null);
     assert.equal(creditOf("   "), null);
     assert.equal(creditOf("x".repeat(CREDIT_LIMIT)), "x".repeat(CREDIT_LIMIT));
     assert.equal(creditOf("x".repeat(CREDIT_LIMIT + 1)), null);
-    assert.equal(creditOf("Ada‮ecalevol"), null, "a right-to-left override");
-    assert.equal(creditOf("Ada​"), null, "a zero-width space");
     assert.equal(creditOf("Ada\u0007"), null, "a control");
+    assert.equal(creditOf("\u200B\u202E"), null, "nothing but controls");
+  });
+
+  void test("bidirectional controls and zero widths are taken out, and right-to-left names kept", () => {
+    assert.equal(creditOf("Ada\u202Eecalevol"), "Adaecalevol");
+    assert.equal(creditOf("Ada\u200B"), "Ada");
+    assert.equal(creditOf("\uFEFF\u2066Ada\u2069"), "Ada");
+    assert.equal(creditOf("עדה לאבלייס"), "עדה לאבלייס");
+    assert.equal(creditOf("آدا لوفليس"), "آدا لوفليس");
   });
 
   void test("a recorded license is read only whole and of the set", () => {

@@ -588,6 +588,42 @@ void suite(
       );
       assert.ok(!empty.ok);
       assert.deepEqual(empty.problems, ["A series needs a title."]);
+      // Bidirectional controls and zero widths are taken out before
+      // anything is weighed: no hidden twin of a title, no title of
+      // controls alone, and words kept without them.
+      const twin = await stories<SeriesOutcome>("createSeries", ada.id, {
+        title: "O\u200Bwls\u202E",
+      });
+      assert.ok(!twin.ok);
+      assert.deepEqual(twin.problems, [
+        'You have a series called "Owls" already.',
+      ]);
+      const hidden = await stories<SeriesOutcome>(
+        "updateSeries",
+        ada.id,
+        other.page,
+        { title: "\u200B\u2066\u2069" },
+      );
+      assert.ok(!hidden.ok);
+      assert.deepEqual(hidden.problems, ["A series needs a title."]);
+      const worded = okSeries(
+        await stories("updateSeries", ada.id, other.page, {
+          title: "\uFEFFPellets, \u05E2\u05D3\u05D4",
+          description: "Owl \u202Epellets\u202C.",
+        }),
+      );
+      assert.equal(worded.title, "Pellets, \u05E2\u05D3\u05D4");
+      assert.equal(worded.description, "Owl pellets.");
+      // A story's rename from the site, too.
+      ok(
+        await stories("rename", ada.id, a.id, {
+          title: "\u202ELesson \u200Bone",
+        }),
+      );
+      assert.equal(
+        (await stories<MyStory>("myStory", ada.id, a.id)).title,
+        "Lesson one",
+      );
       // Eve can neither add to Ada's series nor put Ada's story in hers.
       const eves = okSeries(
         await stories("createSeries", eve.id, { title: "Eve's" }),
