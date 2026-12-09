@@ -122,7 +122,7 @@ import { elementsOf, madeBy, makerOf } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { evaluate as evalExpr, formatNumber, parse } from "./expr.ts";
 import type { Box as Extent, Vec } from "./geometry.ts";
-import { boxHeight, boxWidth, intersects } from "./geometry.ts";
+import { besideLine, boxHeight, boxWidth, intersects } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
 import type { OverContext, PlotCurve, PlotSpace } from "./plotting.ts";
@@ -1240,17 +1240,23 @@ const ArrowC = component({
     // box reaches toward the shaft depends on which way the arrow runs,
     // half the label's height beside a level arrow but half its width
     // beside an upright one, which a fixed step put across the shaft.
+    // Beside a diagonal, it moves straight across or straight up, level
+    // with the middle or over it, not out along the normal, which left
+    // a long label level with the arrow's tail.
     const box = ctx.measure(label([0, 0]));
-    const reach =
-      Math.abs(left[0]) * ((box.x1 - box.x0) / 2) +
-      Math.abs(left[1]) * ((box.y1 - box.y0) / 2);
-    const away = Math.max(
-      p.labelSize * 0.85,
-      reach + p.width / 2 + p.labelSize * 0.15,
+    const w = box.x1 - box.x0;
+    const h = box.y1 - box.y0;
+    const n: Vec = [left[0] * side, left[1] * side];
+    const reach = (Math.abs(n[0]) * w) / 2 + (Math.abs(n[1]) * h) / 2;
+    const shift = besideLine(
+      w,
+      h,
+      n,
+      Math.max(p.labelSize * 0.85 - reach, p.width / 2 + p.labelSize * 0.15),
     );
     const mid: Vec = [
-      (p.from[0] + p.to[0]) / 2 - dy * p.bend + left[0] * side * away,
-      (p.from[1] + p.to[1]) / 2 + dx * p.bend + left[1] * side * away,
+      (p.from[0] + p.to[0]) / 2 - dy * p.bend + shift[0],
+      (p.from[1] + p.to[1]) / 2 + dx * p.bend + shift[1],
     ];
     // Beside the middle is clear of it, but a deep bend can bring the
     // ends of the curve round into a label on its inside.
@@ -3743,23 +3749,68 @@ const Connector = component({
           ]
         : [];
     if (p.label !== undefined) {
-      const [m, horizontal] = routeMiddle(route);
+      const [a, b] = routeLeg(route);
+      const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const horizontal = Math.abs(dx) >= Math.abs(dy);
       // A route around a side carries its label on the outside of its
       // run, away from the nodes it goes around.
       const below = p.route === "below";
       const left = p.route === "left";
-      out.push(
-        text(p.label, {
-          key: "label",
-          size: p.labelSize,
-          at: horizontal
-            ? [m[0], m[1] + p.labelSize * (below ? -0.35 : 0.35)]
-            : [m[0] + p.labelSize * (left ? -0.45 : 0.45), m[1]],
-          align: horizontal ? "center" : left ? "right" : "left",
-          valign: horizontal ? (below ? "top" : "bottom") : "middle",
-          ...(p.color === undefined ? {} : { color: p.color }),
-        }),
-      );
+      const color = p.color === undefined ? {} : { color: p.color };
+      const slant = Math.min(Math.abs(dx), Math.abs(dy));
+      if (slant > 0.02 * Math.hypot(dx, dy)) {
+        // A diagonal: beside its middle, level with it or over it,
+        // clear of the line, rather than set off as a level run's
+        // label is, which the line ran on through.
+        const n = unit(
+          horizontal
+            ? [
+                (below ? 1 : -1) * dy * Math.sign(dx),
+                (below ? -1 : 1) * Math.abs(dx),
+              ]
+            : [
+                (left ? -1 : 1) * Math.abs(dy),
+                (left ? 1 : -1) * dx * Math.sign(dy),
+              ],
+        );
+        const set = (at: Vec) =>
+          text(p.label!, {
+            key: "label",
+            size: p.labelSize,
+            at,
+            align: "center",
+            valign: "middle",
+            ...color,
+          });
+        const box = ctx.measure(set([0, 0]));
+        const shift = besideLine(
+          box.x1 - box.x0,
+          box.y1 - box.y0,
+          n,
+          p.width / 2 + p.labelSize * 0.35,
+        );
+        out.push(
+          set([
+            m[0] + shift[0] - (box.x0 + box.x1) / 2,
+            m[1] + shift[1] - (box.y0 + box.y1) / 2,
+          ]),
+        );
+      } else {
+        out.push(
+          text(p.label, {
+            key: "label",
+            size: p.labelSize,
+            at: horizontal
+              ? [m[0], m[1] + p.labelSize * (below ? -0.35 : 0.35)]
+              : [m[0] + p.labelSize * (left ? -0.45 : 0.45), m[1]],
+            align: horizontal ? "center" : left ? "right" : "left",
+            valign: horizontal ? (below ? "top" : "bottom") : "middle",
+            ...color,
+          }),
+        );
+      }
     }
     return out;
   },
@@ -4101,11 +4152,28 @@ function endBox(
   );
 }
 
-/** The middle of a route's middle segment, and whether that segment runs across. */
+/**
+ * The segment of a route that holds the point halfway along it, by
+ * length: the long run of an L rather than its short last leg by the
+ * head, where the label used to sit, and the middle run of a Z.
+ */
+function routeLeg(route: readonly Vec[]): [Vec, Vec] {
+  const lengths = route
+    .slice(1)
+    .map((q, i) => Math.hypot(q[0] - route[i]![0], q[1] - route[i]![1]));
+  let half = lengths.reduce((s, l) => s + l, 0) / 2;
+  for (const [i, l] of lengths.entries()) {
+    if (half <= l + 1e-9) {
+      return [route[i]!, route[i + 1]!];
+    }
+    half -= l;
+  }
+  return [route.at(-2)!, route.at(-1)!];
+}
+
+/** The middle of a route's middle leg, and whether that leg runs across. */
 function routeMiddle(route: readonly Vec[]): [Vec, boolean] {
-  const i = Math.floor((route.length - 1) / 2);
-  const a = route[i]!;
-  const b = route[i + 1]!;
+  const [a, b] = routeLeg(route);
   return [
     [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
     Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]),
