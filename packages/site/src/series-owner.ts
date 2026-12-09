@@ -71,71 +71,33 @@ export const REACH_BADGE: Readonly<
 };
 
 /**
- * The owner's words under a series' actions: who sees it, and which of
- * its stories they skip; and, for a series headed for the gallery,
- * where its stories stand in review, and those waiting their turn.
+ * The badge's tooltip: what its state means, in a few plain words.
  */
-export function statusLine(view: SeriesView): string {
+export function reachTip(view: SeriesView): string {
   const own = view.own;
   if (own === undefined) {
     return "";
   }
-  const reach = reachOf(own);
-  const count = view.stories.length;
-  const narrower = view.stories.filter((s) => s.narrower != null).length;
-  const seen = count - narrower;
-  switch (reach) {
+  const reason = own.publication?.reason ?? null;
+  switch (reachOf(own)) {
     case "private":
-      return "Only you can see this series.";
-    case "declined":
-      return own.shared
-        ? linkLine(count, seen)
-        : "Only you can see this series. Review didn't accept it for the gallery.";
+      return "Only you can see it";
     case "shared":
-      return linkLine(count, seen);
-    case "published":
-      return joined(
-        seen < SERIES_SHOWN_FROM
-          ? `It shows in the gallery once ${SERIES_SHOWN_FROM} of its stories are approved; ${seen === 0 ? "none is" : `${seen} is`} so far.`
-          : narrower === 0
-            ? "The gallery shows every story in it."
-            : `The gallery shows ${seen} of its ${count} stories: it skips those marked below, which aren’t published.`,
-        waitingLine(view),
-      );
+      return view.stories.some((s) => s.narrower === "private")
+        ? "Anyone with the link can watch it, except its private stories"
+        : "Anyone with the link can watch it";
     case "in-review":
+      return "Being reviewed for the gallery";
     case "held":
-      return joined(
-        `Review reads its title and description, and each story as itself. It shows in the gallery once those and ${SERIES_SHOWN_FROM} of its stories are approved.`,
-        waitingLine(view),
-      );
+      return reason ?? "A person will review it before it's listed";
+    case "declined":
+      return reason ?? "Not accepted for the gallery";
+    case "published":
+      return view.stories.filter((s) => s.narrower == null).length <
+        SERIES_SHOWN_FROM
+        ? `In the gallery once ${SERIES_SHOWN_FROM} of its stories are published`
+        : "In the gallery";
   }
-}
-
-function joined(...lines: (string | null)[]): string {
-  return lines.filter((l) => l !== null).join(" ");
-}
-
-/**
- * What the owner is told of their stories waiting their turn for
- * review: how many, and that they go on their own.
- */
-export function waitingLine(view: SeriesView): string | null {
-  const n = view.stories.filter((s) => s.narrower === "waiting").length;
-  if (n === 0) {
-    return null;
-  }
-  const perDay = view.own?.reviewsPerDay ?? null;
-  const which = n === 1 ? "1 story waits" : `${n} stories wait`;
-  const go = n === 1 ? "it goes on its own" : "they go on their own";
-  return perDay === null
-    ? `${which} to be sent to review: ${go} in a moment.`
-    : `${which} for review: review takes up to ${perDay} of your stories a day, and ${go} as it has room.`;
-}
-
-function linkLine(count: number, seen: number): string {
-  return seen === count
-    ? "Anyone with the link sees every story in it."
-    : `People with the link see ${seen} of its ${count} stories: not those marked below, which are private.`;
 }
 
 /** A series' row on the Series tab: "8 stories · Made December 8, 2026". */
@@ -370,8 +332,8 @@ export function nearestWords(s: Sending): string {
 }
 
 /**
- * The one line of what Submit does to the stories: "Its 3 stories not
- * yet published go to review with it, each as itself."
+ * The one line of what Submit does to the stories: "Its 3 unpublished
+ * stories go to review with it."
  */
 export function sendingWords(plan: PublishPlan): string {
   const n = plan.sending.length;
@@ -381,8 +343,8 @@ export function sendingWords(plan: PublishPlan): string {
       : "None of its stories can go to review yet.";
   }
   return n === 1
-    ? "Its 1 story not yet published goes to review with it, as itself."
-    : `Its ${n} stories not yet published go to review with it, each as itself.`;
+    ? "Its 1 unpublished story goes to review with it."
+    : `Its ${n} unpublished stories go to review with it.`;
 }
 
 /** What stories left out lack: "a title", "a description", or both. */

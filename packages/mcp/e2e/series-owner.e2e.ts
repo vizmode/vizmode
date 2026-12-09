@@ -844,10 +844,9 @@ void suite(
         .getByRole("list", { name: "What the gallery asks" })
         .waitFor();
       await publish
-        .getByText(
-          "Its 1 story not yet published goes to review with it, as itself.",
-          { exact: false },
-        )
+        .getByText("Its 1 unpublished story goes to review with it.", {
+          exact: false,
+        })
         .waitFor();
       await publish
         .getByText("2 are published already: they stay as they are.")
@@ -858,14 +857,15 @@ void suite(
       await publish.getByText("In review", { exact: true }).waitFor();
       await tab.keyboard.press("Escape");
       // Past the day's one review, which the series' words took, Lesson
-      // three waits its turn, said on its row and under the actions.
+      // three waits its turn, said on its row; the series' badge says
+      // only where the series stands.
       const row = (n: string) =>
         tab.locator(".episode").filter({ hasText: `Lesson ${n}` });
       await row("three").getByText("Waiting for review").waitFor();
-      await tab
-        .locator(".series-status")
-        .getByText(/1 story waits for review: review takes up to 1/)
-        .waitFor();
+      assert.equal(
+        (await tab.locator(".series-eyebrow .vm-badge").innerText()).trim(),
+        "In review",
+      );
       const standing = async (n: string) =>
         (await stories<MyStory>("myStory", adaId, made.get(n)!.id)).publication
           ?.state ?? null;
@@ -876,14 +876,13 @@ void suite(
       await tab.reload();
       await seriesAwake(tab);
       await tab
-        .locator(".series-status")
+        .locator(".series-eyebrow")
         .getByText("Published", { exact: true })
         .waitFor();
-      await tab
-        .getByText(
-          /^The gallery shows 2 of its 3 stories: it skips those marked below, which aren’t published\./,
-        )
-        .waitFor();
+      assert.equal(
+        (await tab.locator(".series-eyebrow .vm-badge").innerText()).trim(),
+        "Published",
+      );
 
       // Unpublish asks whether its stories go too, checked; unchecked,
       // only the series leaves, and the story waiting is never sent.
@@ -916,7 +915,7 @@ void suite(
           .waitFor();
         await tab.keyboard.press("Escape");
         await tab
-          .locator(".series-status")
+          .locator(".series-eyebrow")
           .getByText("Shared", { exact: true })
           .waitFor();
       };
@@ -949,17 +948,18 @@ void suite(
       // waiting their turn, for the states looked at next.
       await openPublish();
       await publish
-        .getByText(
-          "Its 3 stories not yet published go to review with it, each as itself.",
-          { exact: false },
-        )
+        .getByText("Its 3 unpublished stories go to review with it.", {
+          exact: false,
+        })
         .waitFor();
       await publish.getByRole("button", { name: "Submit for review" }).click();
       await publish.getByText("In review", { exact: true }).waitFor();
       await tab.keyboard.press("Escape");
+      // Each waits its turn, said on its own row.
       await tab
-        .locator(".series-status")
-        .getByText(/3 stories wait for review/)
+        .locator(".episode")
+        .getByText("Waiting for review")
+        .nth(2)
         .waitFor();
       assert.deepEqual(errors, []);
       await context.close();
@@ -1068,7 +1068,8 @@ void suite(
         }
         await tab.evaluate(() => window.scrollTo(0, 0));
         // During review: one story in review, the others waiting their
-        // turn, each said on its row and under the actions.
+        // turn, each said on its row; the series' badge, beside "Series",
+        // says what it means in its tooltip.
         await tab
           .locator(".episode")
           .filter({ hasText: "Lesson one" })
@@ -1078,11 +1079,16 @@ void suite(
           await tab.locator(".episode").getByText("Waiting for review").count(),
           2,
         );
+        const badge = tab.locator(".series-eyebrow .vm-badge");
+        assert.equal((await badge.innerText()).trim(), "In review");
+        await badge.focus();
         await tab
-          .locator(".series-status")
-          .getByText(/2 stories wait for review/)
+          .getByRole("tooltip")
+          .getByText("Being reviewed for the gallery")
+          .first()
           .waitFor();
         await shot(tab, setting, "series-owner");
+        await badge.blur();
         await tab.evaluate(() =>
           document
             .querySelector("#series-stories")
@@ -1134,10 +1140,9 @@ void suite(
           name: "Publish to the gallery",
         });
         await form
-          .getByText(
-            "Its 2 stories not yet published go to review with it, each as itself.",
-            { exact: false },
-          )
+          .getByText("Its 2 unpublished stories go to review with it.", {
+            exact: false,
+          })
           .waitFor();
         await form
           .getByText("1 has no category of its own: it goes on History.")
@@ -1183,10 +1188,9 @@ void suite(
       await details.getByRole("button", { name: "Save" }).click();
       await details.waitFor({ state: "hidden" });
       await form
-        .getByText(
-          "Its 3 stories not yet published go to review with it, each as itself.",
-          { exact: false },
-        )
+        .getByText("Its 3 unpublished stories go to review with it.", {
+          exact: false,
+        })
         .waitFor();
       await context.close();
     });

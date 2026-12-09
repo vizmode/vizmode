@@ -27,12 +27,11 @@ import {
   placeIn,
   publishPlan,
   reachOf,
+  reachTip,
   sendingWords,
   seriesRequirements,
   seriesSummary,
-  statusLine,
   unpublishCount,
-  waitingLine,
 } from "../src/series-owner.ts";
 
 function story(n: number, o: Partial<SeriesStory> = {}): SeriesStory {
@@ -129,52 +128,36 @@ void suite("a person's own series, as the site words it", () => {
     });
   });
 
-  void test("the owner's line says who sees which stories", () => {
+  void test("the badge's tooltip says what its state means", () => {
     const four = [1, 2, 3, 4].map((n) => story(n));
-    assert.equal(statusLine(view(four)), "Only you can see this series.");
+    assert.equal(reachTip(view(four)), "Only you can see it");
     assert.equal(
-      statusLine(view(four, { shared: true })),
-      "Anyone with the link sees every story in it.",
-    );
-    const skipping = [
-      story(1),
-      story(2, { narrower: "private" }),
-      story(3),
-      story(4),
-    ];
-    assert.equal(
-      statusLine(view(skipping, { shared: true })),
-      "People with the link see 3 of its 4 stories: not those marked below, which are private.",
+      reachTip(view(four, { shared: true })),
+      "Anyone with the link can watch it",
     );
     assert.equal(
-      statusLine(view(skipping, { publication: publication("published") })),
-      "The gallery shows 3 of its 4 stories: it skips those marked below, which aren’t published.",
+      reachTip(
+        view([story(1), story(2, { narrower: "private" })], { shared: true }),
+      ),
+      "Anyone with the link can watch it, except its private stories",
     );
-  });
-
-  void test("a series headed for the gallery says where its stories stand in review, and those waiting their turn", () => {
-    const reviewing = [
+    assert.equal(
+      reachTip(view(four, { publication: publication("in-review") })),
+      "Being reviewed for the gallery",
+    );
+    assert.equal(
+      reachTip(view(four, { publication: publication("published") })),
+      "In the gallery",
+    );
+    const one = [
       story(1, { galleryId: "g1" }),
       story(2, { narrower: "in-review" }),
       story(3, { narrower: "waiting" }),
-      story(4, { narrower: "waiting" }),
     ];
     assert.equal(
-      statusLine(view(reviewing, { publication: publication("in-review") })),
-      "Review reads its title and description, and each story as itself. It shows in the gallery once those and 2 of its stories are approved. 2 stories wait for review: review takes up to 20 of your stories a day, and they go on their own as it has room.",
+      reachTip(view(one, { publication: publication("published") })),
+      "In the gallery once 2 of its stories are published",
     );
-    // Its words approved before two of its stories: not in the gallery yet.
-    assert.equal(
-      statusLine(view(reviewing, { publication: publication("published") })),
-      "It shows in the gallery once 2 of its stories are approved; 1 is so far. 2 stories wait for review: review takes up to 20 of your stories a day, and they go on their own as it has room.",
-    );
-    assert.equal(
-      waitingLine(
-        view([story(1, { narrower: "waiting" })], { reviewsPerDay: null }),
-      ),
-      "1 story waits to be sent to review: it goes on its own in a moment.",
-    );
-    assert.equal(waitingLine(view([story(1)])), null);
   });
 
   void test("the Series tab and the picker's lines", () => {
@@ -298,7 +281,7 @@ void suite("a person's own series, as the site words it", () => {
     );
     assert.equal(
       sendingWords(plan),
-      "Its 3 stories not yet published go to review with it, each as itself.",
+      "Its 3 unpublished stories go to review with it.",
     );
     assert.equal(
       keptWords(plan),
@@ -320,7 +303,7 @@ void suite("a person's own series, as the site words it", () => {
     assert.equal(cc0.sending[0]!.license, "by-nc");
     assert.equal(
       sendingWords(cc0),
-      "Its 1 story not yet published goes to review with it, as itself.",
+      "Its 1 unpublished story goes to review with it.",
     );
   });
 

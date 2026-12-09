@@ -960,14 +960,10 @@ a.cover::after {
   gap: var(--vm-space-3);
   margin-top: var(--vm-space-6);
 }
-.series-status {
+.series-eyebrow {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--vm-space-2) var(--vm-space-3);
-  margin: var(--vm-space-4) 0 0;
-  font-size: var(--vm-size-sm);
-  color: var(--vm-dim-text);
+  gap: var(--vm-space-3);
 }
 .series-body {
   display: grid;
@@ -1609,10 +1605,10 @@ a.cover::after {
    attention tones are drawn for a surface, and fall short of 4.5:1 on
    the page's slightly darker light ground, so here they take their text
    shades. */
-:is(.series-status, .episode) .vm-badge[data-tone="cue"] {
+:is(.series-eyebrow, .episode) .vm-badge[data-tone="cue"] {
   color: var(--vm-cue-text);
 }
-:is(.series-status, .episode) .vm-badge[data-tone="attention"] {
+:is(.series-eyebrow, .episode) .vm-badge[data-tone="attention"] {
   color: color-mix(in oklab, var(--vm-attention) 78%, var(--vm-ink));
 }
 

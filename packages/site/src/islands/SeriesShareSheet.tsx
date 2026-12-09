@@ -435,18 +435,12 @@ function Publish(props: {
           </span>
           {view.category !== null && <span>in {shelf(view.category)}</span>}
         </p>
-        <p className="share-lead">
-          {p.state === "published" ? (
-            `Anyone can find it in the gallery once ${SERIES_SHOWN_FROM} of its stories are approved, with each of its published stories.`
-          ) : p.state === "held" ? (
-            <>
-              {p.reason ?? "A person will look at it before it's listed."}{" "}
-              <StandardsLink />
-            </>
-          ) : (
-            `Review reads its title and description, and each of its stories as itself. It's listed once those and ${SERIES_SHOWN_FROM} of its stories are approved.`
-          )}
-        </p>
+        {p.state === "held" ? (
+          <p className="share-lead">
+            {p.reason ?? "A person will look at it before it's listed."}{" "}
+            <StandardsLink />
+          </p>
+        ) : null}
         {p.state === "published" && p.change !== null && (
           <div
             className="vm-note"
@@ -612,19 +606,18 @@ function Publish(props: {
       )}
       {headed ? (
         <p className="share-lead">
-          These go to review, each as itself, and join the series in the gallery
-          as each is approved.
+          These go to review and join the series in the gallery as each is
+          approved.
         </p>
       ) : (
         <>
           <p className="share-lead">
-            After a short review against the{" "}
+            Publishing puts the series and its stories in the gallery, after a
+            short review against the{" "}
             <a className="vm-link" href="/standards">
               gallery standards
             </a>
-            , anyone can find the series in the gallery, with its stories. It
-            shows there once its title and description and {SERIES_SHOWN_FROM}{" "}
-            of its stories are approved; the rest join as each passes.
+            . It&rsquo;s listed once {SERIES_SHOWN_FROM} of its stories pass.
           </p>
           <Checklist label="What the gallery asks" items={items} />
           <Select
