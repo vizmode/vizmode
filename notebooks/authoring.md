@@ -1295,3 +1295,11 @@ Another agent was changing lint.ts and contrast.ts, and a third the components t
 - **An aside:** the first full run hung for 50 minutes in `host-local/test/export.test.ts`, on `cli.ts export pdf`, with other agents' browsers running. It was killed. The second run passed it.
 - **host-local's app e2e:** 25 of 25, in Playwright's Chromium through `host-local/e2e/launch.ts`.
 - **The mcp interface e2e:** it failed four times in the site's share sheet, which this branch does not touch. The step varied ("Publish to the gallery" not stable, "Download" never shown, and once interrupted), while other agents' mcp e2e suites ran on the same machine. Main at 3956c73, built and run the same way, failed there too, waiting for "Stop sharing". So the failure is not this branch's. A clean run wants an idle machine.
+
+**Merged with main at dc29d24** (the second authoring batch and components round two):
+- **guides.ts:** EDGES keeps the center lines and main's sentence on "beside"; text() keeps the element reference and main's `backing`.
+- **primer.ts:** the replace paragraph is main's, with its one current source; the scene_frame line keeps "large" and "region".
+- **tools.ts:** scene_library reads `Session.currentSource` everywhere: whole, by `lines` or `find`, and in `names`. A pending source is headed as main heads it.
+- **The rest:** the guide's import line is read from the module, so it lists `mapProjection` with the rest. The components guide's sentence on earlier beats now points at the readout's `versions:` line.
+- **Sizes after the merge:** the largest guide answers are components at 21,824 and diagrams/layout at 14,707, and the manual is 42,135, all within budget.
+- **Checks:** build, check and lint are clean, with zero warnings. The unit suite ran 3,005 tests: 3,003 passed and 1 was skipped. The one failure was `exports.test.ts`'s idle deletion with a load average of 144; on its own it failed once and then passed. host-local's app e2e passed, 27 of 27.
