@@ -50,6 +50,46 @@ function addToMonth(
   );
 }
 
+/** Whether the object's storage has the table, read without making it. */
+function hasTable(sql: SqlStorage, name: string): boolean {
+  return (
+    first(
+      sql,
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      name,
+    ) !== undefined
+  );
+}
+
+/**
+ * Every month's amount of each kind the object holds, for the census
+ * (census/census-ops.ts); none where nothing was ever used.
+ */
+function selectAllMonths(
+  sql: SqlStorage,
+): { month: string; kind: MeteredKind; amount: number }[] {
+  return hasTable(sql, "UsageMonth")
+    ? rows(
+        sql,
+        "SELECT month, kind, SUM(amount) AS amount FROM UsageMonth " +
+          "GROUP BY month, kind ORDER BY month, kind",
+      )
+    : [];
+}
+
+/**
+ * When the object last admitted costly work of any kind, or null: for
+ * the count of people active lately, which stores nothing new.
+ */
+function lastWorkAt(sql: SqlStorage): number | null {
+  return hasTable(sql, "LimitBucket")
+    ? (first<{ at: number | null }>(
+        sql,
+        "SELECT MAX(updatedAt) AS at FROM LimitBucket",
+      )?.at ?? null)
+    : null;
+}
+
 interface Hold {
   readonly holdId: string;
   readonly kind: MeteredKind;
@@ -200,6 +240,8 @@ export type { Hold, Source, PersonRef };
 export {
   usageMigrations as migrations,
   selectMonth,
+  selectAllMonths,
+  lastWorkAt,
   addToMonth,
   deleteExpiredHolds,
   heldAll,

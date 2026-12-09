@@ -168,6 +168,23 @@ function countShown(sql: SqlStorage, ref: Studio.Ref): number {
   );
 }
 
+/**
+ * For the census: the studio's explainers by the UTC day each was
+ * begun, and how many of each day's have ever shown a beat (listedAt).
+ */
+function countByDay(
+  sql: SqlStorage,
+  ref: Studio.Ref,
+): { day: string; explainers: number; listed: number }[] {
+  return rows(
+    sql,
+    "SELECT strftime('%Y-%m-%d', createdAt / 1000, 'unixepoch') AS day, " +
+      "count(*) AS explainers, count(listedAt) AS listed FROM Explainer " +
+      "WHERE studioId = ? GROUP BY day ORDER BY day",
+    ref.studioId,
+  );
+}
+
 function selectLatestShown(
   sql: SqlStorage,
   ref: Studio.Ref,
@@ -429,6 +446,7 @@ export {
   selectListedPage,
   selectLatestShown,
   countShown,
+  countByDay,
   insertExplainer,
   updateExplainer,
   updateOpening,

@@ -4,10 +4,16 @@
  * maintainer registers or removes an issuer, when an assertion makes an
  * account, and when the maintainer looks one up or deletes it. It also
  * lists every promo code the maintainer made, and guards against
- * guessing them, per address (guard/).
+ * guessing them, per address (guard/). And it keeps the census's
+ * totals (census/): bare numbers of accounts and usage, which each
+ * person's object tells it as they change.
  */
 
 import { DurableObject } from "cloudflare:workers";
+import type * as Census from "../census/census.ts";
+import { isCounts } from "../census/census.ts";
+import * as CensusOps from "../census/census-ops.ts";
+import * as CensusSql from "../census/census-sql.ts";
 import type { Env } from "../cloudflare.ts";
 import * as GuardSql from "../guard/guard-sql.ts";
 import type * as Issuer from "../issuer/issuer.ts";
@@ -30,8 +36,31 @@ export class DirectoryDomain extends DurableObject<Env> {
     applyAspectMigrations(sql, [
       ...DirectorySql.migrations,
       ...GuardSql.migrations,
+      ...CensusSql.migrations,
     ]);
     return sql;
+  }
+
+  // ---- The census (census/): bare totals, never whose. ----
+
+  /** Adds what a person's object says changed of what it holds. */
+  census(changed: readonly Census.Count[]): void {
+    if (!isCounts(changed)) {
+      throw new Error("not a census's changes");
+    }
+    const sql = this.#sql();
+    this.ctx.storage.transactionSync(() => CensusSql.addCounts(sql, changed));
+  }
+
+  /** The totals, for the maintainer. Only reads. */
+  peopleCensus(now = Date.now()): Census.PeopleCensus {
+    return CensusOps.peopleCensus(this.#sql(), now);
+  }
+
+  /** Notes that a backfill reached every person's object. */
+  censusBackfilled(at = Date.now()): number {
+    CensusSql.upsertBackfilled(this.#sql(), "people", at);
+    return at;
   }
 
   listings(): Issuer.Val[] {

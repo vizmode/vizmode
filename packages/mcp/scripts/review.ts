@@ -151,6 +151,17 @@
  *         page, and deletes each record triage kept in R2 before the
  *         index once the index holds it; run once after deploying the
  *         index, and safe to run again at any time
+ *     pnpm --filter @vizmode/mcp review stats [--active] [--json]
+ *     pnpm --filter @vizmode/mcp review stats backfill --yes
+ *     pnpm --filter @vizmode/mcp review stats --help
+ *         the census (scripts/review-stats.ts): bare totals of accounts,
+ *         stories, series, narration, exports and the queues, never
+ *         whose; --active adds how many people were active in the last
+ *         7 days, read from each person's record. The backfill, run once
+ *         after deploying the census and safe to run again, has every
+ *         person's and studio's record tell it what it lacks; until then
+ *         its totals are lower bounds, marked ≥. --help says what each
+ *         number counts.
  *
  * It speaks to vizmode-mcp's review routes (src/review/review-api.ts):
  * production's, or with --local the local stack's (or --origin's),
@@ -165,6 +176,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import type { Family } from "@vizmode/auth/census";
 import { CATEGORY_IDS, isCategoryId } from "@vizmode/core/categories";
 import {
   LICENSE_IDS,
@@ -189,6 +201,7 @@ import { ENV, readConfig, varOf } from "./production.ts";
 import type { SeriesShown } from "./review-series.ts";
 import { PROMO_USAGE, promo } from "./review-promo.ts";
 import { SERIES_USAGE, series, seriesLine } from "./review-series.ts";
+import { STATS_USAGE, stats } from "./review-stats.ts";
 
 /** A submission as the routes answer (publication-ops.ts's Submission). */
 export interface Submission {
@@ -271,6 +284,14 @@ export interface ReviewIo {
    * production's, through Cloudflare's API. A local stack has none.
    */
   readonly storyObjects?: () => Promise<string[]>;
+  /**
+   * Every PersonDomain's ("people") or StudioDomain's ("studios") object
+   * id, for the census's backfill and `review stats --active`:
+   * production's, through Cloudflare's API. A local stack has none.
+   */
+  readonly objects?: (family: Family) => Promise<string[]>;
+  /** Waits, as after a 429; setTimeout unless said (the tests' own). */
+  readonly wait?: (ms: number) => Promise<void>;
 }
 
 /** A shard's counts, as /review/assets answers (asset/asset.ts's Status). */
@@ -314,7 +335,7 @@ ${PROMO_USAGE}       review issuer [list] [--json]
        review feedback clear <id> (--issue <url> | --dismissed "…" | --escalated "…") [--resolve] --yes [--json]
        review feedback dispositions [--limit 50] [--cursor <next>] [--json]
        review feedback backfill --yes
-       (--local or --origin <url> for a local stack)
+${STATS_USAGE}       (--local or --origin <url> for a local stack)
 `;
 
 /** Runs one command; answers the exit code. */
@@ -407,6 +428,9 @@ export async function runReview(
   }
   if (command === "series") {
     return series(id, positionals.slice(2), values, io, USAGE);
+  }
+  if (command === "stats") {
+    return stats(id, values, io, USAGE);
   }
   if (command === "import") {
     return importSession(id, values, io);
@@ -585,6 +609,8 @@ const OPTIONS = {
   starts: { type: "string" },
   ends: { type: "string" },
   work: { type: "boolean" },
+  active: { type: "boolean" },
+  help: { type: "boolean" },
 } as const;
 
 /** An agent verdict or a decision, as the verdicts route answers. */
@@ -1888,6 +1914,26 @@ if (import.meta.main) {
               config.name ?? "vizmode-mcp",
               "StoryDomain",
             );
+          },
+          objects: async (family: Family) => {
+            const token = wranglerToken();
+            const auth = readConfig(
+              fileURLToPath(new URL("../../auth/", import.meta.url)),
+              ENV,
+            );
+            return family === "people"
+              ? durableObjects(
+                  token,
+                  await accountId(token),
+                  auth.name ?? "vizmode-auth",
+                  "PersonDomain",
+                )
+              : durableObjects(
+                  token,
+                  await accountId(token),
+                  config.name ?? "vizmode-mcp",
+                  "StudioDomain",
+                );
           },
         }),
   });

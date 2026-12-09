@@ -84,6 +84,18 @@ function updateFeedback(
   return updated;
 }
 
+/** For the census: how many reports are in each state, cleared ones too. */
+function countByState(
+  sql: SqlStorage,
+): Partial<Record<Feedback.State, number>> {
+  return Object.fromEntries(
+    rows<{ state: Feedback.State; n: number }>(
+      sql,
+      "SELECT state, count(*) AS n FROM Feedback GROUP BY state",
+    ).map((r) => [r.state, r.n]),
+  );
+}
+
 /**
  * A state's reports, oldest filed first, after the report `after`,
  * along FeedbackQueue.
@@ -155,6 +167,7 @@ function insertBackfilled(sql: SqlStorage, at: number): void {
 
 export {
   feedbackMigrations as migrations,
+  countByState,
   insertBackfilled,
   insertFeedback as insert,
   listByState,

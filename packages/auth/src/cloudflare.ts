@@ -23,7 +23,8 @@ export interface Env {
   /**
    * One for the service: every issuer the maintainer registered, and
    * the accounts assertions made, by a digest of their email, so the
-   * maintainer can find one a person asks about.
+   * maintainer can find one a person asks about; and the census's
+   * totals of accounts and usage, which name no one (census/).
    */
   readonly DirectoryDomain: DurableObjectNamespace<DirectoryDomain>;
   /**
@@ -116,4 +117,10 @@ export interface Env {
    * (issuer/issuer-domain.ts).
    */
   readonly VIZMODE_TEST_PROOF_TTL_MS?: string;
+  /**
+   * Set only by the tests, read only with VIZMODE_NO_NETWORK: "later"
+   * leaves the census untold as accounts and usage change, as before
+   * it existed, for the backfill to count (census/census.ts).
+   */
+  readonly VIZMODE_TEST_CENSUS?: string;
 }
