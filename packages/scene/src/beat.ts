@@ -1756,6 +1756,9 @@ function editList(
   keysOf: ListKeys = (list) => list.map(itemKey),
 ): PropValue {
   const where = `node "${n.id}": prop "${prop}"`;
+  if (isRecord(current) || (current === undefined && isRecord(edit.add))) {
+    return editRecord(where, prop, isRecord(current) ? current : {}, edit);
+  }
   if (current !== undefined && !Array.isArray(current)) {
     throw new BeatError(
       `${where}: "add" and "drop" change a list of labels or notes item by item, but "${prop}" is not a list here; set it whole`,
@@ -1804,6 +1807,45 @@ function editList(
       at < 0 ? [...items, item] : items.map((x, i) => (i === at ? item : x));
   }
   return [...items];
+}
+
+function isRecord(v: unknown): v is Readonly<Record<string, PropValue>> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * Applies an edit to a prop keyed by name, as a Map's lines, places and
+ * territories are: drops the names "drop" lists, then adds each entry
+ * of "add", an object of names, in place of the entry of that name if
+ * there is one, to change it, and after the rest otherwise.
+ */
+function editRecord(
+  where: string,
+  prop: string,
+  current: Readonly<Record<string, PropValue>>,
+  edit: ListEdit,
+): PropValue {
+  const { add, drop } = edit as { add?: unknown; drop?: unknown };
+  if (
+    (add !== undefined && !isRecord(add)) ||
+    (drop !== undefined &&
+      (!Array.isArray(drop) || drop.some((d) => typeof d !== "string")))
+  ) {
+    // Not an edit, but entries that happen to be named "add" or "drop",
+    // set whole as any other value is.
+    return edit as PropValue;
+  }
+  const out: Record<string, PropValue> = { ...current };
+  for (const name of (drop ?? []) as readonly string[]) {
+    if (!(name in out)) {
+      const have = Object.keys(out);
+      throw new BeatError(
+        `${where}: "drop" names "${name}", but "${prop}" has no entry so named${suggest(name, have)}; ${have.length > 0 ? `its names are ${have.map((k) => `"${k}"`).join(", ")}` : "it is empty"}`,
+      );
+    }
+    delete out[name];
+  }
+  return { ...out, ...((add ?? {}) as Record<string, PropValue>) };
 }
 
 function setNode(n: SceneNode, step: SetStep, library: Library): SceneNode {
