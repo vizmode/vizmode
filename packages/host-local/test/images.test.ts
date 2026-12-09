@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import { suite, test } from "node:test";
 import { Resvg } from "@resvg/resvg-js";
 import type { Host, ImageFetcher } from "@vizmode/core";
@@ -9,7 +10,7 @@ import { Session, storyBundle } from "@vizmode/core";
 import { frameToSvg } from "@vizmode/scene";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
-import { WebImages, isPublicAddress } from "../src/images.ts";
+import { WebImages, isPublicAddress, readBounded } from "../src/images.ts";
 
 const shaper = await loadShaper();
 const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-images-"));
@@ -18,7 +19,8 @@ let counter = 0;
 async function session(images?: ImageFetcher): Promise<Session> {
   const id = `i${++counter}`;
   const host: Host = {
-    ...localHost({ session: id, shaper, tts: null, root }),
+    // In this process: these tests evaluate the scene themselves.
+    ...localHost({ session: id, shaper, tts: null, root, inProcess: true }),
     ...(images === undefined ? {} : { images }),
   };
   return Session.open(id, host);
@@ -74,6 +76,31 @@ void suite("picture addresses", () => {
     ]) {
       assert.equal(isPublicAddress(ip), false, ip);
     }
+  });
+
+  void test("a body that drips slowly is cut off at the deadline, and one too large at its size", async () => {
+    // A byte every 50 ms for ever: the socket is never silent long
+    // enough for its own timeout.
+    const drip = new PassThrough();
+    const timer = setInterval(() => drip.write(Buffer.from([0])), 50);
+    const t0 = Date.now();
+    try {
+      await assert.rejects(
+        readBounded(drip, Date.now() + 400),
+        /it took too long to arrive/,
+      );
+    } finally {
+      clearInterval(timer);
+    }
+    assert.ok(Date.now() - t0 < 2000);
+    const big = new PassThrough();
+    const read = readBounded(big, Date.now() + 5000, 10);
+    big.write(Buffer.alloc(11));
+    await assert.rejects(read, /more than the 10 bytes/);
+    const whole = new PassThrough();
+    const ok = readBounded(whole, Date.now() + 5000, 10);
+    whole.end(Buffer.from([1, 2, 3]));
+    assert.deepEqual([...(await ok)], [1, 2, 3]);
   });
 
   void test("the fetcher refuses what it must not reach, before connecting", async () => {

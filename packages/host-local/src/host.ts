@@ -19,6 +19,7 @@ import type { Shaper } from "@vizmode/scene";
 import { viewerBuild } from "./build.ts";
 import { EsbuildCompiler } from "./compiler.ts";
 import { WebImages } from "./images.ts";
+import { ChildProcessEngine, LocalEngine } from "./child-engine.ts";
 import { VmLoader } from "./loader.ts";
 import { ResvgRasterizer } from "./rasterizer.ts";
 import { FileSeries } from "./series.ts";
@@ -100,6 +101,24 @@ export interface LocalHostOptions {
   readonly log?: (line: string) => void;
   /** The error log a fault in VizMode goes to, stack and all. */
   readonly fault?: (line: string) => void;
+  /**
+   * Runs components in this process, for a test that inspects a player
+   * or a frame directly (Session's player and evaluate). Nothing else
+   * may: this process can do anything its user can, and a component is
+   * anything a prompt can make Claude write.
+   */
+  readonly inProcess?: true;
+}
+
+/** The engine process every session of this process shares (child-engine.ts). */
+let engineProcess: ChildProcessEngine | null = null;
+
+/** The engine process, started when first needed and kept warm. */
+export function localEngineProcess(
+  log?: (line: string) => void,
+): ChildProcessEngine {
+  engineProcess ??= new ChildProcessEngine(log);
+  return engineProcess;
 }
 
 export function localHost(o: LocalHostOptions): Host {
@@ -110,7 +129,10 @@ export function localHost(o: LocalHostOptions): Host {
     series: new FileSeries(o.root),
     channel: o.channel ?? new NullChannel(),
     compiler: new EsbuildCompiler(),
-    engine: inProcessEngine(o.shaper, new VmLoader()),
+    engine:
+      o.inProcess === true
+        ? inProcessEngine(o.shaper, new VmLoader())
+        : new LocalEngine(localEngineProcess(o.log), "local"),
     rasterizer: new ResvgRasterizer(),
     shaper: o.shaper,
     tts: o.tts,

@@ -34,7 +34,7 @@ import type { Sessions } from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { forkInto, siteOrigin } from "./fork.ts";
 import { loadShaper } from "./fonts.ts";
-import { localHost, ttsFromEnv } from "./host.ts";
+import { localEngineProcess, localHost, ttsFromEnv } from "./host.ts";
 import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
 import { FileStore } from "./store.ts";
 import { writeVideo } from "./video.ts";
@@ -82,6 +82,11 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     `${url}/s/${sid}${beat === undefined ? "" : `?beat=${beat}`}`;
   const tts = ttsFromEnv();
   const shaper = await loadShaper();
+  // The engine's process, where components run (child-engine.ts),
+  // started now and kept warm, so the first beat doesn't wait for it.
+  void localEngineProcess(logLine)
+    .warm()
+    .catch((err: unknown) => logLine(`engine process: ${String(err)}`));
   const hostFor = (sid: string) =>
     localHost({
       session: sid,
