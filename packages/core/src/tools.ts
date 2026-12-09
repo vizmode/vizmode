@@ -366,7 +366,7 @@ const LARGE = z
     "true for larger pictures, to judge small text: a single picture 1600 wide, a contact sheet's two to a row.",
   );
 
-/** A part of the frame to enlarge in a single picture. */
+/** A part of the frame to enlarge in a picture, or in each tile of a sheet. */
 const REGION = z
   .tuple([z.number(), z.number(), z.number(), z.number()])
   .optional()
@@ -375,7 +375,7 @@ const REGION = z
       "region: [x0, y0, x1, y1] within the frame, x from -8 to 8 and y from -4.5 to 4.5, each right of and above the one before",
   })
   .describe(
-    "Only this part of a single picture, enlarged to its width: [x0, y0, x1, y1] in the frame's units (16 by 9, 0,0 its middle, y up), [2, -1, 8, 3] for its right side. To read small text.",
+    'Only this part of the frame, enlarged to the picture\'s width, or with "at" or "sweep" to each tile\'s: [x0, y0, x1, y1] in the frame\'s units (16 by 9, 0,0 its middle, y up), [2, -1, 8, 3] for its right side. To read small text.',
   );
 
 /** A check's or still's pictures as `large` and `region` ask. */

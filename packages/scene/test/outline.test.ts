@@ -67,11 +67,33 @@ const Wedge = component({
     ),
 });
 
+/**
+ * Shapes drawn unseen for lines to meet, as a session component draws
+ * a halo round its ring: a circle with neither fill nor stroke at
+ * opacity 0, and the Wedge's blade at opacity 0.
+ */
+const Engine = component({
+  props: z.object({}),
+  render: () => [
+    circle(1.75, { key: "halo", fill: null, stroke: null, opacity: 0 }),
+    circle(1.1, { key: "ring", fill: null, stroke: "#999", width: 0.05 }),
+    polygon(
+      [
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+      ],
+      { key: "blade", at: [0, -4], fill: "#64c", stroke: null, opacity: 0 },
+    ),
+  ],
+});
+
 const LIBRARY = new Map<string, Component>([
   ...STANDARD_COMPONENTS,
   ["Organ", Organ],
   ["Plant", Plant],
   ["Wedge", Wedge],
+  ["Engine", Engine],
 ]);
 
 function scene(nodes: SceneNode[], extra: Partial<Scene> = {}): Scene {
@@ -174,6 +196,22 @@ void suite("Connectors end on a shape's outline", () => {
     assert.deepEqual(errors(f), []);
     // The route leaves the part sideways, level with its middle, where
     // the blade's box ends at x = -2 and its long side at x = -3.
+    const end = anchor(f, "c", "to");
+    near(end[0], -3, 0.01);
+    near(end[1], 0, 1e-6);
+  });
+
+  void test("an end naming a keyed element drawn unseen ends on its outline all the same", () => {
+    // The blade at opacity 0 is meant: named for itself, it is there to
+    // meet, as the visible one is.
+    const f = run(
+      scene([
+        { id: "engine", use: "Engine", place: { origin: [-3, 4] } },
+        { id: "p", use: "Dot", props: { at: [2, 0] } },
+        { id: "c", use: "Connector", props: { from: "p", to: "engine.blade" } },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
     const end = anchor(f, "c", "to");
     near(end[0], -3, 0.01);
     near(end[1], 0, 1e-6);
@@ -419,6 +457,21 @@ void suite("edge(): a point on a drawn outline", () => {
     const cross = (p[0] + 3) * (toward[1] - 0) - (p[1] - 0) * (toward[0] + 3);
     near(cross, 0, 1e-6);
     assert.ok(p[0] > -3);
+  });
+
+  void test("meets a part drawn unseen, with neither fill nor stroke, on its outline", () => {
+    // The halo is drawn only for lines to meet: named for itself, its
+    // circle is the outline, not the box round it.
+    const f = run(
+      scene([
+        { id: "engine", use: "Engine", place: { origin: [0, 0] } },
+        dot("edge(@engine.halo, 45)"),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const p = anchor(f, "d", "center");
+    near(Math.hypot(p[0], p[1]), 1.75, 0.01);
+    near(p[0], p[1], 1e-6);
   });
 
   void test("takes a direction in degrees", () => {
