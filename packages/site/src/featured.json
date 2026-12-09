@@ -6,10 +6,14 @@
     "durationSeconds": 130
   },
   {
-    "id": "uhn8neMCyoew",
-    "page": "uoFkCVqj0S2bP4MYbBgzQw",
-    "title": "How VizMode turns a question into a narrated scene",
-    "durationSeconds": 205
+    "kind": "series",
+    "id": "vCWSUbjxoRQsAkeJH4Rv9Q",
+    "title": "How VizMode works",
+    "stories": 8,
+    "cover": {
+      "id": "uhn8neMCyoew",
+      "page": "uoFkCVqj0S2bP4MYbBgzQw"
+    }
   },
   {
     "id": "C4SLxUeJcGmi",
