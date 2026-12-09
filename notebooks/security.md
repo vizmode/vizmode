@@ -1049,7 +1049,12 @@ The gate's merge held the deploy on a share-view flake. Chasing it found three s
 
 **The user's report: at the end of a video, a Play that does nothing, and no Replay.**
 - **The cause.** It wasn't rate limits; it's the design. A reply's view learns it is over only when the next reply begins, so the conversation's last reply waits at its end for good. The transport said Play there, which only wished for a next turn; Replay came only once the reply was closed. A view whose polls are refused waits the same way, even after a next reply.
-- **The fix** (`transport.ts`'s `idle`, `viewer.ts`'s `IDLE_MS`): after 10 s waiting with turns behind it, the button replays them.
-  - The intent stays Play, so a turn arriving meanwhile still plays on after.
-  - A turn that arrived first still shows Play: the third reported sequence holds.
-- **Tests:** `transport.test.ts`, and the app e2e "at the end of the conversation's last reply, the button comes to replay it", local and hosted.
+- **The first fix: a 10 s timer before Replay. The user rejected it**, verbatim: "If it's the end of the story, at that moment, show a restart button. If a new beat is added, turn it back into a play button. … don't use a timer."
+- **The fix** (`transport.ts`'s `face` and `play`, with no timer):
+  - At the moment a view reaches the end of everything it has, the button is Replay, and pressing it replays from the view's first turn.
+  - A beat that arrives turns it back at once. Someone following live (played to the end without pausing) sees it play on, the button saying Pause; anyone else sees Play, which plays the new beat.
+  - This holds in every host: the in-chat views, the local window and the site.
+- **Tests:**
+  - `transport.test.ts`.
+  - The app e2e "at the end of the conversation's last reply, the button is Replay at once, and Play when a beat comes", local and hosted.
+  - The live e2e's windows, which used to expect Play at the end.

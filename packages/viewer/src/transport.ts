@@ -23,16 +23,16 @@
  * - waiting: at the end of what has arrived, which a reply may still
  *   extend. This pause is implicit, not the user's: a turn arriving
  *   plays on from it if the user's intent is to play and the page kept
- *   its focus. Play continues into the next turn when there is one, and
- *   otherwise says the user wants the next to play. Once it has waited
- *   a while (`idle`, which the viewer says) with turns behind it, the
- *   button replays them instead, as at the finished end: a reply's view
- *   learns it is over only when the next reply begins, so the end of a
- *   conversation's last reply waits for good, and a Play there that did
- *   nothing left no way to watch it again. The intent stays Play, so a
- *   turn that comes while the person watches plays on after them.
- * - finished: at the end, and nothing more can come. The only state in
- *   which the button replays, from the view's first turn.
+ *   its focus, the button saying Pause while it plays; otherwise the
+ *   turn waits, and the button says Play, which plays it. At the end of
+ *   everything it has, the button replays it, from the view's first
+ *   turn, the moment it gets there, as at the finished end: the person
+ *   is at the end of the story, whether or not more may come. (A
+ *   reply's view learns it is over only when the next reply begins, so
+ *   the end of a conversation's last reply is never "finished", and a
+ *   Play there, which only wished for a turn to come, did nothing.)
+ * - finished: at the end, and nothing more can come. The button
+ *   replays, from the view's first turn.
  * - blocked: a play this machine started cannot sound until a gesture
  *   (the browser's rule); a Play shows over the scene, resting where it
  *   will begin.
@@ -94,8 +94,6 @@ export interface Transport {
   readonly held: boolean;
   /** While scrubbing, the state it began in. */
   readonly before: Phase | null;
-  /** Waiting long enough that more seems not to be coming (`idle`): Replay. */
-  readonly idle?: boolean;
 }
 
 export type TransportEvent =
@@ -125,9 +123,7 @@ export type TransportEvent =
   /** A run came to rest at the end of `turn`; `away` if the page lacked focus then. */
   | { readonly type: "end"; readonly turn: number; readonly away: boolean }
   /** Another view's word of the user's intent. */
-  | { readonly type: "inherit"; readonly intent: Intent }
-  /** The view has waited a while at the end of what it has. */
-  | { readonly type: "idle" };
+  | { readonly type: "inherit"; readonly intent: Intent };
 
 export type Effect =
   /** Play from `head` through turn `to`. */
@@ -183,11 +179,11 @@ export function face(s: Transport): Face {
 
 /**
  * Whether a view waiting at the end of what it has replays it when
- * pressed: once it has waited a while, and has turns to replay (not a
- * reply's view waiting for its first).
+ * pressed: it has turns to replay (not a reply's view waiting for its
+ * first).
  */
 function replays(s: Transport): boolean {
-  return s.idle === true && s.last >= s.first;
+  return s.last >= s.first;
 }
 
 export function prompt(s: Transport): Prompt {
@@ -252,17 +248,6 @@ function replay(s: Transport): Step {
 }
 
 export function step(s: Transport, e: TransportEvent): Step {
-  if (e.type === "idle") {
-    return s.phase === "waiting" ? [{ ...s, idle: true }, []] : [s, []];
-  }
-  const [t, effects] = move(s, e);
-  // Idle only while it goes on waiting at the same end.
-  return t.idle === true && (t.phase !== "waiting" || t.last !== s.last)
-    ? [{ ...t, idle: false }, effects]
-    : [t, effects];
-}
-
-function move(s: Transport, e: TransportEvent): Step {
   switch (e.type) {
     case "press":
       if (s.phase === "scrubbing") {
@@ -399,8 +384,6 @@ function move(s: Transport, e: TransportEvent): Step {
     }
     case "inherit":
       return [{ ...s, intent: e.intent }, []];
-    case "idle":
-      return [s, []];
   }
 }
 

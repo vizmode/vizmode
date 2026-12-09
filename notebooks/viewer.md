@@ -411,7 +411,7 @@ On claude.ai, the hosted in-chat view stopped after b1 showing Replay, and a fol
 They are open to the overlay Play being necessary where a browser requires a gesture.
 
 **What follows from it:**
-- The end of the available beats is an implicit pause point, shown as Play, never Replay, while more may come.
+- The end of the available beats is an implicit pause point, shown as Play, never Replay, while more may come. (Superseded 2026-12-09, at the user's word: at the end of everything it has, the button is Replay at once, and a beat that comes turns it back into Play; notebooks/security.md, "The code sandbox".)
 - The intent and the focus-loss fact carry across a conversation's views as prefs do.
 - Being built with the fix for the stopped view.
 
