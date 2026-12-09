@@ -100,4 +100,9 @@ export interface Env {
    * only with VIZMODE_NO_NETWORK set (person/person-ops.ts).
    */
   readonly VIZMODE_TEST_RETENTION_MS?: string;
+  /**
+   * The tests' own grace for a replaced refresh token, in milliseconds,
+   * read only with VIZMODE_NO_NETWORK set (oauth/oauth-refresh.ts).
+   */
+  readonly VIZMODE_TEST_REFRESH_GRACE_MS?: string;
 }
