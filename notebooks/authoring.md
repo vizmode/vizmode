@@ -936,3 +936,12 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
   - The warning that names the beats keeping an old component ends "send {"replace": "b1"} alone, which commits b1 again as it is, with the new Disc" in place of "replace b1 with the new Disc".
   - The manual's replace paragraph gains one sentence: "To draw b6 with a component changed since it was committed, send {"replace": "b6"} alone."
 - **Tests:** `host-local/test/refresh.test.ts` covers a component a later beat changed, through scene_check and scene_beat and with `[]` edits, then refused the second time. It also covers a component a check left pending, and a beat with nothing to change.
+
+**6. clamp() in an expression holds to 0..1 unless given bounds.** In an expression `clamp(k)` failed with "clamp() expects a number, got undefined", while the component kit's `clamp(x, lo=0, hi=1)` takes them as given.
+- **Cause:** the expression's clamp read all three arguments as numbers, with no defaults.
+- **Fix:** a missing `lo` is 0 and a missing `hi` is 1. The compiled path for grid formulas compiles only three-argument calls, so a shorter one goes to `evaluate`, which has the defaults. The manual now reads "clamp (to 0..1 unless given bounds)".
+
+**7. A comparison counts as 1 or 0 in arithmetic.** The manual said "a comparison gives 1 or 0", for opacity, but `(x > 1) * (y < 2)` failed with `"*" cannot combine true and true`.
+- **Cause:** comparisons give booleans, which `combine`, `mapNumeric` and `num` refused.
+- **Fix:** each of the three counts a boolean as 1 or 0 (`counted`), so a comparison works in `+ - * / % ^`, in unary minus, and as an argument to the math functions. Alone a comparison is still true or false, for props that take either: `show`, toggles, a ternary's test. The manual's list of what expressions read now says "comparisons (1 or 0 in arithmetic: "(x > 1) * (y < 2)")".
+- **Tests:** `scene/test/expr.test.ts` covers clamp with one, two and three arguments, and comparisons in `*`, `+`, unary minus, a list broadcast and `max`, and alone.
