@@ -1129,6 +1129,11 @@ export class PublicDomain extends DurableObject<Env> {
     return VerdictOps.begin({ context: contextOf(this) }, params);
   }
 
+  /** Ends a review that found its submission no longer in review. */
+  reviewEnded(storyId: string, instanceId: string): void {
+    VerdictOps.ended({ context: contextOf(this) }, storyId, instanceId);
+  }
+
   /** The verdict the model gave for exactly this input, to reuse. */
   reviewReusable(digest: string): ReviewOutcome | null {
     return VerdictOps.reusable({ context: contextOf(this) }, digest);

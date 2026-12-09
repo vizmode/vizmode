@@ -55,7 +55,7 @@ interface PublicationOpsT {
 }
 type Gate =
   | { readonly go: true; readonly reservedMicros: number }
-  | { readonly go: false; readonly why: string };
+  | { readonly go: false; readonly why: string; readonly retryAt?: number };
 interface SettleT {
   readonly params: Verdict.TaskParams;
   readonly instanceId: string;
@@ -78,6 +78,7 @@ interface VerdictOpsT {
   ): boolean;
   waiting(access: Access, limit: number): Verdict.Task[];
   started(access: Access, ids: readonly string[], now: number): void;
+  ended(access: Access, storyId: string, instanceId: string): void;
   begin(access: Access, params: Verdict.TaskParams): unknown;
   setSettings(
     access: Access,
@@ -360,10 +361,15 @@ void suite("the review agent's records", () => {
     };
     assert.ok(VerdictOps.gate(access, ask, NOW).go);
     assert.ok(VerdictOps.gate(access, ask, NOW).go);
+    // Past the cap: when the person's next day begins, to wait for.
     assert.deepEqual(VerdictOps.gate(access, ask, NOW), {
       go: false,
       why: "daily-cap",
+      retryAt: Date.parse("2026-12-08T00:00:00Z"),
     });
+    assert.ok(
+      VerdictOps.gate(access, ask, Date.parse("2026-12-08T00:00:00Z")).go,
+    );
     // The maintainer's rerun isn't the person's.
     assert.ok(VerdictOps.gate(access, { ...ask, rerun: true }, NOW).go);
     VerdictOps.setSettings(access, { ceilingMicros: 100_000 }, NOW);
@@ -432,6 +438,76 @@ void suite("the review agent's records", () => {
     );
     VerdictOps.setSettings(access, { mode: "off" }, NOW);
     assert.equal(VerdictOps.room(access, ask, NOW).room, null);
+  });
+
+  void test("a review waiting past the cap takes one of the next day's reviews, not two, and none once it ends", () => {
+    const dayMs = 60_000;
+    const ask = { studioId: STUDIO, running: true, dailyCap: 2, dayMs };
+    const gateAt = (now: number) =>
+      VerdictOps.gate(
+        access,
+        {
+          studioId: STUDIO,
+          model: "claude-haiku-5-5",
+          rerun: false,
+          dailyCap: 2,
+          dayMs,
+        },
+        now,
+      );
+    const end = (task: Verdict.Task, reservedMicros: number, now: number) =>
+      VerdictOps.settle(
+        access,
+        {
+          params: params(task),
+          instanceId: task.instanceId,
+          studioId: STUDIO,
+          digest: null,
+          model: "claude-haiku-5-5",
+          outcome: OUTCOME,
+          failure: null,
+          holds: [],
+          reservedMicros,
+          reused: false,
+          pictures: 0,
+        },
+        now,
+      );
+    const [a, b, c, d] = [submit(), submit(), submit(), submit()];
+    VerdictOps.started(
+      access,
+      [a, b, c, d].map((x) => x.task.instanceId),
+      NOW,
+    );
+    // Two reviewed today; the third and fourth wait for the next day.
+    for (const x of [a, b]) {
+      const g = gateAt(NOW);
+      assert.ok(g.go);
+      end(x.task, g.reservedMicros, NOW);
+    }
+    const tomorrow = NOW + dayMs;
+    assert.deepEqual(gateAt(NOW), {
+      go: false,
+      why: "daily-cap",
+      retryAt: tomorrow,
+    });
+    assert.equal(VerdictOps.room(access, ask, NOW).room, 0);
+    // The fourth is withdrawn while it waits; waking, its review ends.
+    VerdictOps.ended(access, d.task.storyId, d.task.instanceId);
+    // The next day, the one still waiting takes one of its two reviews.
+    assert.equal(VerdictOps.room(access, ask, tomorrow).room, 1);
+    const g = gateAt(tomorrow);
+    assert.ok(g.go);
+    end(c.task, g.reservedMicros, tomorrow);
+    assert.equal(VerdictOps.room(access, ask, tomorrow).room, 1);
+    // Ending names its own review: a newer one of the story stays.
+    const again = submit("rev-again", a.task.storyId);
+    VerdictOps.ended(access, a.task.storyId, a.task.instanceId);
+    assert.equal(VerdictOps.room(access, ask, tomorrow).room, 0);
+    assert.deepEqual(
+      VerdictOps.waiting(access, 10).map((t) => t.instanceId),
+      [again.task.instanceId],
+    );
   });
 
   void test("spend settles to what was used, and an unchanged story's verdict is reused", () => {

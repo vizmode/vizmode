@@ -196,6 +196,19 @@ export function rerun(
   return task;
 }
 
+/**
+ * Ends a review that found its submission no longer in review at its
+ * revision (withdrawn, decided or replaced): its task, if still that
+ * review's, stops counting as begun (`room`).
+ */
+export function ended(
+  access: VerdictContextAccess,
+  storyId: string,
+  instanceId: string,
+): void {
+  VerdictSql.deleteTask(access.context.sql, storyId, instanceId);
+}
+
 /** The tasks the sweep would start now. */
 export function waiting(
   access: VerdictContextAccess,
@@ -362,13 +375,15 @@ export function reusable(
   };
 }
 
-/** Whether the agent may spend on a review now, and what it reserved. */
+/**
+ * Whether the agent may spend on a review now, and what it reserved.
+ * Past the person's daily cap, when their next day begins: the review
+ * waits for it, rather than be held for a quota.
+ */
 export type Gate =
   | { readonly go: true; readonly reservedMicros: number }
-  | {
-      readonly go: false;
-      readonly why: "off" | "daily-cap" | "ceiling" | "unpriced";
-    };
+  | { readonly go: false; readonly why: "daily-cap"; readonly retryAt: number }
+  | { readonly go: false; readonly why: "off" | "ceiling" | "unpriced" };
 
 /**
  * The gates before the agent spends, in one step: the mode, the
@@ -401,7 +416,11 @@ export function gate(
     !ask.rerun &&
     VerdictSql.selectDaily(sql, ask.studioId, day) >= ask.dailyCap
   ) {
-    return { go: false, why: "daily-cap" };
+    return {
+      go: false,
+      why: "daily-cap",
+      retryAt: nextBudgetDay(now, ask.dayMs),
+    };
   }
   const spend = VerdictSql.selectSpend(sql, monthOf(now));
   const worst = worstCaseMicros(ask.model);
@@ -438,13 +457,15 @@ export interface Room {
 
 /**
  * How many more submissions of `studioId`'s the agent may review today
- * without one being held for the daily cap (`gate`), for a series'
- * stories submitted together (series-queue/): the cap, less the
+ * without one waiting at the gate for the next day (`gate`), for a
+ * series' stories submitted together (series-queue/): the cap, less the
  * reviews counted today, less those begun and not yet ended, which
  * count once they reach the gate (every task but a maintainer's rerun,
  * and each submission still being prepared, which becomes a task). A
  * review between its gate and its end is counted twice, which only
- * ever asks a story to wait a little longer, never holds one. Null
+ * ever asks a story to wait a little longer, never holds one. A review
+ * waiting at the gate for the person's next day keeps its task, so it
+ * is begun, and counted, once: it takes one of that day's reviews. Null
  * where the agent doesn't run (no key, or mode off): the maintainer
  * reviews, and nothing need wait.
  */
