@@ -57,6 +57,47 @@ void suite("Checking a beat at chosen words", () => {
     assert.deepEqual(one.moments, ['"stretch"', "its end"]);
   });
 
+  void test("labels each picture with the line and word asked for, on lines with no audio, whatever the story's audience", async () => {
+    const LINES = [
+      "A leader takes every write and appends it to its log.",
+      "Followers copy that log, entry by entry, in the same order.",
+      "When a follower falls behind, the leader sends what it lacks.",
+      "If the leader drops, its log has a tail no follower holds yet.",
+      "A follower that wins the next election keeps only what it has.",
+    ];
+    const beat = {
+      script: [
+        // Setup before the first line, so the lines start late.
+        { add: { id: "a", use: "Dot", props: { at: [-2, 0] } } },
+        { add: { id: "b", use: "Dot", props: { at: [2, 0] } } },
+        ...LINES.map((say) => ({ say })),
+      ],
+    };
+    for (const audience of [undefined, "expert", "child"] as const) {
+      const s = await session();
+      if (audience !== undefined) {
+        // The story's audience, set by a beat before the one checked.
+        assert.ok(
+          (await s.submit({ story: { audience }, script: [{ say: "Hi." }] }))
+            .ok,
+        );
+      }
+      const asked = ["l4:drops", "l4:tail", "l2:entry", "l5:wins"];
+      const r = await s.check({ ...beat, at: asked });
+      assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+      assert.deepEqual(
+        r.labels?.slice(0, asked.length).map((l) => l.split(" · ").slice(1)),
+        [
+          ["l4", "drops"],
+          ["l4", "tail"],
+          ["l2", "entry"],
+          ["l5", "wins"],
+        ],
+        `audience ${audience ?? "unset"}`,
+      );
+    }
+  });
+
   void test("a word the narration lacks is an error naming it and the words there are", async () => {
     const s = await session();
     const r = await s.check({ ...BEAT, at: ["stretched"] });
