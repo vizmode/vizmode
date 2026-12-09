@@ -47,6 +47,7 @@ import {
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { openStoryShare, playerShare } from "./story-share.ts";
+import { holdVideos } from "./videos.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -396,10 +397,17 @@ void suite(
         const frame = tab.frameLocator(
           `iframe[src="${SITE}/embed/${shareId}"]`,
         );
+        // The image is visible, by its box, before its picture has
+        // loaded: on a busy machine, well before.
         await frame.locator("img.poster").waitFor({ state: "visible" });
         const loaded = await frame
           .locator("img.poster")
-          .evaluate((img: HTMLImageElement) => img.naturalWidth);
+          .evaluate((img: HTMLImageElement) =>
+            img.decode().then(
+              () => img.naturalWidth,
+              () => 0,
+            ),
+          );
         assert.ok(loaded > 0, "the poster drew");
         // The site's player, sandboxed, draws the story and is shown.
         await frame.locator("main.embed.playing").waitFor({ timeout: 30000 });
@@ -541,6 +549,8 @@ void suite(
       const viewing = await launchChromium();
       try {
         const context = await viewing.newContext({ acceptDownloads: true });
+        // Held being made until its Stop has been seen (videos.ts).
+        const releaseVideo = await holdVideos(context);
         const tab = await context.newPage();
         // The content at the revision the page names (/r/<revision>/).
         const loaded = tab.waitForResponse(
@@ -564,22 +574,47 @@ void suite(
         await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
         await inner.locator('.transport button[aria-label="Download"]').click();
         const downloaded = tab.waitForEvent("download", { timeout: 180_000 });
+        // Should a step below fail, the browser closes and this wait fails
+        // too, unawaited: handled here, so the test reports that step and
+        // not this (as it did on the runner, twice).
+        downloaded.catch(() => undefined);
         await inner.getByRole("menuitem", { name: "Video (MP4)" }).click();
         await inner
           .locator(".transport button[data-busy]")
           .waitFor({ timeout: 30_000 });
         // Its progress and Stop, in the menu opened again.
         await inner.locator(".transport button[data-busy]").click();
-        await inner
-          .getByRole("menuitem", { name: "Stop" })
-          .waitFor({ timeout: 10_000 });
         const shots = process.env["VIZMODE_E2E_OUT"];
+        try {
+          await inner
+            .getByRole("menuitem", { name: "Stop" })
+            .waitFor({ timeout: 10_000 });
+        } catch (error) {
+          // What the bar and its menu showed instead, and a picture.
+          if (shots !== undefined) {
+            await tab.screenshot({ path: `${shots}/sharing-no-stop.png` });
+          }
+          const shown = await inner.evaluate(() => ({
+            bar: [...document.querySelectorAll(".transport button")].map(
+              (b) =>
+                `${b.getAttribute("aria-label")}${b.hasAttribute("data-busy") ? " (busy)" : ""}`,
+            ),
+            menu: [...document.querySelectorAll("[role=menuitem]")].map(
+              (m) => m.textContent,
+            ),
+          }));
+          throw new Error(`no Stop in the menu: ${JSON.stringify(shown)}`, {
+            cause: error,
+          });
+        }
         if (shots !== undefined) {
           await tab.screenshot({
             path: `${shots}/gallery-player-making-video.png`,
           });
         }
         await tab.keyboard.press("Escape");
+        // Let it be made, and downloaded.
+        releaseVideo();
         const file = await downloaded;
         assert.match(file.suggestedFilename(), /^three-dots-in-a-row\.mp4$/);
         const bytes = await fs.promises.readFile(await file.path());
@@ -700,10 +735,11 @@ void suite(
         // Pressed again, it closes, as a button's popover does.
         await playerShare(tab).click();
         await sheet.waitFor({ state: "hidden" });
-        // A Share within half a second of a press in the player that
-        // closed the sheet is taken as that same press (share-asked.ts);
-        // a person's next press comes later.
-        await tab.waitForTimeout(600);
+        // A Share whose press began before a press in the player closed
+        // the sheet, or within the 100 ms two clocks may differ by, is
+        // that same press (share-asked.ts); a person's next press comes
+        // later.
+        await tab.waitForTimeout(200);
         // In fullscreen, the player leaves it for the sheet to show.
         await inner
           .locator('.transport button[aria-label="Fullscreen"]')

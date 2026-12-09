@@ -54,6 +54,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { pageAwake } from "./island.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -267,26 +268,19 @@ void suite(
       return context;
     };
 
-    /** Clicks until the island under it has hydrated and answered. */
+    /**
+     * Clicks once the page's islands have woken, and waits for what the
+     * click shows. Once: a second click closes a menu the first opened,
+     * when a busy machine answers the first late (island.ts).
+     */
     const clickUntil = async (
       page: Page,
       click: () => Promise<void>,
       shown: string,
     ) => {
-      for (let tries = 0; tries < 20; tries++) {
-        await click();
-        if (
-          await page
-            .locator(shown)
-            .first()
-            .isVisible()
-            .catch(() => false)
-        ) {
-          return;
-        }
-        await page.waitForTimeout(250);
-      }
-      assert.fail(`${shown} never showed`);
+      await pageAwake(page);
+      await click();
+      await page.locator(shown).first().waitFor({ timeout: 30_000 });
     };
 
     void test("the menu, the Account page, a handle changed, a public page, and the account deleted", async () => {
