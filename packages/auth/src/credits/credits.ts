@@ -153,6 +153,11 @@ interface AccountVal {
   readonly topUpAttempt: number;
   /** When a top-up's charge was sent and not yet answered, in ms. */
   readonly topUpStartedAt: number | null;
+  /**
+   * 1 while a top-up's charge Stripe answered as processing waits for
+   * its webhook: no other top-up starts meanwhile, however long.
+   */
+  readonly topUpProcessing: number;
   /** What the person should be told of auto top-up, if anything. */
   readonly notice: Notice | null;
   readonly noticeAt: number | null;

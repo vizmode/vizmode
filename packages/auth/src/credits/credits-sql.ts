@@ -2,6 +2,7 @@
 
 import migration0001 from "../../migrations/credits/0001-initial.sql";
 import migration0002 from "../../migrations/credits/0002-promo.sql";
+import migration0003 from "../../migrations/credits/0003-topup-processing.sql";
 import planMigration0001 from "../../migrations/plan/0001-initial.sql";
 import planMigration0002 from "../../migrations/plan/0002-into-credits.sql";
 import type { Migration } from "../util/migrations.ts";
@@ -23,6 +24,12 @@ const creditsMigrations: readonly Migration[] = [
     sql: planMigration0002,
   },
   { aspect: "credits", version: 2, name: "promo", sql: migration0002 },
+  {
+    aspect: "credits",
+    version: 3,
+    name: "topup-processing",
+    sql: migration0003,
+  },
 ];
 
 interface PersonRef {
@@ -31,7 +38,8 @@ interface PersonRef {
 
 const ACCOUNT_COLUMNS =
   "personId, customerId, paymentMethod, autoTopUp, autoPack, " +
-  "autoCeilingCents, topUpAttempt, topUpStartedAt, notice, noticeAt, updatedAt";
+  "autoCeilingCents, topUpAttempt, topUpStartedAt, topUpProcessing, notice, " +
+  "noticeAt, updatedAt";
 
 function selectAccount(
   sql: SqlStorage,
@@ -83,6 +91,7 @@ interface AccountChange extends PersonRef {
   readonly autoCeilingCents?: number | null;
   readonly topUpAttempt?: number;
   readonly topUpStartedAt?: number | null;
+  readonly topUpProcessing?: number;
   readonly notice?: Credits.Notice | null;
   readonly noticeAt?: number | null;
 }
@@ -121,7 +130,8 @@ function updateAccount(
 function clearBilling(sql: SqlStorage, ref: PersonRef, now: number): void {
   sql.exec(
     "UPDATE CreditAccount SET customerId = NULL, paymentMethod = NULL, " +
-      "autoTopUp = 0, topUpStartedAt = NULL, updatedAt = ? WHERE personId = ?",
+      "autoTopUp = 0, topUpStartedAt = NULL, topUpProcessing = 0, " +
+      "updatedAt = ? WHERE personId = ?",
     now,
     ref.personId,
   );
