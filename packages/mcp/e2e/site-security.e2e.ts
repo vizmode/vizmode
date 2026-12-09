@@ -784,6 +784,17 @@ void suite(
             });
             const page = await context.newPage();
             const consoled: string[] = [];
+            // Every error the page's console shows, said beside an island
+            // that never woke: an island that fails to hydrate says so
+            // only there ("[astro-island] Error hydrating …").
+            const consoleErrors: string[] = [];
+            page.on("console", (m) => {
+              if (m.type() === "error") {
+                consoleErrors.push(
+                  `${m.location().url.slice(0, 80)}: ${m.text().slice(0, 400)}`,
+                );
+              }
+            });
             page.on("console", (m) => {
               // The player's frame refusing eval, as above.
               if (m.location().url.includes("/viewer/")) {
@@ -880,6 +891,7 @@ void suite(
                     Object.keys(sessionStorage),
                   ),
                   failed,
+                  consoleErrors,
                   errors,
                   consoled,
                   violations: await page.evaluate(
