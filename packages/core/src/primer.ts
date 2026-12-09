@@ -80,7 +80,7 @@ Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, 
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end", "with"?: id}   ← "with" lines it up along that side with another node or a part, "pan.body", instead
   {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}
   {"inside": id, "at"?: point, "pad"?: 0.3, "offset"?: [dx, dy]}
-  Any id above may name a part of a node: a Math node's keyed term, "eq.lr", or an anchor or keyed element of any drawing, "nucleus.pore".
+  Any id above may name a part of a node: a Math node's keyed term, "eq.lr", or an anchor or keyed element of any drawing, "nucleus.pore". A key names every element keyed so; where groups repeat keys, a path of keys names one: "win.counter.r10".
   {"width": n} | {"height": n} | {"scale": n} | {"sameScale": id} | {"fit": true} | {"fill": true}   ← fit shrinks it, never grows it, to the room the frame has, clear of the captions; fill does too, and spaces a Row's or Column's items out to fill that room
   {"center": [x, y]}   ← only when nothing else fits
   {"origin": [x, y] | id | "id.part" | {"$": "…"}, "offset"?: [dx, dy]}   ← puts the component's own 0,0 there, for a drawing made around a point or a label that follows one (guide: diagrams)
