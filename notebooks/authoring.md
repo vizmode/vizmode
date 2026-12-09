@@ -886,3 +886,18 @@ components: Disc pending, carried from the story before. The next check or beat 
 - `mcp/test/worker.test.ts` and `clients.test.ts`: the viewer link from `_meta`, and no structured result.
 
 pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,634 tests, 1 skipped. The mcp interface e2e passed, and so did host-local's app.e2e (24 of 24, the in-chat view's suite), both in Playwright's Chromium through host-local/e2e/launch.ts.
+
+## Thirteen hosted stories' defects (2026-12-08, evening)
+
+Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026-12-08 and filed reports with scene_feedback (`pnpm --filter @vizmode/mcp review feedback`). Each item below was reproduced first with a test that failed, and then fixed at its cause.
+
+**1. A Sequence's rows edited item by item failed every hosted check.** `{"set": "seq", "props": {"messages": {"add": [...]}}}`, the pattern the diagrams guide gives, answered "a fault in VizMode" on vizmode.ai, for messages and notes, with keys or without. Locally it worked.
+- **Cause:** hosted, a fold reads components through their manifests and asks the engine each hook call it lacks, then folds again (`manifest.ts`). The manifest library filed a call under its arguments *by reference*. `editList` asked the Sequence's `itemKeys` about its working list and then pushed the new item onto that same array. The question was stored as the list after the push, and the answer filed under that. The next fold asked about the list before the push, missed again, and after 32 rounds the session gave up with a fault. Lists edited with no `itemKeys` hook never asked, so labels and notes were spared. Sequence was the first component with the hook.
+- **Fix:**
+  - The manifest library clones a call's arguments when it is made (`structuredClone`).
+  - `editList` never changes a list it has asked about.
+  - It asks once for all the drops and once for each item added, not twice per item, since hosted each question costs a round.
+  - "drop" now names items by their keys before the edit. Before, the drops ran one by one, so with a Sequence's numbered keys `"drop": ["m3", "m4"]` dropped m3, renumbered m4 as m3, and then found no m4.
+- **Tests:**
+  - `host-local/test/remote.test.ts`: notes, a keyed message, a row replaced by its key, a dropped note, and a group added and dropped by key, each through an engine "elsewhere". Each must answer as the session whose engine is here does.
+  - `scene/test/sequence.test.ts`: two rows dropped at once.

@@ -328,4 +328,99 @@ void suite("a session whose engine is elsewhere", () => {
       assert.deepEqual(s.record.beats[1]!.standardProps, second);
     }
   });
+
+  void test("edits a Sequence's rows item by item, notes and keyed rows too, as a session whose engine is here", async () => {
+    const p = await pair();
+    assert.ok(
+      await submitBoth(p, {
+        script: [
+          { say: "A client takes a lock, and is granted it." },
+          {
+            add: {
+              id: "fence",
+              use: "Sequence",
+              props: {
+                lifelines: ["c1", "lock"],
+                messages: [
+                  { from: "c1", to: "lock", label: "acquire", kind: "call" },
+                  { from: "lock", to: "c1", label: "granted", kind: "reply" },
+                ],
+                groups: [
+                  { kind: "loop", label: "retry", from: "m1", to: "m2" },
+                ],
+                rows: 8,
+              },
+            },
+          },
+        ],
+      }),
+    );
+    // Notes, and a message with a key of its own.
+    assert.ok(
+      await submitBoth(p, {
+        script: [
+          { say: "Then it stalls, and the lease expires, and it writes." },
+          {
+            set: "fence",
+            props: {
+              messages: {
+                add: [
+                  { note: "GC pause", over: "c1" },
+                  { note: "lease expires", over: "lock" },
+                  { from: "c1", to: "lock", label: "write", key: "w" },
+                ],
+              },
+            },
+            at: ["stalls", "expires", "writes"],
+            style: "draw",
+          },
+        ],
+      }),
+    );
+    // A row replaced by its key, one dropped, and a group added by key.
+    assert.ok(
+      await submitBoth(p, {
+        script: [
+          { say: "The write is refused, and the stall is forgotten." },
+          {
+            set: "fence",
+            props: {
+              messages: {
+                drop: ["n1"],
+                add: [
+                  { from: "c1", to: "lock", label: "write (stale)", key: "w" },
+                ],
+              },
+              groups: {
+                add: [
+                  {
+                    key: "late",
+                    kind: "opt",
+                    label: "late",
+                    from: "w",
+                    to: "w",
+                  },
+                ],
+                drop: ["g1"],
+              },
+            },
+          },
+        ],
+      }),
+    );
+    for (const s of [p.here, p.there]) {
+      const props = s.scene().nodes[0]!.props as {
+        messages: { label?: string; note?: string }[];
+        groups: { key?: string }[];
+      };
+      assert.deepEqual(
+        props.messages.map((m) => m.label ?? m.note),
+        ["acquire", "granted", "lease expires", "write (stale)"],
+      );
+      assert.deepEqual(
+        props.groups.map((g) => g.key),
+        ["late"],
+      );
+    }
+  });
 });
