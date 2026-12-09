@@ -693,3 +693,101 @@ Part 4 of the series work (#163; PLAN.md, "Series", "The MCP surface"), on branc
 **A lost press, found by #171's e2e:** `series.e2e.ts`'s person's series failed on this branch five runs in five, and passed on main three in three: at the second Up next (desktop, light), the frame sat on its cover at 0:00 after Play was clicked. The test pressed Play as soon as the cover's button existed, before the page marked its player drawn (`.player.loaded`); a press then is lost, and this branch's slightly larger viewer bundle (the viewer imports core's index) moved the race. The test now waits for `.player.loaded` first, as `interface.e2e.ts` does, and passed twice in two. A person pressing Play that early would lose the press too; that is the viewer's and the site's, for triage, not fixed here.
 
 pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,607 tests, 1 skipped. The mcp e2e for the interface and for series passed, in Playwright's Chromium through host-local/e2e/launch.ts.
+
+## Code in narration: captioned as written, read aloud by default, #162 (2026-12-08)
+
+**The report** (hosted feedback 2026-12-08T18:10:27Z-a6b2c2ab, a claude.ai session that built about 23 stories on Claude Code's internals): it wrote narration as "dash dash model" and "slash effort" so the voice would say them right, and the captions then showed those spoken forms instead of `--model` and `/effort`. Branch `issue-162-code-tokens`, from main at 65bcf03.
+
+**What existed** (verified in code and by probes, before any change):
+- **No reading by default.** With no lexicon, `spokenForm` returns the line as written, so `--model`, `/fast`, `ANTHROPIC_API_KEY`, `scene_beat`, `package.json`, `src/tools.ts`, `~/.claude`, `-p`, `v2.1`, `x86_64`, `>=` and backticked spans all went to ElevenLabs verbatim, backticks included. The request sets no `apply_text_normalization`, so the service's default (`auto`) applies.
+- **`pronounce` already took punctuation-led keys.** `{"--model": "dash dash model"}` matched, since a key's leading dash puts no word boundary on what comes before it, and the caption kept `--model`. The author could have used it, but nothing said so: the guide's examples were names, symbols and acronyms.
+- **Two bugs in that path:**
+  - A key led by punctuation matched inside a word: `{"-p": "dash p"}` turned "re-p." into "redash p.".
+  - A swap's time was spread evenly over its caption characters, and the caption's word `model` begins after the `--`. So a change at `--model` came 2/7 of the way into "dash dash model": 0.93 s against the voice's 0.5 s in a probe at 0.1 s a character.
+- **Anchors.** `wordsOf` drops leading punctuation, so `"at": "--model"` resolved only loosely, to the first `model` of its line, even a bare "model" said before `--model`.
+
+**What ElevenLabs documents** (read 2026-12-08):
+- **Normalization.** [Best practices: text normalization](https://elevenlabs.io/docs/best-practices/prompting/normalization) says "Normalization is enabled by default for all TTS models". Its examples are numbers, money, phone numbers, dates, units, `Ctrl + Z` and one URL (`elevenlabs.io/docs` read "eleven labs dot io slash docs"). It names no code shape: flags, slash commands, underscores, file names or paths.
+  - [Models](https://elevenlabs.io/docs/overview/models) says normalization is off by default for Flash v2.5 "to maintain low latency", against that "all models". It says nothing about normalization for `eleven_v4_turbo`, our default.
+- **The request field.** [Stream with timestamps](https://elevenlabs.io/docs/api-reference/text-to-speech/stream-with-timestamps) gives `apply_text_normalization` as `auto` (default), `on` or `off`. "auto" decides "whether to apply text normalization (e.g., spelling out numbers)".
+- **IPA in slashes.** [Controls](https://elevenlabs.io/docs/best-practices/prompting/controls): "Eleven v4 understands IPA symbols when they are wrapped in forward slashes in your text". It does not say how the model tells a slashed span from other text.
+- **Respelling.** The same page recommends alias rules and plain respellings, which work on every model, and phoneme tags only on `eleven_flash_v2`.
+
+**Known against inferred:**
+- **Known:** what reaches the voice (above). Captions are drawn from `line.text` and never from the spoken text. The docs promise nothing about code.
+- **Inferred, not measured:**
+  - How `eleven_v4_turbo` reads these tokens. No test calls ElevenLabs, and none was made here.
+  - That `--` before a word is read as a dash or a pause, since ASCII writes an em dash so, and the flag comes out as "model".
+  - That a path such as `packages/core/src` or two slash commands in a line risk v4's IPA reading of a span between slashes. v4 Turbo shares v4's text handling, by inference.
+  - That all-caps names may be spelled letter by letter.
+  - The report itself: its author chose spoken forms, so it expected the written ones to come out wrong.
+
+**Decision: both.** The guide now shows this exact case, and a small default reading of code applies to speech only. Captions always show the line as written.
+- **Why not a guide fix alone:** an author would need a lexicon entry for every flag and path in a technical story, and the report's author is the evidence that authors don't find it.
+- **Why not `apply_text_normalization: "on"`:** the docs say nothing about code, so it promises nothing here. Turning it on would also change the key that cached audio is stored under for every line, and its latency cost on v4 Turbo is unstated.
+- **Where it lives:** `core/src/spoken-code.ts`, deterministic and table-driven (`OPERATORS`, `EXTENSIONS`, `CAPITALS`). `spokenForm` applies it after the story's lexicon, as more swaps. A lexicon entry covering any of a stretch of code wins there, so `{"--model": "the model flag"}` overrides, and `{"/fast": "/fast"}` keeps the written form. Both hosts share it, since every spoken line goes through `spokenForm` (`session.ts #speak`, the check's readout, `#pronounce`, review).
+
+**What is read**, written → spoken → captioned:
+
+| written | spoken | captioned |
+|---|---|---|
+| `--model` | dash dash model | `--model` |
+| `--skip-ci` | dash dash skip-ci | `--skip-ci` |
+| `/fast` | slash fast | `/fast` |
+| `ANTHROPIC_API_KEY` | anthropic API key | `ANTHROPIC_API_KEY` |
+| `HTTP_PROXY` | HTTP proxy | `HTTP_PROXY` |
+| `scene_beat` | scene beat | `scene_beat` |
+| `x86_64` | x86 64 | `x86_64` |
+| `package.json` | package dot jay-son | `package.json` |
+| `README.md` | read me dot M D | `README.md` |
+| `src/tools.ts` | src slash tools dot T S | `src/tools.ts` |
+| `~/.claude` | tilde slash dot claude | `~/.claude` |
+| `>=` (standing alone) | greater than or equal to | `>=` |
+| `` `--model` `` | dash dash model | `` `--model` `` |
+| `` `-p` `` | dash p | `` `-p` `` |
+
+**The rules:**
+- A token is a run without spaces, less the sentence's punctuation around it: an opening paren or quote; a closing one, a comma, stop, colon or a possessive's 's.
+- **Long flags:** `--` and a letter.
+- **Paths:** a slash with a letter, and led by `/`, `~/`, `./` or `../`, or two slashes, or ending in a file name. So `/fast` is a path of one name.
+- **File names:** a known extension, or a dotfile such as `.env`.
+- **Snake names:** underscores between letters or digits. A capital run is said as a word if it has a vowel (KEY, MAX), spelled if it has none (HTTP, SDK), or as `CAPITALS` lists it (API, ID, README).
+- **Comparisons:** `>=`, `<=`, `!=`, `==`, `===`, `!==`, `&&` and `||`, standing alone.
+- **Backticks** are never said.
+- **Short flags** (`-p`, `-rf`, letters spelled) only inside backticks. Everywhere else they are left alone, because `-x` is minus x in a formula, and math is much of VizMode.
+
+**Deliberately left alone:**
+- `-x` and `f(-x)` outside backticks, and ` -- ` between words (an em dash).
+- `and/or`, `input/output`, `km/h`, `24/7` and `01/02/2023`: one slash in prose, or digits only.
+- Web addresses (`https://…`, `www.…`) and domains (`vizmode.ai`), which ElevenLabs documents normalizing itself.
+- Dotted identifiers with no known extension (`Session.submit`), `camelCase`, versions (`v2.1`), numbers (`3.14`), `e.g.`, `x²`, `@vizmode/core`, `__init__`, and arrows (`->`, `=>`), which prose uses.
+- `Node.js` *is* read, as "Node dot J S", since `js` is an extension. That is acceptable, but it is the one prose-adjacent reading.
+
+**Timing.** A token is cut where the caption's words begin (`wordsOf`). The first piece takes the token's leading punctuation, and each piece the separator after its word. Each piece is its own swap:
+- `src/tools.ts` is "src slash " and "tools dot T S", so `tools.ts` starts when the voice says "tools".
+- In `captionAlignment`, punctuation leading a swap's caption stretch now takes the swap's start. The word after it begins when the voice begins the stretch, so `--model` starts on "dash", for lexicon entries too. A swap whose caption starts with a letter is timed exactly as before.
+
+**Anchors.** `findAmong` (scene/src/beat.ts) now tries the written form before loose forms: a reference with punctuation around a word (`--model`, `/fast`, `` `-p` ``) names the word that punctuation leads in the line.
+- A bare word resolves as it always has: `fast` is still the first "fast".
+- Where the written form is nowhere, the loose match runs as before.
+- The one anchor that moves is a punctuated one whose line also has the bare word earlier. It used to resolve to that wrong, earlier word.
+
+**`pronounce` fixes:**
+- A key led by `-`, `--` or `/` and then a letter or digit matches only where a word begins.
+- Symbol keys (`x²`, `π`, `.NET`) match as before.
+
+**Guide and readouts:**
+- **The code topic** has a SAYING CODE section with this exact case: "Start it with --model opus, or switch later with /model." It lists what is read and what is not, the lexicon override, and anchoring on `--model`.
+- **The primer** and `story.pronounce`'s schema description say to write code as code.
+- **scene_check's readout** names both sources: "Spoken otherwise than written, as code is read aloud or the story's "pronounce" says; captions as written".
+
+**Cost and cache:**
+- Lines already voiced keep their audio, since only a line without audio is spoken.
+- A new or edited line with code is spoken in its new form, under a new key, and a little longer in characters.
+
+**Tests:**
+- **core/test/spoken-code.test.ts:** every shape, sentence punctuation and possessives, prose left alone, the lexicon overriding, `-p` not matching in `re-p`, and word timing through `captionAlignment` and `timingFromAlignment`: `--model` from "dash", `tools.ts` from "tools", later words unmoved.
+- **scene/test/beat.test.ts:** `"--model"` and `"/fast"` resolve to the punctuated word, a bare `fast` still to the first, and `--model` in a line without it to `model` loosely.
+- **host-local/test/spoken-code.test.ts:** through the real ElevenLabs client to the fake voice on this computer (e2e/fake-voice.ts). The check shows the spoken line, and the voice receives "The model you start with dash dash model stays.". The caption and its alignment keep `--model`. A Dot at `"--model"` lands, within 2 ms, as the fake voice begins "dash", not at the earlier bare "model".
+
+pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,639 tests, 1 skipped. The host-local e2e (Playwright's Chromium and WebKit through host-local/e2e/launch.ts, the fake voice) passed 70 of 71. The one failure, "a click on the bar plays with sound…", said its audio "never arrived"; its narration has no code in it, and it passed alone on a rerun.
