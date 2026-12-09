@@ -97,6 +97,7 @@ import { Liquid, Particles, particles } from "./matter.ts";
 import { Trail, echoes, trail } from "./trail.ts";
 import { sweep } from "./sweep.ts";
 import { Spans } from "./spans.ts";
+import { Sequence } from "./sequence.ts";
 import { Table } from "./table.ts";
 import { Dial } from "./dial.ts";
 import { Colorbar, Raster, raster } from "./raster.ts";
@@ -4231,6 +4232,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Page", Page],
   ["Funnel", Funnel],
   ["Table", Table],
+  ["Sequence", Sequence],
   ["Module", Module],
   ["Map", MapC],
   ["Keyboard", Keyboard],
