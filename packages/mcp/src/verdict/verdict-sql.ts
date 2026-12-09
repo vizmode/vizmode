@@ -5,6 +5,7 @@
  */
 
 import migration0001 from "../../migrations/verdict/0001-initial.sql";
+import migration0002 from "../../migrations/verdict/0002-withdrawn.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Verdict from "./verdict.ts";
@@ -12,6 +13,7 @@ import { fromRow } from "./verdict.ts";
 
 const migrations: readonly Migration[] = [
   { aspect: "verdict", version: 1, name: "initial", sql: migration0001 },
+  { aspect: "verdict", version: 2, name: "withdrawn", sql: migration0002 },
 ];
 
 const COLUMNS =
@@ -19,7 +21,7 @@ const COLUMNS =
   "source, mode, model, standardsVersion, promptVersion, recommendation, " +
   "confidence, decision, applied, reason, verdict, holds, injection, " +
   "urgent, failure, error, inputTokens, outputTokens, cacheReadTokens, " +
-  "cacheWriteTokens, costMicros, pictures, decidedAt";
+  "cacheWriteTokens, costMicros, pictures, decidedAt, withdrawn";
 
 function insert(
   sql: SqlStorage,
@@ -35,8 +37,9 @@ function insert(
         "recommendation, confidence, decision, applied, reason, verdict, " +
         "holds, injection, urgent, failure, error, inputTokens, " +
         "outputTokens, cacheReadTokens, cacheWriteTokens, costMicros, " +
-        "pictures, decidedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, " +
-        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING " +
+        "pictures, decidedAt, withdrawn) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, " +
+        "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+        "RETURNING " +
         COLUMNS,
       def.galleryId,
       def.storyId,
@@ -67,6 +70,7 @@ function insert(
       def.costMicros,
       def.pictures,
       decidedAt,
+      def.withdrawn === true ? 1 : 0,
     ),
   );
 }
@@ -146,6 +150,24 @@ function selectSince(sql: SqlStorage, since: number): Verdict.Val[] {
       " FROM Verdict WHERE decidedAt >= ? ORDER BY verdictId",
     since,
   ).map(fromRow);
+}
+
+/**
+ * Marks the maintainer's declines of these submissions as withdrawn,
+ * judging nothing of their content; answers how many were marked.
+ */
+function markWithdrawn(sql: SqlStorage, galleryIds: readonly string[]): number {
+  if (galleryIds.length === 0) {
+    return 0;
+  }
+  return rows<{ verdictId: number }>(
+    sql,
+    "UPDATE Verdict SET withdrawn = 1 WHERE source = 'maintainer' AND " +
+      "decision = 'decline' AND withdrawn = 0 AND galleryId IN (" +
+      galleryIds.map(() => "?").join(", ") +
+      ") RETURNING verdictId",
+    ...galleryIds,
+  ).length;
 }
 
 function deleteByStory(sql: SqlStorage, storyId: string): void {
@@ -333,6 +355,7 @@ export {
   selectByDigest,
   selectUrgent,
   selectSince,
+  markWithdrawn,
   deleteByStory,
   deleteByStudio,
   putTask,
