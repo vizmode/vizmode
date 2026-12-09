@@ -78,7 +78,10 @@ function corners(b: Box): Vec[] {
 function besideAt(label: Box, a: Vec, b: Vec, m: Vec): void {
   const level = Math.abs((label.y0 + label.y1) / 2 - m[1]) < 0.06;
   const over = Math.abs((label.x0 + label.x1) / 2 - m[0]) < 0.06;
-  assert.ok(level || over, `${JSON.stringify(label)} is not beside ${m}`);
+  assert.ok(
+    level || over,
+    `${JSON.stringify(label)} is not beside ${m.join(", ")}`,
+  );
   const sides = corners(label).map((c) => Math.sign(leftOf(c, a, b)));
   assert.ok(
     sides.every((s) => s === sides[0]),
@@ -188,6 +191,6 @@ void suite("labels beside a diagonal", () => {
     assert.ok(label.x0 > p.x1 && label.x1 < q.x0, JSON.stringify(label));
     assert.ok(label.y1 < q.y0);
     const mid = f.nodes.get("c")!.anchors.mid!;
-    assert.ok(mid[0] > p.x1 && mid[0] < q.x0, `mid at ${mid}`);
+    assert.ok(mid[0] > p.x1 && mid[0] < q.x0, `mid at ${mid.join(", ")}`);
   });
 });
