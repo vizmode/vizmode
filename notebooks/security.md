@@ -571,7 +571,7 @@ Two more were confirmed here and fixed on main, independently, by the sign-in an
   - Checkout doesn't pin `payment_method_types`, so the saved method may be any the Dashboard enables.
 - **Fix:** a new column, `CreditAccount.topUpProcessing`, migration `credits/0002-topup-processing.sql`. A processing charge sets it, and no top-up starts while it is set, however long that takes. The charge's webhook clears it through `settle`, whether the charge succeeded or failed, and so does forgetting billing. Turning auto top-up off and on again leaves it set.
 - **Test:** "a charge still processing counts against the ceiling, and no second starts while it does, however long it takes".
-- **Worth deciding:** whether Checkout should take cards alone (`payment_method_types[0]=card`). That would also keep auto top-up's "card" wording true.
+- **Decided after review:** Checkout takes cards alone (`payment_method_types[0]=card`; Apple Pay and Google Pay ride on cards), so what auto top-up charges is answered at once. The guard stays, as a defense either way. Test: `auth/test/billing.test.ts`, the Checkout request.
 
 **3. Medium-low: chargebacks were ignored.** *Fixed.*
 - **What happened:** only `charge.refunded` was acted on. A person could buy minutes, dispute the charge with their bank, and keep the minutes. Worse, auto top-up went on charging the card whose holder had just disputed a charge, each charge a likely second dispute, and dispute rates put the Stripe account at risk.
@@ -604,20 +604,49 @@ Two more were confirmed here and fixed on main, independently, by the sign-in an
 - **Fix:** characters XML can't hold (C0 controls other than tab, newline and return; U+FFFE and U+FFFF; lone surrogates) are left out of the SVG.
 - **Test:** `mcp/test/card.test.ts`, which renders the card with them.
 
-### Not fixed: recommendations
+### After review: the recommendations, decided
 
-- **Low: a refund or dispute that arrives before its payment's credit is lost.**
-  - Stripe doesn't promise event order. If the payment's events failed delivery (a deploy, say) and were still being retried when a refund arrived, `refund` answers "unknown payment" and the event is kept as applied, never retried. The purchase is credited later, whole.
-  - The existing test "a refund of a payment never credited is unknown, and kept" makes keeping the event deliberate.
-  - Either keep such refunds and apply them when the payment is credited, or answer non-2xx so Stripe delivers them again. A payment that isn't VizMode's already never reaches this point: it names no person.
-- **Low (product): a story held or unpublished by review still plays at its link if its author also shared it.** `/story/<page>` falls back from published to shared, so the live, unreviewed version plays there, and in embeds and oEmbed, with noindex. If that matters, holding a published story could also turn its sharing off.
-- **Hardening:**
-  - The site's page CSP is `script-src 'self' 'unsafe-inline'` with no `default-src`. No injection was found, but any future one would run as script and could send data anywhere by image. Astro's CSP hashes or nonces would remove `'unsafe-inline'`.
-- **Info:**
-  - Titles accept bidi and zero-width characters, a spoofing risk in the gallery. Credits already refuse them (`core/src/licenses.ts`'s `UNSAFE`), and titles could do the same.
-  - Handles are public and unreviewed, but restricted to `[a-z0-9-]` and checked against reserved words.
-- **Info:** `AuthRpc.forgetBilling` takes the site as a caller, with any person id. The site is trusted with person ids everywhere, and it never calls this.
-- **Info:** the view's share tools are `visibility: ["app"]`, which the server can't enforce. A client that ignores the flag lets the model share the current story by link, and nothing else.
+The coordinator decided each recommendation; four were built on this branch, each with tests.
+
+**7. Low: a refund or chargeback told before its payment was credited was lost.** *Fixed.*
+- Stripe doesn't promise event order. If the payment's events failed delivery (a deploy, say) and were still being retried when a refund arrived, `refund` answered "unknown payment" and the event was kept as applied, never retried. The purchase was credited later, whole.
+- **Fix:** such a refund or chargeback is kept in `PendingRefund` (migration `credits/0003-pending-refunds.sql`) and applied once, in the order told, when the payment is credited. A chargeback told early also keeps that payment from saving its card, and turns auto top-up off at once.
+- **Tests:** `auth/test/billing.test.ts`, one out-of-order test for a refund (told twice, then partly refunded again later) and one for a chargeback. They replace the test that made dropping deliberate.
+
+**8. Hardening: the site's pages run no inline script but by its hash.** *Done.*
+- **Before:** `script-src 'self' 'unsafe-inline'` with no `default-src`, so any HTML injection would have run as script.
+- **Now:**
+  - Astro's CSP (`security.csp`, Astro 7) hashes every inline script it renders.
+  - For a page the Worker renders, Astro puts the hashes in a CSP header, which the middleware folds into the site's own policy in its place (`astroPolicy`, `scriptHashes`).
+  - For a prerendered page, Astro writes a `<meta>`, and `scripts/static-csp.ts` puts the union of those hashes into the static files' `/*` rule after the build.
+  - The baseline is `default-src 'self'`, with `img-src`, `media-src` and `font-src` adding `data:` and `blob:`, and `object-src 'none'`.
+  - Styles stay `'self' 'unsafe-inline'`, since islands set style attributes, which no hash allows.
+  - The embed page now gets the same policy, framed by anyone and posting nothing; before, it had no script policy at all.
+- **One inline handler** stood in the way: My stories' poster had `onerror="this.remove()"`. A listener does that now.
+- **Verified:**
+  - The e2e tours every page, as owner and visitor, in Chromium and WebKit: home, /mcp, /privacy, /terms, /standards, the gallery and its search, a story's page, the embed page, a series, My stories, Series, Account, a profile, and the 404.
+  - It finds no CSP violation and no console refusal, every island hydrated, the account server island arrived, the player framed, and axe clean on five pages.
+  - An inline script or handler slipped into a page runs in neither browser.
+  - The player's own frame refuses `eval` by design (its STORY_CSP), and WebKit reports that probe, and the sandbox keeping the frame from its parent, to the page too. The tour leaves those out, and only those.
+  - Every mcp e2e then ran (36 of 37 passed; share-view's popover timed out once under the full run's load and passed alone, 5 of 5) with every CSP refusal on any page logged. The only refusals were:
+    - this e2e's own injection and cross-site framing checks;
+    - the in-chat view's frame (`about:srcdoc`, the MCP App's own `connect-src 'none'`) refusing a fetch of a player chunk, which is that view's policy, not the site's.
+
+**9. Info: titles could hold bidirectional controls and zero widths.** *Fixed.*
+- **Fix:** U+200B–U+200F, U+202A–U+202E, U+2066–U+2069 and U+FEFF are taken out on input, on every path (core's `withoutControls`, in naming.ts):
+  - a story's title and description: the model's beat, the site's and the CLI's rename, and a public form read for a fork or the review CLI's import;
+  - a series' title and description: the site, the AI's `story.series` and `scene_series`, and the review CLI through the studio;
+  - handles;
+  - credit names, which until now were refused with them and are now cleaned.
+- Right-to-left text is untouched.
+- **Tests:** `core/test/naming.test.ts`, `core/test/licenses.test.ts`, `host-local/test/naming.test.ts` (the model's beat, a rename, a series by the model), `mcp/test/series-service.test.ts` (the site's series and rename, and no hidden twin of a title) and `mcp/test/account.test.ts` (handle and credit).
+
+**Declined:** a story held or unpublished by review that its author also shared keeps playing at its link. That is sharing, as designed.
+
+**Still info:**
+- Handles are public and unreviewed, but restricted to `[a-z0-9-]` and checked against reserved words.
+- `AuthRpc.forgetBilling` takes the site as a caller, with any person id. The site is trusted with person ids everywhere, and it never calls this.
+- The view's share tools are `visibility: ["app"]`, which the server can't enforce. A client that ignores the flag lets the model share the current story by link, and nothing else.
 
 ### Checked and sound
 
@@ -711,6 +740,6 @@ Two more were confirmed here and fixed on main, independently, by the sign-in an
 **Caching and headers**
 - **Private pages** are `private, no-store`: `/mine`, `/mine/series`, `/account`, story pages, the account server island and `/s/<id>`. A person's own media is `private, no-cache`, shared media `no-store`, and assets `private, immutable`.
 - **The gallery and profiles** are public for 60 s and hold nothing of the visitor's: the account link is a server island. The featured row is built from public data.
-- **CSP:** `object-src 'none'`, `base-uri 'self'`, a form-action allowlist, `frame-ancestors`, nosniff, `strict-origin-when-cross-origin`, and a Permissions-Policy denying camera, microphone and geolocation, and HSTS (from the sign-in review).
+- **CSP:** `default-src 'self'`, scripts by hash alone (finding 8), `object-src 'none'`, `base-uri 'self'`, a form-action allowlist, `frame-ancestors`, nosniff, `strict-origin-when-cross-origin`, a Permissions-Policy denying camera, microphone and geolocation, and HSTS (from the sign-in review).
 - **Cookies:** `__Host-` prefixed, Secure, HttpOnly, SameSite=Lax and Path=/.
 - **robots.txt** is Cloudflare's managed content signals. Private pages need no Disallow, since they are signed-in only or 404.
