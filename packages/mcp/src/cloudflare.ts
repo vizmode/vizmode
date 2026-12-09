@@ -18,6 +18,8 @@ export interface Env {
   readonly AUTH: Service<AuthRpc>;
   /** MCP calls per person; tool calls can be costly engine jobs. */
   readonly MCP_LIMIT: RateLimit;
+  /** The in-chat views' reads per person (service.ts's VIEW_READS). */
+  readonly VIEW_LIMIT: RateLimit;
   /** Viewer sign-in callbacks per address. */
   readonly SIGNIN_LIMIT: RateLimit;
   /** This Worker's origin: the resource tokens are for, MCP at its root. */

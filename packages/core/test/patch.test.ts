@@ -108,6 +108,27 @@ void suite("a patch to a committed beat", () => {
     );
   });
 
+  void test("names every edit that misses in one answer, each against the text the edits that apply leave", () => {
+    const errors = errorsOf(
+      patch({
+        replace: "b1",
+        edits: [
+          { old: '"label":"one"', new: '"label":"uno"' },
+          { old: '"width": 9', new: '"width": 3' },
+          { old: '"label":"one"', new: '"label":"un"' },
+          { old: '"label":"two"', new: '"label":"dos"' },
+          { old: '"colour"', new: '"color"' },
+        ],
+      }),
+    );
+    assert.deepEqual(
+      errors.map((e) => /^edits\[(\d)\]/.exec(e)?.[1]),
+      ["1", "2", "4"],
+      errors.join("\n"),
+    );
+    assert.match(errors[1]!, /edit 0 changed it/);
+  });
+
   void test("names every place an old text occurs, when it occurs more than once", () => {
     assert.deepEqual(
       errorsOf(

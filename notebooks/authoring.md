@@ -979,3 +979,112 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
 - **Browser suites,** in Playwright's Chromium through `host-local/e2e/launch.ts`:
   - host-local's app, live and sandbox e2e passed, 54 of 54;
   - the mcp interface e2e failed once, waiting 30 s for the story share sheet's "Stop sharing" button, which is site code this work does not touch. It passed on the next run.
+
+## One current source per component, refusals that keep nothing, and six smaller defects (2026-12-08, night)
+
+A second batch of reports from agents building stories on vizmode.ai, and a sharper one from seven more that the coordinator relayed while this work was under way. Each item was reproduced first with a test that failed, then fixed at its cause.
+
+**1. Pending components were lost, and edits went to a copy nobody meant.**
+- **What happened:** a scene_check of a new beat left a component pending, with its edits applied to the latest beat's source. A scene_beat `{"replace": "b1"}` then took the pending source into b1, and its readout said "It took Pipeline as last checked". But b2 had committed a copy of its own, so b2 and every beat after it kept the old source. The commit had also emptied the pending set (`#pending = {}` on every commit). So the next beat drew the old source, and the check's change was nowhere but b1. A library edit sent with a replacement went to the replaced beat's version (`#sourcesFor(replace)`), or to the pending copy when there was one, and an error that missed named neither.
+- **Cause:** pending components and replacements followed two different models. Pending meant "what the next beat takes", but a replacement took it into an earlier beat. Edits with a replacement went to that beat's own version. Neither reached past a later beat's own copy.
+- **The model now** (see item 2): a component has one current source in a story. It is the pending one, else the latest beat's.
+  - `"library"` edits go to the current source, whichever beat they come with.
+  - A commit takes every pending component. `#keep` compares against the latest beat's sources, so nothing pending is left behind.
+  - What a replacement sets holds from its beat on (item 2), so the latest beat has it after the commit.
+  - After a commit, pending keeps only what the latest beat still lacks: a component the beat named, carrying its own unchanged. Nothing is dropped except by `"Name": null` or by a commit that took it.
+- **Which source an edit went to:** an edit that misses now says so. "`"old" is not in Pipeline's pending source … Edits go to a component's pending source while it has one, as a check left it for the next commit to take`", or "`… is not in Disc's source … Edits go to the committed source, as b2 has it, whichever beat they come with`". `scene_library` with a name shows the current source. When the source is pending, a first line says so.
+- **A bare replacement takes pending components as pending:** `#refresh` leaves them out of the library it builds, so `#keep` takes them and the readout's "It took Pipeline as last checked" is true.
+- **Kept as it was:** a replacement that resends a component exactly as its beat already had it, as a beat sent whole again to fix its script does, sets nothing. So the later beats' copies stay (`sets` in `#plan`).
+
+**2. A fix didn't reach later beats that carried their own copy. Decided: one current source per story, and a replacement's change holds from its beat on.**
+- **The choice:** two designs were on the table.
+  - **Name and refresh:** the readout names each later beat still on an older copy, and the bare replacement that updates it.
+  - **Re-check against the new source:** the later beats' older copies give way to it, and each is checked again.
+
+  The second was chosen, because it is the only one that makes a fix one call. The first still needs a call per beat. Worse, the source the bare replacement takes (b2's, with the fix) lacks whatever the later beat's copy added, and the edits written for that copy no longer fit it. That was the refusal the agents reported. With one current source, edits go to the latest source, the fix carries what later beats added, and every beat from the replaced one on draws it.
+- **Earlier beats keep exactly what they were committed with.** A change to b2 never touches b1. "From b1 on" is everywhere. Changing a component in the middle of a story so that only some beats differ is still possible, by replacing them in order. It is rare.
+- **How:**
+  - `supersededLater` finds the later beats whose own copy differs from what the replacement sets.
+  - `#recheckLater` builds each later beat's version without its superseded copies (`withoutSuperseded`), checks it as before, and returns the trimmed beat.
+  - `#replace` stores the trimmed beat.
+  - The commit is all or nothing as any replacement is: if a later beat fails with the new source, the replacement is refused with errors that name that beat.
+- **One call:** `{"replace": "b2", "library": {"Pipe": {"edits": […]}}}`, with no edits to b2's JSON, is b2 as committed with that library (`#refresh`). This is the "apply from a beat on" the agents asked for. A `"from"` key on the library entry was weighed and not built, since a replacement already names the beat. `{"replace": "b1"}` alone brings b1 to the current source.
+- **Readouts:**
+  - A replacement whose change superseded later copies warns, once per component: "Pipeline: b2 had a copy of Pipeline of its own, older than this one; from b1 on every beat draws this Pipeline, and it was checked again with it".
+  - Every readout now has a `versions:` line whenever some beats draw an older source than the latest beat's: "versions: Pipeline is older in b1–b2 than the current one (b3); {"replace": "b1"} alone brings a beat to the current one". It is absent when every beat has the current source. It comes from the session, not the engine's readout job, so local and hosted build it the same way.
+- **Documented** in the manual's replace paragraph (primer.ts), in two sentences.
+
+**3. A refused scene_beat dropped a pending component.** A replacement that also carried `"Shards": null` was refused, yet Shards was gone from the pending list.
+- **Cause:** only calls built on the last check's beat (`"checked": true`) were held whole (#holdPending, from the evening's work). On every other path:
+  - `#keep` dropped a null before the beat was known to pass;
+  - `#remember` kept compiled components;
+  - `#unkept` noted failures.
+- **Fix:** every scene_beat and every scene_check is all or nothing: `submit` and `check` hold the pending components before the call and put them back if it is refused or fails. A check that passes keeps what it sent, as before.
+- **Hints:** what a refused call sent that is now neither committed nor pending is noted as not kept. The components line says "not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again)". An edit to a component that was never kept adds the same, to its "this session has no …" error.
+- **A whole beat checked and refused** is still held for `"checked": true` with its library. The check kept nothing, so the library reads the same again.
+
+**4. `color: null` crashed a check** with "Cannot read properties of null (reading 'trim')".
+- **Cause:** `paintColor` passed null to the parser.
+- **Fix:**
+  - `color` null, or "none", now inherits, as an unset color does. Component code writes `color: p.color ?? null`, and that is what it means.
+  - `halo` and a term's `colors` take null as none.
+  - `parseColor` and `flatColor` answer any non-string in words ("color: 3 is not a color; …"), so no color read anywhere meets a crash inside the parser.
+
+**5 and (d). Reserved timing words.** "start", "end" and "after" alone mean the line's start, its end, and when the change before ends.
+- **Decided:** the spoken word is named by its count, `"start#1"` (`"l3:end#1"` from another line). The count is the occurrence grammar every word already has. It needs no escaping in JSON, as quoting would (`"\"start\""`), and it cannot collide with `"l3:word"`, as a `"word:start"` prefix would, since a line id goes before the colon. It already resolved; nothing said so.
+- **Errors and warnings:**
+  - `"start#2"` past the line's one "start" now ends ""start" alone is the line's start, not the word; the spoken "start" is "start#1", counted from 1" (`reservedHint`).
+  - The "too quick to follow" warning names the clash (`reservedClash`). For example, "at": "end" in a line that says "to the end, and stops" with "over": "end", where "at" read the word as the line's end and "over" read it as the spoken word, gives a 0.3 s change. The warning now says ""at": "end" is the line's end, not the word "end" the line says, so to start on that word write "at": "end#1"; and "over": "end" is the word "end" the line says, since it says one, so to run to the line's end write "over": "line"".
+- **Documented:** the manual's timing lines list the reserved words, and say that "over" takes `"l3:gap"`, which it always did (`resolveSpan` uses `findWord`).
+
+**6. Text `backing`.** A halo rings each letter, so a dashed rect under the text still showed between the letters.
+- **The option:** `text(s, {backing: true})`, or a color, paints a box of the background under the whole text.
+- **Shared with Sequence:** it reuses Sequence's knockout. `knockout()` and `KNOCKOUT_PAD` moved from sequence.ts to flatten.ts, and Sequence imports them.
+- **As a halo:** the mark is a halo mark (`…/backing~halo`). It fades with the words in a dive, it is not ink for `ctx.ink`, and the lint reads it as a halo as wide as the text, which paints out any line beneath.
+- **Documented** in one sentence beside halo in the components guide, and in text()'s option list.
+
+**7. A layout added before its items** now gets one error, at the first state, with the pattern: "arranges "a" and "b", which step 4 (add "a") and step 6 (add "b") add later in this beat, but a layout comes in with its items, never before them. To bring them in on different lines, add the layout and all its items in one step, one word per item across the lines and none for the layout, which arrives with its first: {"add": [{"id": "a", …}, {"id": "b", …}, {"id": "row", …}], "at": ["l2:ten", "l3:twenty"]}". The words are each item's line and its first word (`layoutsBeforeItems` in validate.ts).
+
+**(b) Replacing an earlier beat no longer throws the held check away.** After a replacement commits, the last check's beat, if it passed and is not committed, is planned again over the new history (`#recheckHeld`).
+- **It still passes:** it is restamped and stays held, and the commit's notes say "the last scene_check's beat still passes over b1 as it now is, and stays held: commit it with scene_beat {"checked": true}".
+- **It no longer passes:** it is held as a failed check is, restamped, so `"checked": true` with "edits" fixes it without resending it. The note gives its new errors.
+- **Not covered:** a held beat that replaces the beat just replaced, or one whose pending components were changed since.
+
+**(c) A check answers every problem it can find at once.**
+- **Edits:** every edit that misses, in a beat's JSON or a component's source, is named in one answer. Each is matched against the text the edits that do apply leave (`editFailures`). Before, the first miss stopped the list.
+- **Drawing options:** an error in what a check was asked to draw ("at", "parts", "sweep") comes with the beat's own errors.
+- **Component edits:** a component edit that misses comes with the beat's shape errors.
+- **Already combined:** fold, state and lint errors were already gathered across the whole beat.
+
+**Model-facing text:**
+- **Changed:** the manual's replace paragraph (two sentences), its timing lines (one more line), and the components guide's text() line. tools.ts changed only in the scene_library handler.
+- **Not changed:** the tool descriptions, which others are editing.
+- **Subjects:** no wording names one.
+
+**Tests:**
+- **`host-local/test/current-source.test.ts`,** each case with the components in a child process and in this one:
+  - a replacement takes a pending component into every later beat, older copies included, and the next beat keeps it;
+  - a bare replacement takes the pending component;
+  - edits go to the pending source, else the committed one, and an edit that misses says which;
+  - a change from a beat on in one call, with the `versions:` line;
+  - a beat sent whole again keeps later copies;
+  - a refused replacement keeps a pending component it dropped with null;
+  - a refused check or beat keeps neither new components nor edits.
+- **`host-local/test/reserved-words.test.ts`:**
+  - "start#1", "start#2", "l1:end#3", "l1:after#1" and "over": "l2:more";
+  - the clash in the too-quick warning;
+  - the layout error once, and its pattern passing;
+  - a check answering a drawing-option error, a beat error, two missed component edits and a shape error at once.
+- **`host-local/test/checked.test.ts`:** a rejected beat keeps nothing, so "checked" still commits; the held beat is re-checked after a replacement, kept when it passes, and when it does not, held for edits that then commit it.
+- **`mcp/test/worker.test.ts`,** hosted: a refused beat with a null keeps the pending component across an eviction; scene_library shows it as pending; a bare replacement takes it and supersedes b2's copy.
+- **`scene/test/elements.test.ts`:** color null, "none" and a number; text backing, with its order, its cover of every letter, a color, and a bad value.
+- **`core/test`:** every missed edit, in `patch.test.ts` and `library.test.ts`.
+- **Updated to the new model:** the old tests that expected edits with a replacement to go to that beat's version, a check's pending components to survive its refusal, and a replacement to throw the held check away.
+
+**Verified:**
+- **Checks:** pnpm build, check and lint are clean, with zero warnings. The unit suite passed, 2,933 tests, once the guides test learned text()'s new option. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+- **The hosted path:** `mcp/test/worker.test.ts` passed in workerd, with the new case.
+- **A look:** a check's picture of a haloed and a backed label over a dashed box. The halo leaves the line showing between the words; the backing hides it.
+- **Browser suites,** in Playwright's Chromium through `host-local/e2e/launch.ts`, while other agents ran e2e suites on the same machine:
+  - host-local's app, live and sandbox e2e passed, 54 of 55. The live loop's click-and-slider test failed once on a timeout and passed when run alone.
+  - The mcp interface e2e failed three times in the site's share sheet. Twice it timed out waiting for "Download" and once for "Stop sharing". That is site code this work does not touch, and the same wait the evening's entry saw fail once.

@@ -153,7 +153,7 @@ void suite("guides", () => {
       components,
       /arrow\(from, to, \{bend, head, double, label, labelSide, labelSize\}\)/,
     );
-    assert.match(components, /text\(s, \{[^}]*maxWidth, halo\}\)/);
+    assert.match(components, /text\(s, \{[^}]*maxWidth, halo, backing\}\)/);
     assert.match(components, /between\(p\.s, -Infinity, 0\.5, 0\.1\)/);
     assert.match(components, /sweep\(t, route, width\) puts a blade/);
     assert.match(components, /trail\(\(u\) => sweep\(u, route, 1\)\.at/);

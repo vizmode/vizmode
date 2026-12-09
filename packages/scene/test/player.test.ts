@@ -287,6 +287,159 @@ void suite("player", () => {
     assert.deepEqual(keys(end), keys(p.end(0)));
   });
 
+  void test("a carried node set at a new scene's opening takes its place under the cut, not on a journey after it", () => {
+    const p = new Player(shaper);
+    const push = (id: string, beat: Beat) =>
+      p.push({ id, library: STANDARD_COMPONENTS, beat });
+    push("b1", {
+      script: [
+        {
+          add: {
+            id: "panel",
+            use: "Box",
+            props: { label: "panel", width: 4, height: 1.4 },
+            place: { at: "left", margin: 0.6 },
+          },
+        },
+        { say: "A panel on the left." },
+      ],
+    });
+    push("b2", {
+      scene: { name: "two", carry: ["panel"] },
+      script: [
+        {
+          add: {
+            id: "body",
+            use: "Box",
+            props: { label: "body", width: 6, height: 2 },
+            place: { at: "center" },
+          },
+        },
+        // Placed against a node the opening adds, which is not done yet.
+        {
+          set: "panel",
+          props: { width: 9, height: 1 },
+          place: { beside: "body", side: "above", gap: 0.8 },
+        },
+        { say: "In the new scene, the panel heads the page." },
+        { set: "panel", props: { height: 1.6 } },
+      ],
+    });
+    const cues = p.schedule(1).changes.map((s) => s.cue);
+    assert.equal(cues[1]!.cut, true, "the opening's set is done under the cut");
+    assert.equal(cues[2]!.cut, undefined, "a set after a line is not");
+    const box = (t: number) => {
+      const m = p
+        .frame(1, t, "sequence")
+        .marks.find((m) => m.node === "panel" && m.key === "panel/box");
+      assert.ok(m !== undefined);
+      return transformBox(m.matrix, pathBounds(m.path));
+    };
+    const settledAt = box(SCENE_TRANSITION + p.schedule(1).changes[1]!.end);
+    // From the moment the cut is over it stands where the opening sets it,
+    // through the steps before the first line, rather than travel there.
+    for (const t of [0, 0.1, 0.3, 0.6]) {
+      const b = box(SCENE_TRANSITION + t);
+      assert.ok(
+        Math.abs(b.y1 - settledAt.y1) < 1e-6 &&
+          Math.abs(b.x0 - settledAt.x0) < 1e-6,
+        `at ${t} s into the scene, the panel's top left is ${b.x0},${b.y1}, not ${settledAt.x0},${settledAt.y1}`,
+      );
+    }
+    // Played alone, the scene opens with it there.
+    const alone = p
+      .frame(1, 0.05, "alone")
+      .marks.find((m) => m.key === "panel/box")!;
+    assert.ok(
+      Math.abs(
+        transformBox(alone.matrix, pathBounds(alone.path)).y1 - settledAt.y1,
+      ) < 1e-6,
+    );
+  });
+
+  void test("a node pinned to the top edge keeps that edge as it travels and grows", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          {
+            add: {
+              id: "panel",
+              use: "Box",
+              props: { label: "panel", width: 4, height: 1 },
+              place: { at: "top", margin: 0.4 },
+            },
+          },
+          { say: "The panel takes the whole top of the page as it grows." },
+          {
+            set: "panel",
+            props: { width: 14, height: 4 },
+            place: { at: "top", margin: 0.3 },
+            over: "line",
+          },
+        ],
+      },
+    });
+    const change = p.schedule(0).changes[1]!;
+    for (const u of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+      const m = p
+        .frame(0, change.start + u * (change.end - change.start), "alone")
+        .marks.find((m) => m.key === "panel/box")!;
+      const top = transformBox(m.matrix, pathBounds(m.path)).y1;
+      // From 0.4 below the frame's top edge, at 4.5, to 0.3 below it.
+      assert.ok(
+        top <= 4.2 + 1e-6 && top >= 4.1 - 1e-6,
+        `${u} of the way, its top is at ${top.toFixed(3)}, off the line it is pinned to`,
+      );
+    }
+  });
+
+  void test("a node whose props cannot blend still sets out from its center as it travels and changes", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          {
+            add: {
+              id: "t",
+              use: "Text",
+              props: { text: "short", size: 0.4 },
+              place: { at: "left", margin: 1 },
+            },
+          },
+          { say: "The words change as they move across the frame." },
+          {
+            set: "t",
+            props: { text: "a much longer line of words", size: 0.5 },
+            place: { at: "top", margin: 1 },
+            over: "line",
+          },
+        ],
+      },
+    });
+    const change = p.schedule(0).changes[1]!;
+    const mid = (t: number) => {
+      const ms = p.frame(0, t, "alone").marks.filter((m) => m.node === "t");
+      const bs = ms.map((m) => transformBox(m.matrix, pathBounds(m.path)));
+      return [
+        (Math.min(...bs.map((b) => b.x0)) + Math.max(...bs.map((b) => b.x1))) /
+          2,
+        (Math.min(...bs.map((b) => b.y0)) + Math.max(...bs.map((b) => b.y1))) /
+          2,
+      ];
+    };
+    const was = mid(change.start - 0.01);
+    const set = mid(change.start + 0.001);
+    assert.ok(
+      Math.hypot(set[0]! - was[0]!, set[1]! - was[1]!) < 0.2,
+      `it jumps from ${was.join(", ")} to ${set.join(", ")}`,
+    );
+  });
+
   void test("captions the line being spoken and its current word", () => {
     const p = player();
     const line = p.schedule(1).lines[0]!;
