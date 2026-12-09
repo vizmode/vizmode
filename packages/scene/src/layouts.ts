@@ -123,6 +123,12 @@ const groupProps = z.object({
   pad: z.number().nonnegative().default(0.35),
   color: colorSchema.default("gray"),
   titleSize: z.number().positive().default(0.3),
+  /**
+   * The side of the frame the title stands on: across the top or the
+   * bottom from its left corner, or turned, up the left side or down
+   * the right.
+   */
+  titleSide: z.enum(["top", "bottom", "left", "right"]).default("top"),
   dash: z.array(z.number().positive()).optional(),
 });
 
@@ -146,7 +152,7 @@ function groupTitle(p: GroupProps): TextElement | null {
 
 export const Group = component({
   describe:
-    'A titled frame around other nodes: lays them out in a row (or "direction": "column"), sizes itself to them plus "pad", and puts the title in its top-left corner. Nests: an item may be a Grid, a Row or another Group. Its items take no place of their own but a size.',
+    'A titled frame around other nodes: lays them out in a row (or "direction": "column"), sizes itself to them plus "pad", and puts the title in its top-left corner ("titleSide": "bottom", or "left" or "right" to run it up or down that side). Nests: an item may be a Grid, a Row or another Group. Its items take no place of their own but a size.',
   props: groupProps,
   arranges: "items",
   arrange: (p, sizes, ctx) => {
@@ -158,13 +164,24 @@ export const Group = component({
     );
     const title = groupTitle(p);
     const measured = title === null ? null : ctx.measure(title);
-    // The title takes a band across the top, inside the frame.
+    // The title takes a band inside the frame along its side: across
+    // the top or the bottom, or, turned, down the left or the right.
     const band = measured === null ? 0 : measured.y1 - measured.y0 + TITLE_GAP;
     const titleWidth = measured === null ? 0 : measured.x1 - measured.x0;
+    const side = p.titleSide;
+    if (side === "left" || side === "right") {
+      const shift = side === "left" ? band / 2 : -band / 2;
+      return {
+        width: inner.width + band + 2 * p.pad,
+        height: Math.max(inner.height, titleWidth) + 2 * p.pad,
+        centers: inner.centers.map((c): Vec => [c[0] + shift, c[1]]),
+      };
+    }
+    const shift = side === "top" ? -band / 2 : band / 2;
     return {
       width: Math.max(inner.width, titleWidth) + 2 * p.pad,
       height: inner.height + band + 2 * p.pad,
-      centers: inner.centers.map((c): Vec => [c[0], c[1] - band / 2]),
+      centers: inner.centers.map((c): Vec => [c[0], c[1] + shift]),
     };
   },
   render: (p, ctx) => {
@@ -183,12 +200,44 @@ export const Group = component({
         width: 0.03,
         ...(p.dash === undefined ? {} : { dash: p.dash }),
       },
-      title === null
-        ? null
-        : { ...title, at: [-a.width / 2 + p.pad, a.height / 2 - p.pad] },
+      title === null ? null : titled(title, p, a.width, a.height),
     ];
   },
 });
+
+/** A group's title set on its side of the frame, inside its pad. */
+function titled(
+  title: TextElement,
+  p: GroupProps,
+  w: number,
+  h: number,
+): TextElement {
+  switch (p.titleSide) {
+    case "top":
+      return { ...title, at: [-w / 2 + p.pad, h / 2 - p.pad] };
+    case "bottom":
+      return {
+        ...title,
+        valign: "bottom",
+        at: [-w / 2 + p.pad, -h / 2 + p.pad],
+      };
+    case "left":
+      // Turned to read upward along the side, centered on it.
+      return {
+        ...title,
+        align: "center",
+        at: [-w / 2 + p.pad, 0],
+        rotate: 90,
+      };
+    case "right":
+      return {
+        ...title,
+        align: "center",
+        at: [w / 2 - p.pad, 0],
+        rotate: -90,
+      };
+  }
+}
 
 // ----- Bundle ---------------------------------------------------------------
 
@@ -518,6 +567,12 @@ const quadrantProps = z.object({
   gap: z.number().nonnegative().default(0.3),
   color: colorSchema.default("gray-light"),
   labelSize: z.number().positive().default(0.32),
+  /**
+   * The least width and height of the whole, axes and labels with it:
+   * the cells grow to fill it, their items centered in them.
+   */
+  width: z.number().positive().optional(),
+  height: z.number().positive().optional(),
 });
 
 type QuadrantProps = z.infer<typeof quadrantProps>;
@@ -542,16 +597,25 @@ interface Quad {
  * side, with room left and below for the axes and their labels.
  */
 function quad(p: QuadrantProps, sizes: readonly Size[]): Quad {
-  const cell = {
-    width: Math.max(0, ...sizes.map((s) => s.width)),
-    height: Math.max(0, ...sizes.map((s) => s.height)),
-  };
-  const gw = 2 * cell.width + p.gap;
-  const gh = 2 * cell.height + p.gap;
   const room = (name: string | undefined) =>
     AXIS_GAP + (name === undefined ? 0 : p.labelSize * 1.6);
   const left = room(p.y);
   const below = room(p.x);
+  // As large as the largest item, or as a given size leaves each cell.
+  const cell = {
+    width: Math.max(
+      0,
+      ...sizes.map((s) => s.width),
+      ((p.width ?? 0) - left - AXIS_RUN - p.gap) / 2,
+    ),
+    height: Math.max(
+      0,
+      ...sizes.map((s) => s.height),
+      ((p.height ?? 0) - below - AXIS_RUN - p.gap) / 2,
+    ),
+  };
+  const gw = 2 * cell.width + p.gap;
+  const gh = 2 * cell.height + p.gap;
   const width = left + gw + AXIS_RUN;
   const height = below + gh + AXIS_RUN;
   const grid = {
@@ -573,7 +637,7 @@ function quad(p: QuadrantProps, sizes: readonly Size[]): Quad {
 
 export const Quadrant = component({
   describe:
-    'Lays out up to four nodes as a two-by-two in reading order, in equal cells, with axes along the bottom (labeled by "x") and up the left ("y"), each pointing toward more.',
+    'Lays out up to four nodes as a two-by-two in reading order, in equal cells, with axes along the bottom (labeled by "x") and up the left ("y"), each pointing toward more. Cells are as large as the largest item; "width" and "height" make the whole at least that large, the cells growing to fill it.',
   props: quadrantProps,
   arranges: "items",
   arrange: (p, sizes) => quad(p, sizes),

@@ -202,6 +202,13 @@ export interface ViewerOptions {
   };
 }
 
+/**
+ * How long a view waits at the end of what it has before its button
+ * replays it: past the moment a reply's next turn usually comes, but
+ * not so long that a person done watching finds Play doing nothing.
+ */
+const IDLE_MS = 10_000;
+
 export function startViewer(o: ViewerOptions): void {
   const { source, pinned } = o;
   const reply = o.reply ?? null;
@@ -397,6 +404,29 @@ export function startViewer(o: ViewerOptions): void {
       apply(p, effect);
     }
     show(p);
+    watchIdle();
+  };
+
+  /**
+   * Says the view is idle once it has waited IDLE_MS at the end of what
+   * it has, with turns behind it: its button then replays them
+   * (transport.ts's waiting).
+   */
+  let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  const watchIdle = (): void => {
+    const waiting =
+      tr?.phase === "waiting" && tr.idle !== true && tr.last >= tr.first;
+    if (!waiting) {
+      if (idleTimer !== null) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      return;
+    }
+    idleTimer ??= setTimeout(() => {
+      idleTimer = null;
+      dispatch({ type: "idle" });
+    }, IDLE_MS);
   };
 
   /** Whether sound can start now without a gesture, or is not wanted. */
@@ -930,6 +960,7 @@ export function startViewer(o: ViewerOptions): void {
       ...(pinned !== null || o.whole !== undefined ? {} : sharedHead(p, state)),
     });
     tr = t;
+    watchIdle();
     if (o.whole !== undefined) {
       atPoster(p, r, o.whole.poster, pinned === null ? state : {});
       if ((o.play === true || held) && r.last >= r.first) {

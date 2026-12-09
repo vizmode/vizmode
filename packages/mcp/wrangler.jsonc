@@ -53,6 +53,14 @@
       "namespace_id": "2002",
       "simple": { "limit": 30, "period": 60 },
     },
+    // The in-chat views' reads per person (service.ts's VIEW_READS):
+    // 30 views of a conversation on screen together read about 2300 a
+    // minute (notebooks/security.md, "The code sandbox").
+    {
+      "name": "VIEW_LIMIT",
+      "namespace_id": "2003",
+      "simple": { "limit": 3000, "period": 60 },
+    },
   ],
   "worker_loaders": [{ "binding": "LOADER" }],
   "durable_objects": {
@@ -173,6 +181,11 @@
           "name": "SIGNIN_LIMIT",
           "namespace_id": "2002",
           "simple": { "limit": 30, "period": 60 },
+        },
+        {
+          "name": "VIEW_LIMIT",
+          "namespace_id": "2003",
+          "simple": { "limit": 3000, "period": 60 },
         },
       ],
       "worker_loaders": [{ "binding": "LOADER" }],

@@ -356,7 +356,7 @@ async function mcp(
     });
   }
   const ref: Studio.Ref = { studioId: ctx.props.personId };
-  const { message, count, tooLarge } = await messagesOf(request);
+  const { message, count, tooLarge, viewReads } = await messagesOf(request);
   if (tooLarge === true) {
     return rpcError(
       undefined,
@@ -372,9 +372,13 @@ async function mcp(
     );
   }
   // Each message of a batch is a request, and is counted as one: a
-  // batch once passed hundreds of tool calls for the price of one.
+  // batch once passed hundreds of tool calls for the price of one. The
+  // in-chat views' reads count apart (VIEW_READS), so a conversation
+  // full of views opening at once never spends what Claude's own calls,
+  // and a view's Share, need.
+  const limit = viewReads ? env.VIEW_LIMIT : env.MCP_LIMIT;
   for (let n = 0; n < Math.max(1, count); n++) {
-    const { success } = await env.MCP_LIMIT.limit({ key: ref.studioId });
+    const { success } = await limit.limit({ key: ref.studioId });
     if (!success) {
       return rpcError(message, -32000, "too many requests; wait a minute");
     }
@@ -614,22 +618,52 @@ async function messagesOf(request: Request): Promise<{
   readonly count: number;
   /** Past MAX_BODY: nothing of it was parsed. */
   readonly tooLarge?: true;
+  /** Every message is a call of a view's read (VIEW_READS). */
+  readonly viewReads: boolean;
 }> {
   const text = await capped(request.clone(), MAX_BODY);
   if (text === null) {
-    return { message: undefined, count: 1, tooLarge: true };
+    return { message: undefined, count: 1, tooLarge: true, viewReads: false };
   }
   try {
     const body: unknown = JSON.parse(text);
-    const first: unknown = Array.isArray(body) ? body[0] : body;
+    const all: unknown[] = Array.isArray(body) ? body : [body];
+    const first: unknown = all[0];
     return {
       message: typeof first === "object" && first !== null ? first : undefined,
-      count: Array.isArray(body) ? body.length : 1,
+      count: all.length,
+      viewReads: all.length > 0 && all.every(isViewRead),
     };
   } catch {
     // Not JSON: the SDK answers it as it answers any malformed request.
-    return { message: undefined, count: 1 };
+    return { message: undefined, count: 1, viewReads: false };
   }
+}
+
+/**
+ * The app-only tools an in-chat view reads with, which count against a
+ * person's VIEW_LIMIT rather than MCP_LIMIT: its state, its narration
+ * and pictures, its fonts and MathJax, and whether its story is shared.
+ * A long conversation's views opening together ask these by the
+ * hundred. What changes anything (scene_view_event and _report, and
+ * sharing's set, embed and site link) stays on MCP_LIMIT, with
+ * Claude's own calls.
+ */
+export const VIEW_READS: ReadonlySet<string> = new Set([
+  "scene_view_state",
+  "scene_view_chunk",
+  "scene_view_asset",
+  "scene_view_sharing",
+]);
+
+function isViewRead(m: unknown): boolean {
+  const message = m as RpcMessage | null;
+  const name = (message?.params as { name?: unknown } | undefined)?.name;
+  return (
+    message?.method === "tools/call" &&
+    typeof name === "string" &&
+    VIEW_READS.has(name)
+  );
 }
 
 /**

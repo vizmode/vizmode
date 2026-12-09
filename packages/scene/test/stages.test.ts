@@ -132,8 +132,24 @@ void suite("Checklist", () => {
       0.02,
     );
     assert.ok(sameColor(ink(f, "list/s3/text"), "ink"), "current reads in ink");
-    assert.ok(sameColor(ink(f, "list/s1/text"), "gray"), "done is grayed");
+    assert.ok(sameColor(ink(f, "list/s1/text"), "ink"), "done reads in full");
     assert.ok(sameColor(ink(f, "list/s5/text"), "gray-light"));
+  });
+
+  void test("a finished list reads as done, not disabled: every step in ink, every check in its color", () => {
+    const f = run(checklist({ current: STEPS.length + 1 }));
+    assert.deepEqual(errors(f), []);
+    STEPS.forEach((_, i) => {
+      const row = `list/s${i + 1}`;
+      assert.ok(sameColor(ink(f, `${row}/text`), "ink"), `${row} in ink`);
+      assert.equal(mark(f, `${row}/check`).opacity, 1);
+      const badge = mark(f, `${row}/badge`).fill;
+      assert.ok(badge !== null && badge !== undefined);
+      assert.ok(sameColor(badge, "green"), `${row}'s badge is the done color`);
+    });
+    // A done color of one's own is kept.
+    const own = run(checklist({ current: STEPS.length + 1, done: "blue" }));
+    assert.ok(sameColor(mark(own, "list/s1/badge").fill!, "blue"));
   });
 
   void test("between two steps, the highlight is between their rows and the check half drawn", () => {
@@ -563,6 +579,40 @@ void suite("Bar", () => {
     near(index.y1 - index.y0, 2, 1e-3);
     near(floor.y1 - floor.y0, 2.5, 1e-3);
     near(f.nodes.get("bar")!.anchors.sumTop![1], index.y1, 1e-3);
+  });
+
+  void test('"show" fades a bar in its place, and the chart holds still', () => {
+    const all = run(bars({}));
+    const faded = run(
+      bars({
+        bars: [
+          { name: "sum", value: 7 },
+          { value: 5, label: "floor", show: 0.25 },
+        ],
+      }),
+    );
+    const hidden = run(
+      bars({
+        bars: [
+          { name: "sum", value: 7 },
+          { value: 5, label: "floor", show: false },
+        ],
+      }),
+    );
+    assert.deepEqual(errors(faded), []);
+    assert.deepEqual(
+      drawn(under(faded, "bar/b2")),
+      drawn(under(all, "bar/b2")),
+      "in its place",
+    );
+    for (const m of under(faded, "bar/b2")) {
+      assert.ok(m.opacity <= 0.25 + 1e-9, `${m.key} at ${m.opacity}`);
+    }
+    for (const m of under(hidden, "bar/b2")) {
+      assert.equal(m.opacity, 0, m.key);
+    }
+    assert.ok(under(faded, "bar/sum").every((m) => m.opacity === 1));
+    assert.deepEqual(hidden.nodes.get("bar")!.box, all.nodes.get("bar")!.box);
   });
 
   void test("draws a threshold line across at its value", () => {

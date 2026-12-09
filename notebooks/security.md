@@ -1021,3 +1021,35 @@ The socket timeout counts only silence, so a server dripping a byte at a time co
   - Pictures are identified by their bytes, with SVG and HTML refused.
   - Size and pixel counts are capped.
   - The local fetcher is https-only and refuses non-public addresses on every connection and redirect.
+
+### After the merge: three flakes the gate seemed to cause, and a dead Play
+
+The gate's merge held the deploy on a share-view flake. Chasing it found three separate causes, none of them the gate dropping a message, and the user's report of a Play that did nothing.
+
+**share-view's popover, about one run in two: the per-person limit.**
+- **What logging showed.** I logged every tool call on both sides of the host bridge. Every call reached the host. The Link field never filled because `scene_view_sharing` came back "too many requests; wait a minute", and the refusal reached the view through the gate as an error.
+- **Why.** The test opened 16 views as one person in under a minute, about 300 of the view's calls. MCP_LIMIT allows 300 a minute.
+- **Not new.** Pre-gate main made 296 calls, with one refused on every run: it had been passing by four calls.
+- **The amplifier.** A refused view polled `scene_view_state` every half second regardless: 51 refused polls in one failing run.
+- **The fixes:**
+  - The view's polling backs off after a failure, doubling to 30 s (`McpSource.listen`).
+  - A view whose first state is refused asks again over about half a minute (`McpSource.state`), then says it could not load.
+  - The view's reads (`scene_view_state`, `_chunk`, `_asset`, `_sharing`) have their own allowance per person, VIEW_LIMIT at 3000 a minute.
+    - How it's sized: 30 views on screen together read about 2300 a minute. That's 9 chunk pieces each, a look every half second for 20 s then every 4 s, and narration in 96 KB pieces. The rates were measured in the e2e logs; the narration is estimated at two pieces a line and six lines a reply.
+    - What changes anything (events, reports, and sharing's set, embed and site link) stays on MCP_LIMIT.
+    - Tested in workerd by `mcp/test/view-limit.test.ts`.
+  - The test gives its private and shared stories a person each.
+
+**interface's share sheet, about three runs in four: the press's own blur.**
+- **The race.** A press on the player's Share moves the focus into the frame, which the page hears as a blur. The press's word comes by the relay's port. The frame is another process, so either can reach the page first.
+- **What logging showed.** The relay's ops and the sheet's opens and closes, logged, showed the word arriving and opening the sheet, then the press's own blur closing it.
+- **Why only now.** Before the port the word came later, after the page had checked the blur.
+- **The fix** (`site/src/share-asked.ts`, `leaveCloses`): a blur within half a second of the sheet opening is that same press.
+- **Related.** The CI branch `browser-lane`'s `pressedAt` fixes the mirror case, a late word reopening the sheet. Merging the two, `pressedAt` can also date the blur.
+
+**The user's report: at the end of a video, a Play that does nothing, and no Replay.**
+- **The cause.** It wasn't rate limits; it's the design. A reply's view learns it is over only when the next reply begins, so the conversation's last reply waits at its end for good. The transport said Play there, which only wished for a next turn; Replay came only once the reply was closed. A view whose polls are refused waits the same way, even after a next reply.
+- **The fix** (`transport.ts`'s `idle`, `viewer.ts`'s `IDLE_MS`): after 10 s waiting with turns behind it, the button replays them.
+  - The intent stays Play, so a turn arriving meanwhile still plays on after.
+  - A turn that arrived first still shows Play: the third reported sequence holds.
+- **Tests:** `transport.test.ts`, and the app e2e "at the end of the conversation's last reply, the button comes to replay it", local and hosted.

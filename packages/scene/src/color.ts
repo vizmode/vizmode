@@ -82,6 +82,14 @@ export const INK: RGBA = parseColor(PALETTE.ink!);
  * `rgb()`/`rgba()`. Throws a message naming the bad value.
  */
 export function parseColor(value: string): RGBA {
+  // Component code is untyped at run time: null, a number or an object
+  // here is said in words, not met as a crash inside the parser.
+  const given: unknown = value;
+  if (typeof given !== "string") {
+    throw new TypeError(
+      `${JSON.stringify(given) ?? String(given)} is not a color; give a palette name such as "teal", or "#rrggbb"`,
+    );
+  }
   let known = parsed.get(value);
   if (known === undefined) {
     known = parseAnew(value);

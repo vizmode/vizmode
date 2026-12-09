@@ -9,7 +9,9 @@ import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS } from "../src/std.ts";
+import { STANDARD_COMPONENTS, VIZMODE_MODULE } from "../src/std.ts";
+import { mapProjection } from "../src/map.ts";
+import { foldBeat } from "../src/beat.ts";
 
 const shaper = await testShaper();
 
@@ -286,5 +288,113 @@ void suite("Map", () => {
     const route = box(mark(f, "m/lines/march"));
     near(route.x1, 4, 1e-9);
     assert.deepEqual(mark(f, "m/lines/march").dash, [0.1, 0.1]);
+  });
+});
+
+void suite("Map's projection, for components that draw over a map", () => {
+  void test("mapProjection puts a place where the map draws it, and unprojects it back", () => {
+    for (const projection of ["equirect", "mercator"]) {
+      const places: Record<string, [number, number]> = {
+        paris: [2.35, 48.86],
+        lyon: [4.84, 45.76],
+      };
+      const props = { ...GAUL, projection, places };
+      const f = map(props);
+      const m = mapProjection(props);
+      for (const [name, [lon, lat]] of Object.entries(places)) {
+        const at = m.project(lon, lat);
+        const anchor = f.nodes.get("m")!.anchors[name]!;
+        near(at[0], anchor[0], 1e-9);
+        near(at[1], anchor[1], 1e-9);
+        const back = m.unproject(at[0], at[1]);
+        near(back[0], lon, 1e-9);
+        near(back[1], lat, 1e-9);
+      }
+      near(m.width, 8);
+      near(m.height, 6, 1e-9);
+    }
+    assert.equal(VIZMODE_MODULE.mapProjection, mapProjection);
+  });
+
+  void test("a view across 180 degrees centers the Pacific, both sides of it in the frame", () => {
+    const props = { view: [110, -50, -70, 60], width: 10 };
+    assert.deepEqual(errors(map(props)), []);
+    const m = mapProjection(props);
+    // East of 180 lies right of west of it, as on a Pacific map.
+    const tokyo = m.project(139.7, 35.7);
+    const honolulu = m.project(-157.9, 21.3);
+    const lima = m.project(-77, -12);
+    assert.ok(tokyo[0] < honolulu[0] && honolulu[0] < lima[0]);
+    for (const [x, y] of [tokyo, honolulu, lima]) {
+      assert.ok(Math.abs(x) < 5 && Math.abs(y) < m.height / 2);
+    }
+    near(m.unproject(honolulu[0], honolulu[1])[0], -157.9, 1e-9);
+    // A center at 180 does the same.
+    const c = mapProjection({ center: [180, 0], scale: 0.05, width: 10 });
+    near(c.project(-170, 0)[0], -c.project(170, 0)[0], 1e-9);
+  });
+});
+
+void suite("Map's keyed props, edited by name", () => {
+  const start: SceneNode = {
+    id: "m",
+    use: "Map",
+    props: {
+      ...GAUL,
+      places: { paris: [2.35, 48.86], lyon: [4.84, 45.76] },
+      lines: {
+        north: { points: ["lyon", "paris"] },
+        south: {
+          points: [
+            [4.8, 45.7],
+            [3, 43.6],
+          ],
+        },
+      },
+      territories: { arverni: { points: ARVERNI, label: "Arverni" } },
+    },
+  };
+  const fold = (props: Record<string, unknown>) =>
+    foldBeat(
+      { name: "s", nodes: [start], params: {}, camera: {} },
+      { script: [{ say: "Changes." }, { set: "m", props }] },
+      STANDARD_COMPONENTS,
+    );
+
+  void test("add and drop change lines, places and territories by name, keeping the rest", () => {
+    const folded = fold({
+      lines: {
+        add: { west: { points: ["paris", [-1.5, 47.2]] } },
+        drop: ["south"],
+      },
+      places: { add: { lyon: [4.85, 45.75], nantes: [-1.55, 47.22] } },
+      territories: { drop: ["arverni"] },
+      colors: { add: { arverni: "gold" } },
+    });
+    assert.deepEqual(folded.issues, []);
+    const p = folded.end.nodes[0]!.props as Record<
+      string,
+      Record<string, unknown>
+    >;
+    assert.deepEqual(Object.keys(p.lines!), ["north", "west"]);
+    assert.deepEqual(p.places, {
+      paris: [2.35, 48.86],
+      lyon: [4.85, 45.75],
+      nantes: [-1.55, 47.22],
+    });
+    assert.deepEqual(p.territories, {});
+    assert.deepEqual(p.colors, { arverni: "gold" });
+    const f = evaluateScene(folded.end, STANDARD_COMPONENTS, shaper);
+    assert.deepEqual(errors(f), []);
+    assert.ok(f.marks.some((m) => m.key.startsWith("m/lines/west")));
+    assert.ok(!f.marks.some((m) => m.key.startsWith("m/lines/south")));
+  });
+
+  void test("a drop of a name that is not there says which names there are", () => {
+    const folded = fold({ lines: { drop: ["sout"] } });
+    assert.match(
+      folded.issues.map((i) => i.message).join("\n"),
+      /"drop" names "sout", but "lines" has no entry so named \(did you mean "south"\?\); its names are "north", "south"/,
+    );
   });
 });

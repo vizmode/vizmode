@@ -7,7 +7,7 @@
 import type { Library } from "@vizmode/scene/fold";
 import type { Compiler } from "./host.ts";
 import type { TextEdit } from "./edits.ts";
-import { applyEdits, editError, isTextEdit } from "./edits.ts";
+import { applyEdits, editError, editFailures, isTextEdit } from "./edits.ts";
 import { guardLoops } from "./instrument.ts";
 import type { LibraryVersion } from "./session.ts";
 
@@ -23,12 +23,20 @@ import type { LibraryVersion } from "./session.ts";
  * The beat goes on with whole sources, as if they had been sent: what
  * is stored, compiled, checked again after an edit to an earlier beat,
  * and served to viewers is the same as for any other beat. `sources`
- * are the components as the beat would see them, the version it builds
- * on. Errors name the component, the edit and what to do.
+ * are the components as committed, the latest beat's; a component with
+ * a source in `pending`, which a check left and the next commit
+ * takes, is edited there instead, since that is its
+ * current source. Errors name the component, which source the edits
+ * went to, the edit and what to do.
  */
 export function resolveEdits(
   library: unknown,
   sources: Readonly<Record<string, string>>,
+  options: {
+    readonly pending?: Readonly<Record<string, string>>;
+    /** The latest beat, which holds the committed sources. */
+    readonly latest?: string;
+  } = {},
 ): { library: unknown; edited: string[] } | { errors: string[] } {
   if (typeof library !== "object" || library === null) {
     return { library, edited: [] };
@@ -52,9 +60,15 @@ export function resolveEdits(
       );
       continue;
     }
-    const source = sources[name];
+    const held = options.pending?.[name];
+    const source = held ?? sources[name];
     if (source === undefined) {
-      const own = Object.keys(sources);
+      const own = [
+        ...new Set([
+          ...Object.keys(sources),
+          ...Object.keys(options.pending ?? {}),
+        ]),
+      ];
       errors.push(
         `${at}: edits change a committed component, and this session has no ${name}${own.length > 0 ? ` (its components: ${own.join(", ")})` : ""}; send its whole source as a string`,
       );
@@ -69,13 +83,22 @@ export function resolveEdits(
     }
     const applied = applyEdits(source, edits as TextEdit[], "exact");
     if (!applied.ok) {
-      errors.push(
-        editError(`${at}.edits[${applied.index}]`, applied, {
-          what: `${name}'s source`,
-          more: "code",
-          read: `scene_library with "name": "${name}" shows the committed source`,
-        }),
-      );
+      // Every edit that misses, at once, not one a call.
+      for (const failed of editFailures(source, edits as TextEdit[], "exact")) {
+        errors.push(
+          editError(`${at}.edits[${failed.index}]`, failed, {
+            what:
+              held !== undefined
+                ? `${name}'s pending source`
+                : `${name}'s source`,
+            more: "code",
+            read:
+              held !== undefined
+                ? `Edits go to a component's pending source while it has one, as a check left it for the next commit to take; scene_library with "name": "${name}" shows it`
+                : `Edits go to the committed source${options.latest === undefined ? "" : `, as ${options.latest} has it`}, whichever beat they come with; scene_library with "name": "${name}" shows it`,
+          }),
+        );
+      }
       continue;
     }
     out[name] = applied.text;

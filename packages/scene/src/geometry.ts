@@ -182,6 +182,26 @@ export function transformBox(m: Matrix, box: Box): Box {
   return out;
 }
 
+/**
+ * Where the middle of a level label `w` wide and `h` tall goes beside a
+ * straight line through a point, from that point: on the side the unit
+ * normal `n` points to, with its nearest corner `gap` clear of the line.
+ * Of the places that clear it, the label is moved straight across,
+ * level with the point, or straight up or down, over or under it,
+ * whichever leaves it nearer. Moved out along the normal instead, a
+ * long label beside a diagonal stood level with one end of the line,
+ * and read as labeling that end.
+ */
+export function besideLine(w: number, h: number, n: Vec, gap: number): Vec {
+  const away = (Math.abs(n[0]) * w) / 2 + (Math.abs(n[1]) * h) / 2 + gap;
+  const tiny = 1e-6;
+  const across = Math.abs(n[0]) > tiny ? away / n[0] : Number.POSITIVE_INFINITY;
+  const up = Math.abs(n[1]) > tiny ? away / n[1] : Number.POSITIVE_INFINITY;
+  return Math.abs(across) - w / 2 <= Math.abs(up) - h / 2
+    ? [across, 0]
+    : [0, up];
+}
+
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
