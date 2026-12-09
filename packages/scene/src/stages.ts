@@ -558,7 +558,9 @@ export const Checklist = component({
             opacity: clamp01(1 - s.past * 2.5),
           }),
           drawnTo(check, (s.past - 0.3) / 0.7),
-          { ...row.text, color: stateColor(s, "gray-light", "ink", "gray") },
+          // A step done reads in full, as done, not grayed out as if it
+          // were disabled: a finished list was all gray but its checks.
+          { ...row.text, color: stateColor(s, "gray-light", "ink", "ink") },
         ],
       });
     });
