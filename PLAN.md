@@ -234,7 +234,7 @@ Decided on 2026-12-05 with the user, who set the names and the web stack: "The M
 
 **What step 1 measured** (notebooks/hosting.md). The design holds: the engine runs in a Dynamic Worker with byte-identical results and at most ~65 MB against 128 MB. Four changes follow:
 - **Widen the seam** until a Durable Object evaluates nothing: fold from a component manifest; the load check, warnings and readout as engine jobs. Add a subpath export so fold and schedule don't pull MathJax.
-- **One engine isolate per session,** holding versions 1 to the latest.
+- **Engine isolates by library versions,** each holding versions 1 to the latest: one id per set of versions under a build, shared while they are the standard components alone, and one per person for stories with components of their own, so no one's component code keeps state another's beats can read (`packages/mcp/src/engine/isolates.ts`, `engineId`; notebooks/security.md).
 - **Isolate code from a Data module or R2,** not Text modules.
 - **Recycle the rasterizer** past about 64 MB of WebAssembly, and bound the shaper's caches.
 
@@ -590,7 +590,7 @@ The user reviews both texts.
 
 ## Series
 
-Proposed on 2026-12-08, not yet approved or built. The user asked: "For related stories, I would suggest a series feature. A series would basically be a playlist, but I'd call it a series. Maybe have a sub-agent think hard and explore such a feature and propose a preliminary design for it." It also answers #163, filed from a claude.ai session that made about 23 stories on Claude Code internals in one conversation. The reasoning, what mature products do, and the alternatives rejected are in notebooks/hosting.md ("Series: a preliminary design", 2026-12-08).
+Proposed on 2026-12-08, settled at review, and built the same day: the four steps under "First, and later" (#170 to #173), and publishing a series publishes its stories (notebooks/hosting.md). The discretion measurement in step 4 and the checks at the end are still open. The user asked: "For related stories, I would suggest a series feature. A series would basically be a playlist, but I'd call it a series. Maybe have a sub-agent think hard and explore such a feature and propose a preliminary design for it." It also answers #163, filed from a claude.ai session that made about 23 stories on Claude Code internals in one conversation. The reasoning, what mature products do, and the alternatives rejected are in notebooks/hosting.md ("Series: a preliminary design", 2026-12-08).
 
 **The cases it is designed for:**
 - **"How VizMode works":** the eight official stories published on 2026-12-08, credited to VizMode, from the curated studio.

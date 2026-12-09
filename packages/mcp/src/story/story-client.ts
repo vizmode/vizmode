@@ -183,6 +183,19 @@ export async function fork(
 }
 
 /**
+ * Makes a story of the caller's a new revision of itself from a public
+ * form: the maintainer's import into a curated story (review-ops.ts).
+ */
+export async function replace(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  form: PublicStory,
+): Promise<void> {
+  await story(env, ref).replace(caller, form);
+}
+
+/**
  * The story's own components and modules, as its latest beat renders
  * with them, sources and compiled code, and its name, for scene_new's
  * `library` to carry (fork-ops.ts); for its owner only.

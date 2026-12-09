@@ -16,6 +16,10 @@
  *   POST   /review/series/:page/order   {"stories"}
  *       a curated series' stories, by gallery id, in order, from now on:
  *       those left out leave it
+ *   POST   /review/series/:page/words   {"title"?, "description"?}
+ *       a curated series' title and description, sent to review as a
+ *       person's are: the gallery keeps the approved words until review
+ *       approves the new
  *   DELETE /review/series/:page
  *       deletes a curated series; its stories stay, in no series
  *
@@ -42,7 +46,7 @@ import { CURATED } from "./review-ops.ts";
 
 export const SERIES_PATH = "/review/series";
 
-const PATH = /^\/review\/series(?:\/([\w-]{1,64})(\/order)?)?$/;
+const PATH = /^\/review\/series(?:\/([\w-]{1,64})(?:\/(order|words))?)?$/;
 
 const STATES: readonly Publication.State[] = [
   "in-review",
@@ -208,7 +212,7 @@ export async function seriesRoute(
   if (m === null) {
     throw new HttpError(404, "no such review path");
   }
-  const [, page, order] = m;
+  const [, page, action] = m;
   const pd = publicDomain(env);
   if (page === undefined) {
     if (request.method === "GET") {
@@ -285,7 +289,44 @@ export async function seriesRoute(
   if (!isPublicId(page)) {
     throw new HttpError(404, "no such series");
   }
-  if (order !== undefined) {
+  if (action === "words") {
+    if (request.method !== "POST") {
+      throw new HttpError(405, "change a series' words with POST");
+    }
+    const owned = await curated(env, page);
+    const body = await bodyOf(request);
+    const title = body["title"];
+    const description = body["description"];
+    if (
+      (title !== undefined && typeof title !== "string") ||
+      (description !== undefined && typeof description !== "string") ||
+      (title === undefined && description === undefined)
+    ) {
+      throw new HttpError(400, 'words: {"title"?, "description"?}, either');
+    }
+    const s = studio(env, CURATED);
+    stepped(
+      (await s.updateSeries(owned.seriesId, {
+        ...(title === undefined ? {} : { title }),
+        ...(description === undefined ? {} : { description }),
+        by: "person",
+      })) as Step<Series.Held>,
+    );
+    // To review, as a person's new words go once they publish: the
+    // gallery shows the approved words until these are approved.
+    const mirror = (await s.seriesMirror(owned.seriesId)) as Series.Mirror;
+    const submitted = (await pd.submitSeries(mirror)) as
+      | { ok: true }
+      | { ok: false; problems: readonly string[] };
+    if (!submitted.ok) {
+      throw new HttpError(
+        400,
+        `the words were changed, and could not be submitted: ${submitted.problems.join(" ")}`,
+      );
+    }
+    return json(await shown(env, await curated(env, page), true));
+  }
+  if (action === "order") {
     if (request.method !== "POST") {
       throw new HttpError(405, "order a series with POST");
     }
