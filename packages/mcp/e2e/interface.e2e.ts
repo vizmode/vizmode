@@ -1092,7 +1092,8 @@ async function pressBeforeLoad(
     (u) =>
       when === "poster"
         ? /^\/viewer\/[^/]+\/frame$/.test(u.pathname) && u.search === ""
-        : /^\/story\/[^/]+\/story\.json$/.test(u.pathname),
+        : // The content its page names: its revision's.
+          /^\/story\/[^/]+(?:\/r\/[^/]+)?\/story\.json$/.test(u.pathname),
     async (route) => {
       await pressed;
       await route.continue();
