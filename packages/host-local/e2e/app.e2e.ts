@@ -884,7 +884,7 @@ void suite("MCP App", () => {
   void test("a story's component reaches neither the host nor the server through the view", async () => {
     const called: string[] = [];
     const app = await appHost("hostile", undefined, (name, result) => {
-      called.push(name);
+      called.push(`${name} ${JSON.stringify(result).slice(0, 300)}`);
       return result;
     });
     const { page } = app;
@@ -917,7 +917,46 @@ void suite("MCP App", () => {
         .readFile(path.join(app.home, "logs", "server.log"), "utf8")
         .catch(() => "");
       assert.doesNotMatch(log, /hostile /, "the component called a tool");
-      assert.ok(called.includes("scene_view_state"), called.join(", "));
+      assert.ok(
+        called.some((c) => c.startsWith("scene_view_state ")),
+        called.join(", "),
+      );
+      // A page the frame navigated itself to would be this same window,
+      // with the same opaque origin: its hello gets no port, and what it
+      // posts the gate over the windows reaches no one.
+      const second = await view.evaluate(
+        () =>
+          new Promise<string>((resolve) => {
+            addEventListener("message", (e) => {
+              if ((e.data as { kind?: string }).kind === "vizmode-gate-port") {
+                resolve("given a port");
+              }
+            });
+            parent.postMessage({ kind: "vizmode-gate-hello" }, "*");
+            // A tool the gate lets the view call, named by a file no
+            // build has, so its answer shows whether it was carried.
+            parent.postMessage(
+              {
+                jsonrpc: "2.0",
+                id: 9100,
+                method: "tools/call",
+                params: {
+                  name: "scene_view_chunk",
+                  arguments: { file: "math-0000000000000099.js" },
+                },
+              },
+              "*",
+            );
+            setTimeout(() => resolve("no port"), 1000);
+          }),
+      );
+      assert.equal(second, "no port");
+      await page.waitForTimeout(300);
+      assert.deepEqual(
+        called.filter((c) => c.includes("math-0000000000000099")),
+        [],
+        "the gate carried a call posted over the windows",
+      );
     } finally {
       await app.close();
     }
