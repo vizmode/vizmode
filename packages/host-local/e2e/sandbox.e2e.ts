@@ -33,11 +33,7 @@ import { Session } from "@vizmode/core";
 import { storyContent } from "@vizmode/core/story";
 import { build } from "esbuild";
 import type { Browser, Frame, Page } from "playwright-core";
-import {
-  EMBED_CSP,
-  STORY_CSP,
-  STORY_SANDBOX,
-} from "../../site/src/security.ts";
+import { embedCsp, STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { launchChromium } from "./launch.ts";
@@ -258,9 +254,9 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
         });
       } else if (url.pathname === "/embed/probe") {
         // The embed page: the site's own, framing the same sandboxed
-        // player, and framed in turn by any site (EMBED_CSP).
+        // player, and framed in turn by any site (embedCsp).
         send(200, "text/html", viewerPage, {
-          "content-security-policy": EMBED_CSP,
+          "content-security-policy": embedCsp(),
         });
       } else if (url.pathname === "/elsewhere") {
         // Another site's page, embedding the story.

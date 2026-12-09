@@ -26,14 +26,15 @@ import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, suite, test } from "node:test";
-import type { Browser as Chrome } from "playwright-core";
+import type { Browser as Chrome, BrowserContext } from "playwright-core";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import type { Outcome } from "@vizmode/site/contract";
 import type { SeriesOutcome } from "@vizmode/site/series";
 import { Browser } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
-import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { audit } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
 import {
   AUTH,
@@ -633,6 +634,269 @@ void suite(
         )
       ).json()) as { ok: boolean };
       assert.equal(fits.ok, true);
+    });
+
+    void test("every page and island works under the site's CSP, no inline script but by hash, in Chromium and WebKit, with no violation and axe clean", async () => {
+      // A story shared, with its page; a series shared, with its page.
+      const shared = (await (
+        await post(ada.browser, `/mine/${story.id}`, { action: "share" }, own)
+      ).json()) as Outcome;
+      assert.ok(shared.ok, JSON.stringify(shared));
+      const series = (await (
+        await post(
+          ada.browser,
+          "/mine/series",
+          { action: "create", title: "Ada's shared series", story: story.id },
+          own,
+        )
+      ).json()) as SeriesOutcome;
+      assert.ok(series.ok, JSON.stringify(series));
+      const seriesPage = series.series.page;
+      const sharedSeries = (await (
+        await post(
+          ada.browser,
+          `/mine/series/${seriesPage}`,
+          { action: "share" },
+          own,
+        )
+      ).json()) as SeriesOutcome;
+      assert.ok(sharedSeries.ok, JSON.stringify(sharedSeries));
+      const handle = (
+        (
+          await (
+            await ada.browser.request(`${SITE}/account`, {
+              headers: { accept: "text/html" },
+            })
+          ).text()
+        ).match(/@([a-z0-9-]{3,39})/) ?? []
+      )[1];
+
+      // No page may say 'unsafe-inline' for scripts, and each starts
+      // from the baseline.
+      for (const path of [
+        "/",
+        "/gallery",
+        `/story/${story.page}`,
+        "/embed/x",
+      ]) {
+        const r = await ada.browser.request(`${SITE}${path}`);
+        await r.arrayBuffer();
+        const csp = r.headers.get("content-security-policy") ?? "";
+        const scripts = /(?:^|; )script-src ([^;]*)/.exec(csp)?.[1] ?? "";
+        assert.doesNotMatch(scripts, /unsafe-inline|unsafe-eval/, path);
+        assert.match(csp, /(?:^|; )default-src 'self'(;|$)/, path);
+      }
+
+      const owned = [
+        "/",
+        "/mcp",
+        "/privacy",
+        "/terms",
+        "/standards",
+        "/gallery",
+        `/story/${story.page}`,
+        "/mine",
+        "/mine/series",
+        `/series/${seriesPage}`,
+        "/account",
+        ...(handle === undefined ? [] : [`/@${handle}`]),
+        "/no-such-page",
+      ];
+      const visited = [
+        "/",
+        "/gallery?q=dots",
+        `/story/${story.page}`,
+        `/embed/${story.page}`,
+        `/series/${seriesPage}`,
+      ];
+      const signedIn = async (context: BrowserContext) => {
+        await context.addCookies(
+          [...ada.browser.cookies(AUTH)].map(([name, value]) => ({
+            name,
+            value,
+            domain: "localhost",
+            path: "/",
+            secure: true,
+            httpOnly: true,
+            sameSite: "Lax" as const,
+          })),
+        );
+      };
+      const AXED = new Set([
+        "/",
+        "/gallery",
+        `/story/${story.page}`,
+        "/account",
+        "/mine",
+      ]);
+      const webkit = await launchWebkit();
+      try {
+        for (const [name, browser] of [
+          ["chromium", chrome],
+          ["webkit", webkit],
+        ] as const) {
+          for (const [who, paths] of [
+            ["owner", owned],
+            ["visitor", visited],
+          ] as const) {
+            const context = await browser.newContext({
+              viewport: { width: 1280, height: 900 },
+              // WebKit keeps no Secure (__Host-) cookie from plain-HTTP
+              // localhost, so Ada's goes with every request instead.
+              ...(who === "owner" && name === "webkit"
+                ? {
+                    extraHTTPHeaders: {
+                      cookie: [...ada.browser.cookies(AUTH)]
+                        .map(([k, v]) => `${k}=${v}`)
+                        .join("; "),
+                    },
+                  }
+                : {}),
+            });
+            if (who === "owner" && name === "chromium") {
+              await signedIn(context);
+            }
+            // Every violation, as the page reports it, and the console's.
+            await context.addInitScript(() => {
+              const seen: string[] = [];
+              (globalThis as unknown as { __csp: string[] }).__csp = seen;
+              document.addEventListener("securitypolicyviolation", (e) => {
+                // The player's own frame keeps its own policy, which
+                // refuses eval by design (security.ts's STORY_CSP): the
+                // viewer tries it once and runs components in its
+                // interpreter instead. WebKit reports that here too.
+                if (
+                  e.blockedURI === "eval" &&
+                  e.sourceFile.includes("/viewer/")
+                ) {
+                  return;
+                }
+                seen.push(
+                  `${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`,
+                );
+              });
+            });
+            const page = await context.newPage();
+            const consoled: string[] = [];
+            page.on("console", (m) => {
+              // The player's frame refusing eval, as above.
+              if (m.location().url.includes("/viewer/")) {
+                return;
+              }
+              if (/Content[- ]Security[- ]Policy|Refused to/i.test(m.text())) {
+                consoled.push(m.text());
+              }
+            });
+            const errors: string[] = [];
+            page.on("pageerror", (e) => {
+              // WebKit reports the sandboxed player's frame being kept
+              // from its parent, as the sandbox means it to be
+              // (security.ts), as an error of the page's.
+              if (
+                /^Blocked a frame .* is sandboxed and lacks the "allow-same-origin" flag\.$/.test(
+                  e.message,
+                )
+              ) {
+                return;
+              }
+              errors.push(e.message);
+            });
+            for (const path of paths) {
+              const where = `${name}, ${who}, ${path}`;
+              await page.goto(`${SITE}${path}`, { waitUntil: "load" });
+              // Islands below the fold hydrate once seen.
+              await page.evaluate(async () => {
+                for (let y = 0; y < document.body.scrollHeight; y += 400) {
+                  scrollTo(0, y);
+                  await new Promise((r) => setTimeout(r, 30));
+                }
+                scrollTo(0, 0);
+              });
+              // Each island still waiting is brought into view, so one
+              // that hydrates when visible does.
+              for (let i = 0; i < 20; i++) {
+                const waiting = await page.evaluate(() => {
+                  const left = [
+                    ...document.querySelectorAll("astro-island[ssr]"),
+                  ];
+                  left[0]?.scrollIntoView({ block: "center" });
+                  return left.length;
+                });
+                if (waiting === 0) {
+                  break;
+                }
+                await page.waitForTimeout(250);
+              }
+              assert.deepEqual(
+                await page.evaluate(() =>
+                  [...document.querySelectorAll("astro-island[ssr]")].map(
+                    (i) =>
+                      `${i.getAttribute("component-export") ?? ""} ${i.getAttribute("client") ?? ""} ${i.getAttribute("component-url") ?? ""}`,
+                  ),
+                ),
+                [],
+                `every island hydrated: ${where}`,
+              );
+              // The header's account link, a server island, arrived.
+              if (!path.startsWith("/embed/")) {
+                await page
+                  .locator("header")
+                  .getByRole(who === "owner" ? "button" : "link", {
+                    name: who === "owner" ? /account/i : /sign in/i,
+                  })
+                  .first()
+                  .waitFor({ timeout: 10_000 })
+                  .catch((e: unknown) => {
+                    throw new Error(`the account link: ${where}: ${String(e)}`);
+                  });
+              }
+              if (path.startsWith("/story/") || path.startsWith("/embed/")) {
+                await page.waitForFunction(
+                  () =>
+                    document.querySelector('iframe[src*="/viewer/"]') !== null,
+                  undefined,
+                  { timeout: 10_000 },
+                );
+              }
+              await page.waitForTimeout(200);
+              const reported = await page.evaluate(
+                () => (globalThis as unknown as { __csp: string[] }).__csp,
+              );
+              assert.deepEqual(reported, [], `no violation: ${where}`);
+              if (name === "chromium" && who === "owner" && AXED.has(path)) {
+                assert.deepEqual(await audit(page), [], `axe: ${where}`);
+              }
+            }
+            assert.deepEqual(consoled, [], `${name}, ${who}: the console`);
+            assert.deepEqual(errors, [], `${name}, ${who}: page errors`);
+            await context.close();
+          }
+        }
+        // And the policy holds: markup slipped into a page runs nothing,
+        // neither an inline script nor an inline handler.
+        for (const browser of [chrome, webkit]) {
+          const context = await browser.newContext();
+          const page = await context.newPage();
+          await page.goto(`${SITE}/gallery`);
+          const ran = await page.evaluate(async () => {
+            const w = globalThis as unknown as { __ran?: string[] };
+            w.__ran = [];
+            const s = document.createElement("script");
+            s.textContent = "globalThis.__ran.push('script')";
+            document.body.append(s);
+            document.body.insertAdjacentHTML(
+              "beforeend",
+              `<img src="data:," onerror="globalThis.__ran.push('handler')">`,
+            );
+            await new Promise((r) => setTimeout(r, 300));
+            return w.__ran;
+          });
+          assert.deepEqual(ran, [], browser.browserType().name());
+          await context.close();
+        }
+      } finally {
+        await webkit.close();
+      }
     });
   },
 );

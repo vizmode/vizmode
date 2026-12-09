@@ -1,7 +1,7 @@
 ---
 // A story, embedded in another site's page, by its page id, as anyone
 // but its owner sees it (embed.ts says how the three pages nest). Any
-// site may frame this page (security.ts's EMBED_CSP, set by the
+// site may frame this page (security.ts's embedCsp, set by the
 // middleware for this route alone). It reads no cookie and shows no
 // account: it is the same for everyone who has the link. It works as
 // the site's own player does (islands/StoryPlayer): the poster first,
