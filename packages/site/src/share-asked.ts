@@ -116,12 +116,22 @@ export function useAskedToShare(
   useEffect(() => {
     // When a press in the player last closed the sheet (samePress).
     let leftAt = -Infinity;
+    /**
+     * Whether the press that opened the sheet still owes this page its
+     * blur. A press on Share moves the focus into the player, and this
+     * page hears of that as its window's blur, which comes before the
+     * player's word as a rule; but on a busy machine it can come after,
+     * once the sheet is open, and it is no press that closes the sheet.
+     * The page still has the focus as it opens the sheet then.
+     */
+    let blurOwed = false;
     const asked = (event: Event) => {
       const at = (event as CustomEvent<ShareAt>).detail;
       if (now.current.open || samePress(at.pressedAt, leftAt, epochNow())) {
         now.current.onOpenChange(false);
         return;
       }
+      blurOwed = document.hasFocus();
       setAnchor(besideShare(at));
       now.current.onOpenChange(true);
     };
@@ -129,6 +139,10 @@ export function useAskedToShare(
     // hears only as its own window losing focus.
     const left = () =>
       setTimeout(() => {
+        if (blurOwed) {
+          blurOwed = false;
+          return;
+        }
         const frame = playerFrame();
         if (
           now.current.open &&
