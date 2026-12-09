@@ -574,10 +574,30 @@ void suite(
           .waitFor({ timeout: 30_000 });
         // Its progress and Stop, in the menu opened again.
         await inner.locator(".transport button[data-busy]").click();
-        await inner
-          .getByRole("menuitem", { name: "Stop" })
-          .waitFor({ timeout: 10_000 });
         const shots = process.env["VIZMODE_E2E_OUT"];
+        try {
+          await inner
+            .getByRole("menuitem", { name: "Stop" })
+            .waitFor({ timeout: 10_000 });
+        } catch (error) {
+          // Failed once on GitHub's runner, unexplained (notebooks/ci.md):
+          // what the bar and its menu showed instead, and a picture.
+          if (shots !== undefined) {
+            await tab.screenshot({ path: `${shots}/sharing-no-stop.png` });
+          }
+          const shown = await inner.evaluate(() => ({
+            bar: [...document.querySelectorAll(".transport button")].map(
+              (b) =>
+                `${b.getAttribute("aria-label")}${b.hasAttribute("data-busy") ? " (busy)" : ""}`,
+            ),
+            menu: [...document.querySelectorAll("[role=menuitem]")].map(
+              (m) => m.textContent,
+            ),
+          }));
+          throw new Error(`no Stop in the menu: ${JSON.stringify(shown)}`, {
+            cause: error,
+          });
+        }
         if (shots !== undefined) {
           await tab.screenshot({
             path: `${shots}/gallery-player-making-video.png`,

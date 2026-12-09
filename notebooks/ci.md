@@ -131,6 +131,19 @@ The mcp job failed on every main run that got a runner after series merged (#171
 
 **host-local's live.e2e, "clicking a node tops up a param that drains…"** (run 48151551200, once): "praise topped it up: 0.72 → 0.7". A control's `aria-valuenow` is the value of the last frame drawn, and the test read it a fixed 100 ms after the click; on the runner no frame had drawn the top-up yet. Its four fixed waits (the top-up, the drain after it, the slider's snap and Page Up) now poll until the value holds, up to 5 s.
 
+**sharing.e2e, the Share pressed in fullscreen, again** (48189396951, after the fix above): the sheet still never showed. A probe on the runner (temporary, branch `browser-lane-probe`, three mcp jobs at once) logged what the page heard. In every sample:
+- the Share's word came 3–15 ms after its press, so the run above wasn't a slow relay;
+- `exitFullscreen`'s promise settled before the `fullscreenchange` that ends the fullscreen, so StoryPlayer asked for the sheet while the player was still fullscreen, against its own comment ("out of fullscreen first"), and in one sample the sheet opened before the fullscreen ended;
+- and here, focus moving into the player's frame closes an open sheet, as a press in the player does (checked by focusing the frame with the sheet open).
+
+So a sheet opened before the fullscreen ends can be closed by the focus the ending gives back to the frame. The last step, the focus coming back, wasn't caught on the runner: the three probe runs all passed. StoryPlayer now opens the sheet once `fullscreenchange` says the fullscreen has ended, in a task after it, or after 2 s if it never says.
+
+**sharing.e2e, Stop in the Download menu** (48193337202, and, by its trace, 48143087925 this morning): after the video started, the busy Download button was clicked and its menu showed no Stop within 10 s. Not reproduced, here or in the three probe runs. The test now says, if it fails, what the bar's buttons and the menu's items were, and leaves a screenshot (`sharing-no-stop.png`) in the artifact. An open item, not a quarantine.
+
+**my-stories.e2e, "renamed from its row and from its page…"** (48189396951): `AbortError` from its screenshot helper, which waited on every animation's `finished`; an animation cut short, as a menu's is when the dialog it opened takes over, rejects that promise. It now takes a rejection as an end, as `axe.ts` already did.
+
+**series.e2e, "a person's series…"** (48189396951): "Body is unusable: Body has already been read" when it read a 404 page it had held while asking for another. The harness's bodies are to be read at once (miniflare's `dispatchFetch` checks exactly that under `MINIFLARE_ASSERT_BODIES_CONSUMED`). Not reproduced; the test's `get` now reads each body as it arrives and hands back a Response of it.
+
 **host-local's live.e2e, "a click on the bar plays with sound…"** (here, once, with the whole host-local suite running): the play was reported silent, "its narration audio never arrived". The test waited for the line's audio on disk, then clicked; but the page hears of the audio by its live connection, later on a busy machine, and a turn played before the page has its voice plays without it, as it should. The test now also waits until the page has fetched each line's audio, which it does as its word arrives.
 
 **Cancelled runs.** Two causes, told apart by the job's runner and annotations:
