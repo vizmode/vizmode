@@ -1700,6 +1700,15 @@ void suite("Pronouncing words the voice would guess at", () => {
       calls.map((c) => c.text),
       ["Ver-sin-JET-or-ix rallied Gaul."],
     );
+    // Once voiced, the next readout says its words are timed by the
+    // audio now, once: the commit's own, when the voice was that quick.
+    const readouts = [r.snapshot, await s.snapshot(), await s.snapshot()];
+    const said = readouts.filter((t) =>
+      /\ntiming: b1 has narration audio now, so its words are timed by it, not the estimate; an estimated line runs from about a twentieth longer to about a quarter shorter than the voiced one/.test(
+        t,
+      ),
+    );
+    assert.equal(said.length, 1, readouts.join("\n---\n"));
     const line = s.record.beats[0]!.lines[0]!;
     assert.equal(line.text, "Vercingetorix rallied Gaul.");
     assert.equal(line.alignment!.chars.join(""), line.text);
