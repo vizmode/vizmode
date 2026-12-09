@@ -46,6 +46,8 @@ import {
   Menu,
   MenuAction,
   MenuSeparator,
+  Tip,
+  TipProvider,
 } from "@vizmode/ui/react";
 import { categoryOf } from "../contract/categories.ts";
 import type { Deletion } from "../contract/contract.ts";
@@ -65,7 +67,7 @@ import {
   moved,
   postSeries,
   reachOf,
-  statusLine,
+  reachTip,
 } from "../series-owner.ts";
 import { seriesLength, storiesCount } from "../series-paths.ts";
 import { storyPath } from "../story-paths.ts";
@@ -440,7 +442,22 @@ export default function SeriesOwner(props: SeriesOwnerProps) {
           </div>
         </div>
         <div>
-          <p className="eyebrow">Series</p>
+          <p className="eyebrow series-eyebrow" aria-live="polite">
+            Series
+            {own !== undefined && (
+              <TipProvider>
+                <Tip label={reachTip(view)}>
+                  <span
+                    className="vm-badge"
+                    data-tone={badge.tone}
+                    tabIndex={0}
+                  >
+                    {badge.label}
+                  </span>
+                </Tip>
+              </TipProvider>
+            )}
+          </p>
           <h1 className="h2">{view.title}</h1>
           {view.description !== null && (
             <p className="lede">{view.description}</p>
@@ -502,12 +519,6 @@ export default function SeriesOwner(props: SeriesOwnerProps) {
               ]}
             />
           </div>
-          <p className="series-status" aria-live="polite">
-            <span className="vm-badge" data-tone={badge.tone}>
-              {badge.label}
-            </span>
-            <span>{statusLine(view)}</span>
-          </p>
         </div>
       </section>
       <section className="series-body">
