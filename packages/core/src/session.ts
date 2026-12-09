@@ -536,6 +536,8 @@ export type CheckResult = (
        * order: the words asked for, then the end.
        */
       readonly moments?: readonly string[];
+      /** For pictures at words, each one's label as written under it. */
+      readonly labels?: readonly string[];
       /** The parts asked for, listed where the beat ends. */
       readonly parts?: string;
       /**
@@ -1312,10 +1314,17 @@ export class Session {
               warnings: [...planned.warnings, ...series.warnings],
             };
       // Its clocks, and its relaxing params, read as at the beat's
-      // end, on estimated timing.
+      // end, on estimated timing, at the pace its audience is spoken
+      // to, as the pictures at its words are drawn.
+      const audience = audienceOf(body) ?? this.record.audience;
       const timeline = await this.#folding(() => {
         const t = this.#timeline(v.index);
-        t.push({ id: "check", beat: v.beat, library: v.library });
+        t.push({
+          id: "check",
+          beat: v.beat,
+          library: v.library,
+          ...(audience === undefined ? {} : { audience }),
+        });
         return t;
       }, v.fresh);
       const last = timeline.length - 1;
@@ -1352,7 +1361,7 @@ export class Session {
           images,
           libraries,
           extra: { ...spoken, ...listing },
-          audience: audienceOf(body) ?? this.record.audience,
+          audience,
         });
       }
       if (sweep === undefined) {
@@ -1488,6 +1497,7 @@ export class Session {
       ],
       png: await this.#png(sheet.svg),
       moments: [...words.map((w) => `"${w}"`), "its end"],
+      ...(sheet.labels === undefined ? {} : { labels: sheet.labels }),
       ...o.extra,
     };
   }
