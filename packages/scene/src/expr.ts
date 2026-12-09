@@ -344,7 +344,7 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
       b1 === undefined ? 1 : num(b1, "remap"),
     ),
   window: (phase, a, b, easing) => {
-    const kind = easing === undefined ? "smooth" : String(easing);
+    const kind = easing === undefined ? "smooth" : textOf(easing);
     if (!(EASES as readonly string[]).includes(kind)) {
       throw new ExprError(
         `window(phase, a, b, ease)'s ease is one of ${EASES.map((e) => `'${e}'`).join(", ")}; got '${kind}'`,
