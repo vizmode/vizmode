@@ -8,9 +8,10 @@ The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode
 | ----------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------ |
 | `/`                                                         | prerendered             | the conversation's players, copy buttons (`client:visible`)        |
 | `/mcp`, where a browser that opens `mcp.vizmode.ai` is sent | prerendered             | copy buttons (`client:visible`)                                    |
-| `/privacy`, `/terms` (#88)                                  | prerendered             | none                                                               |
+| `/privacy`, `/terms` (#88), `/standards`                    | prerendered             | none                                                               |
 | `/gallery`                                                  | on demand               | search, shelves and results (`client:load`)                        |
 | `/story/<page>`, a story's one page                         | on demand, never cached | the player (`client:visible`), Share, votes (`client:load`)        |
+| `/series/<id>`, a series' one page                          | on demand, never cached | Share, and the owner's controls (`client:load`)                    |
 | `/mine`, the person's stories                               | on demand, never cached | each row's More (`client:visible`)                                 |
 | `/account`, the person's account                            | on demand, never cached | handle, credit name, voice minutes, Delete account (`client:load`) |
 | `/@<handle>`, a person's public page                        | on demand               | none                                                               |
