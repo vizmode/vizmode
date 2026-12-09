@@ -694,10 +694,12 @@ void suite(
       const upRecord = JSON.parse(
         (await review("feedback", "show", up, "--json")).out,
       ) as Feedback.View;
-      assert.equal(
-        (upRecord.record as Feedback.DispositionRecord).escalated?.reason,
-        "serious",
-      );
+      // It was escalated, but triage's words for why are gone with it.
+      const escalated = (upRecord.record as Feedback.DispositionRecord)
+        .escalated;
+      assert.ok(escalated !== undefined);
+      assert.equal(escalated.reason, undefined);
+      assert.ok(!JSON.stringify(upRecord).includes("serious"));
       // A run that had taken one up is told it is gone.
       const late = await review("feedback", "ack", kept, "--yes", "--json");
       assert.equal(late.code, 1);

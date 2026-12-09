@@ -702,7 +702,9 @@ void suite("feedback triage in the index", () => {
       id: up,
       at: new Date(30).toISOString(),
       disposition: "deleted",
-      escalated: { at: new Date(10).toISOString(), reason: "serious" },
+      // When it was escalated, but not triage's words for why, which may
+      // quote the report.
+      escalated: { at: new Date(10).toISOString() },
     });
     assert.equal(row(s.sql, done)?.disposition, "dismissed");
     assert.equal(row(s.sql, bobs)?.state, "new");
