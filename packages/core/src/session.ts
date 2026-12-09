@@ -59,6 +59,8 @@ import type {
   Libraries,
 } from "./jobs.ts";
 import { ASSET_HREF, sheetColumns } from "./jobs.ts";
+import type { Region } from "./region.ts";
+import { cropSvg } from "./region.ts";
 import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host, Speech, SpeechGrant } from "./host.ts";
 import { voiceRetryDelay } from "./retry.ts";
@@ -665,6 +667,14 @@ export interface FrameOptions {
   readonly sweep?: unknown;
   /** In pixels. */
   readonly width?: number;
+  /** A sheet's tiles to a row; by default as many as fit its count. */
+  readonly columns?: number;
+  /**
+   * Only this part of a single picture, [x0, y0, x1, y1] in the frame's
+   * units as drawn (16 by 9, 0,0 its middle, y up), enlarged to the
+   * picture's width.
+   */
+  readonly region?: Region;
   /**
    * Nodes whose keyed elements, parts and anchors to list, as the
    * picture shows them (the first picture of a sweep).
@@ -684,6 +694,13 @@ export interface Still {
   readonly label: string;
   /** The parts asked for, listed as the picture shows them. */
   readonly parts?: string;
+}
+
+/** How a check's pictures are drawn: their width, a sheet's columns, a region. */
+export interface PictureOptions {
+  readonly width?: number;
+  readonly columns?: number;
+  readonly region?: Region;
 }
 
 export interface FilmOptions {
@@ -1001,10 +1018,7 @@ export class Session {
    * `"parts": ["helix"]` lists every keyed element of those nodes, with
    * where each is drawn, where the beat ends.
    */
-  check(
-    input: unknown,
-    options: { width?: number } = {},
-  ): Promise<CheckResult> {
+  check(input: unknown, options: PictureOptions = {}): Promise<CheckResult> {
     const run = this.#queue.then(async (): Promise<CheckResult> => {
       const from = this.#fromChecked(input, "check");
       if ("errors" in from) {
@@ -1268,7 +1282,7 @@ export class Session {
   /** The check itself, in its turn in the queue; see check. */
   async #check(
     input: unknown,
-    options: { width?: number },
+    options: PictureOptions,
     seen: (beat: Record<string, unknown>) => void,
   ): Promise<CheckResult> {
     const before = JSON.stringify(this.#pending);
@@ -1376,10 +1390,17 @@ export class Session {
           libraries,
           extra: { ...spoken, ...listing },
           audience,
+          ...(options.columns === undefined
+            ? {}
+            : { columns: options.columns }),
         });
       }
       if (sweep === undefined) {
-        const png = await this.#png(drawing.svg);
+        const png = await this.#png(
+          options.region === undefined
+            ? drawing.svg
+            : cropSvg(drawing.svg, options.region),
+        );
         return {
           ok: true,
           warnings: v.warnings,
@@ -1396,7 +1417,7 @@ export class Session {
         {
           tiles: tiles.tiles.map((t) => end(t.params, t.label)),
           width: 1600,
-          columns: sheetColumns(tiles.tiles.length),
+          columns: options.columns ?? sheetColumns(tiles.tiles.length),
           images,
           sides: true,
         },
@@ -1453,6 +1474,7 @@ export class Session {
       readonly libraries: Libraries;
       readonly extra: Partial<Extract<CheckResult, { ok: true }>>;
       readonly audience: Audience | undefined;
+      readonly columns?: number;
     },
   ): Promise<CheckResult> {
     const last = o.timeline.length - 1;
@@ -1485,7 +1507,7 @@ export class Session {
         chapters,
         tiles,
         width: 1600,
-        columns: sheetColumns(tiles.length),
+        columns: o.columns ?? sheetColumns(tiles.length),
         images: o.images,
       },
       o.libraries,
@@ -4316,7 +4338,11 @@ export class Session {
         ...(options.light === true ? { light: true } : {}),
       });
       return {
-        png: await this.#png(drawing.svg),
+        png: await this.#png(
+          options.region === undefined
+            ? drawing.svg
+            : cropSvg(drawing.svg, options.region),
+        ),
         label,
         ...(drawing.parts === undefined ? {} : { parts: drawing.parts }),
       };
@@ -4344,7 +4370,7 @@ export class Session {
     }
     const drawing = await this.#draw(sheet, {
       width: options.width ?? 1600,
-      columns: sheetColumns(sheet.length),
+      columns: options.columns ?? sheetColumns(sheet.length),
       ...list,
     });
     return {

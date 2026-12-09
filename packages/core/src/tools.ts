@@ -53,6 +53,8 @@ import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import { faultLine, recordFault, toModel } from "./faults.ts";
 import { sourceHash } from "./library.ts";
+import type { Region } from "./region.ts";
+import { regionProblem } from "./region.ts";
 import { seriesTool } from "./series.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
@@ -355,7 +357,42 @@ const PARTS = z.union([z.string(), z.array(z.string()).min(1)]).optional();
  * scene_check's input: a beat, and param values to draw its end at, or
  * words to draw it at, and nodes to list the parts of.
  */
+/** Pictures twice as large: a single one wider, a sheet two to a row. */
+const LARGE = z
+  .boolean()
+  .optional()
+  .describe(
+    "true for larger pictures, to judge small text: a single picture 1600 wide, a contact sheet's two to a row.",
+  );
+
+/** A part of the frame to enlarge in a single picture. */
+const REGION = z
+  .tuple([z.number(), z.number(), z.number(), z.number()])
+  .optional()
+  .refine((r) => r === undefined || regionProblem(r) === undefined, {
+    message:
+      "region: [x0, y0, x1, y1] within the frame, x from -8 to 8 and y from -4.5 to 4.5, each right of and above the one before",
+  })
+  .describe(
+    "Only this part of a single picture, enlarged to its width: [x0, y0, x1, y1] in the frame's units (16 by 9, 0,0 its middle, y up), [2, -1, 8, 3] for its right side. To read small text.",
+  );
+
+/** A check's or still's pictures as `large` and `region` ask. */
+function pictures(
+  large: boolean | undefined,
+  region: Region | undefined,
+  width: number,
+): { width: number; columns?: number; region?: Region } {
+  return {
+    width: large === true ? 1600 : width,
+    ...(large === true ? { columns: 2 } : {}),
+    ...(region === undefined ? {} : { region }),
+  };
+}
+
 const CHECK_INPUT = BEAT_INPUT.extend({
+  large: LARGE,
+  region: REGION,
   sweep: SWEEP.describe(
     'Draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
   ),
@@ -597,8 +634,11 @@ export function registerTools(
       inputSchema: CHECK_INPUT,
       annotations: { readOnlyHint: true },
     },
-    async (beat) => {
-      const r = await sessions.current.check(beat, { width: 1024 });
+    async ({ large, region, ...beat }) => {
+      const r = await sessions.current.check(
+        beat,
+        pictures(large, region, 1024),
+      );
       // What a check leaves pending, or an error naming a component,
       // shows every component's state; otherwise nothing is said of them.
       const components = componentsOn(
@@ -917,14 +957,24 @@ export function registerTools(
         parts: PARTS.describe(
           'List every keyed element these nodes draw at the moment shown, each with the middle and size of what it draws (and depth, for 3D), and their anchors: "helix" or ["helix", "cell"]. To see which part of a turning drawing is where.',
         ),
+        large: LARGE,
+        region: REGION,
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ beat, step, at, params, sweep, parts }) => {
+    async ({ beat, step, at, params, sweep, parts, large, region }) => {
       try {
+        const asked = pictures(large, region, 1024);
         const still = await sessions.current.frame({
           // One picture at the view's width; a sheet at its own.
-          ...(sweep === undefined ? { width: 1024 } : { sweep }),
+          ...(sweep === undefined
+            ? asked
+            : {
+                sweep,
+                ...(asked.columns === undefined
+                  ? {}
+                  : { columns: asked.columns }),
+              }),
           ...(beat === undefined ? {} : { beat }),
           ...(step === undefined ? {} : { step }),
           ...(at === undefined ? {} : { at }),
@@ -982,12 +1032,14 @@ export function registerTools(
             "true to begin with the scene cut into a beat that opens a scene, as the story plays straight through: a fade, or a zoom through a node.",
           ),
         params: PARAMS,
+        large: LARGE,
       }),
       annotations: { readOnlyHint: true },
     },
-    async ({ beat, frames, from, to, cut, params }) => {
+    async ({ beat, frames, from, to, cut, params, large }) => {
       try {
         const film = await sessions.current.film({
+          ...(large === true ? { columns: 2 } : {}),
           ...(cut === true ? { mode: "sequence" as const } : {}),
           ...(beat === undefined ? {} : { beat }),
           ...(frames === undefined ? {} : { frames }),
