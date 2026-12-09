@@ -19,7 +19,14 @@
 
 import type { Beat } from "@vizmode/scene/fold";
 import type { TextEdit } from "./edits.ts";
-import { applyEdits, editError, isTextEdit, pathAt, quoted } from "./edits.ts";
+import {
+  applyEdits,
+  editError,
+  editFailures,
+  isTextEdit,
+  pathAt,
+  quoted,
+} from "./edits.ts";
 
 /** What a patch may carry beside its edits and the beat it replaces. */
 const BESIDE = ["library", "story"];
@@ -132,15 +139,16 @@ export function editBeat(
   const list = edits as TextEdit[];
   const applied = applyEdits(base, list, "json");
   if (!applied.ok) {
+    // Every edit that misses, at once, not one a call.
     return {
-      errors: [
-        editError(`edits[${applied.index}]`, applied, {
+      errors: editFailures(base, list, "json").map((failed) =>
+        editError(`edits[${failed.index}]`, failed, {
           what: names.what,
           more: "text",
           read: names.read,
           locate: placeIn,
         }),
-      ],
+      ),
     };
   }
   const parsed = parse(applied.text);

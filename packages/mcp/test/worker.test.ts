@@ -958,6 +958,74 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("a component's one current source, hosted: a refused beat keeps nothing, edits go to the pending source, and a fix holds from its beat on", async () => {
+      const { client } = await person(s, "ada@example.com", true);
+      const r = (radius: string) => ({
+        Ring: { edits: [{ old: "circle(0.3", new: `circle(${radius}` }] },
+      });
+      try {
+        const id = sessionOf((await call(client, "scene_get")).text);
+        const rings = {
+          add: { id: "r", use: "Ring", props: { names: ["x", "y"] } },
+        };
+        const b1 = await call(client, "scene_beat", {
+          session: id,
+          library: { Ring: RING },
+          script: [{ say: "Two rings." }, rings],
+        });
+        assert.equal(b1.isError, false, b1.text);
+        // b2 commits a copy of its own.
+        const b2 = await call(client, "scene_beat", {
+          session: id,
+          library: r("0.4"),
+          script: [{ say: "Larger." }],
+        });
+        assert.equal(b2.isError, false, b2.text);
+        const checked = await call(client, "scene_check", {
+          session: id,
+          // Edits go to the current source, b2's.
+          library: {
+            Ring: { edits: [{ old: "circle(0.4", new: "circle(0.5" }] },
+          },
+          script: [{ say: "Larger still." }],
+        });
+        assert.equal(checked.isError, false, checked.text);
+        // Refused, with a null for the pending Ring: it is still pending.
+        const refusedBeat = await call(client, "scene_beat", {
+          session: id,
+          replace: "b1",
+          edits: [{ old: '"use":"Ring"', new: '"use":"Rign"' }],
+          library: { Ring: null },
+        });
+        assert.equal(refusedBeat.isError, true);
+        await s.server.getWorker().evictDurableObject("StoryDomain", {
+          name: id,
+          webSockets: "close",
+        });
+        const shown = await call(client, "scene_library", {
+          session: id,
+          name: "Ring",
+        });
+        assert.match(shown.text, /^Ring is pending, as the last check left it/);
+        assert.match(shown.text, /circle\(0\.5/);
+        // A bare replacement of b1 takes it, from b1 on: b2's copy gives way.
+        const fixed = await call(client, "scene_beat", {
+          session: id,
+          replace: "b1",
+        });
+        assert.equal(fixed.isError, false, fixed.text);
+        assert.match(fixed.text, /It took Ring as last checked\./);
+        assert.match(
+          fixed.text,
+          /warning: Ring: b2 had a copy of Ring of its own, older than this one; from b1 on every beat draws this Ring/,
+        );
+        assert.doesNotMatch(fixed.text, /\nversions:/);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("a checked beat commits after its story's eviction, once, with lean readouts after the first", async () => {
       const { client } = await person(s, "ada@example.com", true);
       try {

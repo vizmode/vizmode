@@ -31,7 +31,7 @@ import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
-import { RenderError } from "./flatten.ts";
+import { RenderError, knockout } from "./flatten.ts";
 import type { Box } from "./geometry.ts";
 import {
   EMPTY_BOX,
@@ -160,11 +160,6 @@ const MIN_SPACING = 1.5;
 const HEAD_GAP = 0.35;
 /** Room a label keeps from each end of its arrow. */
 const LABEL_ROOM = 0.2;
-/**
- * How far a label's knockout, the patch of background behind it that
- * breaks the dashed lifelines it crosses, reaches past its words.
- */
-const KNOCKOUT_PAD = 0.05;
 /** Room a label keeps from a busy bar its arrow passes. */
 const LABEL_CLEAR = 0.08;
 /** Between a label's foot and its arrow. */
@@ -1529,23 +1524,6 @@ function drawSequence(p: SequenceProps, laid: Laid): Element[] {
     out.push({ kind: "group", key: item.key, children });
   });
   return out;
-}
-
-/**
- * A patch of the background behind a label, x0 to x1 across and y0 to
- * y1 up, padded across, so the dashed lifelines it crosses break behind
- * the words rather than running through them, as a Magnifier's face
- * paints out what lies under it. A halo rings only the letters, and the
- * line still showed between them.
- */
-function knockout(x0: number, y0: number, x1: number, y1: number): PathElement {
-  return {
-    kind: "path",
-    key: "knockout",
-    d: P.rect(x0 - KNOCKOUT_PAD, y0, x1 - x0 + 2 * KNOCKOUT_PAD, y1 - y0, 0),
-    fill: "background",
-    stroke: null,
-  };
 }
 
 function drawMessage(
