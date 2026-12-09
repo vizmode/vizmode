@@ -709,5 +709,34 @@ void suite(
       assert.ok((await listed()).some((v) => v.id === other));
       assert.deepEqual(refused(s.server), []);
     });
+
+    void test("a report's words stay out of the Worker's log, which clearing it can't reach", async () => {
+      const marker = `pendulum-${Math.random().toString(36).slice(2)}`;
+      const title = `Swings ${marker}`;
+      const { client } = await person(s, "lin@example.com", true);
+      try {
+        const committed = await call(client, "scene_beat", {
+          ...BEAT,
+          story: { title },
+        });
+        assert.equal(committed.isError, false, committed.text);
+        const answer = await call(client, "scene_feedback", {
+          message: `The arrow is short (${marker}).`,
+        });
+        assert.match(answer.text, KEPT);
+      } finally {
+        await client.close();
+      }
+      // The Workers runtime's own log, as Workers Logs keeps it.
+      const logged = s.server.getLogs().map((l) => JSON.stringify(l));
+      assert.ok(
+        logged.some((line) => line.includes("vizmode feedback")),
+        "the log says a report was filed",
+      );
+      assert.ok(
+        !logged.some((line) => line.includes(marker)),
+        "the log holds no word of the report",
+      );
+    });
   },
 );
