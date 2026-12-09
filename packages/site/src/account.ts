@@ -68,7 +68,8 @@ export const NOT_DELETED =
  * 3. The stories service once more, which finds nothing unless an
  *    assistant made something in the moment between the two, and then
  *    deletes that too: after step 2 no assistant reaches VizMode as
- *    them again.
+ *    them again. It runs this last sweep again on its own until it
+ *    succeeds, since the person, signed out for good, can't.
  */
 export async function closeAccount(
   env: Env,
@@ -83,10 +84,15 @@ export async function closeAccount(
   if (!(await env.AUTH.closeAccount(token))) {
     return { ok: false, problems: [NOT_DELETED] };
   }
-  const after = await stories.deleteAccount(personId);
+  const after = await stories
+    .deleteAccount(personId, true)
+    .catch((err: unknown) => {
+      console.error(err);
+      return { ok: false } as const;
+    });
   if (!after.ok) {
-    // Signed out for good already: nothing the person can do now.
-    console.error("vizmode: an account's last sweep did not finish");
+    // The stories service runs it again until it succeeds.
+    console.error("vizmode: an account's last sweep will run again");
   }
   return { ok: true };
 }

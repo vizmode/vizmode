@@ -1106,7 +1106,13 @@ export function registerTools(
         message,
         at: entry.at,
       });
-      host.log?.(`feedback ${entry.session}: ${message.replace(/\s+/g, " ")}`);
+      // A host that keeps reports keeps their words; its log says only
+      // that one came, so clearing the report leaves no copy behind.
+      host.log?.(
+        host.feedback === undefined
+          ? `feedback ${entry.session}: ${message.replace(/\s+/g, " ")}`
+          : `feedback ${entry.session} filed`,
+      );
       let kept: Awaited<ReturnType<FeedbackSink["record"]>> | undefined;
       try {
         kept = await host.feedback?.record(entry);

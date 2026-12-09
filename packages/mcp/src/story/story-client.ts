@@ -329,14 +329,18 @@ export function isGone(err: unknown): boolean {
   return err instanceof Error && err.message.endsWith("no such explainer");
 }
 
-/** Discards the story if nothing was made in it and it lay idle. */
+/**
+ * Discards the story if nothing was made in it and it lay idle, or if
+ * it never showed a beat and lay idle for `draftIdleMs`.
+ */
 export async function discardIfEmpty(
   env: Pick<Env, "StoryDomain">,
   ref: Story.Ref,
   caller: Story.Caller,
   idleMs: number,
+  draftIdleMs: number,
 ): Promise<"discarded" | "recent" | "shown" | "kept"> {
-  return story(env, ref).discardIfEmpty(caller, idleMs);
+  return story(env, ref).discardIfEmpty(caller, idleMs, draftIdleMs);
 }
 
 /** Headers the Worker adds to a request it passes into a story. */

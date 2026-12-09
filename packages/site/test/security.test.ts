@@ -278,6 +278,29 @@ void suite("framing by route", () => {
     }
   });
 
+  void test("a page whose address is a capability sends only its origin as a referrer", () => {
+    // A story's page id is its link: a click from it, even to the
+    // site's own gallery, must not carry it on.
+    for (const p of [
+      "/story/abcdefghijklmnopqrstuv",
+      "/story/abcdefghijklmnopqrstuv/play",
+      "/mine",
+      "/mine/20261208-101500-abcd",
+      "/s/20261208-101500-abcd",
+      "/series/abcdefghijklmnopqrstuv",
+      "/embed/abcdefghijklmnopqrstuv",
+    ]) {
+      assert.equal(headersFor(p)["referrer-policy"], "strict-origin", p);
+    }
+    for (const p of ["/", "/gallery", "/storybook", "/mineral", "/@ada"]) {
+      assert.equal(
+        headersFor(p)["referrer-policy"],
+        "strict-origin-when-cross-origin",
+        p,
+      );
+    }
+  });
+
   void test("the middleware sets the headers by route", () => {
     const middleware = fs.readFileSync(path.join(src, "middleware.ts"), "utf8");
     assert.match(middleware, /headersFor\(\s*context\.url\.pathname,/);

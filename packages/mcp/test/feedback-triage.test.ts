@@ -109,20 +109,22 @@ class Bucket {
   }
 
   list(o: { prefix?: string; cursor?: string; limit?: number } = {}) {
+    // A cursor goes on after the last key listed, as R2's does, so
+    // deleting what was listed skips nothing.
     const keys = [...this.objects.keys()]
       .filter((k) => k.startsWith(o.prefix ?? ""))
+      .filter((k) => o.cursor === undefined || k > o.cursor)
       .sort();
-    const from = o.cursor === undefined ? 0 : Number(o.cursor);
     const limit = o.limit ?? 1000;
-    const page = keys.slice(from, from + limit);
-    const truncated = from + limit < keys.length;
+    const page = keys.slice(0, limit);
+    const truncated = limit < keys.length;
     return Promise.resolve({
       objects: page.map((key) => ({
         key,
         customMetadata: this.objects.get(key)!.customMetadata,
       })) as R2Object[],
       truncated,
-      ...(truncated ? { cursor: String(from + limit) } : {}),
+      ...(truncated ? { cursor: page.at(-1)! } : {}),
     });
   }
 }
@@ -702,7 +704,9 @@ void suite("feedback triage in the index", () => {
       id: up,
       at: new Date(30).toISOString(),
       disposition: "deleted",
-      escalated: { at: new Date(10).toISOString(), reason: "serious" },
+      // When it was escalated, but not triage's words for why, which may
+      // quote the report.
+      escalated: { at: new Date(10).toISOString() },
     });
     assert.equal(row(s.sql, done)?.disposition, "dismissed");
     assert.equal(row(s.sql, bobs)?.state, "new");
@@ -787,7 +791,13 @@ void suite("the feedback backfill", () => {
     await put("feedback/not-a-report.json", { message: "x" });
 
     const run = async () => {
-      const sum = { indexed: 0, applied: 0, deleted: 0, calls: 0 };
+      const sum = {
+        indexed: 0,
+        applied: 0,
+        deleted: 0,
+        forgotten: 0,
+        calls: 0,
+      };
       let at: Feedback.BackfillStep | null = { phase: "reports" };
       while (at !== null) {
         const done: Feedback.Backfilled = await FeedbackOps.backfill(
@@ -798,6 +808,7 @@ void suite("the feedback backfill", () => {
         sum.indexed += done.indexed;
         sum.applied += done.applied;
         sum.deleted += done.deleted;
+        sum.forgotten += done.forgotten;
         sum.calls++;
         at = done.next;
       }
@@ -807,6 +818,7 @@ void suite("the feedback backfill", () => {
       indexed: many.length + 1,
       applied: 4,
       deleted: 1,
+      forgotten: 5,
       calls: 3,
     });
     assert.equal(row(s.sql, unnamed)?.personId, BOB, "read from the report");
@@ -826,6 +838,15 @@ void suite("the feedback backfill", () => {
     });
     assert.equal(row(s.sql, known)?.acknowledgedAt, 1, "never taken back");
     assert.equal(s.bucket.objects.has(Feedback.reportKey(left)), false);
+    // Each record the index now holds is deleted: the one that would
+    // have taken a report back too, since the index is past it. What
+    // names no report is not triage's to judge, and stays.
+    assert.deepEqual(
+      [...s.bucket.objects.keys()].filter((k) =>
+        k.startsWith(Feedback.TRIAGE_PREFIX),
+      ),
+      ["feedback-triage/cleared/not-an-id.json"],
+    );
     const page = await FeedbackOps.reports(s.access, "new", { limit: 200 });
     assert.equal(page.backfilled, true);
     assert.equal(page.reports.length, many.length - 2 + 1);
@@ -834,6 +855,7 @@ void suite("the feedback backfill", () => {
       indexed: 0,
       applied: 0,
       deleted: 0,
+      forgotten: 0,
       calls: 3,
     });
   });

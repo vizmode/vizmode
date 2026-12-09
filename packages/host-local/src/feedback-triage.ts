@@ -55,8 +55,11 @@ export interface DispositionRecord {
   readonly issue?: string;
   /** Why, for `dismissed` and `escalated`. */
   readonly reason?: string;
-  /** On a final record, the escalation that came before it. */
-  readonly escalated?: { readonly at: string; readonly reason: string };
+  /**
+   * On a final record, the escalation that came before it: without its
+   * reason once the report was deleted with its account.
+   */
+  readonly escalated?: { readonly at: string; readonly reason?: string };
 }
 
 /** A report with its id and where it stands. */
@@ -651,7 +654,7 @@ export function describeDisposition(r: DispositionRecord): string {
         : `${r.disposition}: ${r.reason ?? ""}`;
   return r.escalated === undefined
     ? what
-    : `${what}  (escalated ${r.escalated.at}: ${r.escalated.reason})`;
+    : `${what}  (escalated ${r.escalated.at}${r.escalated.reason === undefined ? "" : `: ${r.escalated.reason}`})`;
 }
 
 /** One report as `show` gives it: where it stands, its content while kept. */

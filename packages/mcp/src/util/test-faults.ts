@@ -8,7 +8,10 @@
  * - `put-audio:N`: the first N puts of narration audio fail as R2 fails
  *   when it is unavailable for a moment (10043);
  * - `voice-retry-ms:N`: the story voices failed lines again N ms after
- *   each failure, rather than after core's voiceRetryDelay.
+ *   each failure, rather than after core's voiceRetryDelay;
+ * - `last-sweep:N`: the first N last sweeps of a deleted account
+ *   (account-ops.ts's finishDeletion) fail before they begin, as when
+ *   the service is unavailable for a moment.
  */
 
 import type { Speech, TTSProvider } from "@vizmode/core/hosted";
@@ -55,6 +58,19 @@ export const testVoice: TTSProvider = {
     });
   },
 };
+
+/** Last sweeps failed so far, in this isolate. */
+let failedSweeps = 0;
+
+/** Whether this last sweep of a deleted account fails (`last-sweep:N`). */
+export function lastSweepFails(env: Guarded): boolean {
+  const failing = testCount(env, "last-sweep");
+  if (failing === undefined || failedSweeps >= failing) {
+    return false;
+  }
+  failedSweeps++;
+  return true;
+}
 
 /** Puts of narration audio failed so far, in this isolate. */
 let failedPuts = 0;

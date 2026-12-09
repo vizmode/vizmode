@@ -6,7 +6,7 @@ import path from "node:path";
 import { suite, test } from "node:test";
 import { promisify } from "node:util";
 import type { Speech, StoryPageData, TTSProvider } from "@vizmode/core";
-import { STORY_ELEMENT, Session, storyText } from "@vizmode/core";
+import { STORY_ELEMENT, Session, UNDATED, storyText } from "@vizmode/core";
 import type { TextOptions } from "@vizmode/scene";
 import { FONT_FILES, createShaper } from "@vizmode/scene";
 import { exportPage } from "../src/export.ts";
@@ -207,7 +207,13 @@ void suite("exporting a story as a web page", () => {
         'attachment; filename="bras-kets.html"',
       );
       assert.match(res.headers.get("content-type") ?? "", /^text\/html/);
-      assert.equal(carried(await res.text()).beats.length, 2);
+      const page = carried(await res.text());
+      assert.equal(page.beats.length, 2);
+      // A page shared says nothing of when its author worked.
+      assert.deepEqual(
+        page.beats.map((b) => b.committed),
+        [UNDATED, UNDATED],
+      );
       const none = await fetch(`${url}/api/sessions/nobody/export.html`);
       assert.equal(none.status, 404);
     } finally {

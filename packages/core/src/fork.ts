@@ -42,7 +42,7 @@ import type {
 } from "./session.ts";
 import type { SourceEntry } from "./sources.ts";
 import type { StoryContent } from "./story.ts";
-import { storyContent } from "./story.ts";
+import { UNDATED, storyContent, undated } from "./story.ts";
 
 /** The version of the public form this code writes and reads. */
 export const PUBLIC_STORY_FORMAT = 1;
@@ -123,6 +123,27 @@ export function originLabel(origin: ForkOrigin): string {
   return given === undefined || license === undefined
     ? title
     : `${title}, by ${given.credit} under ${license.name}`;
+}
+
+/**
+ * A public form as it leaves its author (story.ts's UNDATED): no beat
+ * or picture says when it was made. A copy takes its own times anyway.
+ */
+export function undatedStory(story: PublicStory): PublicStory {
+  return {
+    ...story,
+    beats: undated(story.beats),
+    ...(story.images === undefined
+      ? {}
+      : {
+          images: Object.fromEntries(
+            Object.entries(story.images).map(([name, image]) => [
+              name,
+              { ...image, added: UNDATED },
+            ]),
+          ),
+        }),
+  };
 }
 
 /** A story's public form, from its record. */

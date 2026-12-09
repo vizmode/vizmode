@@ -14,6 +14,7 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import type { StoryContent } from "@vizmode/core/story";
+import { UNDATED } from "@vizmode/core/story";
 import type {
   GalleryPage,
   GalleryStory,
@@ -272,6 +273,11 @@ void suite(
       for (const secret of [id, ada.id, "ada@example.com", "eve@example.com"]) {
         assert.ok(!text.includes(secret), `the content names ${secret}`);
       }
+      // Nor when Ada worked on it.
+      assert.deepEqual(
+        content.beats.map((b) => b.committed),
+        content.beats.map(() => UNDATED),
+      );
       // Its narration, by the key the content names, and no other key.
       const key = content.beats[0]!.lines[0]!.audio!;
       const voice = await asset({ share: shareId }, key);
@@ -576,6 +582,10 @@ void suite(
       assert.match(played.headers.get("etag") ?? "", /^".+"$/);
       const reviewed = (await played.json()) as StoryContent;
       assert.equal(reviewed.title, "Two dots and a third");
+      assert.deepEqual(
+        reviewed.beats.map((b) => b.committed),
+        reviewed.beats.map(() => UNDATED),
+      );
       assert.deepEqual(
         reviewed.beats.flatMap((b) => b.lines.map((l) => l.text)),
         mine.entry.narration,

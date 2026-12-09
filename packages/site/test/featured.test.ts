@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { FEATURED, featuredPoster, featuredStories } from "../src/featured.ts";
 import cards from "../src/featured.json" with { type: "json" };
 import { lightPoster } from "../src/poster.ts";
+import { featuredGone } from "../scripts/featured-gallery.ts";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -58,5 +59,52 @@ void suite("featured stories", () => {
         assert.ok(head.equals(PNG), `${id}: ${poster} is a PNG`);
       }
     }
+  });
+
+  void test("a deploy finds a featured story no longer in the gallery, and says how to take it off", async () => {
+    const story = (id: string, title: string) => ({
+      kind: "story",
+      id,
+      page: `${id}-page`,
+      title,
+      durationSeconds: 60,
+    });
+    /** The gallery in two pages, as /gallery.json serves it. */
+    let shelved = [
+      [story("aaa", "A lever"), story("bbb", "A pulley")],
+      [story("ccc", "A wedge")],
+    ];
+    const asked: string[] = [];
+    const get = (url: URL) => {
+      asked.push(url.pathname + url.search);
+      const at = Number(url.searchParams.get("cursor") ?? "0");
+      return Promise.resolve(
+        Response.json({
+          stories: shelved[at] ?? [],
+          next: at + 1 < shelved.length ? String(at + 1) : null,
+        }),
+      );
+    };
+    const featured = [
+      { id: "aaa", title: "A lever" },
+      { id: "ccc", title: "A wedge" },
+    ];
+    assert.equal(await featuredGone("https://site.test", featured, get), null);
+    assert.deepEqual(asked, ["/gallery.json", "/gallery.json?cursor=1"]);
+    // Its author takes "A wedge" out of the gallery.
+    shelved = [[story("aaa", "A lever"), story("bbb", "A pulley")]];
+    assert.deepEqual(await featuredGone("https://site.test", featured, get), [
+      "the home page features a story no longer in the gallery at https://site.test:",
+      "  ccc  A wedge",
+      "remove each from FEATURED in packages/site/src/featured.ts, run `pnpm --filter @vizmode/site featured`, commit, and deploy again",
+    ]);
+    // A gallery that can't answer stops the deploy too, rather than
+    // letting it go out unchecked.
+    await assert.rejects(
+      featuredGone("https://site.test", featured, () =>
+        Promise.resolve(new Response("", { status: 503 })),
+      ),
+      /answered 503/,
+    );
   });
 });

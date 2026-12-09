@@ -83,6 +83,7 @@ import type {
   Settled,
 } from "../verdict/verdict-ops.ts";
 import * as VerdictOps from "../verdict/verdict-ops.ts";
+import * as VerdictR2 from "../verdict/verdict-r2.ts";
 import * as VerdictSql from "../verdict/verdict-sql.ts";
 import type { ReviewOutcome } from "../reviewer/reviewer.ts";
 import * as ViewOps from "../view/view-ops.ts";
@@ -437,7 +438,7 @@ export class PublicDomain extends DurableObject<Env> {
       return false;
     });
     for (const pageId of series) {
-      await CardR2.deleteSeriesCard(context.env.media, pageId);
+      await forgetSeriesFiles(context.env.media, pageId);
     }
     await alarmBy(context, Date.now() + RankOps.snapshotEvery(context.env));
     return more;
@@ -807,16 +808,23 @@ export class PublicDomain extends DurableObject<Env> {
     context.storage.transactionSync(() => SeriesPageOps.mirror({ context }, m));
   }
 
-  /** Forgets a deleted series: its page, listing, submission and card. */
+  /**
+   * Forgets a deleted series: its page, listing, submission and card,
+   * and what review kept of it (its verdicts, and the words it was sent
+   * and answered, under the page's id, as a story's are under its own).
+   */
   async forgetSeries(owner: SeriesPageOps.Owner): Promise<void> {
     const context = contextOf(this);
     const page = SeriesPageSql.selectPageOf(context.sql, owner);
-    context.storage.transactionSync(() =>
-      SeriesPageOps.forget({ context }, owner),
-    );
+    context.storage.transactionSync(() => {
+      SeriesPageOps.forget({ context }, owner);
+      if (page !== undefined) {
+        VerdictSql.deleteByStory(context.sql, page.pageId);
+      }
+    });
     if (page !== undefined) {
       RankSql.markChanged(context.sql, "members");
-      await CardR2.deleteSeriesCard(context.env.media, page.pageId).catch(
+      await forgetSeriesFiles(context.env.media, page.pageId).catch(
         (err: unknown) => console.error(err),
       );
     }
@@ -1159,6 +1167,18 @@ async function askPreparing(
     1,
   )[0];
   return next === undefined ? null : next.submittedAt + PREPARE_RECHECK_MS;
+}
+
+/**
+ * Deletes a forgotten series' files: its card, and what review kept of
+ * it, the series' words, titles and the reviewer's answer.
+ */
+async function forgetSeriesFiles(
+  media: R2Bucket,
+  pageId: string,
+): Promise<void> {
+  await CardR2.deleteSeriesCard(media, pageId);
+  await VerdictR2.deleteReviews(media, pageId);
 }
 
 /** Sets the alarm for `at`, unless one is set sooner already. */

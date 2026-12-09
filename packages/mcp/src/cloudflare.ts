@@ -87,6 +87,12 @@ export interface Env {
    * before asking the model again, 30 seconds otherwise.
    */
   readonly VIZMODE_REVIEW_RETRY_MS?: string;
+  /**
+   * Set only by the tests: how long, in ms, a deleted account's studio
+   * waits before running its last sweep again, from a minute to six
+   * hours otherwise (studio-domain.ts).
+   */
+  readonly VIZMODE_CLOSE_RETRY_MS?: string;
   /** "off" silences speech, as VIZMODE_TTS does locally. */
   readonly VIZMODE_TTS?: string;
   readonly VIZMODE_VOICE?: string;
@@ -102,6 +108,12 @@ export interface Env {
    * (studio-ops.ts).
    */
   readonly VIZMODE_EMPTY_IDLE_MS?: string;
+  /**
+   * Set only by the tests: how long, in ms, a draft that never showed a
+   * beat lies idle before it is deleted, 30 days otherwise
+   * (studio-ops.ts).
+   */
+  readonly VIZMODE_DRAFT_IDLE_MS?: string;
   /**
    * Set only by the tests, and taken only with VIZMODE_NO_NETWORK: the
    * parts of a readout, and steps after a change is stored, to fail on

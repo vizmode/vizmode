@@ -96,6 +96,11 @@ const STEPS: readonly Record<string, unknown>[] = [
   { ...EQUATION("x^2 + y^2 = 1"), replace: "b2" },
 ];
 
+/** A story with no title. */
+const UNTITLED: readonly Record<string, unknown>[] = [
+  { script: [{ say: "A line with no title above it." }] },
+];
+
 void suite(
   "exports, posters and assets, narrated from a recording",
   { skip: !built && "run pnpm build first" },
@@ -114,6 +119,7 @@ void suite(
         },
       });
       await seed(s, recorded);
+      await seed(s, await recordNarration(UNTITLED));
     });
 
     after(async () => {
@@ -133,6 +139,12 @@ void suite(
         );
         assert.equal(own.status, 200);
         assert.equal(own.headers.get("content-type"), "audio/wav");
+        // Hers, by her cookie: her browser may keep it, and no shared
+        // cache between them.
+        assert.equal(
+          own.headers.get("cache-control"),
+          "private, max-age=31536000, immutable",
+        );
         await own.arrayBuffer();
 
         // Eve has an explainer of her own, and knows Ada's key.
@@ -300,6 +312,27 @@ void suite(
         await fs.rm(root, { recursive: true, force: true });
       }
       assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("an untitled story's page is named without the story's id", async () => {
+      const ida = await person(s, "ida@example.com");
+      try {
+        const id = await replay(ida.client, UNTITLED);
+        await viewPage(ida.browser, `/s/${id}`);
+        await narrated(ida.browser, id);
+        const download = await ida.browser.request(
+          `${MCP}/api/sessions/${id}/export.html`,
+        );
+        assert.equal(download.status, 200);
+        await download.arrayBuffer();
+        const named = download.headers.get("content-disposition") ?? "";
+        // The id says when the story was begun, to the second, and is
+        // what its share link exists to keep to itself.
+        assert.ok(!named.includes(id), named);
+        assert.equal(named, 'attachment; filename="vizmode-story.html"');
+      } finally {
+        await ida.client.close();
+      }
     });
 
     void test("a story's poster is drawn when it changes, and only then", async () => {
@@ -499,6 +532,103 @@ void suite(
         assert.match(later.text, /committed b1/);
       } finally {
         await ada.client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+  },
+);
+
+void suite(
+  "drafts never shown",
+  { skip: !built && "run pnpm build first" },
+  () => {
+    let s: Stack;
+
+    before(async () => {
+      // A second's idleness instead of a day's, and three seconds
+      // instead of thirty days' for a draft that never showed a beat.
+      s = await stack({
+        mcpVars: {
+          VIZMODE_EMPTY_IDLE_MS: "1000",
+          VIZMODE_DRAFT_IDLE_MS: "3000",
+        },
+      });
+    });
+
+    after(async () => {
+      await s?.server.close();
+    });
+
+    void test("are deleted once idle long enough, through the story's own deletion", async () => {
+      const bo = await person(s, "bo@example.com", true);
+      try {
+        const committed = sessionOf(
+          (
+            await call(bo.client, "scene_beat", {
+              script: [
+                { say: "One dot." },
+                { add: { id: "a", use: "Dot", props: {} } },
+              ],
+            })
+          ).text,
+        );
+        // A component checked and never committed: nobody can see it,
+        // so nobody can delete it.
+        const made = await call(bo.client, "scene_new", {});
+        assert.equal(made.isError, false, made.text);
+        const draft = sessionOf(made.text);
+        const checked = await call(bo.client, "scene_check", {
+          session: draft,
+          library: { Ring: RING },
+          script: [
+            { say: "Three rings." },
+            {
+              add: {
+                id: "r",
+                use: "Ring",
+                props: { names: ["x", "y", "z"] },
+              },
+            },
+          ],
+        });
+        assert.equal(checked.isError, false, checked.text);
+        await viewPage(bo.browser, `/s/${committed}`);
+        const personId = (
+          bo.browser.cookie(MCP, "__Host-vizmode-viewer") ?? ""
+        ).split(".")[0]!;
+        const studioKeeps = async () =>
+          (
+            await rowsOf(
+              s,
+              "StudioDomain",
+              personId,
+              "SELECT storyId FROM Explainer",
+            )
+          ).map((e) => String(e["storyId"]));
+        // Past the empty explainers' idle time, it is still kept.
+        await new Promise((r) => setTimeout(r, 1500));
+        assert.ok((await studioKeeps()).includes(draft), "kept a while");
+        let ids = await studioKeeps();
+        for (let i = 0; i < 300 && ids.includes(draft); i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          ids = await studioKeeps();
+        }
+        assert.ok(!ids.includes(draft), "the draft is gone");
+        assert.ok(ids.includes(committed), "what showed a beat stays");
+        assert.deepEqual(
+          await rowsOf(
+            s,
+            "StoryDomain",
+            draft,
+            "SELECT name FROM sqlite_master WHERE type = 'table'",
+          ),
+          [],
+          "its storage is gone",
+        );
+        const named = await call(bo.client, "scene_get", { session: draft });
+        assert.equal(named.isError, true);
+      } finally {
+        await bo.client.close();
       }
       assert.deepEqual(refused(s.server), []);
     });

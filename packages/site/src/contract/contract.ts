@@ -858,8 +858,12 @@ export interface StoryService {
    * them, and their handle, which stays held, leading nowhere, for
    * HANDLE_HOLD_DAYS. Their sign-in is vizmode-auth's to end. Safe to
    * ask again: a run that stopped part way is finished by the next.
+   *
+   * `last`, once their sign-in is gone: the last sweep, which the
+   * service runs again on its own until it succeeds, since no one is
+   * left to ask again.
    */
-  deleteAccount(personId: string): Promise<Deletion>;
+  deleteAccount(personId: string, last?: boolean): Promise<Deletion>;
 }
 
 /** The most stories one page of the gallery holds. */

@@ -14,6 +14,7 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import type { PublicStory } from "@vizmode/core";
+import { UNDATED } from "@vizmode/core/story";
 import type {
   GalleryStory,
   MyStory,
@@ -355,6 +356,14 @@ void suite(
         assert.ok(!text.includes(secret), `the public form says ${secret}`);
       }
       assert.equal(form.title, "A ring of names");
+      // Nor when its author worked on it.
+      assert.deepEqual(
+        form.beats.map((b) => b.committed),
+        form.beats.map(() => UNDATED),
+      );
+      assert.ok(
+        Object.values(form.images ?? {}).every((i) => i.added === UNDATED),
+      );
       assert.match(form.libraries[0]!.sources["Ring"] ?? "", /component\(/);
       const audio = form.beats[0]!.lines[0]!.audio!;
       assert.ok(form.assets?.[audio] !== undefined, "the audio is inside");

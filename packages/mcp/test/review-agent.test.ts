@@ -105,13 +105,13 @@ void suite(
     };
 
     /** Publishes a story saying `marker`; answers its ids. */
-    const publish = async (marker: string) => {
+    const publish = async (marker: string, who: Person = ada) => {
       const id = await replay(
-        ada.client,
+        who.client,
         storyWith(marker, `Marker ${marker}`),
       );
-      await narrated(ada.browser, id);
-      ok(await stories("publish", ada.id, id, LICENSED));
+      await narrated(who.browser, id);
+      ok(await stories("publish", who.id, id, LICENSED));
       // In auto mode the agent may have decided already.
       for (const state of ["in-review", "published", "held", "declined"]) {
         const listed = await review("list", "--state", state, "--json");
@@ -330,6 +330,49 @@ void suite(
       );
     });
 
+    void test("a story deleted while the agent reviews it leaves nothing the review writes after", async () => {
+      assert.equal((await review("agent", "mode", "shadow", "--yes")).code, 0);
+      // Dee, since Ada has published as many as an hour allows.
+      const p = await person(s, "dee@example.com", true, "claude-ai");
+      const first = (await call(p.client, "scene_get")).text;
+      await viewPage(
+        p.browser,
+        `/s/${/^session: ([\w-]+)$/m.exec(first)![1]!}`,
+      );
+      const dee = {
+        ...p,
+        id: p.browser.cookie(MCP, "__Host-vizmode-viewer")!.split(".")[0]!,
+      };
+      const { id, gid } = await publish("FIXTURE:SLOW Gone mid-review", dee);
+      const env = await s.server
+        .getWorker<{ media: R2Bucket }>("vizmode-mcp")
+        .getEnv();
+      const kept = async () =>
+        (await env.media.list({ prefix: `reviews/${id}/` })).objects.map(
+          (o) => o.key,
+        );
+      // Once the pictures are drawn, the agent is asked, and takes
+      // its time answering.
+      for (let i = 0; i < 300; i++) {
+        if ((await kept()).some((k) => k.endsWith("/pictures.json"))) {
+          break;
+        }
+        await new Promise((res) => setTimeout(res, 50));
+      }
+      assert.ok((await kept()).some((k) => k.endsWith("/pictures.json")));
+      await stories("deleteStory", dee.id, id);
+      await dee.client.close();
+      // The answer comes after the story is gone, and the review ends.
+      await new Promise((res) => setTimeout(res, 5000));
+      assert.deepEqual(await kept(), []);
+      const after = (await (
+        await s.fetch(`${MCP}/review/submissions/${gid}/verdicts`, {
+          headers: { authorization: `Bearer ${TOKEN}` },
+        })
+      ).json()) as Reviewed;
+      assert.deepEqual(after.verdicts, []);
+    });
+
     void test("a published series' words go to the agent as text, and in auto a change it declines waits apart", async () => {
       assert.equal((await review("agent", "mode", "auto", "--yes")).code, 0);
       // Bob, since Ada has published as many as an hour allows.
@@ -409,6 +452,76 @@ void suite(
       );
       assert.equal((await review("agent", "mode", "shadow", "--yes")).code, 0);
       await p.client.close();
+    });
+
+    void test("deleting a series, or its person's account, deletes what review kept of it", async () => {
+      assert.equal((await review("agent", "mode", "auto", "--yes")).code, 0);
+      const p = await person(s, "cy@example.com", true, "claude-ai");
+      const first_ = (await call(p.client, "scene_get")).text;
+      await viewPage(
+        p.browser,
+        `/s/${/^session: ([\w-]+)$/m.exec(first_)![1]!}`,
+      );
+      const cy = p.browser.cookie(MCP, "__Host-vizmode-viewer")!.split(".")[0]!;
+      const ids: string[] = [];
+      for (const title of ["Cy's first story", "Cy's second story"]) {
+        const id = await replay(p.client, storyWith(title, title));
+        await narrated(p.browser, id);
+        ok(await stories("publish", cy, id, LICENSED));
+        for (let i = 0; i < 300; i++) {
+          const now = (await stories<MyStory>("myStory", cy, id)).publication;
+          if (now?.state === "published") {
+            break;
+          }
+          await new Promise((res) => setTimeout(res, 100));
+        }
+        ids.push(id);
+      }
+      const env = await s.server
+        .getWorker<{ media: R2Bucket }>("vizmode-mcp")
+        .getEnv();
+      const kept = async (page: string) =>
+        (await env.media.list({ prefix: `reviews/${page}/` })).objects.map(
+          (o) => o.key,
+        );
+      const verdicts = async (page: string) =>
+        (
+          (await (
+            await s.fetch(`${MCP}/review/submissions/${page}/verdicts`, {
+              headers: { authorization: `Bearer ${TOKEN}` },
+            })
+          ).json()) as Reviewed
+        ).verdicts;
+      /** A published series of Cy's stories, reviewed. */
+      const reviewed = async (title: string) => {
+        const made = await stories<SeriesOutcome>("createSeries", cy, {
+          title,
+          description: "Cy's private plan for these, in order.",
+          category: "math",
+          stories: ids,
+        });
+        assert.ok(made.ok, JSON.stringify(made));
+        const page = made.series.page;
+        const sent = await stories<SeriesOutcome>("publishSeries", cy, page);
+        assert.ok(sent.ok, JSON.stringify(sent));
+        await verdictOn(page);
+        assert.notDeepEqual(await kept(page), [], "review kept its input");
+        return page;
+      };
+
+      const gone = await reviewed("Cy's first series");
+      const deleted = await stories<SeriesOutcome>("deleteSeries", cy, gone);
+      assert.ok(deleted.ok, JSON.stringify(deleted));
+      assert.deepEqual(await kept(gone), []);
+      assert.deepEqual(await verdicts(gone), []);
+
+      const left = await reviewed("Cy's second series");
+      await p.client.close();
+      const closed = await stories<{ ok: boolean }>("deleteAccount", cy);
+      assert.ok(closed.ok, JSON.stringify(closed));
+      assert.deepEqual(await kept(left), []);
+      assert.deepEqual(await verdicts(left), []);
+      assert.equal((await review("agent", "mode", "shadow", "--yes")).code, 0);
     });
   },
 );

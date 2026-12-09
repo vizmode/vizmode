@@ -66,7 +66,11 @@ async function deleteAssets(
   }
 }
 
-/** An asset as a viewer fetches it: immutable, since its key is its content. */
+/**
+ * An asset as a viewer fetches it: immutable, since its key is its
+ * content; and private, since it is served only to someone signed in
+ * whose story holds it, so no cache between them may keep it for others.
+ */
 async function serveAsset(media: R2Bucket, key: string): Promise<Response> {
   const object = await retrying(() => media.get(objectKey(key)));
   if (object === null) {
@@ -76,7 +80,7 @@ async function serveAsset(media: R2Bucket, key: string): Promise<Response> {
     headers: {
       "content-type":
         object.httpMetadata?.contentType ?? "application/octet-stream",
-      "cache-control": "public, max-age=31536000, immutable",
+      "cache-control": "private, max-age=31536000, immutable",
     },
   });
 }

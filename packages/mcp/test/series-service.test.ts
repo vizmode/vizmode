@@ -494,6 +494,43 @@ void suite(
       }
     });
 
+    void test("a deletion the PublicDomain never heard of is finished by deleting again", async () => {
+      const a = await lesson("one");
+      ok(await stories("share", ada.id, a.id));
+      const made = okSeries(
+        await stories("createSeries", ada.id, {
+          title: "Half deleted",
+          description: "Ada's notes, shared for a while.",
+          stories: [a.id],
+        }),
+      );
+      okSeries(await stories("shareSeries", ada.id, made.page, true));
+      assert.ok((await stories("series", made.page, null)) !== null);
+      // As when the studio's transaction committed and telling the
+      // PublicDomain then failed (SeriesOps.run): the studio has no
+      // series, and the public page still stands.
+      const studio = await s.server
+        .getWorker("vizmode-mcp")
+        .getDurableObjectStorage("StudioDomain", { name: ada.id });
+      await studio.exec(
+        "DELETE FROM Series WHERE studioId = ? AND title = ?",
+        ada.id,
+        "Half deleted",
+      );
+      assert.ok((await stories("series", made.page, null)) !== null);
+      // The owner deletes it again, and this time it is gone.
+      assert.deepEqual(await stories("deleteSeries", ada.id, made.page), {
+        ok: true,
+      });
+      assert.equal(await stories("series", made.page, null), null);
+      assert.equal(await stories("series", made.page, ada.id), null);
+      // Nobody else's deletion finishes it for them.
+      assert.deepEqual(await stories("deleteSeries", eve.id, made.page), {
+        ok: false,
+        problems: ["There is no such series among yours."],
+      });
+    });
+
     void test("the refusals the site shows inline: a title used in any case, an empty title, another's series or story", async () => {
       const a = await lesson("one");
       const made = okSeries(

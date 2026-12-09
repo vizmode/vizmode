@@ -92,6 +92,8 @@
  *         names its organization, and with --tenant requires the tenant
  *         ID its admin entered in Claude as each assertion's aud_tenant.
  *         The URL is written exactly as its assertions' iss names it.
+ *         Removing one also forgets its proof (`issuer prove`), with
+ *         whom its code was given to; a block stays.
  *     pnpm --filter @vizmode/mcp review issuer show <issuer-url> [--json]
  *     pnpm --filter @vizmode/mcp review issuer block|unblock <issuer-url> --yes
  *     pnpm --filter @vizmode/mcp review issuer prove <issuer-url> --contact "…" --yes
@@ -132,8 +134,9 @@
  *         the records of reports cleared or escalated, newest first
  *     pnpm --filter @vizmode/mcp review feedback backfill --yes
  *         indexes every report R2 holds that the index lacks, page by
- *         page; run once after deploying the index, and safe to run
- *         again at any time
+ *         page, and deletes each record triage kept in R2 before the
+ *         index once the index holds it; run once after deploying the
+ *         index, and safe to run again at any time
  *
  * It speaks to vizmode-mcp's review routes (src/review/review-api.ts):
  * production's, or with --local the local stack's (or --origin's),
@@ -889,7 +892,7 @@ async function feedback(
       return usage("backfill writes the feedback index: add --yes");
     }
     let step: Feedback.BackfillStep | null = { phase: "reports" };
-    const sum = { indexed: 0, applied: 0, deleted: 0 };
+    const sum = { indexed: 0, applied: 0, deleted: 0, forgotten: 0 };
     while (step !== null) {
       const r = await post("/backfill", step);
       if (!r.ok) {
@@ -899,12 +902,13 @@ async function feedback(
       sum.indexed += done.indexed;
       sum.applied += done.applied;
       sum.deleted += done.deleted;
+      sum.forgotten += done.forgotten;
       step = done.next;
     }
     io.out(
       values.json === true
         ? `${JSON.stringify(sum)}\n`
-        : `backfill: ${sum.indexed} reports indexed, ${sum.applied} earlier triage records applied, ${sum.deleted} cleared reports' messages deleted\n`,
+        : `backfill: ${sum.indexed} reports indexed, ${sum.applied} earlier triage records applied, ${sum.deleted} cleared reports' messages deleted, ${sum.forgotten} earlier triage records deleted\n`,
     );
     return 0;
   }
@@ -1079,7 +1083,11 @@ async function issuers(
       return refused(r);
     }
     const { removed } = (await r.json()) as { removed: boolean };
-    io.out(removed ? `removed ${url}\n` : `${url} was not registered\n`);
+    io.out(
+      removed
+        ? `removed ${url}: its registration and its proof, with whom the code went to\n`
+        : `${url} was not registered, nor given a proof code\n`,
+    );
     return 0;
   }
   if (values.name === undefined) {
