@@ -241,7 +241,7 @@ The same Grid lays out labels against bars, one quantity beside another, with no
 Row and Column take "align" too, one for all their items, across the way they run: "start" is a Row's top and a Column's left, "end" its bottom or right. A Column of bars with "align": "start" starts them all at its left edge.
 A Grid's rows and columns are parts, counted from 1, standing for their cells: {"focus": "abstract.row2"} lights a row, {"pulse": "abstract.col1"} swells a column, and a Connector may end on one.
 A size on the layout, {"scale": 0.5} or {"width": 12}, shrinks or grows everything it holds, items and gaps together. An item may take a size of its own, {"scale": 0.5}, {"width": n} or {"height": n}, and the layout makes room for it at that size; nothing else.
-To fit a tall Column, or a long Row, into the room there is, give it {"fit": true} beside its position: it shrinks, never grows, until it clears the frame's edges and the captions where it is placed, items and gaps together, with no guessing at a size.
+To fit a tall Column, or a long Row, into the room there is, give it {"fit": true} beside its position: it shrinks, never grows, until it clears the frame's edges and the captions where it is placed, items and gaps together, with no guessing at a size. It makes room for the frame alone (0.25 at each edge, the bottom 1.1 for the captions), not for other nodes: a node placed under a fitted one needs room of its own, so fit that one too, and it shrinks into what is left while the first keeps its size.
   "place": [{"beside": "title", "side": "below", "gap": 0.4}, {"fit": true}]
 To fill the room instead, a list of steps spread down the frame under its title, give the Column (or Row) {"fill": true}: it shrinks as fit does when it is too big, and when there is room to spare it widens its gaps, items keeping their size, until it reaches the captions or the frame's edge. Adding an item "into" it closes the gaps up again.
 Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
@@ -296,7 +296,7 @@ An exchange over time, each party's messages to the others in order, is a Sequen
                  {"from": "Relay", "to": "Sender", "label": "sent", "kind": "reply"}]},
     "place": [{"beside": "title", "side": "below", "gap": 0.3}, {"fit": true}]},
    "at": ["three", "asks", "forwards", "done"], "style": "draw"}
-The first word brings the lifelines, then one word per row, in order, and "style": "draw" draws each arrow out from its sender. A later beat adds rows with a list edit, a word per new row; the rows already there keep their keys and their places:
+The first word brings the lifelines, then one word per row, in order, and a word may be in a later line ("l2:forwards"), so each row comes as its line names it, and "style": "draw" draws each arrow out from its sender. A later beat adds rows with a list edit, a word per new row; the rows already there keep their keys and their places:
   {"set": "talk", "props": {"messages": {"add": [{"from": "far", "to": "Relay", "label": "got it", "kind": "reply"}]}}, "at": ["got"], "style": "draw"}
 Place it by its top, under a title, so it grows down, and give "rows" the count it will reach: it holds that room from the start, so with {"fit": true} it is sized once and never shrinks as rows arrive. About ten rows fit under a title.
 Kinds: "call" (the default) is solid with a filled head, and starts a busy bar on its receiver that runs to the first "reply" from it back to the caller, or on down while none has come ("activate": false for no bar, true for one on an "async"). "async" has an open head and waits for nothing; "reply" is dashed; "lost" stops short of its receiver at an x, red: a message that never arrives. A row whose "from" and "to" are the same lifeline loops back to it.
@@ -456,7 +456,7 @@ TILTING
 "rotate": degrees on any node turns it about its center, its anchors and parts with it; layout uses the box around the turned drawing. Changed with set, it swings round: {"set": "mito1", "rotate": 30, "over": "line"}.
 
 EDGES
-{"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and center fix both.
+{"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and "center" fix both. For the middle on one axis alone, "centerX" centers a node across the frame and fixes only x, and "centerY" fixes only y: [{"at": "centerX"}, {"beside": "title", "side": "below"}] is refused, since beside fixes both, but [{"at": "centerX"}, {"align": "top", "with": "panel"}] is centered across and level with the panel. An edge's "offset" nudges along the edge too: {"at": "top", "offset": [2, 0]} is at the top, 2 right of the middle.
 
 BOXES
 A Box with a "width" wraps a long label to it and grows taller to hold it: keep the words and give the width. "caption" adds a smaller second line under the label:
@@ -831,6 +831,9 @@ PITFALLS
 Through several values, each reached on its own word and eased on its own, in the order they are said:
   {"animate": "k", "to": [3, 4, 5], "at": ["turn", "edge", "other"]}
 Each runs from its word to the next one's, the last to the end of the line. With one word, or none, the values share the span evenly.
+To play a motion again from its start in a later beat, snap the param back on a word, then run it again:
+  {"animate": "s", "to": 0, "at": "again", "ease": "snap"}
+  {"animate": "s", "to": 1, "at": "after", "over": "line"}
 There and back, for a gesture that ends where it began: a flick, a nod, a scrub. "back": true goes once; "times": 3 three times. It takes as long as that many quick swings unless "over" stretches them across a span, and stops when the span ends:
   {"animate": "lick", "to": 1, "times": 3, "at": "flick"}
   {"animate": "scrub", "to": 0.6, "times": 6, "at": "scrub", "over": "line"}
@@ -855,6 +858,7 @@ A clock may also start at a rate: {"t": {"value": 0, "clock": true, "rate": 0.5}
 To see where a clock's motion has got to, give the clock a reading in the "params" of scene_frame or scene_film, {"params": {"t": 12}}, or several in a check's "sweep": {"t": [0, 4, 8]}.
 
 MOVING A NODE
+A set of props tweens what can blend: numbers, points, colors, and lists of the same length item by item ("to": [3, 0] to [3, 2] swings an end round). A list whose length changes, or words, cannot blend, so the node morphs from its old drawing to its new one, its keyed parts moving to their new places; a layout's items reflow at once.
 A set that gives a node a new "place" sends it there over the step's span, and whatever is placed against it or connected to it follows. It stays where it lands, so a marker moved word by word rests on each step:
   {"add": {"id": "her", "use": "Dot", "props": {"color": "yellow", "label": "her"}, "place": {"beside": "s1", "side": "above"}}}
   {"set": "her", "place": {"beside": "s2", "side": "above"}, "via": "arc", "at": "counselor"}
@@ -1242,9 +1246,13 @@ The elements:
   arrow(from, to, {bend, head, double, label, labelSide, labelSize}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth, halo}) math(tex, {size, align, valign})
   group({style, clip?}, [children]) use("Component", props)
   blob(rx, ry, {seed, wobble}): a smooth closed shape wobbling around an ellipse, 0.1 a cell, 0.3 an amoeba; another seed gives another of the kind
-  text() aligns left by default: pass align: "center" to center a label in a box. align is "left", "center" or "right" of at; valign puts at on the first line's "baseline" (the default), or the text's "top", "middle" or "bottom". halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on.
+  text() aligns left by default: pass align: "center" to center a label in a box. align is "left", "center" or "right" of at; valign puts at on the first line's "baseline" (the default), or the text's "top", "middle" or "bottom"; math() takes both the same, left and baseline unless told. halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on. text("") draws no letters and so no keyed part: a label, focus or relation that names it is an error. To blank a text the script names, keep its words and give it opacity: 0.
+Paint: color is an element's color and its children's: the stroke of a path, the fill of text and math. A path is stroked in its color (ink unless given), width 0.04, and not filled; text and math are filled in it and not stroked. fill: "teal" fills a path, and fill: "currentColor" fills it in its own color; fill: null (or "none") takes the fill off, and stroke: null (or "none", or width: 0) the stroke, as for a shape drawn as a fill alone.
+Shapes are drawn about their own middle: rect(2, 1, { at: [3, 0] }) is centered on [3, 0], not cornered there, and circle, ellipse and blob likewise; line, polyline, polygon and curve go through the points given.
+arc(r, a0, a1) is part of a circle about 0,0, from a0 to a1 in degrees counterclockwise from +x (0 to the right, 90 straight up), turning counterclockwise when a1 is the larger and clockwise when it is the smaller: arc(1, 0, 90) is the upper right quarter. path() data has y up, as everything here does, so an SVG "A" command's sweep flag is the mirror of a browser's: 1 turns counterclockwise as seen, 0 clockwise. Prefer arc(), which has no flag.
+arrow(from, to) runs exactly from point to point: it has none of the Arrow node's gap, so end it short of a shape yourself. A positive bend bows its middle to the left of travel, up on an arrow running right and down on one running left; a negative bend bows it right.
 LABELS BESIDE LINES
-labelAlong(line, t, text, {side?, gap?, key?, size, color, halo, …}) sets text beside a line, t of the way along it by length (0 its start, 0.5 its middle), its letters clear of the line at any angle. The line is a list of points, or an element drawn beside the label: line(), polyline(), curve(), arc(), path() or arrow(). Without a side it takes whichever side the rest of the drawing leaves clearer; side "left" or "right" of the line's direction holds it there, as a line a param turns needs, or the label crosses over when the other side clears. It is keyed after its line, "vLabel" for "v":
+labelAlong(line, t, text, {side?, gap?, key?, size, color, halo, …}) sets text beside a line, t of the way along it by length (0 its start, 0.5 its middle): upright, never turned along the line, and its letters kept clear of the line whatever the line's angle. The line is a list of points, or an element drawn beside the label: line(), polyline(), curve(), arc(), path() or arrow(). Without a side it takes whichever side the rest of the drawing leaves clearer; side "left" or "right" of the line's direction holds it there, as a line a param turns needs, or the label crosses over when the other side clears. It is keyed after its line, "vLabel" for "v":
   const v = arrow([0, 0], tip, { key: "v" });
   return [grid, v, labelAlong(v, 0.6, "v")];
 arrow()'s label sits beside its middle the same way: outside its bend, on a straight arrow the clearer side, unless labelSide is "left" or "right"; labelSize is its size (0.32).
@@ -1261,7 +1269,12 @@ For an exploded view, group({ explode: t }, parts) takes the group's keyed child
 Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars
   fn("formula in x", ctx.params) returns (x) => number
-  vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
+  vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.params
+  ctx.random(seed) returns a generator: const r = ctx.random(7), and each r() is the next number from 0 up to 1, the same sequence for the same seed, so a drawing with scatter in it draws alike every time
+  ctx.measure(elements) returns the box {x0, y0, x1, y1} an element or a list of them takes before it is placed, to size one thing to another, a box to its label:
+    const label = text(p.label, { key: "label", align: "center", valign: "middle" });
+    const b = ctx.measure(label);
+    return [rect(b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.3, { key: "box", radius: 0.1 }), label];
   raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
   bend(from, a0, a1, length, {n, curl, wave, waves}) a centerline setting off at a0 degrees and turning to a1 by its end; ribbon(points, width) the outline of a stroke whose width runs along it (a number, [0.1, 0] tapering to a point, or (t) => w), for polygon(); hairs(points, {every, length, side, lean, from, to, offset, jitter, seed}) short lines along it, each {index, side, from, to, t}, numbered from its start so they keep their keys as it grows. The standard Stem puts them together (guide: figures).
@@ -1272,6 +1285,7 @@ Drive the whole machine from one param that counts cycles, and give each part it
   const needle = lerp(1.4, -0.4, triangle(phase));  // down and back up once a cycle
   const feed = window(phase, 0.88, 1);              // 0 until 0.88, eased up to 1 by the cycle's end
   const crank = polar(0.6, 90 - 360 * phase, [2, 0]);   // a point going round, clockwise from the top
+  const latched = phase > 0.5 ? 1 : 0;              // flips at the half and stays: a comparison, not an ease
 The kit, the same functions an expression calls: ${sharedFunctions()}; and cycle(x), ease(kind, t) and polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
 ${COMPONENT_DIFFERENCES}.
 Before committing, look at the machine at several positions: scene_check with "sweep": {"s": [3.1, 3.5, 3.9]} draws the beat's end at each.
@@ -1309,6 +1323,7 @@ A component you are still writing needs its whole source only once: scene_check 
   scene_check  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "script": […]}
   scene_beat   {"script": […]}   ← commits Gear with 16 teeth
 A commit takes every pending component it does not name; "Gear": null drops one instead.
+Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it, and an earlier beat only when that beat is committed again: {"replace": "b4"} alone, which the commit's warning names.
 
 SHARED CODE
 Code several components need, a palette, a projection, a helper, goes in a module of its own: a library entry with a camelCase name, which exports what it likes and is imported as "./name". It runs once per library version, shared by every component that imports it, and changing it changes them all from that beat on. A module may import "vizmode" and other modules, but not components: draw those with use("Name", props).
