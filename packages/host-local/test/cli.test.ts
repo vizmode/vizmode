@@ -7,10 +7,21 @@ import { suite, test } from "node:test";
 import { promisify } from "node:util";
 import { findFfmpeg } from "../src/video.ts";
 
-const run = promisify(execFile);
+const exec = promisify(execFile);
+/**
+ * Runs a command, ended after a minute: one that hangs fails its test in
+ * seconds, saying so, rather than holding the whole run.
+ */
+const run = (
+  file: string,
+  args: readonly string[],
+  o: { readonly env?: NodeJS.ProcessEnv; readonly cwd?: string } = {},
+): Promise<{ stdout: string; stderr: string }> =>
+  exec(file, args, { ...o, encoding: "utf8", timeout: 60_000 });
 const cli = new URL("../src/cli.ts", import.meta.url).pathname;
 
-void suite("the vizmode command", () => {
+// Each test ends within two minutes, even if a command it runs hangs.
+void suite("the vizmode command", { timeout: 120_000 }, () => {
   void test("check, frame and film write nothing where they run unless asked", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
     const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cwd-"));

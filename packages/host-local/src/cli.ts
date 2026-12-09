@@ -84,7 +84,7 @@ import { writePage } from "./export.ts";
 import { FileTriage } from "./feedback-store.ts";
 import { runFeedback } from "./feedback-triage.ts";
 import { loadShaper } from "./fonts.ts";
-import { localHost, ttsFromEnv } from "./host.ts";
+import { localEngineProcess, localHost, ttsFromEnv } from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
 import { FileSeries } from "./series.ts";
@@ -527,6 +527,12 @@ switch (command) {
     fail(
       "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|rename|reset|delete> [options]",
     );
+}
+
+// A command that ran to its end ends the engine's process too (a
+// server's keeps it, warm): nothing of it may hold this one open.
+if (command !== "serve" && command !== "view") {
+  await localEngineProcess().close();
 }
 
 /**
