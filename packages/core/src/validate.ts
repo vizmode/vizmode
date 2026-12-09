@@ -9,6 +9,7 @@ import type {
   ChangeStep,
   Cue,
   EvaluateOptions,
+  FlowStep,
   Folded,
   Frame,
   ImageTable,
@@ -43,6 +44,8 @@ import {
   nameBox,
   STANDARD_COMPONENTS,
   animateTargets,
+  arrangedItems,
+  flowPacket,
   flowTagScene,
   isBareAnchor,
   partMarks,
@@ -332,6 +335,11 @@ export async function validateStates(
         const line = `${describeStep(step, i)}: label: ${issue.message}`;
         (issue.severity === "error" ? errors : tagWarnings).push(line);
       }
+      const frame = (latest ??= await settle(state, library, shaper, base));
+      const over = tagOver(step, i, frame, tag.marks);
+      if (over !== undefined) {
+        tagWarnings.push(`${describeStep(step, i)}: ${over}`);
+      }
     }
   };
   for (let i = 0; i < folded.states.length; i++) {
@@ -381,6 +389,9 @@ export async function validateStates(
     // are checked as states are, for errors too.
     for (const a of animations) {
       const last = ends.get(a.last);
+      // A snap jumps from one value to the next: there is nothing in
+      // between to see, only the values it turns at.
+      const between = a.snap ? [] : SAMPLES;
       if (
         last === undefined ||
         !a.params.some(({ name }) => last.paramsRead.has(name))
@@ -391,7 +402,7 @@ export async function validateStates(
       warnings.add(last.issues, a.label);
       const legs = Math.max(...a.params.map((p) => p.path.length - 1));
       for (let leg = 0; leg < legs; leg++) {
-        const at = leg === legs - 1 ? SAMPLES : [...SAMPLES, 1];
+        const at = leg === legs - 1 ? between : [...between, 1];
         for (const t of at) {
           const params: Record<string, number> = {};
           for (const { name, path } of a.params) {
@@ -410,7 +421,9 @@ export async function validateStates(
             .map(([name, v]) => `${name} = ${round(v)}`)
             .join(", ");
           warnings.add(
-            frame.issues.filter((issue) => !passing(issue)),
+            frame.issues.filter(
+              (issue) => !passing(issue) || stood(issue, frame, last),
+            ),
             `${a.label}, at ${at}`,
           );
           // The viewer draws every value on the way, so an error at one
@@ -464,6 +477,61 @@ export async function validateStates(
 }
 
 /**
+ * Where a flow's tag, travelling its route, lies on words of the scene
+ * at a quarter, half and three quarters of its way: the labels along a
+ * connector it rides, or a node's name beside the route. A letter is
+ * covered when its middle lies under the tag. Undefined where it
+ * passes clear.
+ */
+function tagOver(
+  step: FlowStep,
+  index: number,
+  frame: Frame,
+  tag: readonly Mark[],
+): string | undefined {
+  const hit = new Map<string, { node: string; at: string[] }>();
+  for (const p of SAMPLES) {
+    const packet = flowPacket(step, index, frame, p, () => tag);
+    if (packet.length === 0) {
+      continue;
+    }
+    const box = packet.reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
+    for (const m of frame.marks) {
+      if (m.glyph === undefined || m.opacity <= 0.05) {
+        continue;
+      }
+      const b = markBox(m);
+      const x = (b.x0 + b.x1) / 2;
+      const y = (b.y0 + b.y1) / 2;
+      if (x < box.x0 || x > box.x1 || y < box.y0 || y > box.y1) {
+        continue;
+      }
+      const element = m.key.slice(0, m.key.lastIndexOf("/"));
+      const entry = hit.get(element) ?? { node: m.node, at: [] };
+      const pct = `${Math.round(p * 100)}%`;
+      if (!entry.at.includes(pct)) {
+        entry.at.push(pct);
+      }
+      hit.set(element, entry);
+    }
+  }
+  if (hit.size === 0) {
+    return undefined;
+  }
+  // What each text covered reads, as its glyphs say it.
+  const words = (element: string) =>
+    frame.marks
+      .filter((m) => m.glyph !== undefined && m.key.startsWith(`${element}/`))
+      .map((m) => m.glyph)
+      .join("");
+  const named = [...hit].slice(0, 3).map(([element, { node, at }]) => {
+    const said = words(element);
+    return `"${said.length > 30 ? `${said.slice(0, 29)}…` : said}" of "${node}" (${at.join(", ")} of the way)`;
+  });
+  return `its tag "${step.label}" passes over the text ${named.join(", ")}${hit.size > 3 ? ` and ${hit.size - 3} more` : ""}; send it by other waypoints, or move the words off its route`;
+}
+
+/**
  * Whether a warning is one that motion makes in passing, which a frame
  * caught on the way may show but no picture keeps: a drawing hidden
  * behind another as it moves, as a moon passes behind its planet or a
@@ -483,6 +551,31 @@ function passing(issue: Issue): boolean {
     subject.startsWith("outgrows ") ||
     subject.startsWith("overflow ")
   );
+}
+
+/**
+ * Whether the words a warning of overflow names stand where they stand
+ * at the motion's end: a box fading or shrinking under words that hold
+ * still is no motion of theirs, and words running out of it then are
+ * seen as they are, as a container faded out by the beat's end hid an
+ * overflow its middle showed. Only words carried somewhere are passing.
+ */
+function stood(issue: Issue, frame: Frame, end: Frame): boolean {
+  const subject = issue.measure?.subject ?? "";
+  if (!subject.startsWith("overflow ")) {
+    return false;
+  }
+  const key = `${subject.slice("overflow ".length)}/`;
+  const glyph = (f: Frame) =>
+    f.marks.find((m) => m.glyph !== undefined && m.key.startsWith(key));
+  const now = glyph(frame);
+  const then = glyph(end);
+  if (now === undefined || then === undefined) {
+    return false;
+  }
+  const a = markBox(now);
+  const b = markBox(then);
+  return Math.abs(a.x0 - b.x0) + Math.abs(a.y0 - b.y0) < 1e-3;
 }
 
 /**
@@ -603,7 +696,7 @@ async function lintTravels(
     }
     const before = folded.states[index - 1] ?? folded.start;
     const after = folded.states[index]!;
-    const travellers = change.cue.nodes.filter((id) => {
+    const placed = change.cue.nodes.filter((id) => {
       const was = before.nodes.find((n) => n.id === id);
       const now = after.nodes.find((n) => n.id === id);
       return (
@@ -612,6 +705,40 @@ async function lintTravels(
         JSON.stringify(was.place) !== JSON.stringify(now.place)
       );
     });
+    // As the player moves them: what a set sends to a new place, and
+    // the items of a layout that reflows, one the set changes or one an
+    // item it moves is held by, so text sliding past text as a layout
+    // reorders is seen as a travel is.
+    const items = (id: string): string[] =>
+      [before, after].flatMap((scene) => {
+        const node = scene.nodes.find((n) => n.id === id);
+        return (
+          arrangedItems(library.get(node?.use ?? ""), node?.props) ?? []
+        ).filter((x): x is string => typeof x === "string");
+      });
+    const reflowing = new Set<string>();
+    for (const id of change.cue.nodes) {
+      if (
+        library.get(after.nodes.find((n) => n.id === id)?.use ?? "")
+          ?.arranges !== undefined
+      ) {
+        reflowing.add(id);
+      }
+    }
+    for (const id of placed) {
+      for (const n of after.nodes) {
+        if (items(n.id).includes(id)) {
+          reflowing.add(n.id);
+        }
+      }
+    }
+    const travellers = [
+      ...new Set([...placed, ...[...reflowing].flatMap(items)]),
+    ].filter(
+      (id) =>
+        before.nodes.some((n) => n.id === id) &&
+        after.nodes.some((n) => n.id === id),
+    );
     if (travellers.length === 0 || change.cue.ease === "snap") {
       continue;
     }
@@ -724,8 +851,7 @@ async function lintTravels(
  * The traveller and the other node of a warning that a traveller's
  * drawing lies on another's words, or theirs on its: their words on
  * each other, a fill over words, a line through them. Undefined for
- * any other warning, or one between two nodes that are both still or
- * both travelling.
+ * any other warning, or one between two nodes that both stand still.
  */
 function obscured(
   issue: Issue,
@@ -749,8 +875,10 @@ function obscured(
   if (other === undefined) {
     return undefined;
   }
+  // Two travellers sliding past each other, as items of a layout
+  // reordering do, are told of on the first.
   const moving = travellers.includes(issue.node);
-  if (moving === travellers.includes(other)) {
+  if (!moving && !travellers.includes(other)) {
     return undefined;
   }
   return moving
@@ -849,6 +977,8 @@ interface Animation {
   readonly last: number;
   /** When it happens, for warnings: `while yaw animates to 65 (step 4)`. */
   readonly label: string;
+  /** Whether every value jumps ("ease": "snap"), with no values between. */
+  readonly snap: boolean;
 }
 
 /**
@@ -923,6 +1053,7 @@ function animationsOf(folded: Folded): Animation[] {
     const steps = group.map((c) => c.step + 1);
     out.push({
       params,
+      snap: group.every((c) => c.ease === "snap"),
       last: group.at(-1)!.step,
       label: `while ${moves} (step${steps.length > 1 ? "s" : ""} ${steps.join(", ")})`,
     });

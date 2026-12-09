@@ -283,7 +283,7 @@ void suite("clip on group()", () => {
         place: { center: [-4.2, 0] },
       },
     ];
-    const crossing = /a line of it runs through the text of "label"/;
+    const crossing = /a line of it runs through the text "[^"]*" of "label"/;
     const loose = run(nodes(false)).issues.map(formatIssue).join("\n");
     assert.match(loose, crossing);
     const clipped = run(nodes(true)).issues.map(formatIssue).join("\n");

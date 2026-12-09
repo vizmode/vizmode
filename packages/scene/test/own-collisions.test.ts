@@ -193,6 +193,33 @@ void suite("a node's own lines through its own words", () => {
     );
   });
 
+  void test("a tag set on its own dot is warned of; a dot grazing a letter beside it is not", () => {
+    assert.match(
+      drawn(() => [
+        circle(0.06, { key: "pt", at: [0.1, 0], fill: "gold", stroke: null }),
+        text("peak", {
+          key: "tag",
+          size: 0.3,
+          valign: "middle",
+          at: [-0.05, 0],
+        }),
+      ]).join("\n"),
+      /its "pt" lies under its own text "peak" \(\d of 4 letters\)/,
+    );
+    assert.deepEqual(
+      drawn(() => [
+        circle(0.06, { key: "pt", at: [0, 0], fill: "gold", stroke: null }),
+        text("peak", {
+          key: "tag",
+          size: 0.3,
+          valign: "middle",
+          at: [0.02, 0],
+        }),
+      ]),
+      [],
+    );
+  });
+
   void test("its words over its own filled heads, dots and bars are warned of; on its own badge they are not", () => {
     // Labels set on the filled arrowheads of its own message arrows, as
     // a sequence-style component drew "lag 0" over each head.
@@ -522,6 +549,11 @@ void suite("the shape text sits in", () => {
     assert.deepEqual(at(0.4, 0.6), []);
     // Both drawn whole, they lie on each other.
     assert.equal(at(1, 1).length, 1);
+    // Both showing more than a crossfade lets, the fix is named.
+    assert.match(
+      at(0.7, 0.7).join("\n"),
+      /overlaps .*as between\(\) phases that share an end do$/,
+    );
   });
 });
 
