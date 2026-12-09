@@ -41,16 +41,16 @@ export function accountUrl(site: string): string {
 
 /**
  * The readout's voice line (after "voice: "), while new lines are not
- * voiced: why, until when, that what was voiced keeps its voice, and
- * what to tell the user.
+ * voiced: why, until when, that the lines left with captions are voiced
+ * on their own later (Session.revoice, which opening or playing the
+ * story calls once the meter allows), and what to tell the user.
  */
 export function voicePaused(r: Refusal, site: string, now: number): string {
-  const kept = "Lines voiced already keep their voice.";
   switch (r.reason) {
     case "minutes":
-      return `paused: the user is out of voice minutes (this month's free ${minutes(r.limit)} are used, and none bought are left), so new lines play with captions until the free minutes refill on ${day(r.until)}. ${kept} Tell the user once${r.buy ? `; they can buy minutes at ${accountUrl(site)}.` : ", and keep building."}`;
+      return `paused: the user is out of voice minutes (this month's free ${minutes(r.limit)} are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on ${day(r.until)} or more are bought. Tell the user once${r.buy ? `; they can buy minutes at ${accountUrl(site)}.` : ", and keep building."}`;
     case "rate":
-      return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile. ${kept} Tell the user once, and keep building.`;
+      return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again. Lines voiced already keep their voice. Tell the user once, and keep building.`;
   }
 }
 
