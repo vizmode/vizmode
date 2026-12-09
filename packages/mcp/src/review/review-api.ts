@@ -62,7 +62,8 @@
  *       when the report has gone past the step, 404 when there is none
  *   POST /review/feedback/backfill              {"phase"?, "cursor"?}
  *       one page of the backfill, which indexes what R2 holds that the
- *       index lacks: {"indexed", "applied", "deleted", "next"}, `next`
+ *       index lacks: {"indexed", "applied", "deleted", "forgotten",
+ *       "next"}, `next`
  *       the body of the next call, or null once it is done
  *
  * Every request carries `Authorization: Bearer <VIZMODE_REVIEW_TOKEN>`,

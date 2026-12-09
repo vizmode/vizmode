@@ -613,6 +613,11 @@ void suite(
         `feedback/${older}.json`,
         JSON.stringify(report("2026-12-01T08:00:00.000Z", "From long before.")),
       );
+      // And triage's record of taking it up, from before the index.
+      await media.put(
+        `feedback-triage/acknowledged/${old}.json`,
+        JSON.stringify({ id: old, at: "2026-12-01T10:00:00.000Z" }),
+      );
       assert.ok(!(await listed()).some((v) => v.id === old));
 
       const unasked = await review("feedback", "backfill");
@@ -621,19 +626,26 @@ void suite(
       assert.equal(first.code, 0, first.err);
       assert.deepEqual(JSON.parse(first.out), {
         indexed: 2,
-        applied: 0,
+        applied: 1,
         deleted: 0,
+        forgotten: 1,
       });
+      // The record is spent once the index holds it, and goes.
+      assert.deepEqual(
+        (await media.list({ prefix: "feedback-triage/" })).objects,
+        [],
+      );
       const now = await review("feedback", "list", "--json");
       assert.doesNotMatch(now.err, /not backfilled/);
-      const ids = (await listed()).map((v) => v.id);
-      assert.ok(ids.includes(old) && ids.includes(older));
-      assert.ok(ids.indexOf(older) < ids.indexOf(old), "oldest first");
+      assert.ok((await listed()).some((v) => v.id === older));
+      // Moved on by the record, which is spent.
+      assert.ok((await listed("acknowledged")).some((v) => v.id === old));
       const again = await review("feedback", "backfill", "--yes", "--json");
       assert.deepEqual(JSON.parse(again.out), {
         indexed: 0,
         applied: 0,
         deleted: 0,
+        forgotten: 0,
       });
       // The person the older one names was read from it, so deleting
       // their account would find it.
