@@ -278,6 +278,49 @@ void suite("Cycle, Quadrant and Staircase", () => {
     assert.match(errors(five).join("\n"), /Quadrant: prop "items"/);
   });
 
+  void test("a Quadrant given a width and a height grows its cells to fill them", () => {
+    const quadrant = (props: Record<string, unknown>) =>
+      run(
+        scene([
+          ...["a", "b", "c", "d"].map((id) => box(id)),
+          {
+            id: "q",
+            use: "Quadrant",
+            props: {
+              items: ["a", "b", "c", "d"],
+              x: "cost",
+              y: "value",
+              ...props,
+            },
+          },
+        ]),
+      );
+    const small = quadrant({});
+    const large = quadrant({ width: 9, height: 6 });
+    assert.deepEqual(errors(large), []);
+    const whole = large.nodes.get("q")!.box;
+    near(whole.x1 - whole.x0, 9, 0.01);
+    near(whole.y1 - whole.y0, 6, 0.01);
+    // The items keep their size, centered in the larger cells.
+    const size = (f: typeof small, id: string) =>
+      boxOf(f, id).x1 - boxOf(f, id).x0;
+    near(size(large, "a"), size(small, "a"), 1e-6);
+    const [a, b, c] = ["a", "b", "c"].map((id) => center(boxOf(large, id)));
+    const cell = (9 - 0.3 - 0.32 * 1.6 - 0.35 - 0.3) / 2;
+    near(b![0] - a![0], cell + 0.3, 0.01);
+    assert.ok(
+      a![1] - c![1] >
+        center(boxOf(small, "a"))[1] - center(boxOf(small, "c"))[1],
+    );
+    // A size smaller than the items need leaves the cells as they were.
+    const tight = quadrant({ width: 1, height: 1 });
+    near(
+      tight.nodes.get("q")!.box.x1 - tight.nodes.get("q")!.box.x0,
+      small.nodes.get("q")!.box.x1 - small.nodes.get("q")!.box.x0,
+      1e-6,
+    );
+  });
+
   void test("a Staircase stands each item a rise above the last, on drawn steps", () => {
     const ids = ["s1", "s2", "s3"];
     const f = run(
