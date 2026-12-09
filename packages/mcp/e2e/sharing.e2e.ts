@@ -732,6 +732,12 @@ void suite(
           Math.abs(opened.x + opened.width - (button.x + button.width)) <= 2,
           `the sheet lines up with the player's Share: ${JSON.stringify({ button, opened })}`,
         );
+        // A press anywhere else in the player closes it too: the first
+        // press after it opened, whichever way the focus went first.
+        await inner.locator('.transport button[aria-label="Chapters"]').click();
+        await sheet.waitFor({ state: "hidden", timeout: 5000 });
+        await tab.keyboard.press("Escape");
+        await openStoryShare(tab, sheet);
         // Pressed again, it closes, as a button's popover does.
         await playerShare(tab).click();
         await sheet.waitFor({ state: "hidden" });
