@@ -900,12 +900,13 @@ From a hosted report on a session that built about 23 stories on one program's i
 - **The too-tall warning was dropped.** The component can't see its place, so it warned even when `fit` had shrunk it into the room; the framing check already reports a real overflow.
 - **Open heads were drawn from a barb.** The short-arrow lint reads a head's first point as its tip, and so warned of a self-message to itself. Open heads are now drawn from the tip, and loops are 0.34 tall.
 - **The tab covered a bar.** The `opt` tab hid the waiter's bar until it moved clear.
+- **Lifelines ran through labels** (the coordinator, on the frames): App's through "log in and consent", the authorization server's through "request + token" and "your data". The labels had a `halo`, but a halo rings only the letters, so the dashed line still showed between them. Each message label, self-message label, group condition and branch condition now sits on a knockout, a rect filled `"background"` with no stroke, keyed `knockout` in its row, as a Magnifier's face paints out what lies under it. It arrives with its label, so a lifeline runs unbroken until the row comes. Notes needed none: their boxes are filled. Conditions keep 0.08 from a bar, more than the knockout's 0.05 reach.
 
 **Breadth, as seen:** all three read without hand placement. The protocol is the densest (eleven rows), the cascade the widest (six lifelines, mostly asynchronous), the restaurant the richest in kinds. About ten rows fit under a title at the default size.
 
-**Tests (sequence.test.ts, 15):**
+**Tests (sequence.test.ts, 16):**
 - **Layout:** order and keys; spacing from label widths, across a lifeline in between too; even rows; a wrapped row growing alone.
-- **Kinds and parts:** every kind's marks; bars from call to reply, unanswered and nested; notes over one and across; nested groups with a branch, the tab off the bar; a label moved off a bar, and the warning when it can't be.
+- **Kinds and parts:** every kind's marks; bars from call to reply, unanswered and nested; notes over one and across; nested groups with a branch, the tab off the bar; a label moved off a bar, and the warning when it can't be; each label's knockout, holding its words, drawn over the lifelines.
 - **Reveal and identity:** the stagger items of an add; a later beat's list edit keeps every mark key and, with `rows`, moves nothing already there; a drop and an in-place replace by key.
 - **Words for the model:** the errors and warnings, word for word or by pattern; numbering.
 - **Description and guide:** the description is 833 characters, within the 900 budget. The diagrams guide gains WHO SENDS WHAT TO WHOM, and the manual's core names the Sequence. Neither names a subject: the examples are a sender, a relay and a far end.

@@ -531,6 +531,57 @@ void suite("Sequence", () => {
     );
   });
 
+  void test("labels break the lifelines they cross, behind a patch of background", () => {
+    const f = run(
+      sequence({
+        lifelines: ["A", "B", "C"],
+        messages: [
+          { from: "A", to: "C", label: "across the middle one" },
+          { from: "C", to: "C", label: "itself" },
+          { from: "C", to: "A", label: "back", kind: "reply" },
+        ],
+        groups: [
+          {
+            kind: "alt",
+            label: "a condition across B",
+            from: "m1",
+            to: "m3",
+            else: [{ at: "m3", label: "otherwise" }],
+          },
+        ],
+      }),
+    );
+    assert.deepEqual(warnings(f), []);
+    const index = (key: string) => f.marks.findIndex((m) => m.key === key);
+    const line = index("s/lifelines/B/line");
+    for (const [patch, text] of [
+      ["m1/knockout", "m1/label"],
+      ["m2/knockout", "m2/label"],
+      ["m1/g1/knockout", "m1/g1/label"],
+      ["m3/g1_else1/knockout", "m3/g1_else1/label"],
+    ] as const) {
+      const ko = keyed(f, patch);
+      assert.equal(ko.length, 1, patch);
+      assert.equal(ko[0]!.stroke, null);
+      assert.ok(index(`s/${patch}`) > line, `${patch} over the lifelines`);
+      const k = box(f, patch);
+      const t = drawn(
+        keyed(f, text).filter((m) => m.glyph !== undefined && m.halo !== true),
+      );
+      assert.ok(
+        k.x0 <= t.x0 &&
+          k.x1 >= t.x1 &&
+          k.y0 <= t.y0 + 0.02 &&
+          k.y1 >= t.y1 - 0.02,
+        `${patch} holds its words`,
+      );
+    }
+    // The patch under the first label reaches across B's lifeline.
+    const b = lifelineX(f, "B");
+    const ko = box(f, "m1/knockout");
+    assert.ok(ko.x0 < b && ko.x1 > b);
+  });
+
   void test("numbers count the messages, not the notes", () => {
     const f = run(
       sequence({
