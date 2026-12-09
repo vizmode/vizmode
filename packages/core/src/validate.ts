@@ -9,6 +9,7 @@ import type {
   ChangeStep,
   Cue,
   EvaluateOptions,
+  FlowStep,
   Folded,
   Frame,
   ImageTable,
@@ -45,6 +46,8 @@ import {
   nameBox,
   STANDARD_COMPONENTS,
   animateTargets,
+  arrangedItems,
+  flowPacket,
   flowTagScene,
   isBareAnchor,
   partMarks,
@@ -144,6 +147,19 @@ const BRIEF = 0.5;
  * swings out and back, such as a corner turning toward the viewer.
  */
 const SAMPLES = [0.25, 0.5, 0.75];
+
+/**
+ * Where a travel is caught on its way: finer than SAMPLES, so how long
+ * a traveller covers words can be told, a sixth of the way at a time.
+ */
+const TRAVEL_SAMPLES = [1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6];
+
+/**
+ * How long, in seconds at the narration's pace, a traveller may cover
+ * words on its way before they are missed: the corpus's tokens hop
+ * across a label in under a fifth of a second.
+ */
+const PASSING = 0.4;
 
 /**
  * How long, in seconds at the narration's pace, a state must hold
@@ -353,6 +369,11 @@ export async function validateStates(
         const line = `${describeStep(step, i)}: label: ${issue.message}`;
         (issue.severity === "error" ? errors : tagWarnings).push(line);
       }
+      const frame = (latest ??= await settle(state, library, shaper, base));
+      const over = tagOver(step, i, frame, tag.marks);
+      if (over !== undefined) {
+        tagWarnings.push(`${describeStep(step, i)}: ${over}`);
+      }
     }
   };
   for (let i = 0; i < folded.states.length; i++) {
@@ -392,7 +413,7 @@ export async function validateStates(
     }
     if (timed !== undefined) {
       await lintPlayed(folded, timed, drawn, library, shaper, warnings, base);
-      await lintTravels(folded, timed, drawn, library, shaper, warnings);
+      await lintTravels(folded, timed, drawn, library, shaper, warnings, base);
     }
     // The viewer shows every value an animated param passes through, but
     // the states above hold only the value it lands on. Lint a few values
@@ -402,6 +423,9 @@ export async function validateStates(
     // are checked as states are, for errors too.
     for (const a of animations) {
       const last = ends.get(a.last);
+      // A snap jumps from one value to the next: there is nothing in
+      // between to see, only the values it turns at.
+      const between = a.snap ? [] : SAMPLES;
       if (
         last === undefined ||
         !a.params.some(({ name }) => last.paramsRead.has(name))
@@ -412,7 +436,7 @@ export async function validateStates(
       warnings.add(last.issues, a.label);
       const legs = Math.max(...a.params.map((p) => p.path.length - 1));
       for (let leg = 0; leg < legs; leg++) {
-        const at = leg === legs - 1 ? SAMPLES : [...SAMPLES, 1];
+        const at = leg === legs - 1 ? between : [...between, 1];
         for (const t of at) {
           const params: Record<string, number> = {};
           for (const { name, path } of a.params) {
@@ -431,7 +455,9 @@ export async function validateStates(
             .map(([name, v]) => `${name} = ${round(v)}`)
             .join(", ");
           warnings.add(
-            frame.issues.filter((issue) => !passing(issue)),
+            frame.issues.filter(
+              (issue) => !passing(issue) || stood(issue, frame, last),
+            ),
             `${a.label}, at ${at}`,
           );
           // The viewer draws every value on the way, so an error at one
@@ -485,16 +511,116 @@ export async function validateStates(
 }
 
 /**
+ * Where a flow's tag, travelling its route, lies on words of the scene
+ * at a quarter, half and three quarters of its way: the labels along a
+ * connector it rides, or a node's name beside the route. A letter is
+ * covered when its middle lies under the tag. Undefined where it
+ * passes clear.
+ */
+/** Nodes a flow rides along, by their shafts, rather than passes through. */
+const RIDDEN: ReadonlySet<string> = new Set(["Connector", "Arrow", "Line"]);
+
+function tagOver(
+  step: FlowStep,
+  index: number,
+  frame: Frame,
+  tag: readonly Mark[],
+): string | undefined {
+  // The nodes it passes through, other than a line it rides, hold the
+  // words it arrives at and leaves: a register's name beside the
+  // register, the line of code it starts from and the comment beside.
+  // Those are where it is meant to be.
+  const through = (typeof step.flow === "string" ? [step.flow] : step.flow)
+    .map((name) => splitPart(name))
+    .filter(({ node }) => !RIDDEN.has(frame.nodes.get(node)?.component ?? ""));
+  const at = (m: Mark) => through.some(({ node }) => m.node === node);
+  const hit = new Map<string, { node: string; at: string[] }>();
+  for (const p of SAMPLES) {
+    const packet = flowPacket(step, index, frame, p, () => tag);
+    if (packet.length === 0) {
+      continue;
+    }
+    const box = packet.reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
+    for (const m of frame.marks) {
+      if (m.glyph === undefined || m.opacity <= 0.05 || at(m)) {
+        continue;
+      }
+      const b = markBox(m);
+      const x = (b.x0 + b.x1) / 2;
+      const y = (b.y0 + b.y1) / 2;
+      if (x < box.x0 || x > box.x1 || y < box.y0 || y > box.y1) {
+        continue;
+      }
+      const element = m.key.slice(0, m.key.lastIndexOf("/"));
+      const entry = hit.get(element) ?? { node: m.node, at: [] };
+      const pct = `${Math.round(p * 100)}%`;
+      if (!entry.at.includes(pct)) {
+        entry.at.push(pct);
+      }
+      hit.set(element, entry);
+    }
+  }
+  if (hit.size === 0) {
+    return undefined;
+  }
+  // What each text covered reads, as its glyphs say it.
+  const words = (element: string) =>
+    frame.marks
+      .filter((m) => m.glyph !== undefined && m.key.startsWith(`${element}/`))
+      .map((m) => m.glyph)
+      .join("");
+  const named = [...hit].slice(0, 3).map(([element, { node, at }]) => {
+    const said = words(element);
+    return `"${said.length > 30 ? `${said.slice(0, 29)}…` : said}" of "${node}" (${at.join(", ")} of the way)`;
+  });
+  return `its tag "${step.label}" passes over the text ${named.join(", ")}${hit.size > 3 ? ` and ${hit.size - 3} more` : ""}; send it by other waypoints, or move the words off its route`;
+}
+
+/**
  * Whether a warning is one that motion makes in passing, which a frame
  * caught on the way may show but no picture keeps: a drawing hidden
  * behind another as it moves, as a moon passes behind its planet or a
- * root grows out from inside its seed, or a part crossing another of a
- * color close to its own on the way. Only states at rest are held to
+ * root grows out from inside its seed, a part crossing another of a
+ * color close to its own on the way, a component's own parts sweeping
+ * over its words or out of its boxes, as a playhead crosses the labels
+ * of a track, or words on their way from one box to another, judged
+ * against the box they are leaving. Only states at rest are held to
  * them.
  */
 function passing(issue: Issue): boolean {
   const subject = issue.measure?.subject ?? "";
-  return subject.startsWith("hidden under ") || subject.startsWith("contrast ");
+  return (
+    subject.startsWith("hidden under ") ||
+    subject.startsWith("contrast ") ||
+    subject.startsWith("crosses ") ||
+    subject.startsWith("outgrows ") ||
+    subject.startsWith("overflow ")
+  );
+}
+
+/**
+ * Whether the words a warning of overflow names stand where they stand
+ * at the motion's end: a box fading or shrinking under words that hold
+ * still is no motion of theirs, and words running out of it then are
+ * seen as they are, as a container faded out by the beat's end hid an
+ * overflow its middle showed. Only words carried somewhere are passing.
+ */
+function stood(issue: Issue, frame: Frame, end: Frame): boolean {
+  const subject = issue.measure?.subject ?? "";
+  if (!subject.startsWith("overflow ")) {
+    return false;
+  }
+  const key = `${subject.slice("overflow ".length)}/`;
+  const glyph = (f: Frame) =>
+    f.marks.find((m) => m.glyph !== undefined && m.key.startsWith(key));
+  const now = glyph(frame);
+  const then = glyph(end);
+  if (now === undefined || then === undefined) {
+    return false;
+  }
+  const a = markBox(now);
+  const b = markBox(then);
+  return Math.abs(a.x0 - b.x0) + Math.abs(a.y0 - b.y0) < 1e-3;
 }
 
 /**
@@ -584,17 +710,19 @@ async function lintPlayed(
 
 /**
  * Checks the way of each node a set sends to a new place, as the player
- * moves it, for the one fault motion cannot excuse: running off the
- * edge of the view, as a node can on an arc, or while it grows by a
- * param animated over the same words. Each travel is caught a quarter,
- * half and three quarters of the way, with the params animating then
- * at their values then. What it passes over on the way is motion, and
- * is not warned of, so the moments are drawn without the lint and only
- * the travellers' edges are measured. A snap jumps, and has no way.
+ * moves it, as the values an animated param passes through are checked:
+ * running off the edge of the view, as a node can on an arc, or while
+ * it grows by a param animated over the same words; and what the lint
+ * finds between a traveller and what it passes, its words over
+ * another's, a line of it through them, its fill over them. Each
+ * travel is caught a quarter, half and three quarters of the way, with
+ * the params animating then at their values then. What motion makes
+ * in passing (`passing`), a drawing gone behind another for a moment,
+ * is left alone, as it is for a param. A snap jumps, and has no way.
  *
- * A warning is measured as the lint measures a node past an edge, the
- * room it should keep plus how far past it runs, so the worse of the
- * way and the end is the one reported.
+ * A warning past an edge is measured as the lint measures a node past
+ * an edge, the room it should keep plus how far past it runs, so the
+ * worse of the way and the end is the one reported.
  */
 async function lintTravels(
   folded: Folded,
@@ -603,6 +731,7 @@ async function lintTravels(
   library: Library,
   shaper: Shaper,
   warnings: Warnings,
+  base: EvaluateOptions,
 ): Promise<void> {
   for (const change of timed.changes) {
     const index = change.cue.step;
@@ -612,7 +741,7 @@ async function lintTravels(
     }
     const before = folded.states[index - 1] ?? folded.start;
     const after = folded.states[index]!;
-    const travellers = change.cue.nodes.filter((id) => {
+    const placed = change.cue.nodes.filter((id) => {
       const was = before.nodes.find((n) => n.id === id);
       const now = after.nodes.find((n) => n.id === id);
       return (
@@ -621,14 +750,75 @@ async function lintTravels(
         JSON.stringify(was.place) !== JSON.stringify(now.place)
       );
     });
-    if (travellers.length === 0 || change.cue.ease === "snap") {
+    // As the player moves them: what a set sends to a new place, and
+    // the items of a layout that reflows, one the set changes or one an
+    // item it moves is held by, so text sliding past text as a layout
+    // reorders is seen as a travel is.
+    const items = (id: string): string[] =>
+      [before, after].flatMap((scene) => {
+        const node = scene.nodes.find((n) => n.id === id);
+        return (
+          arrangedItems(library.get(node?.use ?? ""), node?.props) ?? []
+        ).filter((x): x is string => typeof x === "string");
+      });
+    const reflowing = new Set<string>();
+    for (const id of change.cue.nodes) {
+      if (
+        library.get(after.nodes.find((n) => n.id === id)?.use ?? "")
+          ?.arranges !== undefined
+      ) {
+        reflowing.add(id);
+      }
+    }
+    for (const id of placed) {
+      for (const n of after.nodes) {
+        if (items(n.id).includes(id)) {
+          reflowing.add(n.id);
+        }
+      }
+    }
+    const moving = [
+      ...new Set([...placed, ...[...reflowing].flatMap(items)]),
+    ].filter(
+      (id) =>
+        before.nodes.some((n) => n.id === id) &&
+        after.nodes.some((n) => n.id === id),
+    );
+    if (moving.length === 0 || change.cue.ease === "snap") {
       continue;
     }
-    const start = drawn.get(before) ?? (await settle(before, library, shaper));
+    const start =
+      drawn.get(before) ?? (await settle(before, library, shaper, base));
     if (!showsWholeFrame(start)) {
       continue;
     }
-    for (const t of SAMPLES) {
+    // Only what goes somewhere travels: an item a reflow leaves where
+    // it stood is at rest, and what it lies on is the state's to say.
+    const end =
+      drawn.get(after) ?? (await settle(after, library, shaper, base));
+    const travellers = moving.filter((id) => {
+      const was = start.nodes.get(id)?.box;
+      const now = end.nodes.get(id)?.box;
+      return (
+        was === undefined ||
+        now === undefined ||
+        Math.hypot(
+          (was.x0 + was.x1 - now.x0 - now.x1) / 2,
+          (was.y0 + was.y1 - now.y0 - now.y1) / 2,
+        ) > TOUCH
+      );
+    });
+    if (travellers.length === 0) {
+      continue;
+    }
+    // The nodes whose words each traveller lies on, over or under, on
+    // its way, at how many of the moments, and the words said when it
+    // does: one warning a travel, for what it covers a while.
+    const met = new Map<
+      string,
+      { nodes: Map<string, number>; at: Map<string, string[]> }
+    >();
+    for (const t of TRAVEL_SAMPLES) {
       const when = change.start + (change.end - change.start) * t;
       const move = travelMoves(
         travellers,
@@ -637,14 +827,39 @@ async function lintTravels(
         step.via,
       );
       const frame = await settle(after, library, shaper, {
+        ...base,
         params: animatedAt(folded, timed, when),
         move,
-        lint: false,
       });
       if (!showsWholeFrame(frame)) {
         continue;
       }
-      const way = `${Math.round(t * 100)}% of the way through its travel in ${describeStep(step, index)}, at ${wordAt(timed, when)}; keep its way in view: give it another "via", or a place that keeps the path in the frame`;
+      const where = `${Math.round(t * 100)}% of the way through its travel in ${describeStep(step, index)}, at ${wordAt(timed, when)}`;
+      const way = `${where}; keep its way in view: give it another "via", or a place that keeps the path in the frame`;
+      // Whose words a traveller lies on, as the lint finds between
+      // nodes: words on words, a fill over them, a line through them.
+      for (const issue of frame.issues) {
+        const other = obscured(issue, travellers, after);
+        if (other === undefined) {
+          continue;
+        }
+        const entry = met.get(other.traveller) ?? {
+          nodes: new Map<string, number>(),
+          at: new Map<string, string[]>(),
+        };
+        const seen = entry.at.get(other.node) ?? [];
+        const word = wordAt(timed, when);
+        // One moment counted once, however many warnings it gave.
+        if (!seen.includes(`${t}`)) {
+          seen.push(`${t}`);
+          entry.nodes.set(other.node, (entry.nodes.get(other.node) ?? 0) + 1);
+        }
+        if (!seen.includes(word)) {
+          seen.push(word);
+        }
+        entry.at.set(other.node, seen);
+        met.set(other.traveller, entry);
+      }
       for (const id of travellers) {
         const box = frame.marks
           .filter(
@@ -688,7 +903,82 @@ async function lintTravels(
         warnings.add(issues);
       }
     }
+    // A pass over words for a moment is motion, as a token hops across
+    // the cells it is not bound for; words covered for over a third of
+    // the way, or for longer than PASSING, are hidden long enough to be
+    // missed. Where it comes to rest on them, the state it rests in says
+    // so.
+    const span = change.end - change.start;
+    for (const [id, entry] of met) {
+      const long = [...entry.nodes].filter(([, n]) => {
+        const share = n / TRAVEL_SAMPLES.length;
+        return share > 1 / 3 || share * span > PASSING;
+      });
+      if (long.length === 0) {
+        continue;
+      }
+      const nodes = long.map(([n]) => n);
+      const at = [
+        ...new Set(
+          nodes.flatMap((n) =>
+            (entry.at.get(n) ?? []).filter((w) => Number.isNaN(Number(w))),
+          ),
+        ),
+      ];
+      const names = nodes.map((n) => `"${n}"`);
+      const listed =
+        names.length === 1
+          ? names[0]!
+          : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
+      warnings.add([
+        {
+          severity: "warning",
+          node: id,
+          message: `on its way in ${describeStep(step, index)} it crosses ${listed} where there are words, its own or theirs (at ${at.join(", ")}), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top`,
+          measure: { subject: `travels over ${index}`, excess: nodes.length },
+        },
+      ]);
+    }
   }
+}
+
+/**
+ * The traveller and the other node of a warning that a traveller's
+ * drawing lies on another's words, or theirs on its: their words on
+ * each other, a fill over words, a line through them. Undefined for
+ * any other warning, or one between two nodes that both stand still.
+ */
+function obscured(
+  issue: Issue,
+  travellers: readonly string[],
+  scene: Scene,
+): { traveller: string; node: string } | undefined {
+  const subject = issue.measure?.subject;
+  const kind =
+    subject?.startsWith("under ") === true ||
+    (subject === undefined &&
+      (/ overlaps the /.test(issue.message) ||
+        / runs (through|over) the (haloed )?text /.test(issue.message) ||
+        / lie (on|over) the text /.test(issue.message)));
+  if (issue.severity !== "warning" || !kind || issue.node === undefined) {
+    return undefined;
+  }
+  const named = [...issue.message.matchAll(/"([^"]+)"/g)]
+    .map((m) => m[1]!)
+    .filter((n) => n !== issue.node && scene.nodes.some((x) => x.id === n));
+  const other = named[0];
+  if (other === undefined) {
+    return undefined;
+  }
+  // Two travellers sliding past each other, as items of a layout
+  // reordering do, are told of on the first.
+  const moving = travellers.includes(issue.node);
+  if (!moving && !travellers.includes(other)) {
+    return undefined;
+  }
+  return moving
+    ? { traveller: issue.node, node: other }
+    : { traveller: other, node: issue.node };
 }
 
 /** How far past an edge a drawing may reach before it counts. */
@@ -782,6 +1072,8 @@ interface Animation {
   readonly last: number;
   /** When it happens, for warnings: `while yaw animates to 65 (step 4)`. */
   readonly label: string;
+  /** Whether every value jumps ("ease": "snap"), with no values between. */
+  readonly snap: boolean;
 }
 
 /**
@@ -856,6 +1148,7 @@ function animationsOf(folded: Folded): Animation[] {
     const steps = group.map((c) => c.step + 1);
     out.push({
       params,
+      snap: group.every((c) => c.ease === "snap"),
       last: group.at(-1)!.step,
       label: `while ${moves} (step${steps.length > 1 ? "s" : ""} ${steps.join(", ")})`,
     });

@@ -1303,3 +1303,160 @@ Another agent was changing lint.ts and contrast.ts, and a third the components t
 - **The rest:** the guide's import line is read from the module, so it lists `mapProjection` with the rest. The components guide's sentence on earlier beats now points at the readout's `versions:` line.
 - **Sizes after the merge:** the largest guide answers are components at 21,824 and diagrams/layout at 14,707, and the manual is 42,135, all within budget.
 - **Checks:** build, check and lint are clean, with zero warnings. The unit suite ran 3,005 tests: 3,003 passed and 1 was skipped. The one failure was `exports.test.ts`'s idle deletion with a load average of 144; on its own it failed once and then passed. host-local's app e2e passed, 27 of 27.
+
+## The check holds a node to itself, and seven more gaps from the thirteen hosted stories (2026-12-08, night)
+
+The same thirteen sessions as the entry before this one reported gaps in the check rather than defects in a feature. Each item below was reproduced with a test that failed on main (3956c73) and passes here; the cause and the fix follow. Branch `check-collisions-within`.
+
+**1. Collisions inside one component (10 of 13).**
+- **Cause:** every check between drawings compared one node with another. `lintCrossings` skipped a line and a text of the same node (`node === m.node`), `lintCovered` a fill over its own words, and nothing held a node's shapes to its own boxes. Only text over text was compared within a node. So a component's line, arrow or dashed line through its own label, a label set on a tick, words on its own filled arrowhead, and a bar out of its own track all passed.
+- **Fix** (`scene/src/lint.ts`):
+  - **Lines through its own words** are checked as lines through another's, by the same test: through the line's box, shrunk, or through the ink of two letters. Its own lines that belong with its words are told apart (`meeting`):
+    - a strike or underline drawn as part of the text, and any line that runs along a row of words rather than across it, within half an em of it and wider than tall (a strike, an underline, a squiggle, a highlighter's band, a box drawn tight round a phrase, as Page draws them);
+    - a closed outline round other words of the node, which grazes the words beside them, as Code's emphasis box does;
+    - the filled box the words sit in, whose edge the overflow check measures, at any angle;
+    - a line drawn beneath them that hardly shows on what it is drawn on, under `FAINT_CONTRAST` (1.75) against its ground, as a plot's grid on its panel;
+    - words faded to less than half the line's strength, set back on purpose;
+    - words a component checks itself (`SELF_CHECKED`): a Plot's point labels, which `crossedLabels` already moves or warns of by prop;
+    - dots no larger than `DOT`, as a plot's points among its labels.
+  - **An outline round its words** that they cross is said as such: `its text "components → elements" runs out of its "frame", the outline drawn round it`.
+  - **Fills over or under its words** (`lintOwnFills`, the coordinator's added case): a label drawn on its own filled arrowhead, dot or bar end. A letter counts when two of its five sample points lie in the shape. It takes two letters for a shape beneath the words and one for a shape drawn over them. The words' own box, holding their middle or half their letters, is the overflow check's, so a count on its own badge stays quiet. An arrowhead is never a box.
+  - **A shape out of its own box** (`lintOwnOverflow`, `outgrown`): only boxes, closed and filled and filling their bounding boxes, not turned, since an organic drawing's parts overlap their outlines on purpose. The shape is drawn after its box, has its middle and half its area in it, and reaches out by a sliver, under a third of its own size. Past one side counts unless what lies past it lies in another box beside, as a piano's black key straddles two white keys. Past two opposite sides counts unless it is a rim, thin across the other way or reaching the box's edge there, as a lid wider than its can. Past a corner it is a badge, and past three sides it is a layer of its own, as water in a jar over the towel inside it. The first version flagged all of those in the corpus (a keyboard's black keys, cans' lids, a jar's water), which is what shaped these rules.
+  - **The message** names the part by its key path, "m0.head", "axes.yAxis.shaft". A component of the story's own is mended "in its drawing"; a standard one by its props: "change its props to set them apart: its text, a size, a range or a side".
+  - **In motion** these are passing (`passing` in core's validate.ts, subjects "crosses " and "outgrows "): a playhead sweeping over a track's labels mid-animation is motion, and only states at rest are held to it.
+- **Tests:** `scene/test/own-collisions.test.ts`. It covers a line, a dashed line and an arrow through its words, a label on a tick, and a Plot whose y axis runs through the 0 under its x axis, as the Riemann story's did; labels on filled heads; a chip wider than its panel and a bar past its track. It also checks that these stay quiet: a label in its box and on its badge, an arrow's and a labelAlong's label, struck text, a faint grid, faded words, a box round a token, a lid, a black key, and a corner badge, and standard components drawn as meant (Sequence with a loop group and a note, Table, Timeline, Box with Callouts).
+
+**2. A node set to a new place, passing over another on its way.**
+- **Cause:** `lintTravels` drew each quarter of a travel with `lint: false` and measured only the traveler's edges, by design ("what it passes over on the way is motion").
+- **Fix:** the travel's moments are drawn with the lint, as a param's are, straight or on an arc. Whatever the lint finds between a traveler and another node is gathered: words on words, a fill over words, a line through them (`obscured`). Moving words judged against a box (`overflow`) and other passing warnings are left out. It is said once per travel, not once per moment: `node "tok": on its way in step 12 (set "tok") it crosses "m1", "m0" and "abusLbl" where there are words, its own or theirs (at "data", "bus"), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top`.
+- **Tests:** `core/test/validate.test.ts`: straight through a label, below it (quiet), on an arc over it, and a quick hop over a short word (quiet).
+- **Covered a while, not passed over** (the coordinator's call, after the corpus showed 73, mostly brief hops, a third of them the 6502 story's tokens crossing cells on purpose). A travel is caught at five moments of its way, a sixth apart (`TRAVEL_SAMPLES`), and a node it lies on is named only where that holds over a third of the way, at two of the five moments or more, or for longer than `PASSING`, 0.4 s at the narration's pace. Where it comes to rest on words, the state it rests in says so, as every state does. In the corpus this took the travel warnings from 73 to 46, and the 6502 story's from 15 to 5. Of what remains, most is a layout reflowing its items across each other, as a pitch clock's names cross on straight paths as it turns, and markers that travel over a map's names.
+
+**3. The caption margin.**
+- **Cause:** the readout gave each node's layout box (`info.box`) while the check measured its ink. A Table's layout box keeps room under its last row, so it read -3.5, past the captions' line at -3.4, while its words ended at -3.3 and the check rightly said nothing.
+- **Fix:** `inkBoxes` (lint.ts) is the one measure: the boxes of the marks that show, as clipped. `lintFraming` uses it, and so does the readout (`snapshot.ts`, less citation badges and rings), falling back to the layout box for a node of which nothing shows.
+- **Test:** `core/test/readout-boxes.test.ts`, a Table at -3.51 by layout reading -3.3 and quiet, and one whose words do cross reading -3.5 and warned.
+
+**4. Containment inferred from shapes that hold nothing (4 of 13).**
+- **Cause:** `lintOverflow` took the smallest closed shape of any node, filled or not, that held a run's middle. An unfilled cursor, an arrowhead, a chip passing under a word, or a shadow set off behind a card qualified. Mid-motion, words leaving one box were measured against it.
+- **Fix** (`containers`, `holderOf`):
+  - only closed, filled shapes hold words, and never an arrowhead (a "head" or "tail" beside a "shaft");
+  - the holder must hold the run's middle and at least half its letters at that moment. "Most" lost a two-letter label half over a box's edge in the replay ("xₙ"), so it is half;
+  - of two shapes about as large, the one drawn later holds, so the card wins over its shadow;
+  - a word that runs out of both sides of the shape beneath its middle has outgrown it (`spans`), so a label twice as long as its card is still said;
+  - in motion, overflow is passing.
+
+  `container: false` on a path or group is the opt-out: inherited like trueColor, carried on the mark, and documented in one line of the components guide. Text overlap now tells a crossfade (both words partly drawn, together no stronger than one, judged undimmed by focus) from two words on each other.
+- **Tests:** `own-collisions.test.ts` covers the shadow, a cursor, an arrowhead, a chip over and under a label, `container: false`, and the crossfade. `validate.test.ts` covers words carried between two boxes by a param, which main warned of mid-way ("lies across the edge of "a.box"").
+
+**5. Legibility (5 of 13).**
+- **Cause:**
+  - the manual said "never below 0.25" and the Code guide "0.25 or more", while the check warned under `MIN_TEXT_SIZE`, 0.2;
+  - the message rounded to the hundredth, so 0.199 read "0.2 … below the legible minimum of 0.2";
+  - the Card set its kicker at half the headline, under 0.2 for any size under 0.4.
+- **Decision:** one number, 0.2, the check's.
+  - At 0.25, the replay of the first 58 sessions found no new warning, but Slider stop names (0.22), Page text (0.24) and Bar axis numbers (0.24) would warn at their defaults, and changing those defaults changes every published story that uses them.
+  - The primer now says "never below 0.2 on screen (the check warns under it)" and the Code guide "the check's floor".
+- **Message** (`tooSmall`):
+  - it names the text by its words and part path, `its text "fine print" (t.text)`;
+  - it cuts the size down to the hundredth, so it never reads as the floor;
+  - it gives the fix: the prop its component sizes it by where it names one, else the "scale" its place would need when it is drawn scaled down, else how many times as large, and the zoom that would pass when the camera is out.
+- **Card:** the kicker and deck are never under the floor, nor over the headline (`rank`). The Box caption likewise (#160).
+- **#160 stays open.** This covers its Box caption and its Table cells (item 6). Its third point, "at bottom" defaulting to a caption-safe margin, moves every published node placed at the bottom, which is the user's call.
+
+**6. The small checks** (`scene/src/lint-small.ts`):
+- **Table cells that wrap** (`table.ts`, `wrappedCells`, #160): named by part with their words, with the "width" that holds them on one line, or, where that is wider than the frame, a smaller size or shorter cells. A column given its own width wraps as its author chose. A table too narrow for its words keeps its one warning.
+- **Dashes too fine** (`lintDashes`): a dash and gap under 0.06 together on screen, or a gap under 0.015 once round or square ends eat into it, which reads as a solid line. It suggests a pattern with a 0.12 period and a 0.04 gap. A first threshold of 0.02 flagged the common [0.08, 0.06] at width 0.04, whose 0.02 gaps still read, so it was lowered.
+- **An arrow's label crowding its head** (`lintArrowLabels`): an arrow()'s "label", a labelAlong's "<key>Label", or a Connector's label nearer its head than a quarter of its size. It counts only where the label reaches beside the head's front half, along the way the head points, so a label beside a short upright arrow, its corner at the head's base, stays quiet, as `evaluate.test.ts` requires.
+- **A lit part of no size** (`lintNoSize`): a focus, or the camera's focus, on a part that shows but has no width or height. Callouts' leaders had this already (`unseen`). A part not named by the beat is left alone, since a bar at zero or an arrow of no length at rest is a value, not a mistake.
+- **Connectors leaving their Group's frame** (`lintGroupRoutes`), when the innermost Group holds both ends.
+- **Connectors running together** out of a shared node (`lintChannels`), for 0.3 or more by `runAlong`, as a leader skims, saying when their labels lie on each other.
+
+**7. `"checked": true` with a change the check never saw.**
+- **Cause:** `#fromChecked` applied "edits", "library" and "story" to the held beat and committed it, whatever its warnings.
+- **Fix:** the check keeps its warnings (`CheckedBeat.warnings`). A commit that changed the beat compares its own warnings, numbers left out (`warningKey`), with those. If any is new, nothing is committed. The changed beat is held as the checked beat, as a check of it would hold it, the pending components included, and the answer lists the new warnings and says that `{"checked": true}` alone commits it. A beat sent whole is never held back by warnings. A check stored before this has no warnings, and commits as before.
+- **Tests:** `host-local/test/checked.test.ts`: an edit that lays one word on another is held, then committed alone; an edit that brings none commits at once; a whole beat with the same overlap commits. The existing "library beside checked" test now shows the held step, since its edit brings the warning that b1 keeps the old Disc.
+
+**8. A repeated word as an anchor.**
+- **Cause:** `findAmong` binds a plain word to its first occurrence, silently.
+- **Fix:** the fold finds a step's "at" word, or a list's first, said more than once in its line without "#n" (`ambiguousWords`). It names where the step bound and how to name each other occurrence, with the words around each. "word#1" says the first outright. Steps on the same word in the same line share one line.
+- **A note, not a warning** (the coordinator's call, after the corpus showed 84 such lines, most binding where their author meant). They are `Folded.notes`, carried to the check's answer as `CheckResult.notes`, and the readout prints them as "note:" lines. Neither the warnings a check holds for item 7 nor a commit's answer counts them.
+- **Tests:** `validate.test.ts` (noted, never warned), `host-local/test/checked.test.ts` (an edit beside "checked" commits, the note no new warning), and `host-local/test/mcp.test.ts` (the readout's "note:" line, with no "warning:").
+
+**Then, from the coordinator, as the work went on:**
+- **Words hidden under their own node's opaque fill** collide with nothing (`ownHidden`). A text every letter of which, at every sample point, lies under an opaque fill of its own node drawn after it is left out of the text checks. Before, another node's words set over the panel were said to overlap the label beneath it. A text partly hidden is seen, and its own fill over it is `lintOwnFills`'. Another node's fill over words is still the covering check's warning.
+- **Card under a fit.** Main's merge (`3a374dd`) brought its own floor for the Card's kicker and deck, the same as mine, so the branch takes main's `card.ts`. Where a component holds a text at the floor, the size prop does not lift it, and where a node is fitted to its room, a larger size is fitted down again. So `tooSmall` gives the room a fitted node needs, or the scale an explicitly scaled one would, and names the size prop only where it would work. A fitted Card's kicker now reads `it is fitted to its room at scale 0.45 and needs 1: give it more room, or less to hold`.
+- **Seven more agents' reports**, as the coordinator narrowed them:
+  - **Text against a component's own filled shapes and lines, siblings included** (5 of 7): `lintOwnFills` and the own crossings cover these. A dot no larger than `DOT` counts where its middle lies among the words: a tag set on a point. One grazing a letter beside it does not. A shape no larger than a line is never the words' box.
+  - **A snapped animation** (`"ease": "snap"`) is sampled only at the values it jumps to, never between (`Animation.snap`).
+  - **Overflow while a box fades.** Overflow mid-animation is passing only for words that move (`stood`). A box fading or shrinking under still words is held to them, so an overflow its container hides by the beat's end is said while it shows.
+  - **A layout's reflow** travels its items, as the player moves them (a set that changes a layout, or moves an item a layout holds). Text sliding through text as a Row reorders is told once per travel, including two travelers past each other.
+  - **A flow's tag** is checked against the words along its route at a quarter, half and three quarters (`tagOver`, with `flowPacket` exported from the player).
+  - **Connectors run together** from 0.3 (`SKIM_RUN`), rather than the first version's 0.5, so a short shared segment that reads as one branching arrow is caught.
+  - **A line through text quotes the text**: `a line of it runs through the text "the register file" of "note"`. The moment comes with the warning's label, "while", "from … until", or none at the beat's end.
+  - **Crossfades:** no overlap while a crossfade is under way. Where two texts overlap with one part-faded, the warning names the fix: let their opacities add to no more than 1, as `between()` phases sharing an end do.
+  - **Callouts' leaders into a component's text** are warned of as lines through another node's text, which they are; a probe with a part under a label showed it. Now the warning quotes the words.
+  - **Legibility:** one floor, 0.2, in the check and the manual, and no rounding up to it (item 5).
+
+**What the model reads.** No tool description changed, so DESCRIPTION_BUDGET is untouched. The guide gains one line on `container: false`; the primer's and Code guide's floors now say 0.2. Hosted and local share every change through core and scene.
+
+**The corpus.** The check ran over every committed beat of the 43 sessions on disk and the 23 gallery stories' public forms (the series "How VizMode works" is no story to fork), 394 beats, copied to a scratch `VIZMODE_HOME`, as `check --replace bN` with each beat as stored (a throwaway script).
+
+- **Before:**
+  - main at 3956c73 gave 205 warnings over the 394 beats;
+  - main at 3a374dd, with the standard components merged, gave 206;
+  - those two differ by 16 warnings in and 15 out, all the components' doing.
+- **After:** this branch, before it merged main's second round of components (dc29d24), gives 409, 261 on the 238 local beats and 148 on the 156 gallery beats; the gallery gave 66 before.
+- **Against 3a374dd:** 209 new warnings and 6 gone. The 6 gone are said again in new words:
+  - two overflows of unfilled outlines, now "runs out of its outline";
+  - the "0.2 below the minimum of 0.2" warning, now 0.19 with the scale that passes;
+  - three crossings, now quoting their text.
+- **The new warnings, judged from their pictures and readouts:**
+  - **84 anchors on a word said twice.** True by the rule: each names a word said twice in its line. Most bound where their author meant, the first. They are cheap to silence ("word#1"), and steps on one word share a warning.
+  - **73 travels.** True by how the player moves things. They are mostly brief:
+    - the 6502 story's byte tokens hop across memory cells and bus labels, about a third of them;
+    - the Vercingetorix markers cross its map's names;
+    - layouts reflow their items across each other or across a backdrop's words.
+
+    A first version counted every item of a reflowing layout as travelling, even those left in place, which repeated what the state already said as travel; only what moves counts now.
+  - **28 lines through their own node's words.** All looked at are real:
+    - a Plot's curve through its "10" and its axis label, as the Riemann story's y axis does through the 0;
+    - a dashed reference line through "imaginary part";
+    - a ring through "drivers";
+    - an Arrow's bend into its own "repeat";
+    - a playhead at rest over a clip's label;
+    - the linear-algebra story's mid-gray axes through "row space C(A)" and "row 1" (mild).
+
+    The first version also flagged its faint grid under those labels, rotated text inside its own rotated boxes, a Plot's point labels (which Plot checks itself) and a Page's highlights; the exemptions above were written for those.
+  - **10 flow tags** over a connector's own label ("PCIe lanes", "scene_new from") or a title on the way. The first version also counted the words of the nodes a flow starts and ends at, a register's name or the line of code it leaves; those are left out now.
+  - **6 fine dashes,** all with gaps of a hundredth or less once their round ends are counted.
+  - **One each:**
+    - a Table cell wrapping;
+    - a Connector's label at its head;
+    - the overflow and legibility warnings said in new words.
+- **None in the corpus** for:
+  - fills on a node's own words;
+  - shapes out of their own boxes. The first version flagged a keyboard's black keys, cans' lids and a jar's water, all false, which shaped the rule;
+  - connectors leaving their group or running together;
+  - lit parts of no size.
+
+  These checks are tested on cases built to show them.
+- **After the coordinator's two adjustments,** replayed again in process on the branch merged with main at 57aec4e. Against that main, which gives 206 warnings (140 local, 66 gallery):
+  - the branch gives 298 (194 local, 104 gallery): 98 new warnings, and the same 6 said in new words;
+  - the anchors said twice give no warning now, only notes in the check's readout;
+  - the travels are 46;
+  - the rest are as above: 28 lines through their node's own words, 10 flow tags, 6 fine dashes, 2 outgrown outlines, 1 wrapped Table cell, 1 label at its arrowhead, 1 legibility, and 3 crossings now quoting their text.
+- **The replay harness:** the copied sessions hung twice on the gallery's map story ("The Nightly") under load in the child engine, on main's code as well as this branch's. It took minutes a beat there. Main's and the branch's final runs read components in process.
+
+**Checks:**
+- pnpm build, check and lint are clean, with zero warnings.
+- **The unit suite**, after merging main at 57aec4e: 3,054 of 3,055 tests passed, 1 skipped.
+  - In earlier runs one test failed now and then: mcp's "drafts never shown … are deleted once idle long enough". It asserts a draft is still kept 1.5 s after a check and a page view, inside a 3 s idle window, so a slow check fails it.
+  - Run alone, it failed 3 of 8 times on the branch and 0 of 5 on main at the time.
+  - Timed back to back on this busy Mac, the check inside it took 324–737 ms on main and 398–734 ms on the branch, and a profile of local checks shows the lint a small share of a check's time. So no cause in this work was found.
+  - It is to watch: if it keeps failing on the branch and not on main, the hosted check has slowed.
+- **The merge:** main's refusals that keep nothing (`#holdPending` on every beat) meet item 7 here: a beat held as checked is the one refusal that keeps what it changed, as a check does.
+  - main's connectors that enter a part's facing side fan into a bar's segments side by side; `lintChannels` first counted those as one channel.
+  - Connectors now run together only out of an end both name as written, and main's test of six connectors into six segments is quiet.
+- **Browser suites:** host-local's app and live e2e passed, 46 of 46 after merging 57aec4e, in Playwright's Chromium through `host-local/e2e/launch.ts`.
+- No test reached ElevenLabs or Anthropic; the keys were stripped from every run.

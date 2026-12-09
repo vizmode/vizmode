@@ -569,7 +569,7 @@ POINTING FROM CODE
 A line or identifier is a part: {"use": "Connector", "props": {"from": "code.l124", "to": "stageBox"}} leaves through the panel's side. For Arrows, @code.l124right is the panel's edge at that line and @code.foldBeat an identifier's first use.
 
 PITFALLS
-- Keep text at 0.25 or more on screen: scroll with "show" rather than shrinking a long excerpt with "height" or "scale".`,
+- Keep text at 0.2 or more on screen, the check's floor: scroll with "show" rather than shrinking a long excerpt with "height" or "scale".`,
   },
   math: {
     when: "formulas, equations, derivations, functions and their graphs: TeX with keyed terms, plots with points and lines on them, curves in a parameter, data you computed, published figures read at any x (interp), unit readouts, step functions, shaded regions, log axes, ticks labeled in words, axes at the bottom, asymptotes off the range, bars on a log axis (a duration ladder), zeta and the primes, bars against a floor for an inequality, fields and heat maps colored cell by cell with a colorbar",
@@ -1242,6 +1242,7 @@ Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color
   at moves the element after it turns, pivot and all, as a node's place moves it after its rotate: { at: [0.7, 0.4], rotate: -35, pivot: [0.85, 0] } turns 35° clockwise about its own [0.85, 0], which ends at [1.55, 0.4]. A positive rotate turns counterclockwise, y up.
   cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.
   trueColor: true keeps colors as written on a light background, where palette colors are restated: give it to skin, fur and wood, on a group around them. A dark eye left to the theme turns white.
+  container: false on a shape or group says it holds no words, a shadow set off behind a card or a cursor drawn round a word, so the check judges no text by its edges.
   The check warns of a part drawn over another node in a color too close to it to be seen apart, cream bones on a pink stomach lining: make one of them lighter or darker, to a contrast of 3:1, or outline the part in a color that stands out from both. A part of a different hue, yellow-green juice on the same pink, reads and passes.
 The elements:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)

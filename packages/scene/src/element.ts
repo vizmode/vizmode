@@ -118,6 +118,13 @@ export interface Style {
    */
   readonly glow?: number;
   readonly blend?: BlendMode;
+  /**
+   * False for a shape that holds no text, however text lies over it: a
+   * shadow offset behind a card, a cursor's outline, a chip passing
+   * over a label. The check judges text by the shapes it sits in, and
+   * leaves these out of that.
+   */
+  readonly container?: boolean;
 }
 
 /** Placement shared by every element: an offset, a rotation, a scale. */
@@ -342,7 +349,14 @@ const PLACEMENT_KEYS = ["key", "at", "rotate", "scale", "pivot", "depth"];
 export const ELEMENT_KEYS: Readonly<
   Record<Element["kind"], readonly string[]>
 > = {
-  path: ["kind", "d", ...STYLE_KEYS, ...PLACEMENT_KEYS, "keepClear"],
+  path: [
+    "kind",
+    "d",
+    ...STYLE_KEYS,
+    ...PLACEMENT_KEYS,
+    "keepClear",
+    "container",
+  ],
   text: [
     "kind",
     "text",
@@ -379,6 +393,7 @@ export const ELEMENT_KEYS: Readonly<
     "clip",
     "explode",
     "cutaway",
+    "container",
     ...STYLE_KEYS,
     ...PLACEMENT_KEYS,
   ],

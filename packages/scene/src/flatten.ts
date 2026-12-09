@@ -129,6 +129,8 @@ interface Inherited {
   /** The innermost placed element above, for the marks' `joint`. */
   readonly joint: Joint | undefined;
   readonly trueColor: boolean;
+  /** False under an element marked `container: false`. */
+  readonly container: boolean;
   readonly scaleWidth: boolean;
   readonly pen: number;
   readonly blur: number;
@@ -154,6 +156,7 @@ const ROOT_STYLE: Inherited = {
   clip: undefined,
   joint: undefined,
   trueColor: false,
+  container: true,
   scaleWidth: false,
   pen: 0,
   blur: 0,
@@ -530,6 +533,7 @@ export function flatten(
           ...(style.scaleWidth ? { scaleWidth: true as const } : {}),
           ...(style.pen > 0 ? { pen: style.pen } : {}),
           ...(el.keepClear === true ? { keepClear: true } : {}),
+          ...(style.container ? {} : { container: false as const }),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
           ...(style.joint === undefined ? {} : { joint: style.joint }),
           ...(filled.gradient === undefined
@@ -1480,6 +1484,7 @@ function inherit(
     joint,
     depth: parent.depth,
     trueColor: s.trueColor ?? parent.trueColor,
+    container: s.container ?? parent.container,
     scaleWidth: s.scaleWidth ?? parent.scaleWidth,
     pen: s.pen ?? parent.pen,
     blur:

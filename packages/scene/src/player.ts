@@ -1955,7 +1955,7 @@ function animatedFrom(scene: Scene, name: string): number | undefined {
  * where the route has got to, so a value read along a double-headed
  * bus and one written along it go opposite ways.
  */
-function flowPacket(
+export function flowPacket(
   step: FlowStep,
   index: number,
   frame: Frame,
