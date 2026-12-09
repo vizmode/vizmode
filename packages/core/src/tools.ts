@@ -424,6 +424,65 @@ function fromCheckNote(from: FromCheck | undefined): string {
 }
 
 /** How a check that passed is committed without sending it again. */
+/**
+ * The longest report scene_feedback keeps: pages of it, far past any
+ * report a session has sent, so that no call stores or logs megabytes.
+ */
+export const FEEDBACK_MAX = 20_000;
+
+/**
+ * The longest text a view's event or diagnostic keeps, each field cut
+ * to it: they are stored with the story and read back to Claude, and a
+ * view is anyone's to call.
+ */
+export const VIEW_TEXT_MAX = 2_000;
+
+/**
+ * The most one tool call's arguments may be, as JSON, in bytes: 256 KB,
+ * about fourteen times the largest beat any session had committed by
+ * 2026-12-08 (18 KB, components and all; notebooks/security.md). Work
+ * on a beat grows with its size, and a hosted check of megabytes took
+ * minutes of CPU.
+ */
+export const MAX_ARGUMENTS = 256 * 1024;
+
+/**
+ * Makes every tool registered on `server` from now on refuse a call
+ * whose arguments are past MAX_ARGUMENTS, before it does anything, in
+ * words for the model that name the limit. Register it before the
+ * tools, after guardTools.
+ */
+export function boundArguments(server: McpServer): void {
+  type Handler = (...args: unknown[]) => unknown;
+  type Config = { inputSchema?: unknown } & Record<string, unknown>;
+  const register = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: Config,
+    handler: Handler,
+  ) => unknown;
+  const patched = (name: string, config: Config, handler: Handler) => {
+    if (config.inputSchema === undefined) {
+      // Called with no arguments to measure.
+      return register(name, config, handler);
+    }
+    return register(name, config, (args: unknown, ...rest: unknown[]) => {
+      const bytes = new TextEncoder().encode(JSON.stringify(args) ?? "").length;
+      if (bytes > MAX_ARGUMENTS) {
+        return {
+          isError: true,
+          content: [
+            text(
+              `${name}: this call's arguments are ${Math.ceil(bytes / 1024)} KB, past the ${MAX_ARGUMENTS / 1024} KB one call may carry, so nothing was done. The largest beats made so far are under 20 KB: split the work over several beats, and keep each one's text, code and components short.`,
+            ),
+          ],
+        };
+      }
+      return handler(args, ...rest);
+    });
+  };
+  server.registerTool = patched as unknown as typeof server.registerTool;
+}
+
 const COMMIT_CHECKED = 'Commit it: scene_beat {"checked": true}.';
 
 /** How a check's beat is fixed without sending it again. */
@@ -1023,7 +1082,15 @@ export function registerTools(
       title: "VizMode: report a problem or a missing capability",
       description:
         "Tell VizMode's developers what got in your way: something the format could not express, an error that did not tell you how to fix it, a picture that came out wrong, or a capability you needed. Be specific. Use it when the user asks you to report on VizMode, or when something blocks you.",
-      inputSchema: z.object({ message: z.string().min(1) }),
+      inputSchema: z.object({
+        message: z
+          .string()
+          .min(1)
+          .max(
+            FEEDBACK_MAX,
+            `a report is at most ${FEEDBACK_MAX} characters; say the essentials, and send a second report for the rest`,
+          ),
+      }),
     },
     async ({ message }) => {
       const host = sessions.current.host;
@@ -1791,7 +1858,7 @@ export function registerViewTools(
         return { content: [text("ok")] };
       }
       await storeOf(id).appendEvent({
-        ...stripUndefined(event),
+        ...cutTexts(stripUndefined(event)),
         at: new Date().toISOString(),
       } as ViewerEvent);
       return { content: [text("ok")] };
@@ -1811,11 +1878,21 @@ export function registerViewTools(
     },
     ({ session: id, message }) => {
       sessions.current.host.log?.(
-        `view${id === undefined ? "" : ` ${id}`}: ${message}`,
+        `view${id === undefined ? "" : ` ${id.slice(0, 100)}`}: ${message.slice(0, VIEW_TEXT_MAX)}`,
       );
       return { content: [text("ok")] };
     },
   );
+}
+
+/** An event with each of its texts cut to VIEW_TEXT_MAX characters. */
+function cutTexts<T extends object>(o: T): T {
+  return Object.fromEntries(
+    Object.entries(o).map(([k, v]) => [
+      k,
+      typeof v === "string" ? v.slice(0, VIEW_TEXT_MAX) : v,
+    ]),
+  ) as T;
 }
 
 function stripUndefined<T extends object>(o: T): T {

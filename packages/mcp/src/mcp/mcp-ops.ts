@@ -23,6 +23,7 @@ import {
   CHUNK_FILE,
   SERVER_INFO,
   SERVER_INSTRUCTIONS,
+  boundArguments,
   guardTools,
   registerShowTool,
   registerTools,
@@ -116,6 +117,8 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       guardTools(server, (line) =>
         console.error(`vizmode ${session.record.id}: ${line}`),
       );
+      // A call past MAX_ARGUMENTS is refused before any work.
+      boundArguments(server);
       guardingAssets(server, session.record.id, (id, key) =>
         id === session.record.id
           ? Promise.resolve(s.holdsAsset(key))

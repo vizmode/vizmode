@@ -29,7 +29,7 @@ import type { ReviewInput } from "@vizmode/core/review";
 import { REVIEW_FRAME, drawReview, reviewInput } from "@vizmode/core/review";
 import { STANDARDS_VERSION } from "@vizmode/core/standards";
 import type { Env } from "../cloudflare.ts";
-import { IsolateRasterizer, engine } from "../engine/isolates.ts";
+import { CPU_MS, IsolateRasterizer, engine } from "../engine/isolates.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
@@ -268,7 +268,15 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
           const versions = Object.fromEntries(
             content.libraries.map((v) => [v.version, v.compiled]),
           );
-          const rpc = await engine(env.LOADER, versions);
+          // An isolate of the submission's own, as a story's is its
+          // person's (isolates.ts's engine).
+          const rpc = await engine(
+            env.LOADER,
+            versions,
+            undefined,
+            `review-${p.storyId}`,
+            CPU_MS.engine,
+          );
           const raster = new IsolateRasterizer(env.LOADER);
           const poster = await PublicationR2.getPoster(
             env.media,
