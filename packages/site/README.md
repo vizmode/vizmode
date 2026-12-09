@@ -1,6 +1,6 @@
 # vizmode.ai
 
-The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode is and how to add it to an assistant, the gallery, stories shared by link, a person's own stories and the viewer that plays them, and the privacy and terms pages. Astro 7 with server rendering, on Cloudflare Workers through `@astrojs/cloudflare` 14.
+The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode is and how to add it to Claude, or another AI, the gallery, stories shared by link, a person's own stories and the viewer that plays them, and the privacy and terms pages. Astro 7 with server rendering, on Cloudflare Workers through `@astrojs/cloudflare` 14.
 
 ## Pages
 
@@ -18,9 +18,9 @@ The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode
 | `/embed/<page>`, a story inside another site                | on demand, never cached | none: a small script loads the player on Play                      |
 | `/oembed?url=…`, oEmbed's JSON for a story anyone may watch | on demand               | none                                                               |
 
-**One page per story.** Every story has one page, `/story/<page>`, by an id the service makes for it once and keeps (`MyStory.page`: 128 random bits, never the story's own id, which its author's assistant shows and which holds only 32). Its address is also the link the story is shared by, so sharing is a switch on it, as with a document anyone with the link can open: unsharing denies the same address, and sharing again turns it back on. Who sees what there is the service's to decide (`StoryService.story`, `src/story-page.ts`):
+**One page per story.** Every story has one page, `/story/<page>`, by an id the service makes for it once and keeps (`MyStory.page`: 128 random bits, never the story's own id, which its author's AI shows and which holds only 32). Its address is also the link the story is shared by, so sharing is a switch on it, as with a document anyone with the link can open: unsharing denies the same address, and sharing again turns it back on. Who sees what there is the service's to decide (`StoryService.story`, `src/story-page.ts`):
 
-- **Its owner**, however it is shared, sees the story as it stands, with Share (link, embed, downloads, publishing) and More (Delete), and a note when it has changed since the gallery's version was approved. Their player follows the story live from its session, new turns appearing as their assistant commits them, and `?beat=b3` pins it to one turn.
+- **Its owner**, however it is shared, sees the story as it stands, with Share (link, embed, downloads, publishing) and More (Delete), and a note when it has changed since the gallery's version was approved. Their player follows the story live from its session, new turns appearing as their AI commits them, and `?beat=b3` pins it to one turn.
 - **Anyone else** sees a published story as review approved it, whether or not it is also shared; a story only shared by link as it stands; each with Share.
 - **A private story**, to anyone else, is not found, word for word as an id that names nothing, signed in or not. Beneath the page, `/story/<page>/story.json` (its content), `/assets/<key>` (its narration and pictures), `/poster.png` and `/export` (the web page to download) answer for the same person; beneath `/shared/<page>`, `/story.json`, `/assets/<key>`, `/poster.png` and `/fork.json` answer as anyone but the owner sees it, whoever asks, for the embed page and for a local VizMode copying a story.
 
