@@ -72,6 +72,9 @@ export const STORY_CSP = [
  * (analytics.ts) may also load it from Cloudflare and report to it.
  * Forms post to the site, or to sign-out on the issuer, which is the
  * site's own origin in production and another port in development.
+ * Browsers are told to reach the site over HTTPS alone (HSTS), since
+ * the apex is where people sign in; they ignore it on plain HTTP, as in
+ * local development.
  */
 export function pageHeaders(
   issuer?: string,
@@ -87,7 +90,36 @@ export function pageHeaders(
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
     "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "strict-transport-security": HSTS,
   };
+}
+
+/** A year, as HSTS is commonly kept; vizmode-auth sends the same. */
+export const HSTS = "max-age=31536000";
+
+/**
+ * A request for an https site over plain HTTP, sent to the same path and
+ * query over HTTPS: 308, so a form posted is posted again. Undefined
+ * for anything else, and always for an http site, as in development.
+ * Static files never reach the Worker; Cloudflare's "Always Use HTTPS"
+ * is what sends those.
+ */
+export function toHttps(origin: string, url: URL): Response | undefined {
+  const site = URL.parse(origin);
+  if (
+    site?.protocol !== "https:" ||
+    url.protocol !== "http:" ||
+    url.hostname !== site.hostname
+  ) {
+    return undefined;
+  }
+  return new Response(null, {
+    status: 308,
+    headers: {
+      location: `${site.origin}${url.pathname}${url.search}`,
+      "cache-control": "no-store",
+    },
+  });
 }
 
 /**

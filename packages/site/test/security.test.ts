@@ -20,6 +20,7 @@ import {
   headersFile,
   headersFor,
   pageHeaders,
+  toHttps,
   withoutEdgeInjection,
 } from "../src/security.ts";
 import { sessionPlayer, storyPlayer, videoPlayer } from "../src/player.ts";
@@ -189,6 +190,38 @@ void suite("the story sandbox", () => {
         ?.length,
       2,
     );
+  });
+});
+
+void suite("transport", () => {
+  void test("every page of the site's own tells browsers to keep to HTTPS", () => {
+    assert.equal(
+      pageHeaders()["strict-transport-security"],
+      "max-age=31536000",
+    );
+    assert.match(
+      headersFile(),
+      /^\/\*\n(?: {2}[^\n]+\n)* {2}strict-transport-security: max-age=31536000\n/,
+    );
+  });
+
+  void test("plain HTTP to an https site goes to HTTPS, with its path and query", () => {
+    const sent = toHttps(
+      "https://vizmode.ai",
+      new URL("http://vizmode.ai/mine/abc?share"),
+    );
+    assert.equal(sent?.status, 308);
+    assert.equal(
+      sent?.headers.get("location"),
+      "https://vizmode.ai/mine/abc?share",
+    );
+    for (const [origin, url] of [
+      ["https://vizmode.ai", "https://vizmode.ai/mine"],
+      ["http://localhost:4321", "http://localhost:4321/mine"],
+      ["https://vizmode.ai", "http://localhost/mine"],
+    ] as const) {
+      assert.equal(toHttps(origin, new URL(url)), undefined, url);
+    }
   });
 });
 

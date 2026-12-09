@@ -588,6 +588,66 @@ void suite("auto-connect", () => {
     assert.ok(limited, "the code grant is limited per address");
   });
 
+  void test("the grant naming any other client is limited per address, and stops sending the Worker to fetch its document", async () => {
+    // Each request names a new metadata document, which the library
+    // fetches to authenticate the client before it reads the grant: a
+    // stranger's way to make this Worker fetch any URL, as often as
+    // they like, were the grant exempt for every client.
+    const fetchedBefore = refused().filter((l) =>
+      l.includes("flood.example"),
+    ).length;
+    let limited = 0;
+    for (let i = 0; i < 130; i++) {
+      const r = (await server.getWorker("vizmode-auth").fetch(TOKEN, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "cf-connecting-ip": "198.51.100.202",
+        },
+        body: new URLSearchParams({
+          grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+          assertion: "not.a.jwt",
+          client_id: `https://flood.example/client/${i}.json`,
+        }).toString(),
+      })) as unknown as Response;
+      if (r.status === 429) {
+        limited++;
+      }
+      await r.text();
+    }
+    // Up to twice the limit of 60 may pass, if the requests straddle
+    // two of the local limiter's fixed windows.
+    assert.ok(limited >= 10, `limited ${limited} of 130`);
+    const fetched =
+      refused().filter((l) => l.includes("flood.example")).length -
+      fetchedBefore;
+    assert.ok(fetched > 0, "the first requests did reach the library");
+    // A client assertion that names another client, with no client_id,
+    // is no more Claude's.
+    let alsoLimited = false;
+    for (let i = 0; i < 130 && !alsoLimited; i++) {
+      const r = (await server.getWorker("vizmode-auth").fetch(TOKEN, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          "cf-connecting-ip": "198.51.100.203",
+        },
+        body: new URLSearchParams({
+          grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+          assertion: "not.a.jwt",
+          client_assertion_type:
+            "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+          client_assertion: clientAssertion(other, AUTH, {
+            clientId: OTHER_CLIENT,
+          }),
+        }).toString(),
+      })) as unknown as Response;
+      alsoLimited = r.status === 429;
+      await r.text();
+    }
+    assert.ok(alsoLimited, "another client's assertion is limited too");
+  });
+
   void test("an identity provider's issuer is trusted while registered, and no longer once removed", async () => {
     const o = () =>
       idJag(
@@ -682,6 +742,11 @@ void suite("auto-connect", () => {
       "invalid_grant",
       /kid|signature/,
     );
-    assert.deepEqual(refused(), []);
+    // But for the documents the per-address limit's test names on
+    // purpose, to see the library try them.
+    assert.deepEqual(
+      refused().filter((l) => !l.includes("flood.example")),
+      [],
+    );
   });
 });
