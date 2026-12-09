@@ -24,7 +24,7 @@ import type {
 import type { SpeechGrant, SpeechMeter } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
 import * as UsageSql from "./usage-sql.ts";
-import { hourLeft, voiceLeft, voicePaused } from "./usage-text.ts";
+import { voiceNote } from "./usage-text.ts";
 
 interface UsageContextAccess {
   readonly context: Story.Context;
@@ -185,6 +185,8 @@ export function speechMeter(
   let latest: Refusal | undefined;
   // What the latest admission left, and when.
   let left: { month: number; hour: number; at: number } | undefined;
+  // What the readout last said of voice, so it is said once.
+  let told: string | undefined;
   const standing = () =>
     latest !== undefined && latest.until > Date.now() ? latest : undefined;
   return {
@@ -212,15 +214,9 @@ export function speechMeter(
     },
     note() {
       const now = Date.now();
-      const r = standing();
-      const budget =
-        left === undefined
-          ? undefined
-          : { month: left.month, hour: hourLeft(left.hour, now - left.at) };
-      if (r !== undefined) {
-        return voicePaused(r, site, now, budget?.month);
-      }
-      return budget === undefined ? undefined : voiceLeft(budget);
+      const said = voiceNote(told, standing(), left, site, now);
+      told = said.told;
+      return said.text;
     },
     paused: () => standing() !== undefined,
     refusal: standing,

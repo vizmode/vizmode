@@ -16,6 +16,7 @@ import {
   hourLeft,
   storyRefused,
   voiceLeft,
+  voiceNote,
   voicePaused,
 } from "../src/usage/usage-text.ts";
 
@@ -78,11 +79,11 @@ void suite("refusals, as the model and the person read them", () => {
   void test("out of minutes, the line says why, until when, and where to buy more", () => {
     assert.equal(
       voicePaused(refusal({}), SITE, NOW),
-      "paused: the user is out of voice minutes (this month's free 10 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on January 1 or more are bought. Tell the user once; they can buy minutes at https://vizmode.ai/account#minutes.",
+      "paused: the user is out of voice minutes (this month's free 10 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on January 1 or more are bought at https://vizmode.ai/account#minutes. Said once while it lasts; keep building.",
     );
     assert.equal(
       voicePaused(refusal({ buy: false }), SITE, NOW),
-      "paused: the user is out of voice minutes (this month's free 10 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on January 1 or more are bought. Tell the user once, and keep building.",
+      "paused: the user is out of voice minutes (this month's free 10 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on January 1 or more are bought. Said once while it lasts; keep building.",
     );
     assert.equal(
       publishUnvoiced("3 lines have", refusal({})),
@@ -97,7 +98,7 @@ void suite("refusals, as the model and the person read them", () => {
         SITE,
         NOW,
       ),
-      "paused for about 12 minutes: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again. Lines voiced already keep their voice. Tell the user once, and keep building.",
+      "paused for about 12 minutes: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again. Lines voiced already keep their voice. Said once while it lasts; keep building.",
     );
     assert.equal(
       storyRefused(
@@ -118,11 +119,11 @@ void suite("refusals, as the model and the person read them", () => {
     assert.equal(voiceLeft({ month: 100_000, hour: 20_000 }), undefined);
     assert.equal(
       voiceLeft({ month: 2_600, hour: 20_000 }),
-      "low: about 3 minutes of voice left this month; lines past it play with captions, and are voiced on their own once minutes refill or are bought. Tell the user once, and keep building.",
+      "low: about 3 minutes of voice left this month; lines past it play with captions, and are voiced on their own once minutes refill or are bought. Said once; keep building.",
     );
     assert.equal(
       voiceLeft({ month: 100_000, hour: 500 }),
-      "low: less than a minute of voice left under VizMode's hourly limit, which refills as the hour goes on; lines past it play with captions meanwhile, and are then voiced on their own. Keep building.",
+      "low: less than a minute of voice left under VizMode's hourly limit, which refills as the hour goes on; lines past it play with captions meanwhile, and are then voiced on their own. Said once; keep building.",
     );
     // Paused by the hour, the month's minutes are said in place of
     // the reassurance about lines voiced already.
@@ -133,11 +134,42 @@ void suite("refusals, as the model and the person read them", () => {
         NOW,
         43_000,
       ),
-      /nothing needs sending again\. About 50 minutes of voice left this month\. Tell the user once/,
+      /nothing needs sending again\. About 50 minutes of voice left this month\. Said once while it lasts/,
     );
     // The hourly limit refills over its hour: half an hour on, half.
     assert.equal(hourLeft(0, 30 * 60_000), 12_000);
     assert.equal(hourLeft(20_000, 60 * 60_000), 24_000);
+  });
+
+  void test("the voice line is said once a pause, and once a stretch of little left", () => {
+    const pause = refusal({ reason: "rate", until: NOW + 10 * 60_000 });
+    const left = { month: 50_000, hour: 0, at: NOW };
+    const first = voiceNote(undefined, pause, left, SITE, NOW);
+    assert.match(first.text ?? "", /^paused for about 10 minutes: /);
+    const again = voiceNote(first.told, pause, left, SITE, NOW + 1000);
+    assert.equal(again.text, undefined, "not repeated while it lasts");
+    const next = { ...pause, until: NOW + 20 * 60_000 };
+    assert.match(
+      voiceNote(again.told, next, left, SITE, NOW).text ?? "",
+      /^paused for /,
+      "a new pause is said",
+    );
+    const low = { month: 2_000, hour: 20_000, at: NOW };
+    const l1 = voiceNote(undefined, undefined, low, SITE, NOW);
+    assert.match(
+      l1.text ?? "",
+      /^low: about 2 minutes of voice left this month/,
+    );
+    const l2 = voiceNote(l1.told, undefined, low, SITE, NOW);
+    assert.equal(l2.text, undefined);
+    const plenty = { month: 100_000, hour: 20_000, at: NOW };
+    const l3 = voiceNote(l2.told, undefined, plenty, SITE, NOW);
+    assert.deepEqual(l3, { text: undefined, told: undefined });
+    assert.match(
+      voiceNote(l3.told, undefined, low, SITE, NOW).text ?? "",
+      /^low: /,
+      "low again is said again",
+    );
   });
 
   void test("every text is short, within a description's budget, and names no subject", () => {
