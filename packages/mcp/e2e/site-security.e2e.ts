@@ -863,11 +863,16 @@ void suite(
                       el.scrollIntoView({ block: "center" });
                       const child =
                         el.firstElementChild?.getBoundingClientRect();
+                      const root = document.documentElement;
+                      const flow = (e: Element) => {
+                        const s = getComputedStyle(e);
+                        return `${s.overflowY}/${s.position}`;
+                      };
                       return `${el.getAttribute("client")} ${el.getAttribute("component-url")}: ${el.childElementCount} children, first at ${
                         child === undefined
                           ? "none"
                           : `${Math.round(child.top)} of ${innerHeight}, ${Math.round(child.width)}x${Math.round(child.height)}`
-                      }`;
+                      }; scrolled ${Math.round(scrollY)} of ${root.scrollHeight}; html ${flow(root)}, body ${flow(document.body)} ${[...document.body.attributes].map((a) => a.name).join(" ")}; ${document.body.style.cssText}`;
                     })
                     .catch((e: unknown) => `gone: ${String(e).slice(0, 80)}`),
                 );
