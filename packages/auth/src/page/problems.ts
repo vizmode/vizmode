@@ -299,6 +299,16 @@ export function notFromCard(): Problem {
   };
 }
 
+/** A sign-out posted by another site's page, which signs no one out. */
+export function notFromHere(): Problem {
+  return {
+    icon: "stop",
+    title: "This sign-out did not come from VizMode",
+    what: "VizMode signs a browser out only from its own pages, so that no other site can sign you out.",
+    next: "To sign out, use Sign out in VizMode’s account menu.",
+  };
+}
+
 /** The stand-in's own refusals: only ever seen in local development. */
 export function standinRefused(what: string): Problem {
   return {

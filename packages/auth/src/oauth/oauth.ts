@@ -51,11 +51,12 @@ export function authorizationServer(env: Env): OAuthAuthorizationServer<Env> {
         // every use; a grant lives while it is used, and ends after a
         // month unused or a year in all.
         accessTokenTTL: 60 * 60,
-        refreshTokenTTL: 365 * 24 * 60 * 60,
-        refreshTokenIdleTTL: 30 * 24 * 60 * 60,
+        refreshTokenTTL: OAuthGrants.GRANT_LIFETIME_SECONDS,
+        refreshTokenIdleTTL: OAuthGrants.GRANT_IDLE_SECONDS,
         cookiePrefix: COOKIE_PREFIX,
         // A code or refresh token is exchanged only while the grant's
-        // person is still here (oauth-grants.ts).
+        // person is still here, and a refresh renews its grant only
+        // within the grant's year (oauth-grants.ts).
         tokenExchangeCallback: OAuthGrants.exchanging,
         // Auto-connect: an organization's member, by an identity
         // assertion its issuer signed, exchanged by Claude's client

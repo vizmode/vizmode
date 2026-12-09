@@ -119,6 +119,34 @@ void suite("vizmode-auth on the production config", () => {
     );
   });
 
+  void test("sends plain HTTP to HTTPS, and tells browsers to keep to HTTPS", async () => {
+    for (const path of [
+      "/signin?return_to=https%3A%2F%2Fvizmode.ai%2F",
+      "/authorize?client_id=x",
+      "/.well-known/oauth-authorization-server",
+      "/",
+    ]) {
+      const r = await fetch(`http://vizmode.ai${path}`);
+      assert.equal(r.status, 308, path);
+      assert.equal(r.headers.get("location"), `https://vizmode.ai${path}`);
+    }
+    const www = await fetch("http://www.vizmode.ai/signin");
+    assert.equal(www.headers.get("location"), "https://vizmode.ai/signin");
+    for (const path of [
+      "/signin?return_to=https%3A%2F%2Fvizmode.ai%2F",
+      "/.well-known/oauth-authorization-server",
+      "/oauth/token",
+    ]) {
+      const r = await fetch(`https://vizmode.ai${path}`);
+      assert.equal(
+        r.headers.get("strict-transport-security"),
+        "max-age=31536000",
+        path,
+      );
+      await r.body?.cancel();
+    }
+  });
+
   void test("publishes the https issuer's metadata", async () => {
     const r = await fetch(
       "https://vizmode.ai/.well-known/oauth-authorization-server",
