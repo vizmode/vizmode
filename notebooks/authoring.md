@@ -1189,7 +1189,7 @@ The same thirteen sessions as the entry before this one reported gaps in the che
   - main at 3956c73 gave 205 warnings over the 394 beats;
   - main at 3a374dd, with the standard components merged, gave 206;
   - those two differ by 16 warnings in and 15 out, all the components' doing.
-- **After:** this branch gives 409, 261 on the 238 local beats and 148 on the 156 gallery beats; the gallery gave 66 before.
+- **After:** this branch, before it merged main's second round of components (dc29d24), gives 409, 261 on the 238 local beats and 148 on the 156 gallery beats; the gallery gave 66 before.
 - **Against 3a374dd:** 209 new warnings and 6 gone. The 6 gone are said again in new words:
   - two overflows of unfilled outlines, now "runs out of its outline";
   - the "0.2 below the minimum of 0.2" warning, now 0.19 with the scale that passes;
@@ -1228,9 +1228,13 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 
 **Checks:**
 - pnpm build, check and lint are clean, with zero warnings.
-- **The unit suite:** 2,938 of 2,940 tests passed, 1 skipped. The one failure is mcp's "drafts never shown … are deleted once idle long enough". It asserts a draft is still kept 1.5 s after a check and a page view, inside a 3 s idle window, so a slow check fails it.
+- **The unit suite**, after merging main at dc29d24: 2,996 of 2,997 tests passed, 1 skipped.
+  - In earlier runs one test failed now and then: mcp's "drafts never shown … are deleted once idle long enough". It asserts a draft is still kept 1.5 s after a check and a page view, inside a 3 s idle window, so a slow check fails it.
   - Run alone, it failed 3 of 8 times on the branch and 0 of 5 on main at the time.
-  - Timed back to back on this busy Mac, the check inside it took 324–737 ms on main and 398–734 ms on the branch, and a profile of local checks shows the lint a small share of a check's time.
-  - So no cause in this work was found, but it is watched: if it keeps failing on the branch and not on main, the hosted check has slowed.
-- **Browser suites:** host-local's app and live e2e passed, 44 of 44, in Playwright's Chromium through `host-local/e2e/launch.ts`.
+  - Timed back to back on this busy Mac, the check inside it took 324–737 ms on main and 398–734 ms on the branch, and a profile of local checks shows the lint a small share of a check's time. So no cause in this work was found.
+  - It is to watch: if it keeps failing on the branch and not on main, the hosted check has slowed.
+- **The merge:** main's refusals that keep nothing (`#holdPending` on every beat) meet item 7 here: a beat held as checked is the one refusal that keeps what it changed, as a check does.
+  - main's connectors that enter a part's facing side fan into a bar's segments side by side; `lintChannels` first counted those as one channel.
+  - Connectors now run together only out of an end both name as written, and main's test of six connectors into six segments is quiet.
+- **Browser suites:** host-local's app and live e2e passed, 46 of 46 after the merge, in Playwright's Chromium through `host-local/e2e/launch.ts`.
 - No test reached ElevenLabs or Anthropic; the keys were stripped from every run.
