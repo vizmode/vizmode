@@ -233,7 +233,7 @@ void suite(
       for (const [method, args] of [
         ["updateSeries", [page, { title: "Mine now" }]],
         ["shareSeries", [page, true]],
-        ["publishSeries", [page]],
+        ["publishSeries", [page, LICENSED]],
         ["orderSeries", [page, [four.id, three.id, two.id, one.id]]],
         ["deleteSeries", [page]],
       ] as const) {
@@ -297,8 +297,16 @@ void suite(
       assert.equal(fromOne.series ?? null, null);
 
       // Published: review first; meanwhile, as shared.
-      const sent = okSeries(await stories("publishSeries", ada.id, page));
+      // Its stories not yet published, two and three, go to review with
+      // it, each as itself.
+      const sent = okSeries(
+        await stories("publishSeries", ada.id, page, LICENSED),
+      );
       assert.equal(sent.own?.publication?.state, "in-review");
+      assert.deepEqual(
+        sent.stories.map((x) => x.narrower ?? null),
+        [null, "in-review", "in-review", null],
+      );
       const listed = await review("list");
       assert.match(
         listed.out,
@@ -336,6 +344,16 @@ void suite(
       const owner = await stories<SeriesView>("series", page, ada.id);
       assert.deepEqual(
         owner.stories.map((x) => x.narrower ?? null),
+        [null, "in-review", "in-review", null],
+      );
+      // Two and three taken out of review again: the owner sees them as
+      // they are, shared by link and private.
+      ok(await stories("unpublish", ada.id, two.id));
+      ok(await stories("unpublish", ada.id, three.id));
+      assert.deepEqual(
+        (await stories<SeriesView>("series", page, ada.id)).stories.map(
+          (x) => x.narrower ?? null,
+        ),
         [null, "link-only", "private", null],
       );
       const four_ = await stories<StoryView>("story", four.page, null);
@@ -410,18 +428,22 @@ void suite(
         "A course in five lessons",
       );
 
-      // A story unpublished leaves the public series at once; with one
-      // published story left, the gallery shows it as a story.
+      // A story unpublished leaves the public series at once. With one
+      // published story left, it is not seen as published (a series of
+      // one is a story), only by its link, as shared, and the gallery
+      // shows the story alone.
       ok(await stories("unpublish", ada.id, four.id));
-      assert.deepEqual(titles(await stories("series", page, null)), [
-        "Lesson one",
-      ]);
+      const fewer = await stories<SeriesView>("series", page, null);
+      assert.equal(fewer.access, "shared");
+      assert.deepEqual(titles(fewer), ["Lesson one", "Lesson two"]);
       const unfolded = await stories<GalleryPage>("listGallery", {});
       assert.ok(unfolded.stories.some((x) => x.id === g1));
       assert.ok(!unfolded.stories.some((x) => x.id === page));
+      // Not shared either: nobody else sees it, as if never made.
+      okSeries(await stories("shareSeries", ada.id, page, false));
+      assert.equal(await stories("series", page, null), null);
 
-      // A story deleted leaves it too; with nothing left to see, the
-      // series is not found, as if never made.
+      // A story deleted leaves it too.
       assert.deepEqual(await stories("deleteStory", ada.id, one.id), {
         ok: true,
       });

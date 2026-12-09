@@ -123,7 +123,7 @@ import { elementsOf, madeBy, makerOf } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { evaluate as evalExpr, formatNumber, parse } from "./expr.ts";
 import type { Box as Extent, Vec } from "./geometry.ts";
-import { boxHeight, boxWidth, intersects } from "./geometry.ts";
+import { besideLine, boxHeight, boxWidth, intersects } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
 import type { OverContext, PlotCurve, PlotSpace } from "./plotting.ts";
@@ -662,7 +662,10 @@ export interface AxesOptions {
   /** Plain text, or TeX wrapped in dollars: "$\\theta$". */
   readonly xLabel?: string;
   readonly yLabel?: string;
-  /** Labels the ticks with their values. */
+  /**
+   * Labels the ticks with their values: by default, since a tick with
+   * no number cannot be read; false for bare ticks.
+   */
   readonly numbers?: boolean;
   readonly color?: string;
   /**
@@ -772,6 +775,7 @@ export function axes(o: AxesOptions): {
   // other's range, so they do not fall inside the plot.
   const xOut = ay === y1 && ay !== y0 && o.xAxisAt !== undefined ? 1 : -1;
   const yOut = ax === x1 && ax !== x0 && o.yAxisAt !== undefined ? 1 : -1;
+  const numbered = o.numbers !== false;
   const color = o.color ?? "gray-light";
   const children: Element[] = [
     arrow(map(x0, ay), map(x1, ay), { key: "xAxis", head: 0.16, width: 0.03 }),
@@ -792,7 +796,7 @@ export function axes(o: AxesOptions): {
           { key, width: 0.025 },
         ),
       );
-      if (o.numbers === true && major) {
+      if (numbered && major) {
         ticks.push(number(axis, logLabel(value), `${key}n`, p));
       }
     }
@@ -872,7 +876,7 @@ export function axes(o: AxesOptions): {
           { key: `${axis}${i}`, width: 0.025 },
         ),
       );
-      if (o.numbers === true) {
+      if (numbered) {
         ticks.push(
           number(axis, String(Number(value.toPrecision(6))), `${axis}${i}n`, p),
         );
@@ -883,13 +887,45 @@ export function axes(o: AxesOptions): {
   addTicks("y", o.yStep);
   children.push({ kind: "group", key: "ticks", children: ticks });
   if (o.xLabel !== undefined) {
+    // Past the arrow's tip, unless the number of a tick at the axis's
+    // end reaches there, as "10" under the end of "time (s)" did, the
+    // two read as one phrase. Then the label moves clear of it, and
+    // stays clear of the data: under the row of numbers, ending at the
+    // tip, when the axis runs along the plot's foot, and otherwise on
+    // past the number, beside the axis, out of the plot.
+    const tip = map(x1, ay);
+    const beside = vecAdd(tip, [0.15, -0.12]);
+    const reach = Math.max(
+      -Infinity,
+      ...ticks.flatMap((t) =>
+        t.kind === "text" && isXNumber(t.key) ? [roughTextBox(t).x1] : [],
+      ),
+    );
+    const blocked = xOut < 0 && reach > beside[0] - TICK_GAP;
+    const foot = Math.min(map(x0, y0)[1], map(x0, y1)[1]);
     children.push(
-      axisLabel(o.xLabel, "xLabel", vecAdd(map(x1, ay), [0.15, -0.12])),
+      !blocked
+        ? axisLabel(o.xLabel, "xLabel", beside)
+        : tip[1] <= foot + 1e-9
+          ? axisLabel(
+              o.xLabel,
+              "xLabel",
+              [tip[0], tip[1] - NUMBER_ROW],
+              "right",
+            )
+          : axisLabel(o.xLabel, "xLabel", [reach + LABEL_APART, beside[1]]),
     );
   }
   if (o.yLabel !== undefined) {
+    // Beside the top of the axis, on the side its numbers leave free.
+    const numbersRight = yOut > 0 && numbered;
     children.push(
-      axisLabel(o.yLabel, "yLabel", vecAdd(map(ax, y1), [0.18, 0])),
+      axisLabel(
+        o.yLabel,
+        "yLabel",
+        vecAdd(map(ax, y1), [numbersRight ? -0.18 : 0.18, 0]),
+        numbersRight ? "right" : "left",
+      ),
     );
   }
   const plot = (
@@ -938,11 +974,49 @@ function looksLikeTex(label: string): boolean {
   return texOf(label) === null && /\\[A-Za-z]|\^/.test(label);
 }
 
-function axisLabel(label: string, key: string, at: Vec): Element {
+function axisLabel(
+  label: string,
+  key: string,
+  at: Vec,
+  align: "left" | "right" = "left",
+): Element {
   const tex = texOf(label);
+  const aligned = align === "left" ? {} : { align };
   return tex === null
-    ? text(label, { key, size: 0.32, at, valign: "top" })
-    : math(tex, { key, size: 0.36, at, valign: "top" });
+    ? text(label, { key, size: 0.32, at, valign: "top", ...aligned })
+    : math(tex, { key, size: 0.36, at, valign: "top", ...aligned });
+}
+
+/**
+ * How far under an x axis its label drops to clear the row of numbers
+ * beneath it: the numbers' offset and height, and a little room.
+ */
+const NUMBER_ROW = 0.16 + 0.26 * 1.25 + 0.06;
+
+/**
+ * Room between an x axis's label and the number it moves on past: an
+ * em of the label, so the two read apart, not as "10 time (s)".
+ */
+const LABEL_APART = 0.32;
+
+/** Whether a tick's text is a number on the x axis: "x3n", "xt7n", "xL3000n". */
+function isXNumber(key: string | undefined): boolean {
+  return key !== undefined && /^x(t|L)?[\w-]*n$/.test(key);
+}
+
+/**
+ * A tick number's box, roughly, from its characters, since axes() has
+ * no shaper to measure with: wide enough for digits and short words.
+ * A Plot measures its numbers exactly afterward (tidyAxes).
+ */
+function roughTextBox(t: TextElement): Extent {
+  const size = t.size ?? 0.42;
+  const w = t.text.length * size * 0.62;
+  const h = size * 1.25;
+  const [x, y] = t.at ?? [0, 0];
+  const x0 = t.align === "center" ? x - w / 2 : t.align === "right" ? x - w : x;
+  const y1 = t.valign === "top" ? y : t.valign === "middle" ? y + h / 2 : y + h;
+  return { x0, y0: y1 - h, x1: x0 + w, y1 };
 }
 
 // ----- Built-in components --------------------------------------------------
@@ -1167,17 +1241,23 @@ const ArrowC = component({
     // box reaches toward the shaft depends on which way the arrow runs,
     // half the label's height beside a level arrow but half its width
     // beside an upright one, which a fixed step put across the shaft.
+    // Beside a diagonal, it moves straight across or straight up, level
+    // with the middle or over it, not out along the normal, which left
+    // a long label level with the arrow's tail.
     const box = ctx.measure(label([0, 0]));
-    const reach =
-      Math.abs(left[0]) * ((box.x1 - box.x0) / 2) +
-      Math.abs(left[1]) * ((box.y1 - box.y0) / 2);
-    const away = Math.max(
-      p.labelSize * 0.85,
-      reach + p.width / 2 + p.labelSize * 0.15,
+    const w = box.x1 - box.x0;
+    const h = box.y1 - box.y0;
+    const n: Vec = [left[0] * side, left[1] * side];
+    const reach = (Math.abs(n[0]) * w) / 2 + (Math.abs(n[1]) * h) / 2;
+    const shift = besideLine(
+      w,
+      h,
+      n,
+      Math.max(p.labelSize * 0.85 - reach, p.width / 2 + p.labelSize * 0.15),
     );
     const mid: Vec = [
-      (p.from[0] + p.to[0]) / 2 - dy * p.bend + left[0] * side * away,
-      (p.from[1] + p.to[1]) / 2 + dx * p.bend + left[1] * side * away,
+      (p.from[0] + p.to[0]) / 2 - dy * p.bend + shift[0],
+      (p.from[1] + p.to[1]) / 2 + dx * p.bend + shift[1],
     ];
     // Beside the middle is clear of it, but a deep bend can bring the
     // ends of the curve round into a label on its inside.
@@ -1895,7 +1975,8 @@ const plotProps = z.object({
   yLog: z.boolean().optional(),
   xLabel: z.string().optional(),
   yLabel: z.string().optional(),
-  numbers: z.boolean().default(false),
+  /** Each tick's number; false for bare ticks. */
+  numbers: z.boolean().default(true),
   color: colorSchema.default("blue"),
   colors: z.array(colorSchema).optional(),
   points: z.record(z.string(), plotPoint).default({}),
@@ -2244,8 +2325,11 @@ function tidyAxes(
   }
   // The x axis's label sits past its arrow, where the number of a tick
   // at the axis's end can reach: "10 years" under the end of a bottom
-  // axis runs into the label beside it. Moved past that number, the
-  // label stays beside its axis.
+  // axis runs into the label beside it. axes() moves the label clear
+  // when it judges a number reaches it; where its rough judgment
+  // missed, as measured here, the label moves the same way: under the
+  // numbers, ending at the arrow's tip, on an axis along the plot's
+  // foot, and otherwise on past the number.
   const label = el.children.find(
     (c): c is TextElement | MathElement =>
       (c.kind === "text" || c.kind === "math") && c.key === "xLabel",
@@ -2260,13 +2344,33 @@ function tidyAxes(
   if (blocking.length === 0) {
     return el;
   }
-  const shift = Math.max(...blocking.map((b) => b.x1)) + TICK_GAP - box.x0;
+  const space = plotSpace(p);
+  const tip = space.map(p.x[1], crossingOf(p.y, p.xAxisAt));
+  const foot = Math.min(
+    space.map(p.x[0], p.y[0])[1],
+    space.map(p.x[0], p.y[1])[1],
+  );
   const at = label.at ?? [0, 0];
+  const moved: TextElement | MathElement =
+    tip[1] <= foot + 1e-9
+      ? {
+          ...label,
+          at: [tip[0], Math.min(...blocking.map((b) => b.y0)) - 0.06],
+          align: "right",
+        }
+      : {
+          ...label,
+          at: [
+            at[0] +
+              Math.max(...blocking.map((b) => b.x1)) +
+              LABEL_APART -
+              box.x0,
+            at[1],
+          ],
+        };
   return {
     ...el,
-    children: el.children.map((c) =>
-      c === label ? { ...label, at: [at[0] + shift, at[1]] } : c,
-    ),
+    children: el.children.map((c) => (c === label ? moved : c)),
   };
 }
 
@@ -3647,23 +3751,68 @@ const Connector = component({
           ]
         : [];
     if (p.label !== undefined) {
-      const [m, horizontal] = routeMiddle(route);
+      const [a, b] = routeLeg(route);
+      const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const horizontal = Math.abs(dx) >= Math.abs(dy);
       // A route around a side carries its label on the outside of its
       // run, away from the nodes it goes around.
       const below = p.route === "below";
       const left = p.route === "left";
-      out.push(
-        text(p.label, {
-          key: "label",
-          size: p.labelSize,
-          at: horizontal
-            ? [m[0], m[1] + p.labelSize * (below ? -0.35 : 0.35)]
-            : [m[0] + p.labelSize * (left ? -0.45 : 0.45), m[1]],
-          align: horizontal ? "center" : left ? "right" : "left",
-          valign: horizontal ? (below ? "top" : "bottom") : "middle",
-          ...(p.color === undefined ? {} : { color: p.color }),
-        }),
-      );
+      const color = p.color === undefined ? {} : { color: p.color };
+      const slant = Math.min(Math.abs(dx), Math.abs(dy));
+      if (slant > 0.02 * Math.hypot(dx, dy)) {
+        // A diagonal: beside its middle, level with it or over it,
+        // clear of the line, rather than set off as a level run's
+        // label is, which the line ran on through.
+        const n = unit(
+          horizontal
+            ? [
+                (below ? 1 : -1) * dy * Math.sign(dx),
+                (below ? -1 : 1) * Math.abs(dx),
+              ]
+            : [
+                (left ? -1 : 1) * Math.abs(dy),
+                (left ? 1 : -1) * dx * Math.sign(dy),
+              ],
+        );
+        const set = (at: Vec) =>
+          text(p.label!, {
+            key: "label",
+            size: p.labelSize,
+            at,
+            align: "center",
+            valign: "middle",
+            ...color,
+          });
+        const box = ctx.measure(set([0, 0]));
+        const shift = besideLine(
+          box.x1 - box.x0,
+          box.y1 - box.y0,
+          n,
+          p.width / 2 + p.labelSize * 0.35,
+        );
+        out.push(
+          set([
+            m[0] + shift[0] - (box.x0 + box.x1) / 2,
+            m[1] + shift[1] - (box.y0 + box.y1) / 2,
+          ]),
+        );
+      } else {
+        out.push(
+          text(p.label, {
+            key: "label",
+            size: p.labelSize,
+            at: horizontal
+              ? [m[0], m[1] + p.labelSize * (below ? -0.35 : 0.35)]
+              : [m[0] + p.labelSize * (left ? -0.45 : 0.45), m[1]],
+            align: horizontal ? "center" : left ? "right" : "left",
+            valign: horizontal ? (below ? "top" : "bottom") : "middle",
+            ...color,
+          }),
+        );
+      }
     }
     return out;
   },
@@ -4005,11 +4154,28 @@ function endBox(
   );
 }
 
-/** The middle of a route's middle segment, and whether that segment runs across. */
+/**
+ * The segment of a route that holds the point halfway along it, by
+ * length: the long run of an L rather than its short last leg by the
+ * head, where the label used to sit, and the middle run of a Z.
+ */
+function routeLeg(route: readonly Vec[]): [Vec, Vec] {
+  const lengths = route
+    .slice(1)
+    .map((q, i) => Math.hypot(q[0] - route[i]![0], q[1] - route[i]![1]));
+  let half = lengths.reduce((s, l) => s + l, 0) / 2;
+  for (const [i, l] of lengths.entries()) {
+    if (half <= l + 1e-9) {
+      return [route[i]!, route[i + 1]!];
+    }
+    half -= l;
+  }
+  return [route.at(-2)!, route.at(-1)!];
+}
+
+/** The middle of a route's middle leg, and whether that leg runs across. */
 function routeMiddle(route: readonly Vec[]): [Vec, boolean] {
-  const i = Math.floor((route.length - 1) / 2);
-  const a = route[i]!;
-  const b = route[i + 1]!;
+  const [a, b] = routeLeg(route);
   return [
     [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
     Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]),

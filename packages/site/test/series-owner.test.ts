@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type {
   MySeries,
+  PublishingStory,
   SeriesPublication,
   SeriesStory,
   SeriesView,
@@ -17,14 +18,21 @@ import {
   REACH_BADGE,
   deleteWords,
   dropIndex,
+  keptWords,
   moved,
+  nearestWords,
+  needsWords,
   overLimit,
   pickerLine,
   placeIn,
+  publishPlan,
   reachOf,
+  sendingWords,
   seriesRequirements,
   seriesSummary,
   statusLine,
+  unpublishCount,
+  waitingLine,
 } from "../src/series-owner.ts";
 
 function story(n: number, o: Partial<SeriesStory> = {}): SeriesStory {
@@ -51,7 +59,11 @@ function publication(state: SeriesPublication["state"]): SeriesPublication {
 
 function view(
   stories: readonly SeriesStory[],
-  own: { shared?: boolean; publication?: SeriesPublication | null } = {},
+  own: {
+    shared?: boolean;
+    publication?: SeriesPublication | null;
+    reviewsPerDay?: number | null;
+  } = {},
 ): SeriesView {
   return {
     access: "owner",
@@ -69,7 +81,28 @@ function view(
       createdAt: "2026-12-08T10:00:00Z",
       shared: own.shared ?? false,
       publication: own.publication ?? null,
+      reviewsPerDay: own.reviewsPerDay === undefined ? 20 : own.reviewsPerDay,
     },
+  };
+}
+
+/** A story as the publish sheet weighs it: one to submit, unless said. */
+function weighed(n: number, o: Partial<PublishingStory> = {}): PublishingStory {
+  return {
+    id: `story-${n}`,
+    page: `page-${n}`,
+    title: `Lesson ${n}`,
+    opening: null,
+    description: "A lesson.",
+    category: "science",
+    standing: "submit",
+    needs: [],
+    reason: null,
+    licenses: ["by", "by-sa", "by-nc", "by-nc-sa", "cc0"],
+    madeFrom: null,
+    pictures: [],
+    publication: null,
+    ...o,
   };
 }
 
@@ -119,6 +152,31 @@ void suite("a person's own series, as the site words it", () => {
     );
   });
 
+  void test("a series headed for the gallery says where its stories stand in review, and those waiting their turn", () => {
+    const reviewing = [
+      story(1, { galleryId: "g1" }),
+      story(2, { narrower: "in-review" }),
+      story(3, { narrower: "waiting" }),
+      story(4, { narrower: "waiting" }),
+    ];
+    assert.equal(
+      statusLine(view(reviewing, { publication: publication("in-review") })),
+      "Review reads its title and description, and each story as itself. It shows in the gallery once those and 2 of its stories are approved. 2 stories wait for review: review takes up to 20 of your stories a day, and they go on their own as it has room.",
+    );
+    // Its words approved before two of its stories: not in the gallery yet.
+    assert.equal(
+      statusLine(view(reviewing, { publication: publication("published") })),
+      "It shows in the gallery once 2 of its stories are approved; 1 is so far. 2 stories wait for review: review takes up to 20 of your stories a day, and they go on their own as it has room.",
+    );
+    assert.equal(
+      waitingLine(
+        view([story(1, { narrower: "waiting" })], { reviewsPerDay: null }),
+      ),
+      "1 story waits to be sent to review: it goes on its own in a moment.",
+    );
+    assert.equal(waitingLine(view([story(1)])), null);
+  });
+
   void test("the Series tab and the picker's lines", () => {
     const s: MySeries = {
       page: "p",
@@ -158,20 +216,16 @@ void suite("a person's own series, as the site words it", () => {
     );
   });
 
-  void test("what the gallery asks: a description, a category, two published stories", () => {
-    const two = [
-      story(1, { galleryId: "g1" }),
-      story(2),
-      story(3, { galleryId: "g3" }),
-    ];
-    const met = seriesRequirements(view(two), "science");
+  void test("what the gallery asks: a description, a category, two stories, published or not", () => {
+    // None published: its stories go to review with it.
+    const met = seriesRequirements(view([story(1), story(2)]), "science");
     assert.deepEqual(
       met.map((r) => [r.key, r.met]),
       [
         ["title", true],
         ["description", true],
         ["category", true],
-        ["published", true],
+        ["stories", true],
       ],
     );
     const unmet = seriesRequirements(
@@ -183,8 +237,106 @@ void suite("a person's own series, as the site words it", () => {
       [true, false, false, false],
     );
     assert.match(
-      unmet.find((r) => r.key === "published")!.help!,
-      /^1 is published\./,
+      unmet.find((r) => r.key === "stories")!.help!,
+      /^It has 1\. Add another/,
+    );
+  });
+
+  void test("publishing a series: one license for its stories, the nearest each may take, and what each is left as", () => {
+    const plan = publishPlan(
+      {
+        credit: "ada",
+        stories: [
+          weighed(1, { standing: "published" }),
+          weighed(2),
+          // A copy of a ShareAlike story: its original's license carries.
+          weighed(3, {
+            licenses: ["by-sa"],
+            madeFrom: {
+              title: "Ratios",
+              id: "g9",
+              license: { id: "by-sa", version: "4.0", credit: "Bea" },
+            },
+          }),
+          weighed(4, {
+            category: null,
+            pictures: [{ name: "map.png", from: "https://example.org" }],
+          }),
+          weighed(5, {
+            standing: "needs",
+            needs: ["description"],
+            description: null,
+          }),
+          weighed(6, { standing: "blocked", reason: "It has nothing yet." }),
+          weighed(7, { standing: "declined", reason: "Not for the gallery." }),
+          weighed(8, { standing: "waiting" }),
+        ],
+      },
+      "by",
+    );
+    assert.deepEqual(
+      plan.sending.map((s) => [s.story.id, s.license, s.nearest, s.shelf]),
+      [
+        ["story-2", "by", false, false],
+        ["story-3", "by-sa", true, false],
+        ["story-4", "by", false, true],
+      ],
+    );
+    assert.equal(
+      nearestWords(plan.sending[1]!),
+      "“Lesson 3” is a copy of a story under CC BY-SA 4.0, so it goes under CC BY-SA 4.0.",
+    );
+    assert.deepEqual(
+      plan.pictures.map((s) => s.id),
+      ["story-4"],
+    );
+    assert.deepEqual(
+      [plan.needs, plan.blocked, plan.declined, plan.kept].map((l) =>
+        l.map((s) => s.id),
+      ),
+      [["story-5"], ["story-6"], ["story-7"], ["story-1", "story-8"]],
+    );
+    assert.equal(
+      sendingWords(plan),
+      "Its 3 stories not yet published go to review with it, each as itself.",
+    );
+    assert.equal(
+      keptWords(plan),
+      "1 is published already and 1 is waiting for review: they stay as they are.",
+    );
+    assert.equal(needsWords(plan.needs), "a description");
+    assert.equal(
+      needsWords([{ needs: ["title"] }, { needs: ["description"] }]),
+      "a title and a description",
+    );
+    // Under CC0, a copy of a NonCommercial story takes CC BY-NC.
+    const cc0 = publishPlan(
+      {
+        credit: null,
+        stories: [weighed(1, { licenses: ["by-nc", "by-nc-sa"] })],
+      },
+      "cc0",
+    );
+    assert.equal(cc0.sending[0]!.license, "by-nc");
+    assert.equal(
+      sendingWords(cc0),
+      "Its 1 story not yet published goes to review with it, as itself.",
+    );
+  });
+
+  void test("unpublishing asks about the stories in the gallery or on their way", () => {
+    assert.equal(
+      unpublishCount(
+        view([
+          story(1, { galleryId: "g1" }),
+          story(2, { narrower: "in-review" }),
+          story(3, { narrower: "held" }),
+          story(4, { narrower: "waiting" }),
+          story(5, { narrower: "declined" }),
+          story(6, { narrower: "private" }),
+        ]),
+      ),
+      3,
     );
   });
 

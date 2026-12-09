@@ -34,6 +34,7 @@ import { suggest } from "./suggest.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
   EMPTY_BOX,
+  besideLine,
   IDENTITY,
   intersects,
   multiply,
@@ -895,20 +896,21 @@ function shapedInk(shaped: Shaped): Box {
 
 /**
  * Where text whose letters cover `ink` goes beside a line through its
- * origin with left normal `n`: centered on the normal, out on `side`
- * until its ink is `gap` clear of the line. How far the box reaches
- * toward the line depends on which way the line runs: half its height
- * beside a level line, half its width beside an upright one.
+ * origin with left normal `n`: out on `side` until its ink is `gap`
+ * clear of the line. How far the box reaches toward the line depends
+ * on which way the line runs: half its height beside a level line,
+ * half its width beside an upright one. Beside a diagonal it moves
+ * straight across or straight up, level with the point or over it
+ * (besideLine), so a long label reads at the point, not at an end.
  */
 function besideOffset(ink: Box, n: Vec, side: 1 | -1, gap: number): Vec {
-  const reach =
-    (Math.abs(n[0]) * (ink.x1 - ink.x0)) / 2 +
-    (Math.abs(n[1]) * (ink.y1 - ink.y0)) / 2;
-  const away = reach + Math.max(0, gap);
-  return [
-    n[0] * side * away - (ink.x0 + ink.x1) / 2,
-    n[1] * side * away - (ink.y0 + ink.y1) / 2,
-  ];
+  const [dx, dy] = besideLine(
+    ink.x1 - ink.x0,
+    ink.y1 - ink.y0,
+    [n[0] * side, n[1] * side],
+    Math.max(0, gap),
+  );
+  return [dx - (ink.x0 + ink.x1) / 2, dy - (ink.y0 + ink.y1) / 2];
 }
 
 function transformVector(m: Matrix, v: Vec): Vec {
