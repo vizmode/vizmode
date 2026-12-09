@@ -120,7 +120,7 @@ Videos are made in the person's own browser and cost the service nothing, so the
 
 **Billing** (`src/billing/`) is Stripe, off until its two keys exist. Nothing is made in Stripe ahead of time: no product, no price.
 
-- **Buying** is a Stripe-hosted Checkout Session in payment mode, priced by the session itself (`price_data`: the pack's cents and "75 minutes of narration"). Card details never reach VizMode.
+- **Buying** is a Stripe-hosted Checkout Session in payment mode, priced by the session itself (`price_data`: the pack's cents and "75 minutes of narration"). It takes cards alone (Apple Pay and Google Pay among them), so what auto top-up charges later is answered at once, never a bank debit left processing. Card details never reach VizMode.
   - The person's Stripe customer is made at their first purchase, with their verified email, and with their id in the customer's metadata, under an idempotency key. It is kept on their account, so the link runs both ways.
   - The session sets `setup_future_usage=off_session`, so Stripe keeps the card for auto top-up, and names the person, the pack, its characters and `kind` in its own and its PaymentIntent's metadata, which is how each later event finds them.
 - **The webhook,** `POST /stripe/webhook` on the issuer, exists only while billing is on.

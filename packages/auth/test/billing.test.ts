@@ -688,6 +688,10 @@ void suite("the Stripe client's requests", () => {
     assert.equal(s.headers["authorization"], `Bearer ${TEST_SECRET_KEY}`);
     assert.equal(s.headers["stripe-version"], "2026-11-18.endive");
     assert.equal(s.body.get("mode"), "payment");
+    // Cards alone (Apple Pay and Google Pay ride on them): a bank debit
+    // would leave auto top-up's charges processing for days.
+    assert.deepEqual(s.body.getAll("payment_method_types[0]"), ["card"]);
+    assert.equal(s.body.get("payment_method_types[1]"), null);
     assert.equal(s.body.get("line_items[0][price_data][currency]"), "usd");
     assert.equal(s.body.get("line_items[0][price_data][unit_amount]"), "1000");
     assert.equal(
