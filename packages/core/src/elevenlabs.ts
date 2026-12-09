@@ -21,6 +21,14 @@ export interface ElevenLabsOptions {
    * test speaks through the real one.
    */
   readonly url?: string;
+  /**
+   * Whether a refusal's message repeats what ElevenLabs said, true
+   * unless given. A host whose key is its own and not its user's gives
+   * false: ElevenLabs' words can tell the account's remaining credits,
+   * which are the host's business. Then only ElevenLabs' status code,
+   * such as quota_exceeded, is repeated.
+   */
+  readonly echo?: boolean;
 }
 
 /** ElevenLabs' own API. */
@@ -37,6 +45,19 @@ interface Chunk {
     readonly character_start_times_seconds: readonly number[];
     readonly character_end_times_seconds: readonly number[];
   } | null;
+}
+
+/** ElevenLabs' status code in an error's body, as in {"detail":{"status":…}}; "" if none. */
+function statusOf(body: string): string {
+  try {
+    const status = (JSON.parse(body) as { detail?: { status?: unknown } })
+      .detail?.status;
+    return typeof status === "string" && /^[a-z_]{1,64}$/.test(status)
+      ? status
+      : "";
+  } catch {
+    return "";
+  }
 }
 
 export class ElevenLabs implements TTSProvider {
@@ -79,8 +100,9 @@ export class ElevenLabs implements TTSProvider {
     if (!res.ok || res.body === null) {
       const detail = await res.text().catch(() => "");
       const after = Number(res.headers.get("retry-after"));
+      const said = this.#o.echo === false ? statusOf(detail) : detail;
       throw new SpeechError(
-        `ElevenLabs answered ${res.status}: ${detail.slice(0, 200)}`,
+        `ElevenLabs answered ${res.status}${said === "" ? "" : `: ${said.slice(0, 200)}`}`,
         res.status,
         Number.isFinite(after) && after > 0 ? after : undefined,
       );
