@@ -64,10 +64,10 @@ const STORY_METHODS = new Set([
   "shareSeries",
   "publishSeries",
   "unpublishSeries",
-  // The plan and billing (@vizmode/site/billing).
-  "plan",
-  "startCheckout",
-  "openPortal",
+  // Voice minutes and billing (@vizmode/site/billing).
+  "credits",
+  "buyMinutes",
+  "setAutoTopUp",
   "forgetBilling",
   // The account (account/).
   "handleOf",

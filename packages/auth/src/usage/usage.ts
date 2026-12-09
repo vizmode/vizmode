@@ -1,16 +1,19 @@
 /**
  * What a person uses of the costly work VizMode does for them, kept by
- * their PersonDomain: counted by calendar month (UTC), admitted against
- * their plan's allowance, and limited in rate by a token bucket per
- * kind of work. Every count is the person's own, read from and written
- * to their object alone, and every amount comes from the Worker that
- * did the work (vizmode-mcp), never from a request.
+ * their PersonDomain: counted by calendar month (UTC), voice admitted
+ * against their minutes (credits/), and limited in rate by a token
+ * bucket per kind of work. Every count is the person's own, read from
+ * and written to their object alone, and every amount comes from the
+ * Worker that did the work (vizmode-mcp), never from a request.
  *
  * Voice is metered in characters spoken, exactly, as ElevenLabs bills
- * them; the rest in units of work. Admitting voice holds what it
- * admits until the story that asked reports what it spoke, so two
- * stories speaking at once cannot both spend what is left.
+ * them, and said in minutes (CHARS_PER_MINUTE); the rest in units of
+ * work. Admitting voice holds what it admits until the story that
+ * asked reports what it spoke, so two stories speaking at once cannot
+ * both spend what is left.
  */
+
+export { CHARS_PER_MINUTE } from "../credits/credits.ts";
 
 /** Work that is counted by the month. */
 export type MeteredKind = "voice" | "story" | "export" | "publish";
@@ -46,22 +49,27 @@ export interface Work {
 /** Why less work was admitted than was asked. */
 export interface Refusal {
   /**
-   * `allowance`: the free plan's voice for the month is used;
-   * `ceiling`: the paid plan's fair-use voice for the month is used;
+   * `minutes`: the person is out of voice minutes, this month's free
+   * ones and any bought;
    * `rate`: more of this work was asked for lately than its limit.
    */
-  readonly reason: "allowance" | "ceiling" | "rate";
+  readonly reason: "minutes" | "rate";
   readonly kind: LimitedKind;
-  readonly plan: "free" | "paid";
-  /** The month's allowance, or the limit's size, in the work's units. */
+  /**
+   * For `minutes`, the characters free each month; for `rate`, the
+   * limit's size, in the work's units.
+   */
   readonly limit: number;
   /**
-   * When asking again can succeed, in ms since the epoch: the next
-   * month's start, or when the limit has room again.
+   * When asking again can succeed, in ms since the epoch: when the free
+   * minutes refill, next month, or when the limit has room again.
    */
   readonly until: number;
-  /** Whether paying would lift it: billing is open and the plan is free. */
-  readonly upgrade: boolean;
+  /**
+   * Whether buying minutes would lift it now: billing is open, and the
+   * person's isn't a work account.
+   */
+  readonly buy: boolean;
 }
 
 /** How much of the work asked for may be done now. */
@@ -98,20 +106,12 @@ export interface UsageReport {
   readonly entries: readonly UsageEntry[];
 }
 
-/** A month's usage, as the person's account shows it. */
+/** A month's work, counted. */
 export interface MonthUsage {
   /** "2026-12". */
   readonly month: string;
-  /** When the next month starts, as an ISO time. */
-  readonly resetsAt: string;
-  readonly voice: {
-    /** Characters voiced this month. */
-    readonly used: number;
-    /** Characters admitted and still being voiced. */
-    readonly held: number;
-    /** The plan's characters for the month. */
-    readonly allowance: number;
-  };
+  /** Characters voiced this month, from whichever minutes. */
+  readonly voiced: number;
   readonly stories: number;
   readonly exports: number;
   readonly publications: number;

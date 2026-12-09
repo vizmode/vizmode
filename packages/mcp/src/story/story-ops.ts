@@ -208,7 +208,7 @@ export function hostOf(
       memo: sqlMemo(context.sql),
     }),
     tts: ttsOf(env),
-    // A person's voice is metered against their plan (usage-ops.ts).
+    // A person's voice is metered against their minutes (usage-ops.ts).
     ...(UsageOps.personOf(context) === null
       ? {}
       : { meter: UsageOps.speechMeter(access, env.VIZMODE_APP_ORIGIN) }),
@@ -462,7 +462,7 @@ export function publishProblems(session: Session): string[] {
   const missing = unvoiced(record);
   if (missing > 0) {
     const lines = missing === 1 ? "1 line has" : `${missing} lines have`;
-    // Asked again as it is voiced: a plan changed since may voice it now.
+    // Asked again as it is voiced: minutes bought since may voice it now.
     const paused = (session.host.meter as StoryMeter | undefined)?.refusal();
     if (session.host.tts === null) {
       problems.push(

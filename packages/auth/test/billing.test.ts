@@ -4,15 +4,16 @@
  * - the webhook signature, as Stripe documents the scheme, attacked:
  *   a forged or altered body, the wrong secret, a stale or future
  *   timestamp, a downgrade to `v0`, a malformed header;
- * - events read down to what a plan needs, in the current API's shapes
- *   and the older invoice shape;
- * - events applied to a plan in the person's own SQLite: once each by
- *   id, whatever order they come in, never reviving an ended
- *   subscription, never taking another customer's, and never kept for
- *   someone who never signed in; past due and cancelled fall back to
- *   free;
- * - Checkout, the portal and forgetting, against a fake Stripe API, and
- *   the requests the real client would send, against a fake fetch.
+ * - events read down to what minutes need, and payments that aren't
+ *   this service's dropped;
+ * - events applied to a person's minutes in their own SQLite: once
+ *   each by id, a payment credited once whichever event says it was
+ *   paid, refunds in parts, never another customer's, and never kept
+ *   for someone who never signed in;
+ * - Checkout and forgetting, against a fake Stripe API, and the
+ *   requests the real client would send, against a fake fetch.
+ *
+ * The ledger and auto top-up are test/credits.test.ts's.
  */
 
 import assert from "node:assert/strict";
@@ -20,14 +21,14 @@ import { suite, test } from "node:test";
 import { memorySql } from "./sqlite.ts";
 import {
   FakeStripe,
-  TEST_PRICE,
+  PACK_75_CHARS,
   TEST_SECRET_KEY,
   TEST_WEBHOOK_SECRET,
+  charge,
   checkoutSession,
   event,
-  invoice,
+  paymentIntent,
   sign,
-  subscription,
 } from "./stripe.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
@@ -36,8 +37,9 @@ const { checkStripeSignature } =
 const { billingOf, summarize } = await import("../src/billing/billing.ts");
 const BillingOps = await import("../src/billing/billing-ops.ts");
 const BillingSql = await import("../src/billing/billing-sql.ts");
-const PlanSql = await import("../src/plan/plan-sql.ts");
-const { tierOf } = await import("../src/plan/plan.ts");
+const CreditsSql = await import("../src/credits/credits-sql.ts");
+const CreditsOps = await import("../src/credits/credits-ops.ts");
+const { DEFAULT_PRICING } = await import("../src/credits/credits.ts");
 const UsageSql = await import("../src/usage/usage-sql.ts");
 const { applyAspectMigrations } = await import("../src/util/migrations.ts");
 const { stripeApi, StripeError } = await import("../src/billing/stripe.ts");
@@ -49,7 +51,7 @@ function ledger(signedIn = true) {
   const { sql } = memorySql();
   applyAspectMigrations(sql, [
     ...UsageSql.migrations,
-    ...PlanSql.migrations,
+    ...CreditsSql.migrations,
     ...BillingSql.migrations,
   ]);
   const person = signedIn
@@ -63,19 +65,29 @@ function ledger(signedIn = true) {
         signedInAt: 0,
       }
     : undefined;
-  const access = { context: { sql, personId: ADA, person } };
+  const access = {
+    context: {
+      sql,
+      personId: ADA,
+      person,
+      pricing: DEFAULT_PRICING,
+      billing: true,
+      canBuy: true,
+    },
+  };
   const apply = (e: Record<string, unknown>) => {
     const s = summarize(e);
     assert.ok(s !== null, `${String(e["type"])} is summarized`);
     return BillingOps.applyEvent(access, s, Date.now());
   };
-  const plan = () => PlanSql.select(sql, { personId: ADA });
-  return { sql, access, apply, plan };
+  const account = () => CreditsSql.selectAccount(sql, { personId: ADA });
+  const balance = () => CreditsSql.boughtBalance(sql, { personId: ADA });
+  return { sql, access, apply, account, balance };
 }
 
 void suite("the webhook's signature", () => {
   const body = JSON.stringify(
-    event("invoice.paid", invoice({ personId: ADA })),
+    event("checkout.session.completed", checkoutSession({ personId: ADA })),
   );
 
   void test("a body signed with the endpoint's secret, just now, verifies", async () => {
@@ -180,366 +192,299 @@ void suite("the webhook's signature", () => {
 });
 
 void suite("billing's configuration", () => {
-  const all = {
+  const keys = {
     STRIPE_SECRET_KEY: TEST_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET,
-    STRIPE_PRICE_MONTHLY: TEST_PRICE,
   };
 
-  void test("is on only with the secret key, the webhook secret and the monthly price", () => {
-    assert.notEqual(billingOf(all), null);
-    for (const missing of Object.keys(all)) {
-      assert.equal(billingOf({ ...all, [missing]: "" }), null, missing);
-      assert.equal(
-        billingOf({ ...all, [missing]: undefined as unknown as string }),
-        null,
-      );
-    }
+  void test("is on with the secret key and the webhook secret alone: nothing is made in Stripe first", () => {
+    assert.deepEqual(billingOf(keys), {
+      secretKey: TEST_SECRET_KEY,
+      webhookSecret: TEST_WEBHOOK_SECRET,
+    });
+    assert.equal(billingOf({}), null);
+    assert.equal(billingOf({ ...keys, STRIPE_SECRET_KEY: "" }), null);
+    assert.equal(billingOf({ ...keys, STRIPE_WEBHOOK_SECRET: "" }), null);
   });
 
   void test("keys in the wrong shape leave it off", () => {
-    assert.equal(
-      billingOf({ ...all, STRIPE_SECRET_KEY: "pk_test_publishable" }),
-      null,
-    );
-    assert.equal(billingOf({ ...all, STRIPE_WEBHOOK_SECRET: "secret" }), null);
-    assert.equal(billingOf({ ...all, STRIPE_PRICE_MONTHLY: "prod_123" }), null);
-    // A restricted key is a secret key too.
-    assert.notEqual(
-      billingOf({ ...all, STRIPE_SECRET_KEY: "rk_live_abc" }),
-      null,
-    );
-  });
-
-  void test("a yearly price is offered only when it is one", () => {
-    assert.equal(billingOf(all)!.prices.year, null);
-    assert.equal(
-      billingOf({ ...all, STRIPE_PRICE_YEARLY: "price_year1" })!.prices.year,
-      "price_year1",
-    );
+    assert.equal(billingOf({ ...keys, STRIPE_SECRET_KEY: "pk_test_1" }), null);
+    assert.equal(billingOf({ ...keys, STRIPE_WEBHOOK_SECRET: "secret" }), null);
+    assert.ok(billingOf({ ...keys, STRIPE_SECRET_KEY: "rk_live_abc" }));
   });
 });
 
-void suite("events read down to what a plan needs", () => {
-  void test("a subscription's status, price, period and whom it is for", () => {
-    const s = summarize(
-      event(
-        "customer.subscription.updated",
-        subscription({
-          personId: ADA,
-          status: "past_due",
-          cancelAtPeriodEnd: true,
-        }),
-      ),
-    )!;
-    assert.equal(s.personId, ADA);
-    assert.equal(s.customer, "cus_test1");
-    assert.deepEqual(s.subscription, {
-      id: "sub_test1",
-      status: "past_due",
-      priceId: TEST_PRICE,
-      currentPeriodEnd: 1_800_000_000,
-      cancelAtPeriodEnd: true,
-    });
-  });
-
-  void test("a checkout names its person by client_reference_id; a payment-mode one is not ours", () => {
+void suite("events read down to what minutes need", () => {
+  void test("a paid Checkout names its person, payment, pack and characters", () => {
     const s = summarize(
       event("checkout.session.completed", checkoutSession({ personId: ADA })),
-    )!;
-    assert.equal(s.personId, ADA);
-    assert.equal(s.subscriptionId, "sub_test1");
+    );
+    assert.deepEqual(s?.payment, {
+      intent: "pi_test1",
+      cents: 1000,
+      chars: PACK_75_CHARS,
+      pack: "75",
+      kind: "checkout",
+      attempt: null,
+      paid: true,
+      method: null,
+      saved: false,
+      failure: null,
+    });
+    assert.equal(s?.personId, ADA);
+    assert.equal(s?.customer, "cus_test1");
+    const unpaid = summarize(
+      event(
+        "checkout.session.completed",
+        checkoutSession({ personId: ADA, paid: false }),
+      ),
+    );
+    assert.equal(unpaid?.payment?.paid, false);
+  });
+
+  void test("a PaymentIntent says its card, whether it was saved, and a failure's code", () => {
+    const ok = summarize(
+      event("payment_intent.succeeded", paymentIntent({ personId: ADA })),
+    );
+    assert.equal(ok?.payment?.paid, true);
+    assert.equal(ok?.payment?.method, "pm_test1");
+    assert.equal(ok?.payment?.saved, true);
+    const auto = summarize(
+      event(
+        "payment_intent.payment_failed",
+        paymentIntent({
+          personId: ADA,
+          kind: "auto",
+          attempt: 3,
+          failure: "authentication_required",
+        }),
+      ),
+    );
+    assert.equal(auto?.payment?.kind, "auto");
+    assert.equal(auto?.payment?.attempt, 3);
+    assert.equal(auto?.payment?.paid, false);
+    assert.equal(auto?.payment?.saved, false);
+    assert.equal(auto?.payment?.failure, "authentication_required");
+  });
+
+  void test("a refund says what was refunded in all, and its person only if the charge does", () => {
+    const s = summarize(event("charge.refunded", charge({ refunded: 400 })));
+    assert.deepEqual(s?.refund, {
+      intent: "pi_test1",
+      cents: 1000,
+      refunded: 400,
+    });
+    assert.equal(s?.personId, null);
     assert.equal(
       summarize(
-        event("checkout.session.completed", {
-          ...checkoutSession({ personId: ADA }),
-          mode: "payment",
+        event("charge.refunded", charge({ refunded: 400, personId: ADA })),
+      )?.personId,
+      ADA,
+    );
+  });
+
+  void test("payments not this service's, events not acted on, and ones missing what they need are dropped", () => {
+    // A subscription's Checkout, or one with no pack's metadata.
+    const sub = { ...checkoutSession({ personId: ADA }), mode: "subscription" };
+    assert.equal(summarize(event("checkout.session.completed", sub)), null);
+    const bare = { ...checkoutSession({ personId: ADA }), metadata: {} };
+    assert.equal(summarize(event("checkout.session.completed", bare)), null);
+    const huge = {
+      ...paymentIntent({ personId: ADA }),
+      metadata: { personId: ADA, kind: "checkout", chars: "999999999999" },
+    };
+    assert.equal(summarize(event("payment_intent.succeeded", huge)), null);
+    for (const type of [
+      "customer.subscription.updated",
+      "invoice.paid",
+      "charge.succeeded",
+    ]) {
+      assert.equal(
+        summarize(event(type, paymentIntent({ personId: ADA }))),
+        null,
+        type,
+      );
+    }
+    assert.equal(summarize({ type: "payment_intent.succeeded" }), null);
+    assert.equal(
+      summarize(
+        event("charge.refunded", {
+          ...charge({ refunded: 1 }),
+          payment_intent: null,
         }),
       ),
       null,
     );
   });
-
-  void test("an invoice's subscription, under parent now and at the top in older versions", () => {
-    const s = summarize(
-      event("invoice.payment_failed", invoice({ personId: ADA })),
-    )!;
-    assert.equal(s.personId, ADA);
-    assert.equal(s.subscriptionId, "sub_test1");
-    const older = summarize(
-      event("invoice.paid", {
-        id: "in_old",
-        customer: "cus_test1",
-        subscription: "sub_old",
-        subscription_details: { metadata: { personId: ADA } },
-      }),
-    )!;
-    assert.equal(older.personId, ADA);
-    assert.equal(older.subscriptionId, "sub_old");
-  });
-
-  void test("events not acted on, and ones missing what they need, are dropped", () => {
-    assert.equal(summarize(event("charge.succeeded", { id: "ch_1" })), null);
-    assert.equal(summarize({ type: "invoice.paid" }), null);
-    assert.equal(summarize(null), null);
-    assert.equal(
-      summarize(event("customer.subscription.updated", { id: "sub_1" })),
-      null,
-    );
-  });
 });
 
-void suite("events applied to a plan", () => {
-  void test("a checkout and its subscription make the paid plan, linking the customer", () => {
-    const l = ledger();
-    assert.equal(tierOf(l.plan()), "free");
+void suite("events applied to minutes", () => {
+  void test("a Checkout paid credits its pack; the same payment's own event credits nothing more, and saves the card", () => {
+    const { apply, balance, account } = ledger();
     assert.equal(
-      l.apply(
+      apply(
         event("checkout.session.completed", checkoutSession({ personId: ADA })),
       ),
       "applied",
     );
-    assert.equal(tierOf(l.plan()), "free");
+    assert.equal(balance(), PACK_75_CHARS);
+    assert.equal(account()?.customerId, "cus_test1");
+    assert.equal(account()?.paymentMethod, null);
     assert.equal(
-      l.apply(
-        event(
-          "customer.subscription.created",
-          subscription({ personId: ADA, status: "active" }),
-        ),
+      apply(
+        event("payment_intent.succeeded", paymentIntent({ personId: ADA })),
       ),
       "applied",
     );
-    assert.equal(tierOf(l.plan()), "paid");
-    assert.equal(l.plan()!.customerId, "cus_test1");
-    assert.equal(l.plan()!.subscriptionId, "sub_test1");
-    assert.equal(l.plan()!.currentPeriodEnd, 1_800_000_000);
+    assert.equal(balance(), PACK_75_CHARS);
+    assert.equal(account()?.paymentMethod, "pm_test1");
   });
 
   void test("a redelivered event changes nothing twice", () => {
-    const l = ledger();
-    const created = event(
-      "customer.subscription.created",
-      subscription({ personId: ADA, status: "active" }),
+    const { apply, balance } = ledger();
+    const e = event(
+      "payment_intent.succeeded",
+      paymentIntent({ personId: ADA }),
     );
-    assert.equal(l.apply(created), "applied");
-    const failed = event("invoice.payment_failed", invoice({ personId: ADA }));
-    assert.equal(l.apply(failed), "applied");
-    const at = l.plan()!.paymentFailedAt;
-    assert.notEqual(at, null);
+    assert.equal(apply(e), "applied");
+    assert.equal(apply(e), "duplicate");
+    assert.equal(balance(), PACK_75_CHARS);
+  });
+
+  void test("a Checkout not yet paid credits nothing until its PaymentIntent succeeds", () => {
+    const { apply, balance } = ledger();
     assert.equal(
-      l.apply(event("invoice.paid", invoice({ personId: ADA }))),
+      apply(
+        event(
+          "checkout.session.completed",
+          checkoutSession({ personId: ADA, paid: false }),
+        ),
+      ),
+      "ignored",
+    );
+    assert.equal(balance(), 0);
+    apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
+    assert.equal(balance(), PACK_75_CHARS);
+  });
+
+  void test("a refund in parts takes back each part once, and never more than is left", () => {
+    const { apply, balance, access } = ledger();
+    apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
+    // Stripe says what was refunded in all: $4 of $10, then $4 again
+    // (a redelivery under a new id), then all of it.
+    assert.equal(
+      apply(event("charge.refunded", charge({ refunded: 400 }))),
       "applied",
     );
-    assert.equal(l.plan()!.paymentFailedAt, null);
-    // The failure delivered again is a duplicate, and does not mark it.
-    assert.equal(l.apply(failed), "duplicate");
-    assert.equal(l.plan()!.paymentFailedAt, null);
-    assert.equal(l.apply(created), "duplicate");
+    assert.equal(balance(), PACK_75_CHARS - Math.round(PACK_75_CHARS * 0.4));
+    assert.equal(
+      apply(event("charge.refunded", charge({ refunded: 400 }))),
+      "applied",
+    );
+    assert.equal(balance(), PACK_75_CHARS - Math.round(PACK_75_CHARS * 0.4));
+    // Most of what is left is spent before the rest is refunded.
+    CreditsOps.spend(access, [{ chars: 30_000, at: Date.now() }], Date.now());
+    assert.equal(
+      apply(event("charge.refunded", charge({ refunded: 1000 }))),
+      "applied",
+    );
+    assert.equal(balance(), 0);
+    const refunds = CreditsSql.selectEntries(access.context.sql, {
+      personId: ADA,
+    }).filter((e) => e.kind === "refund");
+    assert.deepEqual(
+      refunds.map((e) => e.cents),
+      [-400, -600],
+    );
+    assert.match(refunds[1]!.note ?? "", /spent before the refund/);
   });
 
-  void test("past due, unpaid and incomplete fall back to free; active again is paid", () => {
-    const l = ledger();
-    let t = 1_000;
-    const step = (status: string) =>
-      l.apply(
-        event(
-          "customer.subscription.updated",
-          subscription({ personId: ADA, status }),
-          ++t,
-        ),
-      );
-    step("active");
-    assert.equal(tierOf(l.plan()), "paid");
-    for (const status of ["past_due", "unpaid", "incomplete", "paused"]) {
-      step(status);
-      assert.equal(tierOf(l.plan()), "free", status);
-    }
-    step("trialing");
-    assert.equal(tierOf(l.plan()), "paid");
-  });
-
-  void test("an update delivered after the subscription's deletion never revives it", () => {
-    const l = ledger();
-    l.apply(
-      event(
-        "customer.subscription.created",
-        subscription({ personId: ADA, status: "active" }),
-        100,
-      ),
+  void test("a refund of a payment never credited is unknown, and kept", () => {
+    const { apply, balance } = ledger();
+    const e = event(
+      "charge.refunded",
+      charge({ refunded: 1000, intent: "pi_other" }),
     );
-    l.apply(
-      event(
-        "customer.subscription.deleted",
-        subscription({ personId: ADA, status: "canceled" }),
-        200,
-      ),
-    );
-    assert.equal(tierOf(l.plan()), "free");
-    // An update made before the deletion, delivered after it, and even
-    // one dated the same second.
-    assert.equal(
-      l.apply(
-        event(
-          "customer.subscription.updated",
-          subscription({ personId: ADA, status: "active" }),
-          150,
-        ),
-      ),
-      "stale",
-    );
-    assert.equal(
-      l.apply(
-        event(
-          "customer.subscription.updated",
-          subscription({ personId: ADA, status: "active" }),
-          200,
-        ),
-      ),
-      "stale",
-    );
-    assert.equal(l.plan()!.status, "canceled");
-    assert.equal(tierOf(l.plan()), "free");
-  });
-
-  void test("an older snapshot delivered after a newer one changes nothing", () => {
-    const l = ledger();
-    l.apply(
-      event(
-        "customer.subscription.updated",
-        subscription({ personId: ADA, status: "past_due" }),
-        300,
-      ),
-    );
-    assert.equal(
-      l.apply(
-        event(
-          "customer.subscription.updated",
-          subscription({ personId: ADA, status: "active" }),
-          250,
-        ),
-      ),
-      "stale",
-    );
-    assert.equal(l.plan()!.status, "past_due");
-  });
-
-  void test("a new subscription after a cancelled one is the plan; an old one ending does not end it", () => {
-    const l = ledger();
-    l.apply(
-      event(
-        "customer.subscription.deleted",
-        subscription({ personId: ADA, status: "canceled" }),
-        100,
-      ),
-    );
-    l.apply(
-      event(
-        "customer.subscription.created",
-        subscription({ id: "sub_test2", personId: ADA, status: "active" }),
-        200,
-      ),
-    );
-    assert.equal(tierOf(l.plan()), "paid");
-    assert.equal(
-      l.apply(
-        event(
-          "customer.subscription.deleted",
-          subscription({ personId: ADA, status: "canceled" }),
-          300,
-        ),
-      ),
-      "stale",
-    );
-    assert.equal(l.plan()!.subscriptionId, "sub_test2");
-    assert.equal(tierOf(l.plan()), "paid");
+    assert.equal(apply(e), "unknown payment");
+    assert.equal(apply(e), "duplicate");
+    assert.equal(balance(), 0);
   });
 
   void test("an event naming another customer than the person's changes nothing, and is kept", () => {
-    const l = ledger();
-    l.apply(
-      event(
-        "customer.subscription.created",
-        subscription({ personId: ADA, status: "past_due" }),
-      ),
-    );
-    const intruding = event(
-      "customer.subscription.updated",
-      subscription({
+    const { apply, balance } = ledger();
+    apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
+    const theirs = event(
+      "payment_intent.succeeded",
+      paymentIntent({
         personId: ADA,
+        id: "pi_theirs",
         customer: "cus_someone_else",
-        status: "active",
       }),
     );
-    assert.equal(l.apply(intruding), "another customer");
-    assert.equal(tierOf(l.plan()), "free");
-    assert.equal(l.plan()!.customerId, "cus_test1");
-    assert.equal(l.apply(intruding), "duplicate");
+    assert.equal(apply(theirs), "another customer");
+    assert.equal(apply(theirs), "duplicate");
+    assert.equal(balance(), PACK_75_CHARS);
   });
 
   void test("an event for someone who never signed in is not kept", () => {
-    const l = ledger(false);
+    const { apply, sql } = ledger(false);
+    const e = event(
+      "payment_intent.succeeded",
+      paymentIntent({ personId: ADA }),
+    );
+    assert.equal(apply(e), "unknown person");
     assert.equal(
-      l.apply(
-        event(
-          "customer.subscription.created",
-          subscription({ personId: ADA, status: "active" }),
-        ),
-      ),
-      "unknown person",
+      BillingSql.hasEvent(sql, { personId: ADA }, e["id"] as string),
+      false,
     );
-    assert.equal(l.plan(), undefined);
   });
 
-  void test("invoices mark a failed payment only for the person's own subscription", () => {
-    const l = ledger();
-    l.apply(
+  void test("a top-up's failure turns auto top-up off with its reason; a Checkout's failure is the person's to retry there", () => {
+    const { apply, account, access } = ledger();
+    apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
+    assert.equal(
+      CreditsOps.setAutoTopUp(
+        access,
+        { on: true, pack: "75", ceilingCents: 3000 },
+        Date.now(),
+      ),
+      null,
+    );
+    apply(
       event(
-        "customer.subscription.created",
-        subscription({ personId: ADA, status: "active" }),
+        "payment_intent.payment_failed",
+        paymentIntent({ personId: ADA, id: "pi_c2", failure: "card_declined" }),
       ),
     );
-    l.apply(
+    assert.equal(account()?.autoTopUp, 1);
+    apply(
       event(
-        "invoice.payment_failed",
-        invoice({ personId: ADA, subscription: "sub_other" }),
+        "payment_intent.payment_failed",
+        paymentIntent({
+          personId: ADA,
+          id: "pi_a1",
+          kind: "auto",
+          attempt: 1,
+          failure: "authentication_required",
+        }),
       ),
     );
-    assert.equal(l.plan()!.paymentFailedAt, null);
-    // An invoice never changes the plan's status: the subscription's do.
-    assert.equal(tierOf(l.plan()), "paid");
-  });
-
-  void test("the maintainer's grant is the paid plan whatever billing says, until it ends", () => {
-    const l = ledger();
-    l.apply(
-      event(
-        "customer.subscription.created",
-        subscription({ personId: ADA, status: "canceled" }),
-      ),
-    );
-    BillingOps.grant(l.access, "paid", "a teacher, comped", Date.now());
-    assert.equal(tierOf(l.plan()), "paid");
-    BillingOps.grant(l.access, null, null, Date.now());
-    assert.equal(tierOf(l.plan()), "free");
+    assert.equal(account()?.autoTopUp, 0);
+    assert.equal(account()?.notice, "authentication");
+    assert.equal(account()?.topUpAttempt, 1);
   });
 });
 
-void suite("checkout, the portal and forgetting", () => {
-  const config = {
-    secretKey: TEST_SECRET_KEY,
-    webhookSecret: TEST_WEBHOOK_SECRET,
-    prices: { month: TEST_PRICE, year: null },
-  };
+void suite("buying and forgetting", () => {
   const returns = BillingOps.returnsOf("https://vizmode.ai");
 
-  void test("a first checkout makes the person's customer, keeps it, and opens Stripe's page", async () => {
-    const l = ledger();
-    const stripe = new FakeStripe();
+  void test("a first purchase makes the person's customer, keeps it, and opens Checkout for the pack", async () => {
+    const { access, account } = ledger();
+    const api = new FakeStripe();
     const link = await BillingOps.checkout(
-      l.access,
-      stripe,
-      config,
-      "month",
+      access,
+      api,
+      "75",
       returns,
       Date.now,
     );
@@ -547,134 +492,102 @@ void suite("checkout, the portal and forgetting", () => {
       ok: true,
       url: "https://checkout.stripe.com/c/pay/cs_test_made",
     });
-    assert.deepEqual(stripe.customers, [
-      { personId: ADA, email: "ada@example.com", name: "Ada" },
-    ]);
-    assert.equal(stripe.checkouts[0]!.customer, l.plan()!.customerId);
-    assert.equal(stripe.checkouts[0]!.price, TEST_PRICE);
+    assert.equal(api.customers.length, 1);
+    assert.equal(api.customers[0]!.email, "ada@example.com");
+    assert.equal(account()?.customerId, `cus_for_${ADA.slice(0, 8)}`);
+    assert.deepEqual(api.checkouts[0]!.pack, {
+      id: "75",
+      minutes: 75,
+      cents: 1000,
+    });
+    assert.equal(api.checkouts[0]!.chars, PACK_75_CHARS);
     assert.equal(
-      stripe.checkouts[0]!.successUrl,
-      "https://vizmode.ai/account?billing=done",
+      api.checkouts[0]!.successUrl,
+      "https://vizmode.ai/account?billing=done#minutes",
+    );
+    assert.equal(
+      api.checkouts[0]!.cancelUrl,
+      "https://vizmode.ai/account?billing=cancelled#minutes",
     );
     // A second reuses the customer.
-    await BillingOps.checkout(
-      l.access,
-      stripe,
-      config,
-      "month",
-      returns,
-      Date.now,
-    );
-    assert.equal(stripe.customers.length, 1);
-    assert.equal(stripe.checkouts.length, 2);
+    await BillingOps.checkout(access, api, "35", returns, Date.now);
+    assert.equal(api.customers.length, 1);
+    assert.equal(api.checkouts[1]!.customer, `cus_for_${ADA.slice(0, 8)}`);
   });
 
-  void test("no checkout while paid, none yearly while no yearly price, none for no one", async () => {
-    const stripe = new FakeStripe();
-    const paid = ledger();
-    paid.apply(
-      event(
-        "customer.subscription.created",
-        subscription({ personId: ADA, status: "active" }),
-      ),
-    );
-    const already = await BillingOps.checkout(
-      paid.access,
-      stripe,
-      config,
-      "month",
-      returns,
-      Date.now,
-    );
-    assert.equal(already.ok, false);
-    const yearly = await BillingOps.checkout(
-      ledger().access,
-      stripe,
-      config,
-      "year",
-      returns,
-      Date.now,
-    );
-    assert.equal(yearly.ok, false);
-    const nobody = await BillingOps.checkout(
-      ledger(false).access,
-      stripe,
-      config,
-      "month",
-      returns,
-      Date.now,
-    );
-    assert.equal(nobody.ok, false);
-    assert.equal(stripe.checkouts.length, 0);
-  });
-
-  void test("the portal opens for a customer, back to the account page, and for no one else", async () => {
-    const stripe = new FakeStripe();
-    const l = ledger();
+  void test("no Checkout for a pack not offered, nor for no one", async () => {
+    const api = new FakeStripe();
+    const { access } = ledger();
     assert.equal(
-      (await BillingOps.portal(l.access, stripe, returns)).ok,
+      (await BillingOps.checkout(access, api, "10", returns, Date.now)).ok,
       false,
     );
-    l.apply(
-      event(
-        "customer.subscription.created",
-        subscription({ personId: ADA, status: "active" }),
-      ),
+    const nobody = ledger(false);
+    assert.equal(
+      (await BillingOps.checkout(nobody.access, api, "75", returns, Date.now))
+        .ok,
+      false,
     );
-    assert.deepEqual(await BillingOps.portal(l.access, stripe, returns), {
-      ok: true,
-      url: "https://billing.stripe.com/p/session/test_made",
-    });
-    assert.deepEqual(stripe.portals, [
-      { customer: "cus_test1", returnUrl: "https://vizmode.ai/account" },
-    ]);
+    assert.equal(api.checkouts.length, 0);
   });
 
-  void test("forgetting deletes the customer, which cancels the subscription, then the link and the events", async () => {
-    const stripe = new FakeStripe();
-    const l = ledger();
-    const created = event(
-      "customer.subscription.created",
-      subscription({ personId: ADA, status: "active" }),
+  void test("Stripe unreachable is said plainly, and nothing is kept", async () => {
+    const { access, account } = ledger();
+    const api = new FakeStripe();
+    api.createCustomer = () =>
+      Promise.reject(new StripeError(503, "down", null));
+    const link = await BillingOps.checkout(
+      access,
+      api,
+      "75",
+      returns,
+      Date.now,
     );
-    l.apply(created);
-    assert.deepEqual(await BillingOps.forget(l.access, stripe, Date.now), {
+    assert.deepEqual(link, {
+      ok: false,
+      reason: "Stripe couldn't be reached just now. Try again in a minute.",
+    });
+    assert.equal(account()?.customerId ?? null, null);
+  });
+
+  void test("forgetting deletes the customer, which detaches the card, then the link and the events; the minutes stay", async () => {
+    const { access, apply, account, balance, sql } = ledger();
+    const e = event(
+      "payment_intent.succeeded",
+      paymentIntent({ personId: ADA }),
+    );
+    apply(e);
+    CreditsOps.setAutoTopUp(
+      access,
+      { on: true, pack: "75", ceilingCents: 2000 },
+      Date.now(),
+    );
+    const api = new FakeStripe();
+    assert.deepEqual(await BillingOps.forget(access, api, Date.now), {
       customer: true,
     });
-    assert.deepEqual(stripe.deleted, ["cus_test1"]);
-    assert.equal(l.plan()!.customerId, null);
-    assert.equal(tierOf(l.plan()), "free");
+    assert.deepEqual(api.deleted, ["cus_test1"]);
+    assert.equal(account()?.customerId, null);
+    assert.equal(account()?.paymentMethod, null);
+    assert.equal(account()?.autoTopUp, 0);
     assert.equal(
-      BillingSql.hasEvent(l.sql, { personId: ADA }, String(created["id"])),
+      BillingSql.hasEvent(sql, { personId: ADA }, e["id"] as string),
       false,
     );
-    // The subscription's last event, arriving after, links nothing again.
-    l.apply(
-      event(
-        "customer.subscription.deleted",
-        subscription({ personId: ADA, status: "canceled" }),
-      ),
-    );
-    assert.equal(l.plan()!.customerId, null);
+    assert.equal(balance(), PACK_75_CHARS);
+    assert.deepEqual(await BillingOps.forget(access, api, Date.now), {
+      customer: false,
+    });
   });
 
   void test("forgetting a customer while billing is off refuses, and keeps everything", async () => {
-    const l = ledger();
-    l.apply(
-      event(
-        "customer.subscription.created",
-        subscription({ personId: ADA, status: "active" }),
-      ),
-    );
+    const { access, apply, account } = ledger();
+    apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
     await assert.rejects(
-      BillingOps.forget(l.access, null, Date.now),
+      BillingOps.forget(access, null, Date.now),
       /billing is off/,
     );
-    assert.equal(l.plan()!.customerId, "cus_test1");
-    // Someone with no customer is forgotten with billing off.
-    assert.deepEqual(await BillingOps.forget(ledger().access, null, Date.now), {
-      customer: false,
-    });
+    assert.equal(account()?.customerId, "cus_test1");
   });
 });
 
@@ -701,8 +614,9 @@ void suite("the Stripe client's requests", () => {
   }
   const ok = (body: unknown) =>
     new Response(JSON.stringify(body), { status: 200 });
+  const pack = { id: "75", minutes: 75, cents: 1000 };
 
-  void test("a subscription checkout names the person three ways, and pins the API version", async () => {
+  void test("a pack's Checkout pays once, prices itself, saves the card, names the person, and pins the API version", async () => {
     const { sent, api } = fake(() =>
       ok({
         id: "cs_test_1",
@@ -712,7 +626,8 @@ void suite("the Stripe client's requests", () => {
     await api.createCheckout({
       personId: ADA,
       customer: "cus_1",
-      price: TEST_PRICE,
+      pack,
+      chars: PACK_75_CHARS,
       successUrl: "https://vizmode.ai/account?billing=done",
       cancelUrl: "https://vizmode.ai/account?billing=cancelled",
     });
@@ -721,13 +636,107 @@ void suite("the Stripe client's requests", () => {
     assert.equal(s.method, "POST");
     assert.equal(s.headers["authorization"], `Bearer ${TEST_SECRET_KEY}`);
     assert.equal(s.headers["stripe-version"], "2026-11-18.endive");
-    assert.equal(s.body.get("mode"), "subscription");
-    assert.equal(s.body.get("line_items[0][price]"), TEST_PRICE);
-    assert.equal(s.body.get("line_items[0][quantity]"), "1");
-    assert.equal(s.body.get("client_reference_id"), ADA);
+    assert.equal(s.body.get("mode"), "payment");
+    assert.equal(s.body.get("line_items[0][price_data][currency]"), "usd");
+    assert.equal(s.body.get("line_items[0][price_data][unit_amount]"), "1000");
+    assert.equal(
+      s.body.get("line_items[0][price_data][product_data][name]"),
+      "75 minutes of narration",
+    );
+    assert.equal(s.body.has("line_items[0][price]"), false);
+    assert.equal(
+      s.body.get("payment_intent_data[setup_future_usage]"),
+      "off_session",
+    );
+    assert.equal(s.body.get("payment_intent_data[metadata][personId]"), ADA);
+    assert.equal(
+      s.body.get("payment_intent_data[metadata][chars]"),
+      String(PACK_75_CHARS),
+    );
+    assert.equal(s.body.get("payment_intent_data[metadata][kind]"), "checkout");
     assert.equal(s.body.get("metadata[personId]"), ADA);
-    assert.equal(s.body.get("subscription_data[metadata][personId]"), ADA);
+    assert.equal(s.body.get("client_reference_id"), ADA);
     assert.equal(s.body.get("customer"), "cus_1");
+  });
+
+  void test("a top-up charges the saved card off session, confirmed, once per attempt", async () => {
+    const { sent, api } = fake(() => ok({ id: "pi_1", status: "succeeded" }));
+    const intent = await api.chargeSaved({
+      personId: ADA,
+      customer: "cus_1",
+      paymentMethod: "pm_1",
+      pack,
+      chars: PACK_75_CHARS,
+      attempt: 4,
+    });
+    assert.deepEqual(intent, { id: "pi_1", status: "succeeded" });
+    const s = sent[0]!;
+    assert.equal(s.url, "https://api.stripe.com/v1/payment_intents");
+    assert.equal(s.headers["idempotency-key"], `vizmode-topup-${ADA}-4`);
+    assert.equal(s.body.get("amount"), "1000");
+    assert.equal(s.body.get("currency"), "usd");
+    assert.equal(s.body.get("payment_method"), "pm_1");
+    assert.equal(s.body.get("off_session"), "true");
+    assert.equal(s.body.get("confirm"), "true");
+    assert.equal(s.body.get("metadata[kind]"), "auto");
+    assert.equal(s.body.get("metadata[attempt]"), "4");
+  });
+
+  void test("a card refused, or a bank asking for the person, is a declined StripeError", async () => {
+    const { api } = fake(
+      () =>
+        new Response(
+          JSON.stringify({
+            error: {
+              type: "card_error",
+              code: "authentication_required",
+              message: "This payment requires authentication.",
+            },
+          }),
+          { status: 402 },
+        ),
+    );
+    await assert.rejects(
+      api.chargeSaved({
+        personId: ADA,
+        customer: "cus_1",
+        paymentMethod: "pm_1",
+        pack,
+        chars: 1,
+        attempt: 1,
+      }),
+      (err: unknown) =>
+        err instanceof StripeError &&
+        err.declined &&
+        err.code === "authentication_required",
+    );
+    const down = fake(() => new Response("{}", { status: 500 }));
+    await assert.rejects(
+      down.api.chargeSaved({
+        personId: ADA,
+        customer: "cus_1",
+        paymentMethod: "pm_1",
+        pack,
+        chars: 1,
+        attempt: 1,
+      }),
+      (err: unknown) => err instanceof StripeError && !err.declined,
+    );
+  });
+
+  void test("a refund's payment is read by GET for its person", async () => {
+    const { sent, api } = fake(() =>
+      ok({ id: "pi_1", metadata: { personId: ADA, chars: "100", n: 3 } }),
+    );
+    assert.deepEqual(await api.paymentIntentMetadata("pi_1"), {
+      personId: ADA,
+      chars: "100",
+    });
+    assert.equal(sent[0]!.method, "GET");
+    assert.equal(
+      sent[0]!.url,
+      "https://api.stripe.com/v1/payment_intents/pi_1",
+    );
   });
 
   void test("a customer is made once per person, by an idempotency key, with the person in its metadata", async () => {
@@ -742,32 +751,10 @@ void suite("the Stripe client's requests", () => {
       `vizmode-customer-${ADA}`,
     );
     assert.equal(sent[0]!.body.get("metadata[personId]"), ADA);
-    assert.equal(sent[0]!.body.get("email"), "ada@example.com");
     assert.equal(sent[0]!.body.has("name"), false);
   });
 
-  void test("Stripe's refusal is a StripeError; a customer already deleted is no error", async () => {
-    const { api } = fake(
-      () =>
-        new Response(
-          JSON.stringify({
-            error: { message: "No such price", code: "resource_missing" },
-          }),
-          {
-            status: 400,
-          },
-        ),
-    );
-    await assert.rejects(
-      api.createCheckout({
-        personId: ADA,
-        customer: "cus_1",
-        price: "price_gone",
-        successUrl: "https://x",
-        cancelUrl: "https://x",
-      }),
-      (err: unknown) => err instanceof StripeError && err.status === 400,
-    );
+  void test("a customer already deleted is no error", async () => {
     const gone = fake(
       () =>
         new Response(JSON.stringify({ error: { code: "resource_missing" } }), {
@@ -783,9 +770,16 @@ void suite("the Stripe client's requests", () => {
   });
 
   void test("a session without an https url is refused rather than followed", async () => {
-    const { api } = fake(() => ok({ id: "bps_1", url: "javascript:alert(1)" }));
+    const { api } = fake(() => ok({ id: "cs_1", url: "javascript:alert(1)" }));
     await assert.rejects(
-      api.createPortal("cus_1", "https://vizmode.ai/account"),
+      api.createCheckout({
+        personId: ADA,
+        customer: "cus_1",
+        pack,
+        chars: 1,
+        successUrl: "https://x",
+        cancelUrl: "https://x",
+      }),
       StripeError,
     );
   });

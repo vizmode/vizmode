@@ -439,12 +439,12 @@ void suite(
 
       // Billing is off here, so its hook, which runs first, has no
       // customer to delete and lets the deletion go on.
-      const plan = await stories<{ billing: boolean; manageable: boolean }>(
-        "plan",
-        lin.id,
-      );
-      assert.equal(plan.billing, false);
-      assert.equal(plan.manageable, false);
+      const credits = await stories<{
+        billing: boolean;
+        autoTopUp: { cardSaved: boolean };
+      }>("credits", lin.id);
+      assert.equal(credits.billing, false);
+      assert.equal(credits.autoTopUp.cardSaved, false);
       assert.deepEqual(await stories<Deletion>("deleteAccount", lin.id), {
         ok: true,
       });

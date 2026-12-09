@@ -1,11 +1,13 @@
 /**
- * Plans, usage, limits and billing, end to end in workerd: vizmode-mcp
- * metering a person's work in their PersonDomain in vizmode-auth, the
- * site's plan and billing calls through SiteRpc, the maintainer's
- * grant through the review routes, and Stripe's webhook on vizmode-auth,
- * with signed fixture events and a fake of Stripe's API served by the
- * network guard. Nothing reaches Stripe or ElevenLabs: the guard
- * refuses and logs any attempt, and each test checks it logged none.
+ * Voice minutes, usage, limits and billing, end to end in workerd:
+ * vizmode-mcp metering a person's work against their minutes in their
+ * PersonDomain in vizmode-auth, the site's minutes and billing calls
+ * through SiteRpc, the maintainer's grant through the review routes,
+ * and Stripe's webhook on vizmode-auth, with signed fixture events and
+ * a fake of Stripe's API served by the network guard: Checkout, an
+ * auto top-up's charge, and a refunded payment's metadata. Nothing
+ * reaches Stripe or ElevenLabs: the guard refuses and logs any
+ * attempt, and each test checks it logged none.
  *
  * Needs `pnpm build` (the viewer, then this package's isolates).
  */
@@ -13,7 +15,8 @@
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
 import { after, before, suite, test } from "node:test";
-import type { BillingLink, PlanView } from "@vizmode/site/billing";
+import { CHARS_PER_MINUTE } from "@vizmode/auth/usage";
+import type { BillingLink, CreditsView } from "@vizmode/site/billing";
 import { runReview } from "../scripts/review.ts";
 import type { Stack } from "./stack.ts";
 import {
@@ -31,10 +34,10 @@ import {
 const TOKEN = "review-token-for-the-tests-0123456789abcdef";
 const WEBHOOK_SECRET = "whsec_test0000000000000000000000000000";
 const SECRET_KEY = "sk_test_0000000000000000000000000000";
-const PRICE = "price_test0000monthly";
-/** Small allowances, so a test's one line passes them. */
-const FREE = 10;
-const PAID = 20;
+/** Someone who never signed in here, whose payment a refund is of. */
+const STRANGER = "f".repeat(32);
+/** The 35-minute pack, in characters, as its payment's metadata says. */
+const PACK_CHARS = 35 * CHARS_PER_MINUTE;
 
 /** The fake of Stripe's API the network guard serves, by method and URL. */
 const STRIPE_FIXTURES = {
@@ -47,10 +50,23 @@ const STRIPE_FIXTURES = {
     object: "checkout.session",
     url: "https://checkout.stripe.com/c/pay/cs_test_fixture",
   }),
-  "POST https://api.stripe.com/v1/billing_portal/sessions": JSON.stringify({
-    id: "bps_fixture",
-    object: "billing_portal.session",
-    url: "https://billing.stripe.com/p/session/test_fixture",
+  // An auto top-up's off-session charge of the saved card.
+  "POST https://api.stripe.com/v1/payment_intents": JSON.stringify({
+    id: "pi_auto_fixture",
+    object: "payment_intent",
+    amount: 1000,
+    status: "succeeded",
+  }),
+  // A refunded payment, read for whose it was (a GET, by URL alone).
+  "https://api.stripe.com/v1/payment_intents/pi_fixture_1": JSON.stringify({
+    id: "pi_fixture_1",
+    object: "payment_intent",
+    metadata: {
+      personId: STRANGER,
+      pack: "35",
+      chars: "30100",
+      kind: "checkout",
+    },
   }),
   "DELETE https://api.stripe.com/v1/customers/cus_fixture": JSON.stringify({
     id: "cus_fixture",
@@ -108,7 +124,7 @@ async function until<T>(
   return last!;
 }
 
-/** "January 1": when this month's allowance ends, as the readout says it. */
+/** "January 1": when this month's free minutes refill, as the readout says it. */
 function nextMonth(): string {
   const d = new Date();
   return new Date(
@@ -146,41 +162,65 @@ async function deliver(
 }
 
 let serial = 0;
-function subscriptionEvent(
+function event(
   type: string,
-  personId: string,
-  status: string,
-  created = Math.floor(Date.now() / 1000),
+  object: Record<string, unknown>,
 ): Record<string, unknown> {
   return {
     id: `evt_stack${++serial}_${randomBytes(4).toString("hex")}`,
     object: "event",
+    api_version: "2026-11-18.endive",
     type,
-    created,
-    data: {
-      object: {
-        id: "sub_fixture",
-        object: "subscription",
-        customer: "cus_fixture",
-        status,
-        cancel_at: null,
-        cancel_at_period_end: false,
-        metadata: { personId },
-        items: {
-          data: [
-            {
-              current_period_end: 1_800_000_000,
-              price: { id: PRICE },
-            },
-          ],
-        },
-      },
-    },
+    created: Math.floor(Date.now() / 1000),
+    data: { object },
   };
 }
 
+/** What this service sets on a pack's payment, as its events carry it. */
+function packMeta(personId: string, kind = "checkout") {
+  return {
+    personId,
+    pack: "35",
+    chars: String(PACK_CHARS),
+    kind,
+  };
+}
+
+/** Checkout's completion for the 35-minute pack, paid. */
+function checkoutCompleted(personId: string, intent: string) {
+  return event("checkout.session.completed", {
+    id: `cs_test_${intent}`,
+    object: "checkout.session",
+    mode: "payment",
+    status: "complete",
+    payment_status: "paid",
+    amount_total: 500,
+    currency: "usd",
+    customer: "cus_fixture",
+    client_reference_id: personId,
+    payment_intent: intent,
+    metadata: packMeta(personId),
+  });
+}
+
+/** The pack's PaymentIntent succeeding, its card saved for later. */
+function intentSucceeded(personId: string, intent: string) {
+  return event("payment_intent.succeeded", {
+    id: intent,
+    object: "payment_intent",
+    amount: 500,
+    amount_received: 500,
+    currency: "usd",
+    status: "succeeded",
+    customer: "cus_fixture",
+    payment_method: "pm_fixture",
+    setup_future_usage: "off_session",
+    metadata: packMeta(personId),
+  });
+}
+
 void suite(
-  "plans and usage, with billing off",
+  "voice minutes, with billing off",
   { skip: !built && "run pnpm build first" },
   () => {
     let s: Stack;
@@ -189,13 +229,10 @@ void suite(
     before(async () => {
       s = await stack({
         // A key the guard never lets out: speech is on, and any line
-        // past the allowance must never be asked of the voice.
+        // past the person's minutes must never be asked of the voice.
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: { VIZMODE_TTS: "", VIZMODE_REVIEW_TOKEN: TOKEN },
-        authVars: {
-          VIZMODE_FREE_VOICE_CHARS: String(FREE),
-          VIZMODE_PAID_VOICE_CHARS: String(PAID),
-        },
+        authVars: { VIZMODE_FREE_MINUTES: "0" },
       });
       ada = await signedIn(s, "ada@example.com");
     });
@@ -205,12 +242,12 @@ void suite(
       await s?.server.close();
     });
 
-    void test("past the allowance, new lines play with captions, the readout says why, and no voice is asked for", async () => {
+    void test("out of minutes, new lines play with captions, the readout says why, and no voice is asked for", async () => {
       const r = await call(ada.client, "scene_beat", BEAT);
       assert.equal(r.isError, false, r.text);
       assert.ok(
         r.text.includes(
-          `\nvoice: paused: this month's free voice (${FREE} characters) is used, so new lines play with captions until ${nextMonth()}. Lines voiced already keep their voice. Tell the user once, and keep building.\n`,
+          `\nvoice: paused: the user is out of voice minutes (this month's free 0 minutes are used, and none bought are left), so new lines play with captions until the free minutes refill on ${nextMonth()}. Lines voiced already keep their voice. Tell the user once, and keep building.\n`,
         ),
         r.text,
       );
@@ -230,48 +267,45 @@ void suite(
         format: "html",
       });
       assert.equal(exported.isError, false, exported.text);
-      const plan = await until(
-        () => site<PlanView>(s, "plan", ada.id),
-        (p) =>
-          p.usage.stories === 2 &&
-          p.usage.exports === 1 &&
-          p.usage.voice.held === 0,
+      const credits = await until(
+        () => site<CreditsView>(s, "credits", ada.id),
+        (c) => c.usage.stories === 2 && c.usage.exports === 1 && c.held === 0,
       );
       // What was admitted and never spoken is given back.
-      assert.equal(plan.usage.voice.held, 0);
+      assert.equal(credits.held, 0);
       // The first test's story and this one; its second beat starts none.
-      assert.equal(plan.usage.stories, 2);
-      assert.equal(plan.usage.exports, 1);
-      assert.equal(plan.usage.voice.used, 0);
-      assert.equal(plan.usage.voice.allowance, FREE);
-      assert.equal(plan.tier, "free");
-      assert.equal(plan.billing, false);
-      assert.equal(plan.manageable, false);
+      assert.equal(credits.usage.stories, 2);
+      assert.equal(credits.usage.exports, 1);
+      assert.deepEqual(credits.free, { allowance: 0, used: 0, left: 0 });
+      assert.equal(credits.bought, 0);
+      assert.equal(credits.billing, false);
+      assert.equal(credits.canBuy, false);
+      assert.equal(credits.charsPerMinute, CHARS_PER_MINUTE);
     });
 
-    void test("with billing off, checkout says so, the portal has nothing, and the webhook does not exist", async () => {
-      assert.deepEqual(await site<BillingLink>(s, "startCheckout", ada.id), {
+    void test("with billing off, buying says so, auto top-up can't be set, and the webhook does not exist", async () => {
+      assert.deepEqual(await site<BillingLink>(s, "buyMinutes", ada.id, "35"), {
         ok: false,
-        reason: "Paying for VizMode isn't open yet.",
+        reason: "Buying minutes isn't open yet.",
       });
-      assert.equal(
-        (await site<BillingLink>(s, "openPortal", ada.id)).ok,
-        false,
+      assert.deepEqual(
+        await site(s, "setAutoTopUp", ada.id, {
+          on: true,
+          pack: "35",
+          ceilingCents: 2000,
+        }),
+        { ok: false, reason: "Buying minutes isn't open yet." },
       );
-      const event = subscriptionEvent(
-        "customer.subscription.created",
-        ada.id,
-        "active",
-      );
-      assert.equal((await deliver(s, event)).status, 404);
-      assert.equal((await site<PlanView>(s, "plan", ada.id)).tier, "free");
+      const e = checkoutCompleted(ada.id, "pi_billing_off");
+      assert.equal((await deliver(s, e)).status, 404);
+      assert.equal((await site<CreditsView>(s, "credits", ada.id)).bought, 0);
     });
 
-    void test("only the app may read or start billing, and only for a person", async () => {
+    void test("only the app may read minutes or start billing, and only for a person", async () => {
       for (const method of [
-        "plan",
-        "startCheckout",
-        "openPortal",
+        "credits",
+        "buyMinutes",
+        "setAutoTopUp",
         "forgetBilling",
       ]) {
         const r = await s.site(`/stranger-stories/${method}`, {
@@ -287,7 +321,7 @@ void suite(
       }
     });
 
-    void test("the maintainer grants the paid plan by hand, and ends the grant", async () => {
+    void test("the maintainer gives minutes by hand, which never expire", async () => {
       const review = async (...argv: string[]) => {
         let out = "";
         let err = "";
@@ -300,38 +334,48 @@ void suite(
         });
         return { code, out, err };
       };
-      assert.equal((await review("plan", ada.id, "--grant", "paid")).code, 2);
-      const granted = await review(
-        "plan",
+      assert.equal((await review("minutes", ada.id, "--grant", "30")).code, 2);
+      assert.equal(
+        (await review("minutes", ada.id, "--grant", "lots", "--yes")).code,
+        2,
+      );
+      const given = await review(
+        "minutes",
         ada.id,
         "--grant",
-        "paid",
+        "30",
         "--note",
         "a test",
         "--yes",
       );
-      assert.equal(granted.code, 0, granted.err);
-      assert.match(granted.out, /: paid \(granted\)/);
-      const plan = await site<PlanView>(s, "plan", ada.id);
-      assert.equal(plan.tier, "paid");
-      assert.equal(plan.granted, true);
-      assert.equal(plan.usage.voice.allowance, PAID);
-      const ended = await review("plan", ada.id, "--grant", "none", "--yes");
-      assert.match(ended.out, /: free\n/);
+      assert.equal(given.code, 0, given.err);
+      assert.match(
+        given.out,
+        /: 0 of 0 free minutes left in \d{4}-\d{2}, 30 bought;/,
+      );
+      const credits = await site<CreditsView>(s, "credits", ada.id);
+      assert.equal(credits.bought, 30 * CHARS_PER_MINUTE);
+      assert.deepEqual(
+        credits.history.map((h) => [h.kind, h.minutes, h.cents]),
+        [["grant", 30, null]],
+      );
       // Without the token, the route is not there.
-      const r = await s.fetch(`${MCP}/review/plans/${ada.id}`, {
+      const r = await s.fetch(`${MCP}/review/minutes/${ada.id}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ grant: "paid" }),
+        body: JSON.stringify({ grant: 1000 }),
       });
       assert.equal(r.status, 404);
-      assert.equal((await site<PlanView>(s, "plan", ada.id)).tier, "free");
+      assert.equal(
+        (await site<CreditsView>(s, "credits", ada.id)).bought,
+        30 * CHARS_PER_MINUTE,
+      );
     });
   },
 );
 
 void suite(
-  "billing, with test keys and Stripe's API faked",
+  "buying minutes, with test keys and Stripe's API faked",
   { skip: !built && "run pnpm build first" },
   () => {
     let s: Stack;
@@ -342,9 +386,7 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: { VIZMODE_TTS: "" },
         authVars: {
-          VIZMODE_FREE_VOICE_CHARS: String(FREE),
-          VIZMODE_PAID_VOICE_CHARS: String(PAID),
-          STRIPE_PRICE_MONTHLY: PRICE,
+          VIZMODE_FREE_MINUTES: "0",
           // Secrets, given as vars here: the same strings to the Worker.
           STRIPE_SECRET_KEY: SECRET_KEY,
           STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
@@ -359,111 +401,180 @@ void suite(
       await s?.server.close();
     });
 
-    void test("a free person past the allowance is told they can upgrade, and where", async () => {
+    void test("out of minutes, the person is told they can buy them, and where", async () => {
       const r = await call(ada.client, "scene_beat", BEAT);
       assert.ok(
         r.text.includes(
-          "Tell the user once; they can upgrade at http://localhost:8787/account for more voice.\n",
+          "Tell the user once; they can buy minutes at http://localhost:8787/account#minutes.\n",
         ),
         r.text,
       );
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("checkout makes the person's customer and opens Stripe's page; the portal opens for them", async () => {
-      assert.deepEqual(await site<BillingLink>(s, "startCheckout", ada.id), {
+    void test("buying makes the person's customer and opens Checkout for the pack; a pack not offered is refused", async () => {
+      assert.deepEqual(await site<BillingLink>(s, "buyMinutes", ada.id, "35"), {
         ok: true,
         url: "https://checkout.stripe.com/c/pay/cs_test_fixture",
       });
-      const plan = await site<PlanView>(s, "plan", ada.id);
-      // Paying starts only when Stripe's webhook says so.
-      assert.equal(plan.tier, "free");
-      assert.equal(plan.billing, true);
-      assert.equal(plan.manageable, true);
-      assert.deepEqual(await site<BillingLink>(s, "openPortal", ada.id), {
-        ok: true,
-        url: "https://billing.stripe.com/p/session/test_fixture",
-      });
+      assert.equal(
+        (await site<BillingLink>(s, "buyMinutes", ada.id, "1")).ok,
+        false,
+      );
+      const credits = await site<CreditsView>(s, "credits", ada.id);
+      // Minutes arrive only when Stripe's webhook says the payment did.
+      assert.equal(credits.bought, 0);
+      assert.equal(credits.canBuy, true);
+      assert.deepEqual(
+        credits.packs.map((p) => [p.id, p.minutes, p.cents]),
+        [
+          ["35", 35, 500],
+          ["75", 75, 1000],
+          ["160", 160, 2000],
+        ],
+      );
+      // No card yet: auto top-up waits for a first purchase.
+      assert.equal(credits.autoTopUp.cardSaved, false);
+      const refusedTopUp = await site<{ ok: boolean; reason?: string }>(
+        s,
+        "setAutoTopUp",
+        ada.id,
+        { on: true, pack: "75", ceilingCents: 2000 },
+      );
+      assert.equal(refusedTopUp.ok, false);
+      assert.match(refusedTopUp.reason ?? "", /Buy minutes once first/);
       assert.deepEqual(refused(s.server), []);
     });
 
     void test("forged, stale and unsigned events are refused and change nothing", async () => {
-      const event = subscriptionEvent(
-        "customer.subscription.created",
-        ada.id,
-        "active",
-      );
+      const e = checkoutCompleted(ada.id, "pi_forged");
       assert.equal(
-        (await deliver(s, event, { secret: "whsec_not_stripes" })).status,
+        (await deliver(s, e, { secret: "whsec_not_stripes" })).status,
         400,
       );
-      const stale = await deliver(s, event, {
+      const stale = await deliver(s, e, {
         at: Math.floor(Date.now() / 1000) - 3600,
       });
       assert.equal(stale.status, 400);
       const unsigned = await s.fetch(`${AUTH}/stripe/webhook`, {
         method: "POST",
-        body: JSON.stringify(event),
+        body: JSON.stringify(e),
       });
       assert.equal(unsigned.status, 400);
-      assert.equal((await site<PlanView>(s, "plan", ada.id)).tier, "free");
+      assert.equal((await site<CreditsView>(s, "credits", ada.id)).bought, 0);
     });
 
-    void test("a signed subscription makes the paid plan, once; its deletion falls back to free", async () => {
-      const created = subscriptionEvent(
-        "customer.subscription.created",
-        ada.id,
-        "active",
-        1000,
-      );
-      assert.deepEqual((await deliver(s, created)).body, {
+    void test("a pack paid for is credited once, whichever event says so, and its card is saved", async () => {
+      const completed = checkoutCompleted(ada.id, "pi_fixture_1");
+      assert.deepEqual((await deliver(s, completed)).body, {
         received: true,
         applied: "applied",
       });
-      let plan = await site<PlanView>(s, "plan", ada.id);
-      assert.equal(plan.tier, "paid");
-      assert.equal(plan.status, "active");
-      assert.equal(plan.periodEnd, new Date(1_800_000_000_000).toISOString());
-      assert.equal(plan.usage.voice.allowance, PAID);
+      let credits = await site<CreditsView>(s, "credits", ada.id);
+      assert.equal(credits.bought, PACK_CHARS);
       // Delivered again, as Stripe retries: a duplicate.
-      assert.deepEqual((await deliver(s, created)).body, {
+      assert.deepEqual((await deliver(s, completed)).body, {
         received: true,
         applied: "duplicate",
       });
-      const deleted = subscriptionEvent(
-        "customer.subscription.deleted",
-        ada.id,
-        "canceled",
-        2000,
+      // The same payment's own event: applied, crediting nothing more,
+      // and saving the card for auto top-up.
+      const succeeded = intentSucceeded(ada.id, "pi_fixture_1");
+      assert.equal((await deliver(s, succeeded)).body["applied"], "applied");
+      credits = await site<CreditsView>(s, "credits", ada.id);
+      assert.equal(credits.bought, PACK_CHARS);
+      assert.equal(credits.autoTopUp.cardSaved, true);
+      assert.deepEqual(
+        credits.history.map((h) => [h.kind, h.minutes, h.cents]),
+        [["purchase", 35, 500]],
       );
-      assert.equal((await deliver(s, deleted)).body["applied"], "applied");
-      // The creation, delivered late with a new id, does not revive it.
-      const late = subscriptionEvent(
-        "customer.subscription.updated",
-        ada.id,
-        "active",
-        1500,
+    });
+
+    void test("a refund takes back what is left of the pack; then auto top-up, turned on, buys it again at once", async () => {
+      // A charge carries none of its payment's metadata: whose it was
+      // is read from the PaymentIntent (faked, as a stranger's here,
+      // who never signed in, so nothing is applied).
+      const refund = (metadata: Record<string, string>) =>
+        event("charge.refunded", {
+          id: "ch_fixture_1",
+          object: "charge",
+          amount: 500,
+          amount_refunded: 500,
+          customer: "cus_fixture",
+          payment_intent: "pi_fixture_1",
+          metadata,
+        });
+      assert.equal(
+        (await deliver(s, refund({}))).body["applied"],
+        "unknown person",
       );
-      assert.equal((await deliver(s, late)).body["applied"], "stale");
-      plan = await site<PlanView>(s, "plan", ada.id);
-      assert.equal(plan.tier, "free");
-      assert.equal(plan.status, "canceled");
+      // A charge that does name its person is applied to them.
+      assert.equal(
+        (await deliver(s, refund({ personId: ada.id }))).body["applied"],
+        "applied",
+      );
+      let credits = await site<CreditsView>(s, "credits", ada.id);
+      assert.equal(credits.bought, 0);
+      assert.equal(credits.history[0]!.kind, "refund");
+      assert.equal(credits.history[0]!.cents, -500);
+      // A limit under the pack's price is refused, and says why.
+      const low = await site<{ ok: boolean; reason?: string }>(
+        s,
+        "setAutoTopUp",
+        ada.id,
+        { on: true, pack: "75", ceilingCents: 500 },
+      );
+      assert.equal(low.ok, false);
+      assert.match(low.reason ?? "", /whole dollars, from \$10/);
+      const on = await site<{ ok: boolean; credits?: CreditsView }>(
+        s,
+        "setAutoTopUp",
+        ada.id,
+        { on: true, pack: "75", ceilingCents: 2000 },
+      );
+      assert.equal(on.ok, true);
+      assert.equal(on.credits?.autoTopUp.on, true);
+      // Below the threshold already: the saved card is charged (faked),
+      // and the pack credited from Stripe's answer.
+      credits = await until(
+        () => site<CreditsView>(s, "credits", ada.id),
+        (c) => c.bought > 0,
+      );
+      assert.equal(credits.bought, 75 * CHARS_PER_MINUTE);
+      assert.equal(credits.autoTopUp.spentCents, 1000);
+      assert.deepEqual(
+        credits.history.map((h) => h.kind),
+        ["auto", "refund", "purchase"],
+      );
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a top-up's failed charge turns auto top-up off and says so", async () => {
+      const failed = event("payment_intent.payment_failed", {
+        id: "pi_auto_failed",
+        object: "payment_intent",
+        amount: 1000,
+        currency: "usd",
+        status: "requires_payment_method",
+        customer: "cus_fixture",
+        last_payment_error: { code: "card_declined", type: "card_error" },
+        metadata: { ...packMeta(ada.id, "auto"), pack: "75", attempt: "2" },
+      });
+      assert.equal((await deliver(s, failed)).body["applied"], "applied");
+      const credits = await site<CreditsView>(s, "credits", ada.id);
+      assert.equal(credits.autoTopUp.on, false);
+      assert.equal(credits.notice, "declined");
     });
 
     void test("events for no one, or for someone who never signed in, change nothing", async () => {
-      const nobody = subscriptionEvent(
-        "customer.subscription.created",
-        "",
-        "active",
-      );
+      const nobody = checkoutCompleted("", "pi_nobody");
       assert.deepEqual((await deliver(s, nobody)).body, {
         received: true,
         ignored: "names no person",
       });
-      const stranger = subscriptionEvent(
-        "customer.subscription.created",
+      const stranger = checkoutCompleted(
         randomBytes(16).toString("hex"),
-        "active",
+        "pi_stranger",
       );
       assert.equal(
         (await deliver(s, stranger)).body["applied"],
@@ -480,39 +591,30 @@ void suite(
       assert.equal(other.body["ignored"], "not an event acted on");
     });
 
-    void test("deleting an account deletes its Stripe customer, which ends its subscription, before anything else", async () => {
+    void test("deleting an account deletes its Stripe customer, and its saved card, before anything else", async () => {
       const bob = await signedIn(s, "bob@example.com");
       assert.equal(
-        (await site<BillingLink>(s, "startCheckout", bob.id)).ok,
+        (await site<BillingLink>(s, "buyMinutes", bob.id, "35")).ok,
         true,
       );
-      const created = subscriptionEvent(
-        "customer.subscription.created",
-        bob.id,
-        "active",
-      );
-      assert.equal((await deliver(s, created)).body["applied"], "applied");
-      const paying = await site<PlanView>(s, "plan", bob.id);
-      assert.equal(paying.tier, "paid");
-      assert.equal(paying.manageable, true);
       assert.deepEqual(await site(s, "deleteAccount", bob.id), { ok: true });
       // The customer is gone (Stripe's DELETE, faked), and with it the
-      // plan's link to it: nothing is left to charge.
-      const after = await site<PlanView>(s, "plan", bob.id);
-      assert.equal(after.manageable, false);
+      // link to it: nothing is left to charge.
       assert.deepEqual(await site(s, "forgetBilling", bob.id), {
         customer: false,
       });
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("forgetting billing deletes the customer, for deleting the account", async () => {
+    void test("forgetting billing deletes the customer and turns auto top-up off", async () => {
       assert.deepEqual(await site(s, "forgetBilling", ada.id), {
         customer: true,
       });
-      const plan = await site<PlanView>(s, "plan", ada.id);
-      assert.equal(plan.manageable, false);
-      assert.equal(plan.tier, "free");
+      const credits = await site<CreditsView>(s, "credits", ada.id);
+      assert.equal(credits.autoTopUp.cardSaved, false);
+      assert.equal(credits.autoTopUp.on, false);
+      // The minutes bought stay the person's.
+      assert.equal(credits.bought, 75 * CHARS_PER_MINUTE);
       assert.deepEqual(refused(s.server), []);
     });
   },

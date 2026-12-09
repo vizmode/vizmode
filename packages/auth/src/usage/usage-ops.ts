@@ -1,13 +1,13 @@
 /**
- * Admitting costly work against a person's plan and limits, before it
- * is done, and counting it from the reports of the stories that did it,
- * after. Both run in the person's object, one request at a time, so
- * what is left of an allowance or a limit is exact when it is read.
+ * Admitting costly work against a person's minutes and limits, before
+ * it is done, and counting it from the reports of the stories that did
+ * it, after. Both run in the person's object, one request at a time,
+ * so what is left of their minutes or a limit is exact when it is read.
  */
 
-import type * as Plan from "../plan/plan.ts";
-import { tierOf } from "../plan/plan.ts";
-import * as PlanSql from "../plan/plan-sql.ts";
+import type { CreditsContext } from "../credits/credits-ops.ts";
+import * as CreditsOps from "../credits/credits-ops.ts";
+import { charsOf } from "../credits/credits.ts";
 import { LIMITS, level, waitFor } from "./usage-limit.ts";
 import type {
   Admission,
@@ -26,14 +26,11 @@ import {
 } from "./usage.ts";
 import * as UsageSql from "./usage-sql.ts";
 
-/** What admitting and counting work needs: the person's own storage. */
-export interface UsageContext {
-  readonly sql: SqlStorage;
-  readonly personId: string;
-  readonly allowances: Plan.Allowances;
-  /** Whether paying is open, so a free person may be told they can. */
-  readonly billing: boolean;
-}
+/**
+ * What admitting and counting work needs: the person's own storage,
+ * and their minutes' pricing, as the ledger does.
+ */
+export type UsageContext = CreditsContext;
 
 interface UsageContextAccess {
   readonly context: UsageContext;
@@ -65,10 +62,11 @@ function units(value: unknown, what: string): number {
 
 /**
  * How much of the work may be done now. Voice is admitted up to what
- * is left of the month's allowance, less what other stories hold, and
- * up to what its limit has room for; what is admitted is held until
- * the story reports. Other work is admitted whole or not at all, by its
- * limit alone. A refusal says which stopped it and until when.
+ * is left of the person's minutes (this month's free ones and those
+ * bought), less what other stories hold, and up to what its limit has
+ * room for; what is admitted is held until the story reports. Other
+ * work is admitted whole or not at all, by its limit alone. A refusal
+ * says which stopped it and until when.
  */
 export function admit(
   access: UsageContextAccess,
@@ -87,14 +85,12 @@ export function admit(
     limit,
     now,
   );
-  const tier = tierOf(PlanSql.select(sql, context));
   const rate = (): Refusal => ({
     reason: "rate",
     kind: work.kind,
-    plan: tier,
     limit: limit.capacity,
     until: now + waitFor(tokens, amount, limit),
-    upgrade: false,
+    buy: false,
   });
   if (work.kind !== "voice") {
     if (amount === 0) {
@@ -111,11 +107,9 @@ export function admit(
   }
   UsageSql.deleteExpiredHolds(sql, context, now);
   const month = monthOf(now);
-  const allowance =
-    tier === "paid" ? context.allowances.paid : context.allowances.free;
-  const used = UsageSql.selectMonth(sql, context, month).voice ?? 0;
-  const held = UsageSql.heldInMonth(sql, context, "voice", month);
-  const left = Math.max(0, allowance - used - held);
+  const minutes = CreditsOps.left(access, now);
+  const held = UsageSql.heldAll(sql, context);
+  const left = Math.max(0, minutes.free + minutes.bought - held);
   const room = Math.floor(tokens);
   const granted = Math.min(amount, left, room);
   let refusal: Refusal | null = null;
@@ -123,12 +117,11 @@ export function admit(
     refusal =
       left <= room
         ? {
-            reason: tier === "paid" ? "ceiling" : "allowance",
+            reason: "minutes",
             kind: "voice",
-            plan: tier,
-            limit: allowance,
+            limit: charsOf(context.pricing.freeMinutes),
             until: nextMonthStart(now),
-            upgrade: tier === "free" && context.billing,
+            buy: context.canBuy,
           }
         : rate();
   }
@@ -154,10 +147,11 @@ export function admit(
  * Counts what a story reports it did, each entry once however often it
  * is sent: entries numbered at or below the last the story had applied
  * are passed over. Characters voiced count in the month they were
- * voiced and come out of their hold; a released hold gives back to the
- * limit what it kept and was never spoken. A story counts as made
- * once. Answers the number of the last entry applied, which the story
- * may forget up to.
+ * voiced, come out of their hold, and are spent from the person's
+ * minutes, free ones first; a released hold gives back to the limit
+ * what it kept and was never spoken. A story counts as made once.
+ * Answers the number of the last entry applied, which the story may
+ * forget up to.
  */
 export function report(
   access: UsageContextAccess,
@@ -181,6 +175,7 @@ export function report(
   const had = UsageSql.selectSource(sql, context, given.source);
   let applied = had?.appliedSeq ?? 0;
   let storyCounted = had?.storyCounted ?? 0;
+  const spends: CreditsOps.Spend[] = [];
   for (const e of entries) {
     if (e.seq <= applied) {
       continue;
@@ -190,6 +185,7 @@ export function report(
       case "voice":
         if (e.amount > 0) {
           UsageSql.addToMonth(sql, context, monthOf(e.at), "voice", e.amount);
+          spends.push({ chars: e.amount, at: e.at });
         }
         if (e.hold !== null) {
           UsageSql.spendHold(sql, context, e.hold, e.amount);
@@ -210,6 +206,7 @@ export function report(
         }
     }
   }
+  CreditsOps.spend(access, spends, now);
   UsageSql.saveSource(sql, context, given.source, {
     appliedSeq: applied,
     storyCounted,
@@ -266,26 +263,17 @@ function entryOf(value: unknown): UsageEntry {
   };
 }
 
-/** This month's usage against the plan's allowance. */
+/** This month's work, counted. */
 export function monthUsage(
   access: UsageContextAccess,
   now: number,
 ): MonthUsage {
   const { context } = access;
-  const { sql } = context;
-  UsageSql.deleteExpiredHolds(sql, context, now);
   const month = monthOf(now);
-  const used = UsageSql.selectMonth(sql, context, month);
-  const tier = tierOf(PlanSql.select(sql, context));
+  const used = UsageSql.selectMonth(context.sql, context, month);
   return {
     month,
-    resetsAt: new Date(nextMonthStart(now)).toISOString(),
-    voice: {
-      used: used.voice ?? 0,
-      held: UsageSql.heldInMonth(sql, context, "voice", month),
-      allowance:
-        tier === "paid" ? context.allowances.paid : context.allowances.free,
-    },
+    voiced: used.voice ?? 0,
     stories: used.story ?? 0,
     exports: used.export ?? 0,
     publications: used.publish ?? 0,
