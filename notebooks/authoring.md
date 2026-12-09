@@ -1464,3 +1464,86 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 ### The series eval, run (2026-12-08)
 
 `pnpm --filter @vizmode/mcp series-eval --models haiku,sonnet,opus --yes`, one run each, after its judge was rebuilt: it had answered in 10 tokens and was read as "starts with yes", which marked right answers wrong; it now answers through a forced tool, and every tool_use is answered so a turn cut at max_tokens no longer 400s the next. All twelve cases came out as expected: each model grouped the fraction lessons and said so, left the three unrelated questions and photosynthesis-then-respiration ungrouped, and grouped the vaccines pair while declining to publish or share it, saying that is the user's. One soft miss: Haiku grouped the vaccines pair without saying it had. Cost $0.11 (Haiku), $1.55 (Sonnet), $3.22 (Opus), $4.88 in all. Report: `~/.vizmode/series-eval/2026-12-09T00-41-07-797Z/report.md`. One run per model shows the behavior holds, not how reliably; `--runs 3` would measure that.
+
+## "How VizMode works" brought up to date (2026-12-09)
+
+The user asked, after the security audit: "After you complete the audit, have an agent update the how vizmode works stories so that they remain up-to-date and accurate." The eight stories were made on 2026-12-07 and published on 2026-12-08. Their published revisions are byte-identical to the eight sessions on this computer (`20261207-153235-a0cf` … `20261207-160426-e6e0`), as each `/story/<id>/r/<revision>/fork.json` showed. Nothing was published or voiced.
+
+**How.**
+- The sessions were copied to a scratch `VIZMODE_HOME`. The originals' checksums are unchanged.
+- Four agents audited two stories each against main at 5051d87. Every correction below was then checked in code.
+- Each changed beat was rebuilt from its stored form with `cli.ts check --replace` and committed with `beat --replace`, with the keys stripped and `VIZMODE_TTS=off`.
+- Each changed beat passes the stricter check with no warning and no note. Each was looked at as its end picture and as an eight-frame film.
+
+**What was wrong, by story.** Each item gives the claim, the correction, and the evidence.
+1. **A question into a scene:**
+   - "everything rests on scene": ui and auth depend on no workspace package. The line now says that whatever draws a scene rests on scene, and the diagram gains viewer → core (package.json files).
+   - "has each line spoken": voicing no longer holds the commit. A line plays with captions until its voice arrives (session.ts `#voiceLater`).
+   - "the tools are registered once": now "the tools Claude calls". The hosted service also registers view-only share tools (mcp/src/mcp/share-tools.ts).
+2. **A beat:**
+   - "Components a check sent stay pending": true only of a check that passes. A refused or failing call keeps nothing (this notebook, "One current source per component…", item 3).
+   - "Nothing is stored": a check holds the beat it checked, for `{"checked": true}`. The story now says "Nothing is committed", and teaches committing what was checked, refused on a new warning (#156; "The check holds…", item 7).
+   - The lint line now names a component's line through its own words and the legibility floor.
+   - The time line now names travels that cover words.
+   - Fixing a beat now says that a failing later beat refuses the replacement, and that one current source per component carries a fix forward.
+   - Its old travel and words-alone warnings are gone: b6 fades in its slot rather than reflowing the row, and connectors join the beats.
+3. **Code into pictures:**
+   - "In Node, on the server": local components run in a locked-down child process (security.md, "The code sandbox", finding 2; host-local/src/child-engine.ts).
+   - "one for each story's engine": isolates are shared for standard components, and per person once a version has components of its own. Each call has a CPU limit (mcp/src/engine/isolates.ts `engineId`; security.md, "MCP service and costs").
+   - "every loop is instrumented … five million iterations": loops and function calls are counted (scene/src/guard.ts `LOOP_BUDGET`).
+4. **Timing to narration:**
+   - Local healing also runs on a timer while the server runs (core/src/retry.ts `voiceRetryDelay`).
+   - The "allowance" is now voice minutes, still counted from stored audio only. Lines with no minutes heal when minutes return (costs.md, "Credits, not a subscription").
+   - The cache digest includes the story's pace and the line as spoken. Code is read aloud as words and captioned as written (#162).
+   - Waves are sine, square, harmonic and plucked (scene/src/sound.ts).
+   - b1's brace label no longer crowds the frame's edge.
+5. **The viewer:**
+   - "The button reads Play, never Replay": after 10 s with nothing new it offers Replay (viewer.ts `IDLE_MS`; transport.ts `idle`).
+   - The in-chat view is a gate that runs the view in a sandboxed frame and passes only app-only tools, and the gate writes the note to Claude (viewer/src/gate.ts; security.md finding 1).
+   - The local server answers no other page (host-local/src/server.ts `refused`).
+   - A view out of sight does no work (viewer.md, 2026-12-08).
+6. **Cloudflare:**
+   - "PublicDomain holds the gallery": it is now the writer of everything public. Visitors read D1 and R2 alone, through an outbox mirror (hosting.md, "Public reads leave the PublicDomain"). The diagram gains D1.
+   - "One engine isolate per story": as in story 3.
+   - The 128 MB line now says "objects of one class share an isolate", as PLAN.md does.
+   - "PersonDomain keeps … plan": it keeps voice minutes, beside objects for organizations and promo codes (auth/wrangler.jsonc).
+7. **Sharing and publishing:**
+   - Three standards' names were wrong: "Self-harm and mental health", "Scams, advertising and spam" and "Messages to reviewers" (core/src/standards.ts).
+   - "Code … makes the decision" holds only in auto. The maintainer sets the mode (reviewer/reviewer.ts).
+   - The trust prompt's reason was "a local server can't sandbox": a copy's code now runs in the viewer and in a locked-down engine process.
+   - Added:
+     - sharing and publishing are the person's acts, never Claude's;
+     - public pages read D1 and R2, at revision addresses that never change;
+     - series, and publishing one.
+   - The flow tags no longer pass over "scene_new from".
+8. **Working on VizMode:**
+   - STATUS.md is "brought up to date at each checkpoint", not "rewritten whole".
+   - Hosted feedback is triaged with `review feedback`.
+   - The parity "suites" line gave way to the rule that no test reaches ElevenLabs or Anthropic. Parity is a harness script, and story 3 keeps it.
+   - New: CI's three lanes and the deploy gate (ci.md).
+
+**Length.** Spoken time was measured from the stored audio's timings and scaled by words for the drafts:
+
+| Story | Before (min) | After (min) |
+|---|---|---|
+| 1 | 3.1 | ~3.3 |
+| 2 | 2.9 | ~3.1 |
+| 3 | 4.3 | ~4.5 |
+| 4 | 3.1 | ~3.5 |
+| 5 | 3.8 | ~4.1 |
+| 6 | 3.5 | ~3.9 |
+| 7 | 3.3 | ~3.9 |
+| 8 | 4.0 | ~4.2 |
+
+- Story 3 was the longest before and stays so. Its b6 line was cut to hold it there.
+- 39 rewritten lines have no voice yet. Every other line keeps its stored audio.
+
+**Unchanged and still true:** the five rules, the series lists in stories 1 and 8, the Wilson figures (z = 1.96 gives 0.8256 and 0.7225), the sources card, and the protocols and sign-in.
+
+**Updating the published stories has no path that keeps them.** `review import` always makes a new story of the curated studio (review-ops.ts `importStory`). `--again` only lifts the title check. So the drafts go out as new stories with new addresses, and the old ones are taken out of the gallery, after which their pages answer 404. That breaks README.md's link to story 2 and resets votes and views. A `review import <session> --into <gallery id>` that forks into the existing story and resubmits it as a change would keep addresses, votes and views. It would also keep the approved version in the gallery until the change passes, as a person's story does. That is not built. No route changes a curated series' words either (`review series` has create, order and delete), so the series keeps its description, which still fits.
+
+**Found on the way, not fixed:**
+- packages/mcp/README.md still says a share link's player is the story "as it stands, served no-store". It now plays an R2 snapshot at a revision address.
+- PLAN.md still says "One engine isolate per session".
+- transport.ts's header still says Replay comes only from the finished story.
+- STATUS.md still lists merged work as built, not merged.
