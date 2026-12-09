@@ -340,6 +340,9 @@ void suite(
           await clean(tab, `${setting.name} story page`);
           await shot(tab, setting.name, "story-share");
           await tab.keyboard.press("Escape");
+          // Gone once it has finished closing, when it gives the focus
+          // back to the player, which would close a menu opened before.
+          await sheet.waitFor({ state: "hidden" });
 
           // The header: the Work badge, and the menu on the email.
           const header = tab.locator("header.site-header");
