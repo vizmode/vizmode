@@ -554,7 +554,7 @@ export function registerTools(
   server.registerTool(
     "scene_beat",
     {
-      title: "VizMode: commit a beat",
+      title: "Commit a beat",
       description: BEAT_PRIMER,
       inputSchema: BEAT_INPUT,
     },
@@ -630,7 +630,7 @@ export function registerTools(
   server.registerTool(
     "scene_check",
     {
-      title: "VizMode: check a beat without committing",
+      title: "Check a beat without committing",
       description: CHECK_PRIMER,
       inputSchema: CHECK_INPUT,
       annotations: { readOnlyHint: true },
@@ -728,7 +728,7 @@ export function registerTools(
   server.registerTool(
     "scene_get",
     {
-      title: "VizMode: read the scene",
+      title: "Read the scene",
       description: GET_PRIMER,
       inputSchema: z.object({
         beat: z
@@ -758,7 +758,7 @@ export function registerTools(
   server.registerTool(
     "scene_open",
     {
-      title: "VizMode: reopen an earlier session",
+      title: "Reopen an earlier session",
       description:
         'Reopen a VizMode session by name, with its turns and components, so this conversation continues its scene. A restarted server starts empty; if this conversation used VizMode before, its earlier results name the session ("session: ..." heads every scene readout; older results show it in a viewer link, /s/<name>). Reopen that one instead of starting over.',
       inputSchema: z.object({ session: z.string().min(1) }),
@@ -798,7 +798,7 @@ export function registerTools(
   server.registerTool(
     "scene_new",
     {
-      title: "VizMode: start a new story",
+      title: "Start a new story",
       description: NEW_PRIMER,
       inputSchema: z.object({
         from: z.string().min(1).optional().describe(FROM_PRIMER),
@@ -878,7 +878,7 @@ export function registerTools(
   server.registerTool(
     "scene_series",
     {
-      title: "VizMode: the user's series",
+      title: "The user's series",
       description: SERIES_PRIMER,
       inputSchema: z.object({
         series: z
@@ -941,7 +941,7 @@ export function registerTools(
   server.registerTool(
     "scene_frame",
     {
-      title: "VizMode: picture of a state",
+      title: "Picture of a state",
       description: FRAME_PRIMER,
       inputSchema: z.object({
         beat: z
@@ -1012,7 +1012,7 @@ export function registerTools(
   server.registerTool(
     "scene_film",
     {
-      title: "VizMode: contact sheet of a beat over time",
+      title: "Contact sheet of a beat over time",
       description: FILM_PRIMER,
       inputSchema: z.object({
         beat: z
@@ -1079,7 +1079,7 @@ export function registerTools(
   server.registerTool(
     "scene_library",
     {
-      title: "VizMode: components",
+      title: "Components",
       description: LIBRARY_PRIMER,
       inputSchema: z.object({
         name: z
@@ -1213,7 +1213,7 @@ export function registerTools(
   server.registerTool(
     "scene_guide",
     {
-      title: "VizMode: start here, the manual and guides",
+      title: "Start here, the manual and guides",
       description: GUIDE_PRIMER,
       inputSchema: z.object({
         topic: z
@@ -1243,7 +1243,7 @@ export function registerTools(
   server.registerTool(
     "scene_feedback",
     {
-      title: "VizMode: report a problem or a missing capability",
+      title: "Report a problem or a missing capability",
       description:
         "Tell VizMode's developers what got in your way: something the format could not express, an error that did not tell you how to fix it, a picture that came out wrong, or a capability you needed. Be specific. Use it when the user asks you to report on VizMode, or when something blocks you.",
       inputSchema: z.object({
@@ -1311,7 +1311,7 @@ export function registerTools(
   server.registerTool(
     "scene_export",
     {
-      title: "VizMode: export the story",
+      title: "Export the story",
       description:
         'Save the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. "video" writes an MP4 of every turn played in sequence, as the viewer plays it, narrated and captioned; it takes about a minute for a few minutes of story. Use it when the user asks to export, save, download or share the story. Both take their title from the story, so name it first ("story": {"title", "description"} on a beat).',
       inputSchema: z.object({
@@ -1426,7 +1426,7 @@ export function registerTools(
   server.registerTool(
     "scene_remove_beat",
     {
-      title: "VizMode: take back the latest beat",
+      title: "Take back the latest beat",
       description: REMOVE_PRIMER,
       inputSchema: z.object({
         beat: z
@@ -1465,7 +1465,7 @@ export function registerTools(
   server.registerTool(
     "scene_reset",
     {
-      title: "VizMode: start over",
+      title: "Start over",
       description: RESET_PRIMER,
       annotations: { destructiveHint: true },
     },
@@ -1738,7 +1738,7 @@ export function registerShowTool(
   server.registerTool(
     "scene_show",
     {
-      title: "VizMode: show the scene in this reply",
+      title: "Show the scene in this reply",
       description: SHOW_PRIMER,
       // The view, under both keys ext-apps' registerAppTool writes: the
       // spec's `ui.resourceUri`, and the flat "ui/resourceUri" that hosts
@@ -1847,7 +1847,7 @@ export function registerViewTools(
   server.registerTool(
     "scene_view_state",
     {
-      title: "VizMode view: session state",
+      title: "Session state",
       description:
         "A session's beats and components. Given the stamp of the state it has, only whether that is still current.",
       inputSchema: z.object({
@@ -1914,7 +1914,7 @@ export function registerViewTools(
   server.registerTool(
     "scene_view_asset",
     {
-      title: "VizMode view: narration audio",
+      title: "Narration audio",
       description: "A piece of a session asset, base64.",
       inputSchema: z.object({
         session: z.string(),
@@ -1951,7 +1951,7 @@ export function registerViewTools(
     server.registerTool(
       "scene_view_chunk",
       {
-        title: "VizMode view: fonts and MathJax",
+        title: "Fonts and MathJax",
         description: "A piece of the viewer's fonts or MathJax, base64.",
         inputSchema: z.object({
           file: z.string().regex(CHUNK_FILE),
@@ -1987,7 +1987,7 @@ export function registerViewTools(
   server.registerTool(
     "scene_view_event",
     {
-      title: "VizMode view: report an interaction",
+      title: "Report an interaction",
       description: "Something the user did in the view.",
       inputSchema: z.object({
         session: z.string(),
@@ -2036,7 +2036,7 @@ export function registerViewTools(
   server.registerTool(
     "scene_view_report",
     {
-      title: "VizMode view: diagnostics",
+      title: "Diagnostics",
       description: "What the view could and could not do.",
       inputSchema: z.object({
         session: z.string().optional(),

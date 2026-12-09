@@ -137,7 +137,7 @@ export function registerShareTools(
   server.registerTool(
     SHARE_TOOLS.sharing,
     {
-      title: "VizMode view: sharing",
+      title: "Sharing",
       description: "The story's link and whether it is shared.",
       inputSchema: z.object({ session }),
       annotations: { readOnlyHint: true },
@@ -152,7 +152,7 @@ export function registerShareTools(
   server.registerTool(
     SHARE_TOOLS.setSharing,
     {
-      title: "VizMode view: link sharing",
+      title: "Link sharing",
       description: "Turns sharing by link on or off.",
       inputSchema: z.object({ session, shared: z.boolean() }),
       annotations: { idempotentHint: true },
@@ -180,7 +180,7 @@ export function registerShareTools(
   server.registerTool(
     SHARE_TOOLS.embed,
     {
-      title: "VizMode view: embed code",
+      title: "Embed code",
       description: "The code that embeds the story in a web page.",
       inputSchema: z.object({ session }),
       annotations: { readOnlyHint: true },
@@ -205,7 +205,7 @@ export function registerShareTools(
   server.registerTool(
     SHARE_TOOLS.siteLink,
     {
-      title: "VizMode view: open on the site",
+      title: "Open on the site",
       description: "The address that opens the story's page on the site.",
       inputSchema: z.object({ session }),
       annotations: { readOnlyHint: true },
