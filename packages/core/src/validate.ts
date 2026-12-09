@@ -149,6 +149,19 @@ const BRIEF = 0.5;
 const SAMPLES = [0.25, 0.5, 0.75];
 
 /**
+ * Where a travel is caught on its way: finer than SAMPLES, so how long
+ * a traveller covers words can be told, a sixth of the way at a time.
+ */
+const TRAVEL_SAMPLES = [1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6];
+
+/**
+ * How long, in seconds at the narration's pace, a traveller may cover
+ * words on its way before they are missed: the corpus's tokens hop
+ * across a label in under a fifth of a second.
+ */
+const PASSING = 0.4;
+
+/**
  * How long, in seconds at the narration's pace, a state must hold
  * still between changes to be held to the lint. A token set down on a
  * box for half a second on its way elsewhere reads as part of its
@@ -799,9 +812,13 @@ async function lintTravels(
       continue;
     }
     // The nodes whose words each traveller lies on, over or under, on
-    // its way, and the words said when it does: one warning a travel.
-    const met = new Map<string, { nodes: Set<string>; at: string[] }>();
-    for (const t of SAMPLES) {
+    // its way, at how many of the moments, and the words said when it
+    // does: one warning a travel, for what it covers a while.
+    const met = new Map<
+      string,
+      { nodes: Map<string, number>; at: Map<string, string[]> }
+    >();
+    for (const t of TRAVEL_SAMPLES) {
       const when = change.start + (change.end - change.start) * t;
       const move = travelMoves(
         travellers,
@@ -827,14 +844,20 @@ async function lintTravels(
           continue;
         }
         const entry = met.get(other.traveller) ?? {
-          nodes: new Set<string>(),
-          at: [],
+          nodes: new Map<string, number>(),
+          at: new Map<string, string[]>(),
         };
-        entry.nodes.add(other.node);
+        const seen = entry.at.get(other.node) ?? [];
         const word = wordAt(timed, when);
-        if (!entry.at.includes(word)) {
-          entry.at.push(word);
+        // One moment counted once, however many warnings it gave.
+        if (!seen.includes(`${t}`)) {
+          seen.push(`${t}`);
+          entry.nodes.set(other.node, (entry.nodes.get(other.node) ?? 0) + 1);
         }
+        if (!seen.includes(word)) {
+          seen.push(word);
+        }
+        entry.at.set(other.node, seen);
         met.set(other.traveller, entry);
       }
       for (const id of travellers) {
@@ -880,8 +903,29 @@ async function lintTravels(
         warnings.add(issues);
       }
     }
-    for (const [id, { nodes, at }] of met) {
-      const names = [...nodes].map((n) => `"${n}"`);
+    // A pass over words for a moment is motion, as a token hops across
+    // the cells it is not bound for; words covered for over a third of
+    // the way, or for longer than PASSING, are hidden long enough to be
+    // missed. Where it comes to rest on them, the state it rests in says
+    // so.
+    const span = change.end - change.start;
+    for (const [id, entry] of met) {
+      const long = [...entry.nodes].filter(([, n]) => {
+        const share = n / TRAVEL_SAMPLES.length;
+        return share > 1 / 3 || share * span > PASSING;
+      });
+      if (long.length === 0) {
+        continue;
+      }
+      const nodes = long.map(([n]) => n);
+      const at = [
+        ...new Set(
+          nodes.flatMap((n) =>
+            (entry.at.get(n) ?? []).filter((w) => Number.isNaN(Number(w))),
+          ),
+        ),
+      ];
+      const names = nodes.map((n) => `"${n}"`);
       const listed =
         names.length === 1
           ? names[0]!
@@ -890,8 +934,8 @@ async function lintTravels(
         {
           severity: "warning",
           node: id,
-          message: `on its way in ${describeStep(step, index)} it crosses ${listed} where there are words, its own or theirs (at ${at.join(", ")}), so they are hidden as it passes; give it a "via" that goes around, or set the "z"s so the words stay on top`,
-          measure: { subject: `travels over ${index}`, excess: nodes.size },
+          message: `on its way in ${describeStep(step, index)} it crosses ${listed} where there are words, its own or theirs (at ${at.join(", ")}), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top`,
+          measure: { subject: `travels over ${index}`, excess: nodes.length },
         },
       ]);
     }

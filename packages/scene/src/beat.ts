@@ -429,6 +429,11 @@ export interface Folded {
   /** What folding found that leaves the beat valid but likely wrong. */
   readonly warnings?: readonly BeatIssue[];
   /**
+   * What a check tells beside its warnings, which neither a commit nor
+   * the warnings a check holds count: where an anchor said twice bound.
+   */
+  readonly notes?: readonly BeatIssue[];
+  /**
    * For an opening that zooms through a node: the name, and the scene
    * it must be drawn in, so the check can find a part the fold cannot
    * see. That is the scene being left for a dive, and the new scene
@@ -949,21 +954,19 @@ export function foldBeat(
     lines,
     cues,
     issues,
-    warnings: [
-      ...ambiguousWords(beat.script, cues, lines),
-      ...leftBehind(scene, leftBy, beat.script, library),
-    ],
+    warnings: leftBehind(scene, leftBy, beat.script, library),
+    notes: ambiguousWords(beat.script, cues, lines),
     ...(zoom === undefined ? {} : { zoom }),
   };
 }
 
 /**
  * Steps whose "at" names a word said more than once in its line, with
- * no "#n" to say which: the step binds to the first, which may not be
- * the one meant, and nothing else would say so. Each says where it
- * bound and how to name the others; "word#1" keeps the first and says
- * so. A list's later words walk forward from the one before, so only
- * its first is asked about.
+ * no "#n" to say which: the step binds to the first, which is most
+ * often the one meant, so the check notes where it bound and how to
+ * name the others, and nothing warns. "word#1" says the first outright.
+ * A list's later words walk forward from the one before, so only its
+ * first is noted.
  */
 function ambiguousWords(
   script: readonly Step[],
@@ -1021,7 +1024,7 @@ function ambiguousWords(
     const named = steps.map((i) => describeStep(script[i]!, i));
     return {
       step: steps[0]!,
-      message: `${named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`}: "at": "${at}" is said ${said.length} times in line ${line.id}, so ${steps.length === 1 ? "it binds" : "each binds"} to the first, ${around(said[0]!)}; write ${others.join(", ")}${said.length > 4 ? ", and so on" : ""}, or "${prefix}${text}#1" to keep the first`,
+      message: `${named.length === 1 ? named[0] : `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`}: "at": "${at}" bound to its first of ${said.length} in line ${line.id}, ${around(said[0]!)}; ${others.join(", ")}${said.length > 4 ? ", and so on" : ""} name the others`,
     };
   });
 }
