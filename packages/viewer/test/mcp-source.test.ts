@@ -96,6 +96,43 @@ void suite("the in-chat view's events", () => {
     }
   });
 
+  void test("a refused state is asked again, later each time, and loads once answered", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    let asked = 0;
+    const app = {
+      callServerTool: () => {
+        asked++;
+        return asked <= 3
+          ? Promise.reject(new Error("too many requests; wait a minute"))
+          : Promise.resolve({ structuredContent: { id: "s1", beats: [] } });
+      },
+    } as unknown as App;
+    const loading = new McpSource(app, "s1").state();
+    for (let i = 0; i < 100 && asked < 4; i++) {
+      t.mock.timers.tick(500);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    assert.equal(((await loading) as unknown as { id: string }).id, "s1");
+    assert.equal(asked, 4);
+  });
+
+  void test("a state refused every time says so, in the service's words", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const app = {
+      callServerTool: () =>
+        Promise.reject(new Error("too many requests; wait a minute")),
+    } as unknown as App;
+    const loading = new McpSource(app, "s1").state();
+    const failed = assert.rejects(loading, /too many requests/);
+    for (let i = 0; i < 200; i++) {
+      t.mock.timers.tick(500);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    await failed;
+  });
+
   void test("one that fails holds none after it", async () => {
     const { app, arrived } = host(
       () => 5,
