@@ -49,11 +49,14 @@
  *     pnpm --filter @vizmode/mcp review series create --title "…" --description "…"
  *             [--category <id>] [--cover <gallery id>] <gallery ids in order…> --yes
  *     pnpm --filter @vizmode/mcp review series order <page> <gallery ids in order…> --yes
+ *     pnpm --filter @vizmode/mcp review series words <page> [--title "…"] [--description "…"] --yes
  *     pnpm --filter @vizmode/mcp review series delete <page> --yes
  *         series (scripts/review-series.ts): those in review, one with
  *         its stories, and the curated studio's own, made of its
  *         imported stories by their gallery ids, in order, and sent to
- *         review; `order` gives its whole list from then on. A series
+ *         review; `order` gives its whole list from then on; `words`
+ *         sends a new title or description to review, the gallery
+ *         keeping the approved words until they are approved. A series
  *         is approved, held or declined as a story is, by its page's
  *         id (`review approve <page> --yes`; with --story, on the series
  *         itself rather than new words waiting on it). `list` lists
@@ -69,6 +72,18 @@
  *         --credit say otherwise; a session copied from a published
  *         story follows that story's license. A title imported before
  *         is refused unless --again.
+ *     pnpm --filter @vizmode/mcp review import <session> --into <gallery id>
+ *             [--category id] [--license id] [--credit "…"] (--dry-run | --yes)
+ *         a story on this computer as the new revision of a curated
+ *         story already imported, by its gallery id: the same story,
+ *         page and gallery id, so its votes, views, series and links
+ *         stay. It goes to review as a change, as a person's published
+ *         story does: the gallery and its page show the approved
+ *         version until `review approve <gallery id> --yes`. Its
+ *         category, license and credit stay unless the flags change
+ *         them. --dry-run says what would change (beats, title,
+ *         description, lines voiced, category, license) and writes
+ *         nothing. A story not of the curated studio is refused.
  *     pnpm --filter @vizmode/mcp review assets [status] [--json]
  *     pnpm --filter @vizmode/mcp review assets backfill --yes
  *     pnpm --filter @vizmode/mcp review assets seal [--no-backfill] --yes
@@ -324,6 +339,7 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review hold <id> [--story] --reason "…" --yes
        review decline <id> [--story] --reason "…" --yes
 ${SERIES_USAGE}       review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
+       review import <session> --into <gallery id> [--category <id>] [--license <id>] [--credit "…"] (--dry-run | --yes)
        review assets [status] [--json]
        review assets backfill --yes
        review assets seal [--no-backfill] --yes
@@ -598,6 +614,8 @@ const OPTIONS = {
   license: { type: "string" },
   credit: { type: "string" },
   again: { type: "boolean" },
+  into: { type: "string" },
+  "dry-run": { type: "boolean" },
   "no-backfill": { type: "boolean" },
   grant: { type: "string" },
   note: { type: "string" },
@@ -1672,8 +1690,26 @@ async function importSession(
     io.err("--credit: a name of 1 to 80 characters\n");
     return 2;
   }
-  if (values.yes !== true) {
-    io.err("import sends a story to the gallery's review: add --yes\n");
+  const into = values.into;
+  const dryRun = values["dry-run"] === true;
+  if (into !== undefined && !/^[\w-]{1,64}$/.test(into)) {
+    io.err("--into: the gallery id of a curated story, as list shows them\n");
+    return 2;
+  }
+  if (into === undefined && dryRun) {
+    io.err("--dry-run says what an import --into would change: add --into\n");
+    return 2;
+  }
+  if (into !== undefined && values.again === true) {
+    io.err("--again is for a new story; --into makes a new revision\n");
+    return 2;
+  }
+  if (values.yes !== true && !dryRun) {
+    io.err(
+      into === undefined
+        ? "import sends a story to the gallery's review: add --yes\n"
+        : "import --into sends a new revision to the gallery's review: add --yes, or --dry-run to see what would change\n",
+    );
     return 2;
   }
   const root = io.sessions ?? sessionsDir();
@@ -1684,13 +1720,15 @@ async function importSession(
     return 1;
   }
   const form = publicStory(record);
-  const category = values.category ?? form.category;
+  // Into a curated story, its shelf stays unless --category says one.
+  const category =
+    into === undefined ? (values.category ?? form.category) : values.category;
   const problems = [
     ...((form.title ?? "").trim() === "" ? ["it has no title"] : []),
     ...((form.description ?? "").trim() === ""
       ? ["it has no description"]
       : []),
-    ...(category === undefined
+    ...(category === undefined && into === undefined
       ? [
           `it has no category: add --category, one of ${CATEGORY_IDS.join(", ")}`,
         ]
@@ -1726,7 +1764,9 @@ async function importSession(
       : readStoryLicense(origin.license);
   const body = JSON.stringify({
     story: { ...form, assets },
-    category,
+    ...(category === undefined ? {} : { category }),
+    ...(into === undefined ? {} : { into }),
+    ...(dryRun ? { dryRun: true } : {}),
     ...(values.license === undefined ? {} : { license: values.license }),
     ...(values.credit === undefined ? {} : { credit: values.credit }),
     ...(origin === undefined
@@ -1757,12 +1797,18 @@ async function importSession(
     body,
   });
   if (!r.ok) {
+    const said = (await r.text()).trim();
+    // A wrong token's 404 says only "not found"; --into's names the id.
     io.err(
-      r.status === 404
+      r.status === 404 && said === "not found"
         ? "refused: the review routes answer 404 to a wrong token, or where VIZMODE_REVIEW_TOKEN is not set\n"
-        : `refused (${r.status}): ${(await r.text()).trim()}\n`,
+        : `refused (${r.status}): ${said}\n`,
     );
     return 1;
+  }
+  if (dryRun) {
+    io.out(planText((await r.json()) as Plan));
+    return 0;
   }
   const s = (await r.json()) as Submission;
   io.out(line(s));
@@ -1773,9 +1819,53 @@ async function importSession(
         ? " --local"
         : "";
   io.out(
-    `in review; to publish it: review approve ${s.galleryId} --yes${where}\n`,
+    s.target === "change"
+      ? `a change to the published story, in review; the gallery and its page show the approved version until: review approve ${s.galleryId} --yes${where}\n`
+      : s.state === "published"
+        ? "the same as the published version, as the public sees it: nothing waits for review\n"
+        : `in review; to publish it: review approve ${s.galleryId} --yes${where}\n`,
   );
   return 0;
+}
+
+/** What an import --into would change, as the route answers a dry run. */
+export interface Plan {
+  readonly dryRun: true;
+  readonly galleryId: string;
+  readonly state: string;
+  readonly waiting: string | null;
+  readonly beats: { readonly from: number; readonly to: number };
+  readonly lines: { readonly voiced: number; readonly total: number };
+  readonly title: { readonly from: string; readonly to: string };
+  readonly description: { readonly from: string; readonly to: string };
+  readonly category: { readonly from: string; readonly to: string };
+  readonly license: {
+    readonly from: Submission["license"];
+    readonly to: NonNullable<Submission["license"]>;
+  };
+  readonly as: "change" | "submission";
+}
+
+/** A dry run's plan, as `import --into --dry-run` prints it. */
+export function planText(p: Plan): string {
+  const words = (name: string, c: { from: string; to: string }) =>
+    c.from === c.to
+      ? [`${name}: unchanged, "${printable(c.to)}"`]
+      : [`${name}:`, `  - ${printable(c.from)}`, `  + ${printable(c.to)}`];
+  const said = licenseText;
+  return [
+    `dry run, nothing written: ${p.galleryId} (${p.state}${p.waiting === null ? "" : `, a change ${p.waiting} waiting, which this replaces`})`,
+    `beats: ${p.beats.from === p.beats.to ? `unchanged, ${p.beats.to}` : `${p.beats.from} → ${p.beats.to}`}`,
+    `lines voiced: ${p.lines.voiced} of ${p.lines.total}`,
+    ...words("title", p.title),
+    ...words("description", p.description),
+    `category: ${p.category.from === p.category.to ? `unchanged, ${p.category.to}` : `${p.category.from} → ${p.category.to}`}`,
+    `license: ${said(p.license.from) === said(p.license.to) ? `unchanged, ${said(p.license.to)}` : `${said(p.license.from)} → ${said(p.license.to)}`}`,
+    p.as === "change"
+      ? "it would wait in review as a change; the gallery and its page show the approved version until it is approved"
+      : "it would go to review anew, as the story's own submission, under the same gallery id",
+    "",
+  ].join("\n");
 }
 
 function line(s: Submission): string {
@@ -1827,7 +1917,10 @@ function changes(s: Submission): string {
 
 /** A submission's license as a line names it: "CC BY 4.0 by VizMode". */
 function licensed(s: Submission): string {
-  const l = s.license;
+  return licenseText(s.license);
+}
+
+function licenseText(l: Submission["license"] | undefined): string {
   if (l === null || l === undefined) {
     return "no license";
   }

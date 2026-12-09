@@ -30,12 +30,14 @@
  *       a decision on what the GET answers, or on `target`; approving a
  *       change puts it in the gallery in place of the version there
  *   GET  /review/series[?state=], POST /review/series, GET|DELETE
- *        /review/series/:page, POST /review/series/:page/order
+ *        /review/series/:page, POST /review/series/:page/order|words
  *       series in review, and the curated studio's own (review-series.ts);
  *       a decision on a series is made here, by its page's id, as on a
  *       story by its gallery id
- *   POST /review/import                         {"story", "category"?, "again"?}
- *       a story from the maintainer's computer, into review (review-ops.ts)
+ *   POST /review/import       {"story", "category"?, "again"?, "into"?, "dryRun"?}
+ *       a story from the maintainer's computer, into review, or `into`
+ *       a curated story as its new revision (review-ops.ts); a dry run
+ *       answers what would change
  *   GET  /review/assets                         the asset registry's counts
  *   POST /review/assets/backfill                {"objects": [StoryDomain ids]}
  *   POST /review/assets/seal
@@ -261,7 +263,9 @@ async function importRoute(env: Env, request: Request): Promise<Response> {
   if (!imported.ok) {
     throw new HttpError(imported.status, imported.error);
   }
-  return json(imported.submission, 201);
+  return "plan" in imported
+    ? json(imported.plan)
+    : json(imported.submission, 201);
 }
 
 const ASSETS_PREFIX = "/review/assets";

@@ -209,85 +209,116 @@ function saveRecord(
   storage: DurableObjectStorage,
   record: SessionRecord,
 ): void {
+  storage.transactionSync(() => writeRecord(storage.sql, record));
+}
+
+/**
+ * Replaces the story's content whole with `record`, in one transaction:
+ * its beats, library versions, edits, pictures, what checks left
+ * pending, the latest check and its viewers' events go, and the
+ * record's are written in their place. For the maintainer's import of
+ * a new revision into a curated story (review-ops.ts), where library
+ * versions and pictures, which saveRecord only ever adds to, must be
+ * the new record's and no others.
+ */
+function replaceRecord(
+  storage: DurableObjectStorage,
+  record: SessionRecord,
+): void {
   const sql = storage.sql;
-  const id = record.id;
   storage.transactionSync(() => {
-    sql.exec(
-      "UPDATE Story SET title = ?, description = ?, poster = ?, " +
-        "eventsSeen = ?, replies = ?, pronounce = ?, sources = ?, " +
-        "audience = ?, category = ?, forkedFrom = ?, confidence = ?, " +
-        "sourcesCard = ?, named = ?, everCommitted = MAX(everCommitted, ?) " +
-        "WHERE storyId = ?",
-      record.title ?? null,
-      record.description ?? null,
-      record.poster === undefined ? null : JSON.stringify(record.poster),
-      record.eventsSeen,
-      record.replies === undefined ? null : JSON.stringify(record.replies),
-      record.pronounce === undefined ? null : JSON.stringify(record.pronounce),
-      record.sources === undefined ? null : JSON.stringify(record.sources),
-      record.audience ?? null,
-      record.category === undefined ? null : JSON.stringify(record.category),
-      record.forkedFrom === undefined
-        ? null
-        : JSON.stringify(record.forkedFrom),
-      record.confidence ?? null,
-      record.sourcesCard === true ? 1 : null,
-      record.named === undefined ? null : JSON.stringify(record.named),
-      record.beats.length > 0 ? 1 : 0,
-      id,
-    );
-    sql.exec("DELETE FROM Beat WHERE storyId = ?", id);
-    record.beats.forEach((entry, position) => {
-      sql.exec(
-        "INSERT INTO Beat (storyId, position, beatId, entry) VALUES (?, ?, ?, ?)",
-        id,
-        position,
-        entry.id,
-        JSON.stringify(entry),
-      );
-    });
-    sql.exec(
-      "DELETE FROM Library WHERE storyId = ? AND version > ?",
-      id,
-      record.libraries.length,
-    );
-    for (const v of record.libraries) {
-      sql.exec(
-        "INSERT INTO Library (storyId, version, sources, compiled) " +
-          "VALUES (?, ?, ?, ?) ON CONFLICT (storyId, version) DO NOTHING",
-        id,
-        v.version,
-        JSON.stringify(v.sources),
-        JSON.stringify(v.compiled),
-      );
+    for (const table of REPLACED) {
+      sql.exec(`DELETE FROM ${table} WHERE storyId = ?`, record.id);
     }
-    const edits = record.edits ?? [];
-    sql.exec(
-      "DELETE FROM Edit WHERE storyId = ? AND position >= ?",
-      id,
-      edits.length,
-    );
-    edits.forEach((e, position) => {
-      sql.exec(
-        "INSERT INTO Edit (storyId, position, beatId, kind, at) " +
-          "VALUES (?, ?, ?, ?, ?) ON CONFLICT (storyId, position) DO NOTHING",
-        id,
-        position,
-        e.beat,
-        e.kind,
-        e.at,
-      );
-    });
-    for (const [name, entry] of Object.entries(record.images ?? {})) {
-      sql.exec(
-        "INSERT INTO Image (storyId, name, entry) VALUES (?, ?, ?) " +
-          "ON CONFLICT (storyId, name) DO UPDATE SET entry = excluded.entry",
-        id,
-        name,
-        JSON.stringify(entry),
-      );
-    }
+    writeRecord(sql, record);
   });
+}
+
+/** The tables replaceRecord empties before writing the record. */
+const REPLACED = [
+  "Library",
+  "Edit",
+  "Image",
+  "Pending",
+  "Checked",
+  "Event",
+] as const;
+
+function writeRecord(sql: SqlStorage, record: SessionRecord): void {
+  const id = record.id;
+  sql.exec(
+    "UPDATE Story SET title = ?, description = ?, poster = ?, " +
+      "eventsSeen = ?, replies = ?, pronounce = ?, sources = ?, " +
+      "audience = ?, category = ?, forkedFrom = ?, confidence = ?, " +
+      "sourcesCard = ?, named = ?, everCommitted = MAX(everCommitted, ?) " +
+      "WHERE storyId = ?",
+    record.title ?? null,
+    record.description ?? null,
+    record.poster === undefined ? null : JSON.stringify(record.poster),
+    record.eventsSeen,
+    record.replies === undefined ? null : JSON.stringify(record.replies),
+    record.pronounce === undefined ? null : JSON.stringify(record.pronounce),
+    record.sources === undefined ? null : JSON.stringify(record.sources),
+    record.audience ?? null,
+    record.category === undefined ? null : JSON.stringify(record.category),
+    record.forkedFrom === undefined ? null : JSON.stringify(record.forkedFrom),
+    record.confidence ?? null,
+    record.sourcesCard === true ? 1 : null,
+    record.named === undefined ? null : JSON.stringify(record.named),
+    record.beats.length > 0 ? 1 : 0,
+    id,
+  );
+  sql.exec("DELETE FROM Beat WHERE storyId = ?", id);
+  record.beats.forEach((entry, position) => {
+    sql.exec(
+      "INSERT INTO Beat (storyId, position, beatId, entry) VALUES (?, ?, ?, ?)",
+      id,
+      position,
+      entry.id,
+      JSON.stringify(entry),
+    );
+  });
+  sql.exec(
+    "DELETE FROM Library WHERE storyId = ? AND version > ?",
+    id,
+    record.libraries.length,
+  );
+  for (const v of record.libraries) {
+    sql.exec(
+      "INSERT INTO Library (storyId, version, sources, compiled) " +
+        "VALUES (?, ?, ?, ?) ON CONFLICT (storyId, version) DO NOTHING",
+      id,
+      v.version,
+      JSON.stringify(v.sources),
+      JSON.stringify(v.compiled),
+    );
+  }
+  const edits = record.edits ?? [];
+  sql.exec(
+    "DELETE FROM Edit WHERE storyId = ? AND position >= ?",
+    id,
+    edits.length,
+  );
+  edits.forEach((e, position) => {
+    sql.exec(
+      "INSERT INTO Edit (storyId, position, beatId, kind, at) " +
+        "VALUES (?, ?, ?, ?, ?) ON CONFLICT (storyId, position) DO NOTHING",
+      id,
+      position,
+      e.beat,
+      e.kind,
+      e.at,
+    );
+  });
+  for (const [name, entry] of Object.entries(record.images ?? {})) {
+    sql.exec(
+      "INSERT INTO Image (storyId, name, entry) VALUES (?, ?, ?) " +
+        "ON CONFLICT (storyId, name) DO UPDATE SET entry = excluded.entry",
+      id,
+      name,
+      JSON.stringify(entry),
+    );
+  }
 }
 
 function appendEvent(
@@ -425,6 +456,7 @@ export {
   insertStory as insert,
   loadRecord,
   saveRecord,
+  replaceRecord,
   appendEvent,
   selectEvents,
   deleteEvents,
