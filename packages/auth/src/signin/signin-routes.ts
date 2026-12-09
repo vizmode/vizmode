@@ -19,12 +19,18 @@ import type { Env } from "../cloudflare.ts";
 import { authorizationServer } from "../oauth/oauth.ts";
 import { isAsset, serveAsset } from "../page/page-assets.ts";
 import { problemPage } from "../page/problem-page.ts";
-import { noProviders, notFound, unknownProvider } from "../page/problems.ts";
+import {
+  noProviders,
+  notFound,
+  notFromHere,
+  unknownProvider,
+} from "../page/problems.ts";
 import { person } from "../person/person-client.ts";
 import { personOf } from "../session/session.ts";
 import { clearCookie, readCookie } from "../util/cookies.ts";
 import { HttpError, redirect } from "../util/http.ts";
 import { limited } from "../util/limits.ts";
+import { postedFrom } from "../util/origin.ts";
 import type { Return } from "./signin.ts";
 import {
   SESSION_COOKIE,
@@ -148,11 +154,17 @@ async function purposeOf(env: Env, back: Return): Promise<Purpose> {
 }
 
 /**
- * Ends this browser's session here. A post, so another site cannot
- * sign a person out with a link; the session cookie is SameSite=Lax,
- * so another site's form arrives without it and ends nothing.
+ * Ends this browser's session here. A post, from a page of this
+ * origin's or the site's (Sign out, and consent's Switch), so another
+ * site cannot sign a person out with a link or a form: the session
+ * cookie is SameSite=Lax, so another site's form would arrive without
+ * it and end nothing on the server, but the answer's cleared cookie
+ * would still sign the browser out.
  */
 async function signOut(request: Request, env: Env): Promise<Response> {
+  if (!postedFrom(request, [env.VIZMODE_ISSUER, env.VIZMODE_SITE_ORIGIN])) {
+    throw new HttpError(403, notFromHere());
+  }
   const token = readCookie(request, SESSION_COOKIE);
   const personId = token === undefined ? undefined : personOf(token);
   if (token !== undefined && personId !== undefined) {

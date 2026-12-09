@@ -19,7 +19,7 @@ const {
   accountKey,
   describe,
   exchange,
-  isJwtBearer,
+  isClaudeBearer,
   limitIssuer,
   mayUseGrant,
   trace,
@@ -167,36 +167,94 @@ void suite("limits", () => {
     assert.deepEqual(keys, [`ema ${ACME}`, `ema ${ACME}`]);
   });
 
-  void test("only the JWT bearer grant skips the per-address limit", async () => {
-    const form = (body: string, type = "application/x-www-form-urlencoded") =>
+  void test("only Claude's client's JWT bearer grant skips the per-address limit", async () => {
+    const form = (
+      body: Record<string, string> | string,
+      type = "application/x-www-form-urlencoded",
+      headers: Record<string, string> = {},
+    ) =>
       new Request("https://vizmode.ai/oauth/token", {
         method: "POST",
-        headers: { "content-type": type },
-        body,
+        headers: { "content-type": type, ...headers },
+        body:
+          typeof body === "string"
+            ? body
+            : new URLSearchParams(body).toString(),
       });
-    const bearer = form(
-      "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=x",
-    );
-    assert.equal(await isJwtBearer(bearer), true);
+    const BEARER = "urn:ietf:params:oauth:grant-type:jwt-bearer";
+    const claimsOf = (iss: string) =>
+      `e30.${btoa(JSON.stringify({ iss, sub: iss })).replace(/=+$/, "")}.c2ln`;
+    const byId = form({
+      grant_type: BEARER,
+      assertion: "x",
+      client_id: CLAUDE_CLIENT,
+    });
+    assert.equal(await isClaudeBearer(byId), true);
+    assert.match(await byId.text(), /client_id=/, "left for the library");
+    // Named by its client assertion alone, as the library finds it.
     assert.equal(
-      await bearer.text(),
-      "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=x",
-      "left for the library",
+      await isClaudeBearer(
+        form({
+          grant_type: BEARER,
+          assertion: "x",
+          client_assertion: claimsOf(CLAUDE_CLIENT),
+        }),
+      ),
+      true,
     );
-    assert.equal(
-      await isJwtBearer(form("grant_type=authorization_code")),
-      false,
-    );
-    assert.equal(await isJwtBearer(form("assertion=x")), false);
-    assert.equal(
-      await isJwtBearer(
+    for (const [label, given] of [
+      [
+        "another client by id",
+        form({
+          grant_type: BEARER,
+          assertion: "x",
+          client_id: "https://attacker.example/client.json",
+        }),
+      ],
+      [
+        "another client by its assertion",
+        form({
+          grant_type: BEARER,
+          assertion: "x",
+          client_assertion: claimsOf("https://attacker.example/client.json"),
+        }),
+      ],
+      ["no client", form({ grant_type: BEARER, assertion: "x" })],
+      [
+        "a client_id that is not the assertion's",
+        form({
+          grant_type: BEARER,
+          assertion: "x",
+          client_id: "https://attacker.example/client.json",
+          client_assertion: claimsOf(CLAUDE_CLIENT),
+        }),
+      ],
+      [
+        "Basic authentication",
+        form({ grant_type: BEARER, assertion: "x" }, undefined, {
+          authorization: `Basic ${btoa(`${encodeURIComponent(CLAUDE_CLIENT)}:x`)}`,
+        }),
+      ],
+      [
+        "the code grant",
+        form({ grant_type: "authorization_code", client_id: CLAUDE_CLIENT }),
+      ],
+      ["no grant", form({ assertion: "x", client_id: CLAUDE_CLIENT })],
+      [
+        "two grants",
+        `grant_type=${encodeURIComponent(BEARER)}&grant_type=refresh_token&client_id=${encodeURIComponent(CLAUDE_CLIENT)}`,
+      ],
+      [
+        "JSON",
         form(
-          "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer",
+          JSON.stringify({ grant_type: BEARER, client_id: CLAUDE_CLIENT }),
           "application/json",
         ),
-      ),
-      false,
-    );
+      ],
+    ] as const) {
+      const request = typeof given === "string" ? form(given) : given;
+      assert.equal(await isClaudeBearer(request), false, label);
+    }
   });
 });
 

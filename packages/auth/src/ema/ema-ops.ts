@@ -416,26 +416,67 @@ export function describe(
 }
 
 /**
- * Whether a token request is the JWT bearer grant, read from a copy of
- * its form, so the request itself is left for the library to read.
+ * Whether a token request is the JWT bearer grant from Claude's client,
+ * read from a copy of its form, so the request itself is left for the
+ * library to read. The client is the one the library will authenticate:
+ * its client_id, or else its client assertion's `iss`, unverified here,
+ * which the library then verifies against that client's keys. A request
+ * naming any other client, or authenticating with a Basic header, is
+ * not Claude's.
+ *
+ * Only these skip the per-address limit (service.ts). The library
+ * authenticates the client before it reads the grant, and to do that it
+ * fetches the metadata document of whatever client a request names, so
+ * exempting the grant for every client would let a stranger make this
+ * Worker fetch any URL as often as they asked.
  */
-export async function isJwtBearer(request: Request): Promise<boolean> {
+export async function isClaudeBearer(request: Request): Promise<boolean> {
   const type = request.headers.get("content-type") ?? "";
   if (
     request.method !== "POST" ||
     type.split(";")[0]!.trim().toLowerCase() !==
-      "application/x-www-form-urlencoded"
+      "application/x-www-form-urlencoded" ||
+    request.headers.has("authorization")
   ) {
     return false;
   }
+  let form: FormData;
   try {
-    const form = await request.clone().formData();
-    return (
-      form.getAll("grant_type").every((g) => g === JWT_BEARER) &&
-      form.has("grant_type")
-    );
+    form = await request.clone().formData();
   } catch {
     return false;
+  }
+  const one = (name: string): string | undefined => {
+    const all = form.getAll(name).filter((v) => v !== "");
+    return all.length === 1 && typeof all[0] === "string" ? all[0] : undefined;
+  };
+  if (
+    one("grant_type") !== JWT_BEARER ||
+    form.getAll("grant_type").length !== 1
+  ) {
+    return false;
+  }
+  const named = one("client_id") ?? assertionIssuer(one("client_assertion"));
+  return named === CLAUDE_CLIENT;
+}
+
+/** The `iss` a client assertion claims, unverified, as the library reads it. */
+function assertionIssuer(assertion: string | undefined): string | undefined {
+  const payload = assertion?.split(".")[1];
+  if (payload === undefined) {
+    return undefined;
+  }
+  try {
+    const claims: unknown = JSON.parse(
+      atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
+    );
+    const iss =
+      typeof claims === "object" && claims !== null
+        ? (claims as { iss?: unknown }).iss
+        : undefined;
+    return typeof iss === "string" ? iss : undefined;
+  } catch {
+    return undefined;
   }
 }
 

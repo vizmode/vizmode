@@ -21,6 +21,7 @@ import { Browser, formOf, signInThroughStandin } from "./browser.ts";
 const config = new URL("../wrangler.jsonc", import.meta.url);
 const intruder = new URL("./fixtures/intruder.ts", import.meta.url);
 const site = new URL("./fixtures/site.ts", import.meta.url);
+const store = new URL("./fixtures/store.ts", import.meta.url);
 /** The site's origin in local development (wrangler.jsonc). */
 const SITE = "http://localhost:4321";
 
@@ -90,6 +91,15 @@ async function harness(vars: Record<string, string> = {}): Promise<Harness> {
           services: [
             { binding: "AUTH", service: "vizmode-auth", entrypoint: "AuthRpc" },
           ],
+        },
+      },
+      {
+        // The grant store, as vizmode-auth's own (fixtures/).
+        config: {
+          name: "store",
+          main: store.pathname,
+          compatibility_date: "2026-11-20",
+          kv_namespaces: [{ binding: "OAUTH_KV", id: "OAUTH_KV" }],
         },
       },
     ],
@@ -551,6 +561,30 @@ void suite("vizmode-auth in workerd", () => {
       await (await ada.request(`${AUTH}/`)).text(),
       /You are signed in/,
     );
+    // Another site's form signs no one out: not on the server, and not
+    // by clearing the cookie in its answer either.
+    for (const headers of [
+      { origin: "https://elsewhere.example", "sec-fetch-site": "cross-site" },
+      { "sec-fetch-site": "cross-site" },
+      { origin: "null" },
+      {},
+    ]) {
+      const forged = await ada.request(`${AUTH}/signout`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          ...headers,
+        },
+        body: new URLSearchParams({ return_to: `${SITE}/` }).toString(),
+      });
+      assert.equal(forged.status, 403, JSON.stringify(headers));
+      assert.match(await forged.text(), /did not come from VizMode/);
+      assert.equal(ada.cookie(AUTH, "__Host-vizmode-session"), token);
+    }
+    assert.match(
+      await (await ada.request(`${AUTH}/`)).text(),
+      /You are signed in/,
+    );
     const out = await ada.submit(new URL(`${AUTH}/`), "/signout", {});
     assert.match(await out.response.text(), /You are signed out/);
     assert.equal(ada.cookie(AUTH, "__Host-vizmode-session"), undefined);
@@ -623,7 +657,11 @@ void suite("vizmode-auth in workerd", () => {
     // The site's Sign out ends the session and goes back to the site.
     const out = await ada.request(`${AUTH}/signout`, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: SITE,
+        "sec-fetch-site": "same-site",
+      },
       body: new URLSearchParams({ return_to: `${SITE}/` }).toString(),
     });
     assert.equal(out.status, 302);
@@ -718,7 +756,10 @@ void suite("vizmode-auth in workerd", () => {
     const evesOld = eve.session;
     await eve.browser.request(`${AUTH}/signout`, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin: AUTH,
+      },
       body: "",
     });
     assert.equal(await asSite("/close", evesOld), false);
@@ -920,5 +961,138 @@ void suite("the stand-in provider", () => {
     } finally {
       await open.server.close();
     }
+  });
+});
+
+void suite("refresh tokens", () => {
+  let h: Harness;
+
+  before(async () => {
+    // A second's grace for a replaced token, where production's is
+    // five minutes (oauth/oauth-refresh.ts).
+    h = await harness({ VIZMODE_TEST_REFRESH_GRACE_MS: "1000" });
+  });
+
+  after(async () => {
+    await h?.server.close();
+  });
+
+  /** A registered client's grant for `email`: its first tokens. */
+  const grant = async (email: string) => {
+    const clientId = await register(h);
+    const browser = new Browser(h.fetch);
+    const { verifier, challenge } = pkce();
+    const code = (
+      await codeFor(browser, authorizeUrl(clientId, challenge), email)
+    ).searchParams.get("code")!;
+    const issued = await token(h, {
+      grant_type: "authorization_code",
+      code,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: verifier,
+    });
+    assert.equal(issued.status, 200, JSON.stringify(issued.body));
+    return { clientId, refresh: String(issued.body["refresh_token"]) };
+  };
+
+  const renew = (clientId: string, refresh: string) =>
+    token(h, {
+      grant_type: "refresh_token",
+      refresh_token: refresh,
+      client_id: clientId,
+    });
+
+  /** The grant's record in the store, by any of its refresh tokens. */
+  const record = (refresh: string) => {
+    const [userId, grantId] = refresh.split(":");
+    const at = `http://store/?key=${encodeURIComponent(`grant:${userId}:${grantId}`)}`;
+    const s = h.server.getWorker("store");
+    return {
+      read: async () =>
+        (await (await s.fetch(at)).json()) as Record<string, unknown>,
+      write: async (value: Record<string, unknown>) => {
+        await s.fetch(at, { method: "PUT", body: JSON.stringify(value) });
+      },
+    };
+  };
+
+  const pause = (ms: number) =>
+    new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+
+  void test("a replaced token is a retry for its grace, and presented after it ends the grant", async () => {
+    const { clientId, refresh: r1 } = await grant("ada@example.com");
+    const second = await renew(clientId, r1);
+    assert.equal(second.status, 200);
+    // The answer was lost, say, and the client tries again with r1:
+    // taken, as the library takes the token it just replaced.
+    const retried = await renew(clientId, r1);
+    assert.equal(retried.status, 200, "a retry within the grace");
+    const r3 = String(retried.body["refresh_token"]);
+    await pause(1500);
+    // r1 again, past its grace: whoever holds it beside the client is
+    // not the client, and the grant ends, with the client's r3.
+    const replayed = await renew(clientId, r1);
+    assert.equal(replayed.status, 400, JSON.stringify(replayed.body));
+    assert.equal(replayed.body["error"], "invalid_grant");
+    assert.match(String(replayed.body["error_description"]), /replaced/);
+    const after = await renew(clientId, r3);
+    assert.equal(after.body["error"], "invalid_grant", "the grant is gone");
+  });
+
+  void test("a client that renews in turn is never refused, however long between", async () => {
+    const { clientId, refresh } = await grant("bea@example.com");
+    let current = refresh;
+    for (let i = 0; i < 3; i++) {
+      const next = await renew(clientId, current);
+      assert.equal(next.status, 200, JSON.stringify(next.body));
+      current = String(next.body["refresh_token"]);
+      await pause(600);
+    }
+    // A token older than the one just replaced is refused, as the
+    // library refuses it, and ends nothing.
+    assert.equal(
+      (await renew(clientId, refresh)).body["error"],
+      "invalid_grant",
+    );
+    assert.equal((await renew(clientId, current)).status, 200);
+  });
+
+  void test("a grant lives a year in all, however often it is refreshed", async () => {
+    const day = 24 * 60 * 60;
+    const now = () => Math.floor(Date.now() / 1000);
+    // A grant with an hour of its year left: renewed for that hour, not
+    // for a month.
+    const ending = await grant("cy@example.com");
+    const first = await renew(ending.clientId, ending.refresh);
+    assert.equal(first.status, 200);
+    const held = record(ending.refresh);
+    const made = now() - 365 * day + 3600;
+    await held.write({ ...(await held.read()), createdAt: made });
+    const late = await renew(
+      ending.clientId,
+      String(first.body["refresh_token"]),
+    );
+    assert.equal(late.status, 200, JSON.stringify(late.body));
+    assert.ok(Number(late.body["expires_in"]) <= 3600);
+    const expiresAt = Number((await held.read())["expiresAt"]);
+    assert.ok(
+      expiresAt <= made + 365 * day,
+      `renewed to ${expiresAt - (made + 365 * day)} s past its year`,
+    );
+    // A grant whose year is over is refused.
+    const over = await grant("dee@example.com");
+    const used = await renew(over.clientId, over.refresh);
+    const old = record(over.refresh);
+    await old.write({ ...(await old.read()), createdAt: now() - 365 * day });
+    const refused = await renew(
+      over.clientId,
+      String(used.body["refresh_token"]),
+    );
+    assert.equal(refused.status, 400, JSON.stringify(refused.body));
+    assert.equal(refused.body["error"], "invalid_grant");
+    assert.match(String(refused.body["error_description"]), /year/);
   });
 });

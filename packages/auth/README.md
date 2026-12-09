@@ -20,7 +20,7 @@ The first run makes `.dev.vars` with fresh random keys (`scripts/dev-vars.ts`). 
 - **Clients.** A client may be known by its Client ID Metadata Document, which is how Claude Code connects, as `https://claude.ai/oauth/claude-code-client-metadata`. Dynamic registration at `/oauth/register` is the fallback MCP keeps for older clients.
 - **PKCE** with S256, required of every public client.
 - **Resources.** There is one resource, vizmode-mcp's origin, `https://mcp.vizmode.ai` in production, at whose root MCP is served (`src/oauth/oauth-resource.ts`). Every grant and token is bound to it (RFC 8707), written as the origin with no trailing slash. A client may name it with the slash, as a URL parser writes it, and its scheme and host in any case: the same resource. A request naming another resource is refused with `invalid_target`, the old `https://mcp.vizmode.ai/mcp` included, and a token bound to that one is refused by vizmode-mcp, so a client that had one signs in again.
-- **Tokens.** An access token lasts an hour. Refresh tokens rotate on every use. A grant ends after 30 days unused, or after a year. A code presented twice revokes its grant.
+- **Tokens.** An access token lasts an hour. Refresh tokens rotate on every use. The token a rotation replaced is taken again for 5 minutes, for a client's retry. After that, it revokes the grant, since whoever presents it is not the client (`src/oauth/oauth-refresh.ts`). A grant ends after 30 days unused, or a year after it was made, however often it is refreshed (`src/oauth/oauth-grants.ts`). A code presented twice revokes its grant.
 - **Scopes.** One scope, `explainers`, covers every tool, since each acts only on the person's own explainers. `offline_access` adds a refresh token.
 - **Storage.** Clients, grants and tokens live in `OAUTH_KV`, by hash. A grant's props, `{ personId }`, are encrypted with a key that only its tokens unwrap.
 
@@ -49,7 +49,9 @@ A viewer on vizmode-mcp's origin is handed a session of its own:
 
 **The RPC** (`AuthRpc`) is what vizmode-mcp calls over its service binding: `validateToken`, `viewer`, `redeem` and `endViewer`. The binding names its caller in `props`, which only a Worker's own configuration can set, and every call checks it.
 
-**Rate limits**, per address: sign-in and `/authorize` 30 a minute, the token endpoint 60 (but auto-connect's grant, limited per issuer), registration 10, and Stripe's webhook 300.
+**Rate limits**, per address: sign-in and `/authorize` 30 a minute, the token endpoint 60, registration 10, and Stripe's webhook 300. Auto-connect's grant from Claude's client is limited per issuer instead. The grant naming any other client is limited per address, since authenticating that client means fetching whatever metadata document it names.
+
+**Transport.** On an https issuer, a request over plain HTTP is sent to HTTPS, and every answer carries HSTS (`src/util/transport.ts`). Sign-out takes posts only from this origin's pages or the site's.
 
 ## Auto-connect
 

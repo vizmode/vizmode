@@ -23,6 +23,7 @@ import type * as Plan from "./plan/plan.ts";
 import type { Admission, UsageReport, Work } from "./usage/usage.ts";
 import { isPersonId } from "./usage/usage.ts";
 import { authorizationServer, validateToken } from "./oauth/oauth.ts";
+import * as Refresh from "./oauth/oauth-refresh.ts";
 import { person } from "./person/person-client.ts";
 import { signedIn } from "./signin/signin-flow.ts";
 import { handleSignin } from "./signin/signin-routes.ts";
@@ -44,6 +45,7 @@ import { WORK_PATH } from "./signin/signin-work.ts";
 import { HttpError } from "./util/http.ts";
 import { limited, limitedOAuth } from "./util/limits.ts";
 import { guardNetwork } from "./util/net.ts";
+import { toHttps, withHsts } from "./util/transport.ts";
 
 /**
  * A request to the issuer's www host, sent to the same path and query
@@ -79,6 +81,14 @@ export class AuthService extends WorkerEntrypoint<Env> {
     if (apex !== undefined) {
       return apex;
     }
+    const secure = toHttps(this.env.VIZMODE_ISSUER, url);
+    if (secure !== undefined) {
+      return withHsts(this.env.VIZMODE_ISSUER, secure);
+    }
+    return withHsts(this.env.VIZMODE_ISSUER, await this.#route(request, p));
+  }
+
+  async #route(request: Request, p: string): Promise<Response> {
     try {
       if (p === WEBHOOK_PATH) {
         return await handleStripeWebhook(request, this.env);
@@ -101,19 +111,33 @@ export class AuthService extends WorkerEntrypoint<Env> {
       // The library's own: metadata, token, revocation, registration,
       // each behind a limit on how often one address may call it.
       if (p === "/oauth/token") {
-        // Auto-connect's exchanges are limited per issuer instead
-        // (ema/ema-ops.ts), once the client is known to be Claude's.
-        const refused = (await Ema.isJwtBearer(request))
+        // Auto-connect's exchanges from Claude's client are limited per
+        // issuer instead (ema/ema-ops.ts), once the client is known to
+        // be Claude's; the grant naming any other client is not exempt.
+        const refused = (await Ema.isClaudeBearer(request))
           ? undefined
           : await limitedOAuth(this.env.TOKEN_LIMIT, request);
         if (refused !== undefined) {
           return refused;
         }
+        // A refresh token replaced too long ago to be a retry ends its
+        // grant (oauth/oauth-refresh.ts).
+        const refresh = await Refresh.inspect(this.env, request);
+        if (refresh?.kind === "replayed") {
+          const oauth = authorizationServer(this.env).getOAuthApi(this.env);
+          return await Refresh.refuseReplay(this.env, refresh, (g, u) =>
+            oauth.revokeGrant(g, u),
+          );
+        }
         // Traced, so an auto-connect refusal is answered in its own
         // words rather than the library's generic ones (ema/).
-        return await Ema.exchange(request, (r) =>
+        const answered = await Ema.exchange(request, (r) =>
           authorizationServer(this.env).fetch(r, this.env, this.ctx),
         );
+        if (refresh?.kind === "renewing" && answered.ok) {
+          await Refresh.record(this.env, refresh);
+        }
+        return answered;
       }
       if (p === "/oauth/register") {
         const refused = await limitedOAuth(this.env.REGISTER_LIMIT, request);
