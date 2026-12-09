@@ -69,6 +69,7 @@ const STORY_METHODS = new Set([
   "buyMinutes",
   "setAutoTopUp",
   "forgetBilling",
+  "redeemCode",
   // The account (account/).
   "handleOf",
   "account",

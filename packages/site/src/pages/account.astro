@@ -14,7 +14,7 @@ import ProviderMark from "../components/ProviderMark.astro";
 import type { Account, AccountOutcome, Deletion } from "../contract/contract.ts";
 import { billingOf } from "../billing.ts";
 import { ceilingCents, sectionTitle } from "../credit-words.ts";
-import type { BillingLink, CreditsOutcome, CreditsView } from "../contract/billing.ts";
+import type { BillingLink, CodeOutcome, CreditsOutcome, CreditsView } from "../contract/billing.ts";
 import { siteEnv } from "../env.ts";
 
 import DeleteAccount from "../islands/DeleteAccount.tsx";
@@ -50,26 +50,37 @@ if (Astro.request.method === "POST") {
     const v = form.get(name);
     return typeof v === "string" ? v : "";
   };
-  // Voice minutes: a pack's Stripe Checkout page to go to, auto top-up
-  // changed, or the minutes read again after Checkout; or why not. A
-  // work account buys nothing (VoiceMinutes).
-  if (action === "buy" || action === "autotopup" || action === "credits") {
+  // Voice minutes: a pack's Stripe Checkout page to go to, priced with
+  // a discount code if one was applied; auto top-up changed; the
+  // minutes read again after Checkout; or a promo code redeemed (free
+  // minutes, or a discount's prices for the packs); or why not. A work
+  // account buys nothing (VoiceMinutes), though a code may give it
+  // minutes. A code is guarded per address as well as per person, so
+  // the address goes with it.
+  if (action === "buy" || action === "autotopup" || action === "credits" || action === "redeem") {
     const billing = billingOf(env);
     const off = "Buying minutes isn't open yet.";
     const work = "Work accounts can't buy minutes.";
-    let answer: BillingLink | CreditsOutcome | CreditsView;
+    const address = Astro.request.headers.get("cf-connecting-ip") ?? "unknown";
+    let answer: BillingLink | CreditsOutcome | CreditsView | CodeOutcome;
     try {
       if (action === "credits") {
         if (billing === null) {
           return Response.json({ error: off }, { status: 404, headers: { "cache-control": "no-store" } });
         }
         answer = await billing.credits(visitor.personId);
+      } else if (action === "redeem") {
+        answer =
+          billing === null
+            ? { ok: false, reason: "Codes can't be redeemed here." }
+            : await billing.redeemCode(visitor.personId, text("code"), text("attempt") || null, address);
       } else if (visitor.account === "work") {
         answer = { ok: false, reason: work };
       } else if (billing === null) {
         answer = { ok: false, reason: off };
       } else if (action === "buy") {
-        answer = await billing.buyMinutes(visitor.personId, text("pack"));
+        const code = text("code").trim();
+        answer = await billing.buyMinutes(visitor.personId, text("pack"), code === "" ? null : code, address);
       } else {
         answer = await billing.setAutoTopUp(visitor.personId, {
           on: text("on") === "on",

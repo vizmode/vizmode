@@ -71,10 +71,15 @@ function ensureFreeGrant(
     paymentIntent: null,
     auto: 0,
     note: null,
+    lot: null,
+    expiresAt: null,
   });
 }
 
-/** What is left of each pot now, in characters, before holds. */
+/**
+ * What is left of the month's free minutes and of bought ones (with
+ * those given that never expire) now, in characters, before holds.
+ */
 export function left(
   access: CreditsContextAccess,
   now: number,
@@ -88,6 +93,24 @@ export function left(
   };
 }
 
+/** What is left now of minutes codes gave that expire, in characters. */
+export function expiringLeft(
+  access: CreditsContextAccess,
+  now: number,
+): number {
+  const { context } = access;
+  return CreditsSql.selectLots(context.sql, context, now).reduce(
+    (sum, l) => sum + l.chars,
+    0,
+  );
+}
+
+/** All that is left now, of every pot, in characters, before holds. */
+export function total(access: CreditsContextAccess, now: number): number {
+  const { free, bought } = left(access, now);
+  return free + expiringLeft(access, now) + bought;
+}
+
 /** Characters voiced at a moment, as a report says them. */
 export interface Spend {
   readonly chars: number;
@@ -95,8 +118,10 @@ export interface Spend {
 }
 
 /**
- * Takes what was voiced out of the ledger, the month's free minutes
- * first and bought ones after, as one spend entry per pot and month.
+ * Takes what was voiced out of the ledger: the month's free minutes
+ * first, then minutes codes gave that expire, the soonest to expire
+ * first, then bought ones (with those given that never expire), as one
+ * spend entry per pot, lot and month.
  * Voice a story spoke past what it was admitted (a report that came
  * after its hold expired) is taken from the free minutes, past
  * nothing, so bought minutes never go below none and nothing voiced
@@ -110,7 +135,13 @@ export function spend(
   const { context } = access;
   const { sql } = context;
   let bought = Math.max(0, CreditsSql.boughtBalance(sql, context));
-  const byMonth = new Map<string, { free: number; bought: number }>();
+  // Every lot a code gave with anything left, expired or not: each
+  // spend takes only from those not yet expired when it was voiced.
+  const lots = CreditsSql.selectLots(sql, context, 0).map((l) => ({ ...l }));
+  const byMonth = new Map<
+    string,
+    { free: number; lots: Map<string, number>; bought: number }
+  >();
   const freeLeft = new Map<string, number>();
   for (const s of spends) {
     if (s.chars <= 0) {
@@ -121,32 +152,59 @@ export function spend(
       ensureFreeGrant(access, month, s.at);
       freeLeft.set(month, Math.max(0, CreditsSql.freeIn(sql, context, month)));
     }
+    const m = byMonth.get(month) ?? { free: 0, lots: new Map(), bought: 0 };
+    byMonth.set(month, m);
     const free = freeLeft.get(month)!;
-    const fromBought = Math.min(Math.max(0, s.chars - free), bought);
-    const fromFree = s.chars - fromBought;
-    freeLeft.set(month, Math.max(0, free - fromFree));
-    bought -= fromBought;
-    const m = byMonth.get(month) ?? { free: 0, bought: 0 };
-    byMonth.set(month, {
-      free: m.free + fromFree,
-      bought: m.bought + fromBought,
-    });
-  }
-  for (const [month, m] of byMonth) {
-    for (const pot of ["free", "bought"] as const) {
-      if (m[pot] > 0) {
-        CreditsSql.insertEntry(sql, context, {
-          at: now,
-          kind: "spend",
-          pot,
-          month,
-          chars: -m[pot],
-          cents: null,
-          paymentIntent: null,
-          auto: 0,
-          note: null,
-        });
+    const fromFree = Math.min(s.chars, free);
+    freeLeft.set(month, free - fromFree);
+    m.free += fromFree;
+    let rest = s.chars - fromFree;
+    for (const l of lots) {
+      if (rest <= 0) {
+        break;
       }
+      if (l.expiresAt <= s.at || l.chars <= 0) {
+        continue;
+      }
+      const take = Math.min(rest, l.chars);
+      l.chars -= take;
+      rest -= take;
+      m.lots.set(l.lot, (m.lots.get(l.lot) ?? 0) + take);
+    }
+    const fromBought = Math.min(rest, bought);
+    bought -= fromBought;
+    m.bought += fromBought;
+    // Past everything left: from the free minutes, below none.
+    m.free += rest - fromBought;
+  }
+  const entry = (
+    month: string,
+    pot: Credits.Pot,
+    chars: number,
+    lot: string | null,
+  ) =>
+    CreditsSql.insertEntry(sql, context, {
+      at: now,
+      kind: "spend",
+      pot,
+      month,
+      chars: -chars,
+      cents: null,
+      paymentIntent: null,
+      auto: 0,
+      note: null,
+      lot,
+      expiresAt: null,
+    });
+  for (const [month, m] of byMonth) {
+    if (m.free > 0) {
+      entry(month, "free", m.free, null);
+    }
+    for (const [lot, chars] of m.lots) {
+      entry(month, "promo", chars, lot);
+    }
+    if (m.bought > 0) {
+      entry(month, "bought", m.bought, null);
     }
   }
 }
@@ -157,6 +215,8 @@ export interface Purchase {
   readonly cents: number;
   readonly chars: number;
   readonly auto: boolean;
+  /** A discount code's use it was paid with, and the code. */
+  readonly promo?: { readonly useId: string; readonly code: string } | null;
 }
 
 /**
@@ -181,7 +241,10 @@ export function credit(
     cents: p.cents,
     paymentIntent: p.intent,
     auto: p.auto ? 1 : 0,
-    note: null,
+    // A code's use names it as the lot, and the code as the note.
+    note: p.promo?.code ?? null,
+    lot: p.promo?.useId ?? null,
+    expiresAt: null,
   });
   return "applied";
 }
@@ -226,6 +289,8 @@ export function refund(
       taken < owed
         ? `${owed - taken} characters of it were spent before the refund`
         : null,
+    lot: null,
+    expiresAt: null,
   });
   return "applied";
 }
@@ -260,7 +325,48 @@ export function grant(
     paymentIntent: null,
     auto: 0,
     note: note === null ? null : note.slice(0, 200),
+    lot: null,
+    expiresAt: null,
   });
+}
+
+/** Minutes a code's use gives, as redemption/ decides it. */
+export interface PromoGrant {
+  readonly useId: string;
+  readonly code: string;
+  readonly minutes: number;
+  /** When they expire, in ms; null for never. */
+  readonly expiresAt: number | null;
+}
+
+/**
+ * Minutes a promo code gave, once per use: those that never expire
+ * are bought minutes, as the maintainer's grants are; those that do
+ * are a lot of their own, spent before bought ones.
+ */
+export function promoGrant(
+  access: CreditsContextAccess,
+  g: PromoGrant,
+  now: number,
+): "applied" | "duplicate" {
+  const { context } = access;
+  if (CreditsSql.hasPromo(context.sql, context, g.useId)) {
+    return "duplicate";
+  }
+  CreditsSql.insertEntry(context.sql, context, {
+    at: now,
+    kind: "promo",
+    pot: g.expiresAt === null ? "bought" : "promo",
+    month: monthOf(now),
+    chars: charsOf(g.minutes),
+    cents: null,
+    paymentIntent: null,
+    auto: 0,
+    note: g.code,
+    lot: g.useId,
+    expiresAt: g.expiresAt,
+  });
+  return "applied";
 }
 
 /** Keeps the card a purchase saved with Stripe, for auto top-up. */
@@ -401,8 +507,7 @@ export function topUpDue(
   ) {
     return null;
   }
-  const { free, bought } = left(access, now);
-  const available = free + bought - heldNow(access, now);
+  const available = total(access, now) - heldNow(access, now);
   const threshold = charsOf(context.pricing.topUpBelowMinutes);
   if (available >= Math.max(threshold, need)) {
     return null;
@@ -603,6 +708,10 @@ export function view(
       left: free,
     },
     bought,
+    expiring: CreditsSql.selectLots(sql, context, now).map((l) => ({
+      chars: l.chars,
+      expiresAt: new Date(l.expiresAt).toISOString(),
+    })),
     held: heldNow(access, now),
     billing: context.billing,
     canBuy: context.canBuy,
@@ -627,12 +736,17 @@ export function view(
             : "purchase"
           : e.kind === "refund"
             ? "refund"
-            : "grant",
+            : e.kind === "promo"
+              ? "code"
+              : "grant",
       minutes:
         e.chars < 0
           ? -Math.round(-e.chars / CHARS_PER_MINUTE)
           : Math.round(e.chars / CHARS_PER_MINUTE),
       cents: e.cents,
+      code: e.kind === "promo" || e.lot !== null ? e.note : null,
+      expiresAt:
+        e.expiresAt === null ? null : new Date(e.expiresAt).toISOString(),
     })),
     usage: {
       stories: usage.stories,

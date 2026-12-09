@@ -16,21 +16,33 @@
  *
  * While buying isn't open, or for a work account, the section is the
  * minutes alone, and says nothing of paying.
+ *
+ * "Have a code?" takes a promo code (CodeField): free minutes are added
+ * at once, and a discount is applied at the pack choice, each pack
+ * showing its price with it. Where packs are offered the field sits
+ * beneath them, since that is where a discount is used; elsewhere it
+ * is a row of its own. It is one field for both kinds, so no one has
+ * to know which kind their code is.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Progress, Select, SwitchRow, TextField } from "@vizmode/ui/react";
 import type {
   BillingLink,
+  CodeOutcome,
   CreditsOutcome,
   CreditsView,
 } from "../contract/billing.ts";
+import type { AppliedCode } from "../credit-words.ts";
 import {
+  appliedWords,
   ceilingCents,
   day,
+  expiringWords,
   freeFraction,
   freeMinutes,
   historyWords,
+  keptTitle,
   leftWords,
   minutesIn,
   money,
@@ -39,7 +51,9 @@ import {
   outOfMinutes,
   outWords,
   packWords,
-  showsMinutes,
+  priceWith,
+  redeemedWords,
+  showsKept,
   topUpPack,
   topUpSpent,
   topUpWords,
@@ -72,6 +86,7 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
   const [going, setGoing] = useState<string | null>(null);
   const [buyProblem, setBuyProblem] = useState<string | null>(null);
   const [arrived, setArrived] = useState(false);
+  const [applied, setApplied] = useState<AppliedCode | null>(null);
 
   // Back from Checkout: ask until the purchase shows in the history.
   useEffect(() => {
@@ -109,7 +124,12 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
   const buy = (pack: string) => {
     setGoing(pack);
     setBuyProblem(null);
-    postAccount<BillingLink>({ action: "buy", pack })
+    const p = credits.packs.find((x) => x.id === pack);
+    const code =
+      applied !== null && p !== undefined && priceWith(applied, p) !== null
+        ? applied.code
+        : "";
+    postAccount<BillingLink>({ action: "buy", pack, code })
       .then((link) => {
         if (link.ok) {
           location.assign(link.url);
@@ -125,12 +145,24 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
   };
 
   const buying = offersBuying(credits, paying);
-  const showBought = showsMinutes(credits, paying);
+  const showBought = showsKept(credits, paying);
   const free = freeMinutes(credits);
   const out = outOfMinutes(credits);
   const usage = usageWords(credits);
   const perMinute = credits.charsPerMinute;
   const bought = minutesIn(credits.bought, perMinute);
+  const expiring = expiringWords(credits, showBought);
+  const redeemed = (o: CodeOutcome) => {
+    if (!o.ok) {
+      return;
+    }
+    if (o.kind === "minutes") {
+      setCredits(o.credits);
+    } else {
+      setApplied(o);
+      setBuyProblem(null);
+    }
+  };
 
   return (
     <>
@@ -157,9 +189,21 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
               <p className="vm-hint">Refills on {day(credits.refillsAt)}.</p>
             </div>
           )}
-          {(showBought || free.allowance === 0) && (
+          {expiring !== null && (
+            <div className="minutes-stat" data-minutes="expiring">
+              <h3 className="vm-setting-name">From codes</h3>
+              <p className="minutes-figure" data-expiring>
+                <span className="minutes-number">{expiring.minutes}</span>{" "}
+                <span className="minutes-unit">
+                  {expiring.minutes === 1 ? "minute" : "minutes"}
+                </span>
+              </p>
+              <p className="vm-hint">{expiring.hint}</p>
+            </div>
+          )}
+          {showBought && (
             <div className="minutes-stat" data-minutes="bought">
-              <h3 className="vm-setting-name">Bought</h3>
+              <h3 className="vm-setting-name">{keptTitle(credits)}</h3>
               <p className="minutes-figure" data-bought>
                 <span className="minutes-number">{bought}</span>{" "}
                 <span className="minutes-unit">
@@ -198,31 +242,69 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
             onSubmit={(e) => e.preventDefault()}
           >
             <input type="hidden" name="action" value="buy" />
-            {credits.packs.map((p) => (
-              <button
-                key={p.id}
-                type="submit"
-                name="pack"
-                value={p.id}
-                className="minutes-pack"
-                disabled={going !== null}
-                onClick={() => buy(p.id)}
-              >
-                <span className="minutes-pack-minutes">
-                  <span className="vm-visually-hidden">Buy </span>
-                  {going === p.id ? "Opening…" : `${p.minutes} minutes`}
-                </span>
-                <span className="minutes-pack-price">
-                  <span className="vm-visually-hidden">for </span>
-                  {money(p.cents)}
-                </span>
-              </button>
-            ))}
+            {applied !== null && (
+              <input type="hidden" name="code" value={applied.code} />
+            )}
+            {credits.packs.map((p) => {
+              const cut = priceWith(applied, p);
+              return (
+                <button
+                  key={p.id}
+                  type="submit"
+                  name="pack"
+                  value={p.id}
+                  className="minutes-pack"
+                  data-discounted={cut === null ? undefined : ""}
+                  disabled={going !== null}
+                  onClick={() => buy(p.id)}
+                >
+                  <span className="minutes-pack-minutes">
+                    <span className="vm-visually-hidden">Buy </span>
+                    {going === p.id ? "Opening…" : `${p.minutes} minutes`}
+                  </span>
+                  <span className="minutes-pack-price">
+                    <span className="vm-visually-hidden">for </span>
+                    {cut === null ? (
+                      money(p.cents)
+                    ) : (
+                      // With the code first, then the price without it,
+                      // struck: read as "for $8 instead of $10".
+                      <>
+                        <span className="minutes-pack-now">{money(cut)}</span>
+                        <span className="vm-visually-hidden">
+                          {" "}
+                          instead of
+                        </span>{" "}
+                        <s className="minutes-pack-was">{money(p.cents)}</s>
+                      </>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </form>
+          {applied !== null && (
+            <p className="minutes-applied" data-applied>
+              <span className="minutes-applied-code">
+                {appliedWords(applied)}
+              </span>
+              <button
+                type="button"
+                className="vm-text-button"
+                disabled={going !== null}
+                onClick={() => setApplied(null)}
+              >
+                Remove
+              </button>
+            </p>
+          )}
           {buyProblem !== null && (
             <p className="vm-hint" data-tone="attention" role="alert">
               {buyProblem}
             </p>
+          )}
+          {applied === null && (
+            <CodeField variant="inline" onRedeemed={redeemed} />
           )}
           <p className="vm-hint minutes-why">
             Buying minutes also helps keep VizMode free for everyone, educators
@@ -230,6 +312,8 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
           </p>
         </div>
       )}
+
+      {!buying && <CodeField variant="row" onRedeemed={redeemed} />}
 
       {buying && <AutoTopUp credits={credits} onChange={setCredits} />}
 
@@ -265,6 +349,175 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
         </div>
       )}
     </>
+  );
+}
+
+interface CodeFieldProps {
+  /**
+   * `inline`, beneath the packs, opened by a quiet "Have a code?";
+   * `row`, a setting of its own, where no packs are offered.
+   */
+  readonly variant: "inline" | "row";
+  /** A code that did something: minutes added, or a discount to apply. */
+  readonly onRedeemed: (outcome: CodeOutcome) => void;
+}
+
+/**
+ * "Have a code?": a field for a promo code, posted to /account. Free
+ * minutes are added at once and said; a discount is handed up to apply
+ * at the pack choice; a refusal is said in the field, in the
+ * service's own words. Each try is named (`attempt`), and a try of the
+ * same code sent again, after its answer was lost, keeps its name, so
+ * the service answers it again rather than redeeming it twice.
+ */
+function CodeField({ variant, onRedeemed }: CodeFieldProps) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const attempt = useRef<{ code: string; id: string } | null>(null);
+  const trimmed = code.trim();
+
+  const redeem = () => {
+    if (trimmed === "" || busy) {
+      return;
+    }
+    if (attempt.current?.code !== trimmed) {
+      attempt.current = { code: trimmed, id: crypto.randomUUID() };
+    }
+    setBusy(true);
+    setProblem(null);
+    setDone(null);
+    postAccount<CodeOutcome>({
+      action: "redeem",
+      code: trimmed,
+      attempt: attempt.current.id,
+    })
+      .then((outcome) => {
+        if (!outcome.ok) {
+          setProblem(outcome.reason);
+          return;
+        }
+        attempt.current = null;
+        onRedeemed(outcome);
+        setDone(redeemedWords(outcome));
+        setCode("");
+        setOpen(false);
+      })
+      .catch(() => setProblem(UNAVAILABLE))
+      .finally(() => setBusy(false));
+  };
+
+  const form = (
+    <form
+      className="vm-setting-form minutes-code"
+      method="post"
+      action="/account"
+      onSubmit={(e) => {
+        e.preventDefault();
+        redeem();
+      }}
+    >
+      <input type="hidden" name="action" value="redeem" />
+      <TextField
+        label="Code"
+        name="code"
+        value={code}
+        onValueChange={(v) => {
+          setCode(v);
+          setProblem(null);
+        }}
+        {...(problem === null
+          ? {}
+          : { status: { tone: "attention", text: problem } })}
+        invalid={problem !== null}
+        autoComplete="off"
+        spellCheck={false}
+        maxLength={40}
+        autoFocus
+      />
+      <div className="vm-setting-actions">
+        <button
+          type="submit"
+          className="vm-button"
+          data-variant="primary"
+          data-size="sm"
+          disabled={trimmed === "" || busy}
+        >
+          {busy ? "Checking…" : "Redeem"}
+        </button>
+        <button
+          type="button"
+          className="vm-button"
+          data-size="sm"
+          disabled={busy}
+          onClick={() => {
+            setOpen(false);
+            setProblem(null);
+          }}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+
+  const said =
+    done === null ? null : (
+      <p className="vm-hint" role="status" data-redeemed>
+        {done}
+      </p>
+    );
+
+  if (variant === "inline") {
+    return (
+      <div className="minutes-code-inline" data-setting="code">
+        {open ? (
+          form
+        ) : (
+          <button
+            type="button"
+            className="vm-text-button"
+            onClick={() => {
+              setOpen(true);
+              setDone(null);
+            }}
+          >
+            Have a code?
+          </button>
+        )}
+        {said}
+      </div>
+    );
+  }
+  return (
+    <div className="vm-setting" data-setting="code">
+      <div className="vm-setting-text">
+        <h3 className="vm-setting-name">Have a code?</h3>
+        <p className="vm-hint">
+          A code from VizMode gives free minutes, or takes money off a pack.
+        </p>
+        {said}
+      </div>
+      {open ? (
+        form
+      ) : (
+        <div className="vm-setting-actions">
+          <button
+            type="button"
+            className="vm-button"
+            data-size="sm"
+            onClick={() => {
+              setOpen(true);
+              setDone(null);
+            }}
+          >
+            Enter a code
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -81,6 +81,20 @@
  *         and, only if it reached every story, seals the registry and
  *         deletes every asset no story holds. --no-backfill only where
  *         every story was made after the registry, as on a new stack.
+ *     pnpm --filter @vizmode/mcp review promo [list] [--json]
+ *     pnpm --filter @vizmode/mcp review promo create <CODE> (--minutes <n> [--expire-days <d>]
+ *             | --percent <p> | --off <dollars>) --uses <n> [--per-account <n>]
+ *             [--starts <date>] [--ends <date>] [--work] [--note "…"] --yes
+ *     pnpm --filter @vizmode/mcp review promo show <CODE> [--json]
+ *     pnpm --filter @vizmode/mcp review promo pause|resume <CODE> --yes
+ *     pnpm --filter @vizmode/mcp review promo change <CODE> [--ends <date>|never] [--uses <n>] --yes
+ *         promo codes (scripts/review-promo.ts): free voice minutes, or
+ *         a percent or an amount off one pack, made only here, in
+ *         production storage, never in the repository. Each may be used
+ *         --uses times in all, --per-account times by one account (1
+ *         unless said), from the start of its --starts day through its
+ *         --ends day (UTC), by work accounts only with --work. `show`
+ *         lists each use with the account's handle.
  *     pnpm --filter @vizmode/mcp review issuer [list] [--json]
  *     pnpm --filter @vizmode/mcp review issuer add <issuer-url> --name "…" [--tenant <id>] --yes
  *     pnpm --filter @vizmode/mcp review issuer remove <issuer-url> --yes
@@ -173,6 +187,7 @@ import { MAX_UPLOAD_BYTES } from "../src/review/review-upload.ts";
 import { accountId, durableObjects, wranglerToken } from "./cloudflare-api.ts";
 import { ENV, readConfig, varOf } from "./production.ts";
 import type { SeriesShown } from "./review-series.ts";
+import { PROMO_USAGE, promo } from "./review-promo.ts";
 import { SERIES_USAGE, series, seriesLine } from "./review-series.ts";
 
 /** A submission as the routes answer (publication-ops.ts's Submission). */
@@ -283,7 +298,7 @@ ${SERIES_USAGE}       review import <session> [--category <id>] [--license <id>]
        review assets seal [--no-backfill] --yes
        review minutes <person> [--json]
        review minutes <person> --grant <minutes> [--note "…"] --yes
-       review issuer [list] [--json]
+${PROMO_USAGE}       review issuer [list] [--json]
        review issuer add <issuer-url> --name "…" [--tenant <id>] --yes
        review issuer remove <issuer-url> --yes
        review issuer show <issuer-url> [--json]
@@ -401,6 +416,9 @@ export async function runReview(
   }
   if (command === "minutes") {
     return minutes(id, values, io);
+  }
+  if (command === "promo") {
+    return promo(id, positionals[2], values, io, USAGE);
   }
   if (command === "issuer") {
     return issuers(id, positionals[2], values, io);
@@ -558,6 +576,15 @@ const OPTIONS = {
   title: { type: "string" },
   description: { type: "string" },
   cover: { type: "string" },
+  minutes: { type: "string" },
+  percent: { type: "string" },
+  off: { type: "string" },
+  uses: { type: "string" },
+  "per-account": { type: "string" },
+  "expire-days": { type: "string" },
+  starts: { type: "string" },
+  ends: { type: "string" },
+  work: { type: "boolean" },
 } as const;
 
 /** An agent verdict or a decision, as the verdicts route answers. */

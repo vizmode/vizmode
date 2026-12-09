@@ -230,6 +230,7 @@ void suite("events read down to what minutes need", () => {
       method: null,
       saved: false,
       failure: null,
+      promo: null,
     });
     assert.equal(s?.personId, ADA);
     assert.equal(s?.customer, "cus_test1");
@@ -491,6 +492,7 @@ void suite("buying and forgetting", () => {
     assert.deepEqual(link, {
       ok: true,
       url: "https://checkout.stripe.com/c/pay/cs_test_made",
+      session: "cs_test_made",
     });
     assert.equal(api.customers.length, 1);
     assert.equal(api.customers[0]!.email, "ada@example.com");

@@ -7,6 +7,7 @@
 import type { DirectoryDomain } from "./directory/directory-domain.ts";
 import type { IssuerDomain } from "./issuer/issuer-domain.ts";
 import type { PersonDomain } from "./person/person-domain.ts";
+import type { PromoDomain } from "./promo/promo-domain.ts";
 
 export interface Env {
   /** workers-oauth-provider's store: clients, grants, tokens, by hash. */
@@ -25,6 +26,11 @@ export interface Env {
    * maintainer can find one a person asks about.
    */
   readonly DirectoryDomain: DurableObjectNamespace<DirectoryDomain>;
+  /**
+   * One per promo code, named by the code (promo/): its definition and
+   * every use of it, counted exactly.
+   */
+  readonly PromoDomain: DurableObjectNamespace<PromoDomain>;
   readonly SIGNIN_LIMIT: RateLimit;
   readonly TOKEN_LIMIT: RateLimit;
   readonly REGISTER_LIMIT: RateLimit;

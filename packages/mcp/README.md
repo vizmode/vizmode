@@ -124,7 +124,15 @@ pnpm --filter @vizmode/mcp review import <session> [--category <id>] [--license 
 pnpm --filter @vizmode/mcp review assets [status|backfill|seal] [--no-backfill] --yes  # Deleting a story
 pnpm --filter @vizmode/mcp review minutes <person> [--json]                    # a person's voice minutes
 pnpm --filter @vizmode/mcp review minutes <person> --grant <minutes> [--note "…"] --yes
+pnpm --filter @vizmode/mcp review promo [list] [--json]                       # promo codes, their uses and state
+pnpm --filter @vizmode/mcp review promo create <CODE> (--minutes <n> [--expire-days <d>] | --percent <p> | --off <dollars>) \
+    --uses <n> [--per-account <n>] [--starts <date>] [--ends <date>] [--work] [--note "…"] --yes
+pnpm --filter @vizmode/mcp review promo show <CODE> [--json]                  # each use: when, and which account by handle
+pnpm --filter @vizmode/mcp review promo pause|resume <CODE> --yes
+pnpm --filter @vizmode/mcp review promo change <CODE> [--ends <date>|never] [--uses <n>] --yes
 ```
+
+`promo` makes and watches promo codes, in production storage only (vizmode-auth's README, "Promo codes"): free minutes (`--minutes`, never expiring unless `--expire-days`), or a percent (`--percent`, 1 to 99) or dollars (`--off`) off one pack. A code may be used `--uses` times in all and `--per-account` times by one account (1 unless said), from the start of its `--starts` day through the whole of its `--ends` day, in UTC, by work accounts only with `--work`. The note is the maintainer's alone. A code is sent only in a request's body, never its URL, and nothing logs one; a code typed on the command line is still in the shell's history, unless the line begins with a space and the shell is set to drop those (zsh's `HIST_IGNORE_SPACE`).
 
 `minutes` reads a person's voice minutes (free left this month, bought, auto top-up) and this month's usage, by their id (as a feedback report names them, never an email), and `--grant` gives them minutes by hand, which never expire, as bought ones don't (vizmode-auth's README, "Usage, minutes and billing").
 

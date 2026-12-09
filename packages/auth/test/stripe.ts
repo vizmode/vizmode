@@ -8,6 +8,7 @@
 import { createHmac } from "node:crypto";
 import type {
   CheckoutParams,
+  CheckoutStatus,
   CustomerParams,
   PaymentIntent,
   StripeApi,
@@ -153,6 +154,12 @@ export class FakeStripe implements StripeApi {
   readonly checkouts: CheckoutParams[] = [];
   readonly charges: TopUpParams[] = [];
   readonly deleted: string[] = [];
+  /** Sessions expired, by id. */
+  readonly expired: string[] = [];
+  /** Each session's status, by id; one made here is open. */
+  readonly sessions = new Map<string, CheckoutStatus>();
+  /** Makes the next Checkout fail, as Stripe unreachable. */
+  failCheckout = false;
   /** What the next charges do, in order; then they succeed. */
   outcomes: ChargeOutcome[] = [];
   /** Called while a charge waits, as other requests could run then. */
@@ -164,11 +171,45 @@ export class FakeStripe implements StripeApi {
   }
 
   createCheckout(p: CheckoutParams): Promise<{ id: string; url: string }> {
+    if (this.failCheckout) {
+      this.failCheckout = false;
+      return Promise.reject(
+        new StripeError(503, "Stripe could not be reached", null),
+      );
+    }
     this.checkouts.push(p);
+    // The first is cs_test_made; each after it, its own.
+    const n = this.checkouts.length;
+    const id = n === 1 ? "cs_test_made" : `cs_test_made_${n}`;
+    this.sessions.set(id, "open");
     return Promise.resolve({
-      id: "cs_test_made",
-      url: "https://checkout.stripe.com/c/pay/cs_test_made",
+      id,
+      url: `https://checkout.stripe.com/c/pay/${id}`,
     });
+  }
+
+  checkoutStatus(id: string): Promise<CheckoutStatus> {
+    const status = this.sessions.get(id);
+    return status === undefined
+      ? Promise.reject(
+          new StripeError(404, "No such checkout.session", "resource_missing"),
+        )
+      : Promise.resolve(status);
+  }
+
+  expireCheckout(id: string): Promise<void> {
+    if (this.sessions.get(id) !== "open") {
+      return Promise.reject(
+        new StripeError(
+          400,
+          "Only Checkout Sessions with a status of open can be expired.",
+          null,
+        ),
+      );
+    }
+    this.sessions.set(id, "expired");
+    this.expired.push(id);
+    return Promise.resolve();
   }
 
   async chargeSaved(p: TopUpParams): Promise<PaymentIntent> {

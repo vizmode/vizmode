@@ -322,6 +322,20 @@ export class PublicDomain extends DurableObject<Env> {
     return HandleOps.ensure({ context: contextOf(this) }, personId).handle;
   }
 
+  /**
+   * Each person's handle, if they have one, for the maintainer's list
+   * of who used a promo code: only reads, so a person since deleted is
+   * given none (null).
+   */
+  handlesKnown(personIds: readonly string[]): Record<string, string | null> {
+    const { sql } = contextOf(this);
+    const out: Record<string, string | null> = {};
+    for (const personId of personIds.slice(0, 2000)) {
+      out[personId] = HandleSql.selectOwn(sql, personId)?.handle ?? null;
+    }
+    return out;
+  }
+
   /** The person's handles and whether their public page exists. */
   handles(personId: string): Handles {
     return handlesOf(contextOf(this), personId);

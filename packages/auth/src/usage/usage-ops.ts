@@ -107,9 +107,8 @@ export function admit(
   }
   UsageSql.deleteExpiredHolds(sql, context, now);
   const month = monthOf(now);
-  const minutes = CreditsOps.left(access, now);
   const held = UsageSql.heldAll(sql, context);
-  const left = Math.max(0, minutes.free + minutes.bought - held);
+  const left = Math.max(0, CreditsOps.total(access, now) - held);
   const room = Math.floor(tokens);
   const granted = Math.min(amount, left, room);
   let refusal: Refusal | null = null;
