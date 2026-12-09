@@ -132,7 +132,6 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 - **Promo codes:** merged (`b6e0055`): free minutes or a discount on one pack, made with `review promo` in production storage only, redeemed on the Account page (notebooks/costs.md, "Promo codes", 2026-12-08). The code field and discounted packs are to be looked at. Once billing is on, the webhook endpoint also needs `checkout.session.expired` and `checkout.session.async_payment_failed`.
 - **Anthropic's connector directory:** its policy excludes text-to-speech without written permission. Ask Anthropic, or list a voiceless variant.
 - **OpenAI's directory:** forbids upgrade prompts, which VizMode's usage text gives.
-- **The asset sweep:** a yes on `review assets seal`, which is permanent.
 - **A real iPad:** confirming video downloads and Share in claude.ai.
 - **The terms:** the operator's name and jurisdiction, and the lawyer's list in notebooks/hosting.md.
 - **Work accounts' privacy and terms texts:** "If your organization connects you" in both, for the user's review.

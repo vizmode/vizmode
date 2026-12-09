@@ -473,7 +473,7 @@ Merged `83b6cbf`. The user: "A user, of course, also needs to be able to delete 
 - **The registry:** a new `AssetDomain`, 16 shards by key, records which stories hold each key.
 - **Holding:** a story holds a key before it stores, reads or names it.
 - **Deleting:** only a shard deletes, and only when nothing holds the key, marking it in the same synchronous step, so no hold can slip in between.
-- **Older assets** are kept until the maintainer runs `pnpm --filter @vizmode/mcp review assets seal --yes` after the deploy. Owed.
+- **Older assets** were kept until the maintainer's `review assets seal --yes`, run 2026-12-09: the backfill had 125 stories register 178 more keys (every story's asset index only ever adds keys, so every revision's audio, published ones included, is held), then all 16 shards sealed with 0 legacy keys and 0 assets no story holds to delete. 4,359 keys, 4,567 holds.
 
 **The model** is told plainly when a conversation's story was deleted and to start one with scene_new. Locally, `vizmode delete <session> --yes`.
 
