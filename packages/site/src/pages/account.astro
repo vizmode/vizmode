@@ -13,13 +13,13 @@ import { NOT_DELETED, clearedSession, closeAccount, fromThisSite, sessionToken }
 import ProviderMark from "../components/ProviderMark.astro";
 import type { Account, AccountOutcome, Deletion } from "../contract/contract.ts";
 import { billingOf } from "../billing.ts";
-import { showsPlan } from "../plan-words.ts";
-import type { BillingLink, PlanView } from "../contract/billing.ts";
+import { ceilingCents, sectionTitle } from "../credit-words.ts";
+import type { BillingLink, CreditsOutcome, CreditsView } from "../contract/billing.ts";
 import { siteEnv } from "../env.ts";
 
 import DeleteAccount from "../islands/DeleteAccount.tsx";
-import PlanSettings from "../islands/PlanSettings.tsx";
 import ProfileSettings from "../islands/ProfileSettings.tsx";
+import VoiceMinutes from "../islands/VoiceMinutes.tsx";
 import Layout from "../layouts/Layout.astro";
 import { signInUrl, signOut, visitorOf } from "../session.ts";
 import { ServiceUnavailable, storiesOf } from "../stories.ts";
@@ -50,35 +50,46 @@ if (Astro.request.method === "POST") {
     const v = form.get(name);
     return typeof v === "string" ? v : "";
   };
-  // Paying: a Stripe page to go to, or why there is none. A work
-  // account is offered no paid plan (PlanSettings).
-  if (action === "checkout" || action === "portal") {
+  // Voice minutes: a pack's Stripe Checkout page to go to, auto top-up
+  // changed, or the minutes read again after Checkout; or why not. A
+  // work account buys nothing (VoiceMinutes).
+  if (action === "buy" || action === "autotopup" || action === "credits") {
     const billing = billingOf(env);
-    let link: BillingLink;
+    const off = "Buying minutes isn't open yet.";
+    const work = "Work accounts can't buy minutes.";
+    let answer: BillingLink | CreditsOutcome | CreditsView;
     try {
-      link =
-        visitor.account === "work" && action === "checkout"
-          ? { ok: false, reason: "Work accounts have no paid plan." }
-          : billing === null
-          ? { ok: false, reason: "Paying isn't open yet." }
-          : action === "checkout"
-            ? await billing.startCheckout(
-                visitor.personId,
-                form.get("interval") === "year" ? "year" : "month",
-              )
-            : await billing.openPortal(visitor.personId);
+      if (action === "credits") {
+        if (billing === null) {
+          return Response.json({ error: off }, { status: 404, headers: { "cache-control": "no-store" } });
+        }
+        answer = await billing.credits(visitor.personId);
+      } else if (visitor.account === "work") {
+        answer = { ok: false, reason: work };
+      } else if (billing === null) {
+        answer = { ok: false, reason: off };
+      } else if (action === "buy") {
+        answer = await billing.buyMinutes(visitor.personId, text("pack"));
+      } else {
+        answer = await billing.setAutoTopUp(visitor.personId, {
+          on: text("on") === "on",
+          pack: text("pack"),
+          ceilingCents: ceilingCents(text("ceiling")),
+        });
+      }
     } catch (error) {
       if (!(error instanceof ServiceUnavailable)) {
         throw error;
       }
-      link = { ok: false, reason: "VizMode's billing did not answer. Try again in a minute." };
+      answer = { ok: false, reason: "VizMode's billing did not answer. Try again in a minute." };
     }
     if (asJson) {
-      return Response.json(link, { headers: { "cache-control": "no-store" } });
+      return Response.json(answer, { headers: { "cache-control": "no-store" } });
     }
+    const link = action === "buy" && "ok" in answer && answer.ok && "url" in answer ? answer.url : "/account#minutes";
     return new Response(null, {
       status: 303,
-      headers: { location: link.ok ? link.url : "/account", "cache-control": "no-store" },
+      headers: { location: link, "cache-control": "no-store" },
     });
   }
   const stories = storiesOf(env);
@@ -139,33 +150,33 @@ try {
     throw error;
   }
 }
-// The plan and this month's usage; the section waits for billing's
-// service, and is left out where there is none (the viewer's source).
+// The person's voice minutes; the section waits for billing's service,
+// and is left out where there is none (the viewer's source).
 const billing = billingOf(env);
-let plan: PlanView | null = null;
-let planUnavailable = false;
+let credits: CreditsView | null = null;
+let creditsUnavailable = false;
 if (billing !== null) {
   try {
-    plan = await billing.plan(visitor.personId);
+    credits = await billing.credits(visitor.personId);
   } catch (error) {
     if (!(error instanceof ServiceUnavailable)) {
       throw error;
     }
-    planUnavailable = true;
+    creditsUnavailable = true;
   }
 }
-// Back from Stripe's Checkout (the contract's startCheckout): said once,
-// quietly; the plan itself changes only when Stripe's webhook says so.
+// Back from Stripe's Checkout (the contract's buyMinutes): said once,
+// quietly; the minutes arrive only when Stripe's webhook says so, and
+// the island asks again until they have.
 const returned = Astro.url.searchParams.get("billing");
 // A work account: auto-connect made it for an organization's member, and
 // a link from their Claude signed this browser in, until `sessionEndsAt`.
-// It has no paid plan, credits no one, and neither publishes nor votes.
+// It buys no minutes, credits no one, and neither publishes nor votes.
 const work = visitor.account === "work";
-// Usage alone while there is nothing to say of a plan: paying not open,
-// and nothing paid, given or owed (PlanSettings shows the same rows); and
-// always for a work account.
-const planTitle =
-  !work && (plan === null || showsPlan(plan)) ? "Plan and usage" : "Usage";
+// Usage alone while there is nothing of buying to say: buying not open,
+// and nothing bought or given (VoiceMinutes shows the same rows); and
+// for a work account unless it was given minutes.
+const minutesTitle = credits === null ? (work ? "Usage" : "Voice minutes") : sectionTitle(credits, !work);
 const out = signOut(env);
 const PROVIDERS: Readonly<Record<string, string>> = {
   google: "Google",
@@ -245,13 +256,13 @@ const endsUtc = new Intl.DateTimeFormat("en-US", {
     </section>
 
     {
-      (plan !== null || planUnavailable) && (
-        <section class="vm-settings-section" aria-labelledby="plan">
-          <h2 class="vm-settings-title" id="plan">{planTitle}</h2>
+      (credits !== null || creditsUnavailable) && (
+        <section class="vm-settings-section" id="minutes" aria-labelledby="minutes-title">
+          <h2 class="vm-settings-title" id="minutes-title">{minutesTitle}</h2>
           {returned === "done" && (
             <p class="vm-note" role="status" data-billing-returned>
-              Thank you. Your plan changes here as soon as Stripe confirms the
-              payment, usually within a minute.
+              Thank you. Your minutes appear here as soon as Stripe confirms
+              the payment, usually within a minute.
             </p>
           )}
           {returned === "cancelled" && (
@@ -259,13 +270,13 @@ const endsUtc = new Intl.DateTimeFormat("en-US", {
               Checkout was cancelled, and nothing was charged.
             </p>
           )}
-          {plan === null ? (
+          {credits === null ? (
             <div class="vm-note" data-tone="attention">
               <p>VizMode's billing did not answer. Try again in a minute.</p>
             </div>
           ) : (
             <div class="vm-settings-card">
-              <PlanSettings client:load plan={plan} paying={!work} />
+              <VoiceMinutes client:load credits={credits} paying={!work} awaiting={returned === "done"} />
             </div>
           )}
         </section>
@@ -343,5 +354,8 @@ const endsUtc = new Intl.DateTimeFormat("en-US", {
   }
   .who [data-email] {
     overflow-wrap: anywhere;
+  }
+  #minutes {
+    scroll-margin-top: var(--vm-space-8);
   }
 </style>
