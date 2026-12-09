@@ -13,9 +13,10 @@ import { charsOf } from "../credits/credits.ts";
 import * as CreditsOps from "../credits/credits-ops.ts";
 import * as CreditsSql from "../credits/credits-sql.ts";
 import type * as Person from "../person/person.ts";
+import * as RedemptionOps from "../redemption/redemption-ops.ts";
 import type { StripeEventSummary } from "./billing.ts";
 import * as BillingSql from "./billing-sql.ts";
-import type { StripeApi } from "./stripe.ts";
+import type { CheckoutDiscount, StripeApi } from "./stripe.ts";
 import { StripeError } from "./stripe.ts";
 
 export interface BillingContext extends CreditsOps.CreditsContext {
@@ -84,6 +85,13 @@ function applyTo(
     const r = CreditsOps.refund(access, event.refund, now);
     return r === "duplicate" ? "applied" : r;
   }
+  if (event.ended !== null) {
+    // A Checkout ended unpaid: the code's use it held is given back.
+    if (event.ended.promo !== null) {
+      RedemptionOps.ended(access, event.ended.promo, now);
+    }
+    return "applied";
+  }
   const p = event.payment;
   if (p === null) {
     return "ignored";
@@ -106,6 +114,11 @@ function applyTo(
     // payment_intent.succeeded credits it when the money is in.
     return "ignored";
   }
+  // A discount code's use is counted when the pack is paid for.
+  const promo =
+    p.promo === null || p.kind !== "checkout"
+      ? null
+      : RedemptionOps.paid(access, p.promo, now);
   CreditsOps.credit(
     access,
     {
@@ -113,6 +126,7 @@ function applyTo(
       cents: p.cents,
       chars: p.chars,
       auto: p.kind === "auto",
+      promo,
     },
     now,
   );
@@ -145,6 +159,11 @@ export type BillingLink =
   | { readonly ok: true; readonly url: string }
   | { readonly ok: false; readonly reason: string };
 
+/** A Checkout opened: its page, and its session, for a discount's use. */
+export type Opened =
+  | { readonly ok: true; readonly url: string; readonly session: string }
+  | { readonly ok: false; readonly reason: string };
+
 export const BILLING_OFF = "Buying minutes isn't open yet.";
 export const WORK_ACCOUNT = "Work accounts can't buy minutes.";
 const STRIPE_DOWN =
@@ -152,10 +171,11 @@ const STRIPE_DOWN =
 const NO_PACK = "That pack isn't offered. Choose one of the packs shown.";
 
 /**
- * A Stripe Checkout page paying once for a pack. The person's Stripe
- * customer is made first if they have none, with their verified email
- * and their id in its metadata, and kept here, so the link runs both
- * ways and a second purchase reuses it, and its saved card.
+ * A Stripe Checkout page paying once for a pack, at a discount code's
+ * price if one is given (redemption/). The person's Stripe customer is
+ * made first if they have none, with their verified email and their id
+ * in its metadata, and kept here, so the link runs both ways and a
+ * second purchase reuses it, and its saved card.
  */
 export async function checkout(
   access: BillingContextAccess,
@@ -163,7 +183,8 @@ export async function checkout(
   packId: string,
   returns: BillingReturns,
   now: () => number,
-): Promise<BillingLink> {
+  discount: CheckoutDiscount | null = null,
+): Promise<Opened> {
   const { context } = access;
   const person = context.person;
   if (person === undefined) {
@@ -194,8 +215,9 @@ export async function checkout(
       chars: charsOf(pack.minutes),
       successUrl: returns.success,
       cancelUrl: returns.cancel,
+      discount,
     });
-    return { ok: true, url: session.url };
+    return { ok: true, url: session.url, session: session.id };
   } catch (err) {
     if (err instanceof StripeError) {
       console.error(

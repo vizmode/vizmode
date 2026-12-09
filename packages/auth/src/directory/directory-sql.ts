@@ -2,6 +2,7 @@
 
 import migration0001 from "../../migrations/directory/0001-initial.sql";
 import migration0002 from "../../migrations/directory/0002-member-issuer.sql";
+import migration0003 from "../../migrations/directory/0003-promo.sql";
 import type * as Issuer from "../issuer/issuer.ts";
 import type { Migration } from "../util/migrations.ts";
 import { rows } from "../util/sql.ts";
@@ -15,6 +16,7 @@ const directoryMigrations: readonly Migration[] = [
     name: "member-issuer",
     sql: migration0002,
   },
+  { aspect: "directory", version: 3, name: "promo", sql: migration0003 },
 ];
 
 /** An issuer's members, a page at a time, by person id after `after`. */
@@ -98,8 +100,27 @@ function deleteMember(sql: SqlStorage, personId: string): boolean {
   );
 }
 
+/** Every promo code made, oldest first. */
+function selectPromoCodes(sql: SqlStorage): string[] {
+  return rows<{ code: string }>(
+    sql,
+    "SELECT code FROM PromoListing ORDER BY createdAt, code",
+  ).map((r) => r.code);
+}
+
+function insertPromoCode(sql: SqlStorage, code: string, at: number): void {
+  sql.exec(
+    "INSERT INTO PromoListing (code, createdAt) VALUES (?, ?) " +
+      "ON CONFLICT (code) DO NOTHING",
+    code,
+    at,
+  );
+}
+
 export {
   directoryMigrations as migrations,
+  selectPromoCodes,
+  insertPromoCode,
   selectListings,
   upsertListing,
   deleteListing,

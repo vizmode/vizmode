@@ -43,6 +43,13 @@ import { isWork, issuerOf } from "./person/person.ts";
 import type { Destination } from "./session/session.ts";
 import { destinationPath } from "./session/session.ts";
 import { WORK_PATH } from "./signin/signin-work.ts";
+import { addressHash } from "./guard/guard.ts";
+import type * as Promo from "./promo/promo.ts";
+import { codeKey, defOf } from "./promo/promo.ts";
+import { promo } from "./promo/promo-client.ts";
+import type * as Redemption from "./redemption/redemption.ts";
+import type * as RedemptionOps from "./redemption/redemption-ops.ts";
+import { refusal } from "./redemption/redemption.ts";
 import { HttpError } from "./util/http.ts";
 import { limited, limitedOAuth } from "./util/limits.ts";
 import { guardNetwork } from "./util/net.ts";
@@ -433,10 +440,79 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     return this.#ledger(personId).creditsOf(personId);
   }
 
-  /** A Stripe Checkout page for a pack of minutes, for the signed-in person. */
-  async buyMinutes(personId: string, pack: string): Promise<BillingLink> {
+  /**
+   * A Stripe Checkout page for a pack of minutes, for the signed-in
+   * person; with a discount code, priced with it. A code is guarded per
+   * address (`address`, as the site saw the request) as "Have a code?"
+   * is.
+   */
+  async buyMinutes(
+    personId: string,
+    pack: string,
+    code?: string | null,
+    address?: string,
+  ): Promise<BillingLink> {
     this.#caller("vizmode-mcp");
-    return this.#ledger(personId).buyMinutes(personId, pack);
+    const ledger = this.#ledger(personId);
+    if (typeof code !== "string" || code.trim() === "") {
+      return words(await ledger.buyMinutes(personId, pack));
+    }
+    return words(
+      await this.#guarded<RedemptionOps.Opened>(
+        address,
+        async () => await ledger.buyMinutes(personId, pack, code),
+      ),
+    );
+  }
+
+  /**
+   * A promo code the signed-in person typed in "Have a code?": free
+   * minutes granted, or a discount code's prices for the pack choice,
+   * or why not, in words for them (redemption/). Tries are limited per
+   * person, and per address (`address`, as the site saw the request),
+   * where only those that named no code count. `attempt` is the page's
+   * name for the try, so a try sent again is answered again.
+   */
+  async redeemCode(
+    personId: string,
+    code: string,
+    attempt: string | null,
+    address: string,
+  ): Promise<CodeOutcome> {
+    this.#caller("vizmode-mcp");
+    const ledger = this.#ledger(personId);
+    const out = await this.#guarded<Redemption.Redeemed<Credits.View>>(
+      address,
+      async () =>
+        await ledger.redeemCode(
+          personId,
+          typeof code === "string" ? code : "",
+          typeof attempt === "string" ? attempt : null,
+        ),
+    );
+    return out.ok ? out : words(out);
+  }
+
+  /**
+   * Runs a try of a promo code if its address has tries left, and
+   * gives the try back unless it named no code at all.
+   */
+  async #guarded<T extends { readonly ok: boolean; readonly why?: string }>(
+    address: unknown,
+    run: () => Promise<T>,
+  ): Promise<T | Redemption.Refused> {
+    const hash = await addressHash(
+      typeof address === "string" && address !== "" ? address : "unknown",
+    );
+    const guard = directory(this.env);
+    if (!(await guard.takePromoAttempt(hash))) {
+      return refusal("guard");
+    }
+    const out = await run();
+    if (out.ok || out.why !== "unknown") {
+      await guard.givePromoAttempt(hash);
+    }
+    return out;
   }
 
   /** Auto top-up, as the signed-in person set it. */
@@ -587,9 +663,112 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
       typeof note === "string" ? note : null,
     );
   }
+
+  /**
+   * Promo codes, for the maintainer, through vizmode-mcp's review
+   * routes, which only the maintainer's token opens (`review promo`):
+   * made, listed with their uses, one shown with each use, and paused,
+   * resumed, or given a new end or count of uses. No code is ever
+   * logged; each is named by RPC and kept in its own object.
+   */
+  async createPromo(making: Promo.Making): Promise<Promo.Summary> {
+    this.#caller("vizmode-mcp");
+    return createPromo(this.env, making);
+  }
+
+  async listPromos(): Promise<Promo.Summary[]> {
+    this.#caller("vizmode-mcp");
+    const codes = await directory(this.env).promoCodes();
+    const all = await Promise.all(
+      codes.map((code) => promo(this.env, { code }).summary(code)),
+    );
+    return all.filter((s) => s !== null);
+  }
+
+  async promoUses(
+    code: string,
+  ): Promise<{ readonly promo: Promo.Summary; readonly uses: Promo.Use[] }> {
+    this.#caller("vizmode-mcp");
+    const { key, stub } = promoNamed(this.env, code);
+    const summary = await stub.summary(key);
+    if (summary === null) {
+      throw new HttpError(404, "no such code");
+    }
+    return { promo: summary, uses: await stub.uses(key) };
+  }
+
+  async changePromo(change: Promo.Change): Promise<Promo.Summary> {
+    this.#caller("vizmode-mcp");
+    const { key, stub } = promoNamed(this.env, change?.code);
+    const changed = await stub.change({
+      code: key,
+      ...(typeof change.paused === "boolean" ? { paused: change.paused } : {}),
+      ...(change.endsAt === undefined ? {} : { endsAt: change.endsAt }),
+      ...(change.maxUses === undefined ? {} : { maxUses: change.maxUses }),
+    });
+    if (typeof changed === "string") {
+      throw new HttpError(changed === "no such code" ? 404 : 400, changed);
+    }
+    return changed;
+  }
 }
 
+/**
+ * Makes a promo code, for the maintainer, through vizmode-mcp's review
+ * routes: refused if one by the same name exists. The code is kept in
+ * its own object and listed in the directory, and nowhere else.
+ */
+async function createPromo(
+  env: Env,
+  making: Promo.Making,
+): Promise<Promo.Summary> {
+  const def = defOf(making ?? ({} as Promo.Making));
+  if (typeof def === "string") {
+    throw new HttpError(400, def);
+  }
+  const made = await promo(env, def).define(def);
+  // Listed either way, so a code whose listing failed once is listed now.
+  await directory(env).listPromoCode(
+    def.code,
+    made === "exists" ? Date.now() : made.createdAt,
+  );
+  if (made === "exists") {
+    throw new HttpError(409, "a code by that name exists already");
+  }
+  return (await promo(env, def).summary(def.code))!;
+}
+
+/** The code's object, by the code as the maintainer typed it. */
+function promoNamed(env: Env, code: unknown) {
+  const key = codeKey(code);
+  if (key === null) {
+    throw new HttpError(400, "a code: letters, digits and single hyphens");
+  }
+  return { key, stub: promo(env, { code: key }) };
+}
+
+/** A refusal without its `why`, which is this Worker's own. */
+function words<T extends { readonly ok: boolean }>(
+  out: T,
+): T | { readonly ok: false; readonly reason: string } {
+  if (out.ok || !("reason" in out)) {
+    return out;
+  }
+  return { ok: false, reason: (out as { reason: string }).reason };
+}
+
+/** What "Have a code?" answers the site (redemption/redemption.ts). */
+export type CodeOutcome =
+  | Exclude<Redemption.Redeemed<Credits.View>, Redemption.Refused>
+  | { readonly ok: false; readonly reason: string };
+
 export type { BillingLink } from "./billing/billing-ops.ts";
+export type {
+  Summary as PromoSummary,
+  Use as PromoUse,
+  Making as PromoMaking,
+  Change as PromoChange,
+} from "./promo/promo.ts";
 export type {
   Val as IssuerVal,
   Standing as IssuerStandingVal,

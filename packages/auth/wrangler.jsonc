@@ -69,11 +69,15 @@
       // and one directory of them all.
       { "name": "IssuerDomain", "class_name": "IssuerDomain" },
       { "name": "DirectoryDomain", "class_name": "DirectoryDomain" },
+      // Promo codes (src/promo/): one per code, named by the code, made
+      // only by the maintainer in production; the repository holds none.
+      { "name": "PromoDomain", "class_name": "PromoDomain" },
     ],
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["PersonDomain"] },
     { "tag": "v2", "new_sqlite_classes": ["IssuerDomain", "DirectoryDomain"] },
+    { "tag": "v3", "new_sqlite_classes": ["PromoDomain"] },
   ],
   // Per-address limits on the routes a stranger can call at will. The
   // namespace ids are this Worker's own numbering, not resource ids.
@@ -197,6 +201,7 @@
           { "name": "PersonDomain", "class_name": "PersonDomain" },
           { "name": "IssuerDomain", "class_name": "IssuerDomain" },
           { "name": "DirectoryDomain", "class_name": "DirectoryDomain" },
+          { "name": "PromoDomain", "class_name": "PromoDomain" },
         ],
       },
       "ratelimits": [
