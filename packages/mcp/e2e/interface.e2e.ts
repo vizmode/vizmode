@@ -687,12 +687,14 @@ void suite(
                 href: li.querySelector("a.title")?.getAttribute("href") ?? "",
                 poster: li.querySelector("img")?.getAttribute("src") ?? "",
                 length: li.querySelector(".length")?.textContent ?? "",
+                count: li.querySelector(".count")?.textContent ?? "",
               })),
             );
             assert.deepEqual(
               shown.map(({ title, href, poster }) => ({ title, href, poster })),
               featuredStories().map(({ story, poster }) => ({
-                title: story.title,
+                // A series' title is read as one, for screen readers.
+                title: "kind" in story ? `Series: ${story.title}` : story.title,
                 href:
                   "kind" in story
                     ? `/series/${story.id}`
@@ -701,8 +703,17 @@ void suite(
               })),
               "More stories are the featured stories, in order",
             );
-            for (const { title, length } of shown) {
-              assert.match(length, /^Length \d+:\d\d$/, `${title}: its length`);
+            // A story's card shows its length; a series' card, its count.
+            for (const { title, href, length, count } of shown) {
+              if (href.startsWith("/series/")) {
+                assert.match(count, /^\d+ stories$/, `${title}: its count`);
+              } else {
+                assert.match(
+                  length,
+                  /^Length \d+:\d\d$/,
+                  `${title}: its length`,
+                );
+              }
             }
             for (const img of await cards.locator("img").all()) {
               await img.scrollIntoViewIfNeeded();
