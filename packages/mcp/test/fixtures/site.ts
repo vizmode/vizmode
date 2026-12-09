@@ -66,6 +66,7 @@ const STORY_METHODS = new Set([
   "orderSeries",
   "deleteSeries",
   "shareSeries",
+  "seriesPublishing",
   "publishSeries",
   "unpublishSeries",
   // Voice minutes and billing (@vizmode/site/billing).

@@ -45,6 +45,8 @@ import type {
   NewSeries,
   SeriesChange,
   SeriesOutcome,
+  SeriesPublishRequest,
+  SeriesPublishing,
   SeriesService,
   SeriesView,
 } from "@vizmode/site/series";
@@ -61,6 +63,7 @@ import type { Env } from "../cloudflare.ts";
 import { HttpError } from "../util/http.ts";
 import * as SiteOps from "./site-ops.ts";
 import * as SiteSeries from "./site-series.ts";
+import * as SiteSeriesPublish from "./site-series-publish.ts";
 
 /** The one Worker allowed to call, as its binding's props name it. */
 const CALLER = "vizmode";
@@ -309,15 +312,42 @@ export class SiteRpc
     );
   }
 
-  async publishSeries(personId: string, page: string): Promise<SeriesOutcome> {
-    return SiteSeries.publishSeries(this.env, this.#person(personId), page);
+  async seriesPublishing(
+    personId: string,
+    page: string,
+  ): Promise<SeriesPublishing | null> {
+    return SiteSeriesPublish.seriesPublishing(
+      this.env,
+      this.#person(personId),
+      page,
+    );
+  }
+
+  async publishSeries(
+    personId: string,
+    page: string,
+    request: SeriesPublishRequest,
+  ): Promise<SeriesOutcome> {
+    return SiteSeriesPublish.publishSeries(
+      this.env,
+      this.#person(personId),
+      page,
+      request,
+    );
   }
 
   async unpublishSeries(
     personId: string,
     page: string,
+    stories: boolean,
   ): Promise<SeriesOutcome> {
-    return SiteSeries.unpublishSeries(this.env, this.#person(personId), page);
+    return SiteSeriesPublish.unpublishSeries(
+      this.env,
+      this.#person(personId),
+      page,
+      // Whatever the binding was sent, only true takes its stories out.
+      (stories as unknown) === true,
+    );
   }
 
   // Voice minutes and billing (@vizmode/site/billing), kept by the

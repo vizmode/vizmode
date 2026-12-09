@@ -52,7 +52,7 @@ import { isPublicId } from "../share/share.ts";
 import * as StoryClient from "../story/story-client.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
-import { publishRefused } from "../usage/usage-text.ts";
+import { agentConfigured, dailyCapOf } from "../reviewer/reviewer-env.ts";
 
 /** What publishing a series answers a work account. */
 export const WORK_NO_PUBLISH_SERIES =
@@ -191,23 +191,48 @@ function reachOf(owned: SeriesOwned): "private" | "shared" | "published" {
       : "private";
 }
 
-/** Where a story is narrower than its series, for the owner's badge. */
+/**
+ * Whether a series is headed for the gallery: submitted, and in review,
+ * held or published. Its stories go there with it, so its owner's rows
+ * say where each stands in review.
+ */
+function headedOf(owned: SeriesOwned): boolean {
+  const state = owned.submission?.state;
+  return state !== undefined && state !== "declined";
+}
+
+/**
+ * Where a story is narrower than its series, for the owner's badge. In
+ * a series headed for the gallery, a story not yet in it says where it
+ * stands in review: waiting its turn, in review, held, declined (each
+ * with the reason its own page gives), or, never submitted, private or
+ * shared by link alone.
+ */
 function narrowerOf(
   reach: "private" | "shared" | "published",
+  headed: boolean,
   status: Status,
+  waiting: boolean,
 ): Narrower | null {
-  const published = status.publication?.state === "published";
+  const state = status.publication?.state;
   const shared = status.share !== null;
-  if (reach === "private" || published) {
+  if (state === "published") {
     return null;
   }
-  if (status.publication?.state === "in-review" && reach === "published") {
-    return "in-review";
+  if (headed || reach === "published") {
+    // Submitted on its own meanwhile, it stands where that put it.
+    if (state === "in-review" || state === "held" || state === "declined") {
+      return state;
+    }
+    if (waiting) {
+      return "waiting";
+    }
+    return shared ? "link-only" : "private";
   }
-  if (!shared) {
-    return "private";
+  if (reach === "private") {
+    return null;
   }
-  return reach === "published" ? "link-only" : null;
+  return shared ? null : "private";
 }
 
 function publicationOf(
@@ -248,12 +273,14 @@ async function ownerView(
     return null;
   }
   const ids = held.stories.map((p) => p.storyId);
-  const statuses = new Map(
-    ((await publicDomain(env).statuses(owned.studioId, ids)) as Status[]).map(
-      (st) => [st.storyId, st],
-    ),
-  );
+  const [found, queued] = await Promise.all([
+    publicDomain(env).statuses(owned.studioId, ids) as Promise<Status[]>,
+    s.seriesWaiting(owned.seriesId) as Promise<string[]>,
+  ]);
+  const statuses = new Map(found.map((st) => [st.storyId, st]));
+  const waiting = new Set(queued);
   const reach = reachOf(owned);
+  const headed = headedOf(owned);
   const read = await Promise.all(
     ids.map(async (storyId) => {
       const ref = { storyId };
@@ -266,6 +293,7 @@ async function ownerView(
       if (listed === null || status === undefined) {
         return null;
       }
+      const narrower = narrowerOf(reach, headed, status, waiting.has(storyId));
       const story: SeriesStory = {
         page: status.page,
         id: storyId,
@@ -276,7 +304,11 @@ async function ownerView(
           status.publication?.state === "published"
             ? status.publication.galleryId
             : null,
-        narrower: narrowerOf(reach, status),
+        narrower,
+        reason:
+          narrower === "held" || narrower === "declined"
+            ? (status.publication?.reason ?? null)
+            : null,
       };
       return { storyId, story, sources: [...(about?.sources ?? [])] };
     }),
@@ -300,6 +332,7 @@ async function ownerView(
       createdAt: new Date(held.series.createdAt).toISOString(),
       shared: owned.shared,
       publication: publicationOf(owned.submission),
+      reviewsPerDay: agentConfigured(env) ? dailyCapOf(env) : null,
     },
   };
 }
@@ -521,12 +554,12 @@ export async function seriesCard(
 
 // ---- The owner's operations. ----
 
-function refused(...problems: string[]): SeriesOutcome {
+export function refused(...problems: string[]): SeriesOutcome {
   return { ok: false, problems };
 }
 
 /** The person's own series by its page; null for anyone else's, or none. */
-async function ownSeries(
+export async function ownSeries(
   env: Env,
   personId: string,
   pageId: unknown,
@@ -541,7 +574,10 @@ async function ownSeries(
 }
 
 /** The series as its owner now sees it, as an operation's answer. */
-async function done(env: Env, owned: SeriesOwned): Promise<SeriesOutcome> {
+export async function done(
+  env: Env,
+  owned: SeriesOwned,
+): Promise<SeriesOutcome> {
   const fresh = (await publicDomain(env).seriesPage(
     owned.page,
   )) as SeriesOwned | null;
@@ -784,54 +820,5 @@ export async function shareSeries(
     return refused(NOT_YOUR_SERIES);
   }
   await publicDomain(env).shareSeries(m, shared);
-  return done(env, owned);
-}
-
-export async function publishSeries(
-  env: Env,
-  personId: string,
-  pageId: string,
-): Promise<SeriesOutcome> {
-  const owned = await ownSeries(env, personId, pageId);
-  if (owned === null) {
-    return refused(NOT_YOUR_SERIES);
-  }
-  if (await env.AUTH.isMemberAccount(personId)) {
-    return refused(WORK_NO_PUBLISH_SERIES);
-  }
-  const m = (await studio(env, { studioId: personId }).seriesMirror(
-    owned.seriesId,
-  )) as Series.Mirror | null;
-  if (m === null) {
-    return refused(NOT_YOUR_SERIES);
-  }
-  const admitted = await env.AUTH.admitWork(personId, {
-    kind: "publish",
-    amount: 1,
-  });
-  if (admitted.refusal !== null) {
-    return refused(publishRefused({ ...admitted.refusal }, Date.now()));
-  }
-  const submitted = (await publicDomain(env).submitSeries(m)) as
-    | { readonly ok: true }
-    | { readonly ok: false; readonly problems: readonly string[] };
-  return submitted.ok ? done(env, owned) : refused(...submitted.problems);
-}
-
-export async function unpublishSeries(
-  env: Env,
-  personId: string,
-  pageId: string,
-): Promise<SeriesOutcome> {
-  const owned = await ownSeries(env, personId, pageId);
-  if (owned === null) {
-    return refused(NOT_YOUR_SERIES);
-  }
-  const m = (await studio(env, { studioId: personId }).seriesMirror(
-    owned.seriesId,
-  )) as Series.Mirror | null;
-  if (m !== null) {
-    await publicDomain(env).withdrawSeries(m);
-  }
   return done(env, owned);
 }

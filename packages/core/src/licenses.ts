@@ -166,6 +166,45 @@ export function defaultLicense(allowed: readonly LicenseId[]): LicenseId {
     : (allowed[0] ?? DEFAULT_LICENSE);
 }
 
+/**
+ * The license a story is published under when its author chose
+ * `chosen` for many stories at once (a series): `chosen` where the
+ * story may take it; otherwise the allowed one nearest it, the one
+ * differing in the fewest of attribution, ShareAlike and NonCommercial,
+ * the earlier in LICENSES' order on a tie. Undefined where the story may
+ * take none (a copy of a story never published).
+ */
+export function closestLicense(
+  chosen: LicenseId,
+  allowed: readonly LicenseId[],
+): LicenseId | undefined {
+  if (allowed.includes(chosen)) {
+    return chosen;
+  }
+  const want = licenseOf(chosen);
+  if (want === undefined) {
+    return undefined;
+  }
+  const apart = (id: LicenseId): number => {
+    const l = licenseOf(id)!;
+    return (
+      Number(l.attribution !== want.attribution) +
+      Number(l.shareAlike !== want.shareAlike) +
+      Number(l.nonCommercial !== want.nonCommercial)
+    );
+  };
+  let best: LicenseId | undefined;
+  for (const id of LICENSE_IDS) {
+    if (
+      allowed.includes(id) &&
+      (best === undefined || apart(id) < apart(best))
+    ) {
+      best = id;
+    }
+  }
+  return best;
+}
+
 /** The longest name an author may be credited by. */
 export const CREDIT_LIMIT = 80;
 

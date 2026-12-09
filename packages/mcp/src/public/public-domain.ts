@@ -79,7 +79,11 @@ import * as ShareSql from "../share/share-sql.ts";
 import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
-import { agentConfigured, dailyCapOf } from "../reviewer/reviewer-env.ts";
+import {
+  agentConfigured,
+  budgetDayMsOf,
+  dailyCapOf,
+} from "../reviewer/reviewer-env.ts";
 import type * as Verdict from "../verdict/verdict.ts";
 import { rerunIdOf } from "../verdict/verdict.ts";
 import type {
@@ -1046,12 +1050,39 @@ export class PublicDomain extends DurableObject<Env> {
     readonly rerun: boolean;
   }): Gate {
     const context = contextOf(this);
+    const dayMs = budgetDayMsOf(context.env);
     return context.storage.transactionSync(() =>
       VerdictOps.gate(
         { context },
-        { ...ask, dailyCap: dailyCapOf(context.env) },
+        {
+          ...ask,
+          dailyCap: dailyCapOf(context.env),
+          ...(dayMs === undefined ? {} : { dayMs }),
+        },
         Date.now(),
       ),
+    );
+  }
+
+  /**
+   * How many more of a person's submissions the agent may review today
+   * (VerdictOps.room), for their series' stories submitted together
+   * (series-queue/): those past it wait their turn rather than be held.
+   */
+  reviewRoom(studioId: string): VerdictOps.Room {
+    const context = contextOf(this);
+    const dayMs = budgetDayMsOf(context.env);
+    return VerdictOps.room(
+      { context },
+      {
+        studioId,
+        running:
+          agentConfigured(context.env) &&
+          context.env.REVIEW_WORKFLOW !== undefined,
+        dailyCap: dailyCapOf(context.env),
+        ...(dayMs === undefined ? {} : { dayMs }),
+      },
+      Date.now(),
     );
   }
 

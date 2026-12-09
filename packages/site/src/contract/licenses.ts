@@ -12,6 +12,7 @@ export {
   LICENSES,
   LICENSE_IDS,
   adaptationLicenses,
+  closestLicense,
   creditOf,
   defaultLicense,
   isLicenseId,
