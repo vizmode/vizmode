@@ -1119,7 +1119,7 @@ function lintLeaders(
       issues.push({
         severity: "warning",
         node: l.node,
-        message: `the leader of its label "${l.label}" runs through ${quoteAll([...through])}, ${through.size === 1 ? "another part" : "other parts"} of the drawing, so it reads as pointing there too; ${fix}`,
+        message: `the leader of its label "${l.label}" runs through ${quoteAll([...through])}, ${through.size === 1 ? "another part" : "other parts"} of the drawing, so it reads as pointing there too; ${fix}; or, where crossing ${through.size === 1 ? "it" : "them"} is meant, as a leader crosses a thin arc or a rim to reach what lies within, add ${[...through].map((t) => JSON.stringify(t)).join(", ")} to the Callouts' "open"`,
         measure: { subject: `leader ${l.label} through`, excess: through.size },
       });
     }
