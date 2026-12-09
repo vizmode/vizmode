@@ -1113,8 +1113,10 @@ function lintLeaders(
     }
     const fix =
       l.side === "auto"
-        ? `no side it can take runs clear, so point it at a part of "${target}" that lies in the open, or leave the label out`
-        : `give it a side from which its leader runs clear, or "side": "auto" to let it find one`;
+        ? `no side it can take runs clear, so give it "side": "inside" to set it within the figure beside its part, or give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point it at a part of "${target}" that lies in the open`
+        : l.side === "inside"
+          ? `no place within the figure beside its part is clear, nor any side outside, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point it at a part of "${target}" that lies in the open`
+          : `give it a side from which its leader runs clear, or "side": "auto" to let it find one`;
     if (through.size > 0) {
       issues.push({
         severity: "warning",

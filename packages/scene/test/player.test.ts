@@ -325,7 +325,7 @@ void suite("player", () => {
         { set: "panel", props: { height: 1.6 } },
       ],
     });
-    const cues = p.chapters[1]!.folded.cues;
+    const cues = p.schedule(1).changes.map((s) => s.cue);
     assert.equal(cues[1]!.cut, true, "the opening's set is done under the cut");
     assert.equal(cues[2]!.cut, undefined, "a set after a line is not");
     const box = (t: number) => {
