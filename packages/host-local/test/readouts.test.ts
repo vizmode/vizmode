@@ -251,4 +251,96 @@ void suite("lean readouts", () => {
       await client.close();
     }
   });
+
+  void test("over MCP, the components line shows only where it informs (#174)", async () => {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", "components", "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: root, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "claude-code", version: "0" });
+    await client.connect(transport);
+    const call = async (name: string, args: Record<string, unknown> = {}) => {
+      const r = await client.callTool({ name, arguments: args });
+      return {
+        isError: r.isError === true,
+        text: ((r.content ?? []) as { type: string; text?: string }[])
+          .filter((c) => c.type === "text")
+          .map((c) => c.text ?? "")
+          .join("\n"),
+      };
+    };
+    const LINE = /^components: /m;
+    const DISC = `
+import { component, z, circle } from "vizmode";
+export default component({
+  props: z.object({ r: z.number().positive() }),
+  render: (p) => circle(p.r, { key: "c", fill: "teal" }),
+});`;
+    const disc = (id: string, x: number) => ({
+      add: { id, use: "Disc", props: { r: 0.5 }, place: { center: [x, 0] } },
+    });
+    try {
+      // A check with no components of the story's own says nothing of them.
+      const plain = await call("scene_check", {
+        script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+      });
+      assert.equal(plain.isError, false, plain.text);
+      assert.doesNotMatch(plain.text, LINE);
+
+      // A check that leaves one pending states it, in place of the
+      // older "Pending as checked" sentence.
+      const checked = await call("scene_check", {
+        library: { Disc: DISC },
+        script: [{ say: "A disc." }, disc("a", 0)],
+      });
+      assert.equal(checked.isError, false, checked.text);
+      assert.match(
+        checked.text,
+        /^components: Disc pending as last checked\. The next check or beat takes what is pending unless it names it$/m,
+      );
+      assert.doesNotMatch(checked.text, /Pending as checked/);
+
+      // A rejected beat whose error names it states it too.
+      const named = await call("scene_beat", {
+        script: [
+          { say: "A disc." },
+          { add: { id: "b", use: "Disc", props: { r: -1 } } },
+        ],
+      });
+      assert.equal(named.isError, true);
+      assert.match(named.text, /^components: Disc pending as last checked/m);
+
+      // Committed, nothing is pending: a commit and scene_get say nothing.
+      const committed = await call("scene_beat", { checked: true });
+      assert.equal(committed.isError, false, committed.text);
+      assert.doesNotMatch(committed.text, LINE);
+      assert.doesNotMatch((await call("scene_get")).text, LINE);
+      // A rejection that names no component says nothing of them...
+      const other = await call("scene_beat", {
+        script: [{ say: "x" }, { set: "nope", props: { r: 1 } }],
+      });
+      assert.equal(other.isError, true);
+      assert.doesNotMatch(other.text, LINE);
+      // ...and one that names a committed component says it is committed.
+      const broken = await call("scene_check", {
+        script: [{ say: "x" }, { set: "a", props: { r: -1 } }],
+      });
+      assert.equal(broken.isError, true);
+      assert.match(broken.text, /^components: Disc committed$/m);
+
+      // scene_new carrying it says so in its own words.
+      const fresh = await call("scene_new", { library: ["Disc"] });
+      assert.equal(fresh.isError, false, fresh.text);
+      assert.match(
+        fresh.text,
+        /^components: Disc pending, carried from the story before\. The next check or beat takes what is pending unless it names it$/m,
+      );
+      // A plain scene_new says nothing of components.
+      assert.doesNotMatch((await call("scene_new")).text, LINE);
+    } finally {
+      await client.close();
+    }
+  });
 });

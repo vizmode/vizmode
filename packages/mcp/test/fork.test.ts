@@ -661,6 +661,10 @@ void suite(
           `^ok: a new story, empty, with 2 components and 1 module from "Lanes" \\(${lanes}\\): Seq, with Lane, palette, which it uses\\. They are pending, `,
         ),
       );
+      // Its readout states them as carried, in their own words (#174).
+      const CARRIED =
+        /^components: Seq, Lane, palette pending, carried from the story before\. The next check or beat takes what is pending unless it names it$/m;
+      assert.match(carried.text, CARRIED);
       const fresh = sessionOf(carried.text);
       assert.notEqual(fresh, lanes);
       const pending = await rowsOf(
@@ -677,7 +681,18 @@ void suite(
           ["palette", PALETTE],
         ],
       );
-      // The first beat draws with them, without their sources.
+      // A check that draws with them, unchanged, still says so.
+      const checked = await call(ada.client, "scene_check", {
+        script: [
+          { say: "Three names stand in a ring." },
+          { add: { id: "s", use: "Seq" } },
+        ],
+        session: fresh,
+      });
+      assert.equal(checked.isError, false, checked.text);
+      assert.match(checked.text, CARRIED);
+      // The first beat draws with them, without their sources, and its
+      // readout says nothing of components once none is pending.
       const drawn = await call(ada.client, "scene_beat", {
         script: [
           { say: "Three names stand in a ring." },
@@ -686,6 +701,8 @@ void suite(
         session: fresh,
       });
       assert.equal(drawn.isError, false, drawn.text);
+      assert.doesNotMatch(drawn.text, /^components: /m);
+      assert.equal(drawn.structured, undefined);
       const seq = await call(ada.client, "scene_library", {
         name: "Seq",
         session: fresh,

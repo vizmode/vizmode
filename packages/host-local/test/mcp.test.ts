@@ -8,7 +8,11 @@ import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { DESCRIPTION_BUDGET, STORY_TITLE_LIMIT } from "@vizmode/core";
+import {
+  BEAT_META,
+  DESCRIPTION_BUDGET,
+  STORY_TITLE_LIMIT,
+} from "@vizmode/core";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
@@ -20,6 +24,16 @@ function textOf(r: { content?: unknown }): string {
     .filter((c) => c.type === "text")
     .map((c) => c.text ?? "")
     .join("\n");
+}
+
+/** What scene_beat's result says, for a program, it committed. */
+function committedOf(r: { _meta?: unknown }): {
+  beat: string;
+  session: string;
+  viewer: string;
+} {
+  const meta = (r._meta ?? {}) as Record<string, unknown>;
+  return meta[BEAT_META] as { beat: string; session: string; viewer: string };
 }
 
 /** Every description in a JSON Schema, by where it is. */
@@ -248,19 +262,15 @@ void suite("vizmode serve over MCP", () => {
           ],
         },
       });
-      const sc = warned.structuredContent as {
-        ok: boolean;
-        warnings: string[];
-        note: string;
-        scene: string;
-      };
-      assert.equal(sc.ok, true);
+      // The text alone, which every client shows a model when there is
+      // no structured result (#174); what a program needs is in _meta.
+      assert.equal(warned.structuredContent, undefined);
       assert.match(
-        sc.warnings.join("\n"),
-        /node "wide": extends .* past the left edge/,
+        textOf(warned),
+        /^ok: committed b2\. The user is watching it play now[^\n]*\nwarning: node "wide": extends .* past the left edge[\s\S]*\n\nsession: mcp\n/,
       );
-      assert.match(sc.note, /^committed b2\. The user is watching it play now/);
-      assert.match(sc.scene, /^session: mcp\n/);
+      assert.deepEqual(Object.keys(warned._meta ?? {}), [BEAT_META]);
+      assert.equal(committedOf(warned).beat, "b2");
       await client.callTool({
         name: "scene_remove_beat",
         arguments: { beat: "b2" },
@@ -280,19 +290,20 @@ void suite("vizmode serve over MCP", () => {
       assert.match(kept, /"message":"The arrowheads are too large\."/);
 
       assert.match(
-        (committed.structuredContent as { viewer: string }).viewer,
+        committedOf(committed).viewer,
         /^http:\/\/127\.0\.0\.1:\d+\/s\/mcp/,
       );
-      assert.equal(
-        (committed.structuredContent as { beat?: string }).beat,
-        "b1",
-      );
+      assert.equal(committedOf(committed).beat, "b1");
+      assert.equal(committedOf(committed).session, "mcp");
 
       const bad = await client.callTool({
         name: "scene_beat",
         arguments: { script: [{ set: "dott", props: { r: 1 } }] },
       });
       assert.equal(bad.isError, true);
+      // Text only: Codex shows a model the structured result of an error
+      // in place of its text, and Gemini CLI both.
+      assert.equal(bad.structuredContent, undefined);
       assert.match(
         textOf(bad),
         /error: step 1 \(set "dott"\): there is no node "dott" \(did you mean "dot"\?\)/,
@@ -492,7 +503,7 @@ void suite("vizmode serve over MCP", () => {
         textOf(replaced),
         /^ok: replaced b2, which keeps its id\. b3 to b4 were checked again after it and still work\. The user is watching it play now/,
       );
-      assert.equal((replaced.structuredContent as { beat: string }).beat, "b2");
+      assert.equal(committedOf(replaced).beat, "b2");
       assert.match(textOf(replaced), /d2 +Dot at:\[4,0\]/);
 
       const broken = await client.callTool({
@@ -731,8 +742,7 @@ void suite("vizmode serve over MCP", () => {
           script: [{ say: "One dot." }, { add: { id: "dot", use: "Dot" } }],
         },
       });
-      const session = (committed.structuredContent as { session: string })
-        .session;
+      const session = committedOf(committed).session;
       // Captions turned off in a view served by one process reach a view
       // served by another: the setting is kept by the host, not the
       // process, and the state's stamp moves with it.
@@ -994,14 +1004,8 @@ export default component({ props: z.object({}), render: () => circle(0.3) });`,
         },
       });
       assert.equal(next.isError ?? false, false, textOf(next));
-      assert.equal(
-        (next.structuredContent as { beat: string; session: string }).beat,
-        "b2",
-      );
-      assert.equal(
-        (next.structuredContent as { session: string }).session,
-        name,
-      );
+      assert.equal(committedOf(next).beat, "b2");
+      assert.equal(committedOf(next).session, name);
     } finally {
       await after.close();
     }

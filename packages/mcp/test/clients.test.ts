@@ -120,14 +120,12 @@ void suite(
             assert.equal(first.isError, false, first.text);
             const id = sessionOf(first.text);
             const link = `${MCP}/s/${id}`;
-            const note = first.structured?.["note"] as string;
             if (views) {
               assert.match(
                 noteOf(first.text),
                 /^ok: committed b1\. It plays in the view this reply's scene_show opened;/,
               );
               assert.doesNotMatch(first.text, /The link:|\/s\//);
-              assert.doesNotMatch(note, /The link:|\/s\//);
               return;
             }
             // The story's page, last on the note's line, so nothing
@@ -136,8 +134,9 @@ void suite(
               noteOf(first.text),
               `ok: committed b1. ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of checks, no list of next steps. The link: ${link}`,
             );
-            // Some clients show the model only the structured result.
-            assert.equal(`ok: ${note}`, noteOf(first.text));
+            // No structured result: a client that has one shows the
+            // model it in place of the text (#174).
+            assert.equal(first.structured, undefined);
 
             // Later beats, and a replaced first one, give it no more.
             const second = await call(p.client, "scene_beat", {
