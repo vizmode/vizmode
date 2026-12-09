@@ -361,8 +361,13 @@ So the split is by weight instead. MathJax is a lazy chunk, loaded only for a st
 - **Credit:** a fork records where it came from, so the gallery can credit the original.
 
 **Paying for voices:** "Any paid version will simply be to cover the costs." Voiceover is what costs money.
-- **Free accounts:** a per-account limit on free voiced lines or characters. Unvoiced stories are free and unlimited.
-- **Paid:** ideally a fixed monthly amount with unlimited voicing; "$5/month might be enough".
+- **Credits, never a subscription.** The user, 2026-12-08: "I don't want any recurring plans. It should just be pure credits. Some number free per either week or month, and then you can just buy more. If anything, we could do an auto top-up… but no subscription. And just a markup on what 11 Labs cost us. Though we don't position it that way… those are the costs we need to cover, plus Cloudflare."
+  - **The unit is minutes of narration,** what a person understands ("42 minutes left"), metered underneath in characters actually voiced, re-voicing included, at the measured ~14 characters a second.
+  - **A free allowance each month** (decided 2026-12-08: monthly, not weekly, to match the cost model and ElevenLabs' billing; one pot is easier to explain than four). It refills; it doesn't accumulate. Unvoiced stories are free and unlimited.
+  - **Bought minutes** come in a few packs through a one-time Stripe Checkout (no products or prices created in Stripe: the amount is set per session). They never expire and are spent after the month's free minutes.
+  - **Auto top-up, opt-in:** off by default; when on, the same pack is bought again when the balance runs low, with the card saved at the first purchase, never more than a monthly ceiling the person sets, and a failed charge turns it off and says so.
+  - **The price** is ElevenLabs' cost per minute marked up to cover Stripe's fees, Cloudflare, and the free minutes others use (notebooks/costs.md models it). It is presented as minutes for a price, never as a markup.
+  - **Out of minutes:** new lines play silently with captions and the model is told why; never a broken story.
 - **Where the plan is offered, one secondary reason to pay:** paying also keeps VizMode freely available for everyone, educators and students among them. The user, 2026-12-06: "Not the main CTA. Not the focus. But worth saying in the appropriate place in the appropriate way." The plan's own value leads.
 - **Groundwork before money** (the user, 2026-12-06: "Lay the groundwork for a paid service"):
   - **Metering:** voiced characters, and what else costs, per person per month, counted where the cost is incurred.
