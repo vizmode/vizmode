@@ -6,7 +6,7 @@
  */
 
 import type { Refusal } from "@vizmode/auth/usage";
-import { CHARS_PER_MINUTE } from "@vizmode/auth/usage";
+import { CHARS_PER_MINUTE, LIMITS } from "@vizmode/auth/usage";
 
 /** "8,600". */
 function count(n: number): string {
@@ -45,13 +45,66 @@ export function accountUrl(site: string): string {
  * on their own later (Session.revoice, which opening or playing the
  * story calls once the meter allows), and what to tell the user.
  */
-export function voicePaused(r: Refusal, site: string, now: number): string {
+export function voicePaused(
+  r: Refusal,
+  site: string,
+  now: number,
+  month?: number,
+): string {
   switch (r.reason) {
     case "minutes":
       return `paused: the user is out of voice minutes (this month's free ${minutes(r.limit)} are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on ${day(r.until)} or more are bought. Tell the user once${r.buy ? `; they can buy minutes at ${accountUrl(site)}.` : ", and keep building."}`;
     case "rate":
-      return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again. Lines voiced already keep their voice. Tell the user once, and keep building.`;
+      return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again.${month === undefined ? " Lines voiced already keep their voice." : ` ${capitalized(left(month))} left this month.`} Tell the user once, and keep building.`;
   }
+}
+
+/**
+ * Fewer minutes of voice than this left, this month or this hour, and
+ * the readout says how many: a few beats' narration.
+ */
+export const LOW_VOICE_MINUTES = 5;
+
+/** "about 3 minutes of voice", from characters, rounded down. */
+function left(chars: number): string {
+  const m = Math.max(0, Math.floor(chars / CHARS_PER_MINUTE));
+  return m === 0
+    ? "less than a minute of voice"
+    : `about ${m} minute${m === 1 ? "" : "s"} of voice`;
+}
+
+function capitalized(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/**
+ * The characters the hourly limit has room for now, from what it had
+ * `elapsed` ms ago: it refills evenly over its hour (usage-limit.ts).
+ */
+export function hourLeft(chars: number, elapsed: number): number {
+  const limit = LIMITS.voice;
+  return Math.min(
+    limit.capacity,
+    chars + (Math.max(0, elapsed) * limit.capacity) / limit.windowMs,
+  );
+}
+
+/**
+ * The readout's voice line (after "voice: ") while voice is not paused
+ * but little is left, this month or this hour; undefined while there is
+ * room for a good many beats.
+ */
+export function voiceLeft(budget: {
+  readonly month: number;
+  readonly hour: number;
+}): string | undefined {
+  const low = LOW_VOICE_MINUTES * CHARS_PER_MINUTE;
+  if (budget.month >= low && budget.hour >= low) {
+    return undefined;
+  }
+  return budget.month <= budget.hour
+    ? `low: ${left(budget.month)} left this month; lines past it play with captions, and are voiced on their own once minutes refill or are bought. Tell the user once, and keep building.`
+    : `low: ${left(budget.hour)} left under VizMode's hourly limit, which refills as the hour goes on; lines past it play with captions meanwhile, and are then voiced on their own. Keep building.`;
 }
 
 /**
