@@ -277,6 +277,27 @@ export class StoryDomain extends DurableObject<Env> {
   }
 
   /**
+   * Makes the story a new revision of itself from a public form, for
+   * the maintainer's import into a curated story (review-ops.ts): its
+   * content is the form's from now on (StoryOps.replace), its poster is
+   * drawn again, and its studio's listing learns of it before this
+   * answers. Its viewers are closed, to open on the new record.
+   */
+  async replace(caller: Story.Caller, form: PublicStory): Promise<void> {
+    const context = this.#check(caller);
+    const record = await StoryOps.replace({ context }, form);
+    this.#session = undefined;
+    this.#opened = undefined;
+    for (const ws of this.ctx.getWebSockets()) {
+      ws.close(1012, "this story was replaced");
+    }
+    PosterOps.noteChange({ context });
+    await studio(this.env, context.entity).noteExplainer(
+      StoryOps.listingOf(record),
+    );
+  }
+
+  /**
    * The story's own components and modules as its latest beat renders
    * with them, and its name: what scene_new's `library` may carry from
    * it into another story of its owner's (fork-ops.ts).

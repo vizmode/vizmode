@@ -203,10 +203,10 @@ void suite("an upload is read and checked before anything is made", () => {
     await refusedWith(u, /more than/);
   });
 
-  void test("a curated story is CC BY 4.0, credited to VizMode, unless the import says otherwise", async () => {
+  void test("a license and credit are the import's only where it names them (CC BY 4.0 by VizMode otherwise, the route says)", async () => {
     const plain = await readUpload(await upload());
-    assert.equal(plain.license, "by");
-    assert.equal(plain.credit, "VizMode");
+    assert.equal(plain.license, null);
+    assert.equal(plain.credit, null);
     assert.equal(plain.forkedFrom, null);
     const chosen = await readUpload({
       ...(await upload()),
@@ -248,6 +248,37 @@ void suite("an upload is read and checked before anything is made", () => {
       },
     });
     assert.equal("license" in own.form, false);
+  });
+
+  void test("into names a gallery id, and leaves the category to the story unless one is named", async () => {
+    const u = await upload();
+    const plain = await readUpload(u);
+    assert.equal(plain.into, null);
+    assert.equal(plain.dryRun, false);
+    // The story's own shelf is not read into a curated story's.
+    const into = await readUpload({
+      story: { ...u.story, category: "math" },
+      into: "-qw9bZYowFL0",
+      dryRun: true,
+    });
+    assert.equal(into.into, "-qw9bZYowFL0");
+    assert.equal(into.category, null);
+    assert.equal(into.dryRun, true);
+    const named = await readUpload({ ...u, into: "g1" });
+    assert.equal(named.category, "science");
+    for (const bad of ["", "../x", "a b", 7, "x".repeat(65)]) {
+      await refusedWith({ ...u, into: bad }, /^into: the gallery id/);
+    }
+    await refusedWith(
+      { story: u.story, into: "g1", category: "toString" },
+      /^category: one of/,
+    );
+    // Lines without voice are refused into a story as into none.
+    const silent = structuredClone(u);
+    delete (silent.story.beats[0]!["lines"] as Record<string, unknown>[])[0]![
+      "audio"
+    ];
+    await refusedWith({ ...silent, into: "g1" }, /no audio: b1 l1/);
   });
 
   void test("again is read only as true", async () => {

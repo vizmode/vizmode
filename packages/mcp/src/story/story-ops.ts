@@ -417,6 +417,35 @@ export async function fork(
   return record;
 }
 
+/**
+ * Makes the story a new revision of itself from a public form, for the
+ * maintainer's import into a curated story (review-ops.ts): its content
+ * becomes the form's whole, as a fork's would, while its id, its
+ * creation and what it was copied from stay. Nothing else of the story
+ * is touched: its page, gallery id, votes, views and series are kept
+ * elsewhere, by its id.
+ */
+export async function replace(
+  access: StoryContextAccess,
+  story: PublicStory,
+): Promise<SessionRecord> {
+  const { context } = access;
+  const had = StorySql.loadRecord(context.sql, context.entity);
+  if (had === null) {
+    throw new HttpError(404, "no such explainer");
+  }
+  const made = forkedRecord(story, {
+    id: context.entity.storyId,
+    // Each beat committed now; the story made when it was.
+    created: new Date().toISOString(),
+    from: had.forkedFrom ?? null,
+  });
+  const record = { ...made, created: had.created };
+  await MediaOps.holdCopied(access, MediaSql.recordKeys(record));
+  StorySql.replaceRecord(context.storage, record);
+  return record;
+}
+
 /** The story's public form, as a fork copies it (core's fork.ts). */
 export function publicFormOf(record: SessionRecord): PublicStory {
   return publicStory(record);
