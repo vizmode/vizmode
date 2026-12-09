@@ -155,6 +155,8 @@ interface Backfilled {
   readonly applied: number;
   /** Contents deleted that a cleared report had left. */
   readonly deleted: number;
+  /** Records from before the index deleted, once the index held what they say. */
+  readonly forgotten: number;
   /** The next call's step, or null once the backfill is done. */
   readonly next: BackfillStep | null;
 }
@@ -398,6 +400,17 @@ const RANK: Readonly<Record<State, number>> = {
 };
 
 /**
+ * Whether the index holds what a record kept in R2 before it says: its
+ * report is at the record's state or past it, so the record is spent.
+ */
+function holdsLegacy(
+  row: FeedbackIndexed,
+  state: Exclude<State, "new">,
+): boolean {
+  return RANK[state] <= RANK[row.state];
+}
+
+/**
  * A record kept in R2 before the index (TRIAGE_PREFIX), as a step on
  * the row: undefined when it would take the report back, or when the
  * record cannot be read as its state's.
@@ -469,6 +482,7 @@ export {
   REPORT_ID,
   TRIAGE_PREFIX,
   acknowledged,
+  holdsLegacy,
   cleared,
   dispositionProblem,
   filed,
