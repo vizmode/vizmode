@@ -85,18 +85,20 @@ void suite("guide pages", () => {
     }
   });
 
-  void test("a topic in parts answers with its contents and its first part; a part with itself", () => {
+  void test("a topic in parts answers with its contents alone, small; a part with itself", () => {
     const diagrams = page("diagrams");
     assert.match(
       diagrams,
-      /^GUIDE: diagrams, in parts\. Read each part you need by its name, scene_guide \{"topic": "diagrams\/shapes"\}; the first follows these contents:\n {2}diagrams\/layout: /,
+      /^GUIDE: diagrams, in parts, each with its components' full props\. This answer is the contents: read the parts you need by name, starting with scene_guide \{"topic": "diagrams\/layout"\}, which the rest build on\.\n {2}diagrams\/layout: [^\n]* \(Box, Row, Column, Grid, Group, Bundle\)\n/,
     );
     for (const p of guideParts("diagrams")) {
       assert.match(diagrams, new RegExp(`\\n {2}diagrams/${p.name}: `));
     }
-    assert.match(diagrams, /\nPART: diagrams\/layout\nCOMPONENTS\n {2}Box\(/);
-    assert.match(diagrams, /\nCOMBINING RELATIONS\n/);
-    assert.doesNotMatch(diagrams, /WHO SENDS WHAT TO WHOM/);
+    assert.doesNotMatch(diagrams, /COMPONENTS|\nLAYOUT\n/);
+    for (const topic of ["diagrams", "figures"]) {
+      const n = page(topic).length;
+      assert.ok(n < 3_000, `${topic}'s contents are ${n} characters`);
+    }
     const sequence = page("diagrams/sequence");
     assert.match(
       sequence,

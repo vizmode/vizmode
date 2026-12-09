@@ -162,9 +162,9 @@ void suite("vizmode serve over MCP", () => {
       assert.match(manual, /^VizMode: explain with a live/);
       assert.match(manual, /If a scene_show tool is available/);
       assert.match(manual, /COMPONENTS[\s\S]*Box\([\s\S]*Plot: .*\(math\)/);
-      // A guide in parts answers its topic with its contents and first
-      // part, and a part by its name, each as one plain text, within
-      // the budget, so no client files it away as escaped JSON.
+      // A guide in parts answers its topic with its contents, small,
+      // and a part by its name, each as one plain text, within the
+      // budget, so no client files it away as escaped JSON.
       const guide = await client.callTool({
         name: "scene_guide",
         arguments: { topic: "diagrams" },
@@ -176,8 +176,9 @@ void suite("vizmode serve over MCP", () => {
       );
       assert.match(
         textOf(guide),
-        /^GUIDE: diagrams, in parts\.[^\n]*\n {2}diagrams\/layout: [^\n]*\n[\s\S]*\n {2}diagrams\/sequence: [\s\S]*\nPART: diagrams\/layout\nCOMPONENTS\n {2}Box\(/,
+        /^GUIDE: diagrams, in parts,[^\n]*\n {2}diagrams\/layout: [^\n]*\n[\s\S]*\n {2}diagrams\/sequence: [^\n]*\(Sequence\)\n/,
       );
+      assert.ok(textOf(guide).length < 4_000, `${textOf(guide).length}`);
       const graphs = textOf(
         await client.callTool({
           name: "scene_guide",
