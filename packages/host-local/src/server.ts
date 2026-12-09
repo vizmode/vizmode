@@ -37,7 +37,7 @@ import { viewerBuild } from "./build.ts";
 import { exportPage } from "./export.ts";
 import { FONT_DIR, loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
-import { FilePrefs, FileStore } from "./store.ts";
+import { FilePrefs, FileStore, sessionTemp } from "./store.ts";
 import { exportVideo } from "./video.ts";
 
 /** Where the built viewer lives. */
@@ -429,7 +429,7 @@ export class LocalServer {
     session: Session,
     options: Required<VideoOptions>,
   ): Promise<string> {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-export-"));
+    const dir = await sessionTemp(session.record.id);
     const { title, id } = session.record;
     const out = path.join(dir, storyFileName(title, id, "mp4"));
     log(

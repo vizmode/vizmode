@@ -36,6 +36,54 @@ export async function keepHomePrivate(
   await fs.chmod(home, 0o700);
 }
 
+/**
+ * A new temporary folder for something made of a session, such as an
+ * exported page, a video or a frame, named for the session so that
+ * deleting it can find them (forgetSession). A session's name holds no
+ * dot, so the dot ends it: "dev." is never "dev-2.".
+ */
+export function sessionTemp(session: string): Promise<string> {
+  return fs.mkdtemp(path.join(os.tmpdir(), `vizmode-${session}.`));
+}
+
+/**
+ * Takes away what a deleted session left outside its folder: what was
+ * made of it in temporary folders, and its name in the server's log,
+ * where every request a viewer made of it is written. The log is
+ * rewritten whole and renamed into place; a line appended meanwhile is
+ * noticed, and the rewrite starts over.
+ */
+export async function forgetSession(
+  session: string,
+  home: string = path.dirname(sessionsDir()),
+): Promise<void> {
+  const temp = os.tmpdir();
+  const prefix = `vizmode-${session}.`;
+  for (const name of await fs.readdir(temp).catch(() => [] as string[])) {
+    if (name.startsWith(prefix)) {
+      await fs.rm(path.join(temp, name), { recursive: true, force: true });
+    }
+  }
+  const log = path.join(home, "logs", "server.log");
+  const named = new RegExp(`(?<![\\w-])${session}(?![\\w-])`, "g");
+  for (;;) {
+    const text = await fs.readFile(log, "utf8").catch(() => null);
+    if (text === null || text.search(named) === -1) {
+      return;
+    }
+    const kept = `${log}.${process.pid}`;
+    await fs.writeFile(kept, text.replace(named, "(deleted)"), {
+      mode: 0o600,
+    });
+    const now = await fs.stat(log).catch(() => null);
+    if (now?.size === Buffer.byteLength(text)) {
+      await fs.rename(kept, log);
+      return;
+    }
+    await fs.rm(kept, { force: true });
+  }
+}
+
 /** The last pending event append, by session directory. */
 const APPENDS = new Map<string, Promise<void>>();
 
