@@ -423,6 +423,33 @@ void suite("deleting an account with minutes left", () => {
     assert.equal(minutesLost(credits()), 0);
     assert.equal(minutesLost(credits({ bought: 859 })), 0, "under a minute");
     assert.equal(minutesLost(credits({ bought: 70 * 860 + 100 })), 70);
+    // Minutes codes gave that expire count while they haven't, beside
+    // the bought pot, which holds purchases, grants and codes' lasting ones.
+    const now = Date.parse("2026-12-10T12:00:00Z");
+    assert.equal(
+      minutesLost(
+        credits({
+          bought: 10 * 860,
+          expiring: [
+            { chars: 20 * 860, expiresAt: "2026-12-31T00:00:00.000Z" },
+            { chars: 5 * 860 + 500, expiresAt: "2027-01-15T00:00:00.000Z" },
+            { chars: 99 * 860, expiresAt: "2026-12-01T00:00:00.000Z" },
+          ],
+        }),
+        now,
+      ),
+      35,
+    );
+    assert.equal(
+      minutesLost(
+        credits({
+          expiring: [{ chars: 3 * 860, expiresAt: "2027-01-01T00:00:00.000Z" }],
+        }),
+        now,
+      ),
+      3,
+      "code minutes alone",
+    );
     // The month's free minutes are nobody's to lose.
     assert.equal(
       minutesLost(

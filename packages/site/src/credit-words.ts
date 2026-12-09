@@ -28,14 +28,23 @@ export function minutesWord(n: number): string {
 }
 
 /**
- * The minutes a person bought, or was given, that deleting their
- * account loses: their bought pot, in whole minutes (0 with no billing
- * to ask). Minutes given by a promotional code, once there are any,
- * belong here too; until then the bought pot holds the maintainer's
- * grants beside purchases.
+ * Every minute deleting the account loses, in whole minutes (0 with no
+ * billing to ask): those bought, those the maintainer granted and the
+ * never-expiring ones promo codes gave (the bought pot holds all three),
+ * and the ones codes gave that expire, while they haven't. The month's
+ * free minutes aren't the person's to lose.
  */
-export function minutesLost(c: CreditsView | null): number {
-  return c === null ? 0 : minutesIn(c.bought, c.charsPerMinute);
+export function minutesLost(
+  c: CreditsView | null,
+  now: number = Date.now(),
+): number {
+  if (c === null) {
+    return 0;
+  }
+  const expiring = c.expiring
+    .filter((e) => Date.parse(e.expiresAt) > now)
+    .reduce((sum, e) => sum + Math.max(0, e.chars), 0);
+  return minutesIn(Math.max(0, c.bought) + expiring, c.charsPerMinute);
 }
 
 /** What deleting the account says of them, when there are any. */
