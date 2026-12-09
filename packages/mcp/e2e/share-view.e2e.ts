@@ -842,7 +842,31 @@ void suite(
               if (state === "shared") {
                 await filledIn(view, "Embed");
               }
-              // Wholly inside the frame, and nothing to scroll to.
+              // Wholly inside the frame, and nothing to scroll to, once it
+              // has settled: it comes in animated, grows as its fields
+              // fill, and is placed again after it grows. Measured once
+              // at once on a slow runner, it overhung the frame by a pixel.
+              // So it is given up to 5 s to fit, then measured.
+              await view
+                .waitForFunction(
+                  () => {
+                    const pop = document.querySelector(".share");
+                    if (pop === null) {
+                      return false;
+                    }
+                    const r = pop.getBoundingClientRect();
+                    return (
+                      r.top >= 0 &&
+                      r.left >= 0 &&
+                      r.bottom <= innerHeight &&
+                      r.right <= innerWidth &&
+                      pop.scrollHeight <= pop.clientHeight + 1
+                    );
+                  },
+                  undefined,
+                  { timeout: 5000, polling: 100 },
+                )
+                .catch(() => undefined);
               const fit = await view.evaluate(() => {
                 const pop = document.querySelector(".share")!;
                 const r = pop.getBoundingClientRect();
