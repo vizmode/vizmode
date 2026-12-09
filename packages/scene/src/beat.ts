@@ -2471,6 +2471,15 @@ function findAmong(
       }
     }
   }
+  // A word written with the punctuation around it in the line, such as
+  // "--model" or "/fast", is the word that punctuation leads: "--model"
+  // is not the "model" said earlier without it.
+  if (seen === 0) {
+    const written = writtenWord(target, occurrence, lines);
+    if (written !== undefined) {
+      return written;
+    }
+  }
   // Only a word written exactly as said resolves as it always has. A
   // looser match is tried only where that found nothing, so no anchor
   // that resolved before moves.
@@ -2525,6 +2534,43 @@ function findAmong(
   throw new BeatError(
     `"${text}" is not a word of ${where}${hint}.${one} Its words: ${words.join(", ")}`,
   );
+}
+
+/**
+ * The `occurrence`th word whose text in its line, with the punctuation
+ * just before and after it, is `target` (in lower case): "--model",
+ * "/fast", "`-p`". Undefined for a target with no punctuation around a
+ * word, or one written nowhere so.
+ */
+function writtenWord(
+  target: string,
+  occurrence: number,
+  lines: readonly Line[],
+): { line: Line; word: number } | undefined {
+  const m = /^([^\p{L}\p{N}_]*)(.+?)([^\p{L}\p{N}_]*)$/u.exec(target);
+  const before = m?.[1] ?? "";
+  const core = m?.[2] ?? "";
+  const after = m?.[3] ?? "";
+  if (before === "" && after === "") {
+    return undefined;
+  }
+  let seen = 0;
+  for (const line of lines) {
+    const text = line.text.toLowerCase();
+    for (let i = 0; i < line.words.length; i++) {
+      const w = line.words[i]!;
+      if (
+        w.text === core &&
+        text.slice(w.start - before.length, w.start) === before &&
+        w.start >= before.length &&
+        text.slice(w.end, w.end + after.length) === after &&
+        ++seen === occurrence
+      ) {
+        return { line, word: i };
+      }
+    }
+  }
+  return undefined;
 }
 
 /**
