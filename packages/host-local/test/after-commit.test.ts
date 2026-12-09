@@ -113,6 +113,7 @@ const PARTS: readonly (readonly [fault: string, shown: string])[] = [
   ["pronounced", "pronounced"],
   ["pictures", "pictures"],
   ["sources", "sources"],
+  ["versions", "versions"],
 ];
 
 void suite("a committed beat is never answered as a failure", () => {

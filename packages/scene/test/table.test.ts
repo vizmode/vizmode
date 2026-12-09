@@ -27,6 +27,51 @@ const COMPARE = {
   ],
 };
 
+void suite("Table colors", () => {
+  void test('"header" bands the header in a color, its words in ink; a cell\'s "fill" tints the cell', () => {
+    const f = run(
+      table({
+        columns: ["Check", "Result"],
+        rows: [
+          ["lint", { text: "pass", fill: "green" }],
+          ["test", { text: "fail", fill: "red" }],
+        ],
+        header: "teal",
+      }),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f), []);
+    const band = f.marks.find((m) => m.key === "t/header/band");
+    assert.ok(band !== undefined, "a band behind the header");
+    const header = drawn(f.marks.filter((m) => m.key.startsWith("t/header/")));
+    assert.deepEqual(drawn([band]), header, "across the whole header");
+    const words = f.marks.filter(
+      (m) => m.key.startsWith("t/header/c1") && m.glyph !== undefined,
+    );
+    assert.ok(words.length > 0);
+    // Ink, not the gray a plain header's words take.
+    assert.ok(words.every((m) => m.fill !== null && m.fill[0] > 0.9));
+    // Each filled cell's tint lies within its cell, behind its words.
+    for (const r of [1, 2]) {
+      const fill = f.marks.find((m) => m.key === `t/row${r}/c2/fill`);
+      assert.ok(fill !== undefined, `row ${r}'s tint`);
+      const cell = f.nodes.get("t")!.parts[`r${r}c2`]!;
+      const b = drawn([fill]);
+      assert.ok(
+        b.x0 >= cell.x0 &&
+          b.x1 <= cell.x1 &&
+          b.y0 >= cell.y0 &&
+          b.y1 <= cell.y1,
+      );
+    }
+    // A plain cell has none.
+    assert.equal(
+      f.marks.some((m) => m.key === "t/row1/c1/fill"),
+      false,
+    );
+  });
+});
+
 function run(...nodes: SceneNode[]): Frame {
   return evaluateScene(
     { name: "t", nodes, params: {}, camera: {} },

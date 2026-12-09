@@ -354,6 +354,55 @@ function frameOf(p: MapProps): Frame {
   };
 }
 
+/**
+ * How a Map with these props sets the world in its frame, for a
+ * component that draws over one, placed with {"origin": "map"} so the
+ * two share their 0,0, the map's middle:
+ *
+ * - project(lon, lat): the point in the map's own units, x right and y
+ *   up; a longitude more than half a turn from the middle is moved by
+ *   whole turns toward it, as the map draws it, so a view across 180°
+ *   draws both sides.
+ * - unproject(x, y): the longitude, from -180 to 180, and latitude
+ *   there.
+ *
+ * Equirectangular: x is degrees east of the middle times `scale` times
+ * the cosine of the middle's latitude, and y degrees north of it times
+ * `scale`, where `scale` is how long a degree of latitude is. Mercator:
+ * the same x, and y the Mercator northing, ln tan(45° + lat/2), from the
+ * middle's, in the same units. A "view" sets the middle and the scale
+ * that fit its region to "width" (and "height").
+ */
+export function mapProjection(props: unknown): {
+  project(lon: number, lat: number): Vec;
+  unproject(x: number, y: number): Vec;
+  readonly width: number;
+  readonly height: number;
+} {
+  const parsed = mapProps.safeParse(props ?? {});
+  if (!parsed.success) {
+    throw new RenderError(
+      `mapProjection takes a Map's props, {"view": [west, south, east, north], "width"?} or {"center": [lon, lat], "scale"}: ${parsed.error.issues[0]?.message ?? "they do not parse"}`,
+    );
+  }
+  const frame = frameOf(parsed.data);
+  const [lon0, lat0] = frame.proj.center;
+  const scale = frame.proj.scale;
+  const kx = scale * Math.cos((lat0 * Math.PI) / 180);
+  const mercator = parsed.data.projection === "mercator";
+  const ky = (kx * 180) / Math.PI;
+  const y0 = mercatorY(lat0);
+  return {
+    width: frame.width,
+    height: frame.height,
+    project: (lon, lat) => frame.at(lon, lat),
+    unproject: (x, y) => [
+      nearLon(lon0 + x / kx, 0),
+      mercator ? mercatorLat(y / ky + y0) : lat0 + y / scale,
+    ],
+  };
+}
+
 /** A world line's points projected, its longitudes kept together. */
 function projectLine(line: Line, frame: Frame): Vec[] {
   const lon0 = frame.proj.center[0];
@@ -435,7 +484,7 @@ function keyOf(name: string): string {
 
 export const MapC = component({
   describe:
-    'A map: coastlines, lakes and rivers of the world (Natural Earth 1:50m), with territories, lines and places given in [lon, lat]. "view": [west, south, east, north] frames a region, fitted to "width" (and "height"); or "center": [lon, lat] with "scale", a degree of latitude in scene units. "projection": "equirect" (default) or "mercator". territories (by name) are keyed polygons, {"points": [[lon, lat], …], "color"?, "label"?}, and "colors": {"aedui": "gold"} recolors them by name, so a set of colors alone moves a tribe to a side; "map.aedui" is a part, for focus, pulse and Connectors. lines (by name) are routes and borders, {"points", "color"?, "width"?, "dash"?, "smooth"?, "geodesic"?, "drawn"?}: a point is [lon, lat] or a place\'s name; "geodesic": true takes each leg the shortest way over the globe, a great circle; "drawn" (0 to 1) shows that share of the line from its start, so {"$": "s"} draws it on as s animates. Each line is a path a node rides: "place": {"along": "map.march", "param": "s"}. places (by name) are anchors, "places": {"alesia": [4.5, 47.54]}: name them with Dots, {"dots": [{"at": "map.alesia", "label": "Alesia"}], "around": "map"}. "rivers": true draws those the scale shows, or a list of names ["Loire", "Rhine"]; "grid": 10 draws lines of longitude and latitude; "land", "coast" and "sea" take false or a color. Its box is its frame, and everything is clipped to it.',
+    'A map: coastlines, lakes and rivers of the world (Natural Earth 1:50m), with territories, lines and places in [lon, lat]. "view": [west, south, east, north] frames a region, fitted to "width" (and "height"); a west greater than its east crosses 180°, centering the Pacific. Or "center": [lon, lat] with "scale", a degree of latitude in scene units. "projection": "equirect" (default) or "mercator". territories (by name) are keyed polygons, {"points": [[lon, lat], …], "color"?, "label"?}, and "colors": {"aedui": "gold"} recolors them by name; "map.aedui" is a part, for focus, pulse and Connectors. lines (by name) are routes and borders, {"points", "color"?, "width"?, "dash"?, "smooth"?, "geodesic"?, "drawn"?}: a point is [lon, lat] or a place\'s name; "geodesic": true takes each leg along a great circle; "drawn" (0 to 1) shows that share from its start, {"$": "s"} drawing it on. A node rides a line: "place": {"along": "map.march", "param": "s"}. places (by name) are anchors, {"alesia": [4.5, 47.54]}, named with Dots at "map.alesia". A set changes these by name: {"lines": {"add": {"raid": {…}}, "drop": ["march"]}}. "rivers": true or a list of names; "grid": 10 draws meridians and parallels; "land", "coast" and "sea" take false or a color. Its box is its frame, and all is clipped to it.',
   props: mapProps,
   render: (p, ctx) => {
     const frame = frameOf(p);

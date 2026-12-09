@@ -379,6 +379,44 @@ void suite("transport: turns arriving and changing", () => {
   });
 });
 
+void suite("transport: waiting a while at the end of what arrived", () => {
+  // A reply's view learns it is over only when the next reply begins,
+  // or never if its looks are refused: the end of a conversation's last
+  // reply waits for good. There, Play did nothing and Replay never came.
+  void test("says Replay once it has waited a while, and replays from the view's first turn", () => {
+    const waiting = state({ first: 1, last: 2, head: endOf(2) });
+    assert.equal(face(waiting), "play");
+    const [idle] = step(waiting, { type: "idle" });
+    assert.equal(face(idle), "replay");
+    const [s, effects] = step(idle, { type: "press", head: endOf(2) });
+    assert.equal(s.phase, "playing");
+    assert.equal(s.intent, "play");
+    assert.deepEqual(plays(effects), [{ do: "play", head: at(1, 0), to: 2 }]);
+  });
+
+  void test("a turn arriving after the wait plays as before, and the wait starts again", () => {
+    const [idle] = step(state({ intent: "pause", last: 0 }), { type: "idle" });
+    const [s] = step(idle, { type: "arrive", last: 1 });
+    assert.equal(s.idle, false);
+    assert.equal(face(s), "play");
+  });
+
+  void test("a view waiting for its first turn never says Replay", () => {
+    const [idle] = step(state({ first: 3, last: 2, head: endOf(2) }), {
+      type: "idle",
+    });
+    assert.equal(face(idle), "play");
+  });
+
+  void test("idle means nothing while it plays or is paused", () => {
+    const [s] = step(state({ phase: "playing", head: at(0, 0) }), {
+      type: "idle",
+    });
+    assert.equal(face(s), "pause");
+    assert.notEqual(s.idle, true);
+  });
+});
+
 void suite("transport: the end of what arrived", () => {
   void test("is an implicit pause: waiting, the intent still to play", () => {
     const [s, effects] = step(state({ phase: "playing", head: at(0, 0) }), {

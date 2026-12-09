@@ -248,7 +248,7 @@ Don't draw coastlines by hand: Map draws the world's coasts, lakes and rivers fo
              "places": {"alesia": [4.5, 47.54]}}},
            {"id": "towns", "use": "Dots", "props": {"around": "gaul", "dots": [{"at": "gaul.alesia", "label": "Alesia"}]}}]}
   {"set": "gaul", "props": {"colors": {"aedui": "gold"}}, "at": "Aedui"}   ← the fill and edge turn gold; "gaul.aedui" is a part for focus, pulse and Connectors
-Each tribe that joins is one more name in "colors"; list them all each time, as a set replaces the prop. A route is a line: "lines": {"march": {"points": [[4.8, 45.7], [3.3, 48.2]], "dash": [0.15, 0.1]}}; adding one with a set draws it on. Places are anchors, @gaul.alesia, for Arrows and Bubbles too.
+Each tribe that joins is one more name in "colors"; list them all each time, as a set replaces the prop, or change one by name: {"colors": {"add": {"aedui": "gold"}}}, and the same for "lines", "places" and "territories", with "drop": ["name"] to take one away. A "view" whose west is greater than its east, [110, -50, -70, 60], crosses 180° and centers the Pacific. A route is a line: "lines": {"march": {"points": [[4.8, 45.7], [3.3, 48.2]], "dash": [0.15, 0.1]}}; adding one with a set draws it on. Places are anchors, @gaul.alesia, for Arrows and Bubbles too.
 A line's points may name places, "points": ["home", "far"], and "geodesic": true takes each leg the shortest way over the globe, a great circle, which a flat map draws bowed toward the nearer pole. Each line is a path, "gaul.march", that a node rides with "along", the same relation that rides any node's keyed path (guide: motion). To grow a route as the narration moves, give the line "drawn", the share of it that shows from its start, read from the same param the traveler rides by, so the line draws on behind the traveler and stops where it stops, across beats:
   {"params": {"s": {"value": 0, "min": 0, "max": 1}}}
   {"set": "gaul", "props": {"lines": {"march": {"points": [[4.8, 45.7], "alesia"], "geodesic": true, "drawn": {"$": "s"}}}}}
@@ -300,6 +300,7 @@ TILTING
 
 EDGES
 {"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and center fix both.
+"beside" owns both axes too, its side's and the other by its "align", so it takes no "at", "align" or "center" with it, only a size; to line it up with something else, name that in its "with".
 
 BOXES
 A Box with a "width" wraps a long label to it and grows taller to hold it: keep the words and give the width. "caption" adds a smaller second line under the label:
@@ -1082,10 +1083,10 @@ Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color
   The check warns of a part drawn over another node in a color too close to it to be seen apart, cream bones on a pink stomach lining: make one of them lighter or darker, to a contrast of 3:1, or outline the part in a color that stands out from both. A part of a different hue, yellow-green juice on the same pink, reads and passes.
 The elements:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)
-  arrow(from, to, {bend, head, double, label, labelSide, labelSize}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth, halo}) math(tex, {size, align, valign})
+  arrow(from, to, {bend, head, double, label, labelSide, labelSize}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth, halo, backing}) math(tex, {size, align, valign})
   group({style, clip?}, [children]) use("Component", props)
   blob(rx, ry, {seed, wobble}): a smooth closed shape wobbling around an ellipse, 0.1 a cell, 0.3 an amoeba; another seed gives another of the kind
-  text() aligns left by default: pass align: "center" to center a label in a box. align is "left", "center" or "right" of at; valign puts at on the first line's "baseline" (the default), or the text's "top", "middle" or "bottom". halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on.
+  text() aligns left by default: pass align: "center" to center a label in a box. align is "left", "center" or "right" of at; valign puts at on the first line's "baseline" (the default), or the text's "top", "middle" or "bottom". halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on. backing: true paints a box of the background behind the whole text instead, hiding a dashed line beneath that would show between a halo's letters.
 LABELS BESIDE LINES
 labelAlong(line, t, text, {side?, gap?, key?, size, color, halo, …}) sets text beside a line, t of the way along it by length (0 its start, 0.5 its middle), its letters clear of the line at any angle. The line is a list of points, or an element drawn beside the label: line(), polyline(), curve(), arc(), path() or arrow(). Without a side it takes whichever side the rest of the drawing leaves clearer; side "left" or "right" of the line's direction holds it there, as a line a param turns needs, or the label crosses over when the other side clears. It is keyed after its line, "vLabel" for "v":
   const v = arrow([0, 0], tip, { key: "v" });
@@ -1107,6 +1108,7 @@ Helpers:
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
   raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
+  mapProjection(the Map's props) returns {project(lon, lat), unproject(x, y), width, height}: [lon, lat] to the point the Map draws it at, in its own units, its middle 0,0, so a drawing placed {"origin": "map"} lines up with it (equirect: x is degrees east of the middle times scale times the cosine of its latitude, y degrees north times scale; mercator: y the Mercator northing in the same units)
   bend(from, a0, a1, length, {n, curl, wave, waves}) a centerline setting off at a0 degrees and turning to a1 by its end; ribbon(points, width) the outline of a stroke whose width runs along it (a number, [0.1, 0] tapering to a point, or (t) => w), for polygon(); hairs(points, {every, length, side, lean, from, to, offset, jitter, seed}) short lines along it, each {index, side, from, to, t}, numbered from its start so they keep their keys as it grows. The standard Stem puts them together (guide: figures).
 
 MECHANISMS

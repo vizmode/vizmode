@@ -44,7 +44,7 @@ import type {
   SetStep,
 } from "./beat.ts";
 import type { ZoomTransition } from "./beat.ts";
-import { applyChange, playOf, zoomOf } from "./beat.ts";
+import { applyChange, placeableIn, playOf, zoomOf } from "./beat.ts";
 import type { ImageTable, Library } from "./component.ts";
 import { arrangedItems } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
@@ -256,10 +256,32 @@ export class Player extends Timeline {
       /** A node's or pulsed name's own progress, which a stagger sets. */
       of: (name: string) => number;
     }[] = [];
+    // Sets done under the scene cut (Cue.cut) are done from the start.
+    // One may place a node against another the opening adds, which is
+    // not done yet, so it waits to be done until that one is, and its
+    // node, not live, is drawn as the scene with every change makes it.
+    const waiting: ChangeStep[] = [];
+    const settle = () => {
+      for (let i = 0; i < waiting.length; i++) {
+        const next = placeableIn(done, waiting[i]!)
+          ? tryApply(done, waiting[i]!, c.chapter.library)
+          : undefined;
+        if (next !== undefined) {
+          done = next;
+          waiting.splice(i--, 1);
+        }
+      }
+    };
     for (const s of c.schedule.changes) {
       const step = script[s.cue.step] as ChangeStep;
       const raw = (t - s.start) / Math.max(1e-6, s.end - s.start);
       if (raw < 0) {
+        continue;
+      }
+      if (s.cue.cut === true) {
+        target = safeApply(target, step, c.chapter.library);
+        waiting.push(step);
+        settle();
         continue;
       }
       const p = ease(s.cue.ease, raw);
@@ -279,6 +301,7 @@ export class Player extends Timeline {
       target = safeApply(target, step, c.chapter.library);
       if (raw >= 1) {
         done = safeApply(done, step, c.chapter.library);
+        settle();
       } else {
         live.push({ s, p, of: itemProgress(s, t, p) });
       }
@@ -345,7 +368,8 @@ export class Player extends Timeline {
                 height: (was.box.y1 - was.box.y0) / was.scale,
               },
             }
-          : {}),
+          : // Growing as it goes, it keeps the edge it is pinned by.
+            { box: was.box }),
         ...(via === undefined
           ? {}
           : { at: (to: Vec) => travelPoint(via, from, to, p, routes) }),
@@ -1344,11 +1368,20 @@ function pulsedNotes(
 }
 
 function safeApply(scene: Scene, step: ChangeStep, library: Library): Scene {
+  return tryApply(scene, step, library) ?? scene;
+}
+
+/** A step applied, or undefined where it does not apply to `scene`. */
+function tryApply(
+  scene: Scene,
+  step: ChangeStep,
+  library: Library,
+): Scene | undefined {
   try {
     return applyChange(scene, step, library).scene;
   } catch {
     // Committed beats were validated; a step that no longer applies is skipped.
-    return scene;
+    return undefined;
   }
 }
 
@@ -1484,6 +1517,7 @@ export function travelMoves(
     const from = boxCenter(was.box);
     moves.set(id, {
       from,
+      box: was.box,
       scale: was.scale,
       t,
       ...(via === undefined

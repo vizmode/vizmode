@@ -271,7 +271,10 @@ interface Line {
   readonly node: string;
   readonly mark: Mark;
   readonly points: Vec[];
+  /** The nodes it joins. */
   readonly ends: readonly string[];
+  /** Its ends as written, a part named: "bar.s2". */
+  readonly named: readonly string[];
 }
 
 function connectorLines(
@@ -297,10 +300,11 @@ function connectorLines(
       points.push([line[k]!, line[k + 1]!]);
     }
     const props = scene.nodes.find((n) => n.id === m.node)?.props ?? {};
-    const ends = [props.from, props.to].flatMap((e) =>
-      typeof e === "string" ? [splitPart(e).node] : [],
+    const named = [props.from, props.to].filter(
+      (e): e is string => typeof e === "string",
     );
-    out.push({ node: m.node, mark: m, points, ends });
+    const ends = named.map((e) => splitPart(e).node);
+    out.push({ node: m.node, mark: m, points, ends, named });
   }
   return out;
 }
@@ -407,7 +411,9 @@ export function lintChannels(
     for (let b = a + 1; b < lines.length; b++) {
       const one = lines[a]!;
       const two = lines[b]!;
-      const shared = one.ends.filter((e) => two.ends.includes(e));
+      // One end both join as written: connectors to two parts of one
+      // node, segments of a bar side by side, fan out to each.
+      const shared = one.named.filter((e) => two.named.includes(e));
       const ba = bounds[index.get(one.mark)!]!;
       const bb = bounds[index.get(two.mark)!]!;
       if (
