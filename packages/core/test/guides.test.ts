@@ -86,7 +86,7 @@ void suite("guides", () => {
       guideText(topic, STANDARD_COMPONENTS);
     const components = guide("components");
     // ellipse sits beside circle wherever circle is taught.
-    assert.match(components, /import \{[^}]*circle, ellipse,/);
+    assert.match(components, /of all it offers: [^\n]*circle, ellipse,/);
     assert.match(components, /circle\(r\) ellipse\(rx, ry\)/);
     assert.match(components, /circle\(r\), ellipse\(rx, ry\), blob/);
     // bounds can follow props, such as a part drawn only sometimes.
@@ -146,7 +146,7 @@ void suite("guides", () => {
     const components = guideText("components", STANDARD_COMPONENTS);
     assert.match(
       components,
-      /import \{[^}]*labelAlong,[^}]*between,[^}]*sweep,/,
+      /of all it offers: [^\n]*labelAlong,[^\n]*between,[^\n]*sweep,/,
     );
     assert.match(components, /labelAlong\(line, t, text, \{side\?, gap\?/);
     assert.match(

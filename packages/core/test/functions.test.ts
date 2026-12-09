@@ -116,6 +116,17 @@ void suite("functions shared by expressions and components", () => {
     }
   });
 
+  void test("the components guide names everything a component can import", () => {
+    const guide = guideText("components", STANDARD_COMPONENTS);
+    const line = /of all it offers: ([^\n]*)/.exec(guide)?.[1] ?? "";
+    for (const name of Object.keys(VIZMODE_MODULE)) {
+      if (!name.startsWith("__")) {
+        assert.ok(line.split(", ").includes(name), name);
+      }
+    }
+    assert.ok(line.includes("clamp") && line.includes("fitText"));
+  });
+
   void test("a param named like a function is still read as the param", () => {
     const withParam = evaluate(parse("square + 1"), {
       param: (n) => (n === "square" ? 2 : undefined),
