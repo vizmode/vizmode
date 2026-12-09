@@ -327,12 +327,39 @@ The method: read the request path end to end (`service.ts`, `mcp/mcp-ops.ts`, `m
 - **Fix.** A report is at most 20,000 characters, refused with words for the model. A view event's strings and a diagnostic are cut to 2,000 characters.
 - **Test.** "what a report or a view keeps is bounded".
 
+### Hardening, at the coordinator's request
+
+The review's two recommendations, made the same day on the same branch.
+
+**A tool call's arguments are at most 256 KB.** Before, a beat's size was unbounded: a Text of 200,000 characters took about 13 s to check, and 5,000 nodes ended in a generic fault.
+- **Measured first.** The largest tool call made so far is 18 KB:
+  - beats committed in the 43 sessions in `~/.vizmode/sessions`: the largest 17.8 KB, components and all, then 17.6 KB and 15.0 KB;
+  - the series eval's transcripts: the largest of 316 tool calls is 8.3 KB.
+  - The cap is about fourteen times the largest.
+- **Fix.** core's `boundArguments` is registered in both hosts, after `guardTools`. It refuses a call past `MAX_ARGUMENTS` before any work, with words for the model: `scene_check: this call's arguments are 294 KB, past the 256 KB one call may carry, so nothing was done…`.
+- **The Worker** also refuses a request body over 1 MB before parsing it, as a JSON-RPC error that names both limits (`service.ts`'s `capped`). Before, the whole body was parsed whatever its size, up to the platform's 100 MB.
+- **Test.** `security.test.ts`, "a tool call's arguments are at most 256 KB, and a request at most 1 MB": 200 KB passes, 294 KB is refused, 1.5 MB is refused unread, and the story is unchanged.
+
+**The engine, compiler and exporter isolates have CPU limits** (`isolates.ts`'s `CPU_MS`). Before, they set none, and ran to the platform's.
+- **Measured first.**
+  - Engine: every beat of every story on disk in workerd, through `pnpm harness` and the new budget phase, `node scripts/measure.ts --phases budget`:
+    - a check took at most 5.5 s, warm, `20261205-173052-8049`;
+    - an end frame took 0.5 s at most;
+    - a film of 24 frames, the most `scene_film` draws, took 0.8 s.
+  - Compiler: 173 components compiled, the longest in 16 ms.
+  - Exporter: the six largest stories' pages, with up to 15 MB of page, took at most 0.15 s, in node (`node scripts/export-cpu.ts`).
+- **The limits.** The engine's is set at 30 s, about five times its worst, for slower machines and larger beats. The compiler's is 2 s and the exporter's 10 s.
+- **A hit.**
+  - The isolate's error is turned into core's `WorkLimit`: "Drawing or checking this took more than the 30 seconds of computation one call may use, so it was stopped and nothing was changed. That is the size of what was asked, not a fault: make it lighter…".
+  - A check or a beat is rejected with it, and nothing commits. Any other tool answers with it in place of the fault's words. An export says it as it is.
+- **Not seen locally.** workerd does not enforce `cpuMs` locally: a limit of 20 ms stopped nothing. So the error's words are matched as workerd's source gives them ("Worker exceeded CPU time limit.", the outcome `exceededCpu`).
+- **Test.** The test fault `engine-overrun` ends a job that names `ENGINE-OVERRUN` with those words. `cpu-limits.test.ts` checks the beat and the check are refused as too heavy, nothing commits, and the next beat commits.
+- **To confirm after the next deploy.** A hit in production should end in those words. If the platform words it otherwise, the call is told as a fault, as before the limits, and `OVER_CPU` needs the platform's words.
+
 ### Not fixed: risks that remain
 
-- **Large inputs are linear but not bounded.** No limit is placed on a beat's size, a line's length or a Text's length. A Text of 200,000 characters takes about 13 s to check, and 5,000 nodes end in a generic fault. Both are now linear, but a beat can still ask for tens of seconds.
-  - Recommended: a cap on a tool call's arguments, about 256 KB, and `limits: { cpuMs }` on the engine, compiler and exporter isolates. Today `isolates.ts` sets no limit, so they run to the platform's default.
-  - A component's own code gets a loop budget per call (`LOOP_BUDGET`, 5,000,000). Its regexes and array methods are not counted, but a component now runs only in its own person's isolate.
-- **The shared standard engine.** A person's slow check of the standard components alone still stalls others on the machine. Keying every engine isolate by person would end that, at the cost of a cold start per person.
+- **Within the caps, a beat is linear but can be heavy.** A beat near 256 KB may take some seconds to check, and the engine's limit ends anything past 30 s. A component's own code gets a loop budget per call (`LOOP_BUDGET`, 5,000,000). Its regexes and array methods are not counted, but a component runs only in its own person's isolate, and under the engine's limit.
+- **The shared standard engine** (an option, recorded and not taken). A person's slow check of the standard components alone can still stall others on the machine, now for at most the engine's 30 s. Keying every engine isolate by person would end that, at the cost of a cold start per person.
 - **Limits are per account.** Every limit (voice: 24,000 characters an hour and the monthly allowance; stories: 30 an hour; exports: 30 an hour; agent reviews: 5 a day; `MCP_LIMIT`: 300 a minute) is per person, and accounts are free. Spend scales with the accounts someone makes. The interim production allowance of 1,000,000 voice characters a month per person is the largest exposure.
 - **Unmetered small work.**
   - A tool call with no `session` makes a new, empty explainer each time. Only `MCP_LIMIT` bounds it, and the sweep discards it after a day.

@@ -24,6 +24,7 @@ import {
   Session,
   carryLibrary,
   clientViews,
+  boundArguments,
   guardTools,
   registerShowTool,
   registerTools,
@@ -202,6 +203,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   // A failure that escapes a tool is answered in words, never with the
   // error's own; its stack goes to the error log.
   guardTools(mcp, logFault);
+  boundArguments(mcp);
   // In Claude Desktop, each reply that shows the scene renders as an
   // MCP App that carries the viewer and gets the session, and its fonts
   // and MathJax, through hidden view tools, since the host lets it

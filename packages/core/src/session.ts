@@ -78,7 +78,7 @@ import { originLabel } from "./fork.ts";
 import type { ImageEntry } from "./images.ts";
 import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
 import { UNREADABLE, readoutPart, unreadParts } from "./snapshot.ts";
-import { faultLine, recordFault } from "./faults.ts";
+import { faultLine, recordFault, workLimitOf } from "./faults.ts";
 import type { SeriesDone, SeriesPlan, SeriesWeighed } from "./series.ts";
 import { applySeries, planSeries, seriesAsk, seriesLine } from "./series.ts";
 import { base64 } from "./story.ts";
@@ -2603,6 +2603,11 @@ export class Session {
   ): Rejected & { fault?: true } {
     if (err instanceof BeatError) {
       return rejected([err.message]);
+    }
+    // Stopped at the engine's limit: the beat's size, not a fault.
+    const limit = workLimitOf(err);
+    if (limit !== undefined) {
+      return rejected([limit.message]);
     }
     this.#fault(doing, err);
     return {

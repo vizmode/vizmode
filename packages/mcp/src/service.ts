@@ -40,7 +40,7 @@ import {
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Carried } from "@vizmode/core/hosted";
 import type { GrantProps } from "@vizmode/auth/service";
-import { clientViews } from "@vizmode/core/hosted";
+import { MAX_ARGUMENTS, clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
 import * as ForkOps from "./fork/fork-ops.ts";
 import { EXPLAINER_FREE_TOOLS, NEW_STORY_TOOL } from "./mcp/mcp-ops.ts";
@@ -356,7 +356,14 @@ async function mcp(
     });
   }
   const ref: Studio.Ref = { studioId: ctx.props.personId };
-  const { message, count } = await messagesOf(request);
+  const { message, count, tooLarge } = await messagesOf(request);
+  if (tooLarge === true) {
+    return rpcError(
+      undefined,
+      -32600,
+      `this request is larger than the ${MAX_BODY / 1024} KB a request may be, and a tool call's arguments may be at most ${MAX_ARGUMENTS / 1024} KB; nothing was done: split the work over several beats`,
+    );
+  }
   if (count > MAX_BATCH) {
     return rpcError(
       message,
@@ -557,15 +564,63 @@ const MINTED_SESSION =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
+ * The most a request's body may be, in bytes: four times the arguments
+ * a tool call may carry (core's MAX_ARGUMENTS), which a tool refuses in
+ * words for the model; past this, the request is refused before it is
+ * parsed, as nothing a client sends comes near it.
+ */
+const MAX_BODY = 4 * MAX_ARGUMENTS;
+
+/** A body as text, or null once it runs past `max` bytes. */
+async function capped(request: Request, max: number): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) {
+    await request.body?.cancel();
+    return null;
+  }
+  if (request.body === null) {
+    return "";
+  }
+  const reader = (request.body as ReadableStream<Uint8Array>).getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/**
  * The request's message, or the first of a batch, and how many it
  * carries; read from a copy.
  */
 async function messagesOf(request: Request): Promise<{
   readonly message: RpcMessage | undefined;
   readonly count: number;
+  /** Past MAX_BODY: nothing of it was parsed. */
+  readonly tooLarge?: true;
 }> {
+  const text = await capped(request.clone(), MAX_BODY);
+  if (text === null) {
+    return { message: undefined, count: 1, tooLarge: true };
+  }
   try {
-    const body = await request.clone().json<unknown>();
+    const body: unknown = JSON.parse(text);
     const first: unknown = Array.isArray(body) ? body[0] : body;
     return {
       message: typeof first === "object" && first !== null ? first : undefined,

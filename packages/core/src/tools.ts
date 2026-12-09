@@ -437,6 +437,52 @@ export const FEEDBACK_MAX = 20_000;
  */
 export const VIEW_TEXT_MAX = 2_000;
 
+/**
+ * The most one tool call's arguments may be, as JSON, in bytes: 256 KB,
+ * about fourteen times the largest beat any session had committed by
+ * 2026-12-08 (18 KB, components and all; notebooks/security.md). Work
+ * on a beat grows with its size, and a hosted check of megabytes took
+ * minutes of CPU.
+ */
+export const MAX_ARGUMENTS = 256 * 1024;
+
+/**
+ * Makes every tool registered on `server` from now on refuse a call
+ * whose arguments are past MAX_ARGUMENTS, before it does anything, in
+ * words for the model that name the limit. Register it before the
+ * tools, after guardTools.
+ */
+export function boundArguments(server: McpServer): void {
+  type Handler = (...args: unknown[]) => unknown;
+  type Config = { inputSchema?: unknown } & Record<string, unknown>;
+  const register = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: Config,
+    handler: Handler,
+  ) => unknown;
+  const patched = (name: string, config: Config, handler: Handler) => {
+    if (config.inputSchema === undefined) {
+      // Called with no arguments to measure.
+      return register(name, config, handler);
+    }
+    return register(name, config, (args: unknown, ...rest: unknown[]) => {
+      const bytes = new TextEncoder().encode(JSON.stringify(args) ?? "").length;
+      if (bytes > MAX_ARGUMENTS) {
+        return {
+          isError: true,
+          content: [
+            text(
+              `${name}: this call's arguments are ${Math.ceil(bytes / 1024)} KB, past the ${MAX_ARGUMENTS / 1024} KB one call may carry, so nothing was done. The largest beats made so far are under 20 KB: split the work over several beats, and keep each one's text, code and components short.`,
+            ),
+          ],
+        };
+      }
+      return handler(args, ...rest);
+    });
+  };
+  server.registerTool = patched as unknown as typeof server.registerTool;
+}
+
 const COMMIT_CHECKED = 'Commit it: scene_beat {"checked": true}.';
 
 /** How a check's beat is fixed without sending it again. */

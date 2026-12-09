@@ -288,5 +288,39 @@ void suite(
       assert.match(read.text, /set p{2000} 2 \(on b1\)/);
       assert.doesNotMatch(read.text, /p{2001}/);
     });
+
+    void test("a tool call's arguments are at most 256 KB, and a request at most 1 MB", async () => {
+      const fy = await connected("fy-sizes@example.com");
+      // Well past the largest beat yet (18 KB), and still under the cap.
+      const large = await call(fy.client, "scene_check", {
+        session: fy.story,
+        script: [{ say: "word ".repeat(40_000).trim() }],
+      });
+      assert.doesNotMatch(large.text, /KB one call may carry/);
+      // Past it: refused before any work, in words naming the limit.
+      const over = await call(fy.client, "scene_check", {
+        session: fy.story,
+        script: [{ say: "word ".repeat(60_000).trim() }],
+      });
+      assert.equal(over.isError, true);
+      assert.match(
+        over.text,
+        /^scene_check: this call's arguments are 29\d KB, past the 256 KB one call may carry, so nothing was done/,
+      );
+      // Past the request's own limit, nothing is even read.
+      const huge = await raw(
+        fy,
+        tool(fy, "scene_check", {
+          session: fy.story,
+          script: [{ say: "word ".repeat(300_000).trim() }],
+        }),
+      );
+      assert.match(
+        huge.text,
+        /this request is larger than the 1024 KB a request may be, and a tool call's arguments may be at most 256 KB/,
+      );
+      const read = await call(fy.client, "scene_get", { session: fy.story });
+      assert.match(read.text, /after b1 \(1 beat\)/);
+    });
   },
 );
