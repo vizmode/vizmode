@@ -47,6 +47,7 @@ import {
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { openStoryShare, playerShare } from "./story-share.ts";
+import { holdVideos } from "./videos.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -548,6 +549,8 @@ void suite(
       const viewing = await launchChromium();
       try {
         const context = await viewing.newContext({ acceptDownloads: true });
+        // Held being made until its Stop has been seen (videos.ts).
+        const releaseVideo = await holdVideos(context);
         const tab = await context.newPage();
         const loaded = tab.waitForResponse((r) =>
           r.url().endsWith(`/story/${shareId}/story.json`),
@@ -574,36 +577,18 @@ void suite(
           .waitFor({ timeout: 30_000 });
         // Its progress and Stop, in the menu opened again.
         await inner.locator(".transport button[data-busy]").click();
+        await inner
+          .getByRole("menuitem", { name: "Stop" })
+          .waitFor({ timeout: 10_000 });
         const shots = process.env["VIZMODE_E2E_OUT"];
-        try {
-          await inner
-            .getByRole("menuitem", { name: "Stop" })
-            .waitFor({ timeout: 10_000 });
-        } catch (error) {
-          // Failed once on GitHub's runner, unexplained (notebooks/ci.md):
-          // what the bar and its menu showed instead, and a picture.
-          if (shots !== undefined) {
-            await tab.screenshot({ path: `${shots}/sharing-no-stop.png` });
-          }
-          const shown = await inner.evaluate(() => ({
-            bar: [...document.querySelectorAll(".transport button")].map(
-              (b) =>
-                `${b.getAttribute("aria-label")}${b.hasAttribute("data-busy") ? " (busy)" : ""}`,
-            ),
-            menu: [...document.querySelectorAll("[role=menuitem]")].map(
-              (m) => m.textContent,
-            ),
-          }));
-          throw new Error(`no Stop in the menu: ${JSON.stringify(shown)}`, {
-            cause: error,
-          });
-        }
         if (shots !== undefined) {
           await tab.screenshot({
             path: `${shots}/gallery-player-making-video.png`,
           });
         }
         await tab.keyboard.press("Escape");
+        // Let it be made, and downloaded.
+        releaseVideo();
         const file = await downloaded;
         assert.match(file.suggestedFilename(), /^three-dots-in-a-row\.mp4$/);
         const bytes = await fs.promises.readFile(await file.path());

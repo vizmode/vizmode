@@ -81,6 +81,7 @@ import {
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { openStoryShare } from "./story-share.ts";
+import { holdVideos } from "./videos.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -172,11 +173,12 @@ const settle = (page: Page) => page.waitForTimeout(450);
 const AUDIT = "axe finds nothing on any page or surface";
 
 /**
- * How many of the suite's tests run at once. The audit is a test for
- * each width in each theme, 6 of about 45 surfaces each, which spend
- * much of their time waiting: on a settle, a page's load, a video's
- * frames. Run one at a time they took 420–600 s on GitHub's macOS
- * runner; as one test they outgrew its limit (notebooks/ci.md).
+ * How many of the suite's tests run at once. The audit is two tests for
+ * each width in each theme, a visitor's surfaces and a signed-in
+ * person's, 12 of about 20 surfaces each, which spend much of their time
+ * waiting: on a settle, a page's load, a video's frames. As one test
+ * they took 420–600 s on GitHub's macOS runner, and as 6 run 3 at once,
+ * up to 300 s each on a slow one (notebooks/ci.md).
  */
 const AT_ONCE = 3;
 
@@ -591,62 +593,82 @@ void suite(
       }
     });
 
-    // Each width in each theme, a test of its own.
+    /**
+     * What an audit at one width in one theme works with: what axe found
+     * wrong, `look` to audit and picture a surface, `at` to name one, and
+     * `context` for a browser of that width and theme, signed in as `who`.
+     */
+    const kit = (
+      width: string,
+      scheme: "light" | "dark",
+      options: (typeof VIEWPORTS)[keyof typeof VIEWPORTS],
+    ) => {
+      const problems: string[] = [];
+      const audit = async (
+        where: Page | Frame,
+        name: string,
+      ): Promise<void> => {
+        const violations = await axeOf(where);
+        found[name] = violations;
+        for (const v of violations) {
+          problems.push(
+            `${name}: ${v.id} (${v.impact}): ${v.help} at ${JSON.stringify(v.nodes)}`,
+          );
+        }
+      };
+      const shot = async (page: Page, name: string): Promise<void> => {
+        if (shots !== undefined) {
+          await page.screenshot({ path: path.join(shots, `${name}.png`) });
+        }
+      };
+      /** Audits what is showing, and keeps a picture of it. */
+      const look = async (page: Page, name: string, frame?: Frame) => {
+        await settle(page);
+        await audit(frame ?? page, name);
+        await shot(page, name);
+      };
+      const at = (name: string) => `${name}-${width}-${scheme}`;
+      const context = async (who: Person | null) => {
+        const c: BrowserContext = await chrome.newContext({
+          ...options,
+          colorScheme: scheme,
+          deviceScaleFactor: 2,
+          acceptDownloads: true,
+        });
+        if (who !== null) {
+          await c.addCookies(
+            [...who.browser.cookies(AUTH)].map(([name, value]) => ({
+              name,
+              value,
+              domain: "localhost",
+              path: "/",
+              secure: true,
+              httpOnly: true,
+              sameSite: "Lax" as const,
+            })),
+          );
+        }
+        return c;
+      };
+      return { problems, audit, look, at, context };
+    };
+
+    // Each width in each theme, two tests: what a visitor meets, and
+    // what someone signed in does.
     for (const scheme of ["light", "dark"] as const) {
       for (const [width, options] of Object.entries(VIEWPORTS)) {
-        void test(`${AUDIT}: ${width}, ${scheme}`, async () => {
-          const problems: string[] = [];
-          const audit = async (
-            where: Page | Frame,
-            name: string,
-          ): Promise<void> => {
-            const violations = await axeOf(where);
-            found[name] = violations;
-            for (const v of violations) {
-              problems.push(
-                `${name}: ${v.id} (${v.impact}): ${v.help} at ${JSON.stringify(v.nodes)}`,
-              );
-            }
-          };
-          const shot = async (page: Page, name: string): Promise<void> => {
-            if (shots !== undefined) {
-              await page.screenshot({
-                path: path.join(shots, `${name}.png`),
-              });
-            }
-          };
-          /** Audits what is showing, and keeps a picture of it. */
-          const look = async (page: Page, name: string, frame?: Frame) => {
-            await settle(page);
-            await audit(frame ?? page, name);
-            await shot(page, name);
-          };
-          const at = (name: string) => `${name}-${width}-${scheme}`;
-          const context = async (who: Person | null) => {
-            const c: BrowserContext = await chrome.newContext({
-              ...options,
-              colorScheme: scheme,
-              deviceScaleFactor: 2,
-              acceptDownloads: true,
-            });
-            if (who !== null) {
-              await c.addCookies(
-                [...who.browser.cookies(AUTH)].map(([name, value]) => ({
-                  name,
-                  value,
-                  domain: "localhost",
-                  path: "/",
-                  secure: true,
-                  httpOnly: true,
-                  sameSite: "Lax" as const,
-                })),
-              );
-            }
-            return c;
-          };
+        void test(`${AUDIT}: ${width}, ${scheme}, as a visitor`, async () => {
+          const { problems, audit, look, at, context } = kit(
+            width,
+            scheme,
+            options,
+          );
 
           // The public pages.
           const visitor = await context(null);
+          // Each video asked for below is looked at being made, and
+          // stopped: it is held being made until then (videos.ts).
+          await holdVideos(visitor);
           const tab = await visitor.newPage();
           for (const [name, where] of [
             ["home", "/"],
@@ -797,6 +819,11 @@ void suite(
           await tab.goto(`${SITE}/gallery?sort=top`);
           await look(tab, at("gallery-top"));
           await visitor.close();
+          assert.deepEqual(problems, []);
+        });
+
+        void test(`${AUDIT}: ${width}, ${scheme}, signed in`, async () => {
+          const { problems, look, at, context } = kit(width, scheme, options);
 
           // Someone signed in who is not its author: their vote,
           // pressed as they cast it, and kept. Each width and theme has
