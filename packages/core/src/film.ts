@@ -16,6 +16,7 @@ import {
   paths,
   wordsOf,
 } from "@vizmode/scene";
+import type { Region } from "./region.ts";
 
 /** One frame of a sheet and the words printed under it. */
 export interface Tile {
@@ -29,6 +30,11 @@ export interface SheetOptions {
   readonly columns: number;
   /** Where each tile's pictures are; see SvgOptions.images. */
   readonly images?: (key: string) => string | undefined;
+  /**
+   * Only this part of the frame in each tile, enlarged to the tile's
+   * width, its height following the region's shape (region.ts).
+   */
+  readonly region?: Region;
 }
 
 // Kept beside the jobs that draw sheets, which load without the evaluator.
@@ -47,7 +53,20 @@ export function contactSheet(
 ): string {
   const columns = Math.max(1, Math.min(options.columns, tiles.length));
   const tileW = Math.floor((options.width - (columns - 1) * GUTTER) / columns);
-  const tileH = Math.round((tileW * FRAME_HEIGHT) / FRAME_WIDTH);
+  // The whole frame's height at the tile's width, and the part of it
+  // each tile shows: all of it, or the region, in the frame's pixels.
+  const frameH = Math.round((tileW * FRAME_HEIGHT) / FRAME_WIDTH);
+  const region = options.region;
+  const shown =
+    region === undefined
+      ? [0, 0, tileW, frameH]
+      : [
+          ((region[0] + FRAME_WIDTH / 2) * tileW) / FRAME_WIDTH,
+          ((FRAME_HEIGHT / 2 - region[3]) * frameH) / FRAME_HEIGHT,
+          ((region[2] - region[0]) * tileW) / FRAME_WIDTH,
+          ((region[3] - region[1]) * frameH) / FRAME_HEIGHT,
+        ];
+  const tileH = Math.round((tileW * shown[3]!) / shown[2]!);
   const labelH = Math.max(18, Math.round(tileW * 0.07));
   const size = Math.round(labelH * 0.62);
   const rows = Math.ceil(tiles.length / columns);
@@ -73,7 +92,7 @@ export function contactSheet(
         ...(options.images === undefined ? {} : { images: options.images }),
       }).replace(
         /^<svg [^>]*>/,
-        `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="0 0 ${tileW} ${tileH}">`,
+        `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="${shown.map((n) => +n.toFixed(3)).join(" ")}">`,
       ),
       // Clipped to its tile, so a long label, with the notes sounding,
       // cannot run into the next one.

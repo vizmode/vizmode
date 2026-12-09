@@ -2218,10 +2218,14 @@ function arrowheads(marks: readonly Mark[]): Set<Mark> {
  * smallest that holds the run's middle and at least half its letters
  * at this moment, and that is larger than a line of the run is tall.
  * Of two about as large, as a card and the shadow set off behind it,
- * the one drawn later, which the text is seen on. Half the letters,
- * not only the middle: an arrowhead under the middle of a word, or a
- * chip passing under it, holds none of it, and a label sliding out of
- * its box is judged by its box only while half of it is still inside.
+ * the one drawn later, which the text is seen on. Paint order comes
+ * first: a shape another container covers at the run's middle, drawn
+ * after it and before the text, is hidden where the text lies, as a
+ * dot under a box is beneath the box's label, and the text is not in
+ * it however small it is. Half the letters, not only the middle: an
+ * arrowhead under the middle of a word, or a chip passing under it,
+ * holds none of it, and a label sliding out of its box is judged by
+ * its box only while half of it is still inside.
  *
  * With `spans`, for words that no shape holds most of: the shape drawn
  * beneath them that holds their middle and that they run out of on
@@ -2244,6 +2248,18 @@ function holderOf(
   // than its box is tall still sits in the box, and overflows it.
   const tall = run.line;
   const area = (b: Box) => boxWidth(b) * boxHeight(b);
+  const holds = (i: number) => {
+    const b = bounds[i]!;
+    if (cx < b.x0 || cx > b.x1 || cy < b.y0 || cy > b.y1) {
+      return false;
+    }
+    const region = regions.of(i);
+    return region !== null && contains(region, cx, cy);
+  };
+  // Covered at the middle by a container drawn over it, beneath the text.
+  const first = run.glyphs[0]!;
+  const covered = (i: number) =>
+    shapes.some((j) => j > i && j < first && holds(j));
   let holder: number | undefined;
   for (const i of shapes) {
     const b = bounds[i]!;
@@ -2254,7 +2270,8 @@ function holderOf(
       cy > b.y1 ||
       boxHeight(b) <= tall ||
       boxWidth(b) <= tall ||
-      !allow(marks[i]!)
+      !allow(marks[i]!) ||
+      covered(i)
     ) {
       continue;
     }

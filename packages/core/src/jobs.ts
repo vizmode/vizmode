@@ -36,6 +36,7 @@ import type {
 // Types only: a player and a frame exist where the engine runs here.
 import type { Frame, Player } from "@vizmode/scene";
 import type { Alignment } from "./host.ts";
+import type { Region } from "./region.ts";
 import type { StoryVideo, VideoOptions } from "./video.ts";
 import type { HookAnswer, HookCall, LibraryManifest } from "./manifest.ts";
 import type {
@@ -249,6 +250,11 @@ export interface DrawJob {
   readonly images?: ImageTable;
   /** Reads the side each Callouts label stands on in each tile. */
   readonly sides?: boolean;
+  /**
+   * Only this part of the frame in each tile of a sheet, enlarged to
+   * the tile's width, as `cropSvg` draws it in a single picture.
+   */
+  readonly region?: Region;
 }
 
 /** How many columns a sheet of `count` tiles reads best in. */

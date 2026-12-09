@@ -1,6 +1,7 @@
 /**
  * Pictures large enough to judge text by: a region of a still or a
- * check enlarged to the picture's width, and sheets two to a row.
+ * check enlarged to the picture's width, or to each tile's in a sheet,
+ * and sheets two to a row.
  */
 
 import assert from "node:assert/strict";
@@ -83,5 +84,42 @@ void suite("pictures to judge text by", () => {
       size(film.png)[1] > size(narrow.png)[1],
       "two to a row is taller",
     );
+  });
+
+  void test("a check's sheet, at words or swept, draws the region in each tile", async () => {
+    const id = "pictures-sheet";
+    const s = await Session.open(
+      id,
+      localHost({
+        session: id,
+        shaper,
+        channel: new NullChannel(),
+        tts: null,
+        root,
+      }),
+    );
+    const beat = {
+      ...BEAT,
+      params: { k: { value: 1 } },
+      script: [
+        { say: "Small words appear in a corner." },
+        { ...BEAT.script[1], at: "appear" },
+      ],
+    };
+    // Two tiles side by side, 797 wide: the whole frame is 448 tall in
+    // each, and the region, 4 by 2.5 of the frame, 498; a label under
+    // each is 56.
+    const region = [4, 2, 8, 4.5] as const;
+    for (const ask of [{ at: ["appear"] }, { sweep: { k: [1, 2] } }]) {
+      const whole = await s.check({ ...beat, ...ask }, { width: 1600 });
+      const part = await s.check({ ...beat, ...ask }, { width: 1600, region });
+      assert.ok(whole.ok && part.ok, JSON.stringify(ask));
+      assert.deepEqual(size(whole.png), [1600, 448 + 56], JSON.stringify(ask));
+      assert.deepEqual(size(part.png), [1600, 498 + 56], JSON.stringify(ask));
+    }
+    const r = await s.submit(beat);
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    const swept = await s.frame({ sweep: { k: [1, 2] }, region });
+    assert.deepEqual(size(swept.png), [1600, 498 + 56]);
   });
 });

@@ -1563,3 +1563,29 @@ The user asked, after the security audit: "After you complete the audit, have an
   - Both that and the closing line are fixed on branch `import-into-dry-run-diff`.
 
 **Found on the way:** four stale docs (packages/mcp/README.md's share link "served no-store", PLAN.md's "One engine isolate per session", transport.ts's header on Replay, STATUS.md's merged work listed as not merged), all fixed with `--into` (59f54dc) and the timerless Replay (4bff7a6).
+
+## Five authoring defects from the seven-story series (2026-12-09)
+
+A peer session built a seven-story series on the hosted service and reported five defects and one request. Each was reproduced through `vizmode beat`/`check` in a scratch `VIZMODE_HOME` with `VIZMODE_TTS=off` before it was fixed. Branch `fix/authoring-five`.
+
+**1. The changed-component warning named a beat whose bare replace was then refused.**
+- **What happened:** the story's own transcript shows b1 drew Transcript and b2 drew it in a state where the change showed; b3 changed it. The warning said `{"replace": "b2"}` alone, since only b2 looked different (b1 never reached the changed state, so "only news is told" left it out). The session sent `{"replace": "b1"}` and `{"replace": "b2"}` together. b1 landed first and, as a bare replace does, held the new Transcript from b1 on, through b2. So b2 then had the current one, and its replace was refused with "no component it draws changed since it was committed", which read as false.
+- **Choice:** the bare replace of any beat that draws an older copy already works on its own; reproduced, b2 alone commits. The warning now names the earliest beat that drew an older copy, whether or not it looks different, and says that its replace carries the change on through the later ones it names: `send {"replace": "b1"} alone, the earliest beat with an older Disc: it commits b1 again as it is, with the new Disc, which carries on through b2`. One call fixes all of them, and the readout's `versions:` line agrees with the warning.
+- **The refusal** says why nothing would change, in place of "no component it draws changed": `the Disc it draws is the current one already (a bare replace of an earlier beat carries what it changes on through the beats after it)`, or `it draws none of the story's own components`.
+
+**2. A replace with only "story" was refused as a beat with no script.**
+- **Fix:** `#refresh` takes `"story"` beside `"replace"` (with no edits, or `"edits": []`). The beat commits as committed, its components too, with the story's fields changed. So setting a poster or a title on a committed beat draws nothing differently. With `"library"` beside it as well, both apply.
+
+**3. A Connector aimed at a circle drawn unseen ended at the box's side.**
+- **The cause that was broken:** `inkBy` (evaluate.ts) leaves out marks that paint nothing or sit at opacity 0, so `engine.halo`, a circle with no fill or stroke at opacity 0, had no outline, and a Connector or `edge()` aimed at it fell back to its box. A part named by its key path now uses its shapes' outline when nothing of it shows. Visible parts are unchanged, and a whole node still skips what is unseen.
+- **What the session saw is "straight" as documented:** the peer used `"route": "straight"`, which runs from side middle to side middle, and the middle of a circle's box side lies on the circle. So every line met the ring at the same two points, with the outline or without it. A change that aimed straight routes at the middle of round ends (judged by empty box corners) was written and taken out: it was a guess about the shape, and it would have redrawn existing stories' diagrams, published ones included, without their authors doing anything. "straight" keeps its meaning. To meet a round shape radially, an Arrow ending on `edge(@engine.halo, …)` does it, as the peer found, and that edge is now the halo's circle.
+
+**4. scene_check ignored "region" with "at" or "sweep".**
+- **Fix:** honored. A draw job takes `region`, and `contactSheet` shows that part of the frame in each tile, enlarged to the tile's width, the tile's height following the region's shape. This holds for check's "at" and "sweep" and for scene_frame's "sweep". The CLI's `check` and `frame` take `--region=x0,y0,x1,y1`.
+
+**5. Text was judged against a dot hidden under its box.**
+- **Fix:** `holderOf` (lint.ts) goes by paint order. A container covered at the run's middle by another container, drawn after it and before the text, is passed over, so the text sits in the topmost fill beneath it.
+
+**Declined: "over" in seconds.** Beats never hold seconds. The existing refusals were left as they are: a number as "over" is told `a word of the line, as a string`, "2s" is told it is not a word of the line with the line's words, and a "duration" key is told beats have no seconds and to use "at" and "over". None is misleading. A rule that guessed a word "reads as a time" was written and taken out again: VizMode says plainly what happened and does not second-guess what the agent wrote.
+
+**Tests:** `host-local/test/refresh.test.ts` (1, 2), `host-local/test/session.test.ts` (the warning's new words), `scene/test/outline.test.ts` (3), `host-local/test/pictures.test.ts` (4), `scene/test/lint.test.ts` (5). The guides say the new behavior: the primer on bare replaces and "story", the diagrams guide and Connector's description on unseen parts, and the code guide on versions.

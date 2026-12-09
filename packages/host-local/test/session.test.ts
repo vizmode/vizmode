@@ -99,7 +99,7 @@ export default component({
     });
     assert.ok(passing.ok);
     assert.deepEqual(passing.warnings, [
-      'Staged changes in b4: b1 keeps the Staged it was committed with; to change how b1 draws it, send {"replace": "b1"} alone, which commits b1 again as it is, with the new Staged',
+      'Staged changes in b4: b1 keeps the Staged it was committed with; to change how b1 draws it, send {"replace": "b1"} alone: it commits b1 again as it is, with the new Staged, which carries on through b2–b3',
     ]);
   });
 
@@ -160,7 +160,7 @@ export default component({
     assert.ok(r.ok);
     assert.equal(
       r.warnings[0],
-      'Disc changes in b3: b1–b2 keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition; to change how b1–b2 draw it, send {"replace": "b1"} alone, which commits b1 again as it is, with the new Disc',
+      'Disc changes in b3: b1–b2 keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition; to change how b1–b2 draw it, send {"replace": "b1"} alone: it commits b1 again as it is, with the new Disc, which carries on through b2',
     );
     // They do: b1's end draws the disc at its old size, b3's at the new.
     const width = async (beat: string) => {
@@ -205,7 +205,7 @@ export default component({
       return r.warnings.filter((w) => w.includes("changes in"));
     };
     assert.deepEqual(await notes(2), [
-      'Disc changes in b3: b1–b2 keep the Disc they were committed with; to change how b1–b2 draw it, send {"replace": "b1"} alone, which commits b1 again as it is, with the new Disc',
+      'Disc changes in b3: b1–b2 keep the Disc they were committed with; to change how b1–b2 draw it, send {"replace": "b1"} alone: it commits b1 again as it is, with the new Disc, which carries on through b2',
     ]);
     // b1 and b2 were out of step already, and were told so.
     assert.deepEqual(await notes(3), []);
@@ -219,7 +219,7 @@ export default component({
     });
     assert.ok(replaced.ok);
     assert.deepEqual(await notes(5), [
-      'Disc changes in b6: b1–b2 keep the Disc they were committed with; to change how b1–b2 draw it, send {"replace": "b1"} alone, which commits b1 again as it is, with the new Disc',
+      'Disc changes in b6: b1–b2 keep the Disc they were committed with; to change how b1–b2 draw it, send {"replace": "b1"} alone: it commits b1 again as it is, with the new Disc, which carries on through b2',
     ]);
   });
 
