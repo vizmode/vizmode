@@ -158,7 +158,12 @@ export function promoLine(s: Summary, now = Date.now()): string {
 
 function useLine(u: Use): string {
   const when = new Date(u.reservedAt).toISOString().slice(0, 16) + "Z";
-  const who = u.handle === null ? `${u.personId} (no handle)` : `@${u.handle}`;
+  const who =
+    u.personId === ""
+      ? "a deleted account"
+      : u.handle === null
+        ? `${u.personId} (no handle)`
+        : `@${u.handle}`;
   return `  ${when}  ${u.state.padEnd(9)}  ${u.purpose.padEnd(8)}  ${who}\n`;
 }
 

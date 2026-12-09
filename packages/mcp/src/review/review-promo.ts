@@ -96,7 +96,9 @@ export async function promoRoute(
     const shown = await asked(
       env.AUTH.promoUses((await bodyOf(request))["code"] as string),
     );
-    const people = [...new Set(shown.uses.map((u) => u.personId))];
+    const people = [
+      ...new Set(shown.uses.map((u) => u.personId).filter((p) => p !== "")),
+    ];
     const handles: Readonly<Record<string, string | null>> =
       people.length === 0 ? {} : await publicDomain(env).handlesKnown(people);
     return json({

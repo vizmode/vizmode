@@ -87,6 +87,21 @@ export class PromoDomain extends DurableObject<Env> {
     return answer;
   }
 
+  /**
+   * Forgets who used the code, for a person deleting their account
+   * (promo-ops.ts's forget): their uses lose their person and still
+   * count in the code's total.
+   */
+  async forget(code: string, personId: string): Promise<number> {
+    const sql = this.#made(code);
+    if (sql === undefined) {
+      return 0;
+    }
+    const forgotten = PromoOps.forget(sql, personId, Date.now());
+    await this.#alarmFor(sql);
+    return forgotten;
+  }
+
   commit(code: string, useId: string): Promo.UseState | null {
     const sql = this.#made(code);
     return sql === undefined ? null : PromoOps.commit(sql, useId, Date.now());
@@ -111,6 +126,11 @@ export class PromoDomain extends DurableObject<Env> {
     const sql = this.#sql();
     const now = Date.now();
     for (const use of PromoSql.selectDue(sql, now)) {
+      if (use.personId === "") {
+        // Its person deleted their account: no one to ask.
+        PromoOps.release(sql, use.useId, now);
+        continue;
+      }
       let outcome: "committed" | "released" | "pending";
       try {
         outcome = await person(this.env, {

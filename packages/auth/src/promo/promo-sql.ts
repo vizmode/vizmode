@@ -204,6 +204,23 @@ function nextHold(sql: SqlStorage): number | null {
   );
 }
 
+/**
+ * A person's uses with their person taken off (personId ""), any still
+ * held released first: answers how many were theirs.
+ */
+function forgetPerson(sql: SqlStorage, personId: string, now: number): number {
+  sql.exec(
+    "UPDATE PromoUse SET state = 'released', decidedAt = ? " +
+      "WHERE personId = ? AND state = 'reserved'",
+    now,
+    personId,
+  );
+  return sql.exec(
+    "UPDATE PromoUse SET personId = '' WHERE personId = ?",
+    personId,
+  ).rowsWritten;
+}
+
 export type { CodeChange };
 
 export {
@@ -221,4 +238,5 @@ export {
   selectUses,
   selectDue,
   nextHold,
+  forgetPerson,
 };

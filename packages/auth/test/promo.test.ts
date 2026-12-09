@@ -115,6 +115,8 @@ function codeObject(d: Def | null = def()) {
       hop("release", () =>
         made() ? PromoOps.release(sql, useId, clock) : null,
       ),
+    forget: (_code, personId) =>
+      hop("forget", () => PromoOps.forget(sql, personId, clock)),
   };
   return {
     sql,
@@ -645,6 +647,63 @@ void suite("the two objects' protocol", () => {
     );
   });
 
+  void test("an account deleted: every code it used forgets it, its uses still count in the total, and an account made again may redeem within it", async () => {
+    const teacher = codeObject(def({ maxUses: 2 }));
+    const spring = codeObject(
+      def({ code: "SPRING", kind: "percent", amount: 20, maxUses: 5 }),
+    );
+    const ada = personObject(1);
+    assert.equal((await ada.redeem(teacher.port, "TEACHER")).ok, true);
+    // A discount checked only, which the person's object still names.
+    await ada.redeem(spring.port, "SPRING");
+    // One port per code, as each code's object is its own.
+    const ports = new Map([
+      ["TEACHER", teacher.port],
+      ["SPRING", spring.port],
+    ]);
+    const forgot = await RedemptionOps.forget(ada.access, {
+      ...teacher.port,
+      forget: (code, personId) => ports.get(code)!.forget(code, personId),
+    });
+    assert.equal(forgot, 2);
+    // Nothing in the code's object names her; her use still counts.
+    assert.deepEqual(
+      teacher.uses().map((u) => [u.personId, u.state]),
+      [["", "committed"]],
+    );
+    assert.deepEqual(teacher.counts(), {
+      reserved: 0,
+      committed: 1,
+      released: 0,
+    });
+    // Her account made again (the same id, a new, empty object): the
+    // once-per-account code is hers to redeem again, within its total.
+    const again = personObject(1);
+    assert.equal((await again.redeem(teacher.port, "TEACHER")).ok, true);
+    const bob = await personObject(2).redeem(teacher.port, "TEACHER");
+    assert.equal(!bob.ok && bob.why, "used-up");
+  });
+
+  void test("an account deleted with a use still held: the use is released, not counted", async () => {
+    const code = codeObject(def({ maxUses: 1 }));
+    PromoOps.reserve(
+      code.sql,
+      {
+        code: "TEACHER",
+        useId: "88888888-8888-4888-8888-888888888888",
+        personId: personOf(1),
+        purpose: "redeem",
+        work: false,
+        prior: 0,
+        packCents: null,
+      },
+      T0,
+    );
+    assert.equal(PromoOps.forget(code.sql, personOf(1), T0), 1);
+    assert.deepEqual(code.counts(), { reserved: 0, committed: 0, released: 1 });
+    assert.equal((await personObject(2).redeem(code.port, "TEACHER")).ok, true);
+  });
+
   void test("a use the person's object never had, as for an account deleted, is released", () => {
     const ada = personObject();
     assert.equal(
@@ -703,8 +762,8 @@ function session(
       type === "checkout.session.completed" ? `pi_${o.session}` : null,
     metadata: {
       personId: o.personId,
-      pack: "75",
-      chars: String(75 * MINUTE),
+      pack: "70",
+      chars: String(70 * MINUTE),
       kind: "checkout",
       promo: o.promo,
     },
@@ -722,9 +781,9 @@ void suite("a discount on one pack", () => {
       percent: 20,
       offCents: null,
       prices: [
-        { pack: "35", cents: 400 },
-        { pack: "75", cents: 800 },
-        { pack: "160", cents: 1600 },
+        { pack: "30", cents: 400 },
+        { pack: "70", cents: 800 },
+        { pack: "150", cents: 1600 },
       ],
     });
     assert.deepEqual(code.counts(), { reserved: 0, committed: 0, released: 0 });
@@ -746,7 +805,7 @@ void suite("a discount on one pack", () => {
 
   void test("reserved when Checkout opens at its price, counted when Stripe says it was paid, and named in the history", async () => {
     const { code, ada, api, buy, apply } = discount();
-    const opened = await buy("75");
+    const opened = await buy("70");
     assert.deepEqual(opened, {
       ok: true,
       url: "https://checkout.stripe.com/c/pay/cs_test_made",
@@ -775,7 +834,7 @@ void suite("a discount on one pack", () => {
     assert.deepEqual(code.counts(), { reserved: 0, committed: 1, released: 0 });
     const bought = ada.entries().find((e) => e.kind === "purchase");
     assert.equal(bought?.cents, 800);
-    assert.equal(bought?.chars, 75 * MINUTE);
+    assert.equal(bought?.chars, 70 * MINUTE);
     assert.deepEqual(
       ada.view().history.map((h) => [h.kind, h.cents, h.code]),
       [["purchase", 800, "SPRING"]],
@@ -784,7 +843,7 @@ void suite("a discount on one pack", () => {
 
   void test("released when the session expires, so its use is free again", async () => {
     const { code, ada, api, buy, apply } = discount({ maxUses: 1 });
-    await buy("75");
+    await buy("70");
     const useId = api.checkouts[0]!.discount!.useId;
     apply(
       session("checkout.session.expired", {
@@ -798,12 +857,12 @@ void suite("a discount on one pack", () => {
     await RedemptionOps.tell(ada.access, code.port, useId);
     assert.deepEqual(code.counts(), { reserved: 0, committed: 0, released: 1 });
     assert.equal(ada.entries().filter((e) => e.kind === "purchase").length, 0);
-    assert.equal((await buy("75")).ok, true);
+    assert.equal((await buy("70")).ok, true);
   });
 
   void test("a delayed payment that failed releases it; a card refused on Checkout's page does not", async () => {
     const { ada, api, buy, apply } = discount();
-    await buy("75");
+    await buy("70");
     const useId = api.checkouts[0]!.discount!.useId;
     // A card refused on Checkout's own page: the person may try another
     // there, so the session, and its use, stand.
@@ -818,8 +877,8 @@ void suite("a discount on one pack", () => {
         last_payment_error: { code: "card_declined", type: "card_error" },
         metadata: {
           personId: ada.personId,
-          pack: "75",
-          chars: String(75 * MINUTE),
+          pack: "70",
+          chars: String(70 * MINUTE),
           kind: "checkout",
           promo: useId,
         },
@@ -840,9 +899,9 @@ void suite("a discount on one pack", () => {
 
   void test("starting another checkout with the code expires the first and gives its use back", async () => {
     const { code, ada, api, buy } = discount({ maxUses: 1 });
-    assert.equal((await buy("75")).ok, true);
+    assert.equal((await buy("70")).ok, true);
     // Back from Checkout, the person picks the larger pack.
-    const second = await buy("160", T0 + 60_000);
+    const second = await buy("150", T0 + 60_000);
     assert.equal(second.ok, true);
     assert.deepEqual(api.expired, ["cs_test_made"]);
     assert.equal(api.checkouts[1]!.discount?.cents, 1600);
@@ -855,9 +914,9 @@ void suite("a discount on one pack", () => {
 
   void test("but not one already paid for: that one is finishing", async () => {
     const { ada: _ada, api, buy } = discount();
-    await buy("75");
+    await buy("70");
     api.sessions.set("cs_test_made", "complete");
-    const second = await buy("160", T0 + 60_000);
+    const second = await buy("150", T0 + 60_000);
     assert.equal(
       !second.ok && second.reason,
       "A checkout you began with that code is finishing. Try again in a minute.",
@@ -866,19 +925,19 @@ void suite("a discount on one pack", () => {
 
   void test("a discount that would take a pack below Stripe's least charge is refused, with nothing held", async () => {
     const { code, buy } = discount({ kind: "amount", amount: 480 });
-    const out = await buy("35");
+    const out = await buy("30");
     assert.equal(
       !out.ok && out.reason,
-      "With that code, 35 minutes would cost less than Stripe's smallest charge, $0.50. Choose a larger pack.",
+      "With that code, 30 minutes would cost less than Stripe's smallest charge, $0.50. Choose a larger pack.",
     );
     assert.deepEqual(code.counts(), { reserved: 0, committed: 0, released: 0 });
-    assert.equal((await buy("75")).ok, true);
+    assert.equal((await buy("70")).ok, true);
   });
 
   void test("Stripe unreachable: the use is given back", async () => {
     const { code, api, buy } = discount();
     api.failCheckout = true;
-    const out = await buy("75");
+    const out = await buy("70");
     assert.equal(out.ok, false);
     assert.deepEqual(code.counts(), { reserved: 0, committed: 0, released: 1 });
   });
@@ -891,7 +950,7 @@ void suite("a discount on one pack", () => {
       ada.access,
       minutes.port,
       api,
-      { pack: "75", code: "teacher" },
+      { pack: "70", code: "teacher" },
       () => Promise.reject(new Error("never opened")),
       () => T0,
     );
@@ -900,7 +959,7 @@ void suite("a discount on one pack", () => {
 
   void test("a checkout's use waits for Stripe's word three days past its session's end before it is released", async () => {
     const { ada, api, buy } = discount();
-    await buy("75");
+    await buy("70");
     const useId = api.checkouts[0]!.discount!.useId;
     const ends = T0 + PromoOps.CHECKOUT_OPEN_MS;
     assert.equal(
@@ -919,7 +978,7 @@ void suite("a discount on one pack", () => {
 
   void test("a payment that arrives after its use was released is counted after all", async () => {
     const { code, ada, api, buy, apply } = discount();
-    await buy("75");
+    await buy("70");
     const useId = api.checkouts[0]!.discount!.useId;
     const ends = T0 + PromoOps.CHECKOUT_OPEN_MS;
     RedemptionOps.outcome(

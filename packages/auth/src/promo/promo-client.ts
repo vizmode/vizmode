@@ -20,6 +20,8 @@ export interface PromoPort {
   reserve(ask: Promo.Ask): Promise<Promo.Answer>;
   commit(code: string, useId: string): Promise<unknown>;
   release(code: string, useId: string): Promise<unknown>;
+  /** Forgets who used a code, for a person deleting their account. */
+  forget(code: string, personId: string): Promise<unknown>;
 }
 
 /** The port onto each code's own object. */
@@ -28,5 +30,6 @@ export function promoPort(env: Pick<Env, "PromoDomain">): PromoPort {
     reserve: (ask) => promo(env, ask).reserve(ask),
     commit: (code, useId) => promo(env, { code }).commit(code, useId),
     release: (code, useId) => promo(env, { code }).release(code, useId),
+    forget: (code, personId) => promo(env, { code }).forget(code, personId),
   };
 }

@@ -160,6 +160,15 @@ function selectPending(
   );
 }
 
+/** Every code the person ever tried that a code's object answered. */
+function selectCodes(sql: SqlStorage, ref: PersonRef): string[] {
+  return rows<{ code: string }>(
+    sql,
+    "SELECT DISTINCT code FROM PromoRedemption WHERE personId = ? ORDER BY code",
+    ref.personId,
+  ).map((r) => r.code);
+}
+
 /** Every use, the newest first: for the tests. */
 function selectAll(sql: SqlStorage, ref: PersonRef): Redemption.Val[] {
   return rows<Redemption.Val>(
@@ -181,4 +190,5 @@ export {
   countActive,
   selectPending,
   selectAll,
+  selectCodes,
 };
