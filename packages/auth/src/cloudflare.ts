@@ -104,4 +104,10 @@ export interface Env {
    * read only with VIZMODE_NO_NETWORK set (oauth/oauth-refresh.ts).
    */
   readonly VIZMODE_TEST_REFRESH_GRACE_MS?: string;
+  /**
+   * The tests' own life for an organization admin's proof code, in
+   * milliseconds, read only with VIZMODE_NO_NETWORK set
+   * (issuer/issuer-domain.ts).
+   */
+  readonly VIZMODE_TEST_PROOF_TTL_MS?: string;
 }

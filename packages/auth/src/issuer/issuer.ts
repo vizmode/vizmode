@@ -110,7 +110,11 @@ interface IssuerStanding extends IssuerRef {
   readonly blockedAt: number | null;
   /** The code to prove administration by, while one is outstanding. */
   readonly proofCode: string | null;
-  /** Whom the code was given to, as the maintainer noted them. */
+  /**
+   * Whom the code was given to, as the maintainer noted them: kept while
+   * the code works, and once it is entered, until the organization's
+   * record is removed (issuer-domain.ts).
+   */
   readonly proofContact: string | null;
   readonly proofIssuedAt: number | null;
   /** When an assertion first carried the code. */
