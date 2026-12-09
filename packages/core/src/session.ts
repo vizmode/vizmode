@@ -1158,7 +1158,9 @@ export class Session {
             `replace: the beat the last scene_check sent goes ${replace === undefined ? "after the latest" : `in place of ${typeof replace === "string" ? replace : JSON.stringify(replace)}`}, and "checked" puts it there; to put a beat elsewhere, send it whole`,
           );
         }
-      } else if (!["edits", "library", "story", ...extra].includes(k)) {
+      } else if (
+        !["edits", "library", "story", "params", ...extra].includes(k)
+      ) {
         errors.push(
           `${k}: with "checked", change the beat the last scene_check sent with "edits" to its JSON, not "${k}"; or send the whole beat without "checked"`,
         );
@@ -1194,6 +1196,17 @@ export class Session {
                 ? { ...beat.story, ...sent.story }
                 : sent.story,
           };
+    // Params beside "checked" join the beat's own, a param it names
+    // taking the new definition, null removing it, as in any beat.
+    const params =
+      sent.params === undefined
+        ? {}
+        : {
+            params:
+              isPlainObject(beat.params) && isPlainObject(sent.params)
+                ? { ...beat.params, ...sent.params }
+                : sent.params,
+          };
     const components =
       library === undefined && sent.library === undefined
         ? {}
@@ -1210,6 +1223,7 @@ export class Session {
       input: {
         ...beat,
         ...story,
+        ...params,
         ...components,
         ...(replace === undefined ? {} : { replace }),
         ...drawn,
