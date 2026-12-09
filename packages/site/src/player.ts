@@ -55,11 +55,18 @@ export function videoPlayer(): string {
  * person came to it by pressing Play next at the end of the story
  * before it in its series (`/story/<page>?play`), so it starts at once,
  * where the browser lets it, rather than resting at its poster.
+ * `stays`: a player that meets a turn it can't draw says so in its bar
+ * and never has the page reloaded, as on the home page, whose players
+ * are a few of its parts and not what the person came to see.
  */
 export function storyPlayer(
-  o: { readonly turn?: string; readonly play?: boolean } = {},
+  o: {
+    readonly turn?: string;
+    readonly play?: boolean;
+    readonly stays?: boolean;
+  } = {},
 ): string {
-  return `${PLAYER_PATH}#relay&story${turnOf("turn", o.turn)}${o.play === true ? "&play" : ""}`;
+  return `${PLAYER_PATH}#relay&story${turnOf("turn", o.turn)}${o.play === true ? "&play" : ""}${o.stays === true ? "&stays" : ""}`;
 }
 
 /**
