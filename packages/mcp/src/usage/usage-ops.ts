@@ -24,7 +24,7 @@ import type {
 import type { SpeechGrant, SpeechMeter } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
 import * as UsageSql from "./usage-sql.ts";
-import { voicePaused } from "./usage-text.ts";
+import { voiceNote } from "./usage-text.ts";
 
 interface UsageContextAccess {
   readonly context: Story.Context;
@@ -71,6 +71,7 @@ export async function admit(
       granted: answer.granted,
       hold: answer.hold,
       refusal: answer.refusal === null ? null : { ...answer.refusal },
+      ...(answer.left === undefined ? {} : { left: { ...answer.left } }),
     };
   } finally {
     (answer as Partial<Disposable>)[Symbol.dispose]?.();
@@ -182,6 +183,10 @@ export function speechMeter(
   site: string,
 ): StoryMeter {
   let latest: Refusal | undefined;
+  // What the latest admission left, and when.
+  let left: { month: number; hour: number; at: number } | undefined;
+  // What the readout last said of voice, so it is said once.
+  let told: string | undefined;
   const standing = () =>
     latest !== undefined && latest.until > Date.now() ? latest : undefined;
   return {
@@ -191,6 +196,10 @@ export function speechMeter(
         amount: characters,
       });
       latest = admitted.refusal ?? undefined;
+      left =
+        admitted.left === undefined
+          ? undefined
+          : { ...admitted.left, at: Date.now() };
       const hold = admitted.hold;
       return {
         characters: admitted.granted,
@@ -204,9 +213,12 @@ export function speechMeter(
       };
     },
     note() {
-      const r = standing();
-      return r === undefined ? undefined : voicePaused(r, site, Date.now());
+      const now = Date.now();
+      const said = voiceNote(told, standing(), left, site, now);
+      told = said.told;
+      return said.text;
     },
+    paused: () => standing() !== undefined,
     refusal: standing,
   };
 }

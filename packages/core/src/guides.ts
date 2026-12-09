@@ -7,8 +7,9 @@
  * than the server itself.
  */
 
-import { ICON_KINDS } from "@vizmode/scene";
+import { ICON_KINDS, VIZMODE_MODULE } from "@vizmode/scene";
 import type { Library } from "@vizmode/scene/fold";
+import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import { signature } from "./signature.ts";
 
 export const TOPICS = [
@@ -34,7 +35,162 @@ interface Guide {
   /** Standard components whose full signatures it carries. */
   readonly components: readonly string[];
   readonly body: string;
+  /**
+   * A guide too long to read in one answer comes in parts: its topic
+   * answers with their contents alone, and "topic/part"
+   * with one part. Every section heading of the body and every
+   * component of the guide is in exactly one part.
+   */
+  readonly parts?: readonly Part[];
 }
+
+/** A part of a guide: some of its sections, with their components. */
+interface Part {
+  readonly name: string;
+  /** One short line for the contents. */
+  readonly when: string;
+  /** The body's section headings it holds, as written there. */
+  readonly sections: readonly string[];
+  readonly components: readonly string[];
+}
+
+/**
+ * The most characters one answer of scene_guide or scene_library may
+ * have. Claude Code keeps a tool result over about 50,000 characters out
+ * of the model's context, in a file of escaped JSON that the model must
+ * dig the text out of, so every answer stays well within that.
+ */
+export const GUIDE_ANSWER_BUDGET = 25_000;
+
+/** The manual's own budget: read whole, once, under that same limit. */
+export const MANUAL_BUDGET = 45_000;
+
+const DIAGRAM_PARTS: readonly Part[] = [
+  {
+    name: "layout",
+    when: "rows, columns and grids, combining relations on two axes, frames around nodes, growing a layout, sizing to the room, setting things back, walking the eye through a diagram",
+    sections: [
+      "LAYOUT",
+      "COMBINING RELATIONS",
+      "EDGES",
+      "CONTAINERS",
+      "GROWING A LAYOUT",
+      "BOXES",
+      "WALKING THROUGH WHAT IS ON SCREEN",
+      "SETTING THINGS BACK",
+      "DRAWINGS AROUND A POINT OF THEIR OWN",
+      "FOLLOWING A COMPUTED POINT",
+      "POINTING INTO A LAYOUT",
+      "TILTING",
+      "PITFALLS",
+    ],
+    components: ["Box", "Row", "Column", "Grid", "Group", "Bundle"],
+  },
+  {
+    name: "shapes",
+    when: "loops, two-by-twos, steps, funnels and hourglasses, named levels, layered bands behind a stack, arcs round a ring",
+    sections: [
+      "SHAPES OF AN EXPLANATION",
+      "LAYERED STACKS",
+      "ARCS ROUND A RING",
+    ],
+    components: [
+      "Cycle",
+      "Quadrant",
+      "Staircase",
+      "Funnel",
+      "Tiers",
+      "Bands",
+      "Arc",
+    ],
+  },
+  {
+    name: "graphs",
+    when: "nodes joined by edges laid out for you, modules with ports, connectors and free arrows, routes around what lies between",
+    sections: ["GRAPHS", "PORTS", "CONNECTING"],
+    components: ["Graph", "Module", "Connector", "Arrow", "Shape"],
+  },
+  {
+    name: "sequence",
+    when: "who sends what to whom, in order: lifelines, messages, replies, busy bars, notes, loops and alternatives",
+    sections: ["WHO SENDS WHAT TO WHOM"],
+    components: ["Sequence"],
+  },
+  {
+    name: "tables",
+    when: "comparisons, truth tables and records' fields, with rows and cells as parts",
+    sections: ["TABLES"],
+    components: ["Table"],
+  },
+  {
+    name: "labels",
+    when: "naming parts of a node, labeling a drawing's parts with leaders, labeled points, notes beside a figure, text over lines, measurements",
+    sections: [
+      "PARTS OF A NODE",
+      "LABELING PARTS",
+      "LABELED POINTS",
+      "NOTES BESIDE A FIGURE",
+      "TEXT OVER LINES",
+      "MEASUREMENTS",
+    ],
+    components: ["Callouts", "Dots", "Notes", "Dimension"],
+  },
+  {
+    name: "drawings",
+    when: "parts placed inside an outline, organic shapes and scattered dots, cross-sections in concentric layers, a live close-up of a small part",
+    sections: [
+      "PARTS DRAWN INSIDE A SHAPE",
+      "ORGANIC SHAPES AND SCATTERED PARTS",
+      "CROSS-SECTIONS IN LAYERS",
+      "A CLOSE-UP OF A SMALL PART",
+    ],
+    components: ["Blob", "Scatter", "Layers", "Magnifier"],
+  },
+  {
+    name: "maps",
+    when: "coasts, territories and routes in longitude and latitude, a route drawing on behind a traveler, markers that pulse",
+    sections: ["MAPS"],
+    components: ["Map"],
+  },
+  {
+    name: "pages",
+    when: "a page of writing with its sentences, lines and paragraphs as parts",
+    sections: ["A PAGE OF WRITING"],
+    components: ["Page"],
+  },
+];
+
+const FIGURE_PARTS: readonly Part[] = [
+  {
+    name: "bodies",
+    when: "anything with a body as bones that turn at joints, the ready plans, poses, reach and stride, and colors that keep their own",
+    sections: ["BODIES", "COLORS", "PITFALLS"],
+    components: ["Rig"],
+  },
+  {
+    name: "people",
+    when: "a person with a pose and a mood, and speech and thought",
+    sections: ["PEOPLE", "SPEECH AND THOUGHT"],
+    components: ["Person", "Bubble"],
+  },
+  {
+    name: "animals",
+    when: "four-legged animals and birds composed from their build, whose bodies show how they feel",
+    sections: ["FOUR LEGS AND WINGS"],
+    components: ["Quadruped", "Avian"],
+  },
+  {
+    name: "things",
+    when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
+    sections: [
+      "GROWING THINGS",
+      "THINGS AND SIGNS",
+      "THE SKY",
+      "PHOTOGRAPHS AND PICTURES",
+    ],
+    components: ["Stem", "Icon", "Image", "Sun", "Planet", "Orbit"],
+  },
+];
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
@@ -71,6 +227,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Layers",
       "Magnifier",
     ],
+    parts: DIAGRAM_PARTS,
     body: String.raw`LAYOUT
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
   {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
@@ -84,7 +241,7 @@ The same Grid lays out labels against bars, one quantity beside another, with no
 Row and Column take "align" too, one for all their items, across the way they run: "start" is a Row's top and a Column's left, "end" its bottom or right. A Column of bars with "align": "start" starts them all at its left edge.
 A Grid's rows and columns are parts, counted from 1, standing for their cells: {"focus": "abstract.row2"} lights a row, {"pulse": "abstract.col1"} swells a column, and a Connector may end on one.
 A size on the layout, {"scale": 0.5} or {"width": 12}, shrinks or grows everything it holds, items and gaps together. An item may take a size of its own, {"scale": 0.5}, {"width": n} or {"height": n}, and the layout makes room for it at that size; nothing else.
-To fit a tall Column, or a long Row, into the room there is, give it {"fit": true} beside its position: it shrinks, never grows, until it clears the frame's edges and the captions where it is placed, items and gaps together, with no guessing at a size.
+To fit a tall Column, or a long Row, into the room there is, give it {"fit": true} beside its position: it shrinks, never grows, until it clears the frame's edges and the captions where it is placed, items and gaps together, with no guessing at a size. It makes room for the frame alone (0.25 at each edge, the bottom 1.1 for the captions), not for other nodes: a node placed under a fitted one needs room of its own, so fit that one too, and it shrinks into what is left while the first keeps its size.
   "place": [{"beside": "title", "side": "below", "gap": 0.4}, {"fit": true}]
 To fill the room instead, a list of steps spread down the frame under its title, give the Column (or Row) {"fill": true}: it shrinks as fit does when it is too big, and when there is room to spare it widens its gaps, items keeping their size, until it reaches the captions or the frame's edge. Adding an item "into" it closes the gaps up again.
 Layouts nest by placing one layout beside another ({"beside": "stages", "side": "below", "gap": 1.2}), or by listing one in another's items. A node outside the layout can sit beside any item.
@@ -139,7 +296,7 @@ An exchange over time, each party's messages to the others in order, is a Sequen
                  {"from": "Relay", "to": "Sender", "label": "sent", "kind": "reply"}]},
     "place": [{"beside": "title", "side": "below", "gap": 0.3}, {"fit": true}]},
    "at": ["three", "asks", "forwards", "done"], "style": "draw"}
-The first word brings the lifelines, then one word per row, in order, and "style": "draw" draws each arrow out from its sender. A later beat adds rows with a list edit, a word per new row; the rows already there keep their keys and their places:
+The first word brings the lifelines, then one word per row, in order, and a word may be in a later line ("l2:forwards"), so each row comes as its line names it, and "style": "draw" draws each arrow out from its sender. A later beat adds rows with a list edit, a word per new row; the rows already there keep their keys and their places:
   {"set": "talk", "props": {"messages": {"add": [{"from": "far", "to": "Relay", "label": "got it", "kind": "reply"}]}}, "at": ["got"], "style": "draw"}
 Place it by its top, under a title, so it grows down, and give "rows" the count it will reach: it holds that room from the start, so with {"fit": true} it is sized once and never shrinks as rows arrive. About ten rows fit under a title.
 Kinds: "call" (the default) is solid with a filled head, and starts a busy bar on its receiver that runs to the first "reply" from it back to the caller, or on down while none has come ("activate": false for no bar, true for one on an "async"). "async" has an open head and waits for nothing; "reply" is dashed; "lost" stops short of its receiver at an x, red: a message that never arrives. A row whose "from" and "to" are the same lifeline loops back to it.
@@ -299,7 +456,7 @@ TILTING
 "rotate": degrees on any node turns it about its center, its anchors and parts with it; layout uses the box around the turned drawing. Changed with set, it swings round: {"set": "mito1", "rotate": 30, "over": "line"}.
 
 EDGES
-{"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and center fix both.
+{"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and "center" fix both. For the middle on one axis alone, "centerX" centers a node across the frame and fixes only x, and "centerY" fixes only y: [{"at": "centerX"}, {"beside": "title", "side": "below"}] is refused, since beside fixes both, but [{"at": "centerX"}, {"align": "top", "with": "panel"}] is centered across and level with the panel. An edge's "offset" nudges along the edge too: {"at": "top", "offset": [2, 0]} is at the top, 2 right of the middle.
 "beside" owns both axes too, its side's and the other by its "align", so it takes no "at", "align" or "center" with it, only a size; to line it up with something else, name that in its "with".
 
 BOXES
@@ -675,6 +832,10 @@ PITFALLS
 Through several values, each reached on its own word and eased on its own, in the order they are said:
   {"animate": "k", "to": [3, 4, 5], "at": ["turn", "edge", "other"]}
 Each runs from its word to the next one's, the last to the end of the line. With one word, or none, the values share the span evenly.
+A true/false param flips on its word: {"animate": "lit", "to": true, "at": "on", "ease": "snap"}.
+To play a motion again from its start in a later beat, snap the param back on a word, then run it again:
+  {"animate": "s", "to": 0, "at": "again", "ease": "snap"}
+  {"animate": "s", "to": 1, "at": "after", "over": "line"}
 There and back, for a gesture that ends where it began: a flick, a nod, a scrub. "back": true goes once; "times": 3 three times. It takes as long as that many quick swings unless "over" stretches them across a span, and stops when the span ends:
   {"animate": "lick", "to": 1, "times": 3, "at": "flick"}
   {"animate": "scrub", "to": 0.6, "times": 6, "at": "scrub", "over": "line"}
@@ -699,6 +860,7 @@ A clock may also start at a rate: {"t": {"value": 0, "clock": true, "rate": 0.5}
 To see where a clock's motion has got to, give the clock a reading in the "params" of scene_frame or scene_film, {"params": {"t": 12}}, or several in a check's "sweep": {"t": [0, 4, 8]}.
 
 MOVING A NODE
+A set of props tweens what can blend: numbers, points, colors, and lists of the same length item by item ("to": [3, 0] to [3, 2] swings an end round). A list whose length changes, or words, cannot blend, so the node morphs from its old drawing to its new one, its keyed parts moving to their new places; a layout's items reflow at once.
 A set that gives a node a new "place" sends it there over the step's span, and whatever is placed against it or connected to it follows. It stays where it lands, so a marker moved word by word rests on each step:
   {"add": {"id": "her", "use": "Dot", "props": {"color": "yellow", "label": "her"}, "place": {"beside": "s1", "side": "above"}}}
   {"set": "her", "place": {"beside": "s2", "side": "above"}, "via": "arc", "at": "counselor"}
@@ -862,6 +1024,7 @@ PITFALLS
       "Planet",
       "Orbit",
     ],
+    parts: FIGURE_PARTS,
     body: String.raw`BODIES
 Rig draws anything with a body as bones that turn at their joints, each wearing a shape. Name each bone, the bone it hangs "from", its "length" and its "angle" (degrees from its parent's direction; a root's from +x, and a root starts at its "offset"), and its shape: limb, taper, oval, box, ball, eye, spike or leaf, "width" wide, or [root, end]. A machine arm reaching for a part, added after it so the part shows in its grip:
   {"add": [{"id": "arm", "use": "Rig", "props": {"color": "gray", "pins": true, "ground": true, "bones": {
@@ -1054,7 +1217,7 @@ PITFALLS
 Draw what you are explaining as a component of your own, and use it like any other node. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
 Always draw every keyed part, at opacity 0 while it is absent, rather than leaving it out of the drawing: a part drawn only sometimes is missing whenever it is not drawn, and every label, focus, pulse or relation that names it is then an error, while a part at opacity 0 is still there to name, and fades in where it stands.
   group({ key: "shell", opacity: p.shell > 0 ? 1 : 0 }, [...])   not   if (p.shell > 0) out.push(group({ key: "shell" }, [...]))
-  import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, labelAlong, math, group, cutaway, use, axes, fn, vec, mix, cycle, window, between, lerp, triangle, polar, keyframes, sweep, blob, scatter } from "vizmode";
+  import { component, z, rect, circle, text, group, … } from "vizmode";   // import what you use, of all it offers: ${vizmodeExports()}
   export default component({
     describe: "A loss curve with a ball at x.",
     props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
@@ -1085,9 +1248,13 @@ The elements:
   arrow(from, to, {bend, head, double, label, labelSide, labelSize}) text(s, {size, font: "sans"|"serif"|"mono", weight, italic, align, valign, maxWidth, halo, backing}) math(tex, {size, align, valign})
   group({style, clip?}, [children]) use("Component", props)
   blob(rx, ry, {seed, wobble}): a smooth closed shape wobbling around an ellipse, 0.1 a cell, 0.3 an amoeba; another seed gives another of the kind
-  text() aligns left by default: pass align: "center" to center a label in a box. align is "left", "center" or "right" of at; valign puts at on the first line's "baseline" (the default), or the text's "top", "middle" or "bottom". halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on. backing: true paints a box of the background behind the whole text instead, hiding a dashed line beneath that would show between a halo's letters.
+  text() aligns left by default: pass align: "center" to center a label in a box. align is "left", "center" or "right" of at; valign puts at on the first line's "baseline" (the default), or the text's "top", "middle" or "bottom"; math() takes both the same, left and baseline unless told. halo: true rings its letters with the background's color, so they read over lines drawn beneath them; a color instead matches what the text sits on. backing: true paints a box of the background behind the whole text instead, hiding a dashed line beneath that would show between a halo's letters. text("") draws no letters and so no keyed part: a label, focus or relation that names it is an error. To blank a text the script names, keep its words and give it opacity: 0.
+Paint: color is an element's color and its children's: the stroke of a path, the fill of text and math. A path is stroked in its color (ink unless given), width 0.04, and not filled; text and math are filled in it and not stroked. fill: "teal" fills a path, and fill: "currentColor" fills it in its own color; fill: null (or "none") takes the fill off, and stroke: null (or "none", or width: 0) the stroke, as for a shape drawn as a fill alone.
+Shapes are drawn about their own middle: rect(2, 1, { at: [3, 0] }) is centered on [3, 0], not cornered there, and circle, ellipse and blob likewise; line, polyline, polygon and curve go through the points given.
+arc(r, a0, a1) is part of a circle about 0,0, from a0 to a1 in degrees counterclockwise from +x (0 to the right, 90 straight up), turning counterclockwise when a1 is the larger and clockwise when it is the smaller: arc(1, 0, 90) is the upper right quarter. path() data has y up, as everything here does, so an SVG "A" command's sweep flag is the mirror of a browser's: 1 turns counterclockwise as seen, 0 clockwise. Prefer arc(), which has no flag.
+arrow(from, to) runs exactly from point to point: it has none of the Arrow node's gap, so end it short of a shape yourself. A positive bend bows its middle to the left of travel, up on an arrow running right and down on one running left; a negative bend bows it right.
 LABELS BESIDE LINES
-labelAlong(line, t, text, {side?, gap?, key?, size, color, halo, …}) sets text beside a line, t of the way along it by length (0 its start, 0.5 its middle), its letters clear of the line at any angle. The line is a list of points, or an element drawn beside the label: line(), polyline(), curve(), arc(), path() or arrow(). Without a side it takes whichever side the rest of the drawing leaves clearer; side "left" or "right" of the line's direction holds it there, as a line a param turns needs, or the label crosses over when the other side clears. It is keyed after its line, "vLabel" for "v":
+labelAlong(line, t, text, {side?, gap?, key?, size, color, halo, …}) sets text beside a line, t of the way along it by length (0 its start, 0.5 its middle): upright, never turned along the line, and its letters kept clear of the line whatever the line's angle. The line is a list of points, or an element drawn beside the label: line(), polyline(), curve(), arc(), path() or arrow(). Without a side it takes whichever side the rest of the drawing leaves clearer; side "left" or "right" of the line's direction holds it there, as a line a param turns needs, or the label crosses over when the other side clears. It is keyed after its line, "vLabel" for "v":
   const v = arrow([0, 0], tip, { key: "v" });
   return [grid, v, labelAlong(v, 0.6, "v")];
 arrow()'s label sits beside its middle the same way: outside its bend, on a straight arrow the clearer side, unless labelSide is "left" or "right"; labelSize is its size (0.32).
@@ -1104,7 +1271,13 @@ For an exploded view, group({ explode: t }, parts) takes the group's keyed child
 Helpers:
   axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?, xAxisAt?, yAxisAt?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars; ticks carry their numbers unless numbers: false; the x axis crosses at y = 0 when the range holds 0, as a graph of a function has it, and xAxisAt: "bottom" puts it along the foot, as a chart of data has it (yAxisAt: "left" likewise)
   fn("formula in x", ctx.params) returns (x) => number
-  vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
+  vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.params
+  ctx.random(seed) returns a generator: const r = ctx.random(7), and each r() is the next number from 0 up to 1, the same sequence for the same seed, so a drawing with scatter in it draws alike every time
+  ctx.measure(elements) returns the box {x0, y0, x1, y1} an element or a list of them takes before it is placed, to size one thing to another, a box to its label:
+    const label = text(p.label, { key: "label", align: "center", valign: "middle" });
+    const b = ctx.measure(label);
+    return [rect(b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.3, { key: "box", radius: 0.1 }), label];
+  textWidth(ctx, s, {size, font, …}) is how wide text() would set it; fitText(ctx, s, width, {size, minSize, …}) is a text() no wider than width, at its size where it fits and smaller in proportion where it does not, on one line (maxWidth wraps instead): fitText(ctx, p.name, 2.6, { key: "name", align: "center", minSize: 0.25 })
   raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
   mapProjection(the Map's props) returns {project(lon, lat), unproject(x, y), width, height}: [lon, lat] to the point the Map draws it at, in its own units, its middle 0,0, so a drawing placed {"origin": "map"} lines up with it (equirect: x is degrees east of the middle times scale times the cosine of its latitude, y degrees north times scale; mercator: y the Mercator northing in the same units)
@@ -1116,7 +1289,9 @@ Drive the whole machine from one param that counts cycles, and give each part it
   const needle = lerp(1.4, -0.4, triangle(phase));  // down and back up once a cycle
   const feed = window(phase, 0.88, 1);              // 0 until 0.88, eased up to 1 by the cycle's end
   const crank = polar(0.6, 90 - 360 * phase, [2, 0]);   // a point going round, clockwise from the top
-The kit: clamp(x, lo=0, hi=1) lerp(a, b, t) smoothstep(t) remap(x, a0, a1, b0=0, b1=1) (held at the ends) window(phase, a, b, ease="smooth") between(s, a, b, fade=0.05) ease(kind, t) wrap(x, period=1) cycle(x) triangle(phase) square(phase, duty=0.5) polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
+  const latched = phase > 0.5 ? 1 : 0;              // flips at the half and stays: a comparison, not an ease
+The kit, the same functions an expression calls: ${sharedFunctions()}; and cycle(x), ease(kind, t) and polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
+${COMPONENT_DIFFERENCES}.
 Before committing, look at the machine at several positions: scene_check with "sweep": {"s": [3.1, 3.5, 3.9]} draws the beat's end at each.
 
 PHASES THAT HAND OVER
@@ -1151,7 +1326,9 @@ A component you are still writing needs its whole source only once: scene_check 
   scene_check  {"library": {"Gear": "…whole source…"}, "script": […]}
   scene_check  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "script": […]}
   scene_beat   {"script": […]}   ← commits Gear with 16 teeth
-A commit takes every pending component it does not name; "Gear": null drops one instead.
+A commit takes every pending component it does not name; "Gear": null discards Gear's pending changes instead, and the committed Gear stays.
+"Gear": null on a committed component with nothing pending drops it from that beat on, once nothing draws with it: no node on screen or added by the beat, and no component's use("Gear"); while one does, the beat is refused and names it. Earlier beats keep it, and replay as they did.
+Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it, and an earlier beat only when that beat is committed again: {"replace": "b4"} alone, as the readout's "versions:" line says.
 
 SHARED CODE
 Code several components need, a palette, a projection, a helper, goes in a module of its own: a library entry with a camelCase name, which exports what it likes and is imported as "./name". It runs once per library version, shared by every component that imports it, and changing it changes them all from that beat on. A module may import "vizmode" and other modules, but not components: draw those with use("Name", props).
@@ -1165,6 +1342,13 @@ Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import onl
 Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh, Strands and Helix, a Belt for pulleys, for bodies, people, animals and things Rig, Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
+
+/** Every name "vizmode" exports to a component, in the order it lists them. */
+function vizmodeExports(): string {
+  return Object.keys(VIZMODE_MODULE)
+    .filter((k) => !k.startsWith("__"))
+    .join(", ");
+}
 
 /** The icons by kind, a line each, for the figures guide. */
 function iconCatalog(): string {
@@ -1196,4 +1380,137 @@ export function guideText(topic: Topic, library: Library): string {
   ]
     .filter((s) => s !== "")
     .join("\n");
+}
+
+/**
+ * Every name scene_guide answers to: each topic, and each part of a
+ * guide that comes in parts, "diagrams/sequence".
+ */
+export const GUIDE_PAGES: readonly string[] = TOPICS.flatMap((t) => [
+  t,
+  ...(GUIDES[t].parts ?? []).map((p) => `${t}/${p.name}`),
+]);
+
+/** The guide and part a page names, or undefined for no such page. */
+function pageOf(
+  page: string,
+): { topic: Topic; part: Part | undefined } | undefined {
+  const [topic = "", name] = page.split("/");
+  if (!(TOPICS as readonly string[]).includes(topic)) {
+    return undefined;
+  }
+  const t = topic as Topic;
+  if (name === undefined) {
+    return { topic: t, part: undefined };
+  }
+  const part = GUIDES[t].parts?.find((p) => p.name === name);
+  return part === undefined ? undefined : { topic: t, part };
+}
+
+/**
+ * The page of a guide that covers a standard component: its part,
+ * "diagrams/sequence", for a guide in parts, else its topic.
+ */
+export function guidePageFor(component: string): string | undefined {
+  const topic = guideFor(component);
+  if (topic === undefined) {
+    return undefined;
+  }
+  const part = GUIDES[topic].parts?.find((p) =>
+    p.components.includes(component),
+  );
+  return part === undefined ? topic : `${topic}/${part.name}`;
+}
+
+/**
+ * A guide's body cut at its section headings, lines in capitals: the
+ * text before the first, and each section with its heading.
+ */
+export function guideSections(topic: Topic): {
+  readonly intro: string;
+  readonly sections: ReadonlyMap<string, string>;
+} {
+  const sections = new Map<string, string>();
+  let intro = "";
+  let heading: string | undefined;
+  let lines: string[] = [];
+  const close = () => {
+    const text = lines.join("\n").replace(/\n+$/, "");
+    if (heading === undefined) {
+      intro = text;
+    } else {
+      sections.set(heading, text);
+    }
+  };
+  for (const line of GUIDES[topic].body.split("\n")) {
+    if (/^[A-Z][A-Z0-9 ,'()/&:.-]*[A-Z]$/.test(line)) {
+      close();
+      heading = line;
+      lines = [line];
+    } else {
+      lines.push(line);
+    }
+  }
+  close();
+  return { intro, sections };
+}
+
+/** The parts of a guide that comes in parts, none for one that does not. */
+export function guideParts(topic: Topic): readonly Part[] {
+  return GUIDES[topic].parts ?? [];
+}
+
+/**
+ * What scene_guide answers for a topic or a part, with the components'
+ * signatures from the library in use. A guide in one piece is answered
+ * whole. A guide in parts answers its topic with its contents alone,
+ * and "topic/part" with that part, each within
+ * GUIDE_ANSWER_BUDGET.
+ */
+export function guidePage(page: string, library: Library): string {
+  const found = pageOf(page);
+  if (found === undefined) {
+    throw new Error(
+      `no guide "${page}"; the guides are ${GUIDE_PAGES.join(", ")}`,
+    );
+  }
+  const { topic, part } = found;
+  const parts = GUIDES[topic].parts ?? [];
+  if (parts.length === 0) {
+    return guideText(topic, library);
+  }
+  const { intro, sections } = guideSections(topic);
+  const partText = (p: Part): string => {
+    const sigs = p.components
+      .filter((name) => library.has(name))
+      .map((name) => `  ${signature(name, library.get(name)!)}`);
+    return [
+      sigs.length > 0 ? `COMPONENTS\n${sigs.join("\n")}\n` : "",
+      ...p.sections.map((h) => `${sections.get(h) ?? ""}\n`),
+    ]
+      .filter((s) => s !== "")
+      .join("\n")
+      .replace(/\n+$/, "");
+  };
+  if (part !== undefined) {
+    const others = parts
+      .filter((p) => p !== part)
+      .map((p) => `${topic}/${p.name}`);
+    return [
+      `GUIDE: ${topic}/${part.name}, a part of the ${topic} guide: ${part.when}`,
+      partText(part),
+      "",
+      `The ${topic} guide's other parts: ${others.join(", ")}; scene_guide {"topic": "${topic}"} says what each covers.`,
+    ].join("\n");
+  }
+  // The contents alone, so the first answer is small and says where
+  // to read on.
+  const first = parts[0]!;
+  return [
+    `GUIDE: ${topic}, in parts, each with its components' full props. This answer is the contents: read the parts you need by name, starting with scene_guide {"topic": "${topic}/${first.name}"}, which the rest build on.`,
+    ...parts.map(
+      (p) => `  ${topic}/${p.name}: ${p.when} (${p.components.join(", ")})`,
+    ),
+    ...(intro === "" ? [] : ["", intro]),
+  ].join("\n");
 }

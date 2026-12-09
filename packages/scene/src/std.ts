@@ -533,6 +533,37 @@ export function text(
   return madeBy({ kind: "text", text: String(value), ...opts }, "text");
 }
 
+/** How wide a text would be drawn, in scene units, as text() sets it. */
+export function textWidth(
+  ctx: Pick<RenderContext, "measure">,
+  value: string | number,
+  opts: Omit<TextElement, "kind" | "text"> = {},
+): number {
+  const b = ctx.measure(text(value, opts));
+  return Number.isFinite(b.x1 - b.x0) ? Math.max(0, b.x1 - b.x0) : 0;
+}
+
+/**
+ * A text no wider than `width`: at its size (0.42 unless given) where it
+ * fits, and smaller, in proportion, where it does not, never below
+ * `minSize` when one is given. One line, unlike `maxWidth`, which wraps.
+ */
+export function fitText(
+  ctx: Pick<RenderContext, "measure">,
+  value: string | number,
+  width: number,
+  opts: Omit<TextElement, "kind" | "text"> & { minSize?: number } = {},
+): TextElement {
+  const { minSize, ...style } = opts;
+  const size = style.size ?? DEFAULT_TEXT_SIZE;
+  const wide = textWidth(ctx, value, { ...style, size });
+  const fitted = wide > width && wide > 0 ? (size * width) / wide : size;
+  return text(value, {
+    ...style,
+    size: minSize === undefined ? fitted : Math.max(minSize, fitted),
+  });
+}
+
 export function math(
   tex: string,
   opts: Omit<MathElement, "kind" | "tex"> = {},
@@ -631,9 +662,13 @@ export const vec = {
   ],
 };
 
-/** Mixes two colors perceptually. `t` = 0 gives `a`, 1 gives `b`. */
+/**
+ * Mixes two colors perceptually. `t` = 0 gives `a`, 1 gives `b`, held to
+ * 0..1 as an expression's mix() holds it.
+ */
 export function mix(a: string, b: string, t: number): string {
-  return formatColor(lerpColor(parseColor(a), parseColor(b), t));
+  const amount = Math.min(1, Math.max(0, t));
+  return formatColor(lerpColor(parseColor(a), parseColor(b), amount));
 }
 
 /**
@@ -4504,6 +4539,8 @@ export const VIZMODE_MODULE = Object.freeze({
   arrow,
   text,
   labelAlong,
+  textWidth,
+  fitText,
   math,
   group,
   cutaway,

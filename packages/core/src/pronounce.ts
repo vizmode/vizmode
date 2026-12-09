@@ -52,34 +52,52 @@ export interface Spoken {
 const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
 /**
- * The line as the voice should say it. Each entry matches as written,
- * case and all; one that begins or ends with a letter or digit matches
- * only whole words there, so "Gaul" leaves "Gauls" alone unless the
- * lexicon has "Gauls" too, and one led by a dash or slash before a
- * letter ("--model", "-p", "/fast") only where a word begins, so "-p"
- * leaves "re-p" alone. Where entries overlap, the longest wins.
+ * The line as the voice should say it. Each entry matches whatever its
+ * case, "Riemann" the "riemann" of a line and "RIEMANN" too, but for an
+ * acronym, an entry in capitals ("US", "IT"), which matches only as
+ * written, so it leaves the words "us" and "it" alone. Where two
+ * entries differ only in case, the one written as the line writes it
+ * wins. One that begins or ends with a letter or digit matches only
+ * whole words there, so "Gaul" leaves "Gauls" alone unless the lexicon
+ * has "Gauls" too, and one led by a dash or slash before a letter
+ * ("--model", "-p", "/fast") only where a word begins, so "-p" leaves
+ * "re-p" alone. Where entries overlap, the longest wins.
  *
  * Code the lexicon does not cover is then read aloud as code is
  * (spoken-code.ts); where an entry covers any of a stretch of code, the
  * entry is how that stretch is said.
  */
 export function spokenForm(text: string, lexicon: Lexicon): Spoken {
-  // The entries by their first character, longest first, so a place
-  // in the line is tried only against those that can begin there.
+  // The entries by their first character, folded to lower case, longest
+  // first, so a place in the line is tried only against those that can
+  // begin there.
   const byFirst = new Map<string, string[]>();
   for (const k of Object.keys(lexicon)
     .filter((k) => k !== "")
     .sort((a, b) => b.length - a.length)) {
-    const list = byFirst.get(k[0]!);
+    const first = k[0]!.toLowerCase();
+    const list = byFirst.get(first);
     if (list === undefined) {
-      byFirst.set(k[0]!, [k]);
+      byFirst.set(first, [k]);
     } else {
       list.push(k);
     }
   }
   const chosen: { start: number; end: number; said: string }[] = [];
   for (let i = 0; i < text.length && byFirst.size > 0;) {
-    const key = byFirst.get(text[i]!)?.find((k) => matchesAt(text, k, i));
+    const keys = byFirst.get(text[i]!.toLowerCase()) ?? [];
+    const found = keys.find((k) => matchesAt(text, k, i));
+    // Of the entries as long as the one found, the one in the line's
+    // own case.
+    const key =
+      found === undefined
+        ? undefined
+        : (keys.find(
+            (k) =>
+              k.length === found.length &&
+              text.startsWith(k, i) &&
+              matchesAt(text, k, i),
+          ) ?? found);
     if (key === undefined) {
       i++;
       continue;
@@ -131,8 +149,43 @@ export function spokenForm(text: string, lexicon: Lexicon): Spoken {
   return { text: out, swaps };
 }
 
+/**
+ * The numbers in a line as the voice is sent it whose reading the voice
+ * chooses itself: VizMode sends numerals as written, and a speech model
+ * reads a whole number under 1,000 as that number, but a year or a
+ * count ("1956"), a decimal ("3.5"), a time, a ratio or a fraction, a
+ * number with a unit or a sign ("40%", "5°", "1st", "3D") it reads by
+ * its own judgment, which may not be the reading meant. Each is a word
+ * "pronounce" can settle: {"1956": "nineteen fifty-six"}.
+ */
+export function numbersReadByVoice(spoken: string): string[] {
+  const found = new Set<string>();
+  for (const m of spoken.matchAll(
+    /(?<![\p{L}\p{N}_.])[-+]?\d[\d,.:/]*\d?[%°‰]?[\p{L}]*/gu,
+  )) {
+    // A sentence's full stop or a list's comma is not the number's.
+    const n = m[0].replace(/[.,:/]+$/, "");
+    if (!/^\d{1,3}$/.test(n) && /\d/.test(n)) {
+      found.add(n);
+    }
+  }
+  return [...found];
+}
+
+/**
+ * An acronym: capitals, and digits or marks perhaps, with no lower-case
+ * letter, matched only as written, since many spell a word ("US", "IT").
+ */
+function isAcronym(key: string): boolean {
+  return /\p{Lu}/u.test(key) && !/\p{Ll}/u.test(key);
+}
+
 function matchesAt(text: string, key: string, i: number): boolean {
-  if (!text.startsWith(key, i)) {
+  const here = text.slice(i, i + key.length);
+  if (
+    here !== key &&
+    (isAcronym(key) || here.toLowerCase() !== key.toLowerCase())
+  ) {
     return false;
   }
   const before = text[i - 1];

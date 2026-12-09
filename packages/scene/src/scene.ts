@@ -13,9 +13,15 @@ import type { Vec } from "./geometry.ts";
  */
 export type PropValue = unknown;
 
-/** The nine reference points of a box. */
+/**
+ * The nine reference points of a box, and its two center lines:
+ * "centerX" centers it across, fixing only x, and "centerY" up and
+ * down, fixing only y, as an edge fixes only its own axis.
+ */
 export type BoxPoint =
   | "center"
+  | "centerX"
+  | "centerY"
   | "top"
   | "bottom"
   | "left"
