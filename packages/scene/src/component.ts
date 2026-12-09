@@ -479,6 +479,19 @@ export interface ComponentSpec<P> {
     props: unknown,
   ): Readonly<Record<string, readonly number[]>> | undefined;
   /**
+   * The keys of the items of one of its list props, as the component
+   * keys them, for a set that edits the list item by item ({"add",
+   * "drop"}): undefined for an item with none. Without it, an item is
+   * keyed by its "key", or by the part its "to" names, as labels are;
+   * a component whose items are keyed otherwise, a Sequence's messages
+   * by their place, says so here. Given the props as the beat writes
+   * them, the list as it would stand.
+   */
+  itemKeys?(
+    props: unknown,
+    prop: string,
+  ): readonly (string | undefined)[] | undefined;
+  /**
    * For a layout that lists its items in parts, as Tiers does by level:
    * its props with nodes added to the end of the part named, for an
    * add "into": "levels.low", or why they cannot be. Given the props as
