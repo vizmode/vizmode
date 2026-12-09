@@ -1054,6 +1054,14 @@ a.cover::after {
 .episode .vm-badge {
   margin-top: var(--vm-space-2);
 }
+/* Why review held or declined a story, under its badge, in the words
+   its own page shows. */
+.episode .episode-reason {
+  margin: var(--vm-space-1) 0 0;
+  font-size: var(--vm-size-sm);
+  line-height: 1.45;
+  color: var(--vm-dim-text);
+}
 
 /* The series panel beside a story: where it stands in its series. */
 .series-panel {
@@ -1558,13 +1566,39 @@ a.cover::after {
   gap: var(--vm-space-2);
   justify-items: start;
 }
-.publish-unpublished {
+/* What publishing a series does to its stories: a line on those going
+   to review, then a note for each kind left out, each story a row of
+   its name and what to do (Add) or why. */
+.publish-stories,
+.series-unsent {
   display: grid;
-  gap: var(--vm-space-1);
-  margin: calc(-1 * var(--vm-space-1)) 0 0;
-  padding: 0 0 0 calc(var(--vm-icon-sm) + var(--vm-space-2));
+  gap: var(--vm-space-2);
+}
+.series-unsent {
+  justify-items: start;
+}
+.publish-story-list {
+  display: grid;
+  gap: var(--vm-space-2);
+  margin: var(--vm-space-1) 0 0;
+  padding: 0;
   list-style: none;
   font-size: var(--vm-size-sm);
+}
+.publish-story-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vm-space-3);
+  min-width: 0;
+}
+.publish-story-list li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.publish-story-list li[data-why] {
+  display: grid;
+  gap: 2px;
 }
 .new-series-full {
   display: block;

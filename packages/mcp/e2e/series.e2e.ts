@@ -763,7 +763,8 @@ void suite(
 
       // Published: only the published stories, as review approved them.
       assert.ok(
-        (await stories<SeriesOutcome>("publishSeries", adaId, page)).ok,
+        (await stories<SeriesOutcome>("publishSeries", adaId, page, LICENSED))
+          .ok,
       );
       await review(home, "approve", page, "--yes");
       const published = await titlesAt(null);
@@ -820,7 +821,8 @@ void suite(
         }
       }
 
-      // The owner sees every story, each narrower than the series marked.
+      // The owner sees every story, each narrower than the series marked:
+      // publishing the series sent two and three to review, as themselves.
       const owner = await titlesAt(ada.browser);
       assert.deepEqual(owner.titles, [
         "Lesson one",
@@ -830,7 +832,7 @@ void suite(
       ]);
       assert.deepEqual(
         await owner.tab.locator(".episode .vm-badge").allTextContents(),
-        ["Link only", "Private"],
+        ["In review", "In review"],
       );
       await shot(owner.tab, "owner-series-desktop-dark");
       await owner.context.close();

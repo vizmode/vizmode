@@ -607,12 +607,16 @@ Proposed on 2026-12-08, not yet approved or built. The user asked: "For related 
    - **The owner** sees every story, with a badge on each that is narrower than the series.
    - **Numbering** counts what the viewer sees. A hidden story leaves no gap, placeholder or count, unlike YouTube's "Private video" rows.
    - **A visitor's view of a series with nothing visible in it** is a 404, word for word as a private one.
-   - **Sharing or publishing a series never shares or publishes a story.** The owner's share sheet says what it skips and offers one explicit action, "Share them too".
+   - **Sharing a series never shares a story.** The owner's share sheet says what it skips and offers one explicit action, "Share them too".
+   - **Publishing a series publishes its stories.** The user, 2026-12-08: "Publishing a series should publish all stories. I shouldn't have to publish every story in a series one-by-one." So Publish submits the series and every story of it not yet published or in review, each to the same review a story published alone has, in one action (notebooks/hosting.md, "Publishing a series publishes its stories", 2026-12-08):
+     - **One set of choices:** the license and credit chosen apply to every story it submits. A copy whose original's license carries takes the nearest it may, which the sheet says before Submit. Each story keeps its own title, description and shelf; one with no shelf takes the series'. One lacking a title or description is listed with Add, and the rest go meanwhile. Stories already published are left as they are.
+     - **Limits:** one action against the publishing limit. Reviews still count against the day's reviews (`DAILY_REVIEWS_PER_PERSON`); past them, the rest wait their turn ("Waiting for review") and go on their own as there is room, never held for the cap.
+     - **Unpublishing a series** asks "Also take its N stories out of the gallery?", checked. Either way, stories still waiting are never sent.
 4. **A published series is reviewed, as text.**
    - **What review reads:** the series' title and description, its category, and the titles of its stories for context, by the same standards and the same agent (Haiku), in shadow mode until it is switched on. Nothing new is drawn: the cover is a story's poster, already reviewed.
    - **Changes:** a change to the title or description of a published series waits in review, as a story's change does, while the gallery keeps the approved words.
    - **What never waits:** category, cover, order and membership, since they carry no author words. Each story is reviewed as itself.
-5. **The gallery shows a series once it has two published stories,** and only while it does. A series of one is a story.
+5. **The gallery shows a series once it has two published stories,** and only while it does, and only then is it seen as published anywhere (its page, a story's panel). A series of one is a story. Its words may be approved before its stories; the rest join as each passes, and a declined story stays out.
 6. **The cover is one of its stories' posters,** the first story's by default. It is never an upload, so there is no new picture to review, store or delete.
 7. **Nothing plays by itself.** At a story's end the player offers the next one, with Play next and Replay, and no countdown. This follows the user's standing rule that nothing unasked moves the playhead.
 8. **Addresses:** `/series/<page>` is the series' one page, with a 128-bit page id kept for its life, as a story's is. Stories keep `/story/<page>`; a story's page shows its series itself (decision 2).
@@ -627,7 +631,7 @@ Proposed on 2026-12-08, not yet approved or built. The user asked: "For related 
     - **Who uses it:** carrying is the AI's concern in one conversation, while a series is often arranged later, by a person.
 12. **No glossary or series-wide sources card to write.** The series page lists the sources of its visible stories, merged and deduplicated. Each story keeps its own sources card. A glossary is content, so it belongs in a story, which can be an episode of the series.
 13. **Work accounts** make series and share them by link, as with stories, and don't publish.
-14. **Limits:** 100 stories in a series and 50 series per person. Publishing a series spends the publishing limit's token bucket.
+14. **Limits:** 100 stories in a series and 50 series per person. Publishing a series spends one token of the publishing limit's bucket, for it and all the stories it submits.
 15. **Deletion:**
     - **Deleting a story** removes it from its series, and the rest close up.
     - **Deleting a series** never deletes a story.
@@ -650,9 +654,9 @@ Proposed on 2026-12-08, not yet approved or built. The user asked: "For related 
   3. At its end, the player offers the next. Play next goes to that story's page and starts it, or the page rests on its Play button where the browser wants another press.
   4. The panel beside every story in the series jumps anywhere.
 - **The owner publishes.**
-  1. In the series' Share sheet, Publish to the gallery shows a checklist: a title, a description, and at least two published stories, linked from there.
-  2. Submit sends it to review.
-  3. Once it is approved, the gallery shows it, with each story it holds that is published.
+  1. In the series' Share sheet, Publish to the gallery shows a checklist (a title, a description, a category, at least two stories), what happens to each story, and one license and credit for those it sends.
+  2. Submit sends the series and those stories to review, each as itself; past the day's reviews, the rest wait their turn.
+  3. Once its words and two of its stories are approved, the gallery shows it; the rest join as they pass.
 
 ### Data model
 
@@ -713,7 +717,7 @@ The mockups were drawn on the site's own CSS with real posters, and looked at in
 - **The series' Share sheet:** the story sheet's shape.
   - **The link:** the link and Copy link, the "Anyone with the link" switch, and Stop sharing.
   - **Private stories:** when some are private, a line says so, "2 of its stories are private, so people with the link won't see them.", with "Share them too".
-  - **Publish to the gallery:** its checklist. There is no license choice: each story keeps its own, and the series page claims none. A work account has no Publish row.
+  - **Publish to the gallery:** its checklist, its stories as publishing treats them, and one license and credit for those it submits; the series page itself claims no license. A work account has no Publish row.
 - **Edit details:** the title (up to 80 characters), the description (up to 400), the category, and the cover chosen from the stories' posters.
 - **The share card:** `/series/<page>/card.png`, the story card's design. The cover is framed with its plates and the play button, and "Series · 8 stories · 30 min" stands where the category does. It is drawn lazily, stamped by design, title, count, length and the cover's poster stamp. og:type is `website`. There is no oEmbed or embed for a series yet.
 
