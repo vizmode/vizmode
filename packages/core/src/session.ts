@@ -3521,7 +3521,7 @@ export class Session {
   /**
    * The lines of a beat that the voice says otherwise than they read,
    * by the story's lexicon with a beat's changes to it, each as said:
-   * `l2: "Ver-sin-JET-or-ix rallied Gaul."`.
+   * `l2: "ver-sin-jet-or-ix rallied Gaul."`.
    */
   #spokenLines(lines: readonly Line[], input: unknown): string[] {
     const changes = (

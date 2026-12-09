@@ -4,7 +4,7 @@
  * speech service, never to its caption.
  *
  * A spoken form is an alias, a respelling the voice reads plainly
- * ("Ver-sin-JET-or-ix", "pi", "sequel", "x squared"). It is what
+ * ("ver-sin-jet-or-ix", "pi", "sequel", "x squared"). It is what
  * ElevenLabs' own pronunciation dictionaries do with an alias rule, and
  * it works on every model, where a phoneme tag works only on some, and
  * it needs no dictionary kept on the account. The caption keeps the
@@ -295,7 +295,7 @@ function perUnit(
  * voice should say it, or to null to say it as written again.
  */
 export function lexiconErrors(value: unknown): string[] {
-  const usage = `story.pronounce: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi"}, each word or phrase as the narration writes it, to how the voice should say it; null drops an entry`;
+  const usage = `story.pronounce: {"Vercingetorix": "ver-sin-jet-or-ix", "π": "pi"}, each word or phrase as the narration writes it, to how the voice should say it; null drops an entry`;
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return [usage];
   }
@@ -320,7 +320,7 @@ export function lexiconErrors(value: unknown): string[] {
     }
     if (typeof said !== "string" || said.trim() === "") {
       errors.push(
-        `${at}: how the voice should say it, as plain words or a respelling such as "Ver-sin-JET-or-ix"; null drops the entry`,
+        `${at}: how the voice should say it, as plain words or a respelling such as "ver-sin-jet-or-ix"; null drops the entry`,
       );
     } else if (said.length > LEXICON_VALUE) {
       errors.push(`${at}: at most ${LEXICON_VALUE} characters`);

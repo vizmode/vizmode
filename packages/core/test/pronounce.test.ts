@@ -61,7 +61,7 @@ void suite("Spoken forms", () => {
 
   void test("each caption word starts when the voice starts saying it", () => {
     const caption = "Then Vercingetorix rallied Gaul.";
-    const lexicon = { Vercingetorix: "Ver-sin-JET-or-ix", Gaul: "Gawl" };
+    const lexicon = { Vercingetorix: "ver-sin-jet-or-ix", Gaul: "Gawl" };
     const said = spokenForm(caption, lexicon);
     const speech = evenly(said.text);
     const mapped = captionAlignment(caption, said, speech);
@@ -99,7 +99,7 @@ void suite("Spoken forms", () => {
   void test("refuses entries the voice cannot use, naming each", () => {
     assert.deepEqual(lexiconErrors({ Gaul: "Gawl", π: null }), []);
     assert.deepEqual(lexiconErrors(["Gaul"]), [
-      'story.pronounce: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi"}, each word or phrase as the narration writes it, to how the voice should say it; null drops an entry',
+      'story.pronounce: {"Vercingetorix": "ver-sin-jet-or-ix", "π": "pi"}, each word or phrase as the narration writes it, to how the voice should say it; null drops an entry',
     ]);
     assert.deepEqual(
       lexiconErrors({
@@ -109,7 +109,7 @@ void suite("Spoken forms", () => {
       }),
       [
         'story.pronounce[" Gaul"]: give the word or phrase as the narration writes it, without spaces around it',
-        'story.pronounce["Alesia"]: how the voice should say it, as plain words or a respelling such as "Ver-sin-JET-or-ix"; null drops the entry',
+        'story.pronounce["Alesia"]: how the voice should say it, as plain words or a respelling such as "ver-sin-jet-or-ix"; null drops the entry',
         'story.pronounce["SQL"]: plain words or a respelling, with no tags: the voice reads the text as given',
       ],
     );
