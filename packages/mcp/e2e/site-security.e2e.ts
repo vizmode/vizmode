@@ -793,11 +793,18 @@ void suite(
                 consoled.push(m.text());
               }
             });
-            // Requests that failed, said beside an island that never woke.
+            // Requests that failed, and the page's own navigations, said
+            // beside an island that never woke.
             const failed: string[] = [];
             page.on("requestfailed", (r) =>
               failed.push(`${r.url()}: ${r.failure()?.errorText ?? ""}`),
             );
+            const navigated: string[] = [];
+            page.on("framenavigated", (f) => {
+              if (f === page.mainFrame()) {
+                navigated.push(`${Math.round(performance.now())} ${f.url()}`);
+              }
+            });
             const errors: string[] = [];
             page.on("pageerror", (e) => {
               // WebKit reports the sandboxed player's frame being kept
@@ -852,6 +859,16 @@ void suite(
                 ),
                 [],
                 `every island hydrated: ${where}; ${JSON.stringify({
+                  navigated,
+                  navigation: await page.evaluate(() => {
+                    const n = performance.getEntriesByType("navigation")[0] as
+                      | PerformanceNavigationTiming
+                      | undefined;
+                    return n?.type;
+                  }),
+                  stored: await page.evaluate(() =>
+                    Object.keys(sessionStorage),
+                  ),
                   failed,
                   errors,
                   consoled,
