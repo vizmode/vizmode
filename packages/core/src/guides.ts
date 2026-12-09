@@ -385,6 +385,11 @@ LINKING TO THE FILE
 "file" names the file over the panel, and "repo" the repository: clicking the panel in the viewer, or the exported page, opens the file at the lines shown. A GitHub repository's address is enough; for another host give the base of its file URLs, branch included.
   {"add": {"id": "code", "use": "Code", "props": {"source": "…", "start": 113, "file": "packages/scene/src/schedule.ts", "repo": "https://github.com/vizmode/vizmode"}}}
 
+SAYING CODE
+Write code in the narration as code, never as its spoken form: the caption shows what you write, and the voice reads common code aloud.
+  {"say": "Start it with --model opus, or switch later with /model."}   ← heard "dash dash model opus", "slash model"
+Read aloud: long flags (--model), commands (/fast), paths (src/tools.ts, ~/.claude), file names with a known extension (package.json), names joined by underscores (ANTHROPIC_API_KEY as "anthropic API key", scene_beat), a comparison standing alone (>=), and anything in backticks, whose ticks go unsaid; a short flag only in backticks (\`-p\`), since -x is minus x in a formula. camelCase, dotted names (Session.submit), versions, numbers and web addresses go to the voice as written. To say one otherwise, give "story": {"pronounce": {"-p": "dash p", "--model": "the model flag"}}; scene_check shows each line as it will be said. Anchor on the code as written: "at": "--model" is the word --model leads, not a bare "model" said before it.
+
 POINTING FROM CODE
 A line or identifier is a part: {"use": "Connector", "props": {"from": "code.l124", "to": "stageBox"}} leaves through the panel's side. For Arrows, @code.l124right is the panel's edge at that line and @code.foldBeat an identifier's first use.
 
