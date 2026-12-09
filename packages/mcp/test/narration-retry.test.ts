@@ -19,7 +19,7 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { speechCharacters } from "@vizmode/core";
-import type { PlanView } from "@vizmode/site/billing";
+import type { CreditsView } from "@vizmode/site/billing";
 import type { Stack } from "./stack.ts";
 import {
   MCP,
@@ -103,25 +103,23 @@ void suite(
       const personId = (
         p.browser.cookie(MCP, "__Host-vizmode-viewer") ?? ""
       ).split(".")[0]!;
-      const plan = async () => {
-        const res = await s.site("/stories/plan", {
+      const credits = async () => {
+        const res = await s.site("/stories/credits", {
           method: "POST",
           body: JSON.stringify([personId]),
         });
         assert.equal(res.status, 200, await res.clone().text());
-        return (await res.json()) as PlanView;
+        return (await res.json()) as CreditsView;
       };
       const usage = await until(
-        plan,
-        (v) =>
-          v.usage.voice.used === speechCharacters(LINE) &&
-          v.usage.voice.held === 0,
+        credits,
+        (v) => v.free.used === speechCharacters(LINE) && v.held === 0,
       );
-      assert.equal(usage.usage.voice.used, speechCharacters(LINE));
-      assert.equal(usage.usage.voice.held, 0);
-      // And it stays counted once.
+      assert.equal(usage.free.used, speechCharacters(LINE));
+      assert.equal(usage.held, 0);
+      // And it stays spent once.
       await new Promise((r) => setTimeout(r, 2000));
-      assert.equal((await plan()).usage.voice.used, speechCharacters(LINE));
+      assert.equal((await credits()).free.used, speechCharacters(LINE));
       await p.client.close();
       assert.deepEqual(refused(s.server), []);
     });

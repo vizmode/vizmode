@@ -32,18 +32,20 @@
     // code also requires a loopback issuer and a loopback request, so
     // a deployed Worker can never offer it (src/standin/).
     //
-    // Each plan's voice a month, in characters (src/plan/plan.ts): the
-    // free allowance, about ten minutes of narration, and the paid
-    // plan's fair-use ceiling, about three hours, from the cost model
-    // (notebooks/costs.md). Past either, new lines play with captions.
-    "VIZMODE_FREE_VOICE_CHARS": "8600",
-    "VIZMODE_PAID_VOICE_CHARS": "150000",
-    // Stripe's price ids for the paid plan, monthly and yearly (empty:
-    // not offered). Billing stays off until the monthly price and both
-    // Stripe secrets, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, are
-    // set (src/billing/billing.ts, README.md).
-    "STRIPE_PRICE_MONTHLY": "",
-    "STRIPE_PRICE_YEARLY": "",
+    // Voice minutes (src/credits/credits.ts), from the credits model
+    // (notebooks/costs.md, 2026-12-08): ten minutes free a month, which
+    // refill and don't accumulate; packs of minutes as minutes:cents,
+    // which never expire ($5 for 35, $10 for 75, $20 for 160; none
+    // under $5, where Stripe's 30-cent fee takes too much); and auto
+    // top-up buying when fewer than five minutes are left, up to $20 a
+    // month until the person sets their own ceiling. Billing stays off
+    // until both Stripe secrets, STRIPE_SECRET_KEY and
+    // STRIPE_WEBHOOK_SECRET, are set (src/billing/billing.ts,
+    // README.md); nothing needs making in Stripe first.
+    "VIZMODE_FREE_MINUTES": "10",
+    "VIZMODE_PACKS": "35:500,75:1000,160:2000",
+    "VIZMODE_TOPUP_BELOW_MINUTES": "5",
+    "VIZMODE_TOPUP_CEILING_CENTS": "2000",
   },
   // The grant store: clients, grants and tokens, by hash, as
   // workers-oauth-provider keeps them.
@@ -131,17 +133,15 @@
         "VIZMODE_ISSUER": "https://vizmode.ai",
         "VIZMODE_MCP_ORIGIN": "https://mcp.vizmode.ai",
         "VIZMODE_SITE_ORIGIN": "https://vizmode.ai",
-        // The monthly voice allowances. Until the free allowance is
-        // decided and billing is live, both are an interim ceiling high
-        // enough to cut no one off (about 19 hours of narration), so
-        // usage is counted but nothing goes silent. notebooks/costs.md
-        // recommends 8600 free and 150000 paid.
-        "VIZMODE_FREE_VOICE_CHARS": "1000000",
-        "VIZMODE_PAID_VOICE_CHARS": "1000000",
-        // The price ids, once the product exists in Stripe (README.md,
-        // "Billing"). Empty, billing stays off.
-        "STRIPE_PRICE_MONTHLY": "",
-        "STRIPE_PRICE_YEARLY": "",
+        // Voice minutes. Until billing is live, the free minutes are an
+        // interim amount high enough to cut no one off (20 hours of
+        // narration), so usage is counted but nothing goes silent;
+        // notebooks/costs.md recommends 10. The packs and auto top-up
+        // are the model's, and matter only once billing is on.
+        "VIZMODE_FREE_MINUTES": "1200",
+        "VIZMODE_PACKS": "35:500,75:1000,160:2000",
+        "VIZMODE_TOPUP_BELOW_MINUTES": "5",
+        "VIZMODE_TOPUP_CEILING_CENTS": "2000",
       },
       // Deploying fails while any of these is unset (README.md).
       "secrets": {

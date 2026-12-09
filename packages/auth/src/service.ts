@@ -19,7 +19,8 @@ import type { GrantProps } from "./authorize/authorize-routes.ts";
 import type { BillingLink } from "./billing/billing-ops.ts";
 import { WEBHOOK_PATH, handleStripeWebhook } from "./billing/billing-routes.ts";
 import type { Env } from "./cloudflare.ts";
-import type * as Plan from "./plan/plan.ts";
+import type * as Credits from "./credits/credits.ts";
+import { MAX_GRANT_MINUTES } from "./credits/credits-ops.ts";
 import type { Admission, UsageReport, Work } from "./usage/usage.ts";
 import { isPersonId } from "./usage/usage.ts";
 import { authorizationServer, validateToken } from "./oauth/oauth.ts";
@@ -372,7 +373,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
   }
 
   /**
-   * The person's object, for usage, plan and billing. The id is the one
+   * The person's object, for usage, minutes and billing. The id is the one
    * vizmode-mcp holds for the person (a story's own studio, or the
    * signed-in visitor the site named), never one a request carries.
    */
@@ -385,7 +386,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
 
   /**
    * How much of some costly work the person may do now: voice by
-   * their plan's allowance and its limit, other work by its limit
+   * their minutes and its limit, other work by its limit
    * (usage/usage-ops.ts). Asked by vizmode-mcp once, before the work.
    */
   async admitWork(personId: string, work: Work): Promise<Admission> {
@@ -402,31 +403,31 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     return this.#ledger(personId).reportUsage(personId, report);
   }
 
-  /** The person's plan and this month's usage, for their account page. */
-  async planOf(personId: string): Promise<Plan.View> {
+  /** The person's voice minutes, auto top-up and purchases, for their account. */
+  async creditsOf(personId: string): Promise<Credits.View> {
     this.#caller("vizmode-mcp");
-    return this.#ledger(personId).planOf(personId);
+    return this.#ledger(personId).creditsOf(personId);
   }
 
-  /** A Stripe Checkout page for the paid plan, for the signed-in person. */
-  async checkout(
+  /** A Stripe Checkout page for a pack of minutes, for the signed-in person. */
+  async buyMinutes(personId: string, pack: string): Promise<BillingLink> {
+    this.#caller("vizmode-mcp");
+    return this.#ledger(personId).buyMinutes(personId, pack);
+  }
+
+  /** Auto top-up, as the signed-in person set it. */
+  async setAutoTopUp(
     personId: string,
-    interval: "month" | "year",
-  ): Promise<BillingLink> {
+    setting: Credits.TopUpSetting,
+  ): Promise<Credits.CreditsOutcome> {
     this.#caller("vizmode-mcp");
-    return this.#ledger(personId).checkout(personId, interval);
-  }
-
-  /** Stripe's customer portal, for the signed-in person. */
-  async portal(personId: string): Promise<BillingLink> {
-    this.#caller("vizmode-mcp");
-    return this.#ledger(personId).portal(personId);
+    return this.#ledger(personId).setAutoTopUp(personId, setting);
   }
 
   /**
-   * Cancels the person's subscription and forgets their Stripe
-   * customer, for deleting their account: call it before their object
-   * is emptied. Throws, changing nothing, if they have a customer and
+   * Deletes the person's Stripe customer, and their saved card with it,
+   * for deleting their account: call it before their object is
+   * emptied. Throws, changing nothing, if they have a customer and
    * Stripe cannot be asked.
    */
   async forgetBilling(personId: string): Promise<{ customer: boolean }> {
@@ -535,22 +536,30 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
   }
 
   /**
-   * The maintainer's grant of the paid plan (`grant: "paid"`), or its
-   * end (`null`), through vizmode-mcp's review routes, which only the
-   * maintainer's token opens.
+   * The maintainer's grant of minutes, which never expire, through
+   * vizmode-mcp's review routes, which only the maintainer's token
+   * opens.
    */
-  async grantPlan(
+  async grantMinutes(
     personId: string,
-    grant: Plan.Grant,
+    minutes: number,
     note: string | null,
-  ): Promise<Plan.View> {
+  ): Promise<Credits.View> {
     this.#caller("vizmode-mcp");
-    if (grant !== "paid" && grant !== null) {
-      throw new HttpError(400, "grant the paid plan, or null to end a grant");
+    if (
+      typeof minutes !== "number" ||
+      !Number.isInteger(minutes) ||
+      minutes < 1 ||
+      minutes > MAX_GRANT_MINUTES
+    ) {
+      throw new HttpError(
+        400,
+        `grant a whole number of minutes, 1 to ${MAX_GRANT_MINUTES}`,
+      );
     }
-    return this.#ledger(personId).grantPlan(
+    return this.#ledger(personId).grantMinutes(
       personId,
-      grant,
+      minutes,
       typeof note === "string" ? note : null,
     );
   }
@@ -567,7 +576,14 @@ export type {
   Standing as IssuerStanding,
 } from "./issuer/issuer-ops.ts";
 export type { Destination } from "./session/session.ts";
-export type { View as PlanView, Grant as PlanGrant } from "./plan/plan.ts";
+export type {
+  View as CreditsView,
+  Pack,
+  HistoryItem,
+  Notice as CreditsNotice,
+  TopUpSetting,
+  CreditsOutcome,
+} from "./credits/credits.ts";
 export type {
   Admission,
   LimitedKind,

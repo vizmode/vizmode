@@ -8,7 +8,8 @@
  * or is stale, is refused with 400 and touches nothing. A verified
  * event is read down to its summary, routed to the person it names
  * (by the ids this service set on Stripe's objects when it made the
- * checkout: never anything a client sent), and applied there once.
+ * payment: never anything a client sent; for a refund, read from the
+ * refunded payment), and applied there once.
  * Events this service does not act on are acknowledged and dropped.
  * A failure answers 500, so Stripe delivers the event again; since an
  * event is recorded only as it is applied, a retry applies it then.
@@ -19,6 +20,7 @@ import { person } from "../person/person-client.ts";
 import { isPersonId } from "../usage/usage.ts";
 import { addressOf } from "../util/limits.ts";
 import { billingOf, summarize } from "./billing.ts";
+import { stripeApi } from "./stripe.ts";
 import { checkStripeSignature } from "./stripe-signature.ts";
 
 export const WEBHOOK_PATH = "/stripe/webhook";
@@ -77,9 +79,26 @@ export async function handleStripeWebhook(
   } catch {
     return answer({ error: "not JSON" }, 400);
   }
-  const summary = summarize(event);
+  let summary = summarize(event);
   if (summary === null) {
     return answer({ received: true, ignored: "not an event acted on" });
+  }
+  if (summary.refund !== null && summary.personId === null) {
+    // A charge carries none of its PaymentIntent's metadata: whose
+    // payment it was is asked of the PaymentIntent, which this
+    // service made and named its person on.
+    try {
+      const meta = await stripeApi(config.secretKey).paymentIntentMetadata(
+        summary.refund.intent,
+      );
+      summary = { ...summary, personId: meta["personId"] ?? null };
+    } catch (err) {
+      console.error(
+        `vizmode billing: ${summary.id}'s payment was not read`,
+        err,
+      );
+      return answer({ error: "not applied; deliver it again" }, 500);
+    }
   }
   if (!isPersonId(summary.personId)) {
     console.warn(

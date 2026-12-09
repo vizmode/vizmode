@@ -21,12 +21,11 @@ const NOW = Date.UTC(2026, 11, 10, 12);
 const SITE = "https://vizmode.ai";
 
 const refusal = (r: Partial<Refusal>): Refusal => ({
-  reason: "allowance",
+  reason: "minutes",
   kind: "voice",
-  plan: "free",
   limit: 8_600,
   until: Date.UTC(2027, 0, 1),
-  upgrade: true,
+  buy: true,
   ...r,
 });
 
@@ -35,21 +34,16 @@ function all(): [string, string][] {
   const out: [string, string][] = [];
   for (const r of [
     refusal({}),
-    refusal({ upgrade: false }),
-    refusal({
-      reason: "ceiling",
-      plan: "paid",
-      limit: 150_000,
-      upgrade: false,
-    }),
+    refusal({ buy: false }),
+    refusal({ limit: 1_032_000 }),
     refusal({
       reason: "rate",
       limit: 24_000,
       until: NOW + 12 * 60_000,
-      upgrade: false,
+      buy: false,
     }),
   ]) {
-    out.push([`voice ${r.reason} ${r.upgrade}`, voicePaused(r, SITE, NOW)]);
+    out.push([`voice ${r.reason} ${r.buy}`, voicePaused(r, SITE, NOW)]);
     out.push([`unvoiced ${r.reason}`, publishUnvoiced("3 lines have", r)]);
   }
   const rate = refusal({
@@ -69,31 +63,22 @@ function all(): [string, string][] {
 }
 
 void suite("refusals, as the model and the person read them", () => {
-  void test("the free allowance's line says why, until when, and where to upgrade", () => {
+  void test("out of minutes, the line says why, until when, and where to buy more", () => {
     assert.equal(
       voicePaused(refusal({}), SITE, NOW),
-      "paused: this month's free voice (8,600 characters) is used, so new lines play with captions until January 1. Lines voiced already keep their voice. Tell the user once; they can upgrade at https://vizmode.ai/account for more voice.",
+      "paused: the user is out of voice minutes (this month's free 10 minutes are used, and none bought are left), so new lines play with captions until the free minutes refill on January 1. Lines voiced already keep their voice. Tell the user once; they can buy minutes at https://vizmode.ai/account#minutes.",
     );
     assert.equal(
-      voicePaused(refusal({ upgrade: false }), SITE, NOW),
-      "paused: this month's free voice (8,600 characters) is used, so new lines play with captions until January 1. Lines voiced already keep their voice. Tell the user once, and keep building.",
+      voicePaused(refusal({ buy: false }), SITE, NOW),
+      "paused: the user is out of voice minutes (this month's free 10 minutes are used, and none bought are left), so new lines play with captions until the free minutes refill on January 1. Lines voiced already keep their voice. Tell the user once, and keep building.",
+    );
+    assert.equal(
+      publishUnvoiced("3 lines have", refusal({})),
+      "Gallery stories are always voiced, and 3 lines have no voice. You're out of voice minutes: buy minutes on your account to voice it now, or publish it after the free minutes refill on January 1.",
     );
   });
 
-  void test("the ceiling and the hourly limit say theirs", () => {
-    assert.equal(
-      voicePaused(
-        refusal({
-          reason: "ceiling",
-          plan: "paid",
-          limit: 150_000,
-          upgrade: false,
-        }),
-        SITE,
-        NOW,
-      ),
-      "paused: this month's fair-use voice (150,000 characters) is used, so new lines play with captions until January 1. Lines voiced already keep their voice. Tell the user once; they can write to vizmodeai@gmail.com if they need more.",
-    );
+  void test("the hourly limit says its own", () => {
     assert.equal(
       voicePaused(
         refusal({ reason: "rate", until: NOW + 12 * 60_000 }),
