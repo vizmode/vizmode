@@ -4,7 +4,7 @@ VizMode is an MCP app that gives AI a visual medium. Ask AI to explain something
 
 Each turn the AI adds a *beat*: lines of narration, and the changes to the scene that each line drives. VizMode voices the narration and plays the changes in step with it, word by word. You can pause, scrub and replay the whole story on one timeline, and interact with the scene where the AI makes it interactive. It sees what you did on its next turn.
 
-The quickest way in is the hosted app at [vizmode.ai](https://vizmode.ai): add it to Claude and stories play in the chat, in claude.ai and Claude Desktop. VizMode is also open source, and runs complete on your own computer, beside Claude Code or inside Claude Desktop.
+VizMode runs on your own computer, beside Claude Code in a browser window or inside Claude Desktop as an MCP App. A hosted version also runs at [vizmode.ai](https://vizmode.ai), for those who would rather not install anything.
 
 ![The player, paused partway through an explainer of an animal cell: a labeled cell, a caption, and the story's timeline](docs/images/player.png)
 
@@ -23,31 +23,7 @@ Each of these is a frame from a story a Claude session built with VizMode when a
 
 ## Quick start
 
-### Add to AI
-
-There is nothing to install. The endpoint is `https://mcp.vizmode.ai`, and you sign in with Google or GitHub when your AI connects. Narration is included, with a free monthly allowance of voice minutes; past it, new lines play with captions until the allowance refills. Your stories are kept under your account, and only you can see them until you share or publish one.
-
-**Claude**, on claude.ai, the desktop app and the phone apps: [Add to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=VizMode&connectorUrl=https%3A%2F%2Fmcp.vizmode.ai) opens Claude's own dialog with VizMode filled in, for you to confirm. To add it by hand, open Customize, then Connectors, press Add, then Add custom connector. Give it the endpoint, press Continue, then Add, then Connect, and sign in. In claude.ai and Claude Desktop, each of Claude's replies that adds to the story then plays it in the chat, in a view of its own.
-
-On a Team or Enterprise plan, an Owner [adds it for the organization](https://claude.ai/admin-settings/connectors?modal=add-custom-connector&connectorName=VizMode&connectorUrl=https%3A%2F%2Fmcp.vizmode.ai). The organization can also turn on auto-connect, so its members use VizMode in Claude without signing in.
-
-**Claude Code** takes one command:
-
-```sh
-claude mcp add --transport http --scope user vizmode https://mcp.vizmode.ai
-```
-
-Then run `/mcp` in Claude Code to sign in. With each new story, Claude gives you a link to its page, where it plays as Claude makes it. If you added VizMode to Claude already, Claude Code has it too when it's signed in to the same Claude account.
-
-**Codex** takes `codex mcp add vizmode --url https://mcp.vizmode.ai`, then `codex mcp login vizmode` to sign in. **Gemini CLI** takes `gemini mcp add --transport http vizmode https://mcp.vizmode.ai`, then `/mcp auth vizmode` inside Gemini CLI.
-
-**ChatGPT, Grok Build, VS Code and any other MCP client** have their steps and one-click links at [vizmode.ai/mcp](https://vizmode.ai/mcp). Any client that speaks MCP over Streamable HTTP can add the endpoint as a remote server.
-
-Then ask for an explanation: "Visually explain how a sewing machine makes a stitch."
-
-### Run it yourself
-
-The local version is complete and free. It voices narration with your own ElevenLabs key, and keeps every story on your computer. You need [Node 26](https://nodejs.org) or later and [pnpm](https://pnpm.io).
+You need [Node 26](https://nodejs.org) or later and [pnpm](https://pnpm.io).
 
 ```sh
 git clone https://github.com/vizmode/vizmode.git
@@ -102,22 +78,13 @@ A beat can also play notes on its words, and a Tone node sounds a pitch that fol
 
 A scene is a tree of nodes with stable ids, placed by relations ("beside the plot", "inside the cell") rather than coordinates. The AI can also write its own components in TypeScript, as part of a beat. Every beat is checked before it is committed: one that would draw a broken state is rejected whole, with errors that name the node, the property and the line. Lints catch text overlapping shapes, labels off the frame, and arrows through boxes.
 
-Locally, sessions are stored on disk under `~/.vizmode/sessions/`. A session reopens by name, so a conversation resumed later continues its scene.
+Sessions are stored on disk under `~/.vizmode/sessions/`. A session reopens by name, so a conversation resumed later continues its scene.
 
-## Sharing a story
+## Exporting a story
 
-On vizmode.ai, each story has its own page, with a Share menu:
+A story exports as a web page or a video. As a web page, it is one HTML file that plays the whole story, with its voice, captions, chapters and interactive controls, and needs no server: open it from disk or put it on any static host. As a video, it is an MP4 of every turn in sequence as the viewer plays it, narrated, with captions as a track the player can turn on.
 
-- **A link** that anyone who has it can play, until you unshare it.
-- **An embed** of the shared story in another web page.
-- **The gallery.** Publishing puts the story in the public [gallery](https://vizmode.ai/gallery) once it has been reviewed against the [gallery standards](https://vizmode.ai/standards). You choose its Creative Commons license, CC BY 4.0 unless you pick another, and the name it credits.
-- **Downloads**, as a web page or a video.
-
-Stories can also be grouped into a series, in order, like a course's lessons: [How VizMode works](https://vizmode.ai/series/vCWSUbjxoRQsAkeJH4Rv9Q) is one. Paste a shared or published story's link to the AI, and it starts a new story as a copy of it, yours to change. That works locally too.
-
-Every story downloads, wherever it was made. As a web page, it is one HTML file that plays the whole story, with its voice, captions, chapters and interactive controls, and needs no server: open it from disk or put it on any static host. As a video, it is an MP4 of every turn in sequence as the viewer plays it, narrated, with captions as a track the player can turn on. On vizmode.ai the video is made in your own browser.
-
-Locally, press Download in the browser window's player bar, ask the AI to export the story, or use the CLI:
+Press Download in the browser window's player bar, ask the AI to export the story, or use the CLI:
 
 ```sh
 node packages/host-local/src/cli.ts export html -o story.html -s <session>
@@ -126,9 +93,9 @@ node packages/host-local/src/cli.ts export video -o story.mp4 -s <session>
 
 `--captions burn` draws the captions into the picture instead, and `--captions off` leaves them out. A video is 1920×1080 at 30 fps unless `--width` and `--fps` say otherwise. It needs [ffmpeg](https://ffmpeg.org/download.html) (`brew install ffmpeg` on macOS).
 
-## Settings
+Paste a link to a story shared on [vizmode.ai](https://vizmode.ai) and the AI starts a new story as a copy of it, yours to change.
 
-These are for the local server.
+## Settings
 
 | Variable | Effect |
 |---|---|
@@ -164,10 +131,6 @@ The workspace has eight packages. The hosted service wraps the same core as the 
 To drive a local session by hand, without an AI, use the CLI: `node packages/host-local/src/cli.ts beat`, `frame`, `film`, `snapshot` and others.
 
 `STATUS.md`, `PLAN.md` and `notebooks/` are the project's working record: where things stand, what is intended and why, and the measurements behind each decision.
-
-## Privacy and terms
-
-The hosted service has a [privacy policy](https://vizmode.ai/privacy) and [terms](https://vizmode.ai/terms), which cover accounts, narration, sharing, publishing and the gallery. Run locally, your stories stay on your computer, and narration lines go to ElevenLabs under your own key.
 
 ## Security
 
