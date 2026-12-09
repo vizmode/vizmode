@@ -60,6 +60,33 @@ const BEAT = {
   script: [{ say: "Two dots, side by side." }, dot("a", -1), dot("b", 1)],
 };
 
+void suite('"params" beside "checked"', () => {
+  void test("join the checked beat's params, a named one replaced and null removing one", async () => {
+    const s = await session();
+    const checked = await s.check({
+      params: { k: { value: 1, min: 0, max: 5 }, gone: { value: 0 } },
+      script: [
+        { say: "A dot." },
+        { add: { id: "d", use: "Dot", props: { at: { $: "[k, 0]" } } } },
+      ],
+    });
+    assert.ok(checked.ok);
+    ok(
+      await s.submit({
+        checked: true,
+        params: { k: { value: 3, min: 0, max: 5 }, gone: null },
+      }),
+    );
+    const beat = s.record.beats[0]!.beat;
+    assert.deepEqual(beat.params, {
+      k: { value: 3, min: 0, max: 5 },
+      gone: null,
+    });
+    assert.deepEqual(s.scene().params["k"], { value: 3, min: 0, max: 5 });
+    assert.equal(s.scene().params["gone"], undefined);
+  });
+});
+
 void suite('scene_beat with "checked": true', () => {
   void test("commits exactly the beat the latest check sent, and says so", async () => {
     const s = await session();

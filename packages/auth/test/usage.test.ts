@@ -75,6 +75,8 @@ void suite("voice against the person's minutes", () => {
     assert.equal(a.granted, 2_000);
     assert.equal(a.refusal, null);
     assert.ok(a.hold !== null);
+    // What is left once it is granted, of the month and of the hour.
+    assert.deepEqual(a.left, { month: 8_600 - 2_000, hour: 24_000 - 2_000 });
     assert.equal(voiced(access), 0);
     assert.equal(held(access), 2_000);
     // 1,500 spoken of the 2,000 (the rest was found made before).
@@ -114,6 +116,7 @@ void suite("voice against the person's minutes", () => {
     );
     const b = UsageOps.admit(access, { kind: "voice", amount: 1_000 }, T0 + 1);
     assert.equal(b.granted, 600);
+    assert.equal(b.left?.month, 0);
     assert.deepEqual(b.refusal, {
       reason: "minutes",
       kind: "voice",

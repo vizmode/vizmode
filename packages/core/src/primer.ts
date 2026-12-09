@@ -10,7 +10,8 @@
 
 import type { Library } from "@vizmode/scene/fold";
 import { CATEGORY_IDS } from "./categories.ts";
-import { guideFor, guideIndex } from "./guides.ts";
+import { EXPRESSION_ONLY, sharedFunctions } from "./functions.ts";
+import { guideIndex, guidePageFor } from "./guides.ts";
 import { STORY_TITLE_LIMIT } from "./naming.ts";
 import { signature } from "./signature.ts";
 
@@ -30,11 +31,11 @@ WORKFLOW
 - Name the story on its first beat with "story" (BEAT below).
 - One subject, one story. When the user moves on to a new subject, start a new story with scene_new, which keeps this one as it is (scene_open reopens it). A follow-up on the same subject, even a big turn, continues this story, in a new scene if the picture changes. When the user pastes a link to a VizMode story to build on, scene_new with "from": the link makes a copy of it, theirs to change or add to.
 - A series is the user's own stories in an order, like a course's lessons. Put a story in one ("story": {"series": "a title"} on its first beat, which makes the series the first time the title is named) only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or asks for the next story on the same subject. Never because two stories share a topic. When you start one, say so in one sentence ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime"). A series starts private; never share, publish or reorder one unasked: sharing and publishing are the user's, where they share their stories. For the next story of a series, scene_new with "library" carries the components it reuses. scene_series lists the user's series and each one's stories, to find a series from another conversation.
-- Each scene_beat commits one beat; a reply may commit several, one after another. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat {"checked": true}, which commits the beat the check sent without sending it again; "edits" beside "checked" change that beat first, in scene_check to see the fix or in scene_beat to commit it.
+- Each scene_beat commits one beat; a reply may commit several, one after another. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat {"checked": true}, which commits the beat the check sent without sending it again; "edits" beside "checked" change that beat first, in scene_check to see the fix or in scene_beat to commit it, and "params" or "story" beside it join the beat's own.
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
 - Append to continue; replace to fix a beat that is wrong. If a committed beat came out broken, or the user asks for a change to it, send the corrected beat with "replace": "b6": it takes b6's place and id, and the beats after it must still work with it. To change a few things, send "edits" instead of the whole beat: {"replace": "b6", "edits": [{"old": "\"gap\": 0.4", "new": "\"gap\": 0.8"}]}, exact text of b6's JSON as committed (scene_get with "beat": "b6" shows it), each "old" occurring once ("all": true changes every place). Edits beside "replace" apply to the committed beat, never to what a check tried, so commit with the same edits the check had, or with "checked": true. To draw b6 with a component changed since it was committed, send {"replace": "b6"} alone. A component has one current source: the pending one, else the latest beat's, and "library" edits go to it, whichever beat they come with. A change sent with "replace" holds from that beat on, later beats' own older copies giving way, and earlier beats keep theirs: {"replace": "b2", "library": {"Pipe": {"edits": […]}}} fixes it from b2 on in one call, and from b1 everywhere. Don't append a beat that redoes a wrong one, which leaves the wrong one in the story, and don't reset to fix one. scene_remove_beat takes back the latest beat.
-- scene_frame shows any committed state: after a given step, or at a word of the narration. scene_film shows a beat's motion as a contact sheet over time.
+- scene_frame shows any committed state: after a given step, or at a word of the narration. scene_film shows a beat's motion as a contact sheet over time. To judge small text, give these and scene_check "large": true, or "region": [x0, y0, x1, y1] of the frame to enlarge.
 - If the scene comes back empty in a conversation that already used VizMode, the server was restarted: reopen the earlier session with scene_open rather than rebuilding it.
 - Before using a kind of visual for the first time in a conversation, read its guide with scene_guide (GUIDES below): each carries the full props, the patterns that work and the pitfalls.
 - If VizMode cannot express what you need, or behaves wrongly, say so with scene_feedback, briefly and specifically.
@@ -43,7 +44,7 @@ WORKFLOW
 BEAT
 {"params"?: {name: {"value", "min"?, "max"?, "step"?, "label"?, "clock"?: true (guide: motion), "relax"?: {"to", "rate"} (guide: interaction), "scrub"?: true (guide: interaction)}, {"$": "expression"} derived from others, or null to remove it},
  "library"?: {"ComponentName": "TypeScript source" | {"edits": [{"old", "new"}]}},   ← edits change a committed component in place; one a check sent stays pending, so leave it out to commit it as checked; a camelCase name, "palette", is a module of code components share (guide: components)
- "scene"?: {"name", "title"?, "transition"?: "fade"|"slide"|"zoom"|"cut"|{"zoom": "node", "out"?: true}, "carry"?: [ids]},   ← opens a new scene with only the carried nodes, which may come back from an earlier scene; "title" heads it, carried from scene to scene; {"zoom": "node"} dives into a box to the diagram inside it (guide: motion)
+ "scene"?: {"name", "title"?, "transition"?: "fade"|"slide"|"zoom"|"cut"|{"zoom": "node", "out"?: true}, "carry"?: [ids]},   ← opens a new scene with only the carried nodes, which may come back from an earlier scene; "title" heads it, carried from scene to scene, as a Text node with the id "title" that a set restyles or rewords like any other ({"set": "title", "props": {"text": "…"}}); {"zoom": "node"} dives into a box to the diagram inside it (guide: motion)
  "story"?: {"title": "a short name for the whole explainer, up to {{TITLE_LIMIT}} characters", "description": "a sentence on what it explains", "category": "the shelf it belongs on", "poster"?: {"beat": "b4", "at": "word"}, "pronounce"?: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "SQL": "sequel"}, "sources"?: {"festinger": {"title", "by"?, "year"?, "url"?}}, "sourcesCard"?: true, "audience"?: "child"|"general"|"expert", "series"?: "a series' title" | {"title", "description"} | null},   ← name the story on its first beat; it titles its page. Give every story a category then too, one of {{CATEGORIES}}, shared or not: it is where the story sits if the user publishes it, and a category the user chose stays. The poster is the moment that shows the story best (no "beat": this one; no "at": its end); until one is chosen, it is the latest beat's end. "pronounce" tells the voice how to say a name, symbol, acronym or formula it would guess at, for the whole story, while captions keep the words as written; null drops one. Write code in a line as code, never spelled out: --model, /fast, scene_beat and src/tools.ts are captioned so and read aloud ("dash dash model"), and "pronounce" overrides a reading. scene_check shows each line it changes as it will be said. "sources" are what lines and nodes cite, and a beat's add to the story's rather than replace them; "sourcesCard" ends the story on a card of them (guide: sources). "audience" is who the story is told to: "child" slows the narration and rests longer between lines, warns of text under 0.3 and of lines over 16 words, and enlarges captions. "series" puts the story at the end of a series, or with null takes it out (WORKFLOW)
  "script": [steps, in the order they happen],
  "replace"?: "b6"}   ← in place of committed beat b6 rather than after the latest; components it leaves out are kept from b6. With "edits": [{"old", "new"}] instead of "script", only what changes (WORKFLOW)
@@ -77,7 +78,7 @@ NODES
 "versions": [{"name": "low", "label": "low heat", "params": {"heat": 0.2}}, {"name": "high", …}] draws the node side by side under each version's params: a counterfactual in one node (guide: interaction).
 The frame is 16 wide and 9 tall, origin at the center, y up. Text size 0.42 is body text, 0.6 a title, never below 0.25.
 Lay out sets of nodes with a Row, Column or Grid node, frame them with a Group, show loops, two-by-twos, steps and layers with Cycle, Quadrant, Staircase and Bands, and nodes joined by edges with a Graph, which places them from the edges alone, and who sends what to whom, in order, with a Sequence (guide: diagrams). Teach in stages with a Checklist of steps, a Scale with a marker, a Timeline of dates, a Timer for a wait and a Dial for a cycle that repeats, each moved on by setting one number (guide: stages). Place everything else with relations, not coordinates:
-  {"at": "top"|"bottom"|"left"|"right"|"center"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5, "offset"?: [dx, dy]}   ← against the frame; offset nudges it from there. An edge ("right") fixes only its own axis when another relation sets the other
+  {"at": "top"|"bottom"|"left"|"right"|"center"|"centerX"|"centerY"|"topLeft"|"topRight"|"bottomLeft"|"bottomRight", "margin"?: 0.5, "offset"?: [dx, dy]}   ← against the frame; offset nudges it from there. An edge ("right") fixes only its own axis when another relation sets the other, and so does a center line: "centerX" centers it across and fixes only x, "centerY" only y; "center" and the corners fix both
   {"beside": id, "side"?: "right"|"left"|"above"|"below", "gap"?: 0.4, "align"?: "center"|"start"|"end", "with"?: id}   ← "with" lines it up along that side with another node or a part, "pan.body", instead
   {"align": "left"|"right"|"top"|"bottom"|"centerX"|"centerY", "with": id, "offset"?: n}
   {"inside": id, "at"?: point, "pad"?: 0.3, "offset"?: [dx, dy]}
@@ -91,7 +92,8 @@ One relation per axis. A node with no relation stays where its component draws i
 
 EXPRESSIONS
 {"$": "…"} computes a value. It is accepted by: any prop, at any depth (a point, a color, one entry of a list, or a whole list or object), except names of nodes; a node's "opacity" (0 to 1; a comparison gives 1 or 0) and "rotate"; a relation's numbers and points (origin, center, offset, gap, margin, pad, width, height, scale), so a label can follow a point; and a derived param, {"params": {"g": {"$": "max(0, day * (temp - 50))"}}}, which every expression then reads by name and nothing sets (guide: interaction). Nothing else takes one: ids (of a node, in a step, in a relation, or in a prop such as a label's "to" or a Row's items, and so the lists that hold them), "use", "z" and step keys are written out. To show a label only sometimes, compute its "show".
-It reads params by name ("lr * 10") and points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), with [x, y] vector maths, sin cos tan sqrt abs exp log min max clamp (to 0..1 unless given bounds) lerp len dist norm polar round str fixed, interp and dual (guide: math), mix(color, color, t), PI, comparisons (1 or 0 in arithmetic: "(x > 1) * (y < 2)"), a ? b : c, "text " + value, 'single-quoted strings', and lists and objects: "print ? [{lines: 5, style: 'squiggle'}] : []".
+It reads params by name ("lr * 10") and points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), with [x, y] vector maths and these functions, the same as a component's own (guide: components): {{SHARED}}; and in expressions alone {{EXPRESSION_ONLY}}.
+Operators: + - * / ^ (a power) and % (never negative: "-1 % 3" is 2); comparisons < <= > >= == !=, true or false alone and 1 or 0 in arithmetic ("(x > 1) * (y < 2)"), which flips a value at a moment: "ph > 0.5" is 0, then 1; && || ! (each && and || gives one of its sides: "n > 0 && n"); a ? b : c; "text " + value. Strings take 'single' or "double" quotes, and a backslash keeps the next character as written ('it\'s'), so a line break inside one is a real one, written "\n" in the JSON around it. Lists and objects: "print ? [{lines: 5, style: 'squiggle'}] : []", and .x, .y, [i] or .name read from them.
 Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its center, @eq.lr.top its top). Append .x or .y for one coordinate. @mem[pc] is item pc of a layout, from 0, and @code.line(pt) line pt of a Code node; between two whole numbers they read between the two. A node may not read itself.
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 
@@ -101,7 +103,7 @@ More, each with its full props in a guide:
 {{INDEX}}
 Your own components draw everything else: guide "components".
 
-GUIDES (scene_guide with the topic)
+GUIDES (scene_guide with the topic; a guide in parts answers with its contents, and "diagrams/sequence" reads one part, as each component's line above does)
 {{GUIDES}}
 
 STYLE
@@ -140,7 +142,7 @@ export function manual(library: Library): string {
     .filter(([n, c]) => !CORE.includes(n) && c.aliasOf === undefined)
     .map(([n, c]) => {
       const first = (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
-      const topic = guideFor(n);
+      const topic = guidePageFor(n);
       return `  ${n}: ${first}${topic === undefined ? "" : ` (${topic})`}`;
     })
     .join("\n");
@@ -148,7 +150,9 @@ export function manual(library: Library): string {
     .replace("{{INDEX}}", index)
     .replace("{{GUIDES}}", guideIndex())
     .replace("{{CATEGORIES}}", CATEGORY_IDS.map((c) => `"${c}"`).join(", "))
-    .replace("{{TITLE_LIMIT}}", String(STORY_TITLE_LIMIT));
+    .replace("{{TITLE_LIMIT}}", String(STORY_TITLE_LIMIT))
+    .replace("{{SHARED}}", sharedFunctions())
+    .replace("{{EXPRESSION_ONLY}}", EXPRESSION_ONLY);
 }
 
 /**
@@ -168,7 +172,7 @@ export const GUIDE_PRIMER =
 
 /** What scene_guide's topic says. */
 export const TOPIC_PRIMER =
-  "Leave it out for the manual, which lists the guides; or a guide's topic.";
+  'Leave it out for the manual, which lists the guides; or a guide\'s topic; or one part of a guide in parts, such as "diagrams/sequence".';
 
 export const SHOW_PRIMER =
   "Show the VizMode scene in this reply: opens one view in the conversation, which plays every beat you commit in this reply, in order, as each commits. Call it once at the start of each reply that will commit beats (new ones or replacements), before the first scene_beat, and not again in that reply. A reply that commits no beats doesn't call it. The view waits quietly until the first beat arrives, so call it before you plan the beat, not after. If the scene needs reopening with scene_open, or a new story starting with scene_new, do that first.";
@@ -189,7 +193,7 @@ export const REMOVE_PRIMER =
   'Take back the latest beat, as if it had never been committed: the scene returns to where the beat before it ended, the viewer drops it, and the next beat committed takes its id. Name it, such as "b7"; only the latest can be removed, since every beat builds on the ones before it. To fix an earlier beat, replace it instead: scene_beat with "replace": "b4" and the whole beat, or "edits" to it.';
 
 export const LIBRARY_PRIMER =
-  "List the components this session can use, standard and its own, with their props. Give a name to read that component's TypeScript source.";
+  'List the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own, or part of it with "lines": [40, 90] or "find": "text"; "props": true gives the props alone. Readouts mark each of your components with a short hash of its source, to see when a copy you hold differs.';
 
 export const RESET_PRIMER =
   'Start the VizMode session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks to start this story over; for a new subject, scene_new starts a new story and keeps this one; to fix a beat, replace it (scene_beat with "replace").';

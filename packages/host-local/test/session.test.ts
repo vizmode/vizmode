@@ -666,10 +666,25 @@ export default component({
 
     const film = await s.film({ frames: 5 });
     const duration = s.player().duration(0, "alone");
+    // The first beat opens on an empty frame, so its film starts a third
+    // of the way into the dot's entrance, where it shows.
+    const entrance = s
+      .player()
+      .schedule(0)
+      .changes.find((c) => c.cue.nodes.includes("dot"))!;
+    const opens = entrance.start + (entrance.end - entrance.start) / 3;
+    assert.ok(opens > 0);
+    assert.equal(film.opens?.toFixed(6), opens.toFixed(6));
     assert.deepEqual(
       film.times.map((t) => t.toFixed(3)),
-      [0, 0.25, 0.5, 0.75, 1].map((k) => (k * duration).toFixed(3)),
+      [0, 0.25, 0.5, 0.75, 1].map((k) =>
+        (opens + k * (duration - opens)).toFixed(3),
+      ),
     );
+    // "from": "start" films from 0 all the same.
+    const whole = await s.film({ frames: 2, from: "start" });
+    assert.deepEqual(whole.times, [0, duration]);
+    assert.equal(whole.opens, undefined);
     assert.equal(film.spoken, false);
     const line = s.player().schedule(0).lines[1]!;
     const narrowed = await s.film({ from: "l2:rolls", to: "right", frames: 3 });
@@ -1447,7 +1462,10 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
         [3, 4],
       );
     }
-    assert.match(await s.snapshot(), /library v4: Disc, Ring/);
+    assert.match(
+      await s.snapshot(),
+      /library v4: Disc #[0-9a-f]{8} \(\d+ lines\), Ring #[0-9a-f]{8} \(\d+ lines\)/,
+    );
   });
 
   void test("removes only the latest beat, and the next beat takes its id", async () => {
@@ -1699,6 +1717,15 @@ void suite("Pronouncing words the voice would guess at", () => {
       calls.map((c) => c.text),
       ["Ver-sin-JET-or-ix rallied Gaul."],
     );
+    // Once voiced, the next readout says its words are timed by the
+    // audio now, once: the commit's own, when the voice was that quick.
+    const readouts = [r.snapshot, await s.snapshot(), await s.snapshot()];
+    const said = readouts.filter((t) =>
+      /\ntiming: b1 has narration audio now, so its words are timed by it, not the estimate; an estimated line runs from about a twentieth longer to about a quarter shorter than the voiced one/.test(
+        t,
+      ),
+    );
+    assert.equal(said.length, 1, readouts.join("\n---\n"));
     const line = s.record.beats[0]!.lines[0]!;
     assert.equal(line.text, "Vercingetorix rallied Gaul.");
     assert.equal(line.alignment!.chars.join(""), line.text);
@@ -1734,6 +1761,20 @@ void suite("Pronouncing words the voice would guess at", () => {
     assert.ok(checked.ok);
     assert.deepEqual(checked.spoken, ['l1: "Gawl fell."']);
     assert.equal(s.record.pronounce, undefined);
+    // Numbers the voice reads its own way are named, with the line as
+    // sent, until "pronounce" settles them; a small count is not.
+    const numbers = await s.check({
+      story: { pronounce: { gaul: "Gawl", "52": "fifty-two" } },
+      script: [
+        { say: "In 1956, Gaul fell at 3.5 km an hour, 40% of the time." },
+        { say: "Then 52 BC, and 3 more." },
+      ],
+    });
+    assert.ok(numbers.ok);
+    assert.deepEqual(numbers.spoken, [
+      'l1: "In 1956, Gawl fell at 3.5 km an hour, 40% of the time." · the voice reads as it judges: 1956, 3.5, 40%',
+      'l2: "Then fifty-two BC, and 3 more."',
+    ]);
     const r = await s.submit({
       story: { pronounce: { Gaul: "Gawl" } },
       script: [{ say: "Gaul fell." }],
@@ -1835,7 +1876,10 @@ void suite("Modules components share", () => {
       ],
     });
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-    assert.match(r.snapshot, /\nlibrary v1: Cloud · modules: palette · /);
+    assert.match(
+      r.snapshot,
+      /\nlibrary v1: Cloud #[0-9a-f]{8} \(\d+ lines?\) · modules: palette #[0-9a-f]{8} \(\d+ lines?\) · /,
+    );
     assert.deepEqual([...s.library().keys()].slice(-1), ["Cloud"]);
     const fill = () => {
       const rgba = s
@@ -2053,7 +2097,7 @@ void suite("Components pending from checks", () => {
     await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
     assert.match(
       errorsOf(await s.submit({ library: { Ring: null }, script: [] }))[0]!,
-      /^library\.Ring: null leaves out a component an earlier check left pending, and none left Ring \(pending: Disc\)/,
+      /^library\.Ring: null drops a committed component, or one an earlier check left pending, and there is no Ring \(pending: Disc\)/,
     );
     const r = await s.submit({
       library: { Disc: null },
