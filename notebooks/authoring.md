@@ -928,3 +928,11 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
 
   Both stay under the 320 characters `usage-text.test.ts` allows a refusal. "Lines voiced already keep their voice" went from the minutes line to make room.
 - **Tests:** `mcp/test/usage-text.test.ts` and `billing.test.ts` pin the new words.
+
+**5. A beat can be committed again, as it is, to take a component changed since.** After a later beat or a check changed a component, the commit warned that the earlier beats keep the old one. The only way to update them was a replacement that changed something, so two sessions nudged an offset by 0.02. `"replace"` with empty "edits" was refused as a malformed patch.
+- **Now:** `{"replace": "b4"}` alone, or with `"edits": []`, is the beat as committed, with each of its own components it draws that changed since in its library (`Session.#refresh`, in `#unpatch` before patches resolve). "Changed since" means a later beat committed a new source, or a check left one pending. Modules those components import count too, read from their sources' `from "./name"`. The beat then goes through the same check and commit as any replacement. The beats after it are checked again, and they take the new component as well.
+- **When nothing changed** it is refused: "replace: b4 would commit as it is: no component it draws changed since it was committed, so nothing would change; to change it, send "edits" to it or the whole beat". This covers a beat with no components of its own, too.
+- **Wording:**
+  - The warning that names the beats keeping an old component ends "send {"replace": "b1"} alone, which commits b1 again as it is, with the new Disc" in place of "replace b1 with the new Disc".
+  - The manual's replace paragraph gains one sentence: "To draw b6 with a component changed since it was committed, send {"replace": "b6"} alone."
+- **Tests:** `host-local/test/refresh.test.ts` covers a component a later beat changed, through scene_check and scene_beat and with `[]` edits, then refused the second time. It also covers a component a check left pending, and a beat with nothing to change.

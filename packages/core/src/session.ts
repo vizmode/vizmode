@@ -1270,7 +1270,7 @@ export class Session {
       ) {
         ({ sweep, at, parts, ...body } = input as Record<string, unknown>);
       }
-      const patched = this.#unpatch(body);
+      const patched = await this.#unpatch(body);
       if ("errors" in patched) {
         return rejected(patched.errors);
       }
@@ -1527,10 +1527,87 @@ export class Session {
    * A patch, `"replace"` with `"edits"` to the beat it names, as the
    * whole beat it stands for (patch.ts); any other input as it came.
    */
-  #unpatch(input: unknown): { input: unknown } | { errors: string[] } {
+  async #unpatch(
+    input: unknown,
+  ): Promise<{ input: unknown } | { errors: string[] }> {
+    const again = await this.#refresh(input);
+    if (again !== undefined) {
+      return again;
+    }
     return resolvePatch(input, this.record.beats, (id) =>
       noBeatToReplace(id, this.record.beats),
     );
+  }
+
+  /**
+   * A beat sent again as it is, `{"replace": "b4"}` with no edits or
+   * none in the list, as the whole beat it stands for: the beat as
+   * committed, with each of its own components it draws that changed
+   * since, by a later beat or a check that left it pending, in its
+   * library as it stands now. Refused when none did, since it would
+   * commit what is there. Undefined for any other input.
+   */
+  async #refresh(
+    input: unknown,
+  ): Promise<{ input: unknown } | { errors: string[] } | undefined> {
+    if (!isPlainObject(input) || typeof input.replace !== "string") {
+      return undefined;
+    }
+    const { replace, edits } = input;
+    if (
+      Object.keys(input).some((k) => k !== "replace" && k !== "edits") ||
+      (edits !== undefined && !(Array.isArray(edits) && edits.length === 0))
+    ) {
+      return undefined;
+    }
+    const index = this.record.beats.findIndex((b) => b.id === replace);
+    const entry = this.record.beats[index];
+    if (entry === undefined) {
+      return { errors: [noBeatToReplace(replace, this.record.beats)] };
+    }
+    const folded = await this.#folding(() => this.#fold(index));
+    const drawn = new Set(
+      [folded.start, ...folded.states].flatMap((s) =>
+        s.nodes.map((n) => n.use),
+      ),
+    );
+    const was = this.#sourcesFor(replace);
+    const now = { ...this.#sourcesFor(undefined), ...this.#pending };
+    const changed: Record<string, string> = {};
+    // Its own components it draws, and the modules they import.
+    const seen = new Set<string>();
+    const visit = (name: string): void => {
+      const source = now[name];
+      if (seen.has(name) || source === undefined) {
+        return;
+      }
+      seen.add(name);
+      if (source !== was[name]) {
+        changed[name] = source;
+      }
+      for (const m of sourceImports(source)) {
+        visit(m);
+      }
+    };
+    for (const name of drawn) {
+      if (!isModuleName(name)) {
+        visit(name);
+      }
+    }
+    if (Object.keys(changed).length === 0) {
+      return {
+        errors: [
+          `replace: ${replace} would commit as it is: no component it draws changed since it was committed, so nothing would change; to change it, send "edits" to it or the whole beat`,
+        ],
+      };
+    }
+    return {
+      input: {
+        ...entry.beat,
+        library: { ...entry.beat.library, ...changed },
+        replace,
+      },
+    };
   }
 
   /**
@@ -1935,7 +2012,7 @@ export class Session {
         ? `, and ${carried.join(", ")}, on screen as ${own} begins, ${carried.length === 1 ? "switches" : "switch"} to the new ${name} at its start, with no transition`
         : "";
       notes.push(
-        `${name}${via === undefined ? "" : `, through its import of ${via},`} changes in ${own}: ${beats} ${one ? "keeps" : "keep"} the ${name} ${one ? "it was" : "they were"} committed with${from}; to change how ${beats} ${one ? "draws" : "draw"} it, replace ${shown[0]} with the new ${name}`,
+        `${name}${via === undefined ? "" : `, through its import of ${via},`} changes in ${own}: ${beats} ${one ? "keeps" : "keep"} the ${name} ${one ? "it was" : "they were"} committed with${from}; to change how ${beats} ${one ? "draws" : "draw"} it, send {"replace": "${shown[0]}"} alone, which commits ${shown[0]} again as it is, with the new ${name}`,
       );
     }
     return notes;
@@ -2437,7 +2514,7 @@ export class Session {
   }
 
   async #submit(sent: unknown): Promise<SubmitResult> {
-    const patched = this.#unpatch(sent);
+    const patched = await this.#unpatch(sent);
     if ("errors" in patched) {
       return rejected(patched.errors);
     }
@@ -5059,6 +5136,20 @@ function partNames(
 
 function hasComponents(library: Readonly<Record<string, string>>): boolean {
   return Object.keys(library).length > 0;
+}
+
+/**
+ * The session modules a component's or module's source imports, as
+ * written: `from "./palette"` (moduleImports reads compiled code).
+ */
+function sourceImports(source: string): string[] {
+  const out = new Set<string>();
+  for (const m of source.matchAll(
+    /\bfrom\s+["']\.\/([a-z][A-Za-z0-9]*)(?:\.ts)?["']/g,
+  )) {
+    out.add(m[1]!);
+  }
+  return [...out];
 }
 
 /**
