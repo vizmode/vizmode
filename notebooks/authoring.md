@@ -693,3 +693,98 @@ Part 4 of the series work (#163; PLAN.md, "Series", "The MCP surface"), on branc
 **A lost press, found by #171's e2e:** `series.e2e.ts`'s person's series failed on this branch five runs in five, and passed on main three in three: at the second Up next (desktop, light), the frame sat on its cover at 0:00 after Play was clicked. The test pressed Play as soon as the cover's button existed, before the page marked its player drawn (`.player.loaded`); a press then is lost, and this branch's slightly larger viewer bundle (the viewer imports core's index) moved the race. The test now waits for `.player.loaded` first, as `interface.e2e.ts` does, and passed twice in two. A person pressing Play that early would lose the press too; that is the viewer's and the site's, for triage, not fixed here.
 
 pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,607 tests, 1 skipped. The mcp e2e for the interface and for series passed, in Playwright's Chromium through host-local/e2e/launch.ts.
+
+## One copy of each readout, and components' state where it informs: #174 (2026-12-08)
+
+On branch `issue-174-readouts`, from main at 65bcf03.
+
+### Which field a client shows its model
+
+scene_beat returned its readout twice: as text in `content`, and again in `structuredContent` (`note`, `warnings`, `scene`). That copy was added on 2026-12-05 (f3b5122) because "some clients show a model only the structured result". The question was who sees what.
+
+| Client | Model sees `content` | Model sees `structuredContent` | How we know |
+|---|---|---|---|
+| Claude Code (2.1.308–2.1.339) | only when there is no structured result, and on an error | yes, alone, as JSON | **Verified** in this repo's own transcripts: every one of 279 successful scene_beat results reached the model as `JSON.stringify(structuredContent)`, the text dropped. Every one of 8 rejections reached it as text. Every tool with no structured result reached it as text. The docs say the same (code.claude.com, agent-sdk custom-tools: "the text blocks in `content` don't reach Claude"). Maintainers called it intentional (anthropics/claude-code #9962, #86032). |
+| Codex CLI | only when there is no structured result | yes, alone, even on an error | **Verified** in code: `as_function_call_output_payload`, codex-rs/protocol/src/models.rs. |
+| VS Code Copilot | text only when there is no structured result | yes, alone | **Verified** in code: mcpLanguageModelToolContribution.ts. |
+| Gemini CLI | yes | no on success; on an error the whole raw result is stringified | **Verified** in code: `transformMcpContentToParts`, packages/core/src/tools/mcp-tool.ts. |
+| ChatGPT (Apps SDK) | yes | yes | **Verified** in the docs: both are "surfaced to the model", and `_meta` is "hidden from the model". |
+| claude.ai and Desktop chat | historically yes | historically only when `content` was empty; reported changing in Desktop 4.4 | **Inferred.** An ext-apps maintainer wrote on 2026-11-04 (anthropics/claude-ai-mcp #1201) that Claude Code passes structured content, claude.ai passed content, and "the two are converging". A 2026-12-04 report says Desktop chat gave the model the text only. |
+| Messages API MCP connector | yes | not documented | `content` **verified** in the docs (`mcp_tool_result` holds it); structured content undocumented. |
+
+The spec settles nothing. 2025-06-18 through 2026-07-28 say only that a tool returning structured content SHOULD also return it serialized in text. SEP-2200, which would have said which field reaches the model, was declined. The MCP Apps spec (2026-01-26) advises `content` for the model, `structuredContent` for the view, and `_meta` for neither.
+
+So the duplicate was paid twice only where both are shown: ChatGPT, and perhaps Desktop chat mid-change. Claude Code, VizMode's main client, saw only the structured copy, as escaped JSON, with every newline a `\n` and every quote a `\"`.
+
+### Decided: text only, and the ids in `_meta`
+
+The issue's likely shape doesn't fit what was found. If `structuredContent` kept only ok, session and ids, Claude Code, Codex and Copilot would show their models nothing else, and lose the readout. Every client verified shows `content` when there is no structured result. So scene_beat now returns **no `structuredContent`**: on a commit, on a rejection, and on a fault.
+- **The text is whole,** and it is what every client shows. Claude Code's model now reads the readout as text rather than escaped JSON.
+- **What a program needs is in `_meta`,** under `BEAT_META` (`"vizmode.ai/beat"`): `{beat, session, viewer}`. It is on a commit only, since Gemini CLI stringifies an error's whole result. No client verified shows a result's `_meta` to its model. The Apps SDK and the ext-apps spec say it is hidden.
+- **Who read the old fields:**
+  - The in-chat view reads `structuredContent` from the results of the tool it is attached to, which is scene_show alone. Conversations from before scene_show replay stored results, which keep their old fields.
+  - Nothing else in packages/ read scene_beat's except tests. Those now read the text or `_meta`.
+  - app.e2e's "view from an old conversation" now builds the stored result's shape explicitly.
+- **Unchanged:**
+  - scene_show keeps `structuredContent`, since its view reads `ok`, `session` and `reply` there. Its text is about 250 characters, once a reply, and a structured-only client still gets the note from it.
+  - The view-only tools are hidden from the model.
+  - No tool declares an `outputSchema`, which would require structured content.
+
+**Measured:** the 6502 story ("How the 6502 works", 7 beats, standard components only), replayed over MCP as #157 did. Each beat is scene_get, scene_check, then scene_beat `{"checked": true}`; then scene_get, scene_new and scene_open. The figures are characters of what each kind of client hands its model, on main at 65bcf03 and on this branch. A throwaway script, not kept, counted for each result the text, the structured JSON, and what each rule in the table above would pass on.
+
+| | Claude Code, Codex, Copilot | content only (Gemini CLI, API) | both (ChatGPT) |
+|---|---|---|---|
+| scene_beat ×7, before | 31,571 (JSON) | 28,983 | 60,554 |
+| scene_beat ×7, after | 28,983 | 28,983 | 28,983 |
+| all readouts, before | 66,680 | 64,092 | 95,663 |
+| all readouts, after | 64,092 (−3.9%) | 64,092 (no change) | 64,092 (−33%) |
+
+The large saving is only where a client shows both. For Claude Code it is smaller: the escaping, 8% of scene_beat's characters. JSON escapes also tend to cost more tokens than their characters suggest, but tokens were not counted, since that would need the API. The main win for Claude Code is reading the readout as text, the way every other client reads it.
+
+### Components' state, where it informs (#158's line, wired)
+
+`Session.componentStates()` now groups names by state, in one line:
+```
+components: Disc committed, a check's changes pending; Ring pending as last checked; Seq, Lane pending, carried from the story before; Bad not kept (the check that sent it was refused for a compile error; send its whole source again). The next check or beat takes what is pending unless it names it
+```
+The closing sentence comes only when something is pending.
+
+**Carried components** read "carried from the story before" while their source is still what scene_new carried. #170 had them read "as last checked" before any check. An edit makes one "as last checked". The marker (`#carried`) lives in memory. Hosted, if the object is evicted, a carried component reads "as last checked" again. By then a check has usually drawn with it, so that wording holds.
+
+**Where the line shows**, and nowhere else (`componentsOn` in tools.ts):
+- **scene_check:** shown when any component is pending or was not kept, and on errors that name a component. It replaces the older "Pending as checked: … so commit without resending, or send edits" sentence rather than adding to it.
+- **A rejected scene_beat:** shown when an error names one of the story's components, committed, pending or not kept, or an unknown component (`Session.namesComponent`; modules are left out, since their lowercase names match ordinary words). Otherwise the rejection keeps its short pending sentence.
+- **scene_new:** shown when `library` carried something.
+- **Never shown:** on a commit, scene_get, scene_open or a plain scene_new. A commit already says "It took X as last checked".
+
+Examples, from `vizmode serve`:
+```
+ok: the beat would commit with no warnings (checked as the first beat). Commit it: scene_beat {"checked": true}.
+components: Disc pending as last checked. The next check or beat takes what is pending unless it names it
+Its end:
+```
+```
+rejected; nothing was committed. Fix these and resubmit:
+error: after step 2 (add "b"): node "b": Disc: prop "r": Too small: expected number to be >0
+guide: the manual, scene_guide with no topic, …
+components: Disc pending as last checked. The next check or beat takes what is pending unless it names it
+```
+```
+would be rejected (checked after b1, the latest committed):
+error: library Ring: line 1:21: Unexpected end of file
+components: Disc committed; Ring not kept (the check that sent it was refused for a compile error; send its whole source again)
+Fix it without resending it: "checked": true with "edits" to this beat, in scene_check or scene_beat.
+```
+```
+ok: a new story, empty, with 1 component from the story probe: Disc. They are pending, … Name it on its first beat. The story this conversation was on is kept as it was: …
+components: Disc pending, carried from the story before. The next check or beat takes what is pending unless it names it
+```
+
+**Tests:**
+- `host-local/test/session.test.ts`: the grouped line, and carried components through a check and an edit, `componentsUnsettled`, `namesComponent` and a commit.
+- `host-local/test/readouts.test.ts`: over MCP, where the line shows and where it doesn't.
+- `host-local/test/mcp.test.ts`: scene_beat has no structured result, on a commit or a rejection; the text carries the warnings, the note and the readout; `_meta` has beat, session and viewer.
+- `mcp/test/fork.test.ts`: in workerd, the carried line on scene_new and on a check that draws with them, none on the commit, and no structured result.
+- `mcp/test/worker.test.ts` and `clients.test.ts`: the viewer link from `_meta`, and no structured result.
+
+pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,634 tests, 1 skipped. The mcp interface e2e passed, and so did host-local's app.e2e (24 of 24, the in-chat view's suite), both in Playwright's Chromium through host-local/e2e/launch.ts.
