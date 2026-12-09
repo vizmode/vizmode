@@ -666,10 +666,25 @@ export default component({
 
     const film = await s.film({ frames: 5 });
     const duration = s.player().duration(0, "alone");
+    // The first beat opens on an empty frame, so its film starts a third
+    // of the way into the dot's entrance, where it shows.
+    const entrance = s
+      .player()
+      .schedule(0)
+      .changes.find((c) => c.cue.nodes.includes("dot"))!;
+    const opens = entrance.start + (entrance.end - entrance.start) / 3;
+    assert.ok(opens > 0);
+    assert.equal(film.opens?.toFixed(6), opens.toFixed(6));
     assert.deepEqual(
       film.times.map((t) => t.toFixed(3)),
-      [0, 0.25, 0.5, 0.75, 1].map((k) => (k * duration).toFixed(3)),
+      [0, 0.25, 0.5, 0.75, 1].map((k) =>
+        (opens + k * (duration - opens)).toFixed(3),
+      ),
     );
+    // "from": "start" films from 0 all the same.
+    const whole = await s.film({ frames: 2, from: "start" });
+    assert.deepEqual(whole.times, [0, duration]);
+    assert.equal(whole.opens, undefined);
     assert.equal(film.spoken, false);
     const line = s.player().schedule(0).lines[1]!;
     const narrowed = await s.film({ from: "l2:rolls", to: "right", frames: 3 });

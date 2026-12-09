@@ -18,6 +18,7 @@ import type {
   ParamDef,
   PlayMode,
   Scene,
+  Schedule,
 } from "@vizmode/scene/fold";
 // Types only: the session folds and schedules here, and leaves drawing
 // to its engine, so that it loads without the evaluator.
@@ -713,6 +714,12 @@ export interface Film {
   readonly times: readonly number[];
   /** Whether every line's timing came from its narration audio. */
   readonly spoken: boolean;
+  /**
+   * When the film was told no "from" and the beat opens on an empty
+   * frame, the moment its first frame is taken instead of 0: a third of
+   * the way into the first entrance, where it shows.
+   */
+  readonly opens?: number;
 }
 
 /** The frames a film takes when not told. */
@@ -4383,7 +4390,14 @@ export class Session {
         : at === "end"
           ? duration
           : lead + momentOf(at, folded, timeline, index, role);
-    const from = options.from === undefined ? 0 : when(options.from, "from");
+    // A beat that opens on an empty frame starts its film where the
+    // first thing shows, not on a blank frame before its entrance.
+    const opens =
+      options.from === undefined && mode === "alone"
+        ? firstShowing(folded, timeline.schedule(index))
+        : undefined;
+    const from =
+      options.from === undefined ? (opens ?? 0) : when(options.from, "from");
     const to = options.to === undefined ? duration : when(options.to, "to");
     if (to <= from) {
       throw new Error(
@@ -4415,6 +4429,7 @@ export class Session {
       duration,
       times,
       spoken: timeline.schedule(index).lines.every((l) => l.spoken),
+      ...(opens === undefined ? {} : { opens }),
     };
   }
 
@@ -5447,4 +5462,25 @@ export async function savePrefs(
   const prefs = { captionsOn: event.captionsOn, muted: event.muted };
   await host.prefs.save(prefs);
   host.channel.broadcast({ type: "prefs", ...prefs });
+}
+
+/**
+ * When a beat that opens on an empty frame first shows something: a
+ * third of the way into its earliest entrance (its first item's, when
+ * staggered), or undefined when the beat opens on a picture already.
+ */
+function firstShowing(folded: Folded, schedule: Schedule): number | undefined {
+  if (folded.start.nodes.length > 0) {
+    return undefined;
+  }
+  let first: number | undefined;
+  for (const change of schedule.changes) {
+    if (change.cue.nodes.length === 0) {
+      continue;
+    }
+    const span = change.items?.[0] ?? change;
+    const t = span.start + (span.end - span.start) / 3;
+    first = first === undefined ? t : Math.min(first, t);
+  }
+  return first === undefined || first <= 0 ? undefined : first;
 }
