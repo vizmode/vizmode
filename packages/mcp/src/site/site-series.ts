@@ -45,6 +45,7 @@ import * as PublicationR2 from "../publication/publication-r2.ts";
 import type * as Series from "../series/series.ts";
 import type { Listed, Place, Step } from "../series/series-ops.ts";
 import { NOT_YOUR_SERIES } from "../series/series-ops.ts";
+import { admitWords, resubmits } from "../series/series-keeper.ts";
 import type * as SeriesPage from "../series-page/series-page.ts";
 import { waitingOf } from "../series-page/series-page.ts";
 import { isPublicId } from "../share/share.ts";
@@ -647,6 +648,19 @@ export async function updateSeries(
     return refused(NOT_YOUR_SERIES);
   }
   const given = (change ?? {}) as Partial<SeriesChange>;
+  if (
+    resubmits(owned, {
+      ...(typeof given.title === "string" ? { title: given.title } : {}),
+      ...(given.description === null || typeof given.description === "string"
+        ? { description: given.description }
+        : {}),
+    })
+  ) {
+    const refusal = await admitWords(env, personId);
+    if (refusal !== null) {
+      return refused(refusal);
+    }
+  }
   const step = (await studio(env, { studioId: personId }).updateSeries(
     owned.seriesId,
     {

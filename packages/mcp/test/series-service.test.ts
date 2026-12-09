@@ -385,6 +385,30 @@ void suite(
           ?.change?.state,
         "in-review",
       );
+      // Each new title is a new review, so new words count against
+      // publishing's limit, as a published story's rename does; words
+      // left as they are count nothing.
+      const tries: SeriesOutcome[] = [];
+      for (let i = 0; i < 12; i++) {
+        tries.push(
+          await stories<SeriesOutcome>("updateSeries", ada.id, page, {
+            title: `A course, renamed ${i}`,
+          }),
+        );
+      }
+      const held = tries.find((t) => !t.ok);
+      assert.ok(held !== undefined && !held.ok, "the limit is reached");
+      assert.match(
+        held.problems.join(" "),
+        /to review in the last hour, VizMode's limit/,
+      );
+      okSeries(
+        await stories("updateSeries", ada.id, page, { category: "math" }),
+      );
+      assert.equal(
+        (await stories<SeriesView>("series", page, null)).title,
+        "A course in five lessons",
+      );
 
       // A story unpublished leaves the public series at once; with one
       // published story left, the gallery shows it as a story.
