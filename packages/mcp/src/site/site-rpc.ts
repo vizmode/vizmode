@@ -101,7 +101,7 @@ export class SiteRpc
     if (!counting(this.env)) {
       throw new HttpError(404, "not counting");
     }
-    return doCalls(reset === true);
+    return doCalls(reset);
   }
 
   #person(personId: string): string {
@@ -289,8 +289,8 @@ export class SiteRpc
     this.#caller();
     // Counted after the answer: a view never waits on its count.
     this.ctx.waitUntil(
-      SiteOps.view(this.#env, page, viewing, personId).catch(
-        (err: unknown) => console.error("counting a view", err),
+      SiteOps.view(this.#env, page, viewing, personId).catch((err: unknown) =>
+        console.error("counting a view", err),
       ),
     );
   }

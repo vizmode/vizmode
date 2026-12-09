@@ -13,8 +13,7 @@ const shareMigrations: readonly Migration[] = [
   { aspect: "share", version: 3, name: "snapshot", sql: migration0003 },
 ];
 
-const COLUMNS =
-  "shareId, storyId, studioId, sharedAt, shared, revision, about";
+const COLUMNS = "shareId, storyId, studioId, sharedAt, shared, revision, about";
 
 /** A row as SQLite gives it: `shared` is 0 or 1, `about` JSON. */
 interface Row {

@@ -169,7 +169,11 @@ function deployFrom(w: Worker): string[] {
  * deploy left one. Its paths are relative, so it sits beside the
  * original.
  */
-function writeDeployConfig(w: Worker, kvIds: Map<string, string>): void {
+function writeDeployConfig(
+  w: Worker,
+  kvIds: Map<string, string>,
+  d1Ids: Map<string, string>,
+): void {
   const { rawConfig } = experimental_readRawConfig({
     config: path.join(w.dir, "wrangler.jsonc"),
   });
@@ -178,6 +182,14 @@ function writeDeployConfig(w: Worker, kvIds: Map<string, string>): void {
     const id = kvIds.get(kv.binding);
     if (id !== undefined) {
       kv.id = id;
+    }
+  }
+  // A D1 database by its name: the one the account has, or one wrangler
+  // provisions on the first deploy.
+  for (const d1 of production?.d1_databases ?? []) {
+    const id = d1Ids.get(d1.database_name ?? "");
+    if (id !== undefined) {
+      d1.database_id = id;
     }
   }
   fs.writeFileSync(
@@ -200,6 +212,8 @@ interface Account {
   readonly secrets: Map<string, string[] | null>;
   /** KV titles to ids. */
   readonly kv: Map<string, string>;
+  /** D1 database names to ids. */
+  readonly d1: Map<string, string>;
   /** Each R2 bucket's state. */
   readonly r2: Map<string, "exists" | "absent" | "r2-disabled">;
 }
@@ -240,6 +254,16 @@ function lookAtAccount(): Account | undefined {
       kv.set(ns.title, ns.id);
     }
   }
+  const d1 = new Map<string, string>();
+  const databases = wrangler(auth, ["d1", "list", "--json"]);
+  if (databases.ok) {
+    for (const db of JSON.parse(databases.out) as {
+      uuid: string;
+      name: string;
+    }[]) {
+      d1.set(db.name, db.uuid);
+    }
+  }
   const r2 = new Map<string, "exists" | "absent" | "r2-disabled">();
   for (const w of WORKERS) {
     for (const b of readConfig(w.dir, ENV).r2_buckets) {
@@ -256,7 +280,7 @@ function lookAtAccount(): Account | undefined {
       }
     }
   }
-  return { secrets, kv, r2 };
+  return { secrets, kv, d1, r2 };
 }
 
 /** Whether a hostname resolves, as routes need for vizmode.ai. */
@@ -329,6 +353,18 @@ async function planOf(
               ? `the one the Worker is bound to is kept`
               : `"${title}" is created`
       }`,
+    );
+  }
+  for (const d of c.d1_databases) {
+    const name = d.database_name ?? "";
+    lines.push(
+      `D1 database ${d.binding}: "${name}" ${
+        account === undefined
+          ? "is created unless the account has it"
+          : account.d1.has(name)
+            ? "exists and is used"
+            : "is created"
+      }; then \`review reads backfill --yes\` fills it (scripts/review-reads.ts)`,
     );
   }
   for (const b of c.r2_buckets) {
@@ -523,7 +559,7 @@ for (const w of WORKERS) {
       kvIds.set(kv.binding, id);
     }
   }
-  writeDeployConfig(w, kvIds);
+  writeDeployConfig(w, kvIds, account?.d1 ?? new Map<string, string>());
 }
 // The copies are what wrangler reads, so they are what is checked.
 const copies = readAll(DEPLOY_CONFIG);

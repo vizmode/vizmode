@@ -9,11 +9,7 @@
  */
 
 import { storyFileName } from "@vizmode/core/story";
-import type {
-  MediaOf,
-  MediaPart,
-  RevisionPart,
-} from "./contract/contract.ts";
+import type { MediaOf, MediaPart, RevisionPart } from "./contract/contract.ts";
 import { REVISION_SECONDS, markEdge } from "./edge-cache.ts";
 import type { Env } from "./env.ts";
 import { SITE_CARD } from "./social.ts";

@@ -294,9 +294,7 @@ function mark(sql: SqlStorage, keys: readonly string[]): void {
   if (keys.length === 0) {
     return;
   }
-  sql.exec(
-    "UPDATE MirrorSeq SET value = value + 1 WHERE name = 'mark'",
-  );
+  sql.exec("UPDATE MirrorSeq SET value = value + 1 WHERE name = 'mark'");
   sql.exec(
     "INSERT OR REPLACE INTO MirrorDirty (key, mark, due, attempts) " +
       "SELECT value, (SELECT value FROM MirrorSeq WHERE name = 'mark'), 0, 0 " +

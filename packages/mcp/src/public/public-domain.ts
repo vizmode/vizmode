@@ -193,7 +193,10 @@ export class PublicDomain extends DurableObject<Env> {
         await alarmBy(context, Math.max(next, Date.now() + 1000));
       }
     } catch (err) {
-      console.error("mirroring the read model failed; the alarm tries again", err);
+      console.error(
+        "mirroring the read model failed; the alarm tries again",
+        err,
+      );
       await alarmBy(context, Date.now() + MirrorOps.backoffMs(1));
     }
   }
@@ -227,7 +230,10 @@ export class PublicDomain extends DurableObject<Env> {
       for (const r of revocations) {
         this.#holds.splice(this.#holds.indexOf(r), 1);
       }
-      MirrorSql.mark(context.sql, revocations.flatMap((r) => keysOf(context, r)));
+      MirrorSql.mark(
+        context.sql,
+        revocations.flatMap((r) => keysOf(context, r)),
+      );
       await this.#mirror();
     }
   }
@@ -394,8 +400,10 @@ export class PublicDomain extends DurableObject<Env> {
 
   /** The person's handle, given them now if they have none. */
   async handleOf(personId: string): Promise<string> {
-    const handle = HandleOps.ensure({ context: contextOf(this) }, personId)
-      .handle;
+    const handle = HandleOps.ensure(
+      { context: contextOf(this) },
+      personId,
+    ).handle;
     await this.#mirror();
     return handle;
   }

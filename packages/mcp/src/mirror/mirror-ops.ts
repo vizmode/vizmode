@@ -142,6 +142,7 @@ export async function drain(
       batch = [];
       statements = [];
       try {
+        failForTest(access);
         await m.db.batch(MirrorD1.bound(m.db, all));
         MirrorSql.clear(sql, sent);
       } catch (err) {
@@ -184,7 +185,10 @@ export async function drain(
  * it is, it keeps the snapshot visitors play. Answers whether it was
  * told, or needs no telling (a story gone).
  */
-async function tell(access: MirrorContextAccess, text: string): Promise<boolean> {
+async function tell(
+  access: MirrorContextAccess,
+  text: string,
+): Promise<boolean> {
   const { context } = access;
   const key = keyOf(text);
   if (key?.kind !== "tell") {
@@ -312,6 +316,7 @@ export async function revoke(
 ): Promise<void> {
   await ensureSchema(access, m.db);
   const tags = [...new Set(revocationTags(access, r))];
+  failForTest(access);
   await m.db.batch(MirrorD1.bound(m.db, MirrorD1.revocationOf(r)));
   for (let i = 0; i < tags.length; i += TAGS_PER_PURGE) {
     const some = tags.slice(i, i + TAGS_PER_PURGE);
@@ -321,6 +326,29 @@ export async function revoke(
       console.error("purging a revocation failed; the outbox tries again", err);
       MirrorSql.markPurges(access.context.sql, some);
     }
+  }
+}
+
+/**
+ * A write to the read model failing on purpose, for the tests alone
+ * (VIZMODE_NO_NETWORK): while MirrorState's `fail-writes` is above
+ * zero, which a test sets in the object's storage, each write to D1
+ * counts it down and throws, as D1 throws when it is unavailable.
+ */
+function failForTest(access: MirrorContextAccess): void {
+  const { context } = access;
+  if (context.env.VIZMODE_NO_NETWORK === undefined) {
+    return;
+  }
+  const left = rows<{ value: number }>(
+    context.sql,
+    "SELECT value FROM MirrorState WHERE name = 'fail-writes'",
+  )[0]?.value;
+  if (left !== undefined && left > 0) {
+    context.sql.exec(
+      "UPDATE MirrorState SET value = value - 1 WHERE name = 'fail-writes'",
+    );
+    throw new Error("D1_ERROR: the read model is unavailable (a test's fault)");
   }
 }
 

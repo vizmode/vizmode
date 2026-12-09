@@ -8,12 +8,20 @@
 
 const counts = new Map<string, number>();
 
-function isNamespace(value: unknown): value is DurableObjectNamespace {
+/**
+ * Whether a binding is a Durable Object namespace: by the name every
+ * one of this Worker's has (cloudflare.ts), since a service binding's
+ * stub answers any property, as an RPC method.
+ */
+function isNamespace(
+  name: string | symbol,
+  value: unknown,
+): value is DurableObjectNamespace {
   return (
+    typeof name === "string" &&
+    name.endsWith("Domain") &&
     typeof value === "object" &&
-    value !== null &&
-    typeof (value as { idFromName?: unknown }).idFromName === "function" &&
-    typeof (value as { get?: unknown }).get === "function"
+    value !== null
   );
 }
 
@@ -26,7 +34,11 @@ function countedStub<T extends object>(name: string, stub: T): T {
       }
       return (...args: unknown[]) => {
         counts.set(name, (counts.get(name) ?? 0) + 1);
-        return (value as (...a: unknown[]) => unknown).apply(target, args);
+        return Reflect.apply(
+          value as (...a: unknown[]) => unknown,
+          target,
+          args,
+        );
       };
     },
   });
@@ -43,10 +55,13 @@ function countedNamespace<T extends DurableObjectNamespace>(
         return (...args: unknown[]) =>
           countedStub(
             name,
-            (value as (...a: unknown[]) => object).apply(target, args),
+            Reflect.apply(value as (...a: unknown[]) => object, target, args),
           );
       }
-      return typeof value === "function" ? value.bind(target) : value;
+      return typeof value === "function"
+        ? (...args: unknown[]) =>
+            Reflect.apply(value as (...a: unknown[]) => unknown, target, args)
+        : value;
     },
   });
 }
@@ -56,7 +71,7 @@ export function countedEnv<E extends object>(env: E): E {
   return new Proxy(env, {
     get(target, prop, receiver) {
       const value: unknown = Reflect.get(target, prop, receiver);
-      return isNamespace(value)
+      return isNamespace(prop, value)
         ? countedNamespace(String(prop), value)
         : value;
     },
@@ -77,7 +92,5 @@ export function counting(env: {
   readonly VIZMODE_COUNT_DO?: string;
   readonly VIZMODE_NO_NETWORK?: string;
 }): boolean {
-  return (
-    env.VIZMODE_COUNT_DO === "1" && env.VIZMODE_NO_NETWORK !== undefined
-  );
+  return env.VIZMODE_COUNT_DO === "1" && env.VIZMODE_NO_NETWORK !== undefined;
 }

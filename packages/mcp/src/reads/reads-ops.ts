@@ -41,11 +41,7 @@ import { isPublicId } from "../share/share.ts";
 import type * as Share from "../share/share.ts";
 import * as ShareSql from "../share/share-sql.ts";
 import * as Vote from "../vote/vote.ts";
-import {
-  decodeKeyset,
-  encodeKeyset,
-  listScope,
-} from "../util/keyset.ts";
+import { decodeKeyset, encodeKeyset, listScope } from "../util/keyset.ts";
 import type {
   Db,
   Handles,
@@ -240,7 +236,9 @@ export async function galleryStory(
   if (!isPublicId(galleryId)) {
     return null;
   }
-  const [row] = await all<CardRow & { page: string | null; views: number | null }>(
+  const [row] = await all<
+    CardRow & { page: string | null; views: number | null }
+  >(
     db,
     q(
       "SELECT p.storyId AS storyId, " +
@@ -254,7 +252,7 @@ export async function galleryStory(
       galleryId,
     ),
   );
-  if (row === undefined || row.page === null) {
+  if (row?.page == null) {
     return null;
   }
   return withPage(PublicationOps.cardOf(row), {
@@ -410,7 +408,10 @@ function countsOf(
  * each shown series standing in for its stories (rank/'s fold);
  * searching, stories alone, best match first.
  */
-export async function gallery(db: Db, query: GalleryQuery): Promise<GalleryPage> {
+export async function gallery(
+  db: Db,
+  query: GalleryQuery,
+): Promise<GalleryPage> {
   const terms = queryTerms(query.q);
   const sort = sortOf(query);
   const search = searchKey(terms, query.category, sort);
@@ -444,7 +445,13 @@ export async function gallery(db: Db, query: GalleryQuery): Promise<GalleryPage>
       cards: folded[0]?.n ?? 0,
       next:
         found.length > limit && last !== undefined
-          ? encodeCursor({ search, asOf, score: null, at: last.at, id: last.id })
+          ? encodeCursor({
+              search,
+              asOf,
+              score: null,
+              at: last.at,
+              id: last.id,
+            })
           : null,
     };
   }
@@ -473,7 +480,7 @@ export async function gallery(db: Db, query: GalleryQuery): Promise<GalleryPage>
   return {
     stories: page.flatMap((row) => {
       const more = extra.get(row.galleryId);
-      return more === undefined || more.page === null
+      return more?.page == null
         ? []
         : [withPage(PublicationOps.cardOf(row), more)];
     }),
@@ -542,8 +549,7 @@ async function drawn(
   ]);
   const seriesCards = new Map(series);
   return folded.flatMap((f): GalleryItem[] => {
-    const card =
-      f.kind === "series" ? seriesCards.get(f.id) : cards.get(f.id);
+    const card = f.kind === "series" ? seriesCards.get(f.id) : cards.get(f.id);
     return card === undefined || card === null ? [] : [card];
   });
 }
@@ -645,7 +651,10 @@ export async function profile(
 }
 
 /** The person's own handle, or null where the read model has none yet. */
-export async function handleOf(db: Db, personId: string): Promise<string | null> {
+export async function handleOf(
+  db: Db,
+  personId: string,
+): Promise<string | null> {
   const [row] = await all<{ handle: string }>(
     db,
     q(
@@ -813,7 +822,10 @@ export async function statuses(
 export async function sharedCount(db: Db, studioId: string): Promise<number> {
   const [row] = await all<{ n: number }>(
     db,
-    q("SELECT count(*) AS n FROM Share WHERE studioId = ? AND shared = 1", studioId),
+    q(
+      "SELECT count(*) AS n FROM Share WHERE studioId = ? AND shared = 1",
+      studioId,
+    ),
   );
   return row?.n ?? 0;
 }
@@ -844,7 +856,10 @@ export async function seriesPage(
     return null;
   }
   const [pages, subs] = (await many(db, [
-    q("SELECT " + SeriesPageSql.PAGE + " FROM SeriesPage WHERE pageId = ?", pageId),
+    q(
+      "SELECT " + SeriesPageSql.PAGE + " FROM SeriesPage WHERE pageId = ?",
+      pageId,
+    ),
     q(
       "SELECT " +
         SeriesPageSql.SUBMISSION +
@@ -899,10 +914,9 @@ export async function seriesPages(
     subs.map(SeriesPage.fromSubmissionRow).map((s) => [s.pageId, s]),
   );
   return new Map(
-    pages.map(SeriesPage.fromPageRow).map((p) => [
-      p.seriesId,
-      ownedOf(p, bySub.get(p.pageId)),
-    ]),
+    pages
+      .map(SeriesPage.fromPageRow)
+      .map((p) => [p.seriesId, ownedOf(p, bySub.get(p.pageId))]),
   );
 }
 
@@ -988,14 +1002,12 @@ async function seenAt(
       by?.handle === null || by === undefined
         ? null
         : { handle: by.handle, profile: by.profile === 1 },
-    members: shown.map(
-      (m): SeenMember => ({
-        storyId: m.storyId,
-        page: m.page!,
-        card: cards.get(m.storyId) ?? null,
-        about: abouts.get(m.storyId) ?? null,
-      }),
-    ),
+    members: shown.map((m): SeenMember => ({
+      storyId: m.storyId,
+      page: m.page!,
+      card: cards.get(m.storyId) ?? null,
+      about: abouts.get(m.storyId) ?? null,
+    })),
   };
 }
 
@@ -1020,7 +1032,9 @@ async function aboutsOf(
   return new Map(
     found
       .map((r) => ShareSql.fromRow(r))
-      .flatMap((s) => (s.about === null ? [] : [[s.storyId, s.about] as const])),
+      .flatMap((s) =>
+        s.about === null ? [] : [[s.storyId, s.about] as const],
+      ),
   );
 }
 

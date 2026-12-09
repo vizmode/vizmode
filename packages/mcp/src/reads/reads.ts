@@ -18,12 +18,7 @@
  */
 
 import type { CategoryId } from "@vizmode/core/categories";
-import type {
-  Byline,
-  GalleryStory,
-  Tally,
-  Vote,
-} from "@vizmode/site/contract";
+import type { Byline, GalleryStory, Tally, Vote } from "@vizmode/site/contract";
 import type { HeldHandle } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
 import type { Standing } from "../publication/publication-ops.ts";

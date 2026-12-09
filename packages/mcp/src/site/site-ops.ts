@@ -147,10 +147,7 @@ export async function sharedStory(
  * shared a moment ago, whose first snapshot is still being kept, says
  * nothing yet but that it is there.
  */
-async function sharedOf(
-  db: Db,
-  found: Page,
-): Promise<SharedStory> {
+async function sharedOf(db: Db, found: Page): Promise<SharedStory> {
   const about = found.snapshot?.about ?? null;
   return {
     shareId: found.page,
@@ -348,7 +345,12 @@ async function sharedPage(
 }
 
 /** A revision's part a visitor may see, by its page and revision. */
-export type RevisionPart = "story" | "poster" | "poster-light" | "card" | "fork";
+export type RevisionPart =
+  | "story"
+  | "poster"
+  | "poster-light"
+  | "card"
+  | "fork";
 
 /** Long-lived: what is kept under a revision never changes. */
 const PUBLISHED_FOREVER = "public, max-age=31536000, immutable";
@@ -547,7 +549,7 @@ async function revisionCard(
     return card === null ? null : withCacheControl(card, PUBLISHED_FOREVER);
   }
   const about = story.about;
-  if (about === null || about.poster === null) {
+  if (about?.poster == null) {
     return null;
   }
   const { ref, revision: kept } = story;
