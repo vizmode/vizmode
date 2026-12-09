@@ -354,3 +354,118 @@ No test called Stripe, ElevenLabs or Anthropic.
 
 - **Deploying** adds the `PromoDomain` class (migration `v3`). Stripe's webhook endpoint must also send `checkout.session.expired` and `checkout.session.async_payment_failed`, and the restricted key needs read on Checkout Sessions (packages/auth/README.md, "Billing"). Free-minutes codes work before billing is on.
 - **The user's eye** on the account page's code field and discounted packs (screenshots in the agent's report).
+
+## Stripe review (2026-12-08)
+
+By an agent, at the user's question: "are we using all of the latest Stripe APIs and best practices for metering? I assume Stripe is the master." I read the code on the newest billing branch (`worktree-agent-aa0a8864e505b0bc9`: `packages/auth/src/billing`, `credits`, `promo`), this notebook's Credits and Promo codes entries, PLAN.md "Paying for voices", and the site's terms. Every Stripe page cited was read on 2026-12-08. **Verified** means stated on the cited page or seen in our code; **inferred** means my reading. I made no Stripe API call and changed no account. Billing is still off in production (STATUS.md), so nothing below has affected a customer yet.
+
+### The design, from the code
+
+- **Money:** one-time Checkout Sessions (`mode=payment`, hosted page, `price_data`, `payment_method_types[0]=card`, `payment_intent_data[setup_future_usage]=off_session`, `customer`, metadata naming the person, pack, characters and kind). Auto top-up is `POST /v1/payment_intents` with `off_session=true`, `confirm=true` and an idempotency key `vizmode-topup-<person>-<attempt>`. Customers are made under the key `vizmode-customer-<person>`.
+- **Events:** a snapshot webhook, HMAC-verified by hand (`stripe-signature.ts`), acting on seven types, applied once by event id and credited once by PaymentIntent. A refund's or dispute's person is read from its PaymentIntent's metadata.
+- **Minutes:** the person's append-only ledger in their PersonDomain, checked (with holds) before each line is voiced. Stripe never sees a minute.
+- **The client:** hand-written `fetch`, pinned to `Stripe-Version: 2026-11-18.endive`.
+
+### Verdict: Stripe is the master of money, not of minutes
+
+Stripe is the source of truth for whether a payment succeeded, was refunded or disputed, and for the customer and card. It can't be the source of truth for a minutes balance checked before every voiced line. The ledger should stay where it is. Reasons:
+
+- **Billing Credits don't fit (verified).** Credit grants "only apply to subscription items that use metered prices and report usage through Meters". They can't be applied to "one-off invoices that weren't created by a subscription", and "Credits apply to invoices only at the time of finalization." Setup "assumes" a meter, a price and "a subscription" ([billing credits](https://docs.stripe.com/billing/subscriptions/usage-based/billing-credits), [implementation guide](https://docs.stripe.com/billing/subscriptions/usage-based/billing-credits/implementation-guide)). Using them would bring back the subscription the user ruled out on 2026-12-08, and the balance would only move at invoice finalization, not per line.
+- **Meters are asynchronous (verified).** "Stripe processes meter events asynchronously, so aggregated usage in meter event summaries and on upcoming invoices might not immediately reflect recently received meter events." Live limits are 1,000 meter events a second, and "one concurrent call per customer per meter" ([recording usage](https://docs.stripe.com/billing/subscriptions/usage-based/recording-usage-api)). Spend and credit-balance alerts are in early access ([alerts](https://docs.stripe.com/billing/subscriptions/usage-based/alerts)).
+- **Reads are rationed (verified).** Live mode allows 100 requests a second for the account and 25 for each endpoint. Read requests "must not exceed an average of 500 per transaction" over 30 days, with a minimum of 10,000 a month ([rate limits](https://docs.stripe.com/rate-limits)).
+  - **What that means here (inferred):** a balance read per line comes to about 24 reads a story, which is about 550 for a $10 pack's 70 minutes. That is over the allowance for paying users alone, and free users bring reads with no transactions.
+  - **The hop:** every check would also add a cross-network round trip, which a Durable Object read doesn't.
+- **Stripe recommends local state (verified).** For entitlements: "We recommend you persist these entitlements internally for faster resolution" ([entitlements](https://docs.stripe.com/billing/entitlements.md?dashboard-or-api=api)). Entitlements are on-or-off features tied to subscriptions, not balances.
+- **What our ledger does that Stripe has no model for (verified from our code):** a monthly free allowance that refills and never accumulates, promo lots that expire in order, holds while a line is voicing, and an exact single-threaded check. Stripe's own marketing promises "real-time alerts on usage, credit, and spend thresholds" and offers Metronome as an add-on ([usage-based billing](https://stripe.com/billing/usage-based-billing)), but nothing I read offers a synchronous spend check for one-time prepaid balances.
+
+**What to take from Stripe instead:** reconcile against it. A daily job could list the day's succeeded PaymentIntents that carry our `kind` metadata and credit any the ledger lacks. Stripe retries a failed delivery for up to three days ([webhooks](https://docs.stripe.com/webhooks)), and after that only reconciliation would catch a missed event (inferred).
+
+### Gaps, most important first
+
+1. **Every Checkout would fail: `payment_method_types` is gone at our pinned version (verified; a blocker).**
+   - **The change:** from `2026-09-30.endive`, "Passing `payment_method_types` as a parameter when you create a Checkout Session now returns a `400` error" ([changelog](https://docs.stripe.com/changelog/endive/2026-09-30/remove-payment-method-types-checkout-sessions)). PaymentIntents lost the parameter too, with error `payment_method_types_no_longer_supported` ([changelog](https://docs.stripe.com/changelog/endive/2026-09-30/removes-the-payment-method-types-parameter-from-payment-intents-and-setup-intents)).
+   - **Where it hits us:** `stripe.ts` sends `payment_method_types[0]=card` under `2026-11-18.endive`, and `packages/auth/test/billing.test.ts:738` asserts it. The faked Stripe can't catch a 400 from the real one.
+   - **The fix:** replace it with `allowed_payment_method_types[0]=card`, a filter on the dynamically eligible set ([Checkout Session create](https://docs.stripe.com/api/checkout/sessions/create)), and update the test. `chargeSaved` doesn't send the parameter and is unaffected.
+   - **Wallets (inferred):** Apple Pay and Google Pay stay available, since they are card payment methods, while Link drops out, since it is its own type.
+   - **Before billing goes on:** one manual Checkout in a Stripe sandbox, which is the only check that would have caught this.
+2. **Tax: as built, we would sell digital services with no sales tax or VAT and no customer location collected (verified from the code: no `automatic_tax`, no `tax_code`, no address collection).**
+   - **What Stripe's docs say (verified):**
+     - **UK:** a business based outside the UK "must register in the UK within 30 days of performing the first taxable transaction there", which is one sale to a UK consumer ([UK](https://docs.stripe.com/tax/supported-countries/europe/collect-tax?tax-jurisdiction-europe=united-kingdom)).
+     - **EU:** "If your business is based outside the EU, you might need to register to collect VAT from your first sale in an EU country", with non-Union OSS as the single registration ([EU](https://docs.stripe.com/tax/supported-countries/european-union)).
+     - **Registrations:** "Stripe Tax only collects tax in jurisdictions where you have an active registration" ([Checkout tax](https://docs.stripe.com/tax/checkout/page)).
+     - **Who decides:** Stripe's docs leave where to register to "your tax advisor" ([registering](https://docs.stripe.com/tax/registering)), and so do I.
+   - **Option A, Managed Payments (Stripe as merchant of record).** It "handles sales tax, VAT, and GST compliance in more than 80 countries, along with fraud prevention, dispute management, and transaction-level customer support" ([Managed Payments](https://docs.stripe.com/payments/managed-payments)). The fee is 3.5% on top of processing ([pricing FAQ](https://support.stripe.com/questions/managed-payments-pricing)). Eligible codes include `txcd_10105001`, AI as a service, personal use ([eligibility](https://docs.stripe.com/payments/managed-payments/eligibility)). Its catches:
+     - **Auto top-up:** it doesn't support "advanced integrations with the Payment Intents API", so auto top-up as built (an off-session PaymentIntent) wouldn't work under it (inferred from that list).
+     - **What customers see:** they see Link as the seller ("Sold through Link"), with `LINK.COM*` on statements ([how it works](https://docs.stripe.com/payments/managed-payments/how-it-works)).
+     - **Refunds:** Stripe "can issue refunds within 60 days" without asking.
+   - **Option B, Stripe Tax on our own Checkout.** On the session: `automatic_tax[enabled]=true`, `line_items[0][price_data][product_data][tax_code]=<code>`, `line_items[0][price_data][tax_behavior]=exclusive|inclusive`, `customer_update[address]=auto` (we pass an existing customer), and `billing_address_collection=auto` ([Checkout tax](https://docs.stripe.com/tax/checkout/page), verified). Other consequences:
+     - **Top-ups:** a top-up then needs the [Tax Calculations and Transactions APIs](https://docs.stripe.com/tax/custom) against the saved address (verified that the APIs exist; the PaymentIntent recipe wasn't read in full).
+     - **Google Pay:** "To make sure Google Pay is offered… while using Stripe Tax in Checkout, you must collect a shipping address" (verified).
+     - **Registrations:** we would file in each jurisdiction ourselves.
+   - **The price model:** whichever option, `model.py` has neither tax nor a merchant-of-record fee. Tax-inclusive or exclusive changes what "$10 for 70 minutes" means abroad.
+   - **My read (inferred):** for one maintainer selling small packs worldwide, Managed Payments costs less effort than registering for UK VAT and EU OSS. The price is auto top-up or a redesign of it. Either way, decide before billing goes on.
+3. **Terms and consent for saving the card and charging it off session (verified requirement; our terms don't meet it yet).**
+   - **What Stripe requires before saving or charging a card:** terms stating "the customer's agreement allowing you to initiate a payment", "the anticipated timing and frequency of payments (for example… unscheduled top-ups)", "how you determine the payment amount", "explicit consent… for this specific use", and "a record of your customer's written agreement" ([save during payment](https://docs.stripe.com/payments/advanced/save-during-payment)).
+   - **Where we stand:** our terms page still says "VizMode is free for now" and speaks of "a paid plan". Every Checkout saves the card (`setup_future_usage`) whether or not the person ever turns auto top-up on.
+   - **What Stripe recommends:** "custom text to link out to any relevant terms regarding the usage of saved payment information", and it points to the EDPB's guidance on storing cards ([Checkout save](https://docs.stripe.com/payments/checkout/save-during-payment.md?ui=full-page)).
+   - **The changes:**
+     - **Terms:** describe auto top-up: the threshold, the pack, the monthly ceiling, and how to turn it off.
+     - **At Checkout:** `custom_text[submit][message]` saying the card is kept for auto top-up per the terms.
+     - **Consent:** `consent_collection[terms_of_service]=required`, which needs the terms URL set in the Dashboard (inferred).
+     - **Saving:** set `setup_future_usage` only when the person chose auto top-up before paying.
+     - **The record:** keep the consent (time, terms version) in the ledger.
+4. **Credential-on-file indicator on top-ups (verified).**
+   - **The requirement:** "Credential-on-file (CoF) is a card network requirement." For an off-session charge, "make sure you set `stored_credential_usage`". `unscheduled` is for "top-ups" ([save and reuse](https://docs.stripe.com/payments/cards/save-and-reuse)).
+   - **The change:** add `payment_method_options[card][stored_credential_usage]=unscheduled` to `chargeSaved`.
+   - **The matching save-side `setup_credential_usage`:** not in the Checkout Session API reference I read, so it may not be settable from Checkout. To be checked in a sandbox.
+   - **SCA:** with `off_session=true`, "Stripe requests exemptions using customer information from a previous on-session transaction" (verified). Our handling of `authentication_required` (turn auto top-up off and tell the person) is right.
+5. **EU and UK withdrawal rights (verified law; what it means for us is inferred, and for the lawyer reviewing this week).**
+   - **The rules:** Directive 2011/83/EU gives consumers "a period of 14 days to withdraw" (Art. 9). Digital content loses the right only "if the performance has begun with the consumer's prior express consent and his acknowledgment that he thereby loses his right of withdrawal" (Art. 16(m)). Without that consent the consumer "shall bear no cost" (Art. 14(4)(b)) ([EUR-Lex](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0083)).
+   - **Where we stand:** we collect no such consent.
+   - **The changes:**
+     - **At Checkout:** `consent_collection` with `custom_text[terms_of_service_acceptance][message]` asking for that consent and acknowledgment.
+     - **The confirmation:** a receipt that confirms it.
+     - **A simpler policy alongside:** refund unused bought minutes on request within 14 days. `CreditsOps.refund` already takes back only what is left.
+6. **Receipts (verified; Dashboard settings, not code).**
+   - **Turning them on:** "Stripe doesn't email every receipt it creates": turn on Customer emails › Successful payments and Refunds. Receipts go to the payment's customer email in live mode only.
+   - **Required details:** legal business name, support address and email, and privacy policy URL.
+   - **Invoices:** `invoice_creation[enabled]=true` gives an itemized paid invoice (for EU business buyers), "priced separately" ([receipts](https://docs.stripe.com/receipts)).
+   - **Under Managed Payments:** Link sends them instead.
+7. **Webhook hardening (verified recommendations).**
+   - **Thin events.** Stripe now says "We recommend using thin events instead of snapshot events" and "Create thin event destinations instead of snapshot webhook endpoints" when you have none ([upgrades](https://docs.stripe.com/upgrades)). Our README says to create a snapshot destination.
+     - **Why it matters:** thin payloads don't change across API versions. Each event costs one or two reads, of the event and its object.
+     - **Our types:** they have `v1.` equivalents ([migration](https://docs.stripe.com/webhooks/migrate-snapshot-to-thin-events)).
+     - **When:** since no destination exists yet, choosing thin now saves a migration later. Snapshot pinned to `2026-11-18.endive` still works.
+   - **IP allowlisting.** "Use both of these protections: IP allowlisting… Signature verification" ([webhooks](https://docs.stripe.com/webhooks), list at [docs.stripe.com/ips](https://docs.stripe.com/ips)). We rate-limit the route per address at 300 a minute, which could also throttle Stripe's own bursts (inferred). Allowlist Stripe's addresses instead.
+   - **Early fraud warnings.** Add `radar.early_fraud_warning.created`. About 40% of Visa and Mastercard warnings become fraud disputes if not refunded. Refunding "is most worthwhile on charges at or below your dispute fee" ([how disputes work](https://docs.stripe.com/disputes/how-disputes-work)). Our packs ($5 to $20) are near or below it (inferred), so refund the unspent part and turn auto top-up off, as a dispute does now.
+   - **`charge.dispute.closed`.** A won dispute returns the money, and we never give the minutes back (verified from the code). Small, but fair.
+   - **Landing-page fulfillment.** Stripe recommends `success_url=…?session_id={CHECKOUT_SESSION_ID}` and running fulfillment from the landing page too ([fulfillment](https://docs.stripe.com/checkout/fulfillment.md?ui=full-page)). Checkout already "waits up to 10 seconds" for our webhook's answer before redirecting, so this is minor.
+8. **Idempotency edge cases (verified rules; the failure paths are inferred from our code).**
+   - **The rules:** keys "can be removed… after they're at least 24 hours old. We generate a new request if a key is reused after the original is pruned." Retries "return the saved response, including `500` errors". "Avoid using… personal identifiers" as keys ([idempotency](https://docs.stripe.com/api/idempotent_requests)).
+   - **Top-ups:** a top-up whose answer was lost, retried more than 24 hours later at the next spend, and whose webhook also never arrived, would be a second charge.
+   - **Customers:** `createCustomer` within 24 hours of an account's deletion and re-creation returns the deleted customer.
+   - **The fixes:** use a random key per attempt, stored in the ledger. Before retrying an attempt older than about 20 hours, list the customer's PaymentIntents and match the attempt in their metadata.
+9. **Smaller items.**
+   - **Keys:** require an `rk_` key in production (`billingOf` accepts `sk_`). Rotate it, and the webhook secret, on a schedule ([keys](https://docs.stripe.com/keys-best-practices)).
+   - **Previews to watch, not adopt:**
+     - **The Off-Session Payments API:** `cadence: unscheduled` and built-in retries, but it needs `2026-04-22.preview` ([migration](https://docs.stripe.com/payments/off-session-payments/migrate-from-payment-intents)).
+     - **Accounts v2 as customers:** "public preview for other Stripe users" ([Checkout save](https://docs.stripe.com/payments/checkout/save-during-payment.md?ui=full-page)).
+
+### What we already do right (verified against the pages above)
+
+- **Hosted full-page Checkout:** Stripe's "Recommended" payment UI ([online payments](https://docs.stripe.com/payments/online-payments)). No card data touches us.
+- **The API version:** pinned on every request. `2026-11-18.endive` is the newest GA version, and its section of the changelog has no breaking changes ([changelog](https://docs.stripe.com/changelog), [upgrades](https://docs.stripe.com/upgrades)).
+- **Signature verification:** as Stripe specifies. Only `t` and `v1` are used, debug entries are ignored, the comparison is constant time, any `v1` may match while a secret rolls, the tolerance is 300 s (the libraries' default), and the raw body is verified before parsing ([webhooks](https://docs.stripe.com/webhooks)).
+- **Duplicates and order:** events are applied once by id, purchases credited once by PaymentIntent (Stripe warns of "two separate Event objects" for one change), nothing depends on order, and refunds or disputes that arrive before their payment are kept.
+- **Failures and scope:** a failure answers 500 so Stripe retries, and the route listens only to the event types it needs.
+- **Off-session top-ups:** `off_session=true` and `confirm=true` with idempotency keys; declines and `authentication_required` stop auto top-up and tell the person; there is a monthly ceiling; one top-up runs at a time.
+- **Pricing and session creation:** prices are set on the server only. Checkout creation is rate-limited per person, as the API reference asks ("protect your Session-creation endpoint"). Discounted sessions expire in 31 minutes, inside Stripe's 30-minute-to-24-hour range.
+- **Keys and deletion:** a restricted key is recommended in the README, with right-sized permissions. Deleting an account deletes the Stripe customer, detaching the card.
+- **Minutes in our own ledger:** matches Stripe's advice to persist entitlements locally. Billing Credits' prohibited uses (gift cards, stored value, third parties) don't apply to us either way.
+
+### Open
+
+- **The blocker:** fix gap 1, then run one sandbox Checkout and one sandbox top-up before billing goes on.
+- **For the user:** merchant of record (Managed Payments, without auto top-up as built) or Stripe Tax with our own registrations, decided with a tax advisor. The tax code, and inclusive or exclusive pricing, follow from that.
+- **For the lawyer (week of 2026-12-07):** the payment and auto top-up terms, the withdrawal consent wording, and the refund-within-14-days policy.
+- **Not verified:** whether Checkout shows its own save-card disclosure for `setup_future_usage`; whether `setup_credential_usage` can be set through Checkout; Stripe Tax's fee; the current US dispute fee.
