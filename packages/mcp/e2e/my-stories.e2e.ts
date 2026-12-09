@@ -656,12 +656,11 @@ void suite(
        * open, and picks Edit details.
        */
       const editDetails = async (tab: Page, more: Locator, shot: string) => {
-        await more.scrollIntoViewIfNeeded();
+        // Pressed once: a second press closes the menu (island.ts).
+        await awake(more);
         const menu = tab.getByRole("menuitem", { name: "Edit details…" });
-        for (let i = 0; i < 20 && !(await menu.isVisible()); i++) {
-          await more.click();
-          await menu.waitFor({ timeout: 500 }).catch(() => undefined);
-        }
+        await more.click();
+        await menu.waitFor({ timeout: 30_000 });
         await snap(tab, shot);
         await menu.click();
         const dialog = tab.getByRole("dialog", { name: "Edit details" });

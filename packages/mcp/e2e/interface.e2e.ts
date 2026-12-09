@@ -81,6 +81,7 @@ import {
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { openStoryShare } from "./story-share.ts";
+import { awake } from "./island.ts";
 import { holdVideos } from "./videos.ts";
 
 const siteConfig = new URL(
@@ -727,12 +728,14 @@ void suite(
               href: li.querySelector("a.title")?.getAttribute("href") ?? "",
               poster: li.querySelector("img")?.getAttribute("src") ?? "",
               length: li.querySelector(".length")?.textContent ?? "",
+              count: li.querySelector(".count")?.textContent ?? "",
             })),
           );
           assert.deepEqual(
             shown.map(({ title, href, poster }) => ({ title, href, poster })),
             featuredStories().map(({ story, poster }) => ({
-              title: story.title,
+              // A series' title is read as one, for screen readers.
+              title: "kind" in story ? `Series: ${story.title}` : story.title,
               href:
                 "kind" in story
                   ? `/series/${story.id}`
@@ -741,8 +744,13 @@ void suite(
             })),
             "More stories are the featured stories, in order",
           );
-          for (const { title, length } of shown) {
-            assert.match(length, /^Length \d+:\d\d$/, `${title}: its length`);
+          // A story's card shows its length; a series' card, its count.
+          for (const { title, href, length, count } of shown) {
+            if (href.startsWith("/series/")) {
+              assert.match(count, /^\d+ stories$/, `${title}: its count`);
+            } else {
+              assert.match(length, /^Length \d+:\d\d$/, `${title}: its length`);
+            }
           }
           for (const img of await cards.locator("img").all()) {
             await img.scrollIntoViewIfNeeded();
@@ -1195,23 +1203,19 @@ async function pressBeforeLoad(
 }
 
 /**
- * Presses a button until what it opens shows: a press before the
- * page's island has hydrated does nothing.
+ * Presses a button once its island has woken, and waits until what it
+ * opens shows. A press before then does nothing; but pressed again in
+ * case, as this did after a second, a toggle closes what the first
+ * press opened, or takes back the vote it cast, once a busy machine
+ * gets to the first.
  */
 async function clickUntil(
   button: ReturnType<Page["locator"]>,
   opened: ReturnType<Page["locator"]>,
 ): Promise<void> {
-  for (let tries = 0; tries < 20; tries++) {
-    await button.click();
-    try {
-      await opened.waitFor({ state: "visible", timeout: 1000 });
-      return;
-    } catch {
-      // Not hydrated yet.
-    }
-  }
-  throw new Error(`${String(button)} never opened ${String(opened)}`);
+  await awake(button);
+  await button.click();
+  await opened.waitFor({ state: "visible", timeout: 30_000 });
 }
 
 /** Opens a story page's sheet from the player's Share, the page's one. */
