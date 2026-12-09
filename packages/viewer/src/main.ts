@@ -19,10 +19,9 @@ const query = new URLSearchParams(location.search);
 const session =
   /\/s\/([\w-]+)/.exec(location.pathname)?.[1] ?? query.get("session") ?? "dev";
 const pinned = query.get("beat");
-const connection = new Connection(
-  query.get("server") ?? location.origin,
-  session,
-);
+// Only the server that served this page: a story is code, and this
+// window runs it unsandboxed, so a link may not name another server's.
+const connection = new Connection(location.origin, session);
 
 startViewer({
   mount: document.body,

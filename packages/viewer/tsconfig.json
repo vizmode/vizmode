@@ -8,6 +8,7 @@
     "vite.shell.config.ts",
     "vite.export.config.ts",
     "vite.player.config.ts",
+    "vite.gate.config.ts",
     "../scene/src/**/*.d.ts"
   ],
   "compilerOptions": {

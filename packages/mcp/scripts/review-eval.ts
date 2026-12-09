@@ -282,7 +282,7 @@ async function draw(
   const drawn = await drawReview(
     content,
     poster,
-    localReviewDrawing(content, shaper, rasterizer, new FileStore(c.id, home)),
+    localReviewDrawing(content, rasterizer, new FileStore(c.id, home)),
   );
   const dir = path.join(out, "cases", c.id);
   await fs.mkdir(dir, { recursive: true });

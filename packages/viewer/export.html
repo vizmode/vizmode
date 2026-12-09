@@ -2,6 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- The story's code runs here, wherever the page is put: it may
+         reach no network, post no form and change no base, as the
+         site's story frames may not (packages/site's STORY_CSP). A
+         meta tag cannot sandbox, so it keeps generated code, which runs
+         components natively; it gives no more than the page's own
+         inline script has. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"

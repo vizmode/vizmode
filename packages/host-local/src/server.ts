@@ -142,7 +142,7 @@ export class LocalServer {
       const m = /^\/api\/sessions\/([\w-]+)\/live$/.exec(
         new URL(req.url ?? "/", "http://x").pathname,
       );
-      if (m === null || !this.#own(req)) {
+      if (m === null || refused(req, this.#port, this.#options.host) !== null) {
         socket.destroy();
         return;
       }
@@ -200,27 +200,6 @@ export class LocalServer {
     });
   }
 
-  /**
-   * Whether a request is this server's own: addressed to it by a
-   * loopback name, so that a name which merely resolves here (DNS
-   * rebinding) is refused, and sent from one of its own pages or from
-   * no page at all. A sandboxed frame's opaque origin, "null", is any
-   * page's to make, so it is refused too.
-   */
-  #own(req: http.IncomingMessage): boolean {
-    const names = ["127.0.0.1", "localhost", "[::1]"].map(
-      (name) => `${name}:${this.#port}`,
-    );
-    const host = req.headers.host?.toLowerCase();
-    if (host === undefined || !names.includes(host)) {
-      return false;
-    }
-    const origin = req.headers.origin?.toLowerCase();
-    return (
-      origin === undefined || names.some((name) => origin === `http://${name}`)
-    );
-  }
-
   /** The viewer settings, as a part of a session's state. */
   async #prefs(): Promise<{ prefs?: ViewerPrefs }> {
     const prefs = await new FilePrefs(this.#options.root).load();
@@ -235,14 +214,16 @@ export class LocalServer {
     const p = url.pathname;
     let m: RegExpExecArray | null;
     log(`${req.method ?? "?"} ${p} origin=${req.headers.origin ?? "-"}`);
-    // Only this server's own pages, and requests with no origin at all
-    // (a navigation, or a program on this computer), are answered. The
-    // in-chat view carries the whole viewer and fetches nothing from
-    // here, so no other origin has a reason to; any other website open
-    // in the same browser would otherwise read every session on disk.
-    if (!this.#own(req)) {
+    // Only this server's own pages read what it serves: every session on
+    // this computer, its narration and its code. No other origin may
+    // read (no CORS headers at all), a name rebound to this address
+    // reaches nothing, and another site's page may not make the browser
+    // ask for anything here, save by sending the person to a page.
+    const why = refused(req, this.#port, this.#options.host);
+    if (why !== null) {
+      log(`refused ${req.method ?? "?"} ${p}: ${why}`);
       res.writeHead(403, { "content-type": "text/plain" });
-      res.end("the VizMode server answers only its own pages");
+      res.end(`refused: ${why}`);
       return;
     }
     if (p === "/") {
@@ -341,6 +322,10 @@ export class LocalServer {
       res.writeHead(200, {
         "content-type": asset.type,
         "cache-control": "public, max-age=31536000, immutable",
+        // Sound or a picture, never a page: whatever type a fork stored
+        // it with, it runs nothing here and is read as nothing else.
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; sandbox",
       });
       res.end(asset.bytes);
       return;
@@ -505,6 +490,52 @@ export function log(line: string): void {
       ),
     )
     .catch(() => undefined);
+}
+
+/**
+ * Why a request to the local server is refused, or null when it may be
+ * answered. It must name this server by its address (127.0.0.1,
+ * localhost or ::1, and the port), as a page this server served does: a
+ * page of another site whose name was rebound to this address names
+ * that site. A page of another origin may neither read from here nor
+ * open a socket; a page of another site may not even send a request,
+ * except by taking the person to a page here, as a link to a session's
+ * window does.
+ */
+export function refused(
+  req: Pick<http.IncomingMessage, "headers">,
+  port: number,
+  host = "127.0.0.1",
+): string | null {
+  const names = new Set(
+    [
+      "127.0.0.1",
+      "localhost",
+      "[::1]",
+      host.includes(":") ? `[${host}]` : host,
+    ].map((h) => `${h}:${port}`),
+  );
+  const named = req.headers.host?.toLowerCase();
+  if (named === undefined || !names.has(named)) {
+    return `this server answers only to its own address, not "${named ?? ""}"`;
+  }
+  const origin = req.headers.origin;
+  if (
+    origin !== undefined &&
+    !(origin.startsWith("http://") && names.has(origin.slice(7)))
+  ) {
+    return `a page of ${origin} may not reach this server`;
+  }
+  const site = req.headers["sec-fetch-site"];
+  if (
+    site !== undefined &&
+    site !== "same-origin" &&
+    site !== "none" &&
+    req.headers["sec-fetch-mode"] !== "navigate"
+  ) {
+    return "a page of another site may not ask this server for anything";
+  }
+  return null;
 }
 
 function safeJoin(root: string, rel: string): string {

@@ -17,6 +17,12 @@
  * and the view is pinned to that turn, as it was then. A rejected beat
  * of that time renders nothing.
  *
+ * A host never loads this page itself: it loads the gate (gate.ts),
+ * which runs this page in a sandboxed frame of its own, since the
+ * components a story carries run here, and carries between it and the
+ * host only what a view needs. The gate tells the model what the person
+ * does in the view, from the events it carries.
+ *
  * Framed by a page of VizMode's own site instead (`#relay`), it plays
  * as the site's player does (relayed.ts). The site serves its own
  * build of that alone, player.ts, which carries none of this file's
@@ -26,10 +32,10 @@
 
 import "./frame.css";
 import { App, PostMessageTransport } from "@modelcontextprotocol/ext-apps";
-import type { ViewerEvent } from "@vizmode/core";
 import { chatChunks } from "./chat-chunks.ts";
 import { chunksFrom, shellParts } from "./chunks/loader.ts";
 import { McpSharing, McpSource } from "./mcp-source.ts";
+import { PortTransport, gatePort, gated } from "./port-transport.ts";
 import { hostInsets } from "./insets.ts";
 import { SIGNIN_META, SITE_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
@@ -162,7 +168,7 @@ app.ontoolresult = (result) => {
   started = true;
   document.body.dataset.state = "loading";
   const session = r.session;
-  const source = withModelContext(new McpSource(app, session));
+  const source = new McpSource(app, session);
   reportHost(source);
   tellChunks = (line) => source.report(line);
   for (const line of chunkNotes.splice(0)) {
@@ -215,65 +221,17 @@ app.ontoolresult = (result) => {
   });
 };
 
-/**
- * Passes what the user does to the model too, so Claude's next turn can
- * respond. Each update replaces the last, so it carries recent history.
- */
-function withModelContext(source: Source): Source {
-  const seen: string[] = [];
-  const describe = (event: Omit<ViewerEvent, "at">): string | null => {
-    if (event.kind === "param" && event.param !== undefined) {
-      return `set ${event.param} to ${String(event.value)} (on ${event.beat})`;
-    }
-    if (event.kind === "click" && event.node !== undefined) {
-      return event.param === undefined && event.notes !== undefined
-        ? `played ${event.notes} on ${event.node} (on ${event.beat})`
-        : `clicked ${event.node} (on ${event.beat})`;
-    }
-    if (event.kind === "replay") {
-      return `replayed ${event.beat}`;
-    }
-    return null;
-  };
-  return {
-    state: () => source.state(),
-    audio: (key) => source.audio(key),
-    image: (key) => source.image(key),
-    listen: (onMessage, onOpen) => source.listen(onMessage, onOpen),
-    report: (message) => source.report(message),
-    expect: (on) => source.expect?.(on),
-    send: (event) => {
-      source.send(event);
-      const line = describe(event);
-      if (line === null) {
-        return;
-      }
-      // Collapse repeated moves of one param into its latest value.
-      const key = line.replace(/ to .*/, "");
-      const at = seen.findIndex((l) => l.startsWith(key));
-      if (at >= 0) {
-        seen.splice(at, 1);
-      }
-      seen.push(line);
-      void app
-        .updateModelContext({
-          content: [
-            {
-              type: "text",
-              text: `In the VizMode scene, the user ${seen.slice(-6).join("; ")}. Call scene_get for the details.`,
-            },
-          ],
-        })
-        .catch(() => undefined);
-    },
-  };
-}
-
 const query = paramsOf(location);
 if (query.has("relay")) {
   startRelayedView(query);
 } else {
-  await app.connect(new PostMessageTransport(window.parent, window.parent));
+  // Inside the gate, over the port it gives this page alone; a host
+  // that loads this page itself, over the windows.
+  await app.connect(
+    gated()
+      ? new PortTransport(await gatePort())
+      : new PostMessageTransport(window.parent, window.parent),
+  );
   fitHost();
   // The fonts every story draws in, asked for now, while the host has
   // yet to send the call's result; MathJax waits for a formula.

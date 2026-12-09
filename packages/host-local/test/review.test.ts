@@ -88,7 +88,7 @@ void suite("review's pictures and words", () => {
   void test("each end frame is the frame the story shows at that beat's end", async () => {
     const s = await story();
     const content = publicContent(publicStory(s.record));
-    const on = localReviewDrawing(content, shaper, rasterizer, s.host.store);
+    const on = localReviewDrawing(content, rasterizer, s.host.store);
     for (const frame of reviewFrames(content).filter(
       (f) => f.kind === "end-frame",
     )) {
@@ -110,7 +110,7 @@ void suite("review's pictures and words", () => {
     const { pictures, holds } = await drawReview(
       content,
       poster,
-      localReviewDrawing(content, shaper, rasterizer, s.host.store),
+      localReviewDrawing(content, rasterizer, s.host.store),
     );
     assert.deepEqual(holds, []);
     assert.deepEqual(
@@ -208,7 +208,7 @@ void suite("review's pictures and words", () => {
         }
         stories++;
         const content: StoryContent = publicContent(publicStory(s.record));
-        const on = localReviewDrawing(content, shaper, rasterizer, store);
+        const on = localReviewDrawing(content, rasterizer, store);
         for (const frame of reviewFrames(content).filter(
           (f) => f.kind === "end-frame",
         )) {

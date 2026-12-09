@@ -9,6 +9,14 @@
  * (Connection), and carries each call across by postMessage, as an MCP
  * host carries the in-chat view's calls to its server.
  *
+ * Calls and answers travel over a MessagePort, not the windows: the
+ * frame says hello as it starts, before any story code runs, and the
+ * page answers the first hello from its frame, once, with a port. A
+ * frame may navigate itself, which no policy stops, to a page that keeps
+ * the sandbox and so looks like the player (the same window, the same
+ * opaque origin) but may reach the network; that page's hello gets no
+ * port, and the player's port went with the player.
+ *
  * The frame side is a Source like any other (RelaySource). The page
  * side (serveRelay) answers only the frame it made, and only the few
  * calls a viewer makes of its own session: the state, an asset by its
@@ -27,6 +35,9 @@ import type { PlayerVideo } from "./video/protocol.ts";
 
 const CALL = "vizmode-relay";
 const LIVE = "vizmode-relay-live";
+/** The frame's hello, and the page's answer, which carries the port. */
+const HELLO = "vizmode-relay-hello";
+const PORT = "vizmode-relay-port";
 
 type Op =
   | "state"
@@ -178,6 +189,43 @@ export interface StoryName {
  */
 let nextCall = 1;
 
+/** The frame's port to the page, one for every RelaySource in it. */
+let relayPort: Promise<MessagePort> | null = null;
+
+/**
+ * The port the page around the frame answers the frame's hello with.
+ * The hello is said again until it is answered, since the page may
+ * start listening after the frame has loaded.
+ */
+function portOf(host: Window): Promise<MessagePort> {
+  relayPort ??= new Promise<MessagePort>((resolve) => {
+    let said = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const hello = () => {
+      host.postMessage({ kind: HELLO }, "*");
+      said++;
+      timer = setTimeout(hello, said < 50 ? 100 : 1000);
+    };
+    const onMessage = (e: MessageEvent) => {
+      const port = e.ports[0];
+      if (
+        e.source !== host ||
+        (e.data as { kind?: unknown } | null)?.kind !== PORT ||
+        port === undefined
+      ) {
+        return;
+      }
+      removeEventListener("message", onMessage);
+      clearTimeout(timer);
+      port.start();
+      resolve(port);
+    };
+    addEventListener("message", onMessage);
+    hello();
+  });
+  return relayPort;
+}
+
 /** The viewer's side: a Source whose every call the page around it answers. */
 export class RelaySource implements Source {
   readonly #host: Window;
@@ -191,29 +239,28 @@ export class RelaySource implements Source {
 
   constructor(host: Window = parent) {
     this.#host = host;
-    addEventListener("message", (e: MessageEvent) => {
-      if (e.source !== this.#host) {
-        return;
-      }
-      const data = e.data as Answer | Live | null;
-      if (data?.kind === CALL) {
-        const waiting = this.#waiting.get(data.id);
-        this.#waiting.delete(data.id);
-        if (data.ok) {
-          waiting?.resolve(data.value);
-        } else {
-          waiting?.reject(new Error(data.error));
+    void portOf(host).then((port) =>
+      port.addEventListener("message", (e: MessageEvent) => {
+        const data = e.data as Answer | Live | null;
+        if (data?.kind === CALL) {
+          const waiting = this.#waiting.get(data.id);
+          this.#waiting.delete(data.id);
+          if (data.ok) {
+            waiting?.resolve(data.value);
+          } else {
+            waiting?.reject(new Error(data.error));
+          }
+        } else if (data?.kind === LIVE) {
+          if (data.event === "open") {
+            this.#onOpen?.();
+          } else if (data.event === "video") {
+            this.#onVideo?.(data.video);
+          } else {
+            this.#onMessage?.(data.message);
+          }
         }
-      } else if (data?.kind === LIVE) {
-        if (data.event === "open") {
-          this.#onOpen?.();
-        } else if (data.event === "video") {
-          this.#onVideo?.(data.video);
-        } else {
-          this.#onMessage?.(data.message);
-        }
-      }
-    });
+      }),
+    );
   }
 
   #call<T>(op: Op, ...args: unknown[]): Promise<T> {
@@ -229,9 +276,8 @@ export class RelaySource implements Source {
 
   #tell(op: Op, args: readonly unknown[], id = 0): void {
     const call: Call = { kind: CALL, id, op, args };
-    // The page around the frame is the only one it answers to; the frame
-    // cannot name its origin, so it is addressed by the window itself.
-    this.#host.postMessage(call, "*");
+    // Only over the port the page gave this document.
+    void portOf(this.#host).then((port) => port.postMessage(call));
   }
 
   state(): Promise<SessionState> {
@@ -564,8 +610,10 @@ export function serveRelay(
 ): () => void {
   let listening = false;
   let unwatch: (() => void) | null = null;
+  /** The port given to the frame's first hello; nothing else is answered. */
+  let port: MessagePort | null = null;
   const post = (m: Answer | Live, transfer: Transferable[] = []) =>
-    frame.contentWindow?.postMessage(m, "*", transfer);
+    port?.postMessage(m, transfer);
   const answer = async (call: Call): Promise<void> => {
     try {
       switch (call.op) {
@@ -724,19 +772,28 @@ export function serveRelay(
     }
   };
   const onMessage = (e: MessageEvent) => {
-    const call = e.data as Call | null;
     if (
+      port !== null ||
       e.source !== frame.contentWindow ||
       e.origin !== "null" ||
-      call?.kind !== CALL
+      (e.data as { kind?: unknown } | null)?.kind !== HELLO
     ) {
       return;
     }
-    void answer(call);
+    const channel = new MessageChannel();
+    port = channel.port1;
+    port.onmessage = (m: MessageEvent) => {
+      const call = m.data as Call | null;
+      if (call?.kind === CALL) {
+        void answer(call);
+      }
+    };
+    frame.contentWindow?.postMessage({ kind: PORT }, "*", [channel.port2]);
   };
   addEventListener("message", onMessage);
   return () => {
     removeEventListener("message", onMessage);
+    port?.close();
     unwatch?.();
   };
 }
