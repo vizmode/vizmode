@@ -739,6 +739,17 @@ export async function deleteSeries(
   const step = (await studio(env, { studioId: personId }).deleteSeries(
     owned.seriesId,
   )) as Step<Series.Ref>;
+  if (!step.ok && step.problems.includes(NOT_YOUR_SERIES)) {
+    // The studio deleted it already, and telling the PublicDomain then
+    // failed (SeriesOps.run), so its public page still stands: the
+    // page is this person's, so finish the deletion now, or no retry
+    // ever could.
+    await publicDomain(env).forgetSeries({
+      studioId: personId,
+      seriesId: owned.seriesId,
+    });
+    return { ok: true };
+  }
   return step.ok ? { ok: true } : { ok: false, problems: step.problems };
 }
 
