@@ -732,19 +732,38 @@ async function lintTravels(
         }
       }
     }
-    const travellers = [
+    const moving = [
       ...new Set([...placed, ...[...reflowing].flatMap(items)]),
     ].filter(
       (id) =>
         before.nodes.some((n) => n.id === id) &&
         after.nodes.some((n) => n.id === id),
     );
-    if (travellers.length === 0 || change.cue.ease === "snap") {
+    if (moving.length === 0 || change.cue.ease === "snap") {
       continue;
     }
     const start =
       drawn.get(before) ?? (await settle(before, library, shaper, base));
     if (!showsWholeFrame(start)) {
+      continue;
+    }
+    // Only what goes somewhere travels: an item a reflow leaves where
+    // it stood is at rest, and what it lies on is the state's to say.
+    const end =
+      drawn.get(after) ?? (await settle(after, library, shaper, base));
+    const travellers = moving.filter((id) => {
+      const was = start.nodes.get(id)?.box;
+      const now = end.nodes.get(id)?.box;
+      return (
+        was === undefined ||
+        now === undefined ||
+        Math.hypot(
+          (was.x0 + was.x1 - now.x0 - now.x1) / 2,
+          (was.y0 + was.y1 - now.y0 - now.y1) / 2,
+        ) > TOUCH
+      );
+    });
+    if (travellers.length === 0) {
       continue;
     }
     // The nodes whose words each traveller lies on, over or under, on
