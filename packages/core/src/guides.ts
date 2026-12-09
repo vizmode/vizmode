@@ -34,7 +34,162 @@ interface Guide {
   /** Standard components whose full signatures it carries. */
   readonly components: readonly string[];
   readonly body: string;
+  /**
+   * A guide too long to read in one answer comes in parts: its topic
+   * answers with their contents and the first part, and "topic/part"
+   * with one part. Every section heading of the body and every
+   * component of the guide is in exactly one part.
+   */
+  readonly parts?: readonly Part[];
 }
+
+/** A part of a guide: some of its sections, with their components. */
+interface Part {
+  readonly name: string;
+  /** One short line for the contents. */
+  readonly when: string;
+  /** The body's section headings it holds, as written there. */
+  readonly sections: readonly string[];
+  readonly components: readonly string[];
+}
+
+/**
+ * The most characters one answer of scene_guide or scene_library may
+ * have. Claude Code keeps a tool result over about 50,000 characters out
+ * of the model's context, in a file of escaped JSON that the model must
+ * dig the text out of, so every answer stays well within that.
+ */
+export const GUIDE_ANSWER_BUDGET = 25_000;
+
+/** The manual's own budget: read whole, once, under that same limit. */
+export const MANUAL_BUDGET = 45_000;
+
+const DIAGRAM_PARTS: readonly Part[] = [
+  {
+    name: "layout",
+    when: "rows, columns and grids, combining relations on two axes, frames around nodes, growing a layout, sizing to the room, setting things back, walking the eye through a diagram",
+    sections: [
+      "LAYOUT",
+      "COMBINING RELATIONS",
+      "EDGES",
+      "CONTAINERS",
+      "GROWING A LAYOUT",
+      "BOXES",
+      "WALKING THROUGH WHAT IS ON SCREEN",
+      "SETTING THINGS BACK",
+      "DRAWINGS AROUND A POINT OF THEIR OWN",
+      "FOLLOWING A COMPUTED POINT",
+      "POINTING INTO A LAYOUT",
+      "TILTING",
+      "PITFALLS",
+    ],
+    components: ["Box", "Row", "Column", "Grid", "Group", "Bundle"],
+  },
+  {
+    name: "shapes",
+    when: "loops, two-by-twos, steps, funnels and hourglasses, named levels, layered bands behind a stack, arcs round a ring",
+    sections: [
+      "SHAPES OF AN EXPLANATION",
+      "LAYERED STACKS",
+      "ARCS ROUND A RING",
+    ],
+    components: [
+      "Cycle",
+      "Quadrant",
+      "Staircase",
+      "Funnel",
+      "Tiers",
+      "Bands",
+      "Arc",
+    ],
+  },
+  {
+    name: "graphs",
+    when: "nodes joined by edges laid out for you, modules with ports, connectors and free arrows, routes around what lies between",
+    sections: ["GRAPHS", "PORTS", "CONNECTING"],
+    components: ["Graph", "Module", "Connector", "Arrow", "Shape"],
+  },
+  {
+    name: "sequence",
+    when: "who sends what to whom, in order: lifelines, messages, replies, busy bars, notes, loops and alternatives",
+    sections: ["WHO SENDS WHAT TO WHOM"],
+    components: ["Sequence"],
+  },
+  {
+    name: "tables",
+    when: "comparisons, truth tables and records' fields, with rows and cells as parts",
+    sections: ["TABLES"],
+    components: ["Table"],
+  },
+  {
+    name: "labels",
+    when: "naming parts of a node, labeling a drawing's parts with leaders, labeled points, notes beside a figure, text over lines, measurements",
+    sections: [
+      "PARTS OF A NODE",
+      "LABELING PARTS",
+      "LABELED POINTS",
+      "NOTES BESIDE A FIGURE",
+      "TEXT OVER LINES",
+      "MEASUREMENTS",
+    ],
+    components: ["Callouts", "Dots", "Notes", "Dimension"],
+  },
+  {
+    name: "drawings",
+    when: "parts placed inside an outline, organic shapes and scattered dots, cross-sections in concentric layers, a live close-up of a small part",
+    sections: [
+      "PARTS DRAWN INSIDE A SHAPE",
+      "ORGANIC SHAPES AND SCATTERED PARTS",
+      "CROSS-SECTIONS IN LAYERS",
+      "A CLOSE-UP OF A SMALL PART",
+    ],
+    components: ["Blob", "Scatter", "Layers", "Magnifier"],
+  },
+  {
+    name: "maps",
+    when: "coasts, territories and routes in longitude and latitude, a route drawing on behind a traveler, markers that pulse",
+    sections: ["MAPS"],
+    components: ["Map"],
+  },
+  {
+    name: "pages",
+    when: "a page of writing with its sentences, lines and paragraphs as parts",
+    sections: ["A PAGE OF WRITING"],
+    components: ["Page"],
+  },
+];
+
+const FIGURE_PARTS: readonly Part[] = [
+  {
+    name: "bodies",
+    when: "anything with a body as bones that turn at joints, the ready plans, poses, reach and stride, and colors that keep their own",
+    sections: ["BODIES", "COLORS", "PITFALLS"],
+    components: ["Rig"],
+  },
+  {
+    name: "people",
+    when: "a person with a pose and a mood, and speech and thought",
+    sections: ["PEOPLE", "SPEECH AND THOUGHT"],
+    components: ["Person", "Bubble"],
+  },
+  {
+    name: "animals",
+    when: "four-legged animals and birds composed from their build, whose bodies show how they feel",
+    sections: ["FOUR LEGS AND WINGS"],
+    components: ["Quadruped", "Avian"],
+  },
+  {
+    name: "things",
+    when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
+    sections: [
+      "GROWING THINGS",
+      "THINGS AND SIGNS",
+      "THE SKY",
+      "PHOTOGRAPHS AND PICTURES",
+    ],
+    components: ["Stem", "Icon", "Image", "Sun", "Planet", "Orbit"],
+  },
+];
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
@@ -71,6 +226,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Layers",
       "Magnifier",
     ],
+    parts: DIAGRAM_PARTS,
     body: String.raw`LAYOUT
 Put the parts in a Row, Column or Grid node and place that one node: equal gaps, no coordinates. The items take no "place" of their own and keep their ids.
   {"add": [{"id": "parse", "use": "Box", "props": {"label": "parse"}}, {"id": "check", "use": "Box", "props": {"label": "check"}},
@@ -861,6 +1017,7 @@ PITFALLS
       "Planet",
       "Orbit",
     ],
+    parts: FIGURE_PARTS,
     body: String.raw`BODIES
 Rig draws anything with a body as bones that turn at their joints, each wearing a shape. Name each bone, the bone it hangs "from", its "length" and its "angle" (degrees from its parent's direction; a root's from +x, and a root starts at its "offset"), and its shape: limb, taper, oval, box, ball, eye, spike or leaf, "width" wide, or [root, end]. A machine arm reaching for a part, added after it so the part shows in its grip:
   {"add": [{"id": "arm", "use": "Rig", "props": {"color": "gray", "pins": true, "ground": true, "bones": {
@@ -1194,4 +1351,136 @@ export function guideText(topic: Topic, library: Library): string {
   ]
     .filter((s) => s !== "")
     .join("\n");
+}
+
+/**
+ * Every name scene_guide answers to: each topic, and each part of a
+ * guide that comes in parts, "diagrams/sequence".
+ */
+export const GUIDE_PAGES: readonly string[] = TOPICS.flatMap((t) => [
+  t,
+  ...(GUIDES[t].parts ?? []).map((p) => `${t}/${p.name}`),
+]);
+
+/** The guide and part a page names, or undefined for no such page. */
+function pageOf(
+  page: string,
+): { topic: Topic; part: Part | undefined } | undefined {
+  const [topic = "", name] = page.split("/");
+  if (!(TOPICS as readonly string[]).includes(topic)) {
+    return undefined;
+  }
+  const t = topic as Topic;
+  if (name === undefined) {
+    return { topic: t, part: undefined };
+  }
+  const part = GUIDES[t].parts?.find((p) => p.name === name);
+  return part === undefined ? undefined : { topic: t, part };
+}
+
+/**
+ * The page of a guide that covers a standard component: its part,
+ * "diagrams/sequence", for a guide in parts, else its topic.
+ */
+export function guidePageFor(component: string): string | undefined {
+  const topic = guideFor(component);
+  if (topic === undefined) {
+    return undefined;
+  }
+  const part = GUIDES[topic].parts?.find((p) =>
+    p.components.includes(component),
+  );
+  return part === undefined ? topic : `${topic}/${part.name}`;
+}
+
+/**
+ * A guide's body cut at its section headings, lines in capitals: the
+ * text before the first, and each section with its heading.
+ */
+export function guideSections(topic: Topic): {
+  readonly intro: string;
+  readonly sections: ReadonlyMap<string, string>;
+} {
+  const sections = new Map<string, string>();
+  let intro = "";
+  let heading: string | undefined;
+  let lines: string[] = [];
+  const close = () => {
+    const text = lines.join("\n").replace(/\n+$/, "");
+    if (heading === undefined) {
+      intro = text;
+    } else {
+      sections.set(heading, text);
+    }
+  };
+  for (const line of GUIDES[topic].body.split("\n")) {
+    if (/^[A-Z][A-Z0-9 ,'()/&:.-]*[A-Z]$/.test(line)) {
+      close();
+      heading = line;
+      lines = [line];
+    } else {
+      lines.push(line);
+    }
+  }
+  close();
+  return { intro, sections };
+}
+
+/** The parts of a guide that comes in parts, none for one that does not. */
+export function guideParts(topic: Topic): readonly Part[] {
+  return GUIDES[topic].parts ?? [];
+}
+
+/**
+ * What scene_guide answers for a topic or a part, with the components'
+ * signatures from the library in use. A guide in one piece is answered
+ * whole. A guide in parts answers its topic with their contents and its
+ * first part, and "topic/part" with that part, each within
+ * GUIDE_ANSWER_BUDGET.
+ */
+export function guidePage(page: string, library: Library): string {
+  const found = pageOf(page);
+  if (found === undefined) {
+    throw new Error(
+      `no guide "${page}"; the guides are ${GUIDE_PAGES.join(", ")}`,
+    );
+  }
+  const { topic, part } = found;
+  const parts = GUIDES[topic].parts ?? [];
+  if (parts.length === 0) {
+    return guideText(topic, library);
+  }
+  const { intro, sections } = guideSections(topic);
+  const partText = (p: Part): string => {
+    const sigs = p.components
+      .filter((name) => library.has(name))
+      .map((name) => `  ${signature(name, library.get(name)!)}`);
+    return [
+      sigs.length > 0 ? `COMPONENTS\n${sigs.join("\n")}\n` : "",
+      ...p.sections.map((h) => `${sections.get(h) ?? ""}\n`),
+    ]
+      .filter((s) => s !== "")
+      .join("\n")
+      .replace(/\n+$/, "");
+  };
+  if (part !== undefined) {
+    const others = parts
+      .filter((p) => p !== part)
+      .map((p) => `${topic}/${p.name}`);
+    return [
+      `GUIDE: ${topic}/${part.name}, a part of the ${topic} guide: ${part.when}`,
+      partText(part),
+      "",
+      `The ${topic} guide's other parts: ${others.join(", ")}; scene_guide {"topic": "${topic}"} says what each covers.`,
+    ].join("\n");
+  }
+  const first = parts[0]!;
+  return [
+    `GUIDE: ${topic}, in parts. Read each part you need by its name, scene_guide {"topic": "${topic}/${(parts[1] ?? first).name}"}; the first follows these contents:`,
+    ...parts.map((p) => `  ${topic}/${p.name}: ${p.when}`),
+    "",
+    ...(intro === "" ? [] : [intro, ""]),
+    `PART: ${topic}/${first.name}`,
+    partText(first),
+  ].join("\n");
 }

@@ -48,7 +48,7 @@ import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
 import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
-import { TOPICS, guideFor, guideText } from "./guides.ts";
+import { GUIDE_PAGES, guidePage, guidePageFor } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import { faultLine, recordFault, toModel } from "./faults.ts";
@@ -1021,36 +1021,70 @@ export function registerTools(
     {
       title: "VizMode: components",
       description: LIBRARY_PRIMER,
-      inputSchema: z.object({ name: z.string().optional() }),
+      inputSchema: z.object({
+        name: z
+          .string()
+          .optional()
+          .describe(
+            "One component: your own one's TypeScript source, or a standard one's full props.",
+          ),
+        names: z
+          .array(z.string())
+          .optional()
+          .describe(
+            'Several at once, each answered as "name" answers it: ["Box", "Arrow", "Gear"].',
+          ),
+        props: z
+          .boolean()
+          .optional()
+          .describe(
+            "With name or names: each component's props alone, without what it is, and your own ones' props in place of their source.",
+          ),
+      }),
       annotations: { readOnlyHint: true },
     },
-    ({ name }) => {
+    ({ name, names, props }) => {
       const s = sessions.current;
       const own = s.record.libraries[s.libraryVersion - 1]?.sources ?? {};
-      if (name !== undefined) {
-        const src = own[name];
-        if (src !== undefined) {
-          return { content: [text(src)] };
-        }
-        const std = s.library(0).get(name);
+      const lib = s.library();
+      const asked = [...(name === undefined ? [] : [name]), ...(names ?? [])];
+      if (asked.length > 0) {
+        const one = (n: string): string | undefined => {
+          const src = own[n];
+          const comp = lib.get(n) ?? s.library(0).get(n);
+          if (src !== undefined && (props !== true || comp === undefined)) {
+            return asked.length === 1 ? src : `${n}, its source:\n${src}`;
+          }
+          if (comp === undefined) {
+            return undefined;
+          }
+          return props === true
+            ? signature(n, comp, false)
+            : `${signature(n, comp)}\n(a standard component; its source is not part of the session)`;
+        };
+        const answers = [...new Set(asked)].map((n) => ({ n, a: one(n) }));
         return {
-          ...(std === undefined ? { isError: true } : {}),
+          ...(answers.every((x) => x.a === undefined) ? { isError: true } : {}),
           content: [
             text(
-              std !== undefined
-                ? `${signature(name, std)}\n(a standard component; its source is not part of the session)`
-                : `no component "${name}"`,
+              answers
+                .map(({ n, a }) => a ?? `no component "${n}"`)
+                .join(props === true ? "\n" : "\n\n"),
             ),
           ],
         };
       }
-      const lib = sessions.current.library();
+      // One line each: a list of names to choose from, not their docs.
+      const first = (c: { readonly describe?: string }) =>
+        (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
       const lines = [
+        'Components, one a line. scene_library {"names": ["Box", "Arrow"]} gives their full props ("props": true, the props alone), and "name" your own one\'s source; the guide named covers each.',
         ...[...lib]
           .filter(([, c]) => c.aliasOf === undefined)
-          .map(
-            ([n, c]) => `${n in own ? "own" : "standard"}  ${signature(n, c)}`,
-          ),
+          .map(([n, c]) => {
+            const page = n in own ? undefined : guidePageFor(n);
+            return `${n in own ? "own" : "standard"}  ${n}: ${first(c)}${page === undefined ? "" : ` (${page})`}`;
+          }),
         ...Object.keys(own)
           .filter(isModuleName)
           .map((n) => `module  ${n}  (import from "./${n}")`),
@@ -1065,7 +1099,10 @@ export function registerTools(
       title: "VizMode: start here, the manual and guides",
       description: GUIDE_PRIMER,
       inputSchema: z.object({
-        topic: z.enum(TOPICS).optional().describe(TOPIC_PRIMER),
+        topic: z
+          .enum(GUIDE_PAGES as [string, ...string[]])
+          .optional()
+          .describe(TOPIC_PRIMER),
       }),
       annotations: { readOnlyHint: true },
     },
@@ -1079,7 +1116,7 @@ export function registerTools(
           text(
             topic === undefined
               ? manual(s.library(0))
-              : guideText(topic, s.library()),
+              : guidePage(topic, s.library()),
           ),
         ],
       };
@@ -1535,7 +1572,7 @@ function guideHints(errors: readonly string[], s: Session): string[] {
   const topics = new Set<string>();
   for (const e of errors) {
     for (const name of e.matchAll(/\b([A-Z][A-Za-z]+)(?=[:(])/g)) {
-      const topic = guideFor(name[1]!);
+      const topic = guidePageFor(name[1]!);
       if (topic !== undefined) {
         topics.add(topic);
       }
@@ -1560,7 +1597,9 @@ function guideHints(errors: readonly string[], s: Session): string[] {
     : [];
   return [
     ...manualHint,
-    ...[...topics].map((t) => `guide: scene_guide("${t}") covers this`),
+    ...[...topics].map(
+      (t) => `guide: scene_guide {"topic": "${t}"} covers this`,
+    ),
     ...unknown,
   ];
 }
