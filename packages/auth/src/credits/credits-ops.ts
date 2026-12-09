@@ -502,6 +502,7 @@ export function topUpDue(
     account?.autoTopUp !== 1 ||
     account.customerId === null ||
     account.paymentMethod === null ||
+    account.topUpProcessing === 1 ||
     (account.topUpStartedAt !== null &&
       now - account.topUpStartedAt < TOPUP_PENDING_MS)
   ) {
@@ -609,10 +610,16 @@ export async function topUp(
       return "bought";
     }
     if (intent.status === "processing") {
-      // Its webhook credits it, or turns auto top-up off.
+      // Its webhook credits it, or turns auto top-up off. Until then
+      // no other top-up starts, however long it takes: it isn't
+      // credited, so the monthly ceiling can't count it yet.
       CreditsSql.updateAccount(
         context.sql,
-        { personId: context.personId, topUpAttempt: due.attempt },
+        {
+          personId: context.personId,
+          topUpAttempt: due.attempt,
+          topUpProcessing: 1,
+        },
         at,
       );
       return "pending";
@@ -666,6 +673,7 @@ export function settle(
       personId: context.personId,
       topUpAttempt: attempt,
       topUpStartedAt: null,
+      topUpProcessing: 0,
       ...(failure === null
         ? {}
         : { autoTopUp: 0, notice: failure, noticeAt: now }),

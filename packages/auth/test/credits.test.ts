@@ -447,6 +447,46 @@ void suite("auto top-up", () => {
     assert.equal(account()?.topUpStartedAt, null);
   });
 
+  void test("a charge still processing counts against the ceiling, and no second starts while it does, however long it takes", async () => {
+    const { access, account, left } = topping({ ceiling: 2000 });
+    const api = new FakeStripe();
+    api.outcomes = ["processing", "processing", "processing"];
+    // A bank debit can stay processing for days: an hour between tries.
+    let t = T0;
+    const hourly = () => (t += 60 * 60 * 1000);
+    assert.equal(await CreditsOps.topUp(access, api, hourly), "pending");
+    assert.equal(await CreditsOps.topUp(access, api, hourly), "not due");
+    assert.equal(await CreditsOps.topUp(access, api, hourly), "not due");
+    assert.equal(api.charges.length, 1);
+    // Turning it off and on again starts no second charge either.
+    for (const on of [false, true]) {
+      assert.equal(
+        CreditsOps.setAutoTopUp(
+          access,
+          { on, pack: "75", ceilingCents: 2000 },
+          t,
+        ),
+        null,
+      );
+    }
+    assert.equal(await CreditsOps.topUp(access, api, hourly), "not due");
+    assert.equal(api.charges.length, 1);
+    // Its webhook settles it; the next, $20 of $20 with it, may go.
+    CreditsOps.credit(
+      access,
+      { intent: "pi_auto_1", cents: 1000, chars: 75 * MINUTE, auto: true },
+      t,
+    );
+    CreditsOps.settle(access, 1, null, t);
+    CreditsOps.spend(access, [{ chars: left(t).bought, at: t }], t);
+    assert.equal(await CreditsOps.topUp(access, api, hourly), "pending");
+    assert.equal(account()?.topUpAttempt, 2);
+    // Its own failure, told by webhook, frees it.
+    CreditsOps.settle(access, 2, "declined", t);
+    assert.equal(account()?.autoTopUp, 0);
+    assert.equal(api.charges.length, 2);
+  });
+
   void test("a pack no longer offered turns it off and says so", async () => {
     const l = topping();
     const access = {
