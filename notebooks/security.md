@@ -641,6 +641,16 @@ The coordinator decided each recommendation; four were built on this branch, eac
 - Right-to-left text is untouched.
 - **Tests:** `core/test/naming.test.ts`, `core/test/licenses.test.ts`, `host-local/test/naming.test.ts` (the model's beat, a rename, a series by the model), `mcp/test/series-service.test.ts` (the site's series and rename, and no hidden twin of a title) and `mcp/test/account.test.ts` (handle and credit).
 
+**10. Deleting an account with minutes bought.** *Asked for after review, and built.*
+- The delete dialog says "You have N minutes you bought (or were given); deleting your account loses them, and they aren't refunded." It says so only when N is above none, and Delete then waits for a ticked box as well as the typed handle. The page refuses a deletion without that word too.
+- N is the bought pot, in whole minutes, which holds the maintainer's grants beside purchases. Minutes from promotional codes weren't on main yet; they belong in the same count when they land.
+- The terms say bought minutes aren't refunded when an account is deleted.
+- A note in a dialog is now read in full ink, as axe asked.
+- **Tests:**
+  - `site/test/credit-words.test.ts`: the words, N, and the terms' sentence and date;
+  - `mcp/e2e/site-security.e2e.ts`: Bob with 70 minutes, the page's refusal, then the dialog in Chromium, with axe;
+  - `mcp/e2e/account.e2e.ts`: nothing is said with no minutes.
+
 **Declined:** a story held or unpublished by review that its author also shared keeps playing at its link. That is sharing, as designed.
 
 **Still info:**
