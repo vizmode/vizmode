@@ -156,6 +156,58 @@ void suite("fit to the frame", () => {
     assert.equal(f.nodes.get("a")!.scale, 1);
   });
 
+  void test("a fitted node keeps its size when a fitted node placed against it is added", () => {
+    // A tall Row under the title that fits as it is, then a Column
+    // under the Row, fitted too and too tall for the room left: the
+    // Column shrinks into it, and the Row, which had room, keeps its
+    // size, though shrinking the taller Row would cost the solver less.
+    const row: SceneNode[] = [
+      {
+        id: "title",
+        use: "Text",
+        props: { text: "Title", size: 0.6 },
+        place: { at: "top", margin: 0.4 },
+      },
+      ...["r1", "r2", "r3"].map((id): SceneNode => ({
+        id,
+        use: "Box",
+        props: { label: id, width: 3, height: 3.5 },
+      })),
+      {
+        id: "row",
+        use: "Row",
+        props: { items: ["r1", "r2", "r3"], gap: 0.4 },
+        place: [{ beside: "title", side: "below" }, { fit: true }],
+      },
+    ];
+    const alone = run(row);
+    assert.deepEqual(errors(alone), []);
+    assert.equal(alone.nodes.get("row")!.scale, 1);
+    const below = ["c1", "c2"];
+    const f = run([
+      ...row,
+      ...below.map((id): SceneNode => ({
+        id,
+        use: "Box",
+        props: { label: id, caption: "with a caption" },
+      })),
+      {
+        id: "col",
+        use: "Column",
+        props: { items: below, gap: 0.4 },
+        place: [{ beside: "row", side: "below" }, { fit: true }],
+      },
+    ]);
+    assert.deepEqual(errors(f), []);
+    assert.equal(f.nodes.get("row")!.scale, 1, "the Row keeps its size");
+    const col = f.nodes.get("col")!;
+    assert.ok(col.scale < 1, "the Column shrinks instead");
+    assert.ok(
+      Math.abs(col.box.y0 - (-4.5 + 1.1 + 0.08)) < 1e-6,
+      "down to the captions",
+    );
+  });
+
   void test("fit with a size of its own is one size too many", () => {
     const f = run(column([{ at: "center" }, { fit: true }, { height: 5 }]));
     assert.match(
