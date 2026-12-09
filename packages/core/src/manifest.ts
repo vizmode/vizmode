@@ -198,7 +198,17 @@ export function manifestLibrary(
     >;
     for (const hook of m.hooks) {
       hooks[hook] = (...args: unknown[]) => {
-        const call: HookCall = { version, code, component: name, hook, args };
+        // As they are now: a fold may change a list it asked about once
+        // it has the answer, and the call it missed must name the list
+        // it asked about, or the answer is filed under another question
+        // and the fold asks again on every round.
+        const call: HookCall = {
+          version,
+          code,
+          component: name,
+          hook,
+          args: structuredClone(args),
+        };
         const known = answers.get(call);
         if (known === undefined) {
           answers.miss(call);
