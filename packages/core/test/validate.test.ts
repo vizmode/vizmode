@@ -292,6 +292,26 @@ void suite("validating narration", () => {
     );
   });
 
+  void test("a line of any length is told where to split it in time linear in its length", async () => {
+    // The advice once scanned the whole line for every piece, and quoted
+    // from the whole line before each break: a line of 2,000,000
+    // characters held a hosted check for 104 seconds of CPU.
+    const say = "word ".repeat(100_000).trim();
+    const started = performance.now();
+    const { warnings } = await checkBeat({ script: [{ say }] });
+    const took = performance.now() - started;
+    const advice = warnings.find((w) => w.includes("characters")) ?? "";
+    assert.match(advice, /^line l1 is 499999 characters; split it/);
+    assert.match(advice, /end one after "word word word word word"/);
+    // Twelve breaks named, not the 2,499 there are.
+    assert.equal(advice.split("and one after").length, 12);
+    assert.match(
+      advice,
+      /, and 2488 more pieces of about 200 characters after that$/,
+    );
+    assert.ok(took < 3000, `checked in ${Math.round(took)} ms`);
+  });
+
   void test("a line with no sentence to end on is split at a comma or a space", async () => {
     const say = Array.from({ length: 60 }, (_, i) => `w${i}`).join(" ");
     const long = `${say} ${say}`;

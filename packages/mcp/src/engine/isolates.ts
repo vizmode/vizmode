@@ -114,13 +114,22 @@ function text(data: ArrayBuffer): string {
  * of the build and the versions' code, so the same versions always name
  * the same isolate and a new version names a new one. `name` may name a
  * fresh one instead, as the measurements do for a cold start.
+ *
+ * Versions with components of their own are also kept to `scope`, the
+ * person whose story it is: a component is anyone's code, and what it
+ * keeps in its module or on globalThis lives as long as the isolate,
+ * so an isolate shared by two people's stories with the same library,
+ * as a fork's is with its original, let one person's component read
+ * what the other's beats passed it. The standard components alone,
+ * VizMode's own code, keep nothing between calls, and are shared.
  */
 export async function engine(
   loader: WorkerLoader,
   versions: Versions,
   name?: string,
+  scope?: string,
 ): Promise<EngineRpc> {
-  const id = name ?? (await versionsId(versions, BUILDS.engine));
+  const id = name ?? (await engineId(versions, scope));
   const worker = loader.get(id, () => ({
     compatibilityDate: COMPATIBILITY_DATE,
     mainModule: "engine.js",
@@ -134,11 +143,30 @@ export async function engine(
   return worker.getEntrypoint() as unknown as EngineRpc;
 }
 
-/** Engine calls carried to engine isolates by RPC. */
-export function loaderTransport(loader: WorkerLoader): EngineTransport {
+/**
+ * The id of the engine isolate for these versions, run for `scope`: one
+ * per person once any version has a component of its own (engine).
+ */
+export async function engineId(
+  versions: Versions,
+  scope?: string,
+): Promise<string> {
+  const id = await versionsId(versions, BUILDS.engine);
+  const own = Object.values(versions).some((v) => Object.keys(v).length > 0);
+  return own && scope !== undefined ? `${id}-${scope}` : id;
+}
+
+/**
+ * Engine calls carried to engine isolates by RPC, for `scope`, the
+ * person whose story makes them (engine).
+ */
+export function loaderTransport(
+  loader: WorkerLoader,
+  scope: string,
+): EngineTransport {
   return {
     async call(method, versions, job) {
-      const rpc = await engine(loader, versions);
+      const rpc = await engine(loader, versions, undefined, scope);
       return rpc.call(method, job);
     },
   };

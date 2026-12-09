@@ -6,6 +6,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Box } from "../src/geometry.ts";
 import { transformBox } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
+import { nearPairs } from "../src/lint.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { CameraDef, Scene, SceneNode } from "../src/scene.ts";
@@ -1057,6 +1058,57 @@ void suite("lines through letters, texts at a corner, a moved camera", () => {
       warnings(run(scene(nodes([0, 3.6]), camera))),
       /overlaps/,
     );
+  });
+});
+
+void suite("the lint's cost", () => {
+  void test("nearPairs finds exactly the pairs a loop over every pair would, in its order", () => {
+    // A seeded spread of boxes, some long, and one not finite.
+    let seed = 7;
+    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 20;
+    const boxes: Box[] = Array.from({ length: 400 }, (_, i) => {
+      const x = r();
+      const y = r();
+      const w = i % 50 === 0 ? 15 : r() / 20;
+      return { x0: x, y0: y, x1: x + w, y1: y + r() / 20 };
+    });
+    boxes.push({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+    const margin = (i: number) => (i % 3) * 0.05;
+    const grown = (i: number): Box => {
+      const b = boxes[i]!;
+      const m = margin(i);
+      return { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m };
+    };
+    const every: [number, number][] = [];
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = grown(i);
+        const b = grown(j);
+        const wild = j === boxes.length - 1;
+        if (
+          wild ||
+          (a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1)
+        ) {
+          every.push([i, j]);
+        }
+      }
+    }
+    assert.ok(every.length > 400, `${every.length} pairs`);
+    assert.deepEqual(nearPairs(boxes, margin), every);
+  });
+
+  void test("a long Code block is linted in time about linear in its length", () => {
+    // Its texts were compared every one with every other, each glyph
+    // looked back through every mark drawn before it, and each row
+    // searched every token: 1000 lines took 111 seconds to check.
+    const source = "let a = 1; // x\n".repeat(1000);
+    const started = performance.now();
+    const f = run(
+      scene([{ id: "c", use: "Code", props: { source, size: 0.2 } }]),
+    );
+    const took = performance.now() - started;
+    assert.ok(f.marks.length > 10_000, `${f.marks.length} marks`);
+    assert.ok(took < 10_000, `linted in ${Math.round(took)} ms`);
   });
 });
 

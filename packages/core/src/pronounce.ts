@@ -27,6 +27,12 @@ export type Lexicon = Readonly<Record<string, string>>;
 export const LEXICON_KEY = 60;
 export const LEXICON_VALUE = 200;
 
+/**
+ * The most entries one beat's "pronounce" gives: every line is matched
+ * against the lexicon as it is voiced and checked, so its size is work.
+ */
+export const LEXICON_ENTRIES = 300;
+
 /** A stretch of the caption said otherwise, and where that is spoken. */
 interface Swap {
   /** In the caption, from `start` up to `end`. */
@@ -58,12 +64,22 @@ const WORD_CHAR = /[\p{L}\p{N}_]/u;
  * entry is how that stretch is said.
  */
 export function spokenForm(text: string, lexicon: Lexicon): Spoken {
-  const keys = Object.keys(lexicon)
+  // The entries by their first character, longest first, so a place
+  // in the line is tried only against those that can begin there.
+  const byFirst = new Map<string, string[]>();
+  for (const k of Object.keys(lexicon)
     .filter((k) => k !== "")
-    .sort((a, b) => b.length - a.length);
+    .sort((a, b) => b.length - a.length)) {
+    const list = byFirst.get(k[0]!);
+    if (list === undefined) {
+      byFirst.set(k[0]!, [k]);
+    } else {
+      list.push(k);
+    }
+  }
   const chosen: { start: number; end: number; said: string }[] = [];
-  for (let i = 0; i < text.length && keys.length > 0;) {
-    const key = keys.find((k) => matchesAt(text, k, i));
+  for (let i = 0; i < text.length && byFirst.size > 0;) {
+    const key = byFirst.get(text[i]!)?.find((k) => matchesAt(text, k, i));
     if (key === undefined) {
       i++;
       continue;
@@ -72,12 +88,24 @@ export function spokenForm(text: string, lexicon: Lexicon): Spoken {
     i += key.length;
   }
   const own = chosen.length;
+  // The entries' stretches are in order and apart, so the one a stretch
+  // of code may overlap is the last to start before that stretch ends.
+  const overlapsOwn = (code: { start: number; end: number }): boolean => {
+    let lo = 0;
+    let hi = own;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (chosen[mid]!.start < code.end) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    const c = chosen[lo - 1];
+    return c !== undefined && code.start < c.end;
+  };
   for (const code of codeSaid(text)) {
-    if (
-      !chosen
-        .slice(0, own)
-        .some((c) => c.start < code.end && code.start < c.end)
-    ) {
+    if (!overlapsOwn(code)) {
       chosen.push(code);
     }
   }
@@ -219,7 +247,13 @@ export function lexiconErrors(value: unknown): string[] {
     return [usage];
   }
   const errors: string[] = [];
-  for (const [key, said] of Object.entries(value)) {
+  const entries = Object.entries(value);
+  if (entries.length > LEXICON_ENTRIES) {
+    return [
+      `story.pronounce: at most ${LEXICON_ENTRIES} entries in one beat, and this gives ${entries.length}; give the words the narration says otherwise than it writes, not a dictionary`,
+    ];
+  }
+  for (const [key, said] of entries) {
     const at = `story.pronounce["${key}"]`;
     if (key.trim() === "" || key !== key.trim()) {
       errors.push(

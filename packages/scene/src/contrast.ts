@@ -435,6 +435,20 @@ function patchesOf(
   rims: ReadonlyMap<number, number>,
 ): Map<number, number> {
   const patches = new Map<number, number>();
+  // The outlined parts each patch may take, by node, in drawing order:
+  // a patch looks back through its own node's alone, not every mark
+  // drawn before it, which a long Code block's glyphs made millions.
+  const outlined = new Map<string, number[]>();
+  marks.forEach((o, j) => {
+    if (o.fill !== null && o.stroke !== null && o.width >= EDGE) {
+      const list = outlined.get(o.node);
+      if (list === undefined) {
+        outlined.set(o.node, [j]);
+      } else {
+        list.push(j);
+      }
+    }
+  });
   marks.forEach((m, i) => {
     if (
       m.fill === null ||
@@ -445,14 +459,24 @@ function patchesOf(
       return;
     }
     const b = bounds[i]!;
-    for (let j = i - 1; j >= 0; j--) {
+    const own = outlined.get(m.node) ?? [];
+    // The first of them drawn at or after this patch.
+    let lo = 0;
+    let hi = own.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (own[mid]! < i) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    for (let k = lo - 1; k >= 0; k--) {
+      const j = own[k]!;
       const o = marks[j]!;
       const c = bounds[j]!;
       if (
-        o.node === m.node &&
         o.fill !== null &&
-        o.stroke !== null &&
-        o.width >= EDGE &&
         oklabDistance(o.fill, m.fill) < SAME &&
         c.x0 <= b.x1 &&
         b.x0 <= c.x1 &&
