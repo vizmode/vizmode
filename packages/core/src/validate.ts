@@ -483,12 +483,23 @@ export async function validateStates(
  * covered when its middle lies under the tag. Undefined where it
  * passes clear.
  */
+/** Nodes a flow rides along, by their shafts, rather than passes through. */
+const RIDDEN: ReadonlySet<string> = new Set(["Connector", "Arrow", "Line"]);
+
 function tagOver(
   step: FlowStep,
   index: number,
   frame: Frame,
   tag: readonly Mark[],
 ): string | undefined {
+  // The nodes it passes through, other than a line it rides, hold the
+  // words it arrives at and leaves: a register's name beside the
+  // register, the line of code it starts from and the comment beside.
+  // Those are where it is meant to be.
+  const through = (typeof step.flow === "string" ? [step.flow] : step.flow)
+    .map((name) => splitPart(name))
+    .filter(({ node }) => !RIDDEN.has(frame.nodes.get(node)?.component ?? ""));
+  const at = (m: Mark) => through.some(({ node }) => m.node === node);
   const hit = new Map<string, { node: string; at: string[] }>();
   for (const p of SAMPLES) {
     const packet = flowPacket(step, index, frame, p, () => tag);
@@ -497,7 +508,7 @@ function tagOver(
     }
     const box = packet.reduce((b, m) => union(b, markBox(m)), EMPTY_BOX);
     for (const m of frame.marks) {
-      if (m.glyph === undefined || m.opacity <= 0.05) {
+      if (m.glyph === undefined || m.opacity <= 0.05 || at(m)) {
         continue;
       }
       const b = markBox(m);
