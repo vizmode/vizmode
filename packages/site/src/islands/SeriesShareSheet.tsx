@@ -10,13 +10,17 @@
  * - Sharing a series shares none of its stories: where some are
  *   private, a line says how many people with the link won't see, with
  *   one explicit action, "Share them too".
- * - Publish to the gallery, one level in: the checklist the gallery
- *   asks of a series (a description, a category, SERIES_SHOWN_FROM
- *   published stories, each unpublished one linked), the category
- *   preset, and Submit, which sends its title and description to
- *   review as a story's are; then where it stands, its changes waiting,
- *   and Unpublish or Withdraw, without asking, as a story's. A series
- *   carries no license: each story keeps its own.
+ * - Publish to the gallery, one level in, which publishes the series
+ *   and its stories in one go: the checklist the gallery asks of a
+ *   series (a description, a category, SERIES_SHOWN_FROM stories), the
+ *   category preset, what happens to each story (those going to review,
+ *   any taking the nearest license its original allows or the series'
+ *   shelf, any left out until it has a title or a description, with
+ *   Add, any that can't be published or weren't accepted, and those
+ *   already published or in review, left as they are), one license and
+ *   credit for all of them, the pictures, and Submit. Then where it
+ *   stands, its changes waiting, stories still to send, and Unpublish
+ *   or Withdraw, which asks whether its stories go too, checked.
  *
  * A work account's sheet has no Publish row, since work accounts don't
  * publish to the gallery, and says its link reaches people outside the
@@ -28,26 +32,52 @@
  */
 
 import { Globe, LayoutGrid, Link2, Lock, Share2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  CheckRow,
   Checklist,
   ConfirmDialog,
   CopyField,
   List,
   Popsheet,
   Select,
+  TextField,
 } from "@vizmode/ui/react";
 import type { ChecklistItem } from "@vizmode/ui/react";
 import type { CategoryId } from "../contract/categories.ts";
 import { CATEGORIES, categoryOf } from "../contract/categories.ts";
-import type { SeriesOutcome, SeriesView } from "../contract/series.ts";
+import { SERIES_SHOWN_FROM } from "../contract/contract.ts";
+import type { LicenseId } from "../contract/licenses.ts";
+import {
+  CREDIT_LIMIT,
+  DEFAULT_LICENSE,
+  LICENSE_IDS,
+  creditOf,
+  licenseOf,
+} from "../contract/licenses.ts";
+import type {
+  PublishingStory,
+  SeriesOutcome,
+  SeriesPublishing,
+  SeriesView,
+} from "../contract/series.ts";
+import { LICENSE_OPTIONS, LICENSE_WORDS, licenseName } from "../license.ts";
+import type { PublishPlan, PublishingOutcome } from "../series-owner.ts";
 import {
   UNAVAILABLE,
+  keptWords,
+  nearestWords,
+  needsWords,
   postSeries,
+  publishPlan,
+  sendingWords,
   seriesRequirements,
+  storyName,
+  unpublishCount,
 } from "../series-owner.ts";
 import { seriesUrl } from "../series-paths.ts";
 import { storyPath } from "../story-paths.ts";
+import DetailsDialog from "./DetailsDialog.tsx";
 import { Row, SystemShareRow, useSystemShare } from "./share-parts.tsx";
 import SeriesDetailsDialog from "./SeriesDetailsDialog.tsx";
 
@@ -329,9 +359,67 @@ function Publish(props: {
   const shelf = (id: CategoryId | null) =>
     id === null ? "its category" : (categoryOf(id)?.label ?? id);
   const [editing, setEditing] = useState(false);
+  // A story's own details, opened from the stories left out for want of them.
+  const [details, setDetails] = useState<PublishingStory | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const pane = useRef<HTMLElement>(null);
+  // What publishing would do to each story, asked as the pane opens and
+  // again after every change here.
+  const [publishing, setPublishing] = useState<SeriesPublishing | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(0);
+  const [license, setLicense] = useState<LicenseId>(DEFAULT_LICENSE);
+  const [credit, setCredit] = useState<string | null>(null);
+  const [pictures, setPictures] = useState(false);
+  // In a series already submitted: its stories still to send, as a form.
+  const [sending, setSending] = useState(false);
+  const [unpublishing, setUnpublishing] = useState(false);
+  const [withStories, setWithStories] = useState(true);
+  const [answered, setAnswered] = useState(view);
+  if (answered !== view) {
+    // What it would do is asked again: the answer before is out of date.
+    setAnswered(view);
+    setPublishing(null);
+    setSending(false);
+    setUnpublishing(false);
+  }
+  useEffect(() => {
+    let live = true;
+    fetch(`/mine/series/${encodeURIComponent(view.page)}?publishing`, {
+      headers: { accept: "application/json" },
+    })
+      .then((r) => r.json() as Promise<PublishingOutcome>)
+      .then((o) => {
+        if (!live) {
+          return;
+        }
+        if (o.ok) {
+          setPublishing(o.publishing);
+          setFailed(false);
+          setCredit((c) => c ?? o.publishing.credit ?? "");
+        } else {
+          setFailed(true);
+        }
+      })
+      .catch(() => {
+        if (live) {
+          setFailed(true);
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [view, asked]);
 
-  if (p !== null && p.state !== "declined") {
+  const plan = publishing === null ? null : publishPlan(publishing, license);
+  const headed = p !== null && p.state !== "declined";
+  const unsent = plan === null ? 0 : plan.sending.length + plan.needs.length;
+
+  if (p !== null && headed && !sending) {
+    const out = unpublishCount(view);
+    const waiting = view.stories.filter((s) => s.narrower === "waiting").length;
+    const asks = out > 0 || waiting > 0;
+    const verb = p.state === "published" ? "Unpublish" : "Withdraw";
     return (
       <section className="share-pane">
         <p className="publish-state">
@@ -349,14 +437,14 @@ function Publish(props: {
         </p>
         <p className="share-lead">
           {p.state === "published" ? (
-            "Anyone can find it in the gallery, with each of its published stories."
+            `Anyone can find it in the gallery once ${SERIES_SHOWN_FROM} of its stories are approved, with each of its published stories.`
           ) : p.state === "held" ? (
             <>
               {p.reason ?? "A person will look at it before it's listed."}{" "}
               <StandardsLink />
             </>
           ) : (
-            "Review reads its title and description. It's listed once the review approves them."
+            `Review reads its title and description, and each of its stories as itself. It's listed once those and ${SERIES_SHOWN_FROM} of its stories are approved.`
           )}
         </p>
         {p.state === "published" && p.change !== null && (
@@ -381,6 +469,24 @@ function Publish(props: {
             </p>
           </div>
         )}
+        {unsent > 0 && (
+          <div className="vm-note series-unsent" role="status">
+            <p>
+              {unsent === 1
+                ? "1 of its stories isn't in review yet."
+                : `${unsent} of its stories aren't in review yet.`}
+            </p>
+            <button
+              type="button"
+              className="vm-button"
+              data-size="sm"
+              disabled={busy !== null}
+              onClick={() => setSending(true)}
+            >
+              {unsent === 1 ? "Publish it" : "Publish them"}
+            </button>
+          </div>
+        )}
         <div className="confirm-actions">
           {p.state === "published" && view.category !== null && (
             <a
@@ -397,21 +503,70 @@ function Publish(props: {
             className="vm-button"
             data-size="sm"
             disabled={busy !== null}
-            onClick={() => props.onAct("unpublish")}
+            onClick={() => {
+              if (asks) {
+                setWithStories(true);
+                setUnpublishing(true);
+              } else {
+                props.onAct("unpublish");
+              }
+            }}
           >
-            {busy === "unpublish"
-              ? "Withdrawing…"
-              : p.state === "published"
-                ? "Unpublish"
-                : "Withdraw"}
+            {busy === "unpublish" ? "Withdrawing…" : verb}
           </button>
         </div>
+        <ConfirmDialog
+          open={unpublishing}
+          onOpenChange={(o) => {
+            if (busy === null) {
+              setUnpublishing(o);
+            }
+          }}
+          title={
+            p.state === "published"
+              ? "Unpublish the series?"
+              : "Withdraw the series?"
+          }
+          confirm={verb}
+          busy={busy === "unpublish" ? "Withdrawing…" : null}
+          onConfirm={() =>
+            props.onAct(
+              "unpublish",
+              out > 0 && withStories ? { stories: "yes" } : {},
+            )
+          }
+        >
+          <p>
+            {p.state === "published"
+              ? "The series leaves the gallery."
+              : "The series' review is withdrawn."}
+          </p>
+          {out > 0 && (
+            <CheckRow checked={withStories} onCheckedChange={setWithStories}>
+              Also take its {out === 1 ? "story" : `${out} stories`} out of the
+              gallery
+            </CheckRow>
+          )}
+          {out > 0 && (
+            <p className="vm-hint">
+              {withStories
+                ? "Any still in review are withdrawn too."
+                : "Each stays in the gallery on its own page, as it is now."}
+            </p>
+          )}
+          {waiting > 0 && (
+            <p className="vm-hint">
+              {waiting === 1
+                ? "The story waiting for review won't be sent."
+                : `The ${waiting} stories waiting for review won't be sent.`}
+            </p>
+          )}
+        </ConfirmDialog>
       </section>
     );
   }
 
   const requirements = seriesRequirements(view, category);
-  const unpublished = view.stories.filter((s) => s.galleryId === null);
   const items: ChecklistItem[] = requirements.map((r) =>
     r.key === "description"
       ? {
@@ -430,6 +585,21 @@ function Publish(props: {
         },
   );
   const ready = requirements.every((r) => r.met);
+  const goes = plan?.sending.length ?? 0;
+  const needsPictures = (plan?.pictures.length ?? 0) > 0;
+  const submittable =
+    busy === null &&
+    plan !== null &&
+    (headed ? goes > 0 : ready) &&
+    (goes === 0 ||
+      (creditOf(credit ?? "") !== null && (!needsPictures || pictures)));
+  const addDetails = (s: PublishingStory) => {
+    opener.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setDetails(s);
+  };
   return (
     <section className="share-pane" ref={pane}>
       {p?.state === "declined" && (
@@ -440,63 +610,160 @@ function Publish(props: {
           </p>
         </div>
       )}
-      <p className="share-lead">
-        After a short review of its title and description against the{" "}
-        <a className="vm-link" href="/standards">
-          gallery standards
-        </a>
-        , anyone can find it in the gallery, with its published stories.
-      </p>
-      <Checklist label="What the gallery asks" items={items} />
-      {!requirements.find((r) => r.key === "published")!.met &&
-        unpublished.length > 0 && (
-          <ul
-            className="publish-unpublished"
-            aria-label="Stories not published yet"
-          >
-            {unpublished.slice(0, 5).map((s) => (
-              <li key={s.page}>
-                <a className="vm-link" href={storyPath(s.page)}>
-                  {s.title}
-                </a>
-              </li>
-            ))}
-            {unpublished.length > 5 && (
-              <li className="vm-hint">and {unpublished.length - 5} more</li>
-            )}
-          </ul>
-        )}
-      <Select
-        label="Category"
-        layout="inline"
-        variant="quiet"
-        value={category}
-        placeholder="Choose"
-        options={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
-        onValueChange={props.onCategory}
+      {headed ? (
+        <p className="share-lead">
+          These go to review, each as itself, and join the series in the gallery
+          as each is approved.
+        </p>
+      ) : (
+        <>
+          <p className="share-lead">
+            After a short review against the{" "}
+            <a className="vm-link" href="/standards">
+              gallery standards
+            </a>
+            , anyone can find the series in the gallery, with its stories. It
+            shows there once its title and description and {SERIES_SHOWN_FROM}{" "}
+            of its stories are approved; the rest join as each passes.
+          </p>
+          <Checklist label="What the gallery asks" items={items} />
+          <Select
+            label="Category"
+            layout="inline"
+            variant="quiet"
+            value={category}
+            placeholder="Choose"
+            options={CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+            onValueChange={props.onCategory}
+          />
+        </>
+      )}
+      <Stories
+        plan={plan}
+        failed={failed}
+        shelf={category === null ? null : shelf(category)}
+        onAdd={addDetails}
       />
+      {goes > 0 && (
+        <>
+          <div className="publish-license">
+            <Select
+              label="License"
+              layout="inline"
+              variant="quiet"
+              value={license}
+              options={LICENSE_IDS.map((id) => ({
+                value: id,
+                label: LICENSE_OPTIONS[id],
+              }))}
+              onValueChange={setLicense}
+            />
+            <p className="vm-hint">
+              {LICENSE_WORDS[license]}{" "}
+              <a
+                className="vm-link"
+                href={licenseOf(license)?.deed}
+                target="_blank"
+                rel="noopener"
+              >
+                About {licenseName(license)}
+              </a>
+            </p>
+            {plan!.sending
+              .filter((s) => s.nearest)
+              .map((s) => (
+                <p key={s.story.id} className="vm-hint">
+                  {nearestWords(s)}
+                </p>
+              ))}
+          </div>
+          <TextField
+            label="Credit as"
+            value={credit ?? ""}
+            onValueChange={setCredit}
+            maxLength={CREDIT_LIMIT}
+            autoComplete="off"
+            placeholder="A pen name, or your own"
+            hint="Shown with each story and on every copy. Any name you like."
+          />
+          {needsPictures && (
+            <div className="publish-pictures">
+              <CheckRow checked={pictures} onCheckedChange={setPictures}>
+                I have the right to publish the pictures from outside VizMode
+                that{" "}
+                {plan!.pictures.length === 1
+                  ? "one of these stories shows"
+                  : `${plan!.pictures.length} of these stories show`}
+                .
+              </CheckRow>
+              <ul
+                className="publish-picture-list"
+                aria-label="Stories with pictures from outside VizMode"
+              >
+                {plan!.pictures.map((s) => (
+                  <li key={s.id}>
+                    <span>{storyName(s)}</span>
+                    <span className="vm-hint">
+                      {s.pictures.length === 1
+                        ? "1 picture"
+                        : `${s.pictures.length} pictures`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
       <button
         type="button"
         className="vm-button publish-submit"
         data-variant="primary"
-        disabled={busy !== null || !ready}
+        disabled={!submittable}
         onClick={() =>
-          props.onAct(
-            "publish",
-            category !== null && category !== view.category ? { category } : {},
-          )
+          props.onAct("publish", {
+            license,
+            credit: credit ?? "",
+            ...(needsPictures && pictures ? { pictures: "yes" } : {}),
+            ...(!headed && category !== null && category !== view.category
+              ? { category }
+              : {}),
+          })
         }
       >
         {busy === "publish"
           ? "Submitting…"
-          : p?.state === "declined"
-            ? "Submit again"
-            : "Submit for review"}
+          : headed
+            ? goes === 1
+              ? "Submit 1 story"
+              : `Submit ${goes} stories`
+            : p?.state === "declined"
+              ? "Submit again"
+              : "Submit for review"}
       </button>
-      <p className="vm-hint publish-terms">
-        Publishing the series publishes none of its stories, and each keeps its
-        own license.
-      </p>
+      {headed && (
+        <button
+          type="button"
+          className="vm-button publish-submit"
+          data-variant="quiet"
+          disabled={busy !== null}
+          onClick={() => setSending(false)}
+        >
+          Cancel
+        </button>
+      )}
+      {goes > 0 && (
+        <p className="vm-hint publish-terms">
+          {licenseOf(license)?.attribution === false
+            ? "Once they're published, anyone may use them as CC0 allows, for good"
+            : `Once they're published, anyone may use them as ${licenseName(license)} allows, for good`}
+          : unpublishing takes them out of the gallery, not out of copies made
+          meanwhile.{" "}
+          <a className="vm-link" href="/terms#publishing">
+            Terms
+          </a>
+        </p>
+      )}
       <SeriesDetailsDialog
         view={view}
         open={editing}
@@ -509,6 +776,146 @@ function Publish(props: {
           ) ?? null
         }
       />
+      {details !== null && (
+        <DetailsDialog
+          story={details}
+          open
+          focus={details.needs[0] ?? "description"}
+          onOpenChange={(o) => {
+            if (!o) {
+              setDetails(null);
+            }
+          }}
+          onSaved={() => setAsked((n) => n + 1)}
+          returnFocus={() =>
+            (opener.current?.isConnected === true ? opener.current : null) ??
+            pane.current?.querySelector<HTMLElement>(
+              ".publish-story-list button, .publish-submit:not(:disabled)",
+            ) ??
+            null
+          }
+        />
+      )}
+    </section>
+  );
+}
+
+/**
+ * What publishing the series does to each of its stories: those going
+ * to review, those left out and why, with Add where a title or a
+ * description is all that's missing, and those left as they are.
+ */
+function Stories(props: {
+  readonly plan: PublishPlan | null;
+  readonly failed: boolean;
+  /** The series' shelf, which a story with none takes. */
+  readonly shelf: string | null;
+  readonly onAdd: (s: PublishingStory) => void;
+}) {
+  const { plan } = props;
+  if (plan === null) {
+    return (
+      <p className="share-lead" role="status">
+        {props.failed
+          ? "Its stories could not be read just now. Try again in a minute."
+          : "Reading its stories…"}
+      </p>
+    );
+  }
+  const shelfless = plan.sending.filter((s) => s.shelf).length;
+  const kept = keptWords(plan);
+  return (
+    <section className="publish-stories" aria-label="Its stories">
+      <p className="share-lead">
+        {sendingWords(plan)}
+        {plan.sending.length > 0 &&
+          " Each keeps its own title, description and category."}
+      </p>
+      {shelfless > 0 && (
+        <p className="vm-hint">
+          {shelfless === 1
+            ? "1 has no category of its own"
+            : `${shelfless} have no category of their own`}
+          : {shelfless === 1 ? "it goes" : "they go"} on{" "}
+          {props.shelf ?? "the series' category"}.
+        </p>
+      )}
+      {plan.needs.length > 0 && (
+        <div className="vm-note">
+          <p>
+            <strong>
+              Left out until {plan.needs.length === 1 ? "it has" : "each has"}{" "}
+              {needsWords(plan.needs)}.
+            </strong>{" "}
+            Add {plan.needs.length === 1 ? "it" : "them"}, and{" "}
+            {plan.needs.length === 1 ? "it goes" : "they go"} with the rest.
+          </p>
+          <ul className="publish-story-list" aria-label="Stories to finish">
+            {plan.needs.map((s) => (
+              <li key={s.id}>
+                <span>{storyName(s)}</span>
+                <button
+                  type="button"
+                  className="vm-button"
+                  data-size="sm"
+                  aria-label={`Add ${needsWords([s])} to “${storyName(s)}”`}
+                  onClick={() => props.onAdd(s)}
+                >
+                  Add
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {plan.blocked.length > 0 && (
+        <div className="vm-note">
+          <p>
+            <strong>
+              {plan.blocked.length === 1
+                ? "1 can't be published:"
+                : `${plan.blocked.length} can't be published:`}
+            </strong>
+          </p>
+          <ul className="publish-story-list" aria-label="Stories left out">
+            {plan.blocked.map((s) => (
+              <li key={s.id} data-why="">
+                <a className="vm-link" href={storyPath(s.page)}>
+                  {storyName(s)}
+                </a>
+                <span className="vm-hint">{s.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {plan.declined.length > 0 && (
+        <div className="vm-note" data-tone="attention">
+          <p>
+            <strong>
+              {plan.declined.length === 1
+                ? "1 wasn't accepted, and stays out:"
+                : `${plan.declined.length} weren't accepted, and stay out:`}
+            </strong>
+          </p>
+          <ul className="publish-story-list" aria-label="Stories not accepted">
+            {plan.declined.map((s) => (
+              <li key={s.id} data-why="">
+                <a className="vm-link" href={storyPath(s.page)}>
+                  {storyName(s)}
+                </a>
+                <span className="vm-hint">
+                  {s.reason ?? "The review did not say why."}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="vm-hint">
+            Change one, then submit it again from its own page.
+          </p>
+        </div>
+      )}
+      {kept !== null && <p className="vm-hint">{kept}</p>}
     </section>
   );
 }

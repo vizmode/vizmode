@@ -182,6 +182,25 @@ function dayOf(at: number): string {
   return new Date(at).toISOString().slice(0, 10);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The day a person's daily reviews are counted in: the UTC day, or in
+ * the tests a shorter span of `dayMs` (VIZMODE_REVIEW_DAY_MS), named so
+ * that later spans sort after earlier ones, as days do.
+ */
+function budgetDayOf(at: number, dayMs?: number): string {
+  return dayMs === undefined
+    ? dayOf(at)
+    : `t${String(Math.floor(at / dayMs)).padStart(16, "0")}`;
+}
+
+/** When the next of those days begins. */
+function nextBudgetDay(at: number, dayMs?: number): number {
+  const span = dayMs ?? DAY_MS;
+  return (Math.floor(at / span) + 1) * span;
+}
+
 export type {
   VerdictRef as Ref,
   VerdictDef as Def,
@@ -192,4 +211,12 @@ export type {
   Spend,
   Settings,
 };
-export { fromRow, instanceIdOf, rerunIdOf, monthOf, dayOf };
+export {
+  fromRow,
+  instanceIdOf,
+  rerunIdOf,
+  monthOf,
+  dayOf,
+  budgetDayOf,
+  nextBudgetDay,
+};
