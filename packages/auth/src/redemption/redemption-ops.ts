@@ -161,7 +161,10 @@ export async function redeem(
         credits: view(access, now()),
       };
     }
-    if (had?.state === "pending") {
+    if (
+      had?.state === "pending" &&
+      outcome(access, had.useId, now()) === "pending"
+    ) {
       return refusal("busy");
     }
   }
@@ -173,12 +176,14 @@ export async function redeem(
   if (code === null) {
     return refusal("unknown");
   }
-  if (
-    RedemptionSql.selectPending(sql, context, code, "redeem").some(
-      (r) => started - r.startedAt < REDEEM_HOLD_MS,
-    )
-  ) {
-    return refusal("busy");
+  // A redemption left pending past its hold, as by this object failing
+  // before it asked the code, is released now, so it doesn't count
+  // against the person; the code's object, if it reserved one, learns
+  // so when it asks. One pending a moment ago is being applied.
+  for (const r of RedemptionSql.selectPending(sql, context, code, "redeem")) {
+    if (outcome(access, r.useId, started) === "pending") {
+      return refusal("busy");
+    }
   }
   const useId = crypto.randomUUID();
   const ref = { personId: context.personId, useId };

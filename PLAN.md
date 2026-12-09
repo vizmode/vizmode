@@ -370,6 +370,12 @@ So the split is by weight instead. MathJax is a lazy chunk, loaded only for a st
   - **Auto top-up, opt-in:** off by default; when on, the same pack is bought again when the balance runs low, with the card saved at the first purchase, never more than a monthly ceiling the person sets, and a failed charge turns it off and says so.
   - **The price** is ElevenLabs' cost per minute marked up to cover Stripe's fees, Cloudflare, and the free minutes others use (notebooks/costs.md models it). It is presented as minutes for a price, never as a markup.
   - **Out of minutes:** new lines play silently with captions and the model is told why; never a broken story.
+  - **Promo codes.** The user, 2026-12-08: "I'd like a way that I can create promo codes either for a discount or a free top-up. The codes obviously can't be committed to GitHub, just the capability. I want to be able to create codes that can be used a limited number of times by anybody and a limited number of times per account." Decided:
+    - **What a code gives:** free minutes (never expiring unless the code says), or a percent or an amount off one pack.
+    - **Where codes live:** made by the maintainer in production storage alone (`review promo`). Each is one Durable Object counting its uses exactly, and the per-account limit is held in the person's ledger.
+    - **What a code says:** total uses, uses per account, optional start and end, whether work accounts may use it, a private note, and paused or not.
+    - **Redemption** is the person's action, on the Account page ("Have a code?"), never the model's. A code that doesn't exist and one paused read the same, nothing says a code's limits or counts, and tries are limited per person and per address.
+    - The design and the protocol between the two objects are in notebooks/costs.md, "Promo codes" (built 2026-12-08 on branch `promo-codes`).
 - **Where the plan is offered, one secondary reason to pay:** paying also keeps VizMode freely available for everyone, educators and students among them. The user, 2026-12-06: "Not the main CTA. Not the focus. But worth saying in the appropriate place in the appropriate way." The plan's own value leads.
 - **Groundwork before money** (the user, 2026-12-06: "Lay the groundwork for a paid service"):
   - **Metering:** voiced characters, and what else costs, per person per month, counted where the cost is incurred.
