@@ -116,6 +116,29 @@ const SECOND: readonly Record<string, unknown>[] = [
   },
 ];
 
+/**
+ * The first revision with its two beats kept and changed: the first's
+ * dot moved with its line as it was, the second's line reworded.
+ */
+const REWORDED: readonly Record<string, unknown>[] = [
+  {
+    story: {
+      title: "How VizMode draws a dot",
+      description: "The first revision: two beats.",
+    },
+    script: [
+      { say: "A dot appears in the middle." },
+      { add: { id: "a", use: "Dot", props: { at: [0, 1] } } },
+    ],
+  },
+  {
+    script: [
+      { say: "Another joins it, on the left this time." },
+      { add: { id: "b", use: "Dot", props: { at: [-2, 0] } } },
+    ],
+  },
+];
+
 const OTHER: readonly Record<string, unknown>[] = [
   {
     story: {
@@ -241,6 +264,7 @@ void suite(
       home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-into-"));
       await recordSession(FIRST, home, "dots-1");
       await recordSession(SECOND, home, "dots-2");
+      await recordSession(REWORDED, home, "dots-reworded");
       await recordSession(OTHER, home, "line");
       // The second revision with one line's voice taken away.
       const silent = await new FileStore("dots-2", home).load();
@@ -257,6 +281,9 @@ void suite(
           VIZMODE_VOICE: VOICE,
           VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: TOKEN,
+          // The agent's fixture, so auto mode can be set; in shadow,
+          // the default, it records verdicts and decides nothing.
+          VIZMODE_REVIEWER: "fixture",
           // Views are counted as the gallery is ranked: in a moment.
           VIZMODE_RANK_EVERY_MS: "300",
         },
@@ -432,7 +459,8 @@ void suite(
         dry.out,
         new RegExp(`^dry run, nothing written: ${gid} \\(published\\)`),
       );
-      assert.match(dry.out, /^beats: 2 → 3$/m);
+      assert.match(dry.out, /^beats: 2 → 3, 1 added$/m);
+      assert.match(dry.out, /^lines new or rewritten: 1 of 3$/m);
       assert.match(dry.out, /^lines voiced: 3 of 3$/m);
       assert.match(
         dry.out,
@@ -448,7 +476,37 @@ void suite(
         dry.out,
         /^license: unchanged, CC BY-SA 4\.0 by The Dot Club$/m,
       );
-      assert.match(dry.out, /would wait in review as a change/);
+      assert.match(
+        dry.out,
+        /would wait in review as a change; the gallery and its page show the approved version until it is approved, by you$/m,
+      );
+      // The same count of beats, two of them changed: never "unchanged".
+      const reworded = await review(
+        "import",
+        "dots-reworded",
+        "--into",
+        gid,
+        "--dry-run",
+      );
+      assert.equal(reworded.code, 0, reworded.err);
+      assert.match(reworded.out, /^beats: 2, 2 changed$/m);
+      assert.match(reworded.out, /^lines new or rewritten: 1 of 2$/m);
+      // The first revision itself changes nothing.
+      const same = await review("import", "dots-1", "--into", gid, "--dry-run");
+      assert.match(same.out, /^beats: unchanged, 2$/m);
+      assert.match(same.out, /^lines new or rewritten: 0 of 2$/m);
+      // In auto mode, the agent approves, as the last line says.
+      assert.equal(
+        (await review("agent", "mode", "auto", "--yes")).code,
+        0,
+        "the stack's reviewer runs as a fixture",
+      );
+      const auto = await review("import", "dots-2", "--into", gid, "--dry-run");
+      assert.match(
+        auto.out,
+        /until it is approved, by the review agent in auto mode, which approves only when every check passes, else holds it for you$/m,
+      );
+      assert.equal((await review("agent", "mode", "shadow", "--yes")).code, 0);
       const moved = await review(
         "import",
         "dots-2",
@@ -485,7 +543,10 @@ void suite(
       );
       assert.match(
         sent.out,
-        /the gallery and its page show the approved version/,
+        new RegExp(
+          `the gallery and its page show the approved version until it is approved\\. Approving it is yours: review approve ${gid} --yes$`,
+          "m",
+        ),
       );
 
       const change = await shown(gid);
@@ -526,7 +587,7 @@ void suite(
         again.out,
         /\(published, a change in-review waiting, which this replaces\)/,
       );
-      assert.match(again.out, /^beats: 2 → 3$/m);
+      assert.match(again.out, /^beats: 2 → 3, 1 added$/m);
     });
 
     void test("approved, it plays at a new revision's address, keeping its ids, votes, views and series, mirrored and purged", async () => {

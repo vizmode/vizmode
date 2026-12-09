@@ -49,10 +49,16 @@ interface VerdictDef {
   readonly costMicros: number;
   /** How many pictures the agent was shown. */
   readonly pictures: number;
+  /**
+   * A maintainer's decline that judged nothing of the content, as a
+   * duplicate taken out for its replacement; left out of agreement.
+   */
+  readonly withdrawn?: boolean;
 }
 
 interface VerdictVal extends VerdictRef, VerdictDef {
   readonly decidedAt: number;
+  readonly withdrawn: boolean;
 }
 
 interface VerdictRow {
@@ -86,6 +92,7 @@ interface VerdictRow {
   readonly costMicros: number;
   readonly pictures: number;
   readonly decidedAt: number;
+  readonly withdrawn: number;
 }
 
 function fromRow(row: VerdictRow): VerdictVal {
@@ -118,6 +125,7 @@ function fromRow(row: VerdictRow): VerdictVal {
     costMicros: row.costMicros,
     pictures: row.pictures,
     decidedAt: row.decidedAt,
+    withdrawn: row.withdrawn === 1,
   };
 }
 

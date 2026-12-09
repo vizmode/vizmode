@@ -869,6 +869,7 @@ export class PublicDomain extends DurableObject<Env> {
     decision: Publication.Decision,
     reason: string | null,
     target?: Publication.Target,
+    withdrawn = false,
   ): Promise<Decided> {
     const context = contextOf(this);
     const commit = (): Decided => {
@@ -890,6 +891,7 @@ export class PublicDomain extends DurableObject<Env> {
           decision,
           decided.submission.reason,
           Date.now(),
+          withdrawn,
         );
       }
       return decided;
@@ -1211,6 +1213,16 @@ export class PublicDomain extends DurableObject<Env> {
       ...VerdictOps.status({ context }, Date.now()),
       configured: agentConfigured(context.env),
     };
+  }
+
+  /** Where the maintainer and the agent differed, for `review agent --disagreements`. */
+  reviewDisagreements(): VerdictOps.Disagreement[] {
+    return VerdictOps.disagreements({ context: contextOf(this) }, Date.now());
+  }
+
+  /** Marks the maintainer's declines of these as withdrawn; answers how many. */
+  reviewWithdrawn(galleryIds: readonly string[]): number {
+    return VerdictOps.markWithdrawn({ context: contextOf(this) }, galleryIds);
   }
 
   setReviewAgent(change: Partial<Verdict.Settings>): Verdict.Settings {

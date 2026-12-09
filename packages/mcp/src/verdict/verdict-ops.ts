@@ -719,6 +719,7 @@ export function recordMaintainer(
   decision: Decision,
   reason: string | null,
   now: number,
+  withdrawn = false,
 ): void {
   const { sql } = access.context;
   VerdictSql.insert(
@@ -745,6 +746,7 @@ export function recordMaintainer(
       usage: NO_USAGE,
       costMicros: 0,
       pictures: 0,
+      withdrawn: withdrawn && decision === "decline",
     },
     now,
   );
@@ -789,15 +791,40 @@ export interface AgentStatus extends Verdict.Settings {
   };
 }
 
-/** The agent's standing, its agreement counted over the last 90 days. */
-export function status(access: VerdictContextAccess, now: number): AgentStatus {
-  const { sql } = access.context;
-  const all = VerdictSql.selectSince(sql, now - 90 * 24 * 60 * 60 * 1000);
+/** How far back agreement is counted. */
+const AGREEMENT_SPAN_MS = 90 * 24 * 60 * 60 * 1000;
+
+/**
+ * The maintainer's decision set beside the agent's latest verdict on
+ * the same revision: one where they differ, or both, for agreement.
+ */
+export interface Disagreement {
+  readonly galleryId: string;
+  readonly target: Verdict.Val["target"];
+  readonly revision: string;
+  /** "approval": the agent approved what the maintainer held or declined; "hold": the reverse. */
+  readonly kind: "approval" | "hold" | "other";
+  readonly agent: Decision;
+  readonly maintainer: Decision;
+  readonly reason: string | null;
+  readonly decidedAt: number;
+}
+
+/**
+ * Each maintainer's decision of the last 90 days on a revision the
+ * agent judged before it, paired with that verdict. A decline marked
+ * withdrawn judged nothing of the content, so it is left out.
+ */
+function pairsOf(
+  access: VerdictContextAccess,
+  now: number,
+): { readonly agent: Verdict.Val; readonly maintainer: Verdict.Val }[] {
+  const all = VerdictSql.selectSince(
+    access.context.sql,
+    now - AGREEMENT_SPAN_MS,
+  );
   const agent = new Map<string, Verdict.Val>();
-  let compared = 0;
-  let agreed = 0;
-  let falseApprovals = 0;
-  let falseHolds = 0;
+  const pairs: { agent: Verdict.Val; maintainer: Verdict.Val }[] = [];
   for (const v of all) {
     const key = `${v.galleryId} ${v.revision}`;
     if (v.source === "agent") {
@@ -805,9 +832,58 @@ export function status(access: VerdictContextAccess, now: number): AgentStatus {
       continue;
     }
     const a = agent.get(key);
-    if (a === undefined) {
-      continue;
+    if (a !== undefined && !v.withdrawn) {
+      pairs.push({ agent: a, maintainer: v });
     }
+  }
+  return pairs;
+}
+
+/** The decisions where the maintainer and the agent differed, newest first. */
+export function disagreements(
+  access: VerdictContextAccess,
+  now: number,
+): Disagreement[] {
+  return pairsOf(access, now)
+    .filter((p) => p.agent.decision !== p.maintainer.decision)
+    .map(({ agent: a, maintainer: m }): Disagreement => ({
+      galleryId: m.galleryId,
+      target: m.target,
+      revision: m.revision,
+      kind:
+        a.decision === "approve"
+          ? "approval"
+          : m.decision === "approve"
+            ? "hold"
+            : "other",
+      agent: a.decision,
+      maintainer: m.decision,
+      reason: m.reason,
+      decidedAt: m.decidedAt,
+    }))
+    .reverse();
+}
+
+/**
+ * Marks the maintainer's declines of these submissions as withdrawn,
+ * judging nothing of their content, as a duplicate's taken out for its
+ * replacement; answers how many were marked.
+ */
+export function markWithdrawn(
+  access: VerdictContextAccess,
+  galleryIds: readonly string[],
+): number {
+  return VerdictSql.markWithdrawn(access.context.sql, galleryIds);
+}
+
+/** The agent's standing, its agreement counted over the last 90 days. */
+export function status(access: VerdictContextAccess, now: number): AgentStatus {
+  const { sql } = access.context;
+  let compared = 0;
+  let agreed = 0;
+  let falseApprovals = 0;
+  let falseHolds = 0;
+  for (const { agent: a, maintainer: v } of pairsOf(access, now)) {
     compared++;
     if (a.decision === v.decision) {
       agreed++;
