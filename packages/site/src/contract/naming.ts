@@ -8,6 +8,7 @@ export {
   STORY_DESCRIPTION_LIMIT,
   STORY_TITLE_LIMIT,
   nameProblems,
+  withoutControls,
 } from "@vizmode/core/naming";
 export type { StoryName, StoryNameField } from "@vizmode/core/naming";
 

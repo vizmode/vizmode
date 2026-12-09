@@ -449,9 +449,19 @@ function base64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
+/**
+ * Characters XML may not hold at all, escaped or not: C0 controls but
+ * tab, newline and return, U+FFFE and U+FFFF, and halves of surrogate
+ * pairs standing alone. A title is checked for length only, so one
+ * holding them would leave an SVG that no rasterizer reads.
+ */
+const NOT_XML =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
 /** Text safe inside an SVG attribute or element. */
 function escaped(text: string): string {
   return text
+    .replace(NOT_XML, "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")

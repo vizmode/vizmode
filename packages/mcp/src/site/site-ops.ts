@@ -917,6 +917,40 @@ async function resubmit(
   return sent.ok ? [] : [...sent.problems];
 }
 
+/** How many of the person's own copies weighing follows back, at most. */
+const MAX_OWN_COPIES = 16;
+
+/** What one link of a copy's ancestry says (weighOriginal). */
+interface Weighed {
+  readonly whose: string | null;
+  /** The story the link names, where it is known. */
+  readonly storyId: string | null;
+  readonly origin: Publication.Origin;
+  readonly galleryId: string | null;
+  readonly live: boolean;
+}
+
+async function weighLink(env: Env, from: ForkOrigin): Promise<Weighed> {
+  const pd = publicDomain(env);
+  const galleryId = await originalInGallery(env, from);
+  const original =
+    galleryId === null || !isPublicId(galleryId)
+      ? null
+      : await pd.originalOf(galleryId);
+  const page =
+    original === null && from.share !== undefined && isPublicId(from.share)
+      ? await pd.pageOf(from.share)
+      : null;
+  const license = from.license ?? original?.license ?? null;
+  return {
+    whose: original?.studioId ?? page?.studioId ?? null,
+    storyId: original?.storyId ?? page?.storyId ?? null,
+    origin: { title: from.title ?? original?.title ?? null, license },
+    galleryId,
+    live: original?.published === true,
+  };
+}
+
 /**
  * What a story's original, if it is a copy, allows it: the licenses it
  * may be published under (core's adaptationLicenses), the original as
@@ -926,6 +960,13 @@ async function resubmit(
  * license it has now. A copy of the person's own story is theirs to
  * license as they like; a copy of someone else's that was never
  * published has no license to publish it under, so none is allowed.
+ *
+ * A copy of the person's own story that is itself a copy is weighed by
+ * what that one was copied from, and so on back, so copying a copy
+ * again never frees it of its original's license: a copy records only
+ * the story it was copied from, and without this, sharing one's own
+ * copy and copying it by its link made a copy of someone else's story
+ * "one's own", to publish under any license.
  */
 export async function weighOriginal(
   env: Env,
@@ -945,29 +986,63 @@ export async function weighOriginal(
       live: false,
     };
   }
-  const pd = publicDomain(env);
-  const galleryId = await originalInGallery(env, from);
-  const original =
-    galleryId === null || !isPublicId(galleryId)
-      ? null
-      : await pd.originalOf(galleryId);
-  const page =
-    original === null && from.share !== undefined && isPublicId(from.share)
-      ? await pd.pageOf(from.share)
-      : null;
-  const whose = original?.studioId ?? page?.studioId ?? null;
-  const license = from.license ?? original?.license ?? null;
-  const origin = { title: from.title ?? original?.title ?? null, license };
-  const live = original?.published === true;
-  if (whose === studioId) {
-    return { licenses: LICENSE_IDS, origin, galleryId, live };
+  const first = await weighLink(env, from);
+  let at = first;
+  for (let hop = 0; at.whose === studioId; hop++) {
+    const upstream =
+      at.storyId === null || hop >= MAX_OWN_COPIES
+        ? undefined
+        : await ownOrigin(env, studioId, at.storyId);
+    if (upstream === null) {
+      // The person's own story, begun by them: theirs to license.
+      return {
+        licenses: LICENSE_IDS,
+        origin: first.origin,
+        galleryId: first.galleryId,
+        live: first.live,
+      };
+    }
+    if (upstream === undefined) {
+      // Gone, or too far back to follow: what this copy recorded alone.
+      const license = first.origin.license;
+      return {
+        licenses: license === null ? [] : adaptationLicenses(license.id),
+        origin: first.origin,
+        galleryId: first.galleryId,
+        live: first.live,
+      };
+    }
+    at = await weighLink(env, upstream);
   }
   return {
-    licenses: license === null ? [] : adaptationLicenses(license.id),
-    origin,
-    galleryId,
-    live,
+    licenses:
+      at.origin.license === null
+        ? []
+        : adaptationLicenses(at.origin.license.id),
+    origin: at.origin,
+    galleryId: at.galleryId,
+    live: at.live,
   };
+}
+
+/**
+ * What one of the person's own stories was copied from: null for one
+ * they began, undefined for one that is gone.
+ */
+async function ownOrigin(
+  env: Env,
+  studioId: string,
+  storyId: string,
+): Promise<ForkOrigin | null | undefined> {
+  try {
+    return (await StoryClient.publishing(env, { storyId }, { studioId }))
+      .forkedFrom;
+  } catch (err) {
+    if (StoryClient.isGone(err)) {
+      return undefined;
+    }
+    throw err;
+  }
 }
 
 /** What the owner's Share sheet needs to publish the story (the contract's Publishing). */

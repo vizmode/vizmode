@@ -20,8 +20,11 @@
  *   they wrote, or a story they placed, is never changed by the model;
  *   the model is warned and told to leave it.
  *
- * It imports nothing at run time, so the site may load its limits.
+ * It imports only naming.ts at run time, which imports nothing, so the
+ * site may load its limits.
  */
+
+import { withoutControls } from "./naming.ts";
 
 /** The longest title a series takes. */
 export const SERIES_TITLE_LIMIT = 80;
@@ -166,7 +169,7 @@ export function seriesShapeError(value: unknown): string | undefined {
 }
 
 function titleError(title: string, field: string): string | undefined {
-  const t = title.trim();
+  const t = withoutControls(title).trim();
   if (t === "") {
     return `${field}: a series' title or id; this one is empty`;
   }
@@ -185,7 +188,7 @@ function descriptionError(
   if (typeof description !== "string") {
     return `${field}: a sentence or two on what the whole series covers, or "" for none`;
   }
-  const d = description.trim();
+  const d = withoutControls(description).trim();
   return d.length > SERIES_DESCRIPTION_LIMIT
     ? `${field}: at most ${SERIES_DESCRIPTION_LIMIT} characters; this one has ${d.length}`
     : undefined;
@@ -200,13 +203,13 @@ export function seriesAsk(value: unknown): SeriesAsk | undefined {
     return { leave: true };
   }
   if (typeof value === "string") {
-    return { name: value.trim() };
+    return { name: withoutControls(value).trim() };
   }
   const o = value as { title: string; description?: string | null };
   return {
-    name: o.title.trim(),
+    name: withoutControls(o.title).trim(),
     ...(typeof o.description === "string"
-      ? { description: o.description.trim() }
+      ? { description: withoutControls(o.description).trim() }
       : {}),
   };
 }
@@ -525,7 +528,8 @@ export async function seriesTool(
       `add: this story has no beats yet; name the series on its first beat instead, "story": {"series": "${ask.series?.trim() ?? "a title"}"}`,
     );
   }
-  const name = ask.series?.trim();
+  const name =
+    ask.series === undefined ? undefined : withoutControls(ask.series).trim();
   const changes =
     ask.title !== undefined ||
     ask.description !== undefined ||
@@ -578,7 +582,7 @@ export async function seriesTool(
       name,
       ...(ask.description === undefined
         ? {}
-        : { description: ask.description.trim() }),
+        : { description: withoutControls(ask.description).trim() }),
     });
     if ("errors" in weighed) {
       return refusal(...weighed.errors.map(scrub));
@@ -643,7 +647,8 @@ export async function seriesTool(
   }
   if (ask.title !== undefined || ask.description !== undefined) {
     const change: { title?: string; description?: string | null } = {};
-    const title = ask.title?.trim();
+    const title =
+      ask.title === undefined ? undefined : withoutControls(ask.title).trim();
     if (title !== undefined && title !== held.title) {
       if (held.titleBy === "person") {
         warnings.push(
@@ -653,7 +658,10 @@ export async function seriesTool(
         change.title = title;
       }
     }
-    const description = ask.description?.trim();
+    const description =
+      ask.description === undefined || ask.description === null
+        ? undefined
+        : withoutControls(ask.description).trim();
     if (description !== undefined && description !== (held.description ?? "")) {
       if (held.descriptionBy === "person") {
         warnings.push(

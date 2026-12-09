@@ -46,7 +46,7 @@ import { checkBeatShape } from "./beat-shape.ts";
 import type { CategoryId } from "./categories.ts";
 import { CATEGORY_IDS, isCategoryId } from "./categories.ts";
 import type { StoryName, StoryNameField } from "./naming.ts";
-import { nameProblems } from "./naming.ts";
+import { nameProblems, withoutControls } from "./naming.ts";
 import type {
   DrawJob,
   DrawTile,
@@ -2730,7 +2730,9 @@ export class Session {
       const named = new Set(r.named);
       let changed = false;
       for (const field of ["title", "description"] as const) {
-        const given = name[field]?.trim();
+        const asked = name[field];
+        const given =
+          typeof asked === "string" ? withoutControls(asked).trim() : undefined;
         if (given === undefined || given === (r[field] ?? "")) {
           continue;
         }
@@ -2864,7 +2866,7 @@ export class Session {
     // A title or description the person set stays theirs.
     const named = this.record.named ?? [];
     if (story.title !== undefined) {
-      const title = story.title.trim();
+      const title = withoutControls(story.title).trim();
       if (!named.includes("title")) {
         this.record.title = title;
       } else if (title !== this.record.title) {
@@ -2874,7 +2876,7 @@ export class Session {
       }
     }
     if (story.description !== undefined) {
-      const description = story.description.trim();
+      const description = withoutControls(story.description).trim();
       if (!named.includes("description")) {
         this.record.description = description;
       } else if (description !== this.record.description) {

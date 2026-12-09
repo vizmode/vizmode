@@ -182,6 +182,21 @@ void suite("the card", () => {
     assert.equal(png.height, CARD_HEIGHT);
   });
 
+  void test("is drawn whatever characters its title holds, those XML can't hold left out", () => {
+    const svg = cardSvg(
+      {
+        title: "a\u0001b\u0000c\uFFFEd\uD800e]]>f\u0008",
+        category: null,
+        seconds: null,
+      },
+      POSTER,
+      kit,
+    );
+    assert.match(svg, /<title>abcde\]\]&gt;f<\/title>/);
+    const png = new Resvg(svg, { font: { loadSystemFonts: false } }).render();
+    assert.equal(png.width, CARD_WIDTH);
+  });
+
   void test("says nothing it doesn't know", () => {
     const svg = cardSvg(
       { title: "Untimed", category: null, seconds: null },

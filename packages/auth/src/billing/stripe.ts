@@ -247,6 +247,10 @@ export function stripeApi(
       const promo = d === null ? undefined : d.useId;
       const made = await call("POST", "/v1/checkout/sessions", {
         mode: "payment",
+        // Cards alone, Apple Pay and Google Pay among them: what auto
+        // top-up charges later is then a card, answered at once, never
+        // a bank debit left processing for days.
+        "payment_method_types[0]": "card",
         customer: p.customer,
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": "usd",

@@ -21,7 +21,7 @@
   },
   "scripts": {
     "dev": "node scripts/assets.ts && astro dev",
-    "build": "node scripts/assets.ts && astro build",
+    "build": "node scripts/assets.ts && astro build && node scripts/static-csp.ts",
     "preview": "astro preview",
     "fixtures": "node scripts/fixtures.ts",
     "featured": "node scripts/featured.ts",

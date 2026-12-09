@@ -18,6 +18,7 @@ import { defineConfig } from "astro/config";
 import type { Plugin } from "vite";
 import { playerBuild } from "./scripts/player-build.ts";
 import { FIXTURE_PLAY_PATH } from "./src/fixtures/paths.ts";
+import { BEACON_SOURCE } from "./src/analytics.ts";
 import { STORY_CSP } from "./src/security.ts";
 
 const fixturePages = fileURLToPath(
@@ -121,6 +122,20 @@ export default defineConfig({
   // No Astro sessions: sign-in is vizmode-auth's, so the adapter's KV
   // namespace for them would only be a resource nothing uses.
   session: false,
+  // Scripts by hash, never 'unsafe-inline' (security.ts): Astro hashes
+  // every inline script it renders, into the page's CSP header for a
+  // page the Worker renders (which the middleware folds into the
+  // site's policy), and into a <meta> for a prerendered one (whose
+  // hashes scripts/static-csp.ts also puts in the static files'
+  // header). Styles stay inline-able: islands set style attributes,
+  // which no hash allows.
+  security: {
+    csp: {
+      algorithm: "SHA-256",
+      scriptDirective: { resources: ["'self'", BEACON_SOURCE] },
+      styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
+    },
+  },
   server: { port: 4321 },
   // Nothing on a page is prefetched: story pages carry the player.
   prefetch: false,

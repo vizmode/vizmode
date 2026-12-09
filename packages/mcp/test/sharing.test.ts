@@ -770,7 +770,7 @@ void suite(
           /^Choose the Creative Commons license to publish it under/,
         );
       }
-      for (const credit of ["", "   ", "x".repeat(81), "Ada‮ecalevol", 42]) {
+      for (const credit of ["", "   ", "x".repeat(81), "\u200B\u202E", 42]) {
         assert.match(
           await problem({ license: "by", credit }),
           /^Say the name to credit you by/,

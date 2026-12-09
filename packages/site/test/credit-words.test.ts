@@ -6,6 +6,7 @@
  */
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { suite, test } from "node:test";
 import type { CreditsView, HistoryItem } from "../src/contract/billing.ts";
 import type { AppliedCode } from "../src/credit-words.ts";
@@ -22,7 +23,9 @@ import {
   freeMinutes,
   historyWords,
   leftWords,
+  lostWords,
   minutesIn,
+  minutesLost,
   money,
   noticeWords,
   offersBuying,
@@ -411,5 +414,85 @@ void suite("promo codes", () => {
       ),
       "Bought and given",
     );
+  });
+});
+
+void suite("deleting an account with minutes left", () => {
+  void test("says the minutes bought or given are lost and not refunded, only when there are any", () => {
+    assert.equal(minutesLost(null), 0, "no billing to ask");
+    assert.equal(minutesLost(credits()), 0);
+    assert.equal(minutesLost(credits({ bought: 859 })), 0, "under a minute");
+    assert.equal(minutesLost(credits({ bought: 70 * 860 + 100 })), 70);
+    // Minutes codes gave that expire count while they haven't, beside
+    // the bought pot, which holds purchases, grants and codes' lasting ones.
+    const now = Date.parse("2026-12-10T12:00:00Z");
+    assert.equal(
+      minutesLost(
+        credits({
+          bought: 10 * 860,
+          expiring: [
+            { chars: 20 * 860, expiresAt: "2026-12-31T00:00:00.000Z" },
+            { chars: 5 * 860 + 500, expiresAt: "2027-01-15T00:00:00.000Z" },
+            { chars: 99 * 860, expiresAt: "2026-12-01T00:00:00.000Z" },
+          ],
+        }),
+        now,
+      ),
+      35,
+    );
+    assert.equal(
+      minutesLost(
+        credits({
+          expiring: [{ chars: 3 * 860, expiresAt: "2027-01-01T00:00:00.000Z" }],
+        }),
+        now,
+      ),
+      3,
+      "code minutes alone",
+    );
+    // The month's free minutes are nobody's to lose.
+    assert.equal(
+      minutesLost(
+        credits({ free: { allowance: 8_600, used: 0, left: 8_600 } }),
+      ),
+      0,
+    );
+    assert.equal(
+      lostWords(70),
+      "You have 70 minutes you bought (or were given); deleting your account loses them, and they aren't refunded.",
+    );
+    assert.equal(
+      lostWords(1),
+      "You have 1 minute you bought (or were given); deleting your account loses them, and they aren't refunded.",
+    );
+  });
+
+  void test("the dialog and the page both ask for the person's word", () => {
+    const island = fs.readFileSync(
+      new URL("../src/islands/DeleteAccount.tsx", import.meta.url),
+      "utf8",
+    );
+    assert.match(island, /\(minutes === 0 \|\| lost\)/);
+    const page = fs.readFileSync(
+      new URL("../src/pages/account.astro", import.meta.url),
+      "utf8",
+    );
+    assert.match(
+      page,
+      /lost > 0 && text\(LOST_FIELD\.name\) !== LOST_FIELD\.value/,
+    );
+  });
+
+  void test("the terms say bought minutes aren't refunded when an account is deleted, and are dated", () => {
+    const terms = fs.readFileSync(
+      new URL("../src/pages/terms.astro", import.meta.url),
+      "utf8",
+    );
+    assert.match(
+      terms.replace(/\s+/g, " "),
+      /Voice minutes you bought, or were given, are lost when you delete your account, and aren't refunded\./,
+    );
+    const updated = /const UPDATED = "([^"]+)";/.exec(terms)?.[1] ?? "";
+    assert.ok(Date.parse(updated) >= Date.parse("December 8, 2026"), updated);
   });
 });

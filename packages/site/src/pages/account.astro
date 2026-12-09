@@ -13,7 +13,7 @@ import { NOT_DELETED, clearedSession, closeAccount, fromThisSite, sessionToken }
 import ProviderMark from "../components/ProviderMark.astro";
 import type { Account, AccountOutcome, Deletion } from "../contract/contract.ts";
 import { billingOf } from "../billing.ts";
-import { ceilingCents, sectionTitle } from "../credit-words.ts";
+import { LOST_FIELD, ceilingCents, lostWords, minutesLost, sectionTitle } from "../credit-words.ts";
 import type { BillingLink, CodeOutcome, CreditsOutcome, CreditsView } from "../contract/billing.ts";
 import { siteEnv } from "../env.ts";
 
@@ -120,8 +120,15 @@ if (Astro.request.method === "POST") {
       const handle = await stories.handleOf(visitor.personId);
       const typed = text("confirm").trim().replace(/^@/, "");
       const token = sessionToken(Astro.request);
+      // Minutes bought or given are lost, and not refunded: deleting
+      // waits for the person to say they understand.
+      const billing = billingOf(env);
+      const lost =
+        billing === null ? 0 : minutesLost(await billing.credits(visitor.personId));
       if (typed !== handle) {
         outcome = { ok: false, problems: [`Type your handle, ${handle}, to delete your account.`] };
+      } else if (lost > 0 && text(LOST_FIELD.name) !== LOST_FIELD.value) {
+        outcome = { ok: false, problems: [lostWords(lost), "Say that you understand, to delete your account."] };
       } else if (token === undefined) {
         outcome = { ok: false, problems: [NOT_DELETED] };
       } else {
@@ -316,7 +323,7 @@ const endsUtc = new Intl.DateTimeFormat("en-US", {
         <section class="vm-settings-section" data-tone="attention" aria-labelledby="danger">
           <h2 class="vm-settings-title" id="danger">Danger zone</h2>
           <div class="vm-settings-card">
-            <DeleteAccount client:load handle={account.handle} work={work} />
+            <DeleteAccount client:load handle={account.handle} work={work} minutes={minutesLost(credits)} />
           </div>
         </section>
       )

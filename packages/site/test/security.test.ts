@@ -12,7 +12,10 @@ import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  EMBED_CSP,
+  astroPolicy,
+  embedCsp,
+  headersWithHashes,
+  scriptHashes,
   STORY_ALLOW,
   PLAYER_CACHE,
   STORY_CSP,
@@ -23,8 +26,10 @@ import {
   toHttps,
   withoutEdgeInjection,
 } from "../src/security.ts";
+import { BEACON_SOURCE } from "../src/analytics.ts";
 import { sessionPlayer, storyPlayer, videoPlayer } from "../src/player.ts";
 import { contentVideo, ownVideo } from "../src/video.ts";
+import { asViewerData } from "../src/viewer.ts";
 import { playerBuild } from "../scripts/player-build.ts";
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
@@ -225,6 +230,62 @@ void suite("transport", () => {
   });
 });
 
+void suite("the viewer API's answers", () => {
+  const answer = (type: string, cache: string | null) =>
+    new Response("x", {
+      headers: {
+        "content-type": type,
+        ...(cache === null ? {} : { "cache-control": cache }),
+      },
+    });
+
+  void test("leave as data no browser runs, never sniffed, never kept by a shared cache", () => {
+    for (const [p, type, cache] of [
+      ["/api/sessions/abc", "application/json", "no-store"],
+      [
+        "/api/sessions/abc/assets/image/0123",
+        "image/png",
+        "public, max-age=31536000, immutable",
+      ],
+      ["/api/sessions/abc/poster.png", "image/png", null],
+    ] as const) {
+      const h = asViewerData(p, answer(type, cache)).headers;
+      assert.equal(
+        h.get("content-security-policy"),
+        "default-src 'none'; sandbox",
+        p,
+      );
+      assert.equal(h.get("x-content-type-options"), "nosniff", p);
+      assert.doesNotMatch(h.get("cache-control") ?? "", /public/, p);
+      assert.match(h.get("cache-control") ?? "", /private|no-store/, p);
+    }
+    assert.equal(
+      asViewerData(
+        "/api/sessions/abc/assets/image/0123",
+        answer("image/png", "public, max-age=31536000, immutable"),
+      ).headers.get("cache-control"),
+      "private, max-age=31536000, immutable",
+    );
+  });
+
+  void test("the page to download stays under the story's sandbox", () => {
+    const h = asViewerData(
+      "/api/sessions/abc/export.html",
+      answer("text/html; charset=utf-8", "no-store"),
+    ).headers;
+    assert.equal(h.get("content-security-policy"), STORY_CSP);
+    assert.equal(h.get("x-content-type-options"), "nosniff");
+  });
+
+  void test("every answer of the viewer API passes through it", () => {
+    const viewer = fs.readFileSync(path.join(src, "viewer.ts"), "utf8");
+    assert.match(
+      viewer,
+      /return asViewerData\(\s*new URL\(request\.url\)\.pathname,\s*await env\.VIEWER\.fetch\(inner\),/,
+    );
+  });
+});
+
 void suite("framing", () => {
   void test("the site's own pages may be framed only by the site", () => {
     assert.match(
@@ -238,10 +299,92 @@ void suite("framing", () => {
   });
 
   void test("the embed page may be framed by any site, and posts nothing", () => {
-    assert.equal(
-      EMBED_CSP,
-      "frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'none'",
+    const csp = embedCsp();
+    assert.match(csp, /^frame-ancestors \*;/);
+    assert.match(csp, /; form-action 'none';/);
+    assert.match(csp, /; default-src 'self';/);
+    assert.doesNotMatch(csp, /'self';.*frame-ancestors 'self'/);
+  });
+});
+
+void suite("scripts by hash alone", () => {
+  const H1 = "'sha256-KyNn6VR43o7NCogH0GxeDuTi0QcyK540YmIt/Dh7Wyw='";
+  const H2 = "'sha256-bnU+JPj92e7gmXpC3uIV0LZQ5tG0g3Zes19jZJNELrI='";
+  const directive = (csp: string, name: string) =>
+    new RegExp(`(?:^|; )${name} ([^;]*)`).exec(csp)?.[1] ?? "";
+
+  void test("no page allows an inline script but by its hash, nor eval, and each starts from the site's own", () => {
+    for (const [p, analytics] of [
+      ["/", true],
+      ["/mine", false],
+      ["/embed/Qd3vK8mTz1", false],
+    ] as const) {
+      const csp =
+        headersFor(p, undefined, [H1])["content-security-policy"] ?? "";
+      const scripts = directive(csp, "script-src");
+      assert.doesNotMatch(scripts, /unsafe-inline|unsafe-eval|\*|data:/, p);
+      assert.match(scripts, /^'self'/, p);
+      assert.ok(scripts.includes(H1), p);
+      assert.equal(scripts.includes(BEACON_SOURCE), analytics, p);
+      assert.equal(directive(csp, "default-src"), "'self'", p);
+      assert.equal(directive(csp, "object-src"), "'none'", p);
+      // Islands set style attributes, which no hash allows.
+      assert.equal(directive(csp, "style-src"), "'self' 'unsafe-inline'", p);
+    }
+  });
+
+  void test("a policy's hashes are read, each once; Astro's page policy is told from a story's", () => {
+    assert.deepEqual(
+      scriptHashes(`script-src 'self' ${H1} ${H2} ${H1}; style-src 'self'`),
+      [H1, H2],
     );
+    assert.deepEqual(scriptHashes(null), []);
+    assert.equal(
+      astroPolicy(`script-src 'self' ${H1}; style-src 'self' 'unsafe-inline'`),
+      true,
+    );
+    assert.equal(astroPolicy(STORY_CSP), false, "a story's own");
+    assert.equal(astroPolicy("default-src 'none'; sandbox"), false, "data");
+    assert.equal(
+      astroPolicy(pageHeaders()["content-security-policy"] ?? ""),
+      false,
+    );
+    assert.equal(astroPolicy(null), false);
+  });
+
+  void test("the middleware folds Astro's hashes into the site's policy, in its place", () => {
+    const middleware = fs.readFileSync(path.join(src, "middleware.ts"), "utf8");
+    assert.match(
+      middleware,
+      /if \(astroPolicy\(rendered\)\) \{\s*response\.headers\.delete\("content-security-policy"\);/,
+    );
+    assert.match(
+      middleware,
+      /astroPolicy\(rendered\) \? scriptHashes\(rendered\) : \[\]/,
+    );
+    const config = fs.readFileSync(
+      path.join(src, "../astro.config.ts"),
+      "utf8",
+    );
+    assert.match(config, /csp: \{\s*algorithm: "SHA-256",/);
+  });
+
+  void test("the static pages' hashes go in the static files' CSP, after whatever the adapter added", () => {
+    const built = `/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n\n${headersFile()}`;
+    const out = headersWithHashes(built, [H1, H2]);
+    assert.ok(out.startsWith("/_astro/*\n  Cache-Control"));
+    const first =
+      /\n\/\*\n {2}content-security-policy: ([^\n]*)\n/.exec(out)?.[1] ?? "";
+    assert.ok(directive(first, "script-src").endsWith(`${H1} ${H2}`));
+    // The story files keep their own policy.
+    assert.ok(
+      out.includes(
+        `/viewer/*\n  ! content-security-policy\n  content-security-policy: ${STORY_CSP}`,
+      ),
+    );
+    assert.throws(() => headersWithHashes("/x\n  a: b\n", [H1]));
+    const pkg = fs.readFileSync(path.join(src, "../package.json"), "utf8");
+    assert.match(pkg, /astro build && node scripts\/static-csp\.ts/);
   });
 });
 
@@ -250,7 +393,7 @@ void suite("framing by route", () => {
     const issuer = "http://localhost:8788";
     for (const p of ["/embed/Qd3vK8mTz1", "/embed/Qd3vK8mTz1/"]) {
       const h = headersFor(p, issuer);
-      assert.equal(h["content-security-policy"], EMBED_CSP, p);
+      assert.equal(h["content-security-policy"], embedCsp(), p);
       assert.equal(h["x-content-type-options"], "nosniff", p);
     }
     for (const p of [

@@ -9,7 +9,8 @@
  */
 
 import { useState } from "react";
-import { ConfirmDialog, TextField } from "@vizmode/ui/react";
+import { CheckRow, ConfirmDialog, TextField } from "@vizmode/ui/react";
+import { LOST_AGREED, LOST_FIELD, lostWords } from "../credit-words.ts";
 import type { Deletion } from "../contract/contract.ts";
 import { HANDLE_HOLD_DAYS } from "../contract/handles.ts";
 import { UNAVAILABLE, postAccount } from "./account-post.ts";
@@ -22,6 +23,12 @@ export interface DeleteAccountProps {
    * again starts a new, empty one.
    */
   readonly work?: boolean;
+  /**
+   * Minutes they bought or were given, which deleting loses and which
+   * aren't refunded (credit-words.ts): said, and acknowledged in the
+   * dialog, when there are any.
+   */
+  readonly minutes?: number;
 }
 
 /** Where the home page learns, once, that an account was just deleted. */
@@ -32,7 +39,10 @@ export default function DeleteAccount(props: DeleteAccountProps) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<readonly string[]>([]);
-  const matches = typed.trim().replace(/^@/, "") === props.handle;
+  const [lost, setLost] = useState(false);
+  const minutes = props.minutes ?? 0;
+  const matches =
+    typed.trim().replace(/^@/, "") === props.handle && (minutes === 0 || lost);
   const work = props.work === true;
 
   const remove = () => {
@@ -41,7 +51,11 @@ export default function DeleteAccount(props: DeleteAccountProps) {
     }
     setBusy(true);
     setProblems([]);
-    postAccount<Deletion>({ action: "delete", confirm: typed.trim() })
+    postAccount<Deletion>({
+      action: "delete",
+      confirm: typed.trim(),
+      ...(minutes > 0 ? { [LOST_FIELD.name]: LOST_FIELD.value } : {}),
+    })
       .then((outcome) => {
         if (outcome.ok) {
           location.assign(ACCOUNT_DELETED);
@@ -74,6 +88,7 @@ export default function DeleteAccount(props: DeleteAccountProps) {
           data-tone="attention"
           onClick={() => {
             setTyped("");
+            setLost(false);
             setProblems([]);
             setAsking(true);
           }}
@@ -124,13 +139,23 @@ export default function DeleteAccount(props: DeleteAccountProps) {
                 days;
               </li>
               <li>your sign-in, and every AI's access to VizMode;</li>
-              <li>your plan, with any subscription ended at once.</li>
+              <li>
+                your voice minutes, and any card saved with Stripe for them.
+              </li>
             </ul>
             <p>
               Copies others made of your published stories keep playing, with
               the credit their license asks for. This can't be undone.
             </p>
           </>
+        )}
+        {minutes > 0 && (
+          <div className="vm-note" data-tone="attention" data-minutes-lost>
+            <p>{lostWords(minutes)}</p>
+            <CheckRow checked={lost} onCheckedChange={setLost}>
+              {LOST_AGREED}
+            </CheckRow>
+          </div>
         )}
         <form
           onSubmit={(e) => {
