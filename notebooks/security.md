@@ -969,11 +969,9 @@ It keeps `'unsafe-eval'`, so components run natively. A meta tag can't sandbox, 
 
 **Test:** `export.e2e.ts`. The exported page's `fetch` and an image request to another site are refused, and no request leaves.
 
-#### 10. Low, fixed: the embed page's CSP named no scripts and no connections
+#### 10. Low, fixed by the site review: the embed page's CSP named no scripts and no connections
 
-`EMBED_CSP` replaced the page CSP and named neither `script-src` nor `connect-src`. It now adds `script-src 'self' 'unsafe-inline'; connect-src 'self'`. The embed page carries no analytics beacon, so it names none.
-
-**Tests:** `site/test/security.test.ts`, and the sandbox e2e's embedded case.
+`EMBED_CSP` replaced the page CSP and named neither `script-src` nor `connect-src`. This review added `script-src 'self' 'unsafe-inline'; connect-src 'self'`. The site and billing review replaced the constant meanwhile with `embedCsp()`, which is stricter: the page's own policy, scripts by hash, `default-src 'self'`, with only `frame-ancestors *` and `form-action 'none'` changed. That fix is the one kept, and this review's change was dropped in the merge.
 
 #### 11. Low, fixed: the local image fetcher didn't bound reading the body
 
