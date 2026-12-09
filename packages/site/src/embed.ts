@@ -89,6 +89,10 @@ export interface OEmbed {
 /** A story an embed plays, and a published one's license. */
 export interface Embeddable extends Pick<SharedStory, "shareId" | "title"> {
   readonly license: StoryLicense | null;
+  /** The revision anyone plays (the contract's StoryView), or null while one is kept. */
+  readonly revision: string | null;
+  /** What it shows, as the edge's tags (edge-cache.ts). */
+  readonly tags: readonly string[];
 }
 
 /**
@@ -195,5 +199,10 @@ export async function embeddable(
         shareId: page,
         title: view.story.title,
         license: view.access === "published" ? view.story.license : null,
+        revision: view.revision,
+        tags: [
+          `p:${page}`,
+          ...(view.by === null ? [] : [`h:${view.by.handle}`]),
+        ],
       };
 }

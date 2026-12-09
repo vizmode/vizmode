@@ -1,22 +1,30 @@
 /**
- * PublicDomain: the one object that knows what is public. It keeps
- * each story's page and whether it is shared (share/), the gallery's
- * submissions (publication/), and the one index of handles (handle/),
- * and answers by page id, gallery id and handle without knowing whose
- * story or page either names. It keeps how people received what is
- * public too: their votes (vote/), the views (view/), and the
- * gallery's ranking by them, in snapshots (rank/), which its alarm
- * keeps current.
+ * PublicDomain: the one writer of what is public. It keeps each
+ * story's page and whether it is shared (share/), the gallery's
+ * submissions (publication/), series' pages (series-page/), and the one
+ * index of handles (handle/), so that each change to them is checked
+ * and made in one step, by one object, without knowing whose story or
+ * page a stranger's id names. It keeps how people received what is
+ * public too: their votes (vote/), the views (view/), and the gallery's
+ * ranking by them, in snapshots (rank/), which its alarm keeps current.
+ *
+ * It answers no visitor. Every read of the site, a story's page, the
+ * gallery and its search, a profile, a series, reads the read model in
+ * global D1 (reads/), which this object mirrors after each change it
+ * commits, and before answering whoever made it (mirror/), so their
+ * next page shows it. A change that takes something out of view is
+ * written to the read model first, and the edge's caches purged
+ * (purge/), before it is committed here: the read model never shows
+ * more than this object allows. The mirror's outbox is filled by
+ * triggers in the same transaction as each change, and drained again
+ * by the alarm until D1 holds it.
  *
  * It also keeps, for the maintainer alone, the index of the feedback
- * reports Claude files (feedback/): like a share or gallery id, a
- * report must be found by its id and listed whole without knowing
- * whose it is, and one object takes each report up exactly once. The
- * reports' content stays in R2; the index holds no word of it. And it
- * keeps the census's totals of stories and series (census/), bare
- * numbers each studio tells it as they change. Its methods are
- * called by RPC from this Worker's own entrypoints (SiteRpc, the review
- * routes), never from the network.
+ * reports Claude files (feedback/), the review agent's verdicts
+ * (verdict/), and the census's totals (census/): none of them public,
+ * and none mirrored. Its methods are called by RPC from this Worker's
+ * own entrypoints (SiteRpc, the review routes) and its other objects,
+ * never from the network.
  *
  * Owner operations name the studio they act for, which the caller has
  * already checked holds the story; the rows keep it, and each change
@@ -26,46 +34,36 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Count } from "@vizmode/auth/census";
 import { isCounts } from "@vizmode/auth/census";
-import type { CategoryId } from "@vizmode/core/categories";
-import type {
-  Byline,
-  GalleryItem,
-  GalleryPage,
-  GalleryQuery,
-  GallerySeries,
-  GalleryStory,
-  HeldHandle,
-  ProfileView,
-  Tally,
-  Viewing,
-  Vote,
-} from "@vizmode/site/contract";
-import { SERIES_SHOWN_FROM } from "@vizmode/site/contract";
-import { queryTerms } from "@vizmode/site/search";
+import type { Viewing, Vote } from "@vizmode/site/contract";
 import * as CardR2 from "../card/card-r2.ts";
 import type { StoriesCensus } from "../census/census.ts";
 import * as CensusOps from "../census/census-ops.ts";
 import * as CensusSql from "../census/census-sql.ts";
 import type { Env } from "../cloudflare.ts";
-import { decodeKeyset, encodeKeyset, listScope } from "../util/keyset.ts";
 import type * as Feedback from "../feedback/feedback.ts";
 import type { PageAsk } from "../feedback/feedback-ops.ts";
 import * as FeedbackOps from "../feedback/feedback-ops.ts";
 import * as FeedbackSql from "../feedback/feedback-sql.ts";
 import * as HandleOps from "../handle/handle-ops.ts";
 import * as HandleSql from "../handle/handle-sql.ts";
+import type { Revocation } from "../mirror/mirror.ts";
+import { keyText } from "../mirror/mirror.ts";
+import * as MirrorOps from "../mirror/mirror-ops.ts";
+import * as MirrorSql from "../mirror/mirror-sql.ts";
 import type * as Publication from "../publication/publication.ts";
 import type {
   Decided,
-  Standing,
   Submission,
   SubmissionPage,
   Submitted,
 } from "../publication/publication-ops.ts";
 import * as PublicationOps from "../publication/publication-ops.ts";
 import * as PublicationSql from "../publication/publication-sql.ts";
+import type { Purger } from "../purge/purge.ts";
+import { purgerOf } from "../purge/purge-ops.ts";
 import * as RankOps from "../rank/rank-ops.ts";
 import * as RankSql from "../rank/rank-sql.ts";
+import type { Handles, SeriesOwned, Status } from "../reads/reads.ts";
 import type * as Series from "../series/series.ts";
 import type * as SeriesPage from "../series-page/series-page.ts";
 import { entryRevision } from "../series-page/series-page.ts";
@@ -79,6 +77,7 @@ import * as ShareSql from "../share/share-sql.ts";
 import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
+import { rows } from "../util/sql.ts";
 import {
   agentConfigured,
   budgetDayMsOf,
@@ -104,63 +103,18 @@ import * as VoteSql from "../vote/vote-sql.ts";
 import type * as Public from "./public.ts";
 import * as PublicOps from "./public-ops.ts";
 
+export type { Handles, SeriesOwned, Status } from "../reads/reads.ts";
+
 /**
  * The most stories one call of `statuses` asks about: the longest page
  * of a person's list (studio-ops.ts's MAX_LIST_PAGE).
  */
 const MAX_STATUSES = 100;
 
-/** What a person's list needs of each story: its page, link and submission. */
-export interface Status {
-  readonly storyId: string;
-  /** The story's page's id, made now if it had none. */
-  readonly page: string;
-  readonly share: {
-    readonly shareId: string;
-    readonly sharedAt: string;
-  } | null;
-  readonly publication: Standing | null;
-  /** Its votes and views, which its owner alone is shown. */
-  readonly tally: Tally;
-}
-
-/** A link, and what the page it opens needs besides the story. */
-export interface Shared {
-  readonly shareId: string;
-  readonly storyId: string;
-  readonly studioId: string;
-  /** The story's gallery page too, while it is published. */
-  readonly galleryId: string | null;
-}
-
-/** A story's page, as its id finds it, for the caller to decide who may see it. */
-export interface Page {
-  readonly page: string;
-  readonly storyId: string;
-  readonly studioId: string;
-  /** Whether anyone with the link may watch it as it stands. */
-  readonly shared: boolean;
-  /** Its gallery id while it is published: then anyone may watch that. */
-  readonly galleryId: string | null;
-  /** Who shared it, by handle, as anyone but its owner is told. */
-  readonly by: Byline;
-  /** The vote of the person asking, if they named themselves; else null. */
-  readonly vote: Vote | null;
-}
-
 /** A vote cast, or why not (VoteOps.Refusal). */
 export type Voted =
   | { readonly ok: true; readonly vote: Vote | null }
   | { readonly ok: false; readonly refusal: VoteOps.Refusal };
-
-/** What the account page shows of a person's handles (the contract's Account). */
-export interface Handles {
-  readonly handle: string;
-  readonly claimedAt: string;
-  readonly previous: readonly HeldHandle[];
-  /** Whether their public page exists: a story of theirs is in the gallery. */
-  readonly profile: boolean;
-}
 
 /** A handle claimed, or why not. */
 export type HandleClaim =
@@ -181,6 +135,10 @@ export const PREPARE_RECHECK_MS = 10 * 60_000;
 /** How many stories one alarm asks again to prepare. */
 const PREPARE_BATCH = 20;
 
+/** What a change refused because it could not be taken out of view says. */
+export const NOT_REVOKED =
+  "VizMode couldn't take that out of view just now, so nothing changed. Try again in a moment.";
+
 export class PublicDomain extends DurableObject<Env> {
   declare ctx: DurableObjectState<{}>;
   declare env: Env;
@@ -191,6 +149,14 @@ export class PublicDomain extends DurableObject<Env> {
    * object that forgot asks once more.
    */
   readonly #asked = new Map<string, number>();
+  /**
+   * The read model's writes, one at a time, in the order asked
+   * (mirror-ops.ts): each runs once the one before has settled.
+   */
+  #chain: Promise<unknown> = Promise.resolve();
+  /** Revocations under way, which every mirror batch applies again last. */
+  readonly #holds: Revocation[] = [];
+  #purger: Purger | undefined;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -198,34 +164,119 @@ export class PublicDomain extends DurableObject<Env> {
     guardNetwork(env);
   }
 
-  /** The story's page's id, made now if it has none. */
-  page(owner: Owner): string {
-    return ShareOps.page({ context: contextOf(this) }, owner).shareId;
+  // ---- The read model (mirror/): mirroring, revoking, its checks. ----
+
+  #mirroring(): MirrorOps.Mirroring {
+    this.#purger ??= purgerOf(this.env);
+    return { db: this.env.reads, purger: this.#purger, holds: this.#holds };
+  }
+
+  /** Runs `work` once every write of the read model asked before has settled. */
+  #serial<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.#chain.then(work, work);
+    this.#chain = run.catch(() => undefined);
+    return run;
   }
 
   /**
-   * The story a page id names, shared or not, or null for none; with
-   * the vote on it of `personId`, if they are named.
+   * Writes what changed to the read model, as each change does before
+   * it answers, so whoever made it sees it on their next page. A
+   * failure is the alarm's to try again, and never the change's.
    */
-  pageOf(pageId: string, personId: string | null = null): Page | null {
+  async #mirror(): Promise<void> {
     const context = contextOf(this);
-    const found = ShareOps.resolvePage({ context }, pageId);
-    if (found === undefined) {
-      return null;
+    try {
+      const next = await this.#serial(() =>
+        MirrorOps.drain({ context }, this.#mirroring()),
+      );
+      if (next !== null) {
+        await alarmBy(context, Math.max(next, Date.now() + 1000));
+      }
+    } catch (err) {
+      console.error("mirroring the read model failed; the alarm tries again", err);
+      await alarmBy(context, Date.now() + MirrorOps.backoffMs(1));
     }
-    const published = PublicationOps.standings({ context }, [found.storyId])[0];
+  }
+
+  /**
+   * Takes what `revocations` name out of view in the read model, and
+   * off the edge, and only then commits the change (`commit`): refused,
+   * changing nothing, if the read model can't be written. Whatever the
+   * commit does, the entities revoked are mirrored again after, from
+   * what this object then holds.
+   */
+  async #revoking<T>(
+    revocations: readonly Revocation[],
+    commit: () => T | Promise<T>,
+  ): Promise<T> {
+    const context = contextOf(this);
+    this.#holds.push(...revocations);
+    try {
+      try {
+        await this.#serial(async () => {
+          for (const r of revocations) {
+            await MirrorOps.revoke({ context }, this.#mirroring(), r);
+          }
+        });
+      } catch (err) {
+        console.error("revoking in the read model failed", err);
+        throw new HttpError(503, NOT_REVOKED);
+      }
+      return await commit();
+    } finally {
+      for (const r of revocations) {
+        this.#holds.splice(this.#holds.indexOf(r), 1);
+      }
+      MirrorSql.mark(context.sql, revocations.flatMap((r) => keysOf(context, r)));
+      await this.#mirror();
+    }
+  }
+
+  /**
+   * Where the read model stands: what waits in the outbox, and the
+   * schema version this object applied, for the maintainer (`review
+   * reads`).
+   */
+  mirrorStatus(): {
+    readonly dirty: number;
+    readonly purges: number;
+    readonly failing: number;
+    readonly next: number | null;
+  } {
+    const { sql } = contextOf(this);
     return {
-      page: found.shareId,
-      storyId: found.storyId,
-      studioId: found.studioId,
-      shared: found.shared,
-      galleryId: published?.state === "published" ? published.galleryId : null,
-      by: bylineOf(context, found.studioId),
-      vote:
-        personId === null
-          ? null
-          : VoteOps.voteOf({ context }, { storyId: found.storyId, personId }),
+      ...MirrorSql.countWaiting(sql),
+      next: MirrorSql.selectNextDue(sql),
     };
+  }
+
+  /** One step of the backfill (mirror-ops.ts's backfillStep). */
+  async mirrorBackfill(
+    side: "writer" | "read-model",
+    cursor: string,
+  ): Promise<MirrorOps.Step> {
+    const context = contextOf(this);
+    return this.#serial(() =>
+      MirrorOps.backfillStep({ context }, this.#mirroring(), side, cursor),
+    );
+  }
+
+  /** One step of the verification (mirror-ops.ts's verifyStep). */
+  async mirrorVerify(
+    side: "writer" | "read-model",
+    cursor: string,
+  ): Promise<MirrorOps.Step> {
+    const context = contextOf(this);
+    return this.#serial(() =>
+      MirrorOps.verifyStep({ context }, this.env.reads, side, cursor),
+    );
+  }
+
+  /** The story's page's id, made now if it has none. */
+  async page(owner: Owner): Promise<string> {
+    const page = ShareOps.page({ context: contextOf(this) }, owner).shareId;
+    await this.#mirror();
+    return page;
   }
 
   // ---- How people received what is public (vote/, view/, rank/). ----
@@ -262,6 +313,7 @@ export class PublicDomain extends DurableObject<Env> {
     });
     if (voted.ok) {
       await alarmBy(context, Date.now() + RankOps.snapshotEvery(context.env));
+      await this.#mirror();
     }
     return voted;
   }
@@ -270,7 +322,8 @@ export class PublicDomain extends DurableObject<Env> {
    * That the story whose page this is started playing in a browser
    * (view/view-ops.ts): counted once per browser a day, if anyone but
    * its owner may see it and the viewer is not its owner. Added to its
-   * count by the alarm, in a batch. Answers nothing, either way.
+   * count by the alarm, in a batch, and mirrored then. Answers
+   * nothing, either way.
    */
   async view(
     pageId: string,
@@ -298,7 +351,7 @@ export class PublicDomain extends DurableObject<Env> {
    * digests and secrets), ranks the gallery again if votes or views
    * changed, and deletes snapshots kept long enough. Comes back while
    * there is more to do: views to count, a day to forget, snapshots to
-   * delete.
+   * delete, the read model to catch up.
    */
   override async alarm(): Promise<void> {
     const context = contextOf(this);
@@ -320,7 +373,18 @@ export class PublicDomain extends DurableObject<Env> {
     });
     const sweep = await sweepReviews(context, now);
     const asked = await askPreparing(context, this.#asked, now);
-    const at = [next, sweep, asked].filter((d): d is number => d !== null);
+    let mirror: number | null;
+    try {
+      mirror = await this.#serial(() =>
+        MirrorOps.drain({ context }, this.#mirroring()),
+      );
+    } catch (err) {
+      console.error("mirroring the read model failed", err);
+      mirror = now + MirrorOps.backoffMs(1);
+    }
+    const at = [next, sweep, asked, mirror].filter(
+      (d): d is number => d !== null,
+    );
     if (at.length > 0) {
       await context.storage.setAlarm(Math.max(Math.min(...at), now + 1000));
     }
@@ -329,8 +393,11 @@ export class PublicDomain extends DurableObject<Env> {
   // ---- Handles (handle/): the one index of them. ----
 
   /** The person's handle, given them now if they have none. */
-  handleOf(personId: string): string {
-    return HandleOps.ensure({ context: contextOf(this) }, personId).handle;
+  async handleOf(personId: string): Promise<string> {
+    const handle = HandleOps.ensure({ context: contextOf(this) }, personId)
+      .handle;
+    await this.#mirror();
+    return handle;
   }
 
   /**
@@ -347,16 +414,13 @@ export class PublicDomain extends DurableObject<Env> {
     return out;
   }
 
-  /** The person's handles and whether their public page exists. */
-  handles(personId: string): Handles {
-    return handlesOf(contextOf(this), personId);
-  }
-
   /** What stops the person claiming `handle` now; nothing, if they may. */
-  checkHandle(personId: string, handle: string): string[] {
+  async checkHandle(personId: string, handle: string): Promise<string[]> {
     const context = contextOf(this);
     HandleOps.ensure({ context }, personId);
-    return HandleOps.check({ context }, personId, handle);
+    const problems = HandleOps.check({ context }, personId, handle);
+    await this.#mirror();
+    return problems;
   }
 
   /**
@@ -364,9 +428,9 @@ export class PublicDomain extends DurableObject<Env> {
    * other claim can come between: their old one is held for them, and
    * their published stories credited by it are credited by the new.
    */
-  claimHandle(personId: string, handle: string): HandleClaim {
+  async claimHandle(personId: string, handle: string): Promise<HandleClaim> {
     const context = contextOf(this);
-    return context.storage.transactionSync((): HandleClaim => {
+    const claimed = context.storage.transactionSync((): HandleClaim => {
       const claimed = HandleOps.claim({ context }, personId, handle);
       if (!claimed.ok) {
         return claimed;
@@ -381,50 +445,8 @@ export class PublicDomain extends DurableObject<Env> {
       }
       return { ok: true, handles: handlesOf(context, personId) };
     });
-  }
-
-  /**
-   * A handle's public page: the person's stories in the gallery, a page
-   * at a time; their handle now, for one they gave up; null for a
-   * handle of no one, or of someone with no story in the gallery.
-   */
-  profile(handle: string, cursor?: string): ProfileView | null {
-    const context = contextOf(this);
-    const found = HandleOps.find({ context }, handle);
-    if (found === undefined) {
-      return null;
-    }
-    const total = PublicationSql.countPublished(context.sql, found.personId);
-    if (total === 0) {
-      return null;
-    }
-    if (found.kind === "moved") {
-      return { kind: "moved", handle: found.handle };
-    }
-    // Newest published first, each shown series of theirs standing in
-    // for its stories, a page at a time by the last card's place.
-    const list = listScope("profile", found.personId);
-    const at = decodeKeyset(cursor, list, ["int"] as const);
-    const cards = RankOps.profileCards(
-      { context },
-      found.personId,
-      at?.[0],
-      PublicationOps.PROFILE_PAGE + 1,
-    );
-    const page = cards.slice(0, PublicationOps.PROFILE_PAGE);
-    const last = page.at(-1);
-    return {
-      kind: "profile",
-      page: {
-        handle: found.handle,
-        stories: drawn(context, page),
-        total,
-        next:
-          cards.length > PublicationOps.PROFILE_PAGE && last !== undefined
-            ? encodeKeyset(list, [last.at])
-            : null,
-      },
-    };
+    await this.#mirror();
+    return claimed;
   }
 
   /**
@@ -432,36 +454,44 @@ export class PublicDomain extends DurableObject<Env> {
    * as forget does for one story, a batch at a time: answers whether
    * any is left, for the caller to ask again. Once none is, its
    * handles are let go (HandleOps.forget), held a while for no one.
+   * Every story and series of theirs leaves the read model and the
+   * edge first, at once, before any is forgotten here.
    */
   async forgetStudio(studioId: string): Promise<boolean> {
     const context = contextOf(this);
     const series: string[] = [];
-    const more = context.storage.transactionSync(() => {
-      const stories = new Set([
-        ...ShareSql.selectStoriesOf(context.sql, studioId, FORGET_BATCH),
-        ...PublicationSql.selectStoriesOf(context.sql, studioId, FORGET_BATCH),
-      ]);
-      for (const storyId of stories) {
-        PublicOps.forgetStory({ context }, { storyId, studioId });
-      }
-      if (stories.size > 0) {
-        return true;
-      }
-      // Then their series' pages, listings and submissions.
-      series.push(...SeriesPageOps.forgetStudio({ context }, studioId));
-      if (series.length > 0) {
-        RankSql.markChanged(context.sql, "members");
-        return true;
-      }
-      // Then the votes they cast, their stories' totals recounted.
-      if (VoteSql.deleteByPerson(context.sql, studioId, FORGET_BATCH) > 0) {
-        RankSql.markChanged(context.sql, "scores");
-        return true;
-      }
-      VerdictSql.deleteByStudio(context.sql, studioId);
-      HandleOps.forget({ context }, studioId);
-      return false;
-    });
+    const more = await this.#revoking([{ kind: "studio", studioId }], () =>
+      context.storage.transactionSync(() => {
+        const stories = new Set([
+          ...ShareSql.selectStoriesOf(context.sql, studioId, FORGET_BATCH),
+          ...PublicationSql.selectStoriesOf(
+            context.sql,
+            studioId,
+            FORGET_BATCH,
+          ),
+        ]);
+        for (const storyId of stories) {
+          PublicOps.forgetStory({ context }, { storyId, studioId });
+        }
+        if (stories.size > 0) {
+          return true;
+        }
+        // Then their series' pages, listings and submissions.
+        series.push(...SeriesPageOps.forgetStudio({ context }, studioId));
+        if (series.length > 0) {
+          RankSql.markChanged(context.sql, "members");
+          return true;
+        }
+        // Then the votes they cast, their stories' totals recounted.
+        if (VoteSql.deleteByPerson(context.sql, studioId, FORGET_BATCH) > 0) {
+          RankSql.markChanged(context.sql, "scores");
+          return true;
+        }
+        VerdictSql.deleteByStudio(context.sql, studioId);
+        HandleOps.forget({ context }, studioId);
+        return false;
+      }),
+    );
     for (const pageId of series) {
       await forgetSeriesFiles(context.env.media, pageId);
     }
@@ -544,41 +574,67 @@ export class PublicDomain extends DurableObject<Env> {
     return FeedbackOps.backfill({ context: contextOf(this) }, step);
   }
 
-  share(owner: Owner): Share.Val {
-    return ShareOps.share({ context: contextOf(this) }, owner);
+  // ---- Sharing (share/). ----
+
+  /**
+   * Shares the story by its page's id. Its StoryDomain is told, by the
+   * outbox (mirror-ops.ts's tell), to keep the snapshot visitors play;
+   * the caller asks it at once too (StoryClient.keepShared), so the link
+   * plays as soon as its owner has it.
+   */
+  async share(owner: Owner): Promise<Share.Val> {
+    const shared = ShareOps.share({ context: contextOf(this) }, owner);
+    await this.#mirror();
+    return shared;
   }
 
-  unshare(owner: Owner): void {
-    ShareOps.unshare({ context: contextOf(this) }, owner);
+  /** Stops sharing: out of view first, everywhere, then here. */
+  async unshare(owner: Owner): Promise<void> {
+    const context = contextOf(this);
+    const page = ShareSql.selectByStory(context.sql, owner.storyId);
+    if (page?.studioId !== owner.studioId) {
+      return;
+    }
+    await this.#revoking(
+      [{ kind: "story", storyId: owner.storyId, what: "unshare" }],
+      () => ShareOps.unshare({ context }, owner),
+    );
   }
 
-  /** How many of a studio's stories are shared by link now. */
+  /**
+   * That the story kept the snapshot of `revision` for visitors to play
+   * (shared-ops.ts), with what its page shows besides: named on its
+   * page while it is still shared, by its own studio. Answers whether
+   * it was, so a snapshot kept as the story was unshared is let go.
+   */
+  async sharedSnapshot(
+    owner: Owner,
+    revision: string,
+    about: Share.About,
+  ): Promise<boolean> {
+    const context = contextOf(this);
+    const named = context.storage.transactionSync(() =>
+      ShareSql.updateSnapshot(context.sql, owner, revision, about),
+    );
+    await this.#mirror();
+    return named;
+  }
+
+  /** How many of a studio's stories are shared by link now, for review. */
   sharedCount(studioId: string): number {
     return ShareSql.countSharedOf(contextOf(this).sql, studioId);
   }
 
-  /** The story a link plays, or null once unshared or never made. */
-  shared(shareId: string): Shared | null {
-    const context = contextOf(this);
-    const found = ShareOps.resolve({ context }, shareId);
-    if (found === undefined) {
-      return null;
-    }
-    const published = PublicationOps.standings({ context }, [found.storyId])[0];
-    return {
-      shareId: found.shareId,
-      storyId: found.storyId,
-      studioId: found.studioId,
-      galleryId: published?.state === "published" ? published.galleryId : null,
-    };
-  }
-
   /**
-   * Each story's link and submission, for its owner's list: one page of
-   * it, at most MAX_STATUSES. Only rows of `studioId` are answered,
-   * whatever ids are asked about.
+   * Each story's page made if it has none, then its link, submission
+   * and totals: for an owner's list whose stories the read model has
+   * no page of yet (site-ops.ts), and for review. At most MAX_STATUSES;
+   * only rows of `studioId` are answered, whatever ids are asked about.
    */
-  statuses(studioId: string, storyIds: readonly string[]): Status[] {
+  async statuses(
+    studioId: string,
+    storyIds: readonly string[],
+  ): Promise<Status[]> {
     if (storyIds.length > MAX_STATUSES) {
       throw new HttpError(400, `at most ${MAX_STATUSES} stories at once`);
     }
@@ -614,7 +670,7 @@ export class PublicDomain extends DurableObject<Env> {
     const views = new Map(
       ViewSql.selectCounts(context.sql, own).map((c) => [c.storyId, c.views]),
     );
-    return storyIds.map((storyId) => {
+    const out = storyIds.map((storyId): Status => {
       const s = shares.get(storyId);
       const p = publications.get(storyId);
       const v = votes.get(storyId);
@@ -639,7 +695,11 @@ export class PublicDomain extends DurableObject<Env> {
             : PublicationOps.standingOf(p, changes.get(storyId) ?? null),
       };
     });
+    await this.#mirror();
+    return out;
   }
+
+  // ---- The gallery's submissions (publication/). ----
 
   /**
    * Submits the story, or submits it again; answers its standing, the
@@ -665,6 +725,7 @@ export class PublicDomain extends DurableObject<Env> {
     ) {
       await alarmBy(context, now);
     }
+    await this.#mirror();
     return submitted;
   }
 
@@ -681,17 +742,19 @@ export class PublicDomain extends DurableObject<Env> {
       PublicationOps.prepared({ context }, owner, revision),
     );
     this.#asked.delete(`${owner.storyId} ${revision}`);
-    if (!ready) {
-      return wanted;
+    if (ready) {
+      const standing = PublicationOps.standings({ context }, [
+        owner.storyId,
+      ])[0];
+      if (
+        standing !== undefined &&
+        agentConfigured(context.env) &&
+        VerdictOps.request({ context }, standing, owner.studioId, now)
+      ) {
+        await alarmBy(context, now);
+      }
     }
-    const standing = PublicationOps.standings({ context }, [owner.storyId])[0];
-    if (
-      standing !== undefined &&
-      agentConfigured(context.env) &&
-      VerdictOps.request({ context }, standing, owner.studioId, now)
-    ) {
-      await alarmBy(context, now);
-    }
+    await this.#mirror();
     return wanted;
   }
 
@@ -700,16 +763,27 @@ export class PublicDomain extends DurableObject<Env> {
    * up trying: the submission or change that names it is held with
    * `reason`, written for its author, who submits it again.
    */
-  unprepared(owner: Owner, revision: string, reason: string): boolean {
+  async unprepared(
+    owner: Owner,
+    revision: string,
+    reason: string,
+  ): Promise<boolean> {
     const context = contextOf(this);
     this.#asked.delete(`${owner.storyId} ${revision}`);
-    return context.storage.transactionSync(() =>
+    const held = context.storage.transactionSync(() =>
       PublicationOps.unprepared({ context }, owner, revision, reason),
     );
+    await this.#mirror();
+    return held;
   }
 
-  withdraw(owner: Owner): string[] {
-    return PublicationOps.withdraw({ context: contextOf(this) }, owner);
+  /** Takes the story out of the gallery and review: out of view first. */
+  async withdraw(owner: Owner): Promise<string[]> {
+    const context = contextOf(this);
+    return this.#revoking(
+      [{ kind: "story", storyId: owner.storyId, what: "unpublish" }],
+      () => PublicationOps.withdraw({ context }, owner),
+    );
   }
 
   /**
@@ -717,57 +791,34 @@ export class PublicDomain extends DurableObject<Env> {
    * link, so the link and every embed of it stop at once, and its
    * submission, so its gallery page, its review and its row of the
    * gallery's index go with it, and a fork of it credits it no more.
-   * What R2 kept of its submissions its StoryDomain deletes.
+   * Out of the read model and off the edge first. What R2 kept of its
+   * submissions its StoryDomain deletes.
    */
-  forget(owner: Owner): void {
+  async forget(owner: Owner): Promise<void> {
     const context = contextOf(this);
-    context.storage.transactionSync(() =>
-      PublicOps.forgetStory({ context }, owner),
-    );
-  }
-
-  /**
-   * One page of the gallery, in the order asked for: Popular and Top
-   * from a snapshot of the ranking (rank/rank-ops.ts), the one the
-   * cursor names while it is kept.
-   */
-  gallery(query: GalleryQuery): GalleryPage {
-    const context = contextOf(this);
-    if (queryTerms(query.q).length === 0) {
-      // Browsing: each shown series stands in for its stories (rank/).
-      const folded = context.storage.transactionSync(() =>
-        RankOps.browse({ context }, query, Date.now()),
+    const page = ShareSql.selectByStory(context.sql, owner.storyId);
+    const submission = PublicationSql.select(context.sql, owner);
+    if (
+      (page !== undefined && page.studioId !== owner.studioId) ||
+      (submission !== undefined && submission.studioId !== owner.studioId)
+    ) {
+      // Another studio's rows: forgetStory leaves them, and so does this.
+      context.storage.transactionSync(() =>
+        PublicOps.forgetStory({ context }, owner),
       );
-      return {
-        stories: drawn(context, folded.cards),
-        counts: folded.counts,
-        total: folded.total,
-        cards: folded.cardsTotal,
-        next: folded.next,
-      };
+      await this.#mirror();
+      return;
     }
-    const found = context.storage.transactionSync(() =>
-      PublicationOps.gallery({ context }, query, (asked) =>
-        RankOps.snapshotFor({ context }, asked, Date.now()),
-      ),
+    await this.#revoking(
+      [{ kind: "story", storyId: owner.storyId, what: "forget" }],
+      () =>
+        context.storage.transactionSync(() =>
+          PublicOps.forgetStory({ context }, owner),
+        ),
     );
-    return {
-      ...found,
-      stories: found.stories.map((c) => withPage(context, c)),
-    };
   }
 
-  galleryStory(galleryId: string): GalleryStory | null {
-    const context = contextOf(this);
-    const card = PublicationOps.galleryStory({ context }, galleryId);
-    return card === null ? null : withPage(context, card);
-  }
-
-  snapshotOf(galleryId: string): ReturnType<typeof PublicationOps.snapshotOf> {
-    return PublicationOps.snapshotOf({ context: contextOf(this) }, galleryId);
-  }
-
-  /** A fork's original by its gallery id, as publishing the fork weighs it. */
+  /** A fork's original by its gallery id, as the maintainer's import weighs it. */
   originalOf(galleryId: string): ReturnType<typeof PublicationOps.originalOf> {
     return PublicationOps.originalOf({ context: contextOf(this) }, galleryId);
   }
@@ -799,33 +850,51 @@ export class PublicDomain extends DurableObject<Env> {
     );
   }
 
-  decide(
+  /**
+   * Review's decision. One that may take a published story out of the
+   * gallery (anything but an approval of one published) takes it out
+   * of view first, and the read model then shows what the decision
+   * left, which for a change held or declined is the story as before.
+   */
+  async decide(
     galleryId: string,
     decision: Publication.Decision,
     reason: string | null,
     target?: Publication.Target,
-  ): Decided {
+  ): Promise<Decided> {
     const context = contextOf(this);
-    const decided = PublicationOps.decide(
-      { context },
-      galleryId,
-      decision,
-      reason,
-      target,
-    );
-    if (decided.ok && decided.submission.state === "published") {
-      // Popular and Top list it from the next page of the gallery read.
-      RankSql.markChanged(context.sql, "members");
-    }
-    if (decided.ok) {
-      VerdictOps.recordMaintainer(
+    const commit = (): Decided => {
+      const decided = PublicationOps.decide(
         { context },
-        decided.submission,
+        galleryId,
         decision,
-        decided.submission.reason,
-        Date.now(),
+        reason,
+        target,
+      );
+      if (decided.ok && decided.submission.state === "published") {
+        // Popular and Top list it from the next ranking.
+        RankSql.markChanged(context.sql, "members");
+      }
+      if (decided.ok) {
+        VerdictOps.recordMaintainer(
+          { context },
+          decided.submission,
+          decision,
+          decided.submission.reason,
+          Date.now(),
+        );
+      }
+      return decided;
+    };
+    const had = PublicationSql.selectByGalleryId(context.sql, galleryId);
+    if (had?.state === "published" && decision !== "approve") {
+      return this.#revoking(
+        [{ kind: "story", storyId: had.storyId, what: "unpublish" }],
+        commit,
       );
     }
+    const decided = commit();
+    await this.#mirror();
     return decided;
   }
 
@@ -836,15 +905,20 @@ export class PublicDomain extends DurableObject<Env> {
    * series id: as its owner's list asks, each series has its page from
    * then on. Only this studio's.
    */
-  seriesPages(studioId: string, seriesIds: readonly string[]): SeriesOwned[] {
+  async seriesPages(
+    studioId: string,
+    seriesIds: readonly string[],
+  ): Promise<SeriesOwned[]> {
     const context = contextOf(this);
-    return seriesIds.slice(0, MAX_STATUSES).map((seriesId) => {
+    const out = seriesIds.slice(0, MAX_STATUSES).map((seriesId) => {
       const page = SeriesPageOps.page({ context }, { studioId, seriesId });
       return ownedOf(context, page);
     });
+    await this.#mirror();
+    return out;
   }
 
-  /** A series' page by its id, for the caller to decide who may see it. */
+  /** A series' page by its id, for review and the owner's operations. */
   seriesPage(pageId: string): SeriesOwned | null {
     const context = contextOf(this);
     const page = SeriesPageOps.pageOf({ context }, pageId);
@@ -852,39 +926,58 @@ export class PublicDomain extends DurableObject<Env> {
   }
 
   /** What the studio told of a series after a change (series-ops.ts). */
-  mirrorSeries(m: Series.Mirror): void {
+  async mirrorSeries(m: Series.Mirror): Promise<void> {
     const context = contextOf(this);
     context.storage.transactionSync(() => SeriesPageOps.mirror({ context }, m));
+    await this.#mirror();
   }
 
   /**
    * Forgets a deleted series: its page, listing, submission and card,
    * and what review kept of it (its verdicts, and the words it was sent
    * and answered, under the page's id, as a story's are under its own).
+   * Out of the read model and off the edge first.
    */
   async forgetSeries(owner: SeriesPageOps.Owner): Promise<void> {
     const context = contextOf(this);
     const page = SeriesPageSql.selectPageOf(context.sql, owner);
-    context.storage.transactionSync(() => {
-      SeriesPageOps.forget({ context }, owner);
-      if (page !== undefined) {
-        VerdictSql.deleteByStory(context.sql, page.pageId);
-      }
-    });
-    if (page !== undefined) {
-      RankSql.markChanged(context.sql, "members");
-      await forgetSeriesFiles(context.env.media, page.pageId).catch(
-        (err: unknown) => console.error(err),
-      );
+    if (page === undefined) {
+      return;
     }
+    await this.#revoking(
+      [{ kind: "series", pageId: page.pageId, what: "forget" }],
+      () =>
+        context.storage.transactionSync(() => {
+          SeriesPageOps.forget({ context }, owner);
+          VerdictSql.deleteByStory(context.sql, page.pageId);
+          RankSql.markChanged(context.sql, "members");
+        }),
+    );
+    await forgetSeriesFiles(context.env.media, page.pageId).catch(
+      (err: unknown) => console.error(err),
+    );
   }
 
-  /** Shares a series by its link, or stops; never a story's sharing. */
-  shareSeries(m: Series.Mirror, shared: boolean): SeriesOwned {
+  /**
+   * Shares a series by its link, or stops, out of view first; never a
+   * story's sharing.
+   */
+  async shareSeries(m: Series.Mirror, shared: boolean): Promise<SeriesOwned> {
     const context = contextOf(this);
-    return context.storage.transactionSync(() =>
-      ownedOf(context, SeriesPageOps.share({ context }, m, shared)),
-    );
+    const commit = () =>
+      context.storage.transactionSync(() =>
+        ownedOf(context, SeriesPageOps.share({ context }, m, shared)),
+      );
+    const page = SeriesPageSql.selectPageOf(context.sql, m);
+    if (!shared && page !== undefined) {
+      return this.#revoking(
+        [{ kind: "series", pageId: page.pageId, what: "unshare" }],
+        commit,
+      );
+    }
+    const owned = commit();
+    await this.#mirror();
+    return owned;
   }
 
   /**
@@ -921,50 +1014,28 @@ export class PublicDomain extends DurableObject<Env> {
     if (done.ok && done.asked) {
       await alarmBy(context, now);
     }
+    await this.#mirror();
     return done.ok ? { ok: true, owned: done.owned } : done;
   }
 
-  /** Takes a series out of the gallery, or out of review. */
-  withdrawSeries(m: Series.Mirror): SeriesOwned | null {
+  /** Takes a series out of the gallery, or out of review: out of view first. */
+  async withdrawSeries(m: Series.Mirror): Promise<SeriesOwned | null> {
     const context = contextOf(this);
-    return context.storage.transactionSync(() => {
-      SeriesPageOps.withdraw({ context }, m);
-      RankSql.markChanged(context.sql, "members");
-      const page = SeriesPageSql.selectPageOf(context.sql, m);
-      return page === undefined ? null : ownedOf(context, page);
-    });
-  }
-
-  /**
-   * A series as anyone but its owner may see it (SeriesPageOps.seen),
-   * with the card of each published story; or null, alike for a private
-   * series, one with nothing they may see, and no series at all.
-   */
-  seriesSeen(pageId: string): SeriesSeen | null {
-    const context = contextOf(this);
-    const page = SeriesPageOps.pageOf({ context }, pageId);
-    const s =
-      page === undefined ? undefined : SeriesPageOps.seen({ context }, page);
-    return s === undefined ? null : seenOf(context, s);
-  }
-
-  /**
-   * The series a story is in, as anyone looking at the story's page
-   * (`access`, as its page shows it to them) may see it; or null.
-   */
-  storySeriesSeen(
-    storyId: string,
-    access: "published" | "shared",
-  ): SeriesSeen | null {
-    const context = contextOf(this);
-    const s = SeriesPageOps.seenFromStory({ context }, storyId, access);
-    return s === undefined ? null : seenOf(context, s);
-  }
-
-  /** The page a story is listed in, for its owner's page; null if none. */
-  storySeriesPage(storyId: string): string | null {
-    const context = contextOf(this);
-    return SeriesPageOps.pageOfStory({ context }, storyId)?.pageId ?? null;
+    const commit = () =>
+      context.storage.transactionSync(() => {
+        SeriesPageOps.withdraw({ context }, m);
+        RankSql.markChanged(context.sql, "members");
+        const page = SeriesPageSql.selectPageOf(context.sql, m);
+        return page === undefined ? null : ownedOf(context, page);
+      });
+    const page = SeriesPageSql.selectPageOf(context.sql, m);
+    if (page === undefined) {
+      return commit();
+    }
+    return this.#revoking(
+      [{ kind: "series", pageId: page.pageId, what: "withdraw" }],
+      commit,
+    );
   }
 
   /**
@@ -976,12 +1047,6 @@ export class PublicDomain extends DurableObject<Env> {
     return SeriesPageSql.selectMembers(context.sql, { pageId }).map(
       (m) => m.storyId,
     );
-  }
-
-  /** A published series' card, as the gallery shows it; null otherwise. */
-  gallerySeries(pageId: string): GallerySeries | null {
-    const context = contextOf(this);
-    return seriesCardOf(context, pageId);
   }
 
   /** The series' submissions in a state, oldest first, for review. */
@@ -999,37 +1064,52 @@ export class PublicDomain extends DurableObject<Env> {
     );
   }
 
-  /** Review's decision on a series (SeriesPageOps.decide), recorded. */
-  decideSeries(
+  /**
+   * Review's decision on a series (SeriesPageOps.decide), recorded. One
+   * that may take a published series out of the gallery takes it out of
+   * view first.
+   */
+  async decideSeries(
     pageId: string,
     decision: Publication.Decision,
     reason: string | null,
     own: boolean,
-  ): SeriesPageOps.Decided {
+  ): Promise<SeriesPageOps.Decided> {
     const context = contextOf(this);
-    return context.storage.transactionSync(() => {
-      const had = SeriesPageOps.submission({ context }, pageId);
-      const decided = SeriesPageOps.decide(
-        { context },
-        pageId,
-        decision,
-        reason,
-        own,
-        Date.now(),
-      );
-      if (decided.ok && had !== undefined) {
-        RankSql.markChanged(context.sql, "members");
-        VerdictOps.recordMaintainerSeries(
+    const commit = () =>
+      context.storage.transactionSync(() => {
+        const had = SeriesPageOps.submission({ context }, pageId);
+        const decided = SeriesPageOps.decide(
           { context },
-          had,
-          own,
+          pageId,
           decision,
-          decided.submission,
+          reason,
+          own,
           Date.now(),
         );
-      }
-      return decided;
-    });
+        if (decided.ok && had !== undefined) {
+          RankSql.markChanged(context.sql, "members");
+          VerdictOps.recordMaintainerSeries(
+            { context },
+            had,
+            own,
+            decision,
+            decided.submission,
+            Date.now(),
+          );
+        }
+        return decided;
+      });
+    const had = SeriesPageOps.submission({ context }, pageId);
+    if (had?.state === "published" && decision !== "approve") {
+      return this.#revoking(
+        [{ kind: "series", pageId, what: "withdraw" }],
+        commit,
+      );
+    }
+    const decided = commit();
+    await this.#mirror();
+    return decided;
   }
 
   // ---- The review agent (verdict/), for its Workflow and the maintainer. ----
@@ -1086,11 +1166,18 @@ export class PublicDomain extends DurableObject<Env> {
     );
   }
 
-  reviewSettle(settle: Settle): Settled {
+  /**
+   * The agent's verdict, applied as its mode allows: it decides only
+   * what is in review (or held, on a rerun), never a story published,
+   * so nothing it does takes anything out of view.
+   */
+  async reviewSettle(settle: Settle): Promise<Settled> {
     const context = contextOf(this);
-    return context.storage.transactionSync(() =>
+    const settled = context.storage.transactionSync(() =>
       VerdictOps.settle({ context }, settle, Date.now()),
     );
+    await this.#mirror();
+    return settled;
   }
 
   /** A submission's verdicts, newest first. */
@@ -1140,6 +1227,29 @@ export class PublicDomain extends DurableObject<Env> {
       await alarmBy(context, now);
     }
     return task;
+  }
+}
+
+/**
+ * The read model's keys a revocation reaches, as the writer holds them
+ * before it commits: mirrored again afterwards, whatever the commit did.
+ */
+function keysOf(context: Public.Context, r: Revocation): string[] {
+  switch (r.kind) {
+    case "story":
+      return [keyText({ kind: "story", storyId: r.storyId })];
+    case "series":
+      return [keyText({ kind: "series", pageId: r.pageId })];
+    case "studio":
+      return rows<{ key: string }>(
+        context.sql,
+        "SELECT 'story:' || storyId AS key FROM Share WHERE studioId = ? " +
+          "UNION SELECT 'story:' || storyId FROM Publication WHERE studioId = ? " +
+          "UNION SELECT 'series:' || pageId FROM SeriesPage WHERE studioId = ?",
+        r.studioId,
+        r.studioId,
+        r.studioId,
+      ).map((k) => k.key);
   }
 }
 
@@ -1265,62 +1375,6 @@ async function alarmBy(context: Public.Context, at: number): Promise<void> {
   }
 }
 
-/**
- * A gallery card with its story's page's id, made now for a story
- * published before stories had pages.
- */
-function withPage(
-  context: Public.Context,
-  card: PublicationOps.Card,
-): GalleryStory {
-  const val = PublicationSql.selectByGalleryId(context.sql, card.id);
-  if (val === undefined) {
-    throw new Error(`no submission for gallery story ${card.id}`);
-  }
-  const owner = { storyId: val.storyId, studioId: val.studioId };
-  return {
-    ...card,
-    kind: "story",
-    page: ShareOps.page({ context }, owner).shareId,
-    views: ViewSql.selectCounts(context.sql, [val.storyId])[0]?.views ?? 0,
-  };
-}
-
-/**
- * A folded page's cards, drawn: each story's gallery card with its page
- * and views, each series' card (seriesCardOf). A card that left the
- * gallery between the two reads is left out.
- */
-function drawn(
-  context: Public.Context,
-  folded: readonly RankSql.Folded[],
-): GalleryItem[] {
-  const cards = PublicationOps.cardsByStory(
-    { context },
-    folded.filter((f) => f.kind === "story").map((f) => f.id),
-  );
-  return folded.flatMap((f): GalleryItem[] => {
-    if (f.kind === "series") {
-      const series = seriesCardOf(context, f.id);
-      return series === null ? [] : [series];
-    }
-    const card = cards.get(f.id);
-    return card === undefined ? [] : [withPage(context, card)];
-  });
-}
-
-/** A series' page as its owner and review know it, with its submission. */
-export interface SeriesOwned {
-  readonly page: string;
-  readonly studioId: string;
-  readonly seriesId: string;
-  readonly shared: boolean;
-  readonly createdAt: number;
-  /** Its words as its studio last told them, while shared or submitted. */
-  readonly live: SeriesPage.Live | null;
-  readonly submission: SeriesPage.SubmissionVal | null;
-}
-
 function ownedOf(
   context: Public.Context,
   page: SeriesPage.PageVal,
@@ -1333,131 +1387,6 @@ function ownedOf(
     createdAt: page.createdAt,
     live: page.live,
     submission: SeriesPageSql.selectSubmission(context.sql, page) ?? null,
-  };
-}
-
-/** A story of a series, as anyone but its owner may see it. */
-export interface SeenMember {
-  readonly storyId: string;
-  /** Its page's id: /story/<page>. */
-  readonly page: string;
-  /** Its gallery card while it is published; null for one shared by link alone. */
-  readonly card: GalleryStory | null;
-}
-
-/**
- * A series as anyone but its owner may see it: its words, its maker by
- * handle, and the stories they may see, in order. Its studio's id is
- * the caller's alone, to read a story shared by link as it stands; the
- * site is never told it.
- */
-export interface SeriesSeen {
-  readonly seeing: SeriesPage.Seeing;
-  readonly page: string;
-  readonly studioId: string;
-  readonly title: string;
-  readonly description: string | null;
-  readonly category: CategoryId | null;
-  readonly coverStoryId: string | null;
-  readonly by: Byline;
-  readonly members: readonly SeenMember[];
-}
-
-function seenOf(context: Public.Context, s: SeriesPageOps.Seen): SeriesSeen {
-  const cards = PublicationOps.cardsByStory(
-    { context },
-    s.members.filter((m) => m.galleryId !== null).map((m) => m.storyId),
-  );
-  return {
-    seeing: s.seeing,
-    page: s.page.pageId,
-    studioId: s.page.studioId,
-    title: s.title,
-    description: s.description,
-    category: s.category,
-    coverStoryId: s.coverStoryId,
-    by: bylineOf(context, s.page.studioId),
-    members: s.members.flatMap((m): SeenMember[] => {
-      const card = cards.get(m.storyId);
-      if (m.page === null) {
-        return [];
-      }
-      return [
-        {
-          storyId: m.storyId,
-          page: m.page,
-          card:
-            card === undefined
-              ? null
-              : {
-                  ...card,
-                  kind: "story",
-                  page: m.page,
-                  views:
-                    ViewSql.selectCounts(context.sql, [m.storyId])[0]?.views ??
-                    0,
-                },
-        },
-      ];
-    }),
-  };
-}
-
-/**
- * A series' card as the gallery shows it (the contract's
- * GallerySeries): while it is published and has SERIES_SHOWN_FROM
- * published stories, its approved words and its published stories
- * alone; otherwise null.
- */
-function seriesCardOf(
-  context: Public.Context,
-  pageId: string,
-): GallerySeries | null {
-  const page = SeriesPageOps.pageOf({ context }, pageId);
-  const s =
-    page === undefined ? undefined : SeriesPageOps.seen({ context }, page);
-  if (s?.seeing !== "published" || s.members.length < SERIES_SHOWN_FROM) {
-    return null;
-  }
-  const cards = PublicationOps.cardsByStory(
-    { context },
-    s.members.map((m) => m.storyId),
-  );
-  const shown = s.members.flatMap((m) => {
-    const card = cards.get(m.storyId);
-    return card === undefined || m.page === null
-      ? []
-      : [{ ...m, page: m.page, card }];
-  });
-  const cover = shown.find((m) => m.storyId === s.coverStoryId) ?? shown[0];
-  if (cover === undefined) {
-    return null;
-  }
-  return {
-    kind: "series",
-    id: pageId,
-    title: s.title,
-    description: s.description ?? "",
-    category: s.category ?? cover.card.category,
-    stories: shown.length,
-    durationSeconds: shown.reduce((t, m) => t + m.card.durationSeconds, 0),
-    cover: { id: cover.card.id, page: cover.page },
-    updatedAt: shown
-      .map((m) => m.card.publishedAt)
-      .reduce((a, b) => (a > b ? a : b)),
-  };
-}
-
-/**
- * Who shared a story, by handle, as anyone but its owner is told: given
- * a handle now if they have none, and linked to their page only once a
- * story of theirs is in the gallery.
- */
-function bylineOf(context: Public.Context, studioId: string): Byline {
-  const handle = HandleOps.ensure({ context }, studioId).handle;
-  return {
-    handle,
-    profile: PublicationSql.countPublished(context.sql, studioId) > 0,
   };
 }
 
@@ -1474,7 +1403,11 @@ function handlesOf(context: Public.Context, personId: string): Handles {
   };
 }
 
-/** Handles come last: their backfill reads the shares and submissions. */
+/**
+ * Handles come after the shares and submissions their backfill reads;
+ * the mirror's outbox last, since its triggers name every table it
+ * mirrors.
+ */
 function migrations() {
   return [
     ...ShareSql.migrations,
@@ -1487,6 +1420,7 @@ function migrations() {
     ...FeedbackSql.migrations,
     ...VerdictSql.migrations,
     ...CensusSql.migrations,
+    ...MirrorSql.migrations,
   ];
 }
 

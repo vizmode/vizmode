@@ -9,8 +9,14 @@
  */
 
 import { storyFileName } from "@vizmode/core/story";
-import type { MediaOf, MediaPart } from "./contract/contract.ts";
+import type {
+  MediaOf,
+  MediaPart,
+  RevisionPart,
+} from "./contract/contract.ts";
+import { REVISION_SECONDS, markEdge } from "./edge-cache.ts";
 import type { Env } from "./env.ts";
+import { SITE_CARD } from "./social.ts";
 import type { PageLicense } from "./license.ts";
 import { licensedPage } from "./licensed-page.ts";
 import { STORY_CSP } from "./security.ts";
@@ -92,6 +98,70 @@ export async function serveMedia(
   return part === "page" && about.license !== undefined
     ? licensedPage(rebuilt(found, headers), about.license)
     : rebuilt(found, headers);
+}
+
+/**
+ * A part of a story's revision, by its page and revision
+ * (/story/<page>/r/<revision>/...), the same for anyone: what is kept
+ * under a revision never changes, so it leaves with the service's
+ * long-lived Cache-Control (public for a published story's, private for
+ * one shared by link alone), and the edge keeps it until the story
+ * leaves view (edge-cache.ts), tagged with its page. A share card that
+ * can't be drawn falls back to the revision's poster, and that to the
+ * site's own card.
+ */
+export async function serveRevision(
+  env: Env,
+  page: string,
+  revision: string,
+  part: RevisionPart,
+): Promise<Response> {
+  const ask = (p: RevisionPart) =>
+    answered(() => storiesOf(env).revision(page, revision, p));
+  let found = await ask(part);
+  if (part === "card" && found.status === 404) {
+    found = await ask("poster");
+    if (found.status === 404) {
+      return new Response(null, {
+        status: 302,
+        headers: { location: SITE_CARD, "cache-control": "no-store" },
+      });
+    }
+  }
+  return revisionResponse(found, page, part === "story" || part === "fork");
+}
+
+/** A narration or picture of a story's revision, by its key, as serveRevision. */
+export async function serveRevisionAsset(
+  env: Env,
+  page: string,
+  revision: string,
+  key: string,
+): Promise<Response> {
+  return revisionResponse(
+    await answered(() => storiesOf(env).revisionAsset(page, revision, key)),
+    page,
+    true,
+  );
+}
+
+function revisionResponse(
+  found: Response,
+  page: string,
+  data: boolean,
+): Response {
+  if (!found.ok && found.status !== 304) {
+    return found;
+  }
+  const headers = new Headers(found.headers);
+  if (data) {
+    headers.set("content-security-policy", DATA_CSP);
+  }
+  headers.set("x-content-type-options", "nosniff");
+  if (found.status === 200) {
+    markEdge(headers, { seconds: REVISION_SECONDS, tags: [`p:${page}`] });
+  }
+  return rebuilt(found, headers);
 }
 
 /**

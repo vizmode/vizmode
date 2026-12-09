@@ -193,6 +193,7 @@ const SHARED: StoryView = {
     galleryId: null,
     madeFrom: null,
   },
+  revision: "r1",
   by: null,
   vote: null,
 };

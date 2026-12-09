@@ -25,6 +25,10 @@
     // The model the gallery's review agent asks (src/reviewer/). It runs
     // only with ANTHROPIC_API_KEY set, in .dev.vars locally.
     "REVIEW_MODEL": "claude-haiku-5-5",
+    // The zone whose edge caches the site's pages (src/purge/). None
+    // locally, where nothing is cached at the edge and a purge is only
+    // logged.
+    "VIZMODE_PURGE_ZONE": "",
   },
   // vizmode-auth's RPC entrypoint. The props name this Worker as the
   // caller, which only a Worker's own configuration can say, and which
@@ -68,6 +72,10 @@
     { "tag": "v3", "new_sqlite_classes": ["AssetDomain"] },
   ],
   "r2_buckets": [{ "binding": "media", "bucket_name": "vizmode-media" }],
+  // The read model (src/reads/): what is public, mirrored by the
+  // PublicDomain, its only writer, and read by every page of the site
+  // without a Durable Object. A name, not an id: deploy.ts finds it.
+  "d1_databases": [{ "binding": "reads", "database_name": "vizmode-reads" }],
   // The gallery's review agent: one instance per submitted revision,
   // started by the PublicDomain's sweep (src/reviewer/review-workflow.ts).
   "workflows": [
@@ -127,11 +135,18 @@
         "VIZMODE_APP_ORIGIN": "https://vizmode.ai",
         "VIZMODE_ISSUER": "https://vizmode.ai",
         "REVIEW_MODEL": "claude-haiku-5-5",
+        // The zone whose edge caches the site's pages (src/purge/):
+        // what the PublicDomain purges as what is public changes.
+        "VIZMODE_PURGE_ZONE": "vizmode.ai",
       },
-      // Deploying fails while it is unset: hosted scenes speak. The
-      // review agent's ANTHROPIC_API_KEY is a secret too, and optional:
+      // Deploying fails while either is unset: hosted scenes speak, and
+      // the site caches public pages at the edge, which only a purge
+      // token can empty at once (src/purge/purge.ts). The review
+      // agent's ANTHROPIC_API_KEY is a secret too, and optional:
       // without it the agent does not run.
-      "secrets": { "required": ["ELEVENLABS_API_KEY"] },
+      "secrets": {
+        "required": ["ELEVENLABS_API_KEY", "CLOUDFLARE_PURGE_TOKEN"],
+      },
       // The whole hostname, so a custom domain: the first deploy makes
       // its DNS record and certificate.
       "routes": [{ "pattern": "mcp.vizmode.ai", "custom_domain": true }],
@@ -173,6 +188,9 @@
       // A bucket name, not an id: the first deploy creates it if the
       // account has none by that name, and later deploys find it.
       "r2_buckets": [{ "binding": "media", "bucket_name": "vizmode-media" }],
+      "d1_databases": [
+        { "binding": "reads", "database_name": "vizmode-reads" },
+      ],
       "workflows": [
         {
           "name": "vizmode-review",
