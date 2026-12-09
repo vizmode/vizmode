@@ -54,6 +54,9 @@ export const MAX_ASSET_BYTES = 8 * 1024 * 1024;
 /** The most assets one story may carry. */
 export const MAX_ASSETS = 2000;
 
+/** A gallery id, as share.ts's isPublicId reads one. */
+const GALLERY_ID = /^[\w-]{1,64}$/;
+
 /** A line's audio, as core keys it: `audio/` and 32 hex digits. */
 const AUDIO_KEY = /^audio\/[0-9a-f]{32}$/;
 
@@ -63,12 +66,27 @@ const AUDIO_TYPES: ReadonlySet<string> = new Set(["audio/mpeg", "audio/wav"]);
 /** An upload, read: the story without its assets, and the assets apart. */
 export interface Upload {
   readonly form: PublicStory;
-  readonly category: CategoryId;
+  /**
+   * Its shelf: the one the upload or its story names. Null only for an
+   * import `into` a story that names none, which keeps the story's.
+   */
+  readonly category: CategoryId | null;
   /** Import it even if a story of the same title was imported before. */
   readonly again: boolean;
-  /** The license to publish it under, and the name to credit. */
-  readonly license: LicenseId;
-  readonly credit: string;
+  /**
+   * The curated story whose new revision it is, by gallery id
+   * (review-ops.ts's importInto); null for a new story.
+   */
+  readonly into: string | null;
+  /** Say what an import `into` would change, and change nothing. */
+  readonly dryRun: boolean;
+  /**
+   * The license to publish it under, and the name to credit; each null
+   * where the upload names none: CURATED_LICENSE and CURATED_CREDIT for
+   * a new story, and what the story has for an import `into` it.
+   */
+  readonly license: LicenseId | null;
+  readonly credit: string | null;
   /**
    * The story it was copied from, as the local session recorded it,
    * whose license it then follows; null for one made on its own.
@@ -91,8 +109,9 @@ export class UploadError extends Error {
 /**
  * The upload, read and checked, or an UploadError saying what is wrong
  * with it. `value` is the parsed body: `{"story", "category"?,
- * "again"?, "license"?, "credit"?, "forkedFrom"?}`, a curated story's
- * license and credit CC BY 4.0 and VizMode unless it says others.
+ * "again"?, "into"?, "dryRun"?, "license"?, "credit"?, "forkedFrom"?}`.
+ * Into a curated story, only the category, license and credit the body
+ * names change the story's; the story's own category is not read.
  */
 export async function readUpload(value: unknown): Promise<Upload> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
@@ -105,8 +124,16 @@ export async function readUpload(value: unknown): Promise<Upload> {
   } catch (err) {
     fail((err as Error).message);
   }
-  const category = body["category"] ?? story.category;
-  if (!isCategoryId(category)) {
+  const into = body["into"] ?? null;
+  if (into !== null && (typeof into !== "string" || !GALLERY_ID.test(into))) {
+    fail("into: the gallery id of a curated story");
+  }
+  const category =
+    body["category"] ?? (into === null ? story.category : undefined) ?? null;
+  if (category !== null && !isCategoryId(category)) {
+    fail(`category: one of ${CATEGORY_IDS.join(", ")}`);
+  }
+  if (category === null && into === null) {
     fail(
       `category: one of ${CATEGORY_IDS.join(", ")}; the story has ${story.category === undefined ? "none" : JSON.stringify(story.category)}`,
     );
@@ -156,17 +183,17 @@ export async function readUpload(value: unknown): Promise<Upload> {
       `the story names assets it does not carry: ${missing.slice(0, 10).join(", ")}${missing.length > 10 ? "…" : ""}`,
     );
   }
-  const license = body["license"] ?? CURATED_LICENSE;
-  if (!isLicenseId(license)) {
+  const license = body["license"] ?? null;
+  if (license !== null && !isLicenseId(license)) {
     fail(`license: one of ${LICENSE_IDS.join(", ")}`);
   }
   const credit =
     body["credit"] === undefined
-      ? CURATED_CREDIT
+      ? null
       : typeof body["credit"] === "string"
         ? creditOf(body["credit"])
         : null;
-  if (credit === null) {
+  if (body["credit"] !== undefined && credit === null) {
     fail(`credit: a name of 1 to ${CREDIT_LIMIT} characters`);
   }
   const { assets: _, license: __, ...form } = story;
@@ -174,6 +201,8 @@ export async function readUpload(value: unknown): Promise<Upload> {
     form,
     category,
     again: body["again"] === true,
+    into,
+    dryRun: body["dryRun"] === true,
     license,
     credit,
     forkedFrom: originOf(body["forkedFrom"]),

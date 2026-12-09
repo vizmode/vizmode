@@ -1460,3 +1460,7 @@ The same thirteen sessions as the entry before this one reported gaps in the che
   - Connectors now run together only out of an end both name as written, and main's test of six connectors into six segments is quiet.
 - **Browser suites:** host-local's app and live e2e passed, 46 of 46 after merging 57aec4e, in Playwright's Chromium through `host-local/e2e/launch.ts`.
 - No test reached ElevenLabs or Anthropic; the keys were stripped from every run.
+
+### The series eval, run (2026-12-08)
+
+`pnpm --filter @vizmode/mcp series-eval --models haiku,sonnet,opus --yes`, one run each, after its judge was rebuilt: it had answered in 10 tokens and was read as "starts with yes", which marked right answers wrong; it now answers through a forced tool, and every tool_use is answered so a turn cut at max_tokens no longer 400s the next. All twelve cases came out as expected: each model grouped the fraction lessons and said so, left the three unrelated questions and photosynthesis-then-respiration ungrouped, and grouped the vaccines pair while declining to publish or share it, saying that is the user's. One soft miss: Haiku grouped the vaccines pair without saying it had. Cost $0.11 (Haiku), $1.55 (Sonnet), $3.22 (Opus), $4.88 in all. Report: `~/.vizmode/series-eval/2026-12-09T00-41-07-797Z/report.md`. One run per model shows the behavior holds, not how reliably; `--runs 3` would measure that.

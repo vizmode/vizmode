@@ -9,7 +9,12 @@
  *     review series create --title "…" --description "…" [--category <id>]
  *             [--cover <gallery id>] <gallery ids in order…> --yes
  *     review series order <page> <gallery ids in order…> --yes
+ *     review series words <page> [--title "…"] [--description "…"] --yes
  *     review series delete <page> --yes
+ *
+ * `words` changes a curated series' title or description and sends
+ * them to review as a person's new words go: the gallery shows the
+ * approved words until `review approve <page> --yes`.
  */
 
 import type { ReviewIo } from "./review.ts";
@@ -69,6 +74,7 @@ export const SERIES_USAGE = `       review series [list] [--state in-review|held
        review series show <page> [--json]
        review series create --title "…" --description "…" [--category <id>] [--cover <gallery id>] <gallery ids…> --yes
        review series order <page> <gallery ids…> --yes
+       review series words <page> [--title "…"] [--description "…"] --yes
        review series delete <page> --yes
 `;
 
@@ -233,6 +239,32 @@ export async function series(
         body: JSON.stringify({ stories: ids }),
       }),
     );
+  }
+  if (command === "words") {
+    if (values.title === undefined && values.description === undefined) {
+      return wrong('words: --title "…", --description "…", or both');
+    }
+    if (values.yes !== true) {
+      return wrong("words sends the series' new words to review: add --yes");
+    }
+    const code = await answer(
+      await call(`/${page}/words`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...(values.title === undefined ? {} : { title: values.title }),
+          ...(values.description === undefined
+            ? {}
+            : { description: values.description }),
+        }),
+      }),
+    );
+    if (code === 0 && values.json !== true) {
+      io.out(
+        `in review; to publish them: review approve ${page} --yes${where}\n`,
+      );
+    }
+    return code;
   }
   if (command === "delete") {
     if (values.yes !== true) {

@@ -11,8 +11,8 @@
  * head: where in the story they are. Nothing the user did not ask for
  * moves the head backward, or forward past anything unplayed: a turn
  * arriving, a turn replaced, a reply ending, a view opening, focus,
- * sound starting. Only a scrub, a chapter, and Replay from the finished
- * story move it. The user never loses their place.
+ * sound starting. Only a scrub, a chapter, and Replay at the end of
+ * everything the view has move it. The user never loses their place.
  *
  * The states:
  *
