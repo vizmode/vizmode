@@ -29,7 +29,7 @@ import { after, before, suite, test } from "node:test";
 import type { Browser as Chrome } from "playwright-core";
 import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
-import type { MyStory, Outcome } from "@vizmode/site/contract";
+import type { Outcome } from "@vizmode/site/contract";
 import type { SeriesOutcome } from "@vizmode/site/series";
 import { Browser } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
@@ -58,7 +58,7 @@ const WEBHOOK_SECRET = "whsec_test0000000000000000000000000000";
 const SECRET_KEY = "sk_test_0000000000000000000000000000";
 const CHECKOUT = "https://checkout.stripe.com/c/pay/cs_test_fixture";
 const PER_MINUTE = 860;
-const HSTS = "max-age=31536000; includeSubDomains";
+const HSTS = "max-age=31536000";
 
 const STRIPE_FIXTURES = {
   "POST https://api.stripe.com/v1/customers": JSON.stringify({
@@ -184,8 +184,7 @@ void suite(
 
     before(async () => {
       ({ server: port, origin: SITE } = await listening("localhost"));
-      ({ server: elsewhere, origin: ELSEWHERE } =
-        await listening("127.0.0.1"));
+      ({ server: elsewhere, origin: ELSEWHERE } = await listening("127.0.0.1"));
       own["origin"] = SITE;
       harness = createTestHarness({
         workers: [
@@ -230,9 +229,10 @@ void suite(
         if (w === undefined) {
           throw new Error(`a test reached for ${new URL(input).origin}`);
         }
-        return w.fetch(new URL(input), init as never) as unknown as Promise<
-          Response
-        >;
+        return w.fetch(
+          new URL(input),
+          init as never,
+        ) as unknown as Promise<Response>;
       };
       s = {
         server: harness,
@@ -283,7 +283,9 @@ void suite(
         const h = r.headers;
         assert.match(
           h.get("content-security-policy") ?? "",
-          new RegExp(`(^|; )frame-ancestors ${framedBy.replace("*", "\\*")}(;|$)`),
+          new RegExp(
+            `(^|; )frame-ancestors ${framedBy.replace("*", "\\*")}(;|$)`,
+          ),
           path,
         );
         assert.equal(h.get("x-content-type-options"), "nosniff", path);
@@ -322,7 +324,10 @@ void suite(
         ["/mine/series", { action: "create", title: "Pwned" }],
         ["/account", { action: "credit", credit: "Pwned" }],
         ["/account", { action: "handle", handle: "pwned-handle" }],
-        ["/account", { action: "autotopup", on: "on", pack: "75", ceiling: "500" }],
+        [
+          "/account",
+          { action: "autotopup", on: "on", pack: "75", ceiling: "500" },
+        ],
         ["/account", { action: "buy", pack: "75" }],
         [`/story/${story.page}/vote`, { vote: "up" }],
         [`/story/${story.page}/view`, {}],
@@ -356,7 +361,9 @@ void suite(
       };
       elsewhere.on("request", (req, res) => {
         res.writeHead(200, { "content-type": "text/html" });
-        res.end(`<!doctype html><title>elsewhere</title>${pages[req.url ?? ""] ?? ""}`);
+        res.end(
+          `<!doctype html><title>elsewhere</title>${pages[req.url ?? ""] ?? ""}`,
+        );
       });
       const context = await chrome.newContext();
       await context.addCookies(
@@ -393,9 +400,7 @@ void suite(
         if (frame === undefined) {
           return false;
         }
-        return frame
-          .evaluate(() => document.title !== "")
-          .catch(() => false);
+        return frame.evaluate(() => document.title !== "").catch(() => false);
       };
       assert.equal(await framedOk("/frame-account"), false, "/account");
       assert.equal(await framedOk("/frame-story"), false, "a story's page");
@@ -448,7 +453,8 @@ void suite(
           const body = await r.text();
           assert.ok(
             r.status === 404 ||
-              (r.status === 302 && /\/signin\?/.test(r.headers.get("location") ?? "")) ||
+              (r.status === 302 &&
+                /\/signin\?/.test(r.headers.get("location") ?? "")) ||
               /no such story/i.test(body),
             `${path}: ${r.status}`,
           );
@@ -491,11 +497,16 @@ void suite(
         )
       ).json()) as SeriesOutcome;
       assert.ok(
-        !bobs.ok || bobs.series.episodes.length === 0,
+        !bobs.ok || bobs.series.stories.length === 0,
         JSON.stringify(bobs),
       );
       const vote = (await (
-        await post(bob.browser, `/story/${story.page}/vote`, { vote: "up" }, own)
+        await post(
+          bob.browser,
+          `/story/${story.page}/vote`,
+          { vote: "up" },
+          own,
+        )
       ).json()) as { ok: boolean };
       assert.equal(vote.ok, false, "no vote on a story Bob can't see");
     });
@@ -582,7 +593,14 @@ void suite(
 
     void test("a pack's price and the top-up ceiling are the server's", async () => {
       // Ada's tries count against buying's limit, ten an hour.
-      for (const pack of ["-1", "999999999", "75 ", "75;cents=1", "", "__proto__"]) {
+      for (const pack of [
+        "-1",
+        "999999999",
+        "75 ",
+        "75;cents=1",
+        "",
+        "__proto__",
+      ]) {
         const r = (await (
           await post(ada.browser, "/account", { action: "buy", pack }, own)
         ).json()) as { ok: boolean; reason?: string };

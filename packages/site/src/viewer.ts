@@ -34,7 +34,7 @@ const DATA_CSP = "default-src 'none'; sandbox";
  * kept by a shared cache. A live socket's upgrade passes as it came.
  */
 export function asViewerData(pathname: string, found: Response): Response {
-  if (found.status === 101 || found.webSocket != null) {
+  if (found.status === 101) {
     return found;
   }
   const headers = new Headers(found.headers);
@@ -48,7 +48,9 @@ export function asViewerData(pathname: string, found: Response): Response {
   if (cache === null || /\bpublic\b/i.test(cache)) {
     headers.set(
       "cache-control",
-      cache === null ? "private, no-cache" : cache.replace(/\bpublic\b/i, "private"),
+      cache === null
+        ? "private, no-cache"
+        : cache.replace(/\bpublic\b/i, "private"),
     );
   }
   return new Response(found.body, {

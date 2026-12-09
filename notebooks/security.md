@@ -529,3 +529,188 @@ What the first round left for the owner, decided through the coordinator and don
   - The only external host is the beacon, and it stays off sign-in, consent, `/story`, `/mine`, `/s`, `/series`, `/embed`, the player and now `/account`.
 - **View counting.** It keys an HMAC with a daily salt, and deletes the salt and the digests at the end of the day, as the privacy page says. The request logs are the exception, as noted above.
 - **Local export HTML.** It carries no local paths, username, session name, viewer events, feedback, replaced beats or API key. Component sources are stripped. The only leak was the commit times, fixed above.
+
+## The site and billing
+
+2026-12-08, at the user's request: an authorized, defensive review of the site (`packages/site`, the `vizmode` Worker) and the site's paths through `packages/mcp` and `packages/auth`, including the new credits (`packages/auth/src/credits`). Branch `worktree-agent-aa0a8864e505b0bc9`, on main at `308ab7c`.
+
+**Rules kept.**
+- Attacks ran only against the local stack, as `packages/mcp/e2e` starts it: wrangler's test harness on its own ports, with the site behind a local port for Playwright's Chromium.
+- Production got a handful of passive reads: headers on `/`, `/gallery`, `/mine`, `/account`, `/signin`, `/embed/x`, `/oembed`, `robots.txt`, `sitemap.xml`, plain `http://` and `www.`.
+- Nothing called Stripe, ElevenLabs or Anthropic. Stripe was answered by the network guard's fixtures, and events were signed with a test secret.
+
+**Method.** Each code path was read end to end, from the site's route through SiteRpc into the Durable Objects and the person's object, and each hypothesis written down. Two reviewers read injection and access control in parallel. Each finding below was then confirmed by a test that failed on the code before its fix. `packages/mcp/e2e/site-security.e2e.ts` runs the attacks that need the whole stack.
+
+### Findings, by severity
+
+Two more were confirmed here and fixed on main, independently, by the sign-in and accounts review above, so this branch dropped its own fixes for them and kept that review's:
+- **Medium: plain HTTP answered, with no HSTS** (its finding 3). Production answered `http://vizmode.ai/signin?…` and `http://vizmode.ai/gallery` with 200, and no response carried `Strict-Transport-Security`. Turning on the zone's Always Use HTTPS is still the owner's, since the prerendered pages never run the Worker.
+- **Low: sign-out from any site** (its finding 5).
+
+**1. Medium: a copy of one's own copy took any license.** *Fixed.*
+- **Repro:**
+  1. Ada shares story A by link and never publishes it.
+  2. Eve copies it: `scene_new {from: <A's link>}`. Her copy, C1, may be published under no license: "shared by link and never published".
+  3. Eve shares C1, then copies C1 by its own link, making C2.
+  4. Before the fix, C2's Share sheet offered all five licenses. `publish(eve, C2, {license: "cc0", credit: "Eve"})` succeeded, sending Ada's link-only story to review as Eve's, under CC0, crediting no one.
+  5. The same route stripped ShareAlike or NonCommercial from a gallery story. Eve publishes her copy under BY-SA, as she must, copies it again from the gallery, and the second copy could take CC0.
+- **Root cause:** a copy records only the story it was copied from (`core/src/fork.ts`, `ForkOrigin`). `site-ops.ts`'s `weighOriginal` treated "copied from a story of the person's own" as "theirs to license as they like", without asking whether that story was itself a copy.
+- **Fix:** `weighOriginal` follows the person's own copies back. For each link that is the publisher's own story, it reads what that story was copied from (`StoryClient.publishing`), up to 16 links. It allows every license only when the chain ends at a story the person began. Otherwise the first story that isn't theirs decides the licenses and the credit. A link that is gone, or too far back, decides by what the copy recorded, which is never looser. `PublicationOps.originalOf` now also answers the story's id.
+- **Test:** `mcp/test/fork.test.ts`, "a copy of one's own copy keeps its original's license", which covers both the link-only and the ShareAlike cases, and that Ada's copy of her own copy is still hers. Before the fix it allowed `[by, by-sa, by-nc, by-nc-sa, cc0]` where `[]` was right.
+
+**2. Medium: the auto top-up ceiling didn't count charges still processing.** *Fixed.*
+- **Repro (unit, `auth/test/credits.test.ts`):**
+  1. Turn auto top-up on with a $20 ceiling and the $10 pack.
+  2. Stripe answers the charge `processing`, which a bank debit or a bank-backed Link payment does for days.
+  3. An hour later minutes are still low, so a second charge starts, then a third, each still processing: $30 against a $20 ceiling, and more every ten minutes.
+- **Root cause:**
+  - `topUpDue` counted only credited auto purchases against the ceiling (`autoSpentIn`).
+  - Its guard against a second charge was `topUpStartedAt` within `TOPUP_PENDING_MS` (10 minutes).
+  - A processing charge isn't credited until its webhook arrives.
+  - Turning auto top-up off and on again also cleared the guard.
+  - Checkout doesn't pin `payment_method_types`, so the saved method may be any the Dashboard enables.
+- **Fix:** a new column, `CreditAccount.topUpProcessing`, migration `credits/0002-topup-processing.sql`. A processing charge sets it, and no top-up starts while it is set, however long that takes. The charge's webhook clears it through `settle`, whether the charge succeeded or failed, and so does forgetting billing. Turning auto top-up off and on again leaves it set.
+- **Test:** "a charge still processing counts against the ceiling, and no second starts while it does, however long it takes".
+- **Worth deciding:** whether Checkout should take cards alone (`payment_method_types[0]=card`). That would also keep auto top-up's "card" wording true.
+
+**3. Medium-low: chargebacks were ignored.** *Fixed.*
+- **What happened:** only `charge.refunded` was acted on. A person could buy minutes, dispute the charge with their bank, and keep the minutes. Worse, auto top-up went on charging the card whose holder had just disputed a charge, each charge a likely second dispute, and dispute rates put the Stripe account at risk.
+- **Repro (unit):** credit a payment, turn auto top-up on, then deliver `charge.dispute.created` for its PaymentIntent. Before the fix, `summarize` dropped it.
+- **Fix:**
+  - `charge.dispute.created` is now a handled event. It names no person, so whose it is comes from the PaymentIntent's metadata, as a refund's does.
+  - It takes back the disputed share of what is left of that purchase, like a refund. What was refunded or disputed before is never taken twice, and the entry's note says "disputed".
+  - It turns auto top-up off and forgets the saved card, so nothing is charged until a new purchase saves one.
+  - `packages/auth/README.md` now lists the event. **The Stripe webhook endpoint must subscribe to it when it is created.**
+- **Test:** `auth/test/billing.test.ts`, "a chargeback takes back what is left of its payment, once, and auto top-up stops with its card forgotten".
+- **Not done:** a dispute the person later loses or wins changes nothing more. Minutes for a won dispute are the maintainer's to grant (`review minutes <person> --grant <minutes>`).
+
+**4. Low: a published series' new words started unlimited reviews.** *Fixed.*
+- **What happened:** each new title or description of a series in the gallery or in review is a new review revision, and so a new run of the review agent. Unlike a published story's rename, which goes through `publish` and its limit of 10 an hour, a series' words had no limit. That held on the site and through the AI's `scene_series`.
+- **Fix:** new words that go to review count against publishing's limit, from the site (`site-series.ts`) and from the AI (`series-keeper.ts`), and are refused in the person's words past it. Words left as they are, and category, cover and order, count nothing.
+- **Test:** `mcp/test/series-service.test.ts`. Before the fix, 12 renames in a row all went through.
+
+**5. Low: the viewer API left without the site's headers.** *Fixed.*
+- **What happened:** the middleware answered `/api/sessions/…` (a person's own story, assets, `export.html` and poster) before setting any header. So these left with no CSP, no nosniff, and, for assets, vizmode-mcp's `public, max-age=31536000, immutable`, which lets a shared cache keep a private story's picture or narration.
+- **Why it wasn't exploitable:** stored images are sniffed to PNG, JPEG, GIF or WebP, and the export is an attachment.
+- **Fix:** `viewer.ts`'s `asViewerData` sets the data CSP (`default-src 'none'; sandbox`), the story CSP on `export.html`, nosniff and a Referrer-Policy, and turns `public` into `private`. A WebSocket upgrade passes as it came.
+- **Tests:** `site/test/security.test.ts`, and the e2e.
+
+**6. Low: control characters in a title broke its share card, and every request drew it again.**
+- **Repro:** rename a shared story to `"a\u0001b"`, then GET `/story/<page>/card.png`.
+- **Root cause:**
+  - Titles are checked for length only.
+  - `card-draw.ts`'s `escaped` put U+0001 into the SVG's `<title>`, and resvg refuses a character XML forbids.
+  - The draw failed, so no stamp was kept, and every crawler's request loaded the engine and failed again.
+- **Fix:** characters XML can't hold (C0 controls other than tab, newline and return; U+FFFE and U+FFFF; lone surrogates) are left out of the SVG.
+- **Test:** `mcp/test/card.test.ts`, which renders the card with them.
+
+### Not fixed: recommendations
+
+- **Low: a refund or dispute that arrives before its payment's credit is lost.**
+  - Stripe doesn't promise event order. If the payment's events failed delivery (a deploy, say) and were still being retried when a refund arrived, `refund` answers "unknown payment" and the event is kept as applied, never retried. The purchase is credited later, whole.
+  - The existing test "a refund of a payment never credited is unknown, and kept" makes keeping the event deliberate.
+  - Either keep such refunds and apply them when the payment is credited, or answer non-2xx so Stripe delivers them again. A payment that isn't VizMode's already never reaches this point: it names no person.
+- **Low (product): a story held or unpublished by review still plays at its link if its author also shared it.** `/story/<page>` falls back from published to shared, so the live, unreviewed version plays there, and in embeds and oEmbed, with noindex. If that matters, holding a published story could also turn its sharing off.
+- **Hardening:**
+  - The site's page CSP is `script-src 'self' 'unsafe-inline'` with no `default-src`. No injection was found, but any future one would run as script and could send data anywhere by image. Astro's CSP hashes or nonces would remove `'unsafe-inline'`.
+- **Info:**
+  - Titles accept bidi and zero-width characters, a spoofing risk in the gallery. Credits already refuse them (`core/src/licenses.ts`'s `UNSAFE`), and titles could do the same.
+  - Handles are public and unreviewed, but restricted to `[a-z0-9-]` and checked against reserved words.
+- **Info:** `AuthRpc.forgetBilling` takes the site as a caller, with any person id. The site is trusted with person ids everywhere, and it never calls this.
+- **Info:** the view's share tools are `visibility: ["app"]`, which the server can't enforce. A client that ignores the flag lets the model share the current story by link, and nothing else.
+
+### Checked and sound
+
+**Injection (XSS, SVG, headers)**
+- Every person-controlled field renders through Astro's escaping or React props: title, description, handle, credit, series title and description, category, sources and the search query.
+  - There is no `set:html`, `innerHTML` or `dangerouslySetInnerHTML` but one constant noscript string.
+  - There is no JSON-LD.
+  - OG and Twitter tags are attribute objects.
+- **oEmbed:** `embedCode` escapes `& < > " '`, the URL must be the site's own, and the id must match `[\w-]{1,64}`.
+- **Download pages:**
+  - The license block (`license.ts`) escapes every field.
+  - The export page's JSON-in-script escapes `<`.
+  - The download is an attachment, under the story CSP.
+- **Source URLs:** only http and https, checked at commit and again on read. Links a story opens go through `links.ts`'s `storyLink`, http and https only with no userinfo, and the relay checks each message's source frame.
+- **Share cards:**
+  - Text is drawn as glyph outlines, so only `<title>` holds raw text (finding 8).
+  - The SVG is never served, only the PNG.
+- **Content-Disposition:** filenames are slugs (`storyFileName`), so CRLF can't get in.
+- **Uploaded pictures:** sniffed, and SVG and HTML are refused (`core/src/images.ts`).
+- **Story data and assets** leave under `default-src 'none'; sandbox` and nosniff. The player runs `sandbox="allow-scripts"` under the story CSP, with `connect-src 'none'` and `form-action 'none'`.
+- **Search:**
+  - FTS terms are letters and digits only, each quoted.
+  - Every value is bound, and order fragments are constants.
+  - The cursor is capped and checked for type.
+  - Nothing renders highlights.
+
+**Access control (IDOR)**
+- **The e2e proves, for another signed-in person and for no one,** that a private story and a private series give nothing at any of these:
+  - `/story/<page>`, with `story.json`, `export`, both posters and `card.png`;
+  - `/shared/<page>/story.json` and `fork.json`;
+  - `/embed/<page>` and oEmbed;
+  - `/series/<page>` and its card;
+  - `/mine/<id>` and `/s/<id>`;
+  - `/api/sessions/<id>`, its export and its poster.
+- **The e2e also proves** that Bob can't share Ada's story, change, share, delete or add to her series, put her story in a series of his, or vote on a story he can't see.
+- **In the code:**
+  - `SiteOps.story` gives the owner's view only when the person's studio lists the story.
+  - `StoryDomain` refuses any other studio.
+  - Assets are served only by keys the visible version names.
+  - The viewer API overwrites the person header and checks ownership and each asset's story. Its socket must open from the site.
+  - `SiteRpc` and `AuthRpc` check their caller's binding props.
+- **Review state:**
+  - The gallery serves only the frozen, approved revision.
+  - Renames and the AI's metadata change only the live story, and a published story's rename goes back to review.
+  - Verdicts apply only to the revision they read.
+  - Held and declined states, reasons and waiting changes reach only the owner.
+  - The review API needs the maintainer's token, compared in constant time.
+  - A published series shows approved words and only published stories.
+- **Votes:**
+  - Signed in, one per person per story, rate limited (120 an hour).
+  - Never on one's own story, never by a work account, and only on stories shared or published. That is checked again in PublicDomain.
+- **Views:**
+  - Counted only for shared or published stories, never the owner's plays.
+  - Each browser counts once a day, through a hash with a daily salt.
+  - Robots are dropped, and at most 10 count per address per story per day.
+
+**CSRF, redirects and framing**
+- Every POST checks `fromThisSite` (Origin, or else `Sec-Fetch-Site: same-origin`): `/account`, including buy, auto top-up and credits; `/mine/<id>`; `/mine/series`; `/mine/series/<page>`; vote; and view. The session cookie is SameSite=Lax as well.
+- **The e2e proves** that every one refuses a foreign Origin, `null`, a foreign Origin claiming same-origin, cross-site or same-site fetch metadata, and no headers at all. Chromium's own cross-site form leaves the story private.
+- **Redirects:**
+  - Sign-in's `return_to` accepts only the authorize endpoint, a site page outside auth's paths, or mcp's callback with a PKCE challenge.
+  - `/auth/callback?to=` takes local paths only.
+  - Story, series and profile redirects are built from ids.
+  - Stripe's Checkout URL must be https.
+- **Framing:**
+  - Site pages send `frame-ancestors 'self'`, auth's pages `'none'` with X-Frame-Options DENY, and only `/embed/<id>` is `*`.
+  - **The e2e proves in Chromium** that another site can't frame `/account` or a story's page, and can frame the embed page.
+
+**Billing**
+- **Webhook signatures:**
+  - Stripe's v1 scheme: HMAC-SHA256 over `t.body` with WebCrypto's constant-time verify.
+  - Every `v1` is tried, and other schemes are ignored.
+  - The tolerance is 300 s.
+  - The body is capped at 512 KB, and the endpoint is rate limited by address.
+- **Idempotency:** events are deduplicated by id for 60 days. Purchases are credited once per PaymentIntent, under a unique index.
+- **The e2e proves** that the webhook refuses an unsigned event, a malformed signature, a body changed after signing, a stale signature and another secret's, and credits a signed one once however often it comes.
+- **Whose purchase it is:**
+  - `personId`, `chars` and `kind` are metadata this service set on the Checkout Session and PaymentIntent it made, server-side.
+  - A client sends only a pack id.
+  - An event naming a customer other than the person's changes nothing.
+- **Amounts:** the price comes from the pack the server offers (`price_data.unit_amount`). **The e2e proves** that negative, huge, padded and injected pack ids, and `__proto__`, are refused, and that ceilings outside whole dollars, from the pack's price to $500, are refused.
+- **Concurrency:** a top-up marks itself under way before the charge, and the object coalesces concurrent asks. The idempotency key is the person and the attempt number, so a lost answer is never a second charge.
+- **Work accounts can't buy:** checked on the site and in the person's object (`canBuy`).
+- **The ledger is append-only.** Entries come only from:
+  - the month's free grant;
+  - spends reported by vizmode-mcp (caller-checked);
+  - credits and refunds from verified events or a top-up's own answer;
+  - the maintainer's grant, behind the review token and capped at 100,000 minutes.
+  No site request writes an entry.
+
+**Caching and headers**
+- **Private pages** are `private, no-store`: `/mine`, `/mine/series`, `/account`, story pages, the account server island and `/s/<id>`. A person's own media is `private, no-cache`, shared media `no-store`, and assets `private, immutable`.
+- **The gallery and profiles** are public for 60 s and hold nothing of the visitor's: the account link is a server island. The featured row is built from public data.
+- **CSP:** `object-src 'none'`, `base-uri 'self'`, a form-action allowlist, `frame-ancestors`, nosniff, `strict-origin-when-cross-origin`, and a Permissions-Policy denying camera, microphone and geolocation, and HSTS (from the sign-in review).
+- **Cookies:** `__Host-` prefixed, Secure, HttpOnly, SameSite=Lax and Path=/.
+- **robots.txt** is Cloudflare's managed content signals. Private pages need no Disallow, since they are signed-in only or 404.

@@ -246,7 +246,11 @@ void suite("the viewer API's answers", () => {
       ["/api/sessions/abc/poster.png", "image/png", null],
     ] as const) {
       const h = asViewerData(p, answer(type, cache)).headers;
-      assert.equal(h.get("content-security-policy"), "default-src 'none'; sandbox", p);
+      assert.equal(
+        h.get("content-security-policy"),
+        "default-src 'none'; sandbox",
+        p,
+      );
       assert.equal(h.get("x-content-type-options"), "nosniff", p);
       assert.doesNotMatch(h.get("cache-control") ?? "", /public/, p);
       assert.match(h.get("cache-control") ?? "", /private|no-store/, p);
@@ -271,7 +275,10 @@ void suite("the viewer API's answers", () => {
 
   void test("every answer of the viewer API passes through it", () => {
     const viewer = fs.readFileSync(path.join(src, "viewer.ts"), "utf8");
-    assert.match(viewer, /return asViewerData\(\s*new URL\(request\.url\)\.pathname,\s*await env\.VIEWER\.fetch\(inner\),/);
+    assert.match(
+      viewer,
+      /return asViewerData\(\s*new URL\(request\.url\)\.pathname,\s*await env\.VIEWER\.fetch\(inner\),/,
+    );
   });
 });
 
