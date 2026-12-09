@@ -77,6 +77,7 @@ import {
   siteFixture,
   viewPage,
 } from "../test/stack.ts";
+import { awake } from "./island.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -192,31 +193,6 @@ async function postersLoaded(page: Page): Promise<void> {
       ),
     );
   });
-}
-
-/**
- * Resolves once the island holding `l` has woken: a control clicked
- * before then does nothing.
- */
-async function awake(l: Locator): Promise<void> {
-  await l.scrollIntoViewIfNeeded();
-  await l.evaluate(
-    (el) =>
-      new Promise<void>((resolve) => {
-        const island = el.closest("astro-island");
-        const up = () => island === null || !island.hasAttribute("ssr");
-        if (up()) {
-          resolve();
-          return;
-        }
-        new MutationObserver((_, watch) => {
-          if (up()) {
-            watch.disconnect();
-            resolve();
-          }
-        }).observe(island!, { attributes: true });
-      }),
-  );
 }
 
 /** The titles of the series page's rows, in order. */

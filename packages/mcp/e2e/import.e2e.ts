@@ -34,6 +34,7 @@ import { runReview } from "../scripts/review.ts";
 import { MODEL, VOICE, recordSession } from "../test/narration.ts";
 import { AUTH, MCP, authConfig, built, mcpConfig } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { awake } from "./island.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -338,7 +339,9 @@ void suite(
           await cardsDrawn(tab, 24);
           await shot("search");
           const more = tab.getByRole("link", { name: "More stories" });
-          await more.scrollIntoViewIfNeeded();
+          // Before the gallery's island wakes, the link is a plain one,
+          // to the next page alone, as the page is without script.
+          await awake(more);
           assert.match(
             await tab.locator(".more").innerText(),
             new RegExp(`Showing 24 of ${LANTERNS + 1}`),
@@ -379,10 +382,14 @@ void suite(
   },
 );
 
-/** Waits until the page shows `n` story cards. */
+/**
+ * Waits until the page shows `n` story cards. It polls on a timer, not
+ * on animation frames, which a busy machine may run few of.
+ */
 async function cardsDrawn(tab: Page, n: number): Promise<void> {
   await tab.waitForFunction(
     (want) => document.querySelectorAll(".cards > li").length === want,
     n,
+    { polling: 100 },
   );
 }

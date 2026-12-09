@@ -27,6 +27,8 @@ interface Props {
    * (`/story/<page>`). Null for a story with no beat, which shows none.
    */
   readonly story: string | null;
+  /** What shows where there is no story to play; an owner's prompt unless said. */
+  readonly empty?: string;
   /**
    * The owner's own story, which their player follows live from its
    * session: its id, the site's origin, and the turn a link names
@@ -56,6 +58,11 @@ interface Props {
    */
   readonly countViews?: boolean;
   /**
+   * The story's page, where its views are counted (`<page>/view`),
+   * where `story` is a revision's address; `story` itself otherwise.
+   */
+  readonly page?: string;
+  /**
    * Whether the page has a share sheet (in the "actions" slot), which
    * the player's own Share opens, the page's one Share (share-asked.ts).
    */
@@ -79,9 +86,11 @@ const {
   sources,
   rights,
   countViews = false,
+  page,
   shares = false,
   series = null,
   play = false,
+  empty = "Nothing to play yet. Ask your assistant to show you something, and it plays here.",
 } = Astro.props;
 // The story after this one, as Up next offers it at the end.
 const following = series === null ? undefined : series.stories[series.position];
@@ -101,7 +110,7 @@ const upNext: UpNextStory | undefined =
   {
     story === null ? (
       <div class="player empty">
-        <p>Nothing to play yet. Ask your assistant to show you something, and it plays here.</p>
+        <p>{empty}</p>
       </div>
     ) : live === undefined ? (
       <StoryPlayer
@@ -112,7 +121,7 @@ const upNext: UpNextStory | undefined =
         poster={poster}
         title={title}
         shares={shares}
-        {...(countViews ? { countView: `${story}/view` } : {})}
+        {...(countViews ? { countView: `${page ?? story}/view` } : {})}
         {...(upNext === undefined ? {} : { upNext })}
       />
     ) : (

@@ -139,10 +139,13 @@ export interface SpeechMeter {
    */
   admit(characters: number): Promise<SpeechGrant>;
   /**
-   * Why new lines are not voiced now, as one readout line for the
-   * model, saying what the user can do; undefined while they are.
+   * The readout's voice line for the model: why new lines are not voiced
+   * now and what the user can do, or how many minutes of voice are left
+   * when few are; undefined otherwise.
    */
   note(): string | undefined;
+  /** Whether new lines are held back now, so they play with captions. */
+  paused?(): boolean;
 }
 
 /** What a meter admitted for one beat's narration. */

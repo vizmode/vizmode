@@ -9,7 +9,11 @@
 // anyone else, is not found, word for word
 // as an id that names nothing. `?share` opens the owner's sheet as the
 // page loads (the in-chat view's Share comes here). Rendered on
-// demand, never kept by a cache: who is looking decides what it shows.
+// demand: who is looking decides what it shows. Anyone but its owner
+// plays the revision their view names, at its own address, and a page
+// that reads no session (no one signed in) is kept at the edge a
+// minute, tagged with what it shows, until a change purges it
+// (edge-cache.ts); a signed-in person's page is never kept.
 // A published story shows its Creative Commons license and whom it
 // credits (LicenseLine), in its head too, and its video says them; a
 // copy shows the story it was made from, with that story's credit.
@@ -33,6 +37,8 @@ import { canSeries } from "../../../series.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { storyCardAlt, storyCardPath } from "../../../social.ts";
 import { storyPath, storyUrl, viewOf } from "../../../story-page.ts";
+import { revisionPath } from "../../../story-paths.ts";
+import { PAGE_SECONDS, markEdge } from "../../../edge-cache.ts";
 import { ServiceUnavailable, canShare, storiesOf } from "../../../stories.ts";
 import { contentVideo, ownVideo } from "../../../video.ts";
 
@@ -65,13 +71,30 @@ if (view === null) {
 }
 const origin = new URL(env.VIZMODE_ORIGIN).origin;
 const base = storyPath(id);
+// Anyone else's: the revision their view names, at its own address.
+const revision = view === null || view.access === "owner" ? null : view.revision;
+const played = revision === null ? null : revisionPath(id, revision);
+if (view !== null && view.access !== "owner" && visitor === undefined) {
+  markEdge(Astro.response.headers, {
+    seconds: PAGE_SECONDS,
+    tags: [
+      `p:${id}`,
+      ...(view.by === null ? [] : [`h:${view.by.handle}`]),
+      ...(view.series == null ? [] : [`s:${view.series.page}`]),
+    ],
+  });
+}
 const link = storyUrl(origin, id);
 const fixtures = env.VIZMODE_STORIES === "fixtures";
 const title = view === null ? "" : view.access === "owner" ? titleOf(view.story) : (view.story.title ?? "A VizMode story");
 const description = view?.story.description ?? null;
 const oembed = `${origin}/oembed?format=json&url=${encodeURIComponent(link)}`;
-// The picture its link unfurls as: the story's own card (social.ts).
-const card = { path: storyCardPath(id), alt: storyCardAlt(title) };
+// The picture its link unfurls as: the story's own card (social.ts),
+// at its revision's address for anyone but the owner.
+const card = {
+  path: played === null ? storyCardPath(id) : `${played}/card.png`,
+  alt: storyCardAlt(title),
+};
 
 // The owner's: their story as it stands, and whether the gallery shows an older one.
 const own = view?.access === "owner" ? view.story : null;
@@ -244,9 +267,11 @@ const byline =
       <StoryView
         title={title}
         description={description}
-        story={base}
+        story={played}
+        page={base}
+        empty="This story is being prepared to play. Reload in a moment."
         rights={rights}
-        poster={`${base}/poster.png`}
+        poster={`${played ?? base}/poster.png`}
         meta={
           published === null
             ? [
@@ -277,7 +302,7 @@ const byline =
             link={link}
             embed={embedCode(origin, { shareId: id, title })}
             page={{ href: `${base}/export` }}
-            video={contentVideo(base, rights)}
+            video={contentVideo(played ?? base, rights)}
             {...(fixtures ? { videoRehearsal: rehearsalOf(published?.id ?? id) } : {})}
           />
           {!work && (

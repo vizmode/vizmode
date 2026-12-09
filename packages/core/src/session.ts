@@ -18,6 +18,8 @@ import type {
   ParamDef,
   PlayMode,
   Scene,
+  SceneNode,
+  Schedule,
 } from "@vizmode/scene/fold";
 // Types only: the session folds and schedules here, and leaves drawing
 // to its engine, so that it loads without the evaluator.
@@ -57,6 +59,8 @@ import type {
   Libraries,
 } from "./jobs.ts";
 import { ASSET_HREF, sheetColumns } from "./jobs.ts";
+import type { Region } from "./region.ts";
+import { cropSvg } from "./region.ts";
 import type { TurnTimes } from "./order.ts";
 import type { Alignment, Host, Speech, SpeechGrant } from "./host.ts";
 import { voiceRetryDelay } from "./retry.ts";
@@ -65,7 +69,12 @@ import type { VoiceFailure, VoiceStep } from "./voicing.ts";
 import { voiceFailure, voiceLines } from "./voicing.ts";
 import { compileLibrary, resolveEdits } from "./library.ts";
 import { beatText, editBeat, resolvePatch } from "./patch.ts";
-import { captionAlignment, spokenForm, withLexicon } from "./pronounce.ts";
+import {
+  captionAlignment,
+  numbersReadByVoice,
+  spokenForm,
+  withLexicon,
+} from "./pronounce.ts";
 import type { SourceEntry, Sources } from "./sources.ts";
 import {
   sourceLabel,
@@ -664,6 +673,14 @@ export interface FrameOptions {
   readonly sweep?: unknown;
   /** In pixels. */
   readonly width?: number;
+  /** A sheet's tiles to a row; by default as many as fit its count. */
+  readonly columns?: number;
+  /**
+   * Only this part of a single picture, [x0, y0, x1, y1] in the frame's
+   * units as drawn (16 by 9, 0,0 its middle, y up), enlarged to the
+   * picture's width.
+   */
+  readonly region?: Region;
   /**
    * Nodes whose keyed elements, parts and anchors to list, as the
    * picture shows them (the first picture of a sweep).
@@ -683,6 +700,13 @@ export interface Still {
   readonly label: string;
   /** The parts asked for, listed as the picture shows them. */
   readonly parts?: string;
+}
+
+/** How a check's pictures are drawn: their width, a sheet's columns, a region. */
+export interface PictureOptions {
+  readonly width?: number;
+  readonly columns?: number;
+  readonly region?: Region;
 }
 
 export interface FilmOptions {
@@ -714,7 +738,23 @@ export interface Film {
   readonly times: readonly number[];
   /** Whether every line's timing came from its narration audio. */
   readonly spoken: boolean;
+  /**
+   * When the film was told no "from" and the beat opens on an empty
+   * frame, the moment its first frame is taken instead of 0: a third of
+   * the way into the first entrance, where it shows.
+   */
+  readonly opens?: number;
 }
+
+/**
+ * How far the estimate of a line's length is off, measured over 935
+ * voiced lines of local stories (notebooks/authoring.md, 2026-12-08,
+ * night): the real line runs from 6% shorter to 30% longer, 1.07 times
+ * as long at the median, so a word late in a long line lands up to
+ * about 2 s later once voiced.
+ */
+export const ESTIMATE_ERROR =
+  "an estimated line runs from about a twentieth longer to about a quarter shorter than the voiced one, so a word late in a long line can come up to about 2 s early";
 
 /** The frames a film takes when not told. */
 const FILM_FRAMES = 8;
@@ -753,6 +793,11 @@ export class Session {
    * what the readout says of them, and whether they are tried again.
    */
   readonly #unvoiced = new Map<string, VoiceFailure>();
+  /**
+   * Beats whose lines were voiced since the last readout, so their words
+   * are timed by the audio now, not the estimate: said once (#snapshot).
+   */
+  readonly #retimed = new Set<string>();
   /**
    * Speech made but not stored, by its key, when storing it failed: the
    * next try stores it without asking for it again, so a line is never
@@ -1015,10 +1060,7 @@ export class Session {
    * `"parts": ["helix"]` lists every keyed element of those nodes, with
    * where each is drawn, where the beat ends.
    */
-  check(
-    input: unknown,
-    options: { width?: number } = {},
-  ): Promise<CheckResult> {
+  check(input: unknown, options: PictureOptions = {}): Promise<CheckResult> {
     const run = this.#queue.then(async (): Promise<CheckResult> => {
       const from = this.#fromChecked(input, "check");
       if ("errors" in from) {
@@ -1148,7 +1190,9 @@ export class Session {
             `replace: the beat the last scene_check sent goes ${replace === undefined ? "after the latest" : `in place of ${typeof replace === "string" ? replace : JSON.stringify(replace)}`}, and "checked" puts it there; to put a beat elsewhere, send it whole`,
           );
         }
-      } else if (!["edits", "library", "story", ...extra].includes(k)) {
+      } else if (
+        !["edits", "library", "story", "params", ...extra].includes(k)
+      ) {
         errors.push(
           `${k}: with "checked", change the beat the last scene_check sent with "edits" to its JSON, not "${k}"; or send the whole beat without "checked"`,
         );
@@ -1184,6 +1228,17 @@ export class Session {
                 ? { ...beat.story, ...sent.story }
                 : sent.story,
           };
+    // Params beside "checked" join the beat's own, a param it names
+    // taking the new definition, null removing it, as in any beat.
+    const params =
+      sent.params === undefined
+        ? {}
+        : {
+            params:
+              isPlainObject(beat.params) && isPlainObject(sent.params)
+                ? { ...beat.params, ...sent.params }
+                : sent.params,
+          };
     const components =
       library === undefined && sent.library === undefined
         ? {}
@@ -1200,6 +1255,7 @@ export class Session {
       input: {
         ...beat,
         ...story,
+        ...params,
         ...components,
         ...(replace === undefined ? {} : { replace }),
         ...drawn,
@@ -1345,7 +1401,7 @@ export class Session {
   /** The check itself, in its turn in the queue; see check. */
   async #check(
     input: unknown,
-    options: { width?: number },
+    options: PictureOptions,
     seen: (beat: Record<string, unknown>) => void,
   ): Promise<CheckResult> {
     const before = JSON.stringify(this.#pending);
@@ -1455,10 +1511,17 @@ export class Session {
           libraries,
           extra: { ...spoken, ...listing },
           audience,
+          ...(options.columns === undefined
+            ? {}
+            : { columns: options.columns }),
         });
       }
       if (sweep === undefined) {
-        const png = await this.#png(drawing.svg);
+        const png = await this.#png(
+          options.region === undefined
+            ? drawing.svg
+            : cropSvg(drawing.svg, options.region),
+        );
         return {
           ok: true,
           warnings: v.warnings,
@@ -1475,7 +1538,7 @@ export class Session {
         {
           tiles: tiles.tiles.map((t) => end(t.params, t.label)),
           width: 1600,
-          columns: sheetColumns(tiles.tiles.length),
+          columns: options.columns ?? sheetColumns(tiles.tiles.length),
           images,
           sides: true,
         },
@@ -1532,6 +1595,7 @@ export class Session {
       readonly libraries: Libraries;
       readonly extra: Partial<Extract<CheckResult, { ok: true }>>;
       readonly audience: Audience | undefined;
+      readonly columns?: number;
     },
   ): Promise<CheckResult> {
     const last = o.timeline.length - 1;
@@ -1564,7 +1628,7 @@ export class Session {
         chapters,
         tiles,
         width: 1600,
-        columns: sheetColumns(tiles.length),
+        columns: o.columns ?? sheetColumns(tiles.length),
         images: o.images,
       },
       o.libraries,
@@ -1837,6 +1901,10 @@ export class Session {
       }
       beat = keepComponents(beat, replaced.beat);
     }
+    const dropping = await this.#dropping(beat, index);
+    if (dropping.length > 0) {
+      return rejected(dropping);
+    }
     const fresh: Fresh[] = [];
     const base = beats[index - 1]?.library ?? 0;
     // Later beats that committed a copy of their own of a component this
@@ -2069,7 +2137,7 @@ export class Session {
    * since versions are never renumbered and viewers know them by number.
    */
   async #version(
-    changes: Readonly<Record<string, string>>,
+    changes: Readonly<Record<string, string | null>>,
     base: number,
     fresh: Fresh[],
   ): Promise<{ version: number } | { errors: string[] }> {
@@ -2430,15 +2498,21 @@ export class Session {
       if (entry !== null) {
         continue;
       }
-      delete sent[name];
       this.#unkept.delete(name);
       if (name in this.#pending) {
+        delete sent[name];
         delete this.#pending[name];
         continue;
       }
+      // A committed component: dropped from this beat on, if nothing
+      // uses it (#plan checks that).
+      if (name in own) {
+        continue;
+      }
+      delete sent[name];
       const held = Object.keys(this.#pending);
       errors.push(
-        `library.${name}: null leaves out a component an earlier check left pending, and none left ${name}${held.length === 0 ? "" : ` (pending: ${held.join(", ")})`}; to keep a committed component as it is, leave it out of the library`,
+        `library.${name}: null drops a committed component, or one an earlier check left pending, and there is no ${name}${held.length === 0 ? "" : ` (pending: ${held.join(", ")})`}${Object.keys(own).length === 0 ? "" : ` (committed: ${Object.keys(own).join(", ")})`}`,
       );
     }
     if (errors.length > 0) {
@@ -2453,6 +2527,73 @@ export class Session {
     return library === undefined && pending.length === 0
       ? { library: undefined, pending }
       : { library: sent, pending };
+  }
+
+  /**
+   * Why a beat may not drop the committed components it gives as null:
+   * a node on screen when it starts, or one it adds, still draws with
+   * one, or a component it keeps draws one with use(). Earlier beats
+   * keep the version they were committed with, so nothing before it
+   * changes.
+   */
+  async #dropping(beat: Beat, index: number): Promise<string[]> {
+    const dropped = Object.entries(beat.library ?? {})
+      .filter(([, source]) => source === null)
+      .map(([name]) => name);
+    if (dropped.length === 0) {
+      return [];
+    }
+    const before = await this.#folding(() => this.#sceneBefore(index));
+    const added = beat.script.flatMap((step) =>
+      "add" in step && typeof step.add === "object"
+        ? (Array.isArray(step.add) ? step.add : [step.add]).filter(
+            (n): n is SceneNode => typeof n === "object" && n !== null,
+          )
+        : [],
+    );
+    const sources = {
+      ...(this.record.libraries[
+        (this.record.beats[index - 1]?.library ?? 0) - 1
+      ]?.sources ?? {}),
+      ...beat.library,
+    };
+    const errors: string[] = [];
+    for (const name of dropped) {
+      const nodes = [
+        ...new Set(
+          [...before.nodes, ...added]
+            .filter((n) => n.use === name)
+            .map((n) => `"${n.id}"`),
+        ),
+      ];
+      const drawers = Object.entries(sources)
+        .filter(
+          ([other, src]) =>
+            other !== name &&
+            typeof src === "string" &&
+            new RegExp(`\\buse\\(\\s*["'\`]${name}["'\`]`).test(src),
+        )
+        .map(([other]) => other);
+      if (nodes.length > 0 || drawers.length > 0) {
+        errors.push(
+          `library.${name}: null drops a committed component from this beat on, but ${[
+            ...(nodes.length === 0
+              ? []
+              : [
+                  `${nodes.length === 1 ? "node" : "nodes"} ${nodes.join(", ")} still ${nodes.length === 1 ? "uses" : "use"} it`,
+                ]),
+            ...(drawers.length === 0
+              ? []
+              : [
+                  `${drawers.join(", ")} ${drawers.length === 1 ? "draws" : "draw"} it with use()`,
+                ]),
+          ].join(
+            ", and ",
+          )}; remove ${nodes.length + drawers.length === 1 ? "that" : "those"} first, in this beat or an earlier one, or keep ${name}`,
+        );
+      }
+    }
+    return errors;
   }
 
   /**
@@ -2645,12 +2786,12 @@ export class Session {
    * sources to the next beat, over the changes later beats made.
    */
   #remember(
-    library: Readonly<Record<string, string>>,
+    library: Readonly<Record<string, string | null>>,
     own: Readonly<Record<string, string>>,
   ): void {
     for (const [name, source] of Object.entries(library)) {
       this.#unkept.delete(name);
-      if (source === own[name]) {
+      if (source === null || source === own[name]) {
         delete this.#pending[name];
       } else {
         this.#pending[name] = source;
@@ -3379,7 +3520,15 @@ export class Session {
     const lexicon = withLexicon(this.record.pronounce, changes);
     return lines.flatMap((line) => {
       const said = spokenForm(line.text, lexicon);
-      return said.swaps.length === 0 ? [] : [`${line.id}: "${said.text}"`];
+      const own = numbersReadByVoice(said.text);
+      if (said.swaps.length === 0 && own.length === 0) {
+        return [];
+      }
+      const numbers =
+        own.length === 0
+          ? ""
+          : ` · the voice reads as it judges: ${own.join(", ")}`;
+      return [`${line.id}: "${said.text}"${numbers}`];
     });
   }
 
@@ -4012,7 +4161,24 @@ export class Session {
         const [beat = "", line = ""] = k.split("/");
         return { beat, line };
       });
-    return voiceLines(this.#failures(), slow);
+    const failures = this.#failures();
+    // While the meter holds voice back, the lines it left with captions
+    // are named too: no failure, and voiced on their own once it allows.
+    const told = new Set([
+      ...this.#inFlight.keys(),
+      ...failures.map((f) => `${f.beat}/${f.line}`),
+    ]);
+    const held =
+      this.host.meter?.paused?.() === true && this.host.tts !== null
+        ? this.record.beats.flatMap((b) =>
+            b.lines
+              .filter(
+                (l) => l.audio === undefined && !told.has(`${b.id}/${l.id}`),
+              )
+              .map((l) => ({ beat: b.id, line: l.id })),
+          )
+        : [];
+    return voiceLines(failures, slow, held);
   }
 
   /**
@@ -4250,6 +4416,7 @@ export class Session {
             line.audio = key;
             line.alignment = captionAlignment(line.text, spoken, alignment);
             this.#unvoiced.delete(k);
+            this.#retimed.add(entry.id);
             this.host.channel.broadcast({
               type: "line",
               beat: entry.id,
@@ -4405,9 +4572,18 @@ export class Session {
     // and which lines are still being voiced, or never will be.
     const voice = line("voice", () => {
       const paused = this.host.meter?.note();
+      const retimed = this.record.beats
+        .map((b) => b.id)
+        .filter((id) => this.#retimed.has(id));
+      this.#retimed.clear();
       return [
         ...(paused === undefined ? [] : [`voice: ${paused}`]),
         ...this.#voiceLines(),
+        ...(retimed.length === 0
+          ? []
+          : [
+              `timing: ${retimed.join(", ")} ${retimed.length === 1 ? "has" : "have"} narration audio now, so ${retimed.length === 1 ? "its" : "their"} words are timed by it, not the estimate; ${ESTIMATE_ERROR}, so a picture or film taken before can show a change early`,
+            ]),
       ].join("\n");
     });
     const forked = line("forked from", () => {
@@ -4484,7 +4660,11 @@ export class Session {
         ...(options.light === true ? { light: true } : {}),
       });
       return {
-        png: await this.#png(drawing.svg),
+        png: await this.#png(
+          options.region === undefined
+            ? drawing.svg
+            : cropSvg(drawing.svg, options.region),
+        ),
         label,
         ...(drawing.parts === undefined ? {} : { parts: drawing.parts }),
       };
@@ -4512,7 +4692,7 @@ export class Session {
     }
     const drawing = await this.#draw(sheet, {
       width: options.width ?? 1600,
-      columns: sheetColumns(sheet.length),
+      columns: options.columns ?? sheetColumns(sheet.length),
       ...list,
     });
     return {
@@ -4636,7 +4816,14 @@ export class Session {
         : at === "end"
           ? duration
           : lead + momentOf(at, folded, timeline, index, role);
-    const from = options.from === undefined ? 0 : when(options.from, "from");
+    // A beat that opens on an empty frame starts its film where the
+    // first thing shows, not on a blank frame before its entrance.
+    const opens =
+      options.from === undefined && mode === "alone"
+        ? firstShowing(folded, timeline.schedule(index))
+        : undefined;
+    const from =
+      options.from === undefined ? (opens ?? 0) : when(options.from, "from");
     const to = options.to === undefined ? duration : when(options.to, "to");
     if (to <= from) {
       throw new Error(
@@ -4668,6 +4855,7 @@ export class Session {
       duration,
       times,
       spoken: timeline.schedule(index).lines.every((l) => l.spoken),
+      ...(opens === undefined ? {} : { opens }),
     };
   }
 
@@ -5462,7 +5650,9 @@ function partNames(
   return { names: names as string[] };
 }
 
-function hasComponents(library: Readonly<Record<string, string>>): boolean {
+function hasComponents(
+  library: Readonly<Record<string, string | null>>,
+): boolean {
   return Object.keys(library).length > 0;
 }
 
@@ -5551,8 +5741,8 @@ function supersededNote(
 }
 
 function sameComponents(
-  a: Readonly<Record<string, string>> | undefined,
-  b: Readonly<Record<string, string>> | undefined,
+  a: Readonly<Record<string, string | null>> | undefined,
+  b: Readonly<Record<string, string | null>> | undefined,
 ): boolean {
   const x = Object.entries(a ?? {});
   return (
@@ -5768,4 +5958,25 @@ export async function savePrefs(
   const prefs = { captionsOn: event.captionsOn, muted: event.muted };
   await host.prefs.save(prefs);
   host.channel.broadcast({ type: "prefs", ...prefs });
+}
+
+/**
+ * When a beat that opens on an empty frame first shows something: a
+ * third of the way into its earliest entrance (its first item's, when
+ * staggered), or undefined when the beat opens on a picture already.
+ */
+function firstShowing(folded: Folded, schedule: Schedule): number | undefined {
+  if (folded.start.nodes.length > 0) {
+    return undefined;
+  }
+  let first: number | undefined;
+  for (const change of schedule.changes) {
+    if (change.cue.nodes.length === 0) {
+      continue;
+    }
+    const span = change.items?.[0] ?? change;
+    const t = span.start + (span.end - span.start) / 3;
+    first = first === undefined ? t : Math.min(first, t);
+  }
+  return first === undefined || first <= 0 ? undefined : first;
 }

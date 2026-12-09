@@ -47,6 +47,7 @@ import {
   sessionOf,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { awake } from "./island.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -202,25 +203,8 @@ const UNTITLED_SAYS = "Why does bread rise? Start with one yeast cell.";
  */
 async function tapsOpen(tab: Page, row: Locator, shot?: string): Promise<void> {
   const button = row.getByRole("button", { name: /^More for / });
-  await button.scrollIntoViewIfNeeded();
   // Its island wakes as it comes into view (client:visible).
-  await button.evaluate(
-    (b) =>
-      new Promise<void>((resolve) => {
-        const island = b.closest("astro-island")!;
-        const awake = () => !island.hasAttribute("ssr");
-        if (awake()) {
-          resolve();
-          return;
-        }
-        new MutationObserver((_, watch) => {
-          if (awake()) {
-            watch.disconnect();
-            resolve();
-          }
-        }).observe(island, { attributes: true });
-      }),
-  );
+  await awake(button);
   const box = (await button.boundingBox())!;
   const y = box.y + box.height / 2;
   for (const [where, x] of [
@@ -494,8 +478,10 @@ void suite(
           );
           // An added row's More menu works as the first page's do.
           const last = rows.last();
-          await last.scrollIntoViewIfNeeded();
-          await last.getByRole("button", { name: /^More for / }).click();
+          // Its island wakes as it comes into view, as the first page's do.
+          const lastMore = last.getByRole("button", { name: /^More for / });
+          await awake(lastMore);
+          await lastMore.click();
           await tab.getByRole("menuitem", { name: "Delete story…" }).waitFor();
           if (shots !== undefined) {
             await tab.screenshot({
@@ -670,12 +656,11 @@ void suite(
        * open, and picks Edit details.
        */
       const editDetails = async (tab: Page, more: Locator, shot: string) => {
-        await more.scrollIntoViewIfNeeded();
+        // Pressed once: a second press closes the menu (island.ts).
+        await awake(more);
         const menu = tab.getByRole("menuitem", { name: "Edit details…" });
-        for (let i = 0; i < 20 && !(await menu.isVisible()); i++) {
-          await more.click();
-          await menu.waitFor({ timeout: 500 }).catch(() => undefined);
-        }
+        await more.click();
+        await menu.waitFor({ timeout: 30_000 });
         await snap(tab, shot);
         await menu.click();
         const dialog = tab.getByRole("dialog", { name: "Edit details" });
@@ -684,13 +669,15 @@ void suite(
       };
       const snap = async (tab: Page, name: string) => {
         if (shots !== undefined) {
-          // Once a dialog has finished coming in.
+          // Once a dialog has finished coming in. An animation cut short,
+          // as a menu's when the dialog it opened takes its place, never
+          // finishes: its `finished` rejects, and that is an end too.
           await tab.evaluate(() =>
             Promise.all(
               document
                 .getAnimations()
                 .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-                .map((a) => a.finished),
+                .map((a) => a.finished.catch(() => undefined)),
             ),
           );
           await tab.screenshot({ path: path.join(shots, `${name}.png`) });

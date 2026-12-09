@@ -25,7 +25,8 @@ import type { MemberAccount } from "@vizmode/auth/service";
 import type { Env } from "../cloudflare.ts";
 import * as FeedbackR2 from "../feedback/feedback-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
-import type { Handles } from "../public/public-domain.ts";
+import type { Handles, ReadEnv } from "../reads/reads.ts";
+import * as ReadsOps from "../reads/reads-ops.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
 import { lastSweepFails } from "../util/test-faults.ts";
@@ -53,14 +54,40 @@ function accountOf(handles: Handles, credit: string | null): Account {
   };
 }
 
+/**
+ * The person's handle, from the read model; one who has none yet is
+ * given one by the PublicDomain, which only then is asked.
+ */
 export async function handleOf(env: Env, personId: string): Promise<string> {
-  return publicDomain(env).handleOf(personId);
+  return (
+    (await ReadsOps.handleOf(ReadsOps.dbOf(env), personId)) ??
+    publicDomain(env).handleOf(personId)
+  );
+}
+
+/**
+ * The person's handles as their account page shows them, from the read
+ * model, after the PublicDomain gives them one if they have none (and
+ * mirrors it, before answering).
+ */
+async function handlesOf(env: Env, personId: string): Promise<Handles> {
+  const db = ReadsOps.dbOf(env);
+  const read = await ReadsOps.handles(db, personId);
+  if (read !== null) {
+    return read;
+  }
+  await publicDomain(env).handleOf(personId);
+  const made = await ReadsOps.handles(ReadsOps.dbOf(env), personId);
+  if (made === null) {
+    throw new Error("the read model has no handle of the person's yet");
+  }
+  return made;
 }
 
 export async function account(env: Env, personId: string): Promise<Account> {
   const s = await studioOf(env, personId);
   const [handles, credit] = await Promise.all([
-    publicDomain(env).handles(personId),
+    handlesOf(env, personId),
     s.credit(),
   ]);
   return accountOf(handles, credit);
@@ -117,22 +144,24 @@ export async function setCredit(
     }
   }
   const s = await studioOf(env, personId);
-  const handles = (await publicDomain(env).handles(personId)) as Handles;
+  const handles = await handlesOf(env, personId);
   // Their handle, written out, is the default: kept as the default, so
   // it follows the handle as it changes.
   const saved = await s.setCredit(kept === handles.handle ? null : kept);
   return { ok: true, account: accountOf(handles, saved) };
 }
 
+/** A handle's public page, from the read model alone. */
 export async function profile(
-  env: Env,
+  env: ReadEnv,
   handle: string,
   cursor?: string,
 ): Promise<ProfileView | null> {
   if (!isHandleForm(handle)) {
     return null;
   }
-  return publicDomain(env).profile(
+  return ReadsOps.profile(
+    ReadsOps.dbOf(env),
     handle,
     typeof cursor === "string" && cursor.length <= 200 ? cursor : undefined,
   );

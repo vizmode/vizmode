@@ -124,8 +124,9 @@ export function admit(
           }
         : rate();
   }
+  const after = { month: left - granted, hour: room - granted };
   if (granted === 0) {
-    return { granted: 0, hold: null, refusal };
+    return { granted: 0, hold: null, refusal, left: after };
   }
   UsageSql.saveBucket(sql, context, "voice", {
     tokens: tokens - granted,
@@ -139,7 +140,7 @@ export function admit(
     amount: granted,
     expiresAt: now + HOLD_MS,
   });
-  return { granted, hold, refusal };
+  return { granted, hold, refusal, left: after };
 }
 
 /**

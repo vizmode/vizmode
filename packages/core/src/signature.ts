@@ -27,10 +27,21 @@ interface JsonSchema {
   readonly exclusiveMinimum?: number;
 }
 
-export function signature(name: string, comp: Component): string {
+/**
+ * A component's signature, with what it is after its props unless
+ * `described` is false: its props alone, for a list of several.
+ */
+export function signature(
+  name: string,
+  comp: Component,
+  described = true,
+): string {
   const written = (comp as { readonly [SIGNATURE]?: unknown })[SIGNATURE];
   if (typeof written === "string") {
-    return written;
+    const doc = comp.describe === undefined ? "" : ` — ${comp.describe}`;
+    return !described && doc !== "" && written.endsWith(doc)
+      ? written.slice(0, -doc.length)
+      : written;
   }
   let schema: JsonSchema;
   try {
@@ -50,7 +61,8 @@ export function signature(name: string, comp: Component): string {
     }
     return `${key}${required.has(key) ? "" : "?"}: ${typeName(s)}`;
   });
-  const doc = comp.describe === undefined ? "" : ` — ${comp.describe}`;
+  const doc =
+    !described || comp.describe === undefined ? "" : ` — ${comp.describe}`;
   return `${name}(${props.join(", ")})${doc}`;
 }
 

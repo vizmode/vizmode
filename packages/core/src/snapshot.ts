@@ -29,6 +29,7 @@ import {
   offered,
   placesOf,
 } from "@vizmode/scene";
+import { lineCount, sourceHash } from "./library.ts";
 import type { EditEntry, LibraryVersion, ViewerEvent } from "./session.ts";
 
 export interface SnapshotInput {
@@ -174,8 +175,16 @@ export function snapshot(s: SnapshotInput): string {
     ]),
     ...part("library", () => {
       const names = Object.keys(s.library.sources);
-      const own = names.filter((n) => !isModuleName(n));
-      const shared = names.filter(isModuleName);
+      // Each with a mark of its source and its length, so a copy the
+      // author holds can be seen to differ, and a part of it read by
+      // its lines (scene_library).
+      const marked = (n: string) => {
+        const src = s.library.sources[n]!;
+        const lines = lineCount(src);
+        return `${n} ${sourceHash(src)} (${lines} line${lines === 1 ? "" : "s"})`;
+      };
+      const own = names.filter((n) => !isModuleName(n)).map(marked);
+      const shared = names.filter(isModuleName).map(marked);
       return [
         `library v${s.library.version}: ${own.length > 0 ? own.join(", ") : "none of its own"}${shared.length > 0 ? ` · modules: ${shared.join(", ")}` : ""} · ${standardLine(s.full === true)}`,
       ];

@@ -87,6 +87,7 @@ export function bindingNames(c: Config): string[] {
   return [
     ...c.kv_namespaces.map((b) => `kv:${b.binding}`),
     ...c.r2_buckets.map((b) => `r2:${b.binding}`),
+    ...c.d1_databases.map((b) => `d1:${b.binding}=${b.database_name ?? ""}`),
     ...c.durable_objects.bindings.map((b) => `do:${b.name}=${b.class_name}`),
     ...(c.services ?? []).map(
       (b) => `service:${b.binding}=${b.service}#${b.entrypoint ?? ""}`,
@@ -339,6 +340,14 @@ export function problems(
         (kv.id !== undefined && o.deployCopy !== true)
       ) {
         out.push(`${p}: kv_namespaces ${kv.binding} names an id`);
+      }
+    }
+    for (const d1 of production.d1_databases) {
+      if (
+        d1.preview_database_id !== undefined ||
+        (d1.database_id !== undefined && o.deployCopy !== true)
+      ) {
+        out.push(`${p}: d1_databases ${d1.binding} names an id`);
       }
     }
     if (production.account_id !== undefined) {
@@ -601,6 +610,11 @@ function siteProblems(s: Config, a: Config, m: Config): string[] {
   if (varOf(m, "VIZMODE_APP_ORIGIN") !== varOf(s, "VIZMODE_ORIGIN")) {
     out.push(
       "vizmode-mcp's VIZMODE_APP_ORIGIN and vizmode's VIZMODE_ORIGIN differ",
+    );
+  }
+  if (varOf(s, "VIZMODE_EDGE_CACHE") !== "off") {
+    out.push(
+      'vizmode: VIZMODE_EDGE_CACHE must be "off" as committed; deploy.ts turns it on only where vizmode-mcp can purge (CLOUDFLARE_PURGE_TOKEN)',
     );
   }
   const stories = varOf(s, "VIZMODE_STORIES");

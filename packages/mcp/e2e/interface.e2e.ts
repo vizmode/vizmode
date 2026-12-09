@@ -81,6 +81,8 @@ import {
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { openStoryShare } from "./story-share.ts";
+import { awake } from "./island.ts";
+import { holdVideos } from "./videos.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -169,28 +171,36 @@ async function listening(): Promise<{ server: http.Server; origin: string }> {
 /** Waits for a surface's animation to settle. */
 const settle = (page: Page) => page.waitForTimeout(450);
 
-const AUDIT =
-  "axe finds nothing on any page or surface, at either width, in either theme";
+const AUDIT = "axe finds nothing on any page or surface";
+
 /**
- * The audit's time. It audits 260 surfaces, in 6 schemes and widths,
- * each after a 450 ms settle: 221 s on an M-series Mac alone
- * (2026-12-08; axe itself 21 s of it, the settles 117 s). GitHub's
- * macOS runner, three cores shared with this package's other files,
- * took over 300 s, pnpm e2e's limit. So in CI, which sets CI, it has
- * 600 s.
+ * How many of the suite's tests run at once. The audit is two tests for
+ * each width in each theme, a visitor's surfaces and a signed-in
+ * person's, 12 of about 20 surfaces each, which spend much of their time
+ * waiting: on a settle, a page's load, a video's frames. As one test
+ * they took 420–600 s on GitHub's macOS runner, and as 6 run 3 at once,
+ * up to 300 s each on a slow one (notebooks/ci.md).
  */
-const AUDIT_TIME = {
-  timeout: process.env["CI"] === undefined ? undefined : 600_000,
-};
+const AT_ONCE = 3;
+
+type Person = Awaited<ReturnType<typeof person>>;
 
 void suite(
   "the interface: every page and surface, accessible",
-  { skip: !siteBuilt && "run pnpm build first" },
+  { skip: !siteBuilt && "run pnpm build first", concurrency: AT_ONCE },
   () => {
     let harness: TestHarness;
     let s: Stack;
     let SITE: string;
     let port: http.Server;
+    // What every test opens its surfaces over, made before them.
+    let ada: Person;
+    let sharedPage: string;
+    let publishedPage: string;
+    let unreadyPage: string;
+    let chrome: Chrome;
+    /** What axe found, by surface, kept as axe.json with VIZMODE_SHOTS. */
+    const found: Record<string, Violation[]> = {};
 
     before(async () => {
       if (shots !== undefined) {
@@ -304,15 +314,10 @@ void suite(
         });
       });
       await seed(s, recorded);
-    });
 
-    after(async () => {
-      port?.close();
-      await harness?.close();
-    });
-
-    void test(AUDIT, AUDIT_TIME, async () => {
-      const ada = await person(s, "ada@example.com", true, "claude-ai");
+      // The stories every surface is opened over: one shared, one
+      // published and approved, and one that can't be published yet.
+      ada = await person(s, "ada@example.com", true, "claude-ai");
       const shared = await replay(ada.client, SHARED);
       await viewPage(ada.browser, `/s/${shared}`);
       await narrated(ada.browser, shared);
@@ -375,9 +380,9 @@ void suite(
         0,
         out,
       );
-      const sharedPage = await pageOf(shared);
-      const publishedPage = await pageOf(published);
-      const unreadyPage = await pageOf(unready);
+      sharedPage = await pageOf(shared);
+      publishedPage = await pageOf(published);
+      unreadyPage = await pageOf(unready);
 
       // Votes and views, as the site's own routes take them, and as
       // another site, a signed-out visitor and the author can't.
@@ -498,8 +503,108 @@ void suite(
         await new Promise((done) => setTimeout(done, 250));
       }
 
+      // Every context here is at 2x, and Chromium is launched at 2x too:
+      // see launchChromium.
+      chrome = await launchChromium({ scale: 2 });
+    });
+
+    after(async () => {
+      await chrome?.close();
+      if (shots !== undefined) {
+        fs.writeFileSync(
+          path.join(shots, "axe.json"),
+          `${JSON.stringify(found, null, 2)}\n`,
+        );
+      }
+      port?.close();
+      await harness?.close();
+    });
+
+    // A video asked for as the page opens, while the page's own player
+    // is still loading the player: Chrome fails a load that joins
+    // another of the same large file still being cached
+    // (ERR_CACHE_WRITE_FAILURE), so the video's frame loads the player
+    // at an address of its own (player.ts's videoPlayer). Its frame must
+    // start well before the load's two-minute timeout, and nothing the
+    // page loads may fail.
+    void test("a video asked for as a story's page opens is under way, and nothing the page loads fails", async () => {
+      const early = await chrome.newContext({
+        viewport: { width: 1280, height: 900 },
+        deviceScaleFactor: 2,
+      });
+      const tab = await early.newPage();
+      const failed: string[] = [];
+      tab.on("requestfailed", (r) =>
+        failed.push(`${r.url()}: ${r.failure()?.errorText}`),
+      );
+      await tab.goto(`${SITE}/story/${publishedPage}`);
+      await openShare(tab);
+      await tab.getByRole("button", { name: /^Download/ }).click();
+      await tab.getByRole("button", { name: /^Video/ }).click();
+      // Drawing, finishing, saved, or failed: past loading, either way.
+      await tab
+        .getByText(
+          /% · keep this page open|Finishing the file|Video saved|wasn’t made/,
+        )
+        .waitFor({ timeout: 60_000 });
+      assert.equal(
+        await tab.getByText("The video wasn’t made").count(),
+        0,
+        await tab
+          .locator(".vm-hint[data-tone=attention]")
+          .allTextContents()
+          .then(String),
+      );
+      assert.deepEqual(
+        failed.filter((f) => f.includes("/viewer/")),
+        [],
+      );
+      await early.close();
+    });
+
+    // A press on Play before the player has loaded is held, says so,
+    // and plays the story with its narration once the player is ready:
+    // in Chromium holding to the autoplay policy browsers apply to
+    // people, on the poster and on the frame; and in WebKit on the
+    // frame. WebKit lets a frame sound only on a gesture of its own, so
+    // a press on the poster, before the player's page is in, plays the
+    // story there and asks for one more press to let its sound start.
+    // WebKit presses keys: its clicks land in the wrong place while this
+    // Mac's display sleeps (STATUS.md).
+    void test("a press on Play before the player has loaded is held, said, and played with its narration, in Chromium and WebKit", async () => {
+      const story = `${SITE}/story/${publishedPage}`;
+      const strict = await launchChromium({
+        args: ["--autoplay-policy=document-user-activation-required"],
+      });
+      try {
+        await pressBeforeLoad(strict, story, "poster");
+        await pressBeforeLoad(strict, story, "frame");
+      } finally {
+        await strict.close();
+      }
+      const webkit = await launchWebkit();
+      try {
+        await pressBeforeLoad(webkit, story, "frame", { keys: true });
+        await pressBeforeLoad(webkit, story, "poster", {
+          keys: true,
+          sounds: false,
+        });
+      } finally {
+        await webkit.close();
+      }
+    });
+
+    /**
+     * What an audit at one width in one theme works with: what axe found
+     * wrong, `look` to audit and picture a surface, `at` to name one, and
+     * `context` for a browser of that width and theme, signed in as `who`.
+     */
+    const kit = (
+      width: string,
+      scheme: "light" | "dark",
+      options: (typeof VIEWPORTS)[keyof typeof VIEWPORTS],
+    ) => {
       const problems: string[] = [];
-      const found: Record<string, Violation[]> = {};
       const audit = async (
         where: Page | Frame,
         name: string,
@@ -523,429 +628,357 @@ void suite(
         await audit(frame ?? page, name);
         await shot(page, name);
       };
-
-      // Every context here is at 2x, and Chromium is launched at 2x too:
-      // see launchChromium.
-      const chrome: Chrome = await launchChromium({ scale: 2 });
-      try {
-        // A video asked for as the page opens, while the page's own
-        // player is still loading the player: Chrome fails a load that
-        // joins another of the same large file still being cached
-        // (ERR_CACHE_WRITE_FAILURE), so the video's frame loads the
-        // player at an address of its own (player.ts's videoPlayer).
-        // Its frame must start well before the load's two-minute
-        // timeout, and nothing the page loads may fail.
-        {
-          const early = await chrome.newContext({
-            viewport: { width: 1280, height: 900 },
-            deviceScaleFactor: 2,
-          });
-          const tab = await early.newPage();
-          const failed: string[] = [];
-          tab.on("requestfailed", (r) =>
-            failed.push(`${r.url()}: ${r.failure()?.errorText}`),
+      const at = (name: string) => `${name}-${width}-${scheme}`;
+      const context = async (who: Person | null) => {
+        const c: BrowserContext = await chrome.newContext({
+          ...options,
+          colorScheme: scheme,
+          deviceScaleFactor: 2,
+          acceptDownloads: true,
+        });
+        if (who !== null) {
+          await c.addCookies(
+            [...who.browser.cookies(AUTH)].map(([name, value]) => ({
+              name,
+              value,
+              domain: "localhost",
+              path: "/",
+              secure: true,
+              httpOnly: true,
+              sameSite: "Lax" as const,
+            })),
           );
-          await tab.goto(`${SITE}/story/${publishedPage}`);
-          await openShare(tab);
-          await tab.getByRole("button", { name: /^Download/ }).click();
-          await tab.getByRole("button", { name: /^Video/ }).click();
-          // Drawing, finishing, saved, or failed: past loading, either way.
-          await tab
-            .getByText(
-              /% · keep this page open|Finishing the file|Video saved|wasn’t made/,
-            )
-            .waitFor({ timeout: 60_000 });
-          assert.equal(
-            await tab.getByText("The video wasn’t made").count(),
-            0,
-            await tab
-              .locator(".vm-hint[data-tone=attention]")
-              .allTextContents()
-              .then(String),
-          );
-          assert.deepEqual(
-            failed.filter((f) => f.includes("/viewer/")),
-            [],
-          );
-          await early.close();
         }
+        return c;
+      };
+      return { problems, audit, look, at, context };
+    };
 
-        // A press on Play before the player has loaded is held, says so,
-        // and plays the story with its narration once the player is
-        // ready: in Chromium holding to the autoplay policy browsers
-        // apply to people, on the poster and on the frame; and in WebKit
-        // on the frame. WebKit lets a frame sound only on a gesture of
-        // its own, so a press on the poster, before the player's page
-        // is in, plays the story there and asks for one more press to
-        // let its sound start. WebKit presses keys: its clicks land in
-        // the wrong place while this Mac's display sleeps (STATUS.md).
-        {
-          const story = `${SITE}/story/${publishedPage}`;
-          const strict = await launchChromium({
-            args: ["--autoplay-policy=document-user-activation-required"],
-          });
-          try {
-            await pressBeforeLoad(strict, story, "poster");
-            await pressBeforeLoad(strict, story, "frame");
-          } finally {
-            await strict.close();
-          }
-          const webkit = await launchWebkit();
-          try {
-            await pressBeforeLoad(webkit, story, "frame", { keys: true });
-            await pressBeforeLoad(webkit, story, "poster", {
-              keys: true,
-              sounds: false,
-            });
-          } finally {
-            await webkit.close();
-          }
-        }
-        for (const scheme of ["light", "dark"] as const) {
-          for (const [width, options] of Object.entries(VIEWPORTS)) {
-            const at = (name: string) => `${name}-${width}-${scheme}`;
-            const context = async (who: typeof ada | null) => {
-              const c: BrowserContext = await chrome.newContext({
-                ...options,
-                colorScheme: scheme,
-                deviceScaleFactor: 2,
-                acceptDownloads: true,
-              });
-              if (who !== null) {
-                await c.addCookies(
-                  [...who.browser.cookies(AUTH)].map(([name, value]) => ({
-                    name,
-                    value,
-                    domain: "localhost",
-                    path: "/",
-                    secure: true,
-                    httpOnly: true,
-                    sameSite: "Lax" as const,
-                  })),
-                );
-              }
-              return c;
-            };
+    // Each width in each theme, two tests: what a visitor meets, and
+    // what someone signed in does.
+    for (const scheme of ["light", "dark"] as const) {
+      for (const [width, options] of Object.entries(VIEWPORTS)) {
+        void test(`${AUDIT}: ${width}, ${scheme}, as a visitor`, async () => {
+          const { problems, audit, look, at, context } = kit(
+            width,
+            scheme,
+            options,
+          );
 
-            // The public pages.
-            const visitor = await context(null);
-            const tab = await visitor.newPage();
-            for (const [name, where] of [
-              ["home", "/"],
-              ["gallery", "/gallery"],
-              ["mcp", "/mcp"],
-              ["standards", "/standards"],
-              ["privacy", "/privacy"],
-              ["terms", "/terms"],
-              ["not-found", "/no-such-page"],
-              ["embed", `/embed/${sharedPage}`],
-            ] as const) {
-              await tab.goto(`${SITE}${where}`);
-              await look(tab, at(name));
-              if (name === "standards") {
-                // The page shows the very words review judges by.
-                const text = await tab.locator("main").innerText();
-                for (const s of STANDARDS) {
-                  for (const words of [s.name, s.welcome, s.held, s.declined]) {
-                    if (words !== null) {
-                      assert.ok(text.includes(words), `${s.id}: ${words}`);
-                    }
+          // The public pages.
+          const visitor = await context(null);
+          // Each video asked for below is looked at being made, and
+          // stopped: it is held being made until then (videos.ts).
+          await holdVideos(visitor);
+          const tab = await visitor.newPage();
+          for (const [name, where] of [
+            ["home", "/"],
+            ["gallery", "/gallery"],
+            ["mcp", "/mcp"],
+            ["standards", "/standards"],
+            ["privacy", "/privacy"],
+            ["terms", "/terms"],
+            ["not-found", "/no-such-page"],
+            ["embed", `/embed/${sharedPage}`],
+          ] as const) {
+            await tab.goto(`${SITE}${where}`);
+            await look(tab, at(name));
+            if (name === "standards") {
+              // The page shows the very words review judges by.
+              const text = await tab.locator("main").innerText();
+              for (const s of STANDARDS) {
+                for (const words of [s.name, s.welcome, s.held, s.declined]) {
+                  if (words !== null) {
+                    assert.ok(text.includes(words), `${s.id}: ${words}`);
                   }
                 }
-                for (const words of [
-                  GALLERY_AUDIENCE,
-                  STANDARDS_SCOPE,
-                  ...STANDARDS_PRINCIPLE,
-                  ...STANDARDS_NOTES,
-                ]) {
-                  assert.ok(text.includes(words), words);
-                }
+              }
+              for (const words of [
+                GALLERY_AUDIENCE,
+                STANDARDS_SCOPE,
+                ...STANDARDS_PRINCIPLE,
+                ...STANDARDS_NOTES,
+              ]) {
+                assert.ok(text.includes(words), words);
               }
             }
-
-            // The home page's conversation, as a video greets whoever
-            // opens it: each reply's view rests at its own turn's start,
-            // under the turn's end, with Play, never Replay. Once, played:
-            // from that start, voiced and captioned, and Replay only at
-            // its end.
-            await tab.goto(`${SITE}/`);
-            await homeViews(
-              tab,
-              scheme === "dark" && width === "desktop",
-              (name, frame) => look(tab, at(name), frame),
-            );
-            // Its "More stories": the featured stories, chosen by hand
-            // and built into the page, in order, each its compact
-            // gallery card linking to its story's page, its poster
-            // served by the site itself.
-            const more = tab.locator("section.more-section");
-            await more.scrollIntoViewIfNeeded();
-            const cards = more.locator("ul.more-stories > li.card.compact");
-            const shown = await cards.evaluateAll((lis) =>
-              lis.map((li) => ({
-                title: li.querySelector("a.title")?.textContent ?? "",
-                href: li.querySelector("a.title")?.getAttribute("href") ?? "",
-                poster: li.querySelector("img")?.getAttribute("src") ?? "",
-                length: li.querySelector(".length")?.textContent ?? "",
-                count: li.querySelector(".count")?.textContent ?? "",
-              })),
-            );
-            assert.deepEqual(
-              shown.map(({ title, href, poster }) => ({ title, href, poster })),
-              featuredStories().map(({ story, poster }) => ({
-                // A series' title is read as one, for screen readers.
-                title: "kind" in story ? `Series: ${story.title}` : story.title,
-                href:
-                  "kind" in story
-                    ? `/series/${story.id}`
-                    : `/story/${story.page}`,
-                poster,
-              })),
-              "More stories are the featured stories, in order",
-            );
-            // A story's card shows its length; a series' card, its count.
-            for (const { title, href, length, count } of shown) {
-              if (href.startsWith("/series/")) {
-                assert.match(count, /^\d+ stories$/, `${title}: its count`);
-              } else {
-                assert.match(
-                  length,
-                  /^Length \d+:\d\d$/,
-                  `${title}: its length`,
-                );
-              }
-            }
-            for (const img of await cards.locator("img").all()) {
-              await img.scrollIntoViewIfNeeded();
-              const width = await img.evaluate((el) => {
-                const i = el as HTMLImageElement;
-                return i.decode().then(
-                  () => i.naturalWidth,
-                  () => 0,
-                );
-              });
-              assert.ok(
-                width > 0,
-                `a poster shows: ${await img.getAttribute("src")}`,
-              );
-            }
-            await more.evaluate((el) => el.scrollIntoView({ block: "start" }));
-            await look(tab, at("home-more-stories"));
-
-            // A visitor's story page, its Share sheet, and its player.
-            await tab.goto(`${SITE}/story/${publishedPage}`);
-            await tab.locator(".player.loaded").waitFor({ timeout: 30_000 });
-            await look(tab, at("visitor-story"));
-            await openShare(tab);
-            await look(tab, at("visitor-share"));
-            await tab.getByRole("button", { name: /^Download/ }).click();
-            await look(tab, at("visitor-share-download"));
-            // Chrome makes videos: the row comes once the browser has said so.
-            const video = tab.getByRole("button", { name: /^Video/ });
-            await video.waitFor({ timeout: 30_000 });
-            await video.click();
-            await tab.getByRole("progressbar").waitFor({ timeout: 30_000 });
-            await look(tab, at("visitor-share-video-making"));
-            await tab.getByRole("button", { name: "Stop" }).click();
-            await tab.getByRole("button", { name: /^Video/ }).waitFor();
-            await tab.keyboard.press("Escape");
-            await tab.getByRole("dialog").waitFor({ state: "hidden" });
-
-            const player = playerFrame(tab);
-            await audit(player, at("player"));
-            await player
-              .getByRole("button", { name: "Chapters", exact: true })
-              .click();
-            await player.getByRole("menu").waitFor();
-            await look(tab, at("player-chapters"), player);
-            await tab.keyboard.press("Escape");
-            await player
-              .getByRole("button", { name: "Download", exact: true })
-              .click();
-            await player.getByRole("menu").waitFor();
-            await look(tab, at("player-download"), player);
-            const making = player.getByRole("menuitem", {
-              name: "Video (MP4)",
-            });
-            if ((await making.count()) > 0) {
-              await making.click();
-              await player
-                .getByRole("button", { name: /^Download: making/ })
-                .click();
-              await player.getByRole("menuitem", { name: "Stop" }).waitFor();
-              await look(tab, at("player-download-making"), player);
-              // A story of a few seconds may be made while the audit
-              // runs; Stop is pressed only while there is one to stop.
-              const stop = player.getByRole("menuitem", { name: "Stop" });
-              if (await stop.isVisible()) {
-                await stop.click({ timeout: 5000 }).catch(() => undefined);
-              }
-              await tab.keyboard.press("Escape");
-            } else {
-              await tab.keyboard.press("Escape");
-            }
-
-            // Signed out, a thumb asks them to sign in.
-            await clickUntil(
-              tab.getByRole("button", { name: "Thumbs up" }),
-              tab.getByRole("dialog", { name: "Sign in to vote" }),
-            );
-            await look(tab, at("visitor-vote-sign-in"));
-            await tab.keyboard.press("Escape");
-            // The gallery's other orders.
-            await tab.goto(`${SITE}/gallery?sort=top`);
-            await look(tab, at("gallery-top"));
-            await visitor.close();
-
-            // Someone signed in who is not its author: their vote,
-            // pressed as they cast it, and kept.
-            const voter = await context(eve);
-            const theirs = await voter.newPage();
-            await theirs.goto(`${SITE}/story/${publishedPage}`);
-            await look(theirs, at("voter-story"));
-            const thumb = (pressed: boolean) =>
-              theirs.locator(
-                `button[aria-label='Thumbs up'][aria-pressed=${pressed}]`,
-              );
-            let posted = theirs.waitForResponse((r) =>
-              r.url().endsWith("/vote"),
-            );
-            await clickUntil(thumb(false), thumb(true));
-            assert.equal((await posted).status(), 200);
-            await look(theirs, at("voter-voted"));
-            await theirs.reload();
-            await thumb(true).waitFor();
-            // Taken back, for the next width and theme to cast again.
-            posted = theirs.waitForResponse((r) => r.url().endsWith("/vote"));
-            await clickUntil(thumb(true), thumb(false));
-            assert.equal((await posted).status(), 200);
-            await voter.close();
-
-            // The owner's pages: My stories, and a story's Share sheet.
-            const owner = await context(ada);
-            const mine = await owner.newPage();
-            await mine.goto(`${SITE}/mine`);
-            await look(mine, at("mine"));
-            await clickUntil(
-              mine.getByRole("button", { name: /^More for/ }).first(),
-              mine.getByRole("menu"),
-            );
-            await look(mine, at("mine-more"));
-            await mine.getByRole("menuitem", { name: "Edit details…" }).click();
-            await mine.getByRole("dialog", { name: "Edit details" }).waitFor();
-            await look(mine, at("mine-details"));
-            await mine.getByRole("button", { name: "Cancel" }).click();
-            await mine.getByRole("dialog").waitFor({ state: "hidden" });
-            await clickUntil(
-              mine.getByRole("button", { name: /^More for/ }).first(),
-              mine.getByRole("menu"),
-            );
-            await mine.getByRole("menuitem", { name: /^Delete/ }).click();
-            await mine.getByRole("alertdialog").waitFor();
-            await look(mine, at("mine-delete"));
-            await mine.getByRole("button", { name: "Cancel" }).click();
-            await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
-
-            await mine.goto(`${SITE}/story/${sharedPage}`);
-            await look(mine, at("owner-story"));
-            // Its totals, which only its author sees, beneath its actions.
-            await mine.locator(".reception").scrollIntoViewIfNeeded();
-            await look(mine, at("owner-story-totals"));
-            await openShare(mine);
-            await look(mine, at("owner-share"));
-            await mine
-              .getByRole("button", { name: "Stop sharing", exact: true })
-              .click();
-            await mine.getByRole("alertdialog").waitFor();
-            await look(mine, at("owner-share-stop"));
-            await mine.getByRole("button", { name: "Cancel" }).click();
-            await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
-            for (const [row, name] of [
-              [/^Embed/, "owner-share-embed"],
-              [/^Download/, "owner-share-download"],
-              [/^Publish to the gallery/, "owner-share-publish"],
-            ] as const) {
-              await mine.getByRole("button", { name: row }).click();
-              await mine.getByRole("button", { name: "Back" }).waitFor();
-              await look(mine, at(name));
-              await mine.getByRole("button", { name: "Back" }).click();
-            }
-            // A published story's details, which say that review sees
-            // them first, and a title past the model's limit.
-            await mine.goto(`${SITE}/story/${publishedPage}`);
-            await clickUntil(
-              mine.getByRole("button", { name: "More", exact: true }),
-              mine.getByRole("menu"),
-            );
-            await mine.getByRole("menuitem", { name: "Edit details…" }).click();
-            const details = mine.getByRole("dialog", { name: "Edit details" });
-            await details.waitFor();
-            await details
-              .getByText("Your changes wait for review.", { exact: false })
-              .waitFor();
-            await look(mine, at("owner-details-published"));
-            await details.getByLabel("Title").fill("x".repeat(84));
-            await details.getByText("4 characters too long").waitFor();
-            await look(mine, at("owner-details-too-long"));
-            await details.getByRole("button", { name: "Cancel" }).click();
-            await details.waitFor({ state: "hidden" });
-
-            await mine.goto(`${SITE}/story/${unreadyPage}`);
-            await openShare(mine);
-            await mine
-              .getByRole("button", { name: /^Publish to the gallery/ })
-              .click();
-            await mine.getByRole("button", { name: "Back" }).waitFor();
-            await look(mine, at("owner-share-publish-needs"));
-
-            // The account: its menu, its page, a handle being changed,
-            // the dialog that deletes it, and the public page.
-            await mine.goto(`${SITE}/account`);
-            await look(mine, at("account"));
-            const handle =
-              /data-handle[^>]*>(?:<a[^>]*>)?@(?:<!-- -->)?([\w-]+)/.exec(
-                await mine.content(),
-              )?.[1];
-            assert.ok(handle !== undefined, "the handle on the Account page");
-            await clickUntil(
-              mine.getByRole("button", { name: `Account, @${handle}` }),
-              mine.getByRole("menu"),
-            );
-            await look(mine, at("account-menu"));
-            await mine.keyboard.press("Escape");
-            await clickUntil(
-              mine.locator("[data-setting=handle] button", {
-                hasText: "Change",
-              }),
-              mine.getByLabel("New handle"),
-            );
-            await mine.getByLabel("New handle").fill("admin");
-            await mine.getByText("That handle is reserved.").waitFor();
-            await look(mine, at("account-handle"));
-            await mine.getByRole("button", { name: "Cancel" }).click();
-            await clickUntil(
-              mine.getByRole("button", { name: "Delete account…" }),
-              mine.getByRole("alertdialog"),
-            );
-            await look(mine, at("account-delete"));
-            await mine.getByRole("button", { name: "Cancel" }).click();
-            await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
-            await mine.goto(`${SITE}/@${handle}`);
-            await look(mine, at("profile"));
-            await owner.close();
           }
-        }
-      } finally {
-        await chrome.close();
-        if (shots !== undefined) {
-          fs.writeFileSync(
-            path.join(shots, "axe.json"),
-            `${JSON.stringify(found, null, 2)}\n`,
+
+          // The home page's conversation, as a video greets whoever
+          // opens it: each reply's view rests at its own turn's start,
+          // under the turn's end, with Play, never Replay. Once, played:
+          // from that start, voiced and captioned, and Replay only at
+          // its end.
+          await tab.goto(`${SITE}/`);
+          await homeViews(
+            tab,
+            scheme === "dark" && width === "desktop",
+            (name, frame) => look(tab, at(name), frame),
           );
-        }
+          // Its "More stories": the featured stories, chosen by hand
+          // and built into the page, in order, each its compact
+          // gallery card linking to its story's page, its poster
+          // served by the site itself.
+          const more = tab.locator("section.more-section");
+          await more.scrollIntoViewIfNeeded();
+          const cards = more.locator("ul.more-stories > li.card.compact");
+          const shown = await cards.evaluateAll((lis) =>
+            lis.map((li) => ({
+              title: li.querySelector("a.title")?.textContent ?? "",
+              href: li.querySelector("a.title")?.getAttribute("href") ?? "",
+              poster: li.querySelector("img")?.getAttribute("src") ?? "",
+              length: li.querySelector(".length")?.textContent ?? "",
+              count: li.querySelector(".count")?.textContent ?? "",
+            })),
+          );
+          assert.deepEqual(
+            shown.map(({ title, href, poster }) => ({ title, href, poster })),
+            featuredStories().map(({ story, poster }) => ({
+              // A series' title is read as one, for screen readers.
+              title: "kind" in story ? `Series: ${story.title}` : story.title,
+              href:
+                "kind" in story
+                  ? `/series/${story.id}`
+                  : `/story/${story.page}`,
+              poster,
+            })),
+            "More stories are the featured stories, in order",
+          );
+          // A story's card shows its length; a series' card, its count.
+          for (const { title, href, length, count } of shown) {
+            if (href.startsWith("/series/")) {
+              assert.match(count, /^\d+ stories$/, `${title}: its count`);
+            } else {
+              assert.match(length, /^Length \d+:\d\d$/, `${title}: its length`);
+            }
+          }
+          for (const img of await cards.locator("img").all()) {
+            await img.scrollIntoViewIfNeeded();
+            const width = await img.evaluate((el) => {
+              const i = el as HTMLImageElement;
+              return i.decode().then(
+                () => i.naturalWidth,
+                () => 0,
+              );
+            });
+            assert.ok(
+              width > 0,
+              `a poster shows: ${await img.getAttribute("src")}`,
+            );
+          }
+          await more.evaluate((el) => el.scrollIntoView({ block: "start" }));
+          await look(tab, at("home-more-stories"));
+
+          // A visitor's story page, its Share sheet, and its player.
+          await tab.goto(`${SITE}/story/${publishedPage}`);
+          await tab.locator(".player.loaded").waitFor({ timeout: 30_000 });
+          await look(tab, at("visitor-story"));
+          await openShare(tab);
+          await look(tab, at("visitor-share"));
+          await tab.getByRole("button", { name: /^Download/ }).click();
+          await look(tab, at("visitor-share-download"));
+          // Chrome makes videos: the row comes once the browser has said so.
+          const video = tab.getByRole("button", { name: /^Video/ });
+          await video.waitFor({ timeout: 30_000 });
+          await video.click();
+          await tab.getByRole("progressbar").waitFor({ timeout: 30_000 });
+          await look(tab, at("visitor-share-video-making"));
+          await tab.getByRole("button", { name: "Stop" }).click();
+          await tab.getByRole("button", { name: /^Video/ }).waitFor();
+          await tab.keyboard.press("Escape");
+          await tab.getByRole("dialog").waitFor({ state: "hidden" });
+
+          const player = playerFrame(tab);
+          await audit(player, at("player"));
+          await player
+            .getByRole("button", { name: "Chapters", exact: true })
+            .click();
+          await player.getByRole("menu").waitFor();
+          await look(tab, at("player-chapters"), player);
+          await tab.keyboard.press("Escape");
+          await player
+            .getByRole("button", { name: "Download", exact: true })
+            .click();
+          await player.getByRole("menu").waitFor();
+          await look(tab, at("player-download"), player);
+          const making = player.getByRole("menuitem", {
+            name: "Video (MP4)",
+          });
+          if ((await making.count()) > 0) {
+            await making.click();
+            await player
+              .getByRole("button", { name: /^Download: making/ })
+              .click();
+            await player.getByRole("menuitem", { name: "Stop" }).waitFor();
+            await look(tab, at("player-download-making"), player);
+            await player.getByRole("menuitem", { name: "Stop" }).click();
+          } else {
+            await tab.keyboard.press("Escape");
+          }
+
+          // Signed out, a thumb asks them to sign in.
+          await clickUntil(
+            tab.getByRole("button", { name: "Thumbs up" }),
+            tab.getByRole("dialog", { name: "Sign in to vote" }),
+          );
+          await look(tab, at("visitor-vote-sign-in"));
+          await tab.keyboard.press("Escape");
+          // The gallery's other orders.
+          await tab.goto(`${SITE}/gallery?sort=top`);
+          await look(tab, at("gallery-top"));
+          await visitor.close();
+          assert.deepEqual(problems, []);
+        });
+
+        void test(`${AUDIT}: ${width}, ${scheme}, signed in`, async () => {
+          const { problems, look, at, context } = kit(width, scheme, options);
+
+          // Someone signed in who is not its author: their vote,
+          // pressed as they cast it, and kept. Each width and theme has
+          // a voter of their own, so no test sees another's vote.
+          const voter = await context(
+            await person(
+              s,
+              `voter-${width}-${scheme}@example.com`,
+              true,
+              "claude-ai",
+            ),
+          );
+          const theirs = await voter.newPage();
+          await theirs.goto(`${SITE}/story/${publishedPage}`);
+          await look(theirs, at("voter-story"));
+          const thumb = (pressed: boolean) =>
+            theirs.locator(
+              `button[aria-label='Thumbs up'][aria-pressed=${pressed}]`,
+            );
+          let posted = theirs.waitForResponse((r) => r.url().endsWith("/vote"));
+          await clickUntil(thumb(false), thumb(true));
+          assert.equal((await posted).status(), 200);
+          await look(theirs, at("voter-voted"));
+          await theirs.reload();
+          await thumb(true).waitFor();
+          // And taken back.
+          posted = theirs.waitForResponse((r) => r.url().endsWith("/vote"));
+          await clickUntil(thumb(true), thumb(false));
+          assert.equal((await posted).status(), 200);
+          await voter.close();
+
+          // The owner's pages: My stories, and a story's Share sheet.
+          const owner = await context(ada);
+          const mine = await owner.newPage();
+          await mine.goto(`${SITE}/mine`);
+          await look(mine, at("mine"));
+          await clickUntil(
+            mine.getByRole("button", { name: /^More for/ }).first(),
+            mine.getByRole("menu"),
+          );
+          await look(mine, at("mine-more"));
+          await mine.getByRole("menuitem", { name: "Edit details…" }).click();
+          await mine.getByRole("dialog", { name: "Edit details" }).waitFor();
+          await look(mine, at("mine-details"));
+          await mine.getByRole("button", { name: "Cancel" }).click();
+          await mine.getByRole("dialog").waitFor({ state: "hidden" });
+          await clickUntil(
+            mine.getByRole("button", { name: /^More for/ }).first(),
+            mine.getByRole("menu"),
+          );
+          await mine.getByRole("menuitem", { name: /^Delete/ }).click();
+          await mine.getByRole("alertdialog").waitFor();
+          await look(mine, at("mine-delete"));
+          await mine.getByRole("button", { name: "Cancel" }).click();
+          await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
+
+          await mine.goto(`${SITE}/story/${sharedPage}`);
+          await look(mine, at("owner-story"));
+          // Its totals, which only its author sees, beneath its actions.
+          await mine.locator(".reception").scrollIntoViewIfNeeded();
+          await look(mine, at("owner-story-totals"));
+          await openShare(mine);
+          await look(mine, at("owner-share"));
+          await mine
+            .getByRole("button", { name: "Stop sharing", exact: true })
+            .click();
+          await mine.getByRole("alertdialog").waitFor();
+          await look(mine, at("owner-share-stop"));
+          await mine.getByRole("button", { name: "Cancel" }).click();
+          await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
+          for (const [row, name] of [
+            [/^Embed/, "owner-share-embed"],
+            [/^Download/, "owner-share-download"],
+            [/^Publish to the gallery/, "owner-share-publish"],
+          ] as const) {
+            await mine.getByRole("button", { name: row }).click();
+            await mine.getByRole("button", { name: "Back" }).waitFor();
+            await look(mine, at(name));
+            await mine.getByRole("button", { name: "Back" }).click();
+          }
+          // A published story's details, which say that review sees
+          // them first, and a title past the model's limit.
+          await mine.goto(`${SITE}/story/${publishedPage}`);
+          await clickUntil(
+            mine.getByRole("button", { name: "More", exact: true }),
+            mine.getByRole("menu"),
+          );
+          await mine.getByRole("menuitem", { name: "Edit details…" }).click();
+          const details = mine.getByRole("dialog", { name: "Edit details" });
+          await details.waitFor();
+          await details
+            .getByText("Your changes wait for review.", { exact: false })
+            .waitFor();
+          await look(mine, at("owner-details-published"));
+          await details.getByLabel("Title").fill("x".repeat(84));
+          await details.getByText("4 characters too long").waitFor();
+          await look(mine, at("owner-details-too-long"));
+          await details.getByRole("button", { name: "Cancel" }).click();
+          await details.waitFor({ state: "hidden" });
+
+          await mine.goto(`${SITE}/story/${unreadyPage}`);
+          await openShare(mine);
+          await mine
+            .getByRole("button", { name: /^Publish to the gallery/ })
+            .click();
+          await mine.getByRole("button", { name: "Back" }).waitFor();
+          await look(mine, at("owner-share-publish-needs"));
+
+          // The account: its menu, its page, a handle being changed,
+          // the dialog that deletes it, and the public page.
+          await mine.goto(`${SITE}/account`);
+          await look(mine, at("account"));
+          const handle =
+            /data-handle[^>]*>(?:<a[^>]*>)?@(?:<!-- -->)?([\w-]+)/.exec(
+              await mine.content(),
+            )?.[1];
+          assert.ok(handle !== undefined, "the handle on the Account page");
+          await clickUntil(
+            mine.getByRole("button", { name: `Account, @${handle}` }),
+            mine.getByRole("menu"),
+          );
+          await look(mine, at("account-menu"));
+          await mine.keyboard.press("Escape");
+          await clickUntil(
+            mine.locator("[data-setting=handle] button", {
+              hasText: "Change",
+            }),
+            mine.getByLabel("New handle"),
+          );
+          await mine.getByLabel("New handle").fill("admin");
+          await mine.getByText("That handle is reserved.").waitFor();
+          await look(mine, at("account-handle"));
+          await mine.getByRole("button", { name: "Cancel" }).click();
+          await clickUntil(
+            mine.getByRole("button", { name: "Delete account…" }),
+            mine.getByRole("alertdialog"),
+          );
+          await look(mine, at("account-delete"));
+          await mine.getByRole("button", { name: "Cancel" }).click();
+          await mine.getByRole("alertdialog").waitFor({ state: "hidden" });
+          await mine.goto(`${SITE}/@${handle}`);
+          await look(mine, at("profile"));
+          await owner.close();
+          assert.deepEqual(problems, []);
+        });
       }
-      assert.deepEqual(problems, []);
-    });
+    }
   },
 );
 
@@ -1092,7 +1125,8 @@ async function pressBeforeLoad(
     (u) =>
       when === "poster"
         ? /^\/viewer\/[^/]+\/frame$/.test(u.pathname) && u.search === ""
-        : /^\/story\/[^/]+\/story\.json$/.test(u.pathname),
+        : // The content its page names: its revision's.
+          /^\/story\/[^/]+(?:\/r\/[^/]+)?\/story\.json$/.test(u.pathname),
     async (route) => {
       await pressed;
       await route.continue();
@@ -1170,23 +1204,19 @@ async function pressBeforeLoad(
 }
 
 /**
- * Presses a button until what it opens shows: a press before the
- * page's island has hydrated does nothing.
+ * Presses a button once its island has woken, and waits until what it
+ * opens shows. A press before then does nothing; but pressed again in
+ * case, as this did after a second, a toggle closes what the first
+ * press opened, or takes back the vote it cast, once a busy machine
+ * gets to the first.
  */
 async function clickUntil(
   button: ReturnType<Page["locator"]>,
   opened: ReturnType<Page["locator"]>,
 ): Promise<void> {
-  for (let tries = 0; tries < 20; tries++) {
-    await button.click();
-    try {
-      await opened.waitFor({ state: "visible", timeout: 1000 });
-      return;
-    } catch {
-      // Not hydrated yet.
-    }
-  }
-  throw new Error(`${String(button)} never opened ${String(opened)}`);
+  await awake(button);
+  await button.click();
+  await opened.waitFor({ state: "visible", timeout: 30_000 });
 }
 
 /** Opens a story page's sheet from the player's Share, the page's one. */

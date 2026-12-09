@@ -73,19 +73,27 @@ function which(
  * The readout's lines for lines without voice yet: those whose speech
  * is `slow`, still being made after longer than usual (waiting its
  * turn, or being retried), then those whose speech failed, one line
- * for each reason, those that may pass first.
+ * for each reason, those that may pass first, then those `held` with
+ * captions while the meter pauses voice, which it voices once it allows.
  */
 export function voiceLines(
   failures: readonly VoiceFailure[],
   slow: readonly { readonly beat: string; readonly line: string }[] = [],
+  held: readonly { readonly beat: string; readonly line: string }[] = [],
 ): string[] {
+  const waiting =
+    held.length === 0
+      ? []
+      : [
+          `voice: not voiced yet: ${which(held)} (voice is paused). ${held.length === 1 ? "It plays" : "They play"} with captions until then, and ${held.length === 1 ? "is" : "are"} voiced on ${held.length === 1 ? "its" : "their"} own once voice resumes. Nothing needs to be sent again.`,
+        ];
   const making =
     slow.length === 0
       ? []
       : [
           `voice: still being voiced: ${which(slow)}. ${slow.length === 1 ? "It is" : "They are"} taking longer than usual, and ${slow.length === 1 ? "it plays" : "they play"} with captions until the voice lands. Nothing needs to be sent again.`,
         ];
-  return [...making, ...failureLines(failures)];
+  return [...making, ...failureLines(failures), ...waiting];
 }
 
 function failureLines(failures: readonly VoiceFailure[]): string[] {
