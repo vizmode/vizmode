@@ -1717,6 +1717,20 @@ void suite("Pronouncing words the voice would guess at", () => {
     assert.ok(checked.ok);
     assert.deepEqual(checked.spoken, ['l1: "Gawl fell."']);
     assert.equal(s.record.pronounce, undefined);
+    // Numbers the voice reads its own way are named, with the line as
+    // sent, until "pronounce" settles them; a small count is not.
+    const numbers = await s.check({
+      story: { pronounce: { gaul: "Gawl", "52": "fifty-two" } },
+      script: [
+        { say: "In 1956, Gaul fell at 3.5 km an hour, 40% of the time." },
+        { say: "Then 52 BC, and 3 more." },
+      ],
+    });
+    assert.ok(numbers.ok);
+    assert.deepEqual(numbers.spoken, [
+      'l1: "In 1956, Gawl fell at 3.5 km an hour, 40% of the time." · the voice reads as it judges: 1956, 3.5, 40%',
+      'l2: "Then fifty-two BC, and 3 more."',
+    ]);
     const r = await s.submit({
       story: { pronounce: { Gaul: "Gawl" } },
       script: [{ say: "Gaul fell." }],
