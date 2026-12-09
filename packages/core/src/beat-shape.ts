@@ -460,9 +460,9 @@ export function checkBeatShape(
             `library: "${name}" is not a component name; use PascalCase for a component, like "LossBowl", or camelCase for a module of code your components share, like "palette"`,
           );
         }
-        if (typeof src !== "string") {
+        if (typeof src !== "string" && src !== null) {
           errors.push(
-            `library.${name}: the TypeScript source, as a string, or {"edits": [{"old", "new"}]} to change a committed one`,
+            `library.${name}: the TypeScript source, as a string, or {"edits": [{"old", "new"}]} to change a committed one, or null to drop one nothing uses`,
           );
         }
       }

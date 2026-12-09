@@ -1323,6 +1323,7 @@ A component you are still writing needs its whole source only once: scene_check 
   scene_check  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "script": […]}
   scene_beat   {"script": […]}   ← commits Gear with 16 teeth
 A commit takes every pending component it does not name; "Gear": null drops one instead.
+"Gear": null on a committed component drops it from that beat on, once nothing draws with it: no node on screen or added by the beat, and no component's use("Gear"); while one does, the beat is refused and names it. Earlier beats keep it, and replay as they did.
 Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it, and an earlier beat only when that beat is committed again: {"replace": "b4"} alone, which the commit's warning names.
 
 SHARED CODE

@@ -253,7 +253,7 @@ export function reviewInput(
     screen: screenStrings(entry.beat),
   }));
   const sources = content.beats.flatMap((entry) =>
-    Object.values(entry.beat.library ?? {}),
+    Object.values(entry.beat.library ?? {}).filter((s) => s !== null),
   );
   return {
     title: submission.title,

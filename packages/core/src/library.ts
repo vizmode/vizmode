@@ -91,7 +91,7 @@ export function resolveEdits(
  * check, made where components can run (Engine.library).
  */
 export async function compileLibrary(
-  changed: Readonly<Record<string, string>>,
+  changed: Readonly<Record<string, string | null>>,
   previous: LibraryVersion | undefined,
   compiler: Compiler,
   standard: Library,
@@ -102,6 +102,12 @@ export async function compileLibrary(
   const sources: Record<string, string> = { ...(previous?.sources ?? {}) };
   const compiled: Record<string, string> = { ...(previous?.compiled ?? {}) };
   for (const [name, source] of Object.entries(changed)) {
+    // Dropped from this version on; the versions before keep it.
+    if (source === null) {
+      delete sources[name];
+      delete compiled[name];
+      continue;
+    }
     // A retired name kept only for old stories is free to take: the
     // session's own component shadows it from this version on.
     if (standard.has(name) && standard.get(name)!.aliasOf === undefined) {
