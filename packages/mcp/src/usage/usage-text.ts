@@ -53,9 +53,9 @@ export function voicePaused(
 ): string {
   switch (r.reason) {
     case "minutes":
-      return `paused: the user is out of voice minutes (this month's free ${minutes(r.limit)} are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on ${day(r.until)} or more are bought. Tell the user once${r.buy ? `; they can buy minutes at ${accountUrl(site)}.` : ", and keep building."}`;
+      return `paused: the user is out of voice minutes (this month's free ${minutes(r.limit)} are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on ${day(r.until)} or more are bought${r.buy ? ` at ${accountUrl(site)}` : ""}. Said once while it lasts; keep building.`;
     case "rate":
-      return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again.${month === undefined ? " Lines voiced already keep their voice." : ` ${capitalized(left(month))} left this month.`} Tell the user once, and keep building.`;
+      return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again.${month === undefined ? " Lines voiced already keep their voice." : ` ${capitalized(left(month))} left this month.`} Said once while it lasts; keep building.`;
   }
 }
 
@@ -103,8 +103,8 @@ export function voiceLeft(budget: {
     return undefined;
   }
   return budget.month <= budget.hour
-    ? `low: ${left(budget.month)} left this month; lines past it play with captions, and are voiced on their own once minutes refill or are bought. Tell the user once, and keep building.`
-    : `low: ${left(budget.hour)} left under VizMode's hourly limit, which refills as the hour goes on; lines past it play with captions meanwhile, and are then voiced on their own. Keep building.`;
+    ? `low: ${left(budget.month)} left this month; lines past it play with captions, and are voiced on their own once minutes refill or are bought. Said once; keep building.`
+    : `low: ${left(budget.hour)} left under VizMode's hourly limit, which refills as the hour goes on; lines past it play with captions meanwhile, and are then voiced on their own. Said once; keep building.`;
 }
 
 /**
@@ -155,4 +155,37 @@ export function publishUnvoiced(lines: string, r: Refusal): string {
     case "rate":
       return `Gallery stories are always voiced, and ${lines} no voice yet. Voice is paused for a few minutes: publish it again shortly.`;
   }
+}
+
+/**
+ * The readout's voice line, said once: in the first readout after a
+ * pause begins, or after little is left, and not again while it lasts,
+ * since the readout names the lines still waiting meanwhile. `told` is
+ * what was said last, kept by the caller and given back each time.
+ * `left` is the latest admission's, `at` when it was read.
+ */
+export function voiceNote(
+  told: string | undefined,
+  refusal: Refusal | undefined,
+  left: { month: number; hour: number; at: number } | undefined,
+  site: string,
+  now: number,
+): { text: string | undefined; told: string | undefined } {
+  const budget =
+    left === undefined
+      ? undefined
+      : { month: left.month, hour: hourLeft(left.hour, now - left.at) };
+  if (refusal !== undefined) {
+    const key = `paused ${refusal.reason} ${refusal.until}`;
+    return key === told
+      ? { text: undefined, told }
+      : { text: voicePaused(refusal, site, now, budget?.month), told: key };
+  }
+  const low = budget === undefined ? undefined : voiceLeft(budget);
+  if (low === undefined) {
+    return { text: undefined, told: undefined };
+  }
+  return told === "low"
+    ? { text: undefined, told }
+    : { text: low, told: "low" };
 }

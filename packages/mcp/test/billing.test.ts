@@ -247,7 +247,7 @@ void suite(
       assert.equal(r.isError, false, r.text);
       assert.ok(
         r.text.includes(
-          `\nvoice: paused: the user is out of voice minutes (this month's free 0 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on ${nextMonth()} or more are bought. Tell the user once, and keep building.\n`,
+          `\nvoice: paused: the user is out of voice minutes (this month's free 0 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on ${nextMonth()} or more are bought. Said once while it lasts; keep building.\n`,
         ),
         r.text,
       );
@@ -405,7 +405,7 @@ void suite(
       const r = await call(ada.client, "scene_beat", BEAT);
       assert.ok(
         r.text.includes(
-          "Tell the user once; they can buy minutes at http://localhost:8787/account#minutes.\n",
+          " at http://localhost:8787/account#minutes. Said once while it lasts; keep building.\n",
         ),
         r.text,
       );
