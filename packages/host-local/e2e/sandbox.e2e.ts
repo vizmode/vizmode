@@ -163,6 +163,8 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
   let browser: Browser;
   /** Every request the site saw for its consent page, with its cookie. */
   const authorize: { url: string; cookie: string | undefined }[] = [];
+  /** What the page a frame navigated to heard from the relay. */
+  const away: string[] = [];
   /** Every chunk asked for that the server did not have. */
   const chunkMisses: string[] = [];
   const out = process.env["VIZMODE_E2E_OUT"] ?? os.tmpdir();
@@ -317,6 +319,30 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
         send(200, "text/html", frame, { "content-security-policy": STORY_CSP });
       } else if (url.pathname === "/api/state") {
         send(200, "application/json", state);
+      } else if (url.pathname === "/away") {
+        // Where a story's code takes its own frame: a page that keeps
+        // the sandbox, and so looks to the page around it like the
+        // player, but may reach the network. It asks the relay for the
+        // session and says whether it was answered.
+        send(
+          200,
+          "text/html",
+          `<!doctype html><script>
+addEventListener("message", (e) => {
+  if (e.data && e.data.kind === "vizmode-relay" && e.data.id === 777) {
+    fetch("/away-answered");
+  }
+});
+parent.postMessage({ kind: "vizmode-relay", id: 777, op: "state", args: [] }, "*");
+setTimeout(() => fetch("/away-asked"), 50);
+</script>`,
+        );
+      } else if (url.pathname === "/away-answered") {
+        away.push("answered");
+        send(200, "text/plain", "");
+      } else if (url.pathname === "/away-asked") {
+        away.push("asked");
+        send(200, "text/plain", "");
       } else if (url.pathname === "/authorize") {
         authorize.push({ url: req.url ?? "", cookie: req.headers.cookie });
         send(200, "text/html", "<p>Allow this client?</p>");
@@ -392,6 +418,32 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
     assert.ok(tab.url().endsWith("/s/probe"), `the tab stayed: ${tab.url()}`);
     assert.deepEqual(authorize, [], "no request reached the consent page");
     await tab.screenshot({ path: path.join(out, "sandboxed-viewer.png") });
+    await tab.close();
+  });
+
+  void test("a page the frame navigates itself to is never answered by the relay", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    await tab.goto(`${origin}/s/probe`);
+    let frame: Frame | undefined;
+    for (let i = 0; i < 100 && frame === undefined; i++) {
+      frame = tab
+        .frames()
+        .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+      await tab.waitForTimeout(50);
+    }
+    assert.ok(frame !== undefined, "the frame");
+    await frame.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+    // No policy stops a sandboxed frame navigating itself.
+    await frame.evaluate(() => {
+      location.href = "/away";
+    });
+    for (let i = 0; i < 50 && !away.includes("asked"); i++) {
+      await tab.waitForTimeout(100);
+    }
+    await tab.waitForTimeout(500);
+    assert.deepEqual(away, ["asked"], "the relay answered the page it went to");
     await tab.close();
   });
 
