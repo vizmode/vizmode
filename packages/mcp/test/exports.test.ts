@@ -545,12 +545,13 @@ void suite(
     let s: Stack;
 
     before(async () => {
-      // A second's idleness instead of a day's, and three seconds
-      // instead of thirty days' for a draft that never showed a beat.
+      // A second's idleness instead of a day's, and six seconds
+      // instead of thirty days' for a draft that never showed a beat:
+      // far enough apart that a busy machine still checks between them.
       s = await stack({
         mcpVars: {
           VIZMODE_EMPTY_IDLE_MS: "1000",
-          VIZMODE_DRAFT_IDLE_MS: "3000",
+          VIZMODE_DRAFT_IDLE_MS: "6000",
         },
       });
     });
@@ -577,6 +578,7 @@ void suite(
         const made = await call(bo.client, "scene_new", {});
         assert.equal(made.isError, false, made.text);
         const draft = sessionOf(made.text);
+        const checkedAt = Date.now();
         const checked = await call(bo.client, "scene_check", {
           session: draft,
           library: { Ring: RING },
@@ -605,11 +607,14 @@ void suite(
               "SELECT storyId FROM Explainer",
             )
           ).map((e) => String(e["storyId"]));
-        // Past the empty explainers' idle time, it is still kept.
-        await new Promise((r) => setTimeout(r, 1500));
+        // Past the empty explainers' idle time, it is still kept. Timed
+        // from the check, not from here, so the steps between don't add.
+        await new Promise((r) =>
+          setTimeout(r, Math.max(0, checkedAt + 1500 - Date.now())),
+        );
         assert.ok((await studioKeeps()).includes(draft), "kept a while");
         let ids = await studioKeeps();
-        for (let i = 0; i < 300 && ids.includes(draft); i++) {
+        for (let i = 0; i < 600 && ids.includes(draft); i++) {
           await new Promise((r) => setTimeout(r, 50));
           ids = await studioKeeps();
         }
