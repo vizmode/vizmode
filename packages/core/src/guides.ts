@@ -300,6 +300,7 @@ TILTING
 
 EDGES
 {"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and center fix both.
+"beside" owns both axes too, its side's and the other by its "align", so it takes no "at", "align" or "center" with it, only a size; to line it up with something else, name that in its "with".
 
 BOXES
 A Box with a "width" wraps a long label to it and grows taller to hold it: keep the words and give the width. "caption" adds a smaller second line under the label:

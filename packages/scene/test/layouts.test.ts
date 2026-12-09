@@ -112,6 +112,47 @@ void suite("Group", () => {
     near(fb.y1, g.y1, 1e-6);
   });
 
+  void test("titleSide puts the title along the bottom, or turned up the left or down the right", () => {
+    const framed = (titleSide: string) =>
+      run(
+        scene([
+          box("a"),
+          box("b"),
+          {
+            id: "g",
+            use: "Group",
+            props: { items: ["a", "b"], title: "pair", pad: 0.4, titleSide },
+            place: { center: [0, 0] },
+          },
+        ]),
+      );
+    const title = (f: Frame) =>
+      drawnBox(
+        f.marks.filter((m) => m.key.startsWith("g/title")),
+        "g",
+      );
+    const bottom = framed("bottom");
+    assert.deepEqual(errors(bottom), []);
+    assert.ok(title(bottom).y1 < boxOf(bottom, "a").y0, "under the items");
+    near(boxOf(bottom, "g").y1 - boxOf(bottom, "a").y1, 0.4);
+    for (const side of ["left", "right"]) {
+      const f = framed(side);
+      assert.deepEqual(errors(f), []);
+      const t = title(f);
+      const g = boxOf(f, "g");
+      // Turned: taller than it is wide, beside the items, inside the frame.
+      assert.ok(t.y1 - t.y0 > t.x1 - t.x0, `${side}: turned`);
+      if (side === "left") {
+        assert.ok(t.x1 < boxOf(f, "a").x0, "left of the items");
+        near(t.x0, g.x0 + 0.4, 0.1);
+      } else {
+        assert.ok(t.x0 > boxOf(f, "b").x1, "right of the items");
+        near(t.x1, g.x1 - 0.4, 0.1);
+      }
+      near(boxOf(f, "a").y1 - g.y1, -0.4);
+    }
+  });
+
   void test("nests: a Group holds a Grid and another Group, and sits in a Column", () => {
     const f = run(
       scene([
@@ -184,6 +225,73 @@ void suite("Group", () => {
       Math.max(...f.marks.filter((m) => m.node === id).map((m) => m.opacity));
     assert.equal(lit("a"), 1);
     assert.ok(lit("b") < 0.3);
+  });
+});
+
+void suite("Grid and Row cells", () => {
+  void test("null in a Grid's items leaves its cell empty", () => {
+    const f = run(
+      scene([
+        box("a"),
+        box("c"),
+        box("d"),
+        {
+          id: "g",
+          use: "Grid",
+          props: { items: ["a", null, "c", "d"], columns: 2, gap: 0.5 },
+          place: { center: [0, 0] },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const [a, c, d] = ["a", "c", "d"].map((id) => boxOf(f, id));
+    // a alone in the first row, c and d under it.
+    near(a!.x0, c!.x0);
+    near(c!.y1, d!.y1);
+    assert.ok(a!.y0 > c!.y1, "a's row above c's");
+    near(d!.x0 - c!.x1, 0.5);
+    // The grid keeps the empty cell's column: as wide as two.
+    near(boxOf(f, "g").x1 - boxOf(f, "g").x0, 4.5);
+    const parts = f.nodes.get("g")!.parts;
+    near(parts.row1!.x1 - parts.row1!.x0, 4.5);
+  });
+
+  void test("a Person's name counts in a Row, so names stand apart", () => {
+    const names = ["Product manager", "Backend engineer", "Site reliability"];
+    const f = run(
+      scene([
+        ...names.map((label, i): SceneNode => ({
+          id: `p${i}`,
+          use: "Person",
+          props: { label },
+        })),
+        {
+          id: "row",
+          use: "Row",
+          props: { items: ["p0", "p1", "p2"], gap: 0.3 },
+          place: { at: "center" },
+        },
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(
+      warnings(f).filter((w) => w.includes("overlaps")),
+      [],
+    );
+    const words = names.map((_, i) =>
+      drawnBox(
+        f.marks.filter((m) => m.key.startsWith(`p${i}/label`)),
+        `p${i}`,
+      ),
+    );
+    for (let i = 1; i < words.length; i++) {
+      assert.ok(words[i]!.x0 > words[i - 1]!.x1 + 0.2, `name ${i} apart`);
+    }
+    // Each name lies within its figure's box.
+    words.forEach((w, i) => {
+      const b = boxOf(f, `p${i}`);
+      assert.ok(w.x0 >= b.x0 - 1e-6 && w.x1 <= b.x1 + 1e-6, `p${i}`);
+    });
   });
 });
 
