@@ -18,6 +18,7 @@ import type {
   ParamDef,
   PlayMode,
   Scene,
+  SceneNode,
   Schedule,
 } from "@vizmode/scene/fold";
 // Types only: the session folds and schedules here, and leaves drawing
@@ -1704,6 +1705,10 @@ export class Session {
       }
       beat = keepComponents(beat, replaced.beat);
     }
+    const dropping = await this.#dropping(beat, index);
+    if (dropping.length > 0) {
+      return rejected(dropping);
+    }
     const fresh: Fresh[] = [];
     const base = beats[index - 1]?.library ?? 0;
     const same =
@@ -1914,7 +1919,7 @@ export class Session {
    * since versions are never renumbered and viewers know them by number.
    */
   async #version(
-    changes: Readonly<Record<string, string>>,
+    changes: Readonly<Record<string, string | null>>,
     base: number,
     fresh: Fresh[],
   ): Promise<{ version: number } | { errors: string[] }> {
@@ -2275,15 +2280,21 @@ export class Session {
       if (entry !== null) {
         continue;
       }
-      delete sent[name];
       this.#unkept.delete(name);
       if (name in this.#pending) {
+        delete sent[name];
         delete this.#pending[name];
         continue;
       }
+      // A committed component: dropped from this beat on, if nothing
+      // uses it (#plan checks that).
+      if (name in own) {
+        continue;
+      }
+      delete sent[name];
       const held = Object.keys(this.#pending);
       errors.push(
-        `library.${name}: null leaves out a component an earlier check left pending, and none left ${name}${held.length === 0 ? "" : ` (pending: ${held.join(", ")})`}; to keep a committed component as it is, leave it out of the library`,
+        `library.${name}: null drops a committed component, or one an earlier check left pending, and there is no ${name}${held.length === 0 ? "" : ` (pending: ${held.join(", ")})`}${Object.keys(own).length === 0 ? "" : ` (committed: ${Object.keys(own).join(", ")})`}`,
       );
     }
     if (errors.length > 0) {
@@ -2298,6 +2309,73 @@ export class Session {
     return library === undefined && pending.length === 0
       ? { library: undefined, pending }
       : { library: sent, pending };
+  }
+
+  /**
+   * Why a beat may not drop the committed components it gives as null:
+   * a node on screen when it starts, or one it adds, still draws with
+   * one, or a component it keeps draws one with use(). Earlier beats
+   * keep the version they were committed with, so nothing before it
+   * changes.
+   */
+  async #dropping(beat: Beat, index: number): Promise<string[]> {
+    const dropped = Object.entries(beat.library ?? {})
+      .filter(([, source]) => source === null)
+      .map(([name]) => name);
+    if (dropped.length === 0) {
+      return [];
+    }
+    const before = await this.#folding(() => this.#sceneBefore(index));
+    const added = beat.script.flatMap((step) =>
+      "add" in step && typeof step.add === "object"
+        ? (Array.isArray(step.add) ? step.add : [step.add]).filter(
+            (n): n is SceneNode => typeof n === "object" && n !== null,
+          )
+        : [],
+    );
+    const sources = {
+      ...(this.record.libraries[
+        (this.record.beats[index - 1]?.library ?? 0) - 1
+      ]?.sources ?? {}),
+      ...beat.library,
+    };
+    const errors: string[] = [];
+    for (const name of dropped) {
+      const nodes = [
+        ...new Set(
+          [...before.nodes, ...added]
+            .filter((n) => n.use === name)
+            .map((n) => `"${n.id}"`),
+        ),
+      ];
+      const drawers = Object.entries(sources)
+        .filter(
+          ([other, src]) =>
+            other !== name &&
+            typeof src === "string" &&
+            new RegExp(`\\buse\\(\\s*["'\`]${name}["'\`]`).test(src),
+        )
+        .map(([other]) => other);
+      if (nodes.length > 0 || drawers.length > 0) {
+        errors.push(
+          `library.${name}: null drops a committed component from this beat on, but ${[
+            ...(nodes.length === 0
+              ? []
+              : [
+                  `${nodes.length === 1 ? "node" : "nodes"} ${nodes.join(", ")} still ${nodes.length === 1 ? "uses" : "use"} it`,
+                ]),
+            ...(drawers.length === 0
+              ? []
+              : [
+                  `${drawers.join(", ")} ${drawers.length === 1 ? "draws" : "draw"} it with use()`,
+                ]),
+          ].join(
+            ", and ",
+          )}; remove ${nodes.length + drawers.length === 1 ? "that" : "those"} first, in this beat or an earlier one, or keep ${name}`,
+        );
+      }
+    }
+    return errors;
   }
 
   /**
@@ -2439,12 +2517,12 @@ export class Session {
    * sources to the next beat, over the changes later beats made.
    */
   #remember(
-    library: Readonly<Record<string, string>>,
+    library: Readonly<Record<string, string | null>>,
     own: Readonly<Record<string, string>>,
   ): void {
     for (const [name, source] of Object.entries(library)) {
       this.#unkept.delete(name);
-      if (source === own[name]) {
+      if (source === null || source === own[name]) {
         delete this.#pending[name];
       } else {
         this.#pending[name] = source;
@@ -5213,7 +5291,9 @@ function partNames(
   return { names: names as string[] };
 }
 
-function hasComponents(library: Readonly<Record<string, string>>): boolean {
+function hasComponents(
+  library: Readonly<Record<string, string | null>>,
+): boolean {
   return Object.keys(library).length > 0;
 }
 
@@ -5245,8 +5325,8 @@ function keepComponents(beat: Beat, replaced: Beat): Beat {
 }
 
 function sameComponents(
-  a: Readonly<Record<string, string>> | undefined,
-  b: Readonly<Record<string, string>> | undefined,
+  a: Readonly<Record<string, string | null>> | undefined,
+  b: Readonly<Record<string, string | null>> | undefined,
 ): boolean {
   const x = Object.entries(a ?? {});
   return (

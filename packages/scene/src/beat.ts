@@ -305,8 +305,11 @@ export interface SceneOpening {
 }
 
 export interface Beat {
-  /** New or changed components: name to TypeScript source. */
-  readonly library?: Readonly<Record<string, string>>;
+  /**
+   * New or changed components: name to TypeScript source, or null to
+   * drop a committed component from this beat on, when nothing uses it.
+   */
+  readonly library?: Readonly<Record<string, string | null>>;
   /** Present when this beat opens a new scene. */
   readonly scene?: SceneOpening;
   /** Params to declare or change. Null removes one. */
