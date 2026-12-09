@@ -9,7 +9,9 @@
  *    its frozen content, and the input document (core's review.ts),
  *    kept in R2; its digest, and an earlier verdict for exactly that
  *    input to reuse.
- * 2. gate: the mode, the person's daily cap, the monthly ceiling.
+ * 2. gate: the mode, the person's daily cap, the monthly ceiling. Past
+ *    the cap, it sleeps until the person's next day and asks again,
+ *    while the submission is still in review at this revision.
  * 3. render: the pictures, drawn in the engine and raster isolates from
  *    the frozen content, kept in R2 for the maintainer.
  * 4. ask: the model, through the Reviewer (reviewer-anthropic.ts).
@@ -17,8 +19,9 @@
  *    mode allows, in one step of the PublicDomain, only if the
  *    submission is still that revision in review.
  *
- * Any step's final failure is caught and recorded as a hold: failure
- * holds, never approves.
+ * Any step's final failure, and the gate's refusal (the daily cap's
+ * only after CAP_WAITS days), is recorded as a hold: failure holds,
+ * never approves.
  */
 
 import { WorkflowEntrypoint } from "cloudflare:workers";
@@ -73,6 +76,13 @@ export function seriesInput(begun: Begun): ReviewInput {
 
 /** How long the ask step waits before asking again, unless the tests say. */
 const RETRY_MS = 30_000;
+
+/**
+ * How many of the person's days a review past their daily cap waits
+ * for room before it is held for the maintainer, as every other gate's
+ * refusal is.
+ */
+const CAP_WAITS = 7;
 
 /**
  * The digest of exactly what the agent is sent: the input document,
@@ -230,8 +240,16 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
           : ((await pd.reviewReusable(digest)) as ReviewOutcome | null);
         return { studioId: begun.studioId, digest, model, reused };
       });
-      if (loaded === null) {
+      /** Ends a review whose submission is no longer in review. */
+      const gone = async (name: string) => {
+        await step.do(name, async () => {
+          await pd.reviewEnded(p.storyId, instanceId);
+          return "ended";
+        });
         return "no longer in review at this revision";
+      };
+      if (loaded === null) {
+        return await gone("end");
       }
       if (loaded.reused !== null) {
         return await settle({
@@ -240,15 +258,34 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
           reused: true,
         });
       }
-      const gate = await step.do(
-        "gate",
-        async () =>
-          (await pd.reviewGate({
-            studioId: loaded!.studioId,
-            model,
-            rerun: p.rerun,
-          })) as Gate,
-      );
+      const askGate = (name: string) =>
+        step.do(
+          name,
+          async () =>
+            (await pd.reviewGate({
+              studioId: loaded!.studioId,
+              model,
+              rerun: p.rerun,
+            })) as Gate,
+        );
+      let gate = await askGate("gate");
+      // Past the person's daily cap, it waits for their next day, in
+      // review all the while, and asks again if it still is.
+      for (
+        let day = 1;
+        !gate.go && gate.why === "daily-cap" && day <= CAP_WAITS;
+        day++
+      ) {
+        await step.sleepUntil(`wait for day ${day}`, gate.retryAt);
+        const still = await step.do(
+          `still in review on day ${day}`,
+          async () => (await pd.reviewBegin(p)) !== null,
+        );
+        if (!still) {
+          return await gone(`end on day ${day}`);
+        }
+        gate = await askGate(`gate on day ${day}`);
+      }
       if (!gate.go) {
         return await settle({
           outcome: null,
