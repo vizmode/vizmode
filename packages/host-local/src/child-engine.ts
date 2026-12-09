@@ -43,6 +43,13 @@ type Versions = Readonly<Record<number, Readonly<Record<string, string>>>>;
 /** How long one job may run before the process is ended, in milliseconds. */
 export const JOB_LIMIT = 60_000;
 
+/**
+ * How long the process may take to start and say it is ready, in
+ * milliseconds: it loads in well under a second, so one that has not
+ * said so by then never will, and is ended rather than waited on.
+ */
+export const START_LIMIT = 20_000;
+
 /** The process's heap, in megabytes: several times what a story takes. */
 export const HEAP_LIMIT = 1024;
 
@@ -101,16 +108,28 @@ export class ChildProcessEngine {
   /** The end of the process's stderr, for the log and for why it ended. */
   #stderr = "";
   #timedOut = false;
+  /** Whether the process was ended for not starting in time. */
+  #stuck = false;
   /** Whether the process said it ran out of memory. */
   #outOfMemory = false;
   #closing = false;
   readonly #log: ((line: string) => void) | undefined;
   readonly #limit: number;
 
-  /** `limit` is how long one job may run, in milliseconds. */
-  constructor(log?: (line: string) => void, limit = JOB_LIMIT) {
+  readonly #startLimit: number;
+
+  /**
+   * `limit` is how long one job may run, and `startLimit` how long the
+   * process may take to start, in milliseconds.
+   */
+  constructor(
+    log?: (line: string) => void,
+    limit = JOB_LIMIT,
+    startLimit = START_LIMIT,
+  ) {
     this.#log = log;
     this.#limit = limit;
+    this.#startLimit = startLimit;
   }
 
   /** Starts the process now, and its shaper, so the first job is quick. */
@@ -126,6 +145,9 @@ export class ChildProcessEngine {
     if (child?.exitCode === null && child.signalCode === null) {
       this.#closing = true;
       const gone = new Promise((r) => child.once("exit", r));
+      // Held until it has gone: unheld, a process with nothing else to
+      // do would end here, its wait for this never settled.
+      child.ref();
       child.kill();
       await gone;
       this.#closing = false;
@@ -155,9 +177,25 @@ export class ChildProcessEngine {
     });
     // A socket, which would hold this process open as the process would.
     (child.stderr as unknown as { unref?: () => void } | null)?.unref?.();
+    // Started, or ended and refused, never waited on for good: a process
+    // that does not say it is ready in time is ended, and its jobs, the
+    // one that started it among them, are refused with what it said.
+    let started = false;
+    const startTimer = setTimeout(() => {
+      if (!started) {
+        this.#stuck = true;
+        child.kill("SIGKILL");
+      }
+    }, this.#startLimit);
+    startTimer.unref();
     const ready = new Promise<void>((resolve, reject) => {
+      child.once("error", (err) => {
+        this.#log?.(`engine process could not start: ${err.message}`);
+      });
       child.on("message", (m: ChildAnswer) => {
         if (m.id === 0) {
+          started = true;
+          clearTimeout(startTimer);
           resolve();
           return;
         }
@@ -175,6 +213,7 @@ export class ChildProcessEngine {
       });
       // After its stderr closes too, which says why a crash happened.
       child.once("close", (code, signal) => {
+        clearTimeout(startTimer);
         if (this.#child === child) {
           this.#child = null;
           this.#ready = null;
@@ -203,6 +242,12 @@ export class ChildProcessEngine {
    * engine's limits are (core's WorkLimit); any other end is a fault.
    */
   #why(code: number | null, signal: NodeJS.Signals | null): Error {
+    if (this.#stuck) {
+      this.#stuck = false;
+      return new Error(
+        `the engine's process did not start within ${this.#startLimit / 1000} s, so it was ended: ${this.#stderr.trim().slice(-1500) || "it said nothing"}`,
+      );
+    }
     if (this.#outOfMemory) {
       return new WorkLimit(
         `The components needed more than the ${HEAP_LIMIT} MB a story may have, so the work was stopped and nothing was changed: something builds far more than any picture needs, such as an array or a string that grows without end. Make it lighter, then try again.`,
@@ -212,7 +257,7 @@ export class ChildProcessEngine {
       return new WorkLimit(tooMuchWork("This work", this.#limit / 1000));
     }
     return new Error(
-      `the engine's process ended (${signal ?? `exit code ${String(code)}`}): ${this.#stderr.trim().slice(-300)}`,
+      `the engine's process ended (${signal ?? `exit code ${String(code)}`}): ${this.#stderr.trim().slice(-1500) || "it said nothing"}`,
     );
   }
 
