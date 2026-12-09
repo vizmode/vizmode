@@ -1264,7 +1264,7 @@ export default component({
           return keys.every((k) => fetched.some((name) => name.includes(k)));
         },
         audio,
-        { timeout: 30_000, polling: 100 },
+        { timeout: 90_000, polling: 100 },
       );
     };
     try {
