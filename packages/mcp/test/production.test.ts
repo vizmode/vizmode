@@ -77,6 +77,20 @@ void suite("production config", () => {
     assert.ok(problems(fixtures).some((p) => p.includes("never the fixtures")));
   });
 
+  void test("refuses a site that keeps pages at the edge as committed: only the deploy turns that on, where vizmode-mcp can purge", () => {
+    const on = configs();
+    (on["vizmode"]!.production.vars as Record<string, string>)[
+      "VIZMODE_EDGE_CACHE"
+    ] = "on";
+    assert.ok(
+      problems(on).some((p) => p.includes('VIZMODE_EDGE_CACHE must be "off"')),
+    );
+    // The purge token is the owner's to make: never required to deploy.
+    const required =
+      configs()["vizmode-mcp"]!.production.secrets?.required ?? [];
+    assert.ok(!required.includes("CLOUDFLARE_PURGE_TOKEN"));
+  });
+
   void test("refuses a site binding that does not name the site as its caller", () => {
     const all = configs();
     all["vizmode"]!.production.services = (

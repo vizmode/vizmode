@@ -170,7 +170,7 @@ export function registerShareTools(
         if ((await s.session()).record.beats.length === 0) {
           return refusal(NO_BEATS);
         }
-        await publicDomain(s.env).share(owner);
+        await SiteOps.shareStory(s.env, owner);
       } else {
         await publicDomain(s.env).unshare(owner);
       }

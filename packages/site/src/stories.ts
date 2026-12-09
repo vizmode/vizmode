@@ -28,6 +28,8 @@ const METHODS = [
   "story",
   "media",
   "asset",
+  "revision",
+  "revisionAsset",
   "myStories",
   "myStory",
   "share",

@@ -10,7 +10,6 @@ import type { PublicDomain } from "./public/public-domain.ts";
 import type { StoryDomain } from "./story/story-domain.ts";
 import type { StudioDomain } from "./studio/studio-domain.ts";
 import type { TaskParams } from "./verdict/verdict.ts";
-
 export interface Env {
   /**
    * vizmode-auth's RPC, over a service binding: tokens checked for this
@@ -52,6 +51,21 @@ export interface Env {
   readonly ASSETS: Fetcher;
   /** Narration audio and pictures, by content key. */
   readonly media: R2Bucket;
+  /**
+   * The read model (reads/): what is public, mirrored by the
+   * PublicDomain, its only writer (mirror/), and read by every page of
+   * the site without reaching a Durable Object.
+   */
+  readonly reads: D1Database;
+  /**
+   * A secret: an API token with Cache Purge on the site's zone, which
+   * the PublicDomain purges the edge's caches with (purge/). Optional:
+   * the site's deploy turns its edge cache on only where it is set;
+   * unset, nothing is kept at the edge and purges are only logged.
+   */
+  readonly CLOUDFLARE_PURGE_TOKEN?: string;
+  /** The site's zone, by name, that purges reach: vizmode.ai. */
+  readonly VIZMODE_PURGE_ZONE?: string;
   /** A secret, in `.dev.vars` locally; read here and never sent on. */
   readonly ELEVENLABS_API_KEY?: string;
   /**
@@ -146,4 +160,10 @@ export interface Env {
    * existed, for the backfill to count (@vizmode/auth/census).
    */
   readonly VIZMODE_TEST_CENSUS?: string;
+  /**
+   * Set only by the tests and the read path's measurements, taken only
+   * with VIZMODE_NO_NETWORK: "1" counts every call the site's service
+   * makes into a Durable Object (util/do-count.ts).
+   */
+  readonly VIZMODE_COUNT_DO?: string;
 }

@@ -454,6 +454,11 @@ export type StoryView =
   | {
       readonly access: "published";
       readonly story: GalleryStory;
+      /**
+       * The revision review approved, which the page plays from its
+       * revision's address (`revision`): never anything else.
+       */
+      readonly revision: string;
       readonly by: Byline | null;
       /** The vote of the person looking, if signed in; null for none. */
       readonly vote: Vote | null;
@@ -463,6 +468,12 @@ export type StoryView =
   | {
       readonly access: "shared";
       readonly story: SharedStory;
+      /**
+       * The snapshot of it visitors play, kept as it changes, by its
+       * revision's address (`revision`); null for a moment after it is
+       * first shared, while its first is kept.
+       */
+      readonly revision: string | null;
       readonly by: Byline | null;
       /** The vote of the person looking, if signed in; null for none. */
       readonly vote: Vote | null;
@@ -658,6 +669,20 @@ export type MediaOf =
  *   shows what review approved. Null when it can't be drawn, and the
  *   page offers the plain poster instead (story-page.ts).
  */
+/**
+ * A part of a story's revision, as anyone may see it at its revision's
+ * address, /story/<page>/r/<revision>/ (`revision`): its content, its
+ * posters, its share card and its public form. What is kept under a
+ * revision never changes, so each is cached for good, by the visitor's
+ * browser and by the edge until the story leaves view.
+ */
+export type RevisionPart =
+  | "story"
+  | "poster"
+  | "poster-light"
+  | "card"
+  | "fork";
+
 export type MediaPart =
   | "poster"
   | "poster-light"
@@ -698,6 +723,26 @@ export interface StoryService {
    * otherwise. A redirect may stand for the bytes.
    */
   asset(of: MediaOf, key: string): Promise<Response | null>;
+  /**
+   * A part of a story's revision by its page's id and the revision a
+   * StoryView names: the same for anyone, owner or not, and read by no
+   * cookie. Null for a revision the story does not show anyone now:
+   * one unshared or unpublished, or replaced by an approved change.
+   */
+  revision(
+    page: string,
+    revision: string,
+    part: RevisionPart,
+  ): Promise<Response | null>;
+  /**
+   * A narration or picture of a story's revision, by its asset key,
+   * as `revision` decides: only a key that revision's content names.
+   */
+  revisionAsset(
+    page: string,
+    revision: string,
+    key: string,
+  ): Promise<Response | null>;
 
   /**
    * One page of the person's stories: the first, or the one after the

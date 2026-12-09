@@ -295,6 +295,29 @@ export async function dropSnapshot(
   await story(env, ref).dropSnapshot(caller, revision);
 }
 
+/** Tells the story whether it is shared by link (StoryDomain's setShared). */
+export async function setShared(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+  shared: boolean,
+): Promise<void> {
+  await story(env, ref).setShared(caller, shared);
+}
+
+/**
+ * Keeps the snapshot visitors play of a story just shared, and tells
+ * the PublicDomain, before answering (StoryDomain's keepShared): the
+ * revision they play, or null with no beat to play.
+ */
+export async function keepShared(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<string | null> {
+  return story(env, ref).keepShared(caller);
+}
+
 /** Holds assets for a new story before they are stored (review-ops.ts). */
 export async function holdAssets(
   env: Pick<Env, "StoryDomain">,

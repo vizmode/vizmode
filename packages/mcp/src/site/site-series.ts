@@ -5,11 +5,11 @@
  *
  * Who may see what:
  *
- * - The PublicDomain decides what anyone but the owner sees, from its
- *   rows alone (series-page/): this never widens it. A story shared by
- *   link alone is read as it stands from its own StoryDomain, for its
- *   title and length, only once the PublicDomain has listed it as one
- *   the viewer may see.
+ * - What anyone but the owner sees is decided from the read model's
+ *   rows alone (reads/, as series-page/ decides it), from D1 and never
+ *   a Durable Object: this never widens it. A story shared by link
+ *   alone shows its snapshot's words (share/), once the read model
+ *   lists it as one the viewer may see.
  * - The owner is the studio named on the series' page, and the series
  *   is read from their own studio, every story of it.
  * - Every operation names a series by its page: one whose studio is
@@ -34,14 +34,13 @@ import type {
 import * as CardOps from "../card/card-ops.ts";
 import { runningTime } from "../card/card-draw.ts";
 import type { Env } from "../cloudflare.ts";
-import * as PosterR2 from "../poster/poster-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
-import type {
-  SeriesOwned,
-  SeriesSeen,
-  Status,
-} from "../public/public-domain.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
+import type { ReadEnv, SeriesOwned, SeriesSeen } from "../reads/reads.ts";
+import * as ReadsOps from "../reads/reads-ops.ts";
+import * as ShareR2 from "../share/share-r2.ts";
+import type { Status } from "../reads/reads.ts";
+import * as SiteOps from "./site-ops.ts";
 import type * as Series from "../series/series.ts";
 import type { Listed, Place, Step } from "../series/series-ops.ts";
 import { NOT_YOUR_SERIES } from "../series/series-ops.ts";
@@ -101,57 +100,48 @@ function total(stories: readonly SeriesStory[]): number {
  * approved it, and each shared by link from its story as it stands. A
  * story gone meanwhile is left out; with none left, nothing is seen.
  */
-async function visitorView(
-  env: Env,
-  seen: SeriesSeen,
-): Promise<SeriesView | null> {
-  const caller = { studioId: seen.studioId };
-  const read = await Promise.all(
-    seen.members.map(
-      async (
-        m,
-      ): Promise<{
-        story: SeriesStory;
-        sources: Source[];
-        storyId: string;
-        publishedAt: string | null;
-      } | null> => {
-        if (m.card !== null) {
-          return {
-            storyId: m.storyId,
-            story: {
-              page: m.page,
-              title: m.card.title,
-              description: m.card.description,
-              durationSeconds: m.card.durationSeconds,
-              galleryId: m.card.id,
-            },
-            sources: [...m.card.sources],
-            publishedAt: m.card.publishedAt,
-          };
-        }
-        const ref = { storyId: m.storyId };
-        const [about, card] = await Promise.all([
-          gone(StoryClient.about(env, ref, caller)),
-          gone(StoryClient.cardSource(env, ref, caller)),
-        ]);
-        if (about === null) {
-          return null;
-        }
+function visitorView(seen: SeriesSeen): SeriesView | null {
+  const read = seen.members.map(
+    (
+      m,
+    ): {
+      story: SeriesStory;
+      sources: Source[];
+      storyId: string;
+      publishedAt: string | null;
+    } | null => {
+      if (m.card !== null) {
         return {
           storyId: m.storyId,
           story: {
             page: m.page,
-            title: about.title ?? "A VizMode story",
-            description: about.description,
-            durationSeconds: card?.facts.seconds ?? null,
-            galleryId: null,
+            title: m.card.title,
+            description: m.card.description,
+            durationSeconds: m.card.durationSeconds,
+            galleryId: m.card.id,
           },
-          sources: [...about.sources],
-          publishedAt: null,
+          sources: [...m.card.sources],
+          publishedAt: m.card.publishedAt,
         };
-      },
-    ),
+      }
+      const about = m.about;
+      if (about === null) {
+        // Shared a moment ago, its first snapshot still being kept.
+        return null;
+      }
+      return {
+        storyId: m.storyId,
+        story: {
+          page: m.page,
+          title: about.title ?? "A VizMode story",
+          description: about.description,
+          durationSeconds: about.durationSeconds,
+          galleryId: null,
+        },
+        sources: [...about.sources],
+        publishedAt: null,
+      };
+    },
   );
   const shown = read.filter((r) => r !== null);
   if (shown.length === 0) {
@@ -274,10 +264,10 @@ async function ownerView(
   }
   const ids = held.stories.map((p) => p.storyId);
   const [found, queued] = await Promise.all([
-    publicDomain(env).statuses(owned.studioId, ids) as Promise<Status[]>,
+    SiteOps.statuses(env, person, ids),
     s.seriesWaiting(owned.seriesId) as Promise<string[]>,
   ]);
-  const statuses = new Map(found.map((st) => [st.storyId, st]));
+  const statuses = found;
   const waiting = new Set(queued);
   const reach = reachOf(owned);
   const headed = headedOf(owned);
@@ -350,16 +340,24 @@ export async function series(
   if (typeof pageId !== "string" || !isPublicId(pageId)) {
     return null;
   }
-  const pd = publicDomain(env);
-  const owned = (await pd.seriesPage(pageId)) as SeriesOwned | null;
+  const db = ReadsOps.dbOf(env);
+  const owned = await ReadsOps.seriesPage(db, pageId);
   if (owned === null) {
     return null;
   }
   if (personId !== null && personId === owned.studioId) {
     return ownerView(env, owned);
   }
-  const seen = (await pd.seriesSeen(pageId)) as SeriesSeen | null;
-  return seen === null ? null : visitorView(env, seen);
+  return visitorSeries(env, pageId);
+}
+
+/** A series as anyone but its owner sees it: D1 alone. */
+export async function visitorSeries(
+  env: ReadEnv,
+  pageId: string,
+): Promise<SeriesView | null> {
+  const seen = await ReadsOps.seriesSeen(ReadsOps.dbOf(env), pageId);
+  return seen === null ? null : visitorView(seen);
 }
 
 /** A view's stories as a story's page shows them, placing `page`. */
@@ -385,22 +383,23 @@ function placed(view: SeriesView, page: string): StoryInSeries | null {
  * them see it from this story's page (SeriesPageOps.seenFromStory).
  */
 export async function storyInSeries(
-  env: Env,
+  env: Env | ReadEnv,
   view: StoryView,
   owner: { readonly storyId: string; readonly studioId: string },
   page: string,
 ): Promise<StoryInSeries | null> {
   if (view.access === "owner") {
-    return ownStoryInSeries(env, owner.studioId, owner.storyId, page);
+    return ownStoryInSeries(env as Env, owner.studioId, owner.storyId, page);
   }
-  const seen = (await publicDomain(env).storySeriesSeen(
+  const seen = await ReadsOps.storySeriesSeen(
+    ReadsOps.dbOf(env),
     owner.storyId,
     view.access,
-  )) as SeriesSeen | null;
+  );
   if (seen === null) {
     return null;
   }
-  const shown = await visitorView(env, seen);
+  const shown = visitorView(seen);
   return shown === null ? null : placed(shown, page);
 }
 
@@ -420,9 +419,9 @@ export async function ownStoryInSeries(
   if (held === null) {
     return null;
   }
-  const [owned] = (await publicDomain(env).seriesPages(personId, [
-    held.series.seriesId,
-  ])) as SeriesOwned[];
+  const owned = (
+    await seriesPagesOf(env, personId, [held.series.seriesId])
+  ).get(held.series.seriesId);
   if (owned === undefined) {
     return null;
   }
@@ -450,11 +449,8 @@ export async function storyPlaces(
     return new Map();
   }
   const seriesIds = [...new Set(places.map((p) => p.seriesId))];
-  const owned = (await publicDomain(env).seriesPages(
-    personId,
-    seriesIds,
-  )) as SeriesOwned[];
-  const pages = new Map(seriesIds.map((id, i) => [id, owned[i]?.page]));
+  const owned = await seriesPagesOf(env, personId, seriesIds);
+  const pages = new Map(seriesIds.map((id) => [id, owned.get(id)?.page]));
   return new Map(
     places.flatMap((p) => {
       const page = pages.get(p.seriesId);
@@ -475,6 +471,34 @@ export async function storyPlaces(
   );
 }
 
+/**
+ * The pages of a person's series, by series id, read from the read
+ * model; a series with none yet is given one by the PublicDomain, its
+ * writer, which only then is asked.
+ */
+export async function seriesPagesOf(
+  env: Env,
+  personId: string,
+  seriesIds: readonly string[],
+): Promise<Map<string, SeriesOwned>> {
+  const found = await ReadsOps.seriesPages(
+    ReadsOps.dbOf(env),
+    personId,
+    seriesIds,
+  );
+  const missing = seriesIds.filter((id) => !found.has(id));
+  if (missing.length > 0) {
+    const made = (await publicDomain(env).seriesPages(
+      personId,
+      missing,
+    )) as SeriesOwned[];
+    for (const owned of made) {
+      found.set(owned.seriesId, owned);
+    }
+  }
+  return found;
+}
+
 // ---- The share card. ----
 
 /** The line a series' card says where a story's says its shelf. */
@@ -491,19 +515,19 @@ export function seriesCardLine(stories: number, seconds: number): string {
  * not one they may see.
  */
 export async function seriesCard(
-  env: Env,
+  env: ReadEnv,
   pageId: string,
   ifNoneMatch: string | null = null,
 ): Promise<Response | null> {
   if (typeof pageId !== "string" || !isPublicId(pageId)) {
     return null;
   }
-  const pd = publicDomain(env);
-  const seen = (await pd.seriesSeen(pageId)) as SeriesSeen | null;
+  const db = ReadsOps.dbOf(env);
+  const seen = await ReadsOps.seriesSeen(db, pageId);
   if (seen === null) {
     return null;
   }
-  const view = await visitorView(env, seen);
+  const view = visitorView(seen);
   const cover = view?.cover ?? null;
   if (view === null || cover === null) {
     return null;
@@ -521,9 +545,7 @@ export async function seriesCard(
   const ref = { storyId: pageId };
   const coverRef = { storyId: coverMember.storyId };
   if (coverMember.card !== null) {
-    const kept = (await pd.snapshotOf(coverMember.card.id)) as {
-      readonly revision: string;
-    } | null;
+    const kept = await ReadsOps.snapshotOf(db, coverMember.card.id);
     if (kept === null) {
       return null;
     }
@@ -536,18 +558,18 @@ export async function seriesCard(
       ifNoneMatch,
     );
   }
-  const source = await gone(
-    StoryClient.cardSource(env, coverRef, { studioId: seen.studioId }),
-  );
-  if (source === null) {
+  // A cover shared by link alone: its snapshot's poster.
+  const found = await ReadsOps.pageOf(db, coverMember.page);
+  const snapshot = found?.snapshot ?? null;
+  if (snapshot?.about.poster == null) {
     return null;
   }
   return CardOps.serve(
     env,
     ref,
     "series",
-    { facts, poster: `live:${source.poster}` },
-    () => PosterR2.getPoster(env.media, coverRef),
+    { facts, poster: `live:${snapshot.about.poster}` },
+    () => ShareR2.getPoster(env.media, coverRef, snapshot.revision),
     ifNoneMatch,
   );
 }
@@ -567,9 +589,7 @@ export async function ownSeries(
   if (typeof pageId !== "string" || !isPublicId(pageId)) {
     return null;
   }
-  const owned = (await publicDomain(env).seriesPage(
-    pageId,
-  )) as SeriesOwned | null;
+  const owned = await ReadsOps.seriesPage(ReadsOps.dbOf(env), pageId);
   return owned?.studioId === personId ? owned : null;
 }
 
@@ -578,9 +598,11 @@ export async function done(
   env: Env,
   owned: SeriesOwned,
 ): Promise<SeriesOutcome> {
-  const fresh = (await publicDomain(env).seriesPage(
-    owned.page,
-  )) as SeriesOwned | null;
+  // Mirrored before the change answered (mirror/); the writer's own
+  // answer stands in should the mirror have failed.
+  const fresh =
+    (await ReadsOps.seriesPage(ReadsOps.dbOf(env), owned.page)) ??
+    (await publicDomain(env).seriesPage(owned.page));
   const view = fresh === null ? null : await ownerView(env, fresh);
   return view === null ? refused(NOT_YOUR_SERIES) : { ok: true, series: view };
 }
@@ -597,9 +619,9 @@ async function stepDone(
   if (step.value === null) {
     return refused(NOT_YOUR_SERIES);
   }
-  const [owned] = (await publicDomain(env).seriesPages(personId, [
-    step.value.series.seriesId,
-  ])) as SeriesOwned[];
+  const owned = (
+    await seriesPagesOf(env, personId, [step.value.series.seriesId])
+  ).get(step.value.series.seriesId);
   return owned === undefined ? refused(NOT_YOUR_SERIES) : done(env, owned);
 }
 
@@ -615,14 +637,15 @@ export async function mySeries(
   if (listed.length === 0) {
     return [];
   }
-  const pd = publicDomain(env);
-  const owned = (await pd.seriesPages(
+  const byId = await seriesPagesOf(
+    env,
     personId,
     listed.map((l) => l.series.seriesId),
-  )) as SeriesOwned[];
+  );
+  const owned = listed.map((l) => byId.get(l.series.seriesId));
   const covers = listed.flatMap((l) => (l.cover === null ? [] : [l.cover]));
   const pages = new Map(
-    ((await pd.statuses(personId, covers)) as Status[]).map((st) => [
+    [...(await SiteOps.statuses(env, person, covers)).values()].map((st) => [
       st.storyId,
       st.page,
     ]),

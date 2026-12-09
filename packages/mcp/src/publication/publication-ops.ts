@@ -380,7 +380,7 @@ function entryOf(
 }
 
 /** A card from its row, crediting the original while it is published. */
-function cardOf(row: PublicationSql.CardRow): Card {
+export function cardOf(row: PublicationSql.CardRow): Card {
   const card = JSON.parse(row.card) as Omit<Publication.Entry, "narration">;
   return {
     id: row.galleryId,

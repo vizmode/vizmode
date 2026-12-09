@@ -7,6 +7,7 @@ import { askedOf, galleryPage } from "../../gallery.ts";
 import GallerySearch from "../../islands/GallerySearch.tsx";
 import Layout from "../../layouts/Layout.astro";
 import { canShare } from "../../stories.ts";
+import { PAGE_SECONDS, markEdge } from "../../edge-cache.ts";
 
 export const prerender = false;
 
@@ -19,6 +20,10 @@ Astro.response.headers.set(
   "cache-control",
   "public, max-age=60, stale-while-revalidate=600",
 );
+// Kept at the edge a minute, and purged as what it lists changes.
+if (!unavailable) {
+  markEdge(Astro.response.headers, { seconds: PAGE_SECONDS, tags: ["lists"] });
+}
 ---
 
 <Layout

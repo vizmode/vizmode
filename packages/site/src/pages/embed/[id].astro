@@ -22,7 +22,8 @@ import { storyPlayer } from "../../player.ts";
 import { LIGHT_MEDIA, lightPoster } from "../../poster.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../../security.ts";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
-import { storyUrl } from "../../story-paths.ts";
+import { revisionPath, storyUrl } from "../../story-paths.ts";
+import { PAGE_SECONDS, markEdge } from "../../edge-cache.ts";
 import { viewPath } from "../../views.ts";
 import "@vizmode/ui/tokens.css";
 import "@vizmode/ui/components.css";
@@ -42,15 +43,23 @@ try {
   }
   unavailable = true;
 }
-// Never cached, so an unshared story stops playing everywhere at once.
+// Never kept by the browser, so an unshared story stops playing
+// everywhere at once; kept a minute at the edge, which unsharing purges
+// (edge-cache.ts).
 Astro.response.headers.set("cache-control", "no-store");
+if (story !== null) {
+  markEdge(Astro.response.headers, { seconds: PAGE_SECONDS, tags: story.tags });
+}
 if (story === null) {
   Astro.response.status = unavailable ? 503 : 404;
 }
 const origin = new URL(env.VIZMODE_ORIGIN).origin;
 const title = story?.title ?? "A VizMode story";
 const page = story === null ? origin : storyUrl(origin, story.shareId);
-const base = `/shared/${encodeURIComponent(id)}`;
+const base =
+  story?.revision == null
+    ? `/shared/${encodeURIComponent(id)}`
+    : revisionPath(id, story.revision);
 const license = story?.license == null ? undefined : licenseFor(story.license);
 const credit =
   story?.license == null || license === undefined
