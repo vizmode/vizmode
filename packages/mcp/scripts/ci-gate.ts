@@ -17,6 +17,15 @@ import { spawnSync } from "node:child_process";
 /** The fast lane's workflow file. */
 export const WORKFLOW = "ci.yml";
 
+/**
+ * The events whose runs vouch for a commit: those only someone who can
+ * write to the repository starts. A pull request's run, a fork's above
+ * all, runs the workflow file as the pull request has it, which may
+ * pass anything; and a pull request from a branch here skips its job,
+ * a run that may read as passed though it checked nothing.
+ */
+const VOUCHING = new Set(["push", "workflow_dispatch"]);
+
 /** How long a run in progress is waited for: the lane's own timeout. */
 const WAIT_MS = 15 * 60_000;
 /** How long a run GitHub has not listed yet is waited for. */
@@ -30,6 +39,27 @@ export interface Run {
   readonly conclusion: string | null;
   readonly html_url: string;
   readonly created_at: string;
+  /** What started it: push, pull_request, workflow_dispatch… */
+  readonly event: string;
+  /** The workflow file it ran, from the repository's root. */
+  readonly path: string;
+  /** Where the commit it ran came from: a fork's, for a fork's pull request. */
+  readonly head_repository: { readonly full_name: string } | null;
+}
+
+/**
+ * The runs that may vouch for a commit in `repo`: the fast lane's own
+ * file, started by a push to `repo` or by hand there. Everything else is
+ * ignored, so a pull request from a fork can't vouch for a commit, even
+ * one that rewrites ci.yml to pass.
+ */
+export function vouching(runs: readonly Run[], repo: string): Run[] {
+  return runs.filter(
+    (r) =>
+      VOUCHING.has(r.event) &&
+      r.path === `.github/workflows/${WORKFLOW}` &&
+      r.head_repository?.full_name.toLowerCase() === repo.toLowerCase(),
+  );
 }
 
 export type Verdict =
@@ -109,7 +139,10 @@ async function runsOf(repo: string, sha: string): Promise<Run[]> {
       `GitHub answered ${r.status} for ${repo}'s ${WORKFLOW} runs: ${(await r.text()).slice(0, 200)}`,
     );
   }
-  return ((await r.json()) as { workflow_runs: Run[] }).workflow_runs;
+  return vouching(
+    ((await r.json()) as { workflow_runs: Run[] }).workflow_runs,
+    repo,
+  );
 }
 
 /**

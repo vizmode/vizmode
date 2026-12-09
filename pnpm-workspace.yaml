@@ -2,9 +2,12 @@ packages:
   - packages/*
   # The Cloudflare host stays a local spike until step 9 commits it.
   - "!packages/host-cf"
+# The only dependencies whose install scripts run: each fetches its
+# platform's binary. Every other package's are refused, so a package
+# that gains one in a later release doesn't run it unasked. (@resvg/resvg-js
+# was here too, but has no install script: its binaries are packages.)
 allowBuilds:
   esbuild: true
-  "@resvg/resvg-js": true
   workerd: true
 minimumReleaseAgeExclude:
   - lucide-react@1.88.0

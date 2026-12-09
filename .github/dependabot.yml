@@ -1,0 +1,24 @@
+# Keeps the workflows' pinned actions current: each is pinned to a
+# commit (ci.yml says why), and Dependabot moves the commit and its tag
+# comment together. Only minor and patch releases; a new major is a
+# change to make on purpose. A release is waited on for a week first,
+# so a compromised one has time to be found before it is proposed.
+#
+# npm packages are left to the security updates the repository's
+# settings turn on (notebooks/security.md): pnpm's release-age policy
+# and the lockfile decide the rest.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        patterns: ["*"]
