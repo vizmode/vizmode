@@ -28,6 +28,20 @@ const PLAYER = "[data-shares]";
  */
 const SAME_PRESS_MS = 500;
 
+/**
+ * Whether the page's window losing focus to the player at `blurredAt`
+ * closes the sheet, which a word from the player's Share opened at
+ * `openedAt`: only a press in the player well after the sheet opened.
+ * The press on Share that opened it moved the focus into the frame,
+ * which the page hears as a blur, and its word came by the relay's
+ * port; the frame is another process, so either may reach the page
+ * first, and that press's own blur, heard just before or just after
+ * the sheet opened, closed it again as it opened.
+ */
+export function leaveCloses(blurredAt: number, openedAt: number): boolean {
+  return blurredAt > openedAt + SAME_PRESS_MS;
+}
+
 /** Tells the page the player's Share was pressed, and where it is. */
 export function askToShare(at: ShareAt): void {
   window.dispatchEvent(new CustomEvent<ShareAt>(EVENT, { detail: at }));
@@ -88,21 +102,26 @@ export function useAskedToShare(
   useEffect(() => {
     // When a press in the player last closed the sheet.
     let leftAt = -Infinity;
+    // When a word from the player's Share last opened it.
+    let openedAt = -Infinity;
     const asked = (event: Event) => {
       if (now.current.open || performance.now() - leftAt < SAME_PRESS_MS) {
         now.current.onOpenChange(false);
         return;
       }
       setAnchor(besideShare((event as CustomEvent<ShareAt>).detail));
+      openedAt = performance.now();
       now.current.onOpenChange(true);
     };
     // A press in the player moves focus into its frame, which this page
     // hears only as its own window losing focus.
-    const left = () =>
+    const left = () => {
+      const blurredAt = performance.now();
       setTimeout(() => {
         const frame = playerFrame();
         if (
           now.current.open &&
+          leaveCloses(blurredAt, openedAt) &&
           frame !== null &&
           document.activeElement === frame
         ) {
@@ -110,6 +129,7 @@ export function useAskedToShare(
           now.current.onOpenChange(false);
         }
       }, 0);
+    };
     window.addEventListener(EVENT, asked);
     window.addEventListener("blur", left);
     return () => {
