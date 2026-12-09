@@ -99,7 +99,9 @@ export async function exportPage(
     );
   }
   const stored = await ExportR2.putPage(context.env.media, ref, page, {
-    name: storyFileName(record.title, record.id, "html"),
+    // Untitled, "vizmode-story": never the story's id, which says when
+    // it was begun and is what its share link keeps to itself.
+    name: storyFileName(record.title, "story", "html"),
     revision,
   });
   UsageOps.record(access, "export", 1);

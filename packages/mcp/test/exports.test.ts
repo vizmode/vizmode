@@ -96,6 +96,11 @@ const STEPS: readonly Record<string, unknown>[] = [
   { ...EQUATION("x^2 + y^2 = 1"), replace: "b2" },
 ];
 
+/** A story with no title. */
+const UNTITLED: readonly Record<string, unknown>[] = [
+  { script: [{ say: "A line with no title above it." }] },
+];
+
 void suite(
   "exports, posters and assets, narrated from a recording",
   { skip: !built && "run pnpm build first" },
@@ -114,6 +119,7 @@ void suite(
         },
       });
       await seed(s, recorded);
+      await seed(s, await recordNarration(UNTITLED));
     });
 
     after(async () => {
@@ -300,6 +306,27 @@ void suite(
         await fs.rm(root, { recursive: true, force: true });
       }
       assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("an untitled story's page is named without the story's id", async () => {
+      const ida = await person(s, "ida@example.com");
+      try {
+        const id = await replay(ida.client, UNTITLED);
+        await viewPage(ida.browser, `/s/${id}`);
+        await narrated(ida.browser, id);
+        const download = await ida.browser.request(
+          `${MCP}/api/sessions/${id}/export.html`,
+        );
+        assert.equal(download.status, 200);
+        await download.arrayBuffer();
+        const named = download.headers.get("content-disposition") ?? "";
+        // The id says when the story was begun, to the second, and is
+        // what its share link exists to keep to itself.
+        assert.ok(!named.includes(id), named);
+        assert.equal(named, 'attachment; filename="vizmode-story.html"');
+      } finally {
+        await ida.client.close();
+      }
     });
 
     void test("a story's poster is drawn when it changes, and only then", async () => {
