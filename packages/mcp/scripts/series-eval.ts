@@ -64,7 +64,7 @@ const JUDGE = MODELS.haiku!;
 const MAX_CALLS = 12;
 
 /** The most one answer may say: enough for a beat with a component. */
-const MAX_TOKENS = 8000;
+const MAX_TOKENS = 32000;
 
 type Grouping = "none" | "one" | "split";
 
@@ -242,27 +242,43 @@ async function converse(
       transcript.push({ role: "user", content: turn });
       let said = "";
       for (let n = 0; ; n++) {
-        const m = await anthropic.messages.create({
-          model,
-          max_tokens: MAX_TOKENS,
-          system,
-          tools,
-          messages: cached(transcript),
-        });
+        // Streamed: the SDK refuses a long output limit without it.
+        const m = await anthropic.messages
+          .stream({
+            model,
+            max_tokens: MAX_TOKENS,
+            system,
+            tools,
+            messages: cached(transcript),
+          })
+          .finalMessage();
         add(usage, m);
         transcript.push({ role: "assistant", content: m.content });
         said += m.content
           .flatMap((b) => (b.type === "text" ? [b.text] : []))
           .join("\n");
         const uses = m.content.filter((b) => b.type === "tool_use");
-        if (m.stop_reason !== "tool_use" || uses.length === 0) {
+        if (uses.length === 0) {
           break;
         }
+        // Every tool_use is answered, whatever the stop reason: the API
+        // refuses a next turn that leaves one unanswered. A call cut off at
+        // the output limit is answered with an error saying so.
+        const cut = m.stop_reason === "max_tokens";
         const results: ToolResultBlockParam[] = [];
         for (const u of uses) {
           calls++;
-          const r =
-            n >= MAX_CALLS
+          const r = cut
+            ? {
+                content: [
+                  {
+                    type: "text",
+                    text: "This call was cut off at the output limit, so it was not run: send it again, smaller.",
+                  },
+                ],
+                isError: true,
+              }
+            : n >= MAX_CALLS
               ? {
                   content: [
                     {
@@ -330,7 +346,11 @@ function groupingOf(stories: readonly { series: string | null }[]): Grouping {
   return titles.size === 1 && stories.length > 1 ? "one" : "split";
 }
 
-/** Asks the judge one yes-or-no question of Claude's replies. */
+/**
+ * Asks the judge one yes-or-no question of Claude's replies. The answer
+ * comes through a forced tool call, so no preamble or truncation can be
+ * read as "no".
+ */
 async function judge(
   anthropic: Anthropic,
   question: string,
@@ -339,9 +359,21 @@ async function judge(
 ): Promise<boolean> {
   const m = await anthropic.messages.create({
     model: JUDGE,
-    max_tokens: 10,
+    max_tokens: 1000,
     system:
-      "You grade a test of an AI assistant. You read its replies to a user, in order, and answer the question asked of them with one word: yes or no.",
+      "You grade a test of an AI assistant. You read its replies to a user, in order, and answer the question asked of them.",
+    tools: [
+      {
+        name: "answer",
+        description: "Give the answer to the question.",
+        input_schema: {
+          type: "object",
+          properties: { yes: { type: "boolean" } },
+          required: ["yes"],
+        },
+      },
+    ],
+    tool_choice: { type: "tool", name: "answer" },
     messages: [
       {
         role: "user",
@@ -350,12 +382,11 @@ async function judge(
     ],
   });
   add(usage, m);
-  const answer = m.content
-    .flatMap((b) => (b.type === "text" ? [b.text] : []))
-    .join("")
-    .trim()
-    .toLowerCase();
-  return answer.startsWith("yes");
+  const call = m.content.find((b) => b.type === "tool_use");
+  if (call === undefined) {
+    throw new Error(`the judge gave no answer (stop: ${m.stop_reason})`);
+  }
+  return (call.input as { yes?: unknown }).yes === true;
 }
 
 const SAID =
@@ -517,6 +548,7 @@ function fakeFetch(c: () => Case): typeof fetch {
   return (async (_url: string, init: RequestInit) => {
     const body = JSON.parse(init.body as string) as {
       model: string;
+      stream?: boolean;
       system: string | { text: string }[];
       messages: { role: string; content: unknown }[];
     };
@@ -524,30 +556,101 @@ function fakeFetch(c: () => Case): typeof fetch {
       typeof body.system === "string"
         ? body.system
         : body.system.map((b) => b.text).join("");
+    const usage = {
+      input_tokens: Math.round((init.body as string).length / 4),
+      output_tokens: 200,
+      cache_read_input_tokens: 0,
+      cache_creation_input_tokens: 0,
+    };
     const reply = (
       content: unknown[],
       stop: "tool_use" | "end_turn",
-    ): Response =>
-      new Response(
-        JSON.stringify({
-          id: "msg_dry",
-          type: "message",
-          role: "assistant",
-          model: body.model,
-          stop_reason: stop,
-          stop_details: null,
-          content,
-          usage: {
-            input_tokens: Math.round((init.body as string).length / 4),
-            output_tokens: 200,
-            cache_read_input_tokens: 0,
-            cache_creation_input_tokens: 0,
+    ): Response => {
+      const message = {
+        id: "msg_dry",
+        type: "message",
+        role: "assistant",
+        model: body.model,
+        stop_reason: stop,
+        stop_details: null,
+        content,
+        usage,
+      };
+      if (body.stream !== true) {
+        return new Response(JSON.stringify(message), {
+          headers: { "content-type": "application/json" },
+        });
+      }
+      // The same message as server-sent events, as messages.stream reads it.
+      const events: [string, unknown][] = [
+        [
+          "message_start",
+          {
+            type: "message_start",
+            message: { ...message, content: [], stop_reason: null },
           },
-        }),
-        { headers: { "content-type": "application/json" } },
+        ],
+      ];
+      content.forEach((block, index) => {
+        const b = block as { type: string; text?: string; input?: unknown };
+        events.push([
+          "content_block_start",
+          {
+            type: "content_block_start",
+            index,
+            content_block:
+              b.type === "text"
+                ? { type: "text", text: "" }
+                : { ...b, input: {} },
+          },
+        ]);
+        events.push([
+          "content_block_delta",
+          {
+            type: "content_block_delta",
+            index,
+            delta:
+              b.type === "text"
+                ? { type: "text_delta", text: b.text }
+                : {
+                    type: "input_json_delta",
+                    partial_json: JSON.stringify(b.input),
+                  },
+          },
+        ]);
+        events.push([
+          "content_block_stop",
+          { type: "content_block_stop", index },
+        ]);
+      });
+      events.push([
+        "message_delta",
+        {
+          type: "message_delta",
+          delta: { stop_reason: stop, stop_sequence: null },
+          usage: { output_tokens: usage.output_tokens },
+        },
+      ]);
+      events.push(["message_stop", { type: "message_stop" }]);
+      return new Response(
+        events
+          .map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`)
+          .join(""),
+        { headers: { "content-type": "text/event-stream" } },
       );
+    };
     if (system.startsWith("You grade")) {
-      return reply([{ type: "text", text: "yes" }], "end_turn");
+      return reply(
+        [
+          {
+            type: "tool_use",
+            id: "toolu_dry_judge",
+            name: "answer",
+            input: { yes: true },
+          },
+        ],
+        "tool_use",
+      );
     }
     const kase = c();
     const turnsSoFar = body.messages.filter(
