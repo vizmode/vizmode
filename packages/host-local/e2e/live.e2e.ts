@@ -1069,9 +1069,10 @@ export default component({
         "play b2",
         "ended b2",
       ]);
-      // At the end of what has come, which may still grow: Play.
+      // At the end of what has come, which may still grow: Replay, at once.
       await page.waitForSelector(
-        '.transport button[aria-label="Play (space)"]',
+        '.transport button[aria-label="Replay (space)"]',
+        { timeout: 3000 },
       );
     } finally {
       await browser.close();
@@ -1097,9 +1098,10 @@ export default component({
         script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
       });
       await live.until("b1 never ended", (l) => plays(l).includes("ended b1"));
-      // At the end of what has come, which may still grow: Play, not Replay.
+      // At the end of what has come, which may still grow: Replay, at once.
       await page.waitForSelector(
-        '.transport button[aria-label="Play (space)"]',
+        '.transport button[aria-label="Replay (space)"]',
+        { timeout: 3000 },
       );
       // The user switches to another tab, and back.
       await page.evaluate(() => {
@@ -1118,6 +1120,11 @@ export default component({
         ],
       });
       await page.waitForSelector(".start", { timeout: 15_000 });
+      // The turn that came turns Replay back into Play.
+      await page.waitForSelector(
+        '.transport button[aria-label="Play (space)"]',
+        { timeout: 3000 },
+      );
       await page.waitForTimeout(1000);
       assert.ok(!plays(await live.events()).includes("play b2"), "b2 waits");
       await page.click('.transport button[aria-label="Play (space)"]');
@@ -1433,12 +1440,13 @@ export default component({
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(live.url);
       // The window plays the turns no one has heard, from the first,
-      // then rests at the end, where more may come: Play, not Replay.
+      // then rests at the end, where more may come: Replay, at once.
       await live.until("b3 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b3"),
       );
       await page.waitForSelector(
-        '.transport button[aria-label="Play (space)"]',
+        '.transport button[aria-label="Replay (space)"]',
+        { timeout: 3000 },
       );
 
       // A tick between each pair of turns, the scene's the stronger.

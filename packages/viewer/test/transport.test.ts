@@ -55,10 +55,11 @@ const plays = (effects: readonly Effect[]) =>
   effects.filter((e) => e.do === "play");
 
 void suite("transport: the play button's face", () => {
-  void test("says what pressing it does: Pause while playing, Replay only when finished, else Play", () => {
+  void test("says what pressing it does: Pause while playing, Replay at the end of what it has, else Play", () => {
     assert.equal(face(state({ phase: "playing" })), "pause");
     assert.equal(face(state({ phase: "finished", open: false })), "replay");
-    for (const phase of ["paused", "waiting", "blocked", "behind"] as const) {
+    assert.equal(face(state({ phase: "waiting" })), "replay");
+    for (const phase of ["paused", "blocked", "behind"] as const) {
       assert.equal(face(state({ phase })), "play", phase);
     }
     assert.equal(
@@ -67,18 +68,47 @@ void suite("transport: the play button's face", () => {
     );
     assert.equal(
       face(state({ phase: "scrubbing", before: "waiting" })),
-      "play",
+      "replay",
     );
   });
 
-  void test("waiting at the end of what arrived, with more to come, says Play, never Replay", () => {
+  // The user, verbatim: "If it's the end of the story, at that moment,
+  // show a restart button. If a new beat is added, turn it back into a
+  // play button." No timer.
+  void test("at the end of what arrived, with more to come, says Replay at once", () => {
     const { s } = run(state({ phase: "playing", head: at(0, 0) }), {
       type: "end",
       turn: 0,
       away: false,
     });
     assert.equal(s.phase, "waiting");
-    assert.equal(face(s), "play");
+    assert.equal(face(s), "replay");
+  });
+
+  void test("a beat that comes then turns it back: Pause as it plays on for someone following, else Play", () => {
+    // Followed to the end: the new turn plays on, and the button pauses.
+    const following = run(state({ phase: "playing", head: at(0, 0) }), {
+      type: "end",
+      turn: 0,
+      away: false,
+    }).s;
+    const [on, effects] = step(following, { type: "arrive", last: 1 });
+    assert.equal(on.phase, "playing");
+    assert.equal(face(on), "pause");
+    assert.deepEqual(plays(effects), [{ do: "play", head: at(1, 0), to: 1 }]);
+    // Paused at the end: it waits, Play, which plays the new turn.
+    const [held] = step(state({ intent: "pause" }), {
+      type: "arrive",
+      last: 1,
+    });
+    assert.equal(face(held), "play");
+    const [t, more] = step(held, { type: "press", head: endOf(0) });
+    assert.equal(t.phase, "playing");
+    assert.deepEqual(plays(more), [{ do: "play", head: at(1, 0), to: 1 }]);
+  });
+
+  void test("a view waiting for its first turn says Play, never Replay", () => {
+    assert.equal(face(state({ first: 3, last: 2, head: endOf(2) })), "play");
   });
 
   void test("a Play shows over the scene only when a play waits for the user", () => {
@@ -123,19 +153,14 @@ void suite("transport: what the user asks for", () => {
     assert.deepEqual(plays(effects), [{ do: "play", head: at(1, 0), to: 1 }]);
   });
 
-  void test("Play with nothing yet to play says the next turn should play, and still says Play", () => {
-    const [s, effects] = step(state({ intent: "pause" }), {
-      type: "press",
-      head: endOf(0),
-    });
-    assert.equal(s.phase, "waiting");
+  void test("Replay at the end of what arrived plays the view again from its first turn", () => {
+    const [s, effects] = step(
+      state({ intent: "pause", first: 1, last: 2, head: endOf(2) }),
+      { type: "press", head: endOf(2) },
+    );
+    assert.equal(s.phase, "playing");
     assert.equal(s.intent, "play");
-    assert.equal(face(s), "play");
-    assert.deepEqual(effects, [{ do: "share" }]);
-    // So the next turn plays when it comes.
-    const [t, more] = step(s, { type: "arrive", last: 1 });
-    assert.equal(t.phase, "playing");
-    assert.deepEqual(plays(more), [{ do: "play", head: at(1, 0), to: 1 }]);
+    assert.deepEqual(plays(effects), [{ do: "play", head: at(1, 0), to: 2 }]);
   });
 
   void test("Replay restarts only the finished story, from the view's first turn", () => {
@@ -354,7 +379,7 @@ void suite("transport: turns arriving and changing", () => {
       { type: "remove", last: 0, head: endOf(0) },
     );
     assert.equal(s.phase, "waiting");
-    assert.equal(face(s), "play");
+    assert.equal(face(s), "replay");
     assert.deepEqual(effects, []);
     // A run on a turn still there plays on.
     const [t] = step(state({ phase: "playing", head: at(0, 1), last: 1 }), {
@@ -376,44 +401,6 @@ void suite("transport: turns arriving and changing", () => {
     const [s] = step(playing, { type: "end", turn: 0, away: false });
     assert.equal(s.phase, "finished");
     assert.equal(face(s), "replay");
-  });
-});
-
-void suite("transport: waiting a while at the end of what arrived", () => {
-  // A reply's view learns it is over only when the next reply begins,
-  // or never if its looks are refused: the end of a conversation's last
-  // reply waits for good. There, Play did nothing and Replay never came.
-  void test("says Replay once it has waited a while, and replays from the view's first turn", () => {
-    const waiting = state({ first: 1, last: 2, head: endOf(2) });
-    assert.equal(face(waiting), "play");
-    const [idle] = step(waiting, { type: "idle" });
-    assert.equal(face(idle), "replay");
-    const [s, effects] = step(idle, { type: "press", head: endOf(2) });
-    assert.equal(s.phase, "playing");
-    assert.equal(s.intent, "play");
-    assert.deepEqual(plays(effects), [{ do: "play", head: at(1, 0), to: 2 }]);
-  });
-
-  void test("a turn arriving after the wait plays as before, and the wait starts again", () => {
-    const [idle] = step(state({ intent: "pause", last: 0 }), { type: "idle" });
-    const [s] = step(idle, { type: "arrive", last: 1 });
-    assert.equal(s.idle, false);
-    assert.equal(face(s), "play");
-  });
-
-  void test("a view waiting for its first turn never says Replay", () => {
-    const [idle] = step(state({ first: 3, last: 2, head: endOf(2) }), {
-      type: "idle",
-    });
-    assert.equal(face(idle), "play");
-  });
-
-  void test("idle means nothing while it plays or is paused", () => {
-    const [s] = step(state({ phase: "playing", head: at(0, 0) }), {
-      type: "idle",
-    });
-    assert.equal(face(s), "pause");
-    assert.notEqual(s.idle, true);
   });
 });
 
@@ -704,7 +691,7 @@ void suite("transport: the user's three reported sequences", () => {
         { do: "extend", to: 1 },
       ],
     );
-    assert.equal(face(s), "play", "Play, not Replay: the reply may add more");
+    assert.equal(face(s), "replay", "at the end of what it has: Replay");
   });
 
   void test("a follow-up's view continues when its turn arrives", () => {
