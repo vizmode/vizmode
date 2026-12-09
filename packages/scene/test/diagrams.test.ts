@@ -572,6 +572,36 @@ void suite("focus and pulse on parts", () => {
     assert.ok(body.every((m) => Math.abs(m.opacity - FOCUS_DIM) < 1e-9));
   });
 
+  void test("a part named by its path is focused within its node: lit, the rest of the node dimmed but drawn", () => {
+    const other: SceneNode = {
+      id: "other",
+      use: "Box",
+      props: { label: "beside" },
+      place: { at: "right" },
+    };
+    const f = run(scene([organ, other], { focus: ["organ.spots.s1"] }));
+    assert.deepEqual(errors(f), []);
+    const lit = marksOf(f, "organ/spots/s1");
+    assert.ok(lit.length > 0 && lit.every((m) => m.opacity === 1));
+    for (const rest of [
+      "organ/body",
+      "organ/core",
+      "organ/spots/s0",
+      "organ/spots/s2",
+    ]) {
+      const ms = marksOf(f, rest);
+      assert.ok(ms.length > 0, rest);
+      assert.ok(
+        ms.every((m) => Math.abs(m.opacity - FOCUS_DIM) < 1e-9),
+        `${rest} is dimmed, not hidden`,
+      );
+    }
+    assert.ok(
+      marksOf(f, "other").every((m) => m.opacity < 1 && m.opacity > 0),
+      "other nodes dim as well",
+    );
+  });
+
   void test("a focused hole keeps the shape it is cut from lit", () => {
     // Pores as dark as the background on an envelope, as the cell
     // session drew them: dimming the envelope would leave nothing for

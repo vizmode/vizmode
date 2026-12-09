@@ -1114,8 +1114,12 @@ export function registerTools(
       const s = sessions.current;
       const own = s.record.libraries[s.libraryVersion - 1]?.sources ?? {};
       const lib = s.library();
+      // The source edits go to: pending, as a check left it, or else
+      // the latest beat's.
+      const pendingNote = (n: string) =>
+        `${n} is pending, as the last check left it; the next commit takes it, and edits go to it:`;
       if (lines !== undefined || find !== undefined) {
-        const src = name === undefined ? undefined : own[name];
+        const src = name === undefined ? undefined : s.currentSource(name);
         if (src === undefined || names !== undefined) {
           return {
             isError: true,
@@ -1126,15 +1130,37 @@ export function registerTools(
             ],
           };
         }
-        return { content: [text(sourcePart(name!, src, lines, find))] };
+        return {
+          content: [
+            ...(src.pending ? [text(pendingNote(name!))] : []),
+            text(sourcePart(name!, src.source, lines, find)),
+          ],
+        };
       }
       const asked = [...(name === undefined ? [] : [name]), ...(names ?? [])];
+      const alone =
+        name !== undefined && names === undefined && props !== true
+          ? s.currentSource(name)
+          : undefined;
+      if (alone !== undefined) {
+        return {
+          content: [
+            ...(alone.pending ? [text(pendingNote(name!))] : []),
+            text(alone.source),
+          ],
+        };
+      }
       if (asked.length > 0) {
         const one = (n: string): string | undefined => {
-          const src = own[n];
+          const src = s.currentSource(n);
           const comp = lib.get(n) ?? s.library(0).get(n);
           if (src !== undefined && (props !== true || comp === undefined)) {
-            return asked.length === 1 ? src : `${n}, its source:\n${src}`;
+            const head = src.pending
+              ? `${pendingNote(n)}\n`
+              : asked.length === 1
+                ? ""
+                : `${n}, its source:\n`;
+            return `${head}${src.source}`;
           }
           if (comp === undefined) {
             return undefined;

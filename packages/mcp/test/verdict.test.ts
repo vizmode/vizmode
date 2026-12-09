@@ -86,9 +86,29 @@ interface VerdictOpsT {
   ): Verdict.Settings;
   gate(
     access: Access,
-    ask: { studioId: string; model: string; rerun: boolean; dailyCap: number },
+    ask: {
+      studioId: string;
+      model: string;
+      rerun: boolean;
+      dailyCap: number;
+      dayMs?: number;
+    },
     now: number,
   ): Gate;
+  room(
+    access: Access,
+    ask: {
+      studioId: string;
+      running: boolean;
+      dailyCap: number;
+      dayMs?: number | undefined;
+    },
+    now: number,
+  ): {
+    readonly room: number | null;
+    readonly retryAt: number | null;
+    readonly perDay: number | null;
+  };
   settle(
     access: Access,
     s: SettleT,
@@ -359,6 +379,59 @@ void suite("the review agent's records", () => {
       ),
       { go: false, why: "unpriced" },
     );
+  });
+
+  void test("room for a series' stories: the cap, less the day's reviews and those begun; none needed where the agent doesn't run", () => {
+    const ask = {
+      studioId: STUDIO,
+      running: true,
+      dailyCap: 4,
+      dayMs: 60_000,
+    };
+    assert.deepEqual(VerdictOps.room(access, ask, NOW), {
+      room: 4,
+      retryAt: null,
+      perDay: 4,
+    });
+    // One waiting for the agent, one still being prepared: both begun.
+    submit();
+    Unprepared.submit(access, def("rev-unprepared", "being-prepared"));
+    assert.equal(VerdictOps.room(access, ask, NOW).room, 2);
+    // Two counted today: none left, and while two are begun, it asks
+    // again within minutes, or as the day turns if sooner.
+    const gate = { studioId: STUDIO, model: "claude-haiku-5-5", rerun: false };
+    assert.ok(
+      VerdictOps.gate(access, { ...gate, dailyCap: 4, dayMs: 60_000 }, NOW).go,
+    );
+    assert.ok(
+      VerdictOps.gate(access, { ...gate, dailyCap: 4, dayMs: 60_000 }, NOW).go,
+    );
+    const full = VerdictOps.room(access, ask, NOW);
+    assert.equal(full.room, 0);
+    assert.equal(full.retryAt, (Math.floor(NOW / 60_000) + 1) * 60_000);
+    // The next day's reviews are counted afresh.
+    assert.equal(VerdictOps.room(access, ask, NOW + 60_000).room, 2);
+    // A UTC day: past the cap with nothing begun, it asks as the day turns.
+    const other = { ...ask, studioId: "f".repeat(32), dayMs: undefined };
+    for (let i = 0; i < 4; i++) {
+      VerdictOps.gate(
+        access,
+        { ...gate, studioId: other.studioId, dailyCap: 4 },
+        NOW,
+      );
+    }
+    assert.deepEqual(VerdictOps.room(access, other, NOW), {
+      room: 0,
+      retryAt: Date.parse("2026-12-08T00:00:00Z"),
+      perDay: 4,
+    });
+    // No agent, or mode off: no limit.
+    assert.equal(
+      VerdictOps.room(access, { ...ask, running: false }, NOW).room,
+      null,
+    );
+    VerdictOps.setSettings(access, { mode: "off" }, NOW);
+    assert.equal(VerdictOps.room(access, ask, NOW).room, null);
   });
 
   void test("spend settles to what was used, and an unchanged story's verdict is reused", () => {

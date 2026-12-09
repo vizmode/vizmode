@@ -6,7 +6,7 @@ import { component, z } from "../src/component.ts";
 import type { Element } from "../src/element.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
 import type { Path } from "../src/path.ts";
 import { pathBounds } from "../src/path.ts";
 import type { SceneNode } from "../src/scene.ts";
@@ -61,6 +61,68 @@ void suite("element options", () => {
     assert.notEqual(ring.stroke, null);
     assert.equal(solid.stroke, null);
     assert.notEqual(solid.fill, null);
+  });
+
+  void test("color: null inherits the color, as an unset one does, and any non-color says so in words", () => {
+    const f = draw(() => [
+      rect(1, 1, { key: "box", color: null, fill: null, dash: [0.1, 0.1] }),
+      text("hi", { key: "t", color: null, halo: null } as never),
+      circle(0.5, { key: "c", color: "none" }),
+    ]);
+    assert.deepEqual(
+      f.issues.filter((i) => i.severity === "error").map(formatIssue),
+      [],
+    );
+    const box = f.marks.find((m) => m.key === "d/box")!;
+    assert.notEqual(box.stroke, null, "drawn in the inherited ink");
+    assert.ok(!f.marks.some((m) => m.halo === true), "halo: null is none");
+    const bad = draw(() => [rect(1, 1, { key: "x", color: 3 } as never)]);
+    assert.match(
+      bad.issues.map(formatIssue).join("\n"),
+      /color: 3 is not a color; give a palette name such as "teal", "#rrggbb", or leave it out/,
+    );
+    assert.doesNotMatch(bad.issues.map(formatIssue).join("\n"), /reading/);
+  });
+
+  void test('text with "backing" knocks out what lies under its whole box, between its letters too', () => {
+    const f = draw(() => [
+      rect(3, 1, { key: "box", fill: null, dash: [0.1, 0.1] }),
+      text("Shards", {
+        key: "t",
+        align: "center",
+        valign: "middle",
+        backing: true,
+      }),
+    ]);
+    assert.deepEqual(
+      f.issues.filter((i) => i.severity === "error").map(formatIssue),
+      [],
+    );
+    const at = (key: string) => f.marks.findIndex((m) => m.key === key);
+    const backing = f.marks[at("d/t/backing~halo")]!;
+    assert.ok(backing !== undefined, f.marks.map((m) => m.key).join(" "));
+    assert.equal(backing.halo, true);
+    assert.equal(backing.stroke, null);
+    assert.ok(at("d/box") < at("d/t/backing~halo"), "over what came before");
+    const glyphs = f.marks.filter((m) => m.glyph !== undefined);
+    assert.ok(
+      glyphs.every((g) => f.marks.indexOf(g) > f.marks.indexOf(backing)),
+    );
+    // It covers every letter, and the gaps between them.
+    const box = markBox(backing);
+    for (const g of glyphs) {
+      const b = markBox(g);
+      assert.ok(b.x0 >= box.x0 && b.x1 <= box.x1, g.glyph);
+    }
+    assert.match(frameToSvg(f, { width: 400 }), /<path/);
+    // A color matches what the text sits on; a bad value says so.
+    const tinted = draw(() => text("x", { key: "t", backing: "gold" }));
+    assert.ok(tinted.marks.some((m) => m.key === "d/t/backing~halo"));
+    const bad = draw(() => text("x", { key: "t", backing: 7 } as never));
+    assert.match(
+      bad.issues.map(formatIssue).join("\n"),
+      /backing is true, for the background's color, or a color such as "green-dark"/,
+    );
   });
 
   void test("an option no element reads is warned of, naming the element and what was meant", () => {

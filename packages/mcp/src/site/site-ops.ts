@@ -435,12 +435,28 @@ async function ownerOf(
       };
 }
 
+/** A story's submission, as its owner's pages show it (MyStory's). */
+export function publicationOf(status: Status): MyStory["publication"] {
+  const p = status.publication;
+  return p === null
+    ? null
+    : {
+        state: p.state,
+        category: p.category,
+        submittedAt: p.submittedAt,
+        galleryId: p.state === "published" ? p.galleryId : null,
+        reason: p.reason,
+        license: p.license,
+        prepared: p.prepared,
+        change: p.change,
+      };
+}
+
 function mine(
   e: Studio.ExplainerVal,
   status: Status,
   series: StoryPlace | null,
 ): MyStory {
-  const p = status.publication;
   return {
     series,
     id: e.storyId,
@@ -457,19 +473,7 @@ function mine(
     updatedAt: new Date(e.updatedAt).toISOString(),
     share: status.share,
     tally: status.tally,
-    publication:
-      p === null
-        ? null
-        : {
-            state: p.state,
-            category: p.category,
-            submittedAt: p.submittedAt,
-            galleryId: p.state === "published" ? p.galleryId : null,
-            reason: p.reason,
-            license: p.license,
-            prepared: p.prepared,
-            change: p.change,
-          },
+    publication: publicationOf(status),
   };
 }
 
@@ -1079,11 +1083,45 @@ function namesOf(ids: readonly LicenseId[]): string {
     : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
 }
 
+/**
+ * What publishing one of the person's stories asks, from its Share sheet
+ * or for its series (contract's Publishing); null for a story not theirs.
+ */
+export async function publishingFor(
+  env: Env,
+  personId: string,
+  storyId: string,
+): Promise<Publishing | null> {
+  const owner = await ownerOf(env, personId, storyId);
+  return owner === null ? null : publishingOf(env, owner);
+}
+
 export async function publish(
   env: Env,
   personId: string,
   storyId: string,
   request: PublishRequest,
+): Promise<Outcome> {
+  if (await env.AUTH.isMemberAccount(personId)) {
+    return refused(WORK_NO_PUBLISH);
+  }
+  return submitStory(env, personId, storyId, request, { counted: true });
+}
+
+/**
+ * Submits one of the person's stories for the gallery, as `publish`
+ * does, once the caller has refused a work account: from its own Share
+ * sheet, `counted` against the publishing limit; or as its series is
+ * published, not counted, since the series' publishing was, once for
+ * all its stories. `orCategory` is the shelf a story with none takes:
+ * its series'.
+ */
+export async function submitStory(
+  env: Env,
+  personId: string,
+  storyId: string,
+  request: PublishRequest,
+  o: { readonly counted: boolean; readonly orCategory?: CategoryId | null },
 ): Promise<Outcome> {
   const given = (request ?? {}) as {
     category?: unknown;
@@ -1091,9 +1129,6 @@ export async function publish(
     credit?: unknown;
     pictures?: unknown;
   };
-  if (await env.AUTH.isMemberAccount(personId)) {
-    return refused(WORK_NO_PUBLISH);
-  }
   const asked = given.category;
   if (asked !== undefined && !isCategoryId(asked)) {
     return refused("Choose one of the gallery's categories.");
@@ -1137,11 +1172,20 @@ export async function publish(
       "Say that you have the right to publish the pictures it shows from outside VizMode.",
     );
   }
-  // A shelf other than the story's is the person's choice from now on.
-  if (asked !== undefined && asked !== owner.listed.category) {
-    await StoryClient.setCategory(env, owner.ref, owner.caller, asked);
+  // A shelf other than the story's is the person's choice from now on;
+  // a story with none, published with its series, takes the series'.
+  const shelf =
+    asked ??
+    (owner.listed.category === null ? (o.orCategory ?? undefined) : undefined);
+  if (shelf !== undefined && shelf !== owner.listed.category) {
+    await StoryClient.setCategory(env, owner.ref, owner.caller, shelf);
   }
-  const submitted = await StoryClient.submit(env, owner.ref, owner.caller);
+  const submitted = await StoryClient.submit(
+    env,
+    owner.ref,
+    owner.caller,
+    o.counted,
+  );
   if (!submitted.ok) {
     return refused(...submitted.problems);
   }

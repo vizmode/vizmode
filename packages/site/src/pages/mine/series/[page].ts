@@ -5,7 +5,8 @@
  *
  * - GET: to the series' one page; as JSON, the series as its owner sees
  *   it ({ok, series}), which a dialog asks for again after a change it
- *   made only in part.
+ *   made only in part; with `?publishing`, what publishing it would do
+ *   to each of its stories ({ok, publishing}), for the publish sheet.
  * - POST, answered as JSON (SeriesOutcome, or a Deletion for `delete`);
  *   without script, back to the series' page, or to the Series tab once
  *   deleted. Only from this site's own pages (account.ts's fromThisSite):
@@ -18,8 +19,11 @@
  *   - `share` and `unshare`: its link;
  *   - `share-stories`: shares by link those of its stories (`story`)
  *     that are private, so people with the series' link see them too;
- *   - `publish` (with a `category` to set first, if given) and
- *     `unpublish`;
+ *   - `publish` (with a `category` to set first, if given): the series
+ *     and its stories not yet published, under one `license` and
+ *     `credit`, with `pictures` "yes" for the person's word on pictures
+ *     from outside VizMode;
+ *   - `unpublish`, with `stories` "yes" to take its stories out too;
  *   - `delete`: the series, never a story.
  *
  * The service has the last word on every one, and checks each series
@@ -30,11 +34,14 @@ import type { APIRoute } from "astro";
 import { fromThisSite } from "../../../account.ts";
 import { isCategoryId } from "../../../contract/categories.ts";
 import type { Deletion } from "../../../contract/contract.ts";
+import type { LicenseId } from "../../../contract/licenses.ts";
+import { isLicenseId } from "../../../contract/licenses.ts";
 import type {
   SeriesChange,
   SeriesOutcome,
   SeriesService,
 } from "../../../contract/series.ts";
+import type { PublishingOutcome } from "../../../series-owner.ts";
 import { siteEnv } from "../../../env.ts";
 import { seriesOf, seriesPath } from "../../../series.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
@@ -86,11 +93,20 @@ export const GET: APIRoute = async ({ request, params, redirect }) => {
   if (visitor === undefined) {
     return signedOut();
   }
-  let outcome: SeriesOutcome;
+  let outcome: SeriesOutcome | PublishingOutcome;
   try {
-    outcome = valid
-      ? await owned(seriesOf(env), visitor.personId, page)
-      : refused(NOT_YOURS);
+    if (!valid) {
+      outcome = refused(NOT_YOURS);
+    } else if (new URL(request.url).searchParams.has("publishing")) {
+      const publishing = await seriesOf(env).seriesPublishing(
+        visitor.personId,
+        page,
+      );
+      outcome =
+        publishing === null ? refused(NOT_YOURS) : { ok: true, publishing };
+    } else {
+      outcome = await owned(seriesOf(env), visitor.personId, page);
+    }
   } catch (error) {
     if (!(error instanceof ServiceUnavailable)) {
       throw error;
@@ -199,9 +215,13 @@ export const POST: APIRoute = async ({ request, params, redirect }) => {
     };
   };
 
-  /** Publishes it, its shelf set first where one is given. */
+  /**
+   * Publishes it and its stories, its shelf set first where one is
+   * given, under the license and credit chosen for them all.
+   */
   const publish = async (): Promise<SeriesOutcome> => {
     const category = text("category");
+    const license = text("license");
     if (category !== undefined && category !== "") {
       if (!isCategoryId(category)) {
         return refused("Choose one of the gallery's categories.");
@@ -211,7 +231,13 @@ export const POST: APIRoute = async ({ request, params, redirect }) => {
         return set;
       }
     }
-    return service.publishSeries(personId, page);
+    // The service checks the license, after what refuses before it (a
+    // work account).
+    return service.publishSeries(personId, page, {
+      license: (isLicenseId(license) ? license : "") as LicenseId,
+      credit: text("credit") ?? "",
+      pictures: text("pictures") === "yes",
+    });
   };
 
   let outcome: SeriesOutcome | Deletion;
@@ -250,7 +276,11 @@ export const POST: APIRoute = async ({ request, params, redirect }) => {
           outcome = await publish();
           break;
         case "unpublish":
-          outcome = await service.unpublishSeries(personId, page);
+          outcome = await service.unpublishSeries(
+            personId,
+            page,
+            text("stories") === "yes",
+          );
           break;
         case "delete":
           outcome = await service.deleteSeries(personId, page);

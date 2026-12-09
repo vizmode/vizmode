@@ -19,6 +19,8 @@ export interface Env {
   readonly AUTH: Service<AuthRpc>;
   /** MCP calls per person; tool calls can be costly engine jobs. */
   readonly MCP_LIMIT: RateLimit;
+  /** The in-chat views' reads per person (service.ts's VIEW_READS). */
+  readonly VIEW_LIMIT: RateLimit;
   /** Viewer sign-in callbacks per address. */
   readonly SIGNIN_LIMIT: RateLimit;
   /** This Worker's origin: the resource tokens are for, MCP at its root. */
@@ -75,8 +77,14 @@ export interface Env {
   readonly REVIEW_MODEL?: string;
   /** How hard the review agent thinks: "high" unless set. */
   readonly REVIEW_EFFORT?: string;
-  /** Agent reviews one person may have in a day: 5 unless set. */
+  /** Agent reviews one person may have in a day: 20 unless set. */
   readonly REVIEW_DAILY_PER_PERSON?: string;
+  /**
+   * Set only by the tests, and taken only with VIZMODE_NO_NETWORK: the
+   * length, in ms, of the day the daily reviews are counted in, a UTC
+   * day otherwise (reviewer-env.ts's budgetDayMsOf).
+   */
+  readonly VIZMODE_REVIEW_DAY_MS?: string;
   /**
    * Set only by the tests, and taken only with VIZMODE_NO_NETWORK:
    * "fixture" reviews with reviewer-fixture.ts, never the network.

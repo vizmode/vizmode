@@ -411,7 +411,12 @@ void suite(
       });
       assert.ok(made.ok, JSON.stringify(made));
       const page = made.series.page;
-      const sent = await stories<SeriesOutcome>("publishSeries", bob, page);
+      const sent = await stories<SeriesOutcome>(
+        "publishSeries",
+        bob,
+        page,
+        LICENSED,
+      );
       assert.ok(sent.ok, JSON.stringify(sent));
       const first = agentOf(await verdictOn(page));
       assert.equal(first.decision, "approve");
@@ -502,7 +507,12 @@ void suite(
         });
         assert.ok(made.ok, JSON.stringify(made));
         const page = made.series.page;
-        const sent = await stories<SeriesOutcome>("publishSeries", cy, page);
+        const sent = await stories<SeriesOutcome>(
+          "publishSeries",
+          cy,
+          page,
+          LICENSED,
+        );
         assert.ok(sent.ok, JSON.stringify(sent));
         await verdictOn(page);
         assert.notDeepEqual(await kept(page), [], "review kept its input");

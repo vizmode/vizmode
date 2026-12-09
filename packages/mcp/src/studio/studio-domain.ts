@@ -24,6 +24,11 @@ import type {
 } from "../series/series-ops.ts";
 import * as SeriesOps from "../series/series-ops.ts";
 import * as SeriesSql from "../series/series-sql.ts";
+import type * as Queued from "../series-queue/series-queue.ts";
+import * as QueueOps from "../series-queue/series-queue-ops.ts";
+import * as QueueSql from "../series-queue/series-queue-sql.ts";
+import { submitQueued } from "../site/site-series-publish.ts";
+import type { Room } from "../verdict/verdict-ops.ts";
 import type * as Studio from "./studio.ts";
 import type { ConversationAsk } from "./studio-ops.ts";
 import * as StudioOps from "./studio-ops.ts";
@@ -347,10 +352,83 @@ export class StudioDomain extends DurableObject<Env> {
     );
   }
 
+  // ---- A published series' stories waiting their turn (series-queue/). ----
+
+  /** One pass of the line at a time: each reads what the last left. */
+  readonly #draining = new Serial();
+
+  /**
+   * Puts these stories of a series being published in line for review,
+   * then sends as many as the day's reviews have room for now; the
+   * rest go on this object's alarm.
+   */
+  async queueSeries(
+    stories: readonly Omit<Queued.Def, "studioId">[],
+  ): Promise<void> {
+    const access = { context: required(this) };
+    QueueOps.queue(access, stories, Date.now());
+    await this.#drain();
+  }
+
+  /** The stories of one of the person's series waiting their turn. */
+  seriesWaiting(seriesId: string): string[] {
+    return QueueOps.waiting({ context: required(this) }, seriesId);
+  }
+
+  /** Forgets the stories waiting for a series, as it is unpublished. */
+  cancelSeriesQueue(seriesId: string): void {
+    QueueOps.cancel({ context: required(this) }, seriesId);
+  }
+
+  /**
+   * One pass of the line (QueueOps.drain), its room asked of the
+   * PublicDomain, each story sent as its series' publishing would; and
+   * the alarm set for the next, unless one is set sooner.
+   */
+  #drain(): Promise<void> {
+    return this.#draining.run(async () => {
+      const context = initStudioDomain(this);
+      if (context === undefined) {
+        return;
+      }
+      const studioId = context.entity.studioId;
+      let next: number | null;
+      try {
+        next = await QueueOps.drain(
+          { context },
+          {
+            room: async () => {
+              const r = (await publicDomain(this.env).reviewRoom(
+                studioId,
+              )) as Room;
+              return { room: r.room, retryAt: r.retryAt };
+            },
+            submit: (q) => submitQueued(this.env, studioId, q),
+          },
+          Date.now(),
+        );
+      } catch (err) {
+        // The room went unanswered: the line stays, and is asked again.
+        console.error(
+          "vizmode studio: the series queue will be asked again",
+          err,
+        );
+        next = Date.now() + QueueOps.DRAIN_RETRY_MS;
+      }
+      if (next !== null) {
+        const set = await this.ctx.storage.getAlarm();
+        if (set === null || set > next) {
+          await this.ctx.storage.setAlarm(next);
+        }
+      }
+    });
+  }
+
   /**
    * A deleted account's last sweep, while one is waiting (closeLater);
    * otherwise the clean-up of explainers nothing was made in
-   * (studio-ops.ts).
+   * (studio-ops.ts), and a pass of a published series' stories waiting
+   * their turn for review (series-queue/).
    */
   override async alarm(): Promise<void> {
     const closing = await this.ctx.storage.get<Closing>(CLOSING);
@@ -362,6 +440,7 @@ export class StudioDomain extends DurableObject<Env> {
     if (context !== undefined) {
       await StudioOps.sweep({ context });
       await this.#tellCensus();
+      await this.#drain();
     }
   }
 
@@ -475,6 +554,7 @@ function migrations() {
     ...StudioSql.migrations,
     ...SeriesSql.migrations,
     ...CensusSql.sentMigrations,
+    ...QueueSql.migrations,
   ];
 }
 

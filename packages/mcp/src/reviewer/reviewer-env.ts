@@ -51,6 +51,20 @@ export function dailyCapOf(env: ReviewEnv): number {
   return Number.isInteger(n) && n > 0 ? n : DAILY_REVIEWS_PER_PERSON;
 }
 
+/**
+ * The length of the day the daily cap counts in, in ms, where the tests
+ * shorten it (VIZMODE_REVIEW_DAY_MS, with the network guard on alone);
+ * undefined for the UTC day.
+ */
+export function budgetDayMsOf(
+  env: Pick<Env, "VIZMODE_REVIEW_DAY_MS" | "VIZMODE_NO_NETWORK">,
+): number | undefined {
+  const n = Number(env.VIZMODE_REVIEW_DAY_MS);
+  return env.VIZMODE_NO_NETWORK === "1" && Number.isFinite(n) && n > 0
+    ? n
+    : undefined;
+}
+
 /** Whether the agent can run: a key, or the tests' fixture. */
 export function agentConfigured(env: ReviewEnv): boolean {
   return (

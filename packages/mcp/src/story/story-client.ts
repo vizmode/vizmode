@@ -247,13 +247,18 @@ export async function rename(
   return story(env, ref).rename(caller, name);
 }
 
-/** Submits the story for the gallery as it stands, or says what stops it. */
+/**
+ * Submits the story for the gallery as it stands, or says what stops it.
+ * `counted` false: its series' publishing asked the publishing limit
+ * once for all its stories.
+ */
 export function submit(
   env: Pick<Env, "StoryDomain">,
   ref: Story.Ref,
   caller: Story.Caller,
+  counted = true,
 ): Promise<Submitted> {
-  const answer: unknown = story(env, ref).submit(caller);
+  const answer: unknown = story(env, ref).submit(caller, counted);
   return answer as Promise<Submitted>;
 }
 

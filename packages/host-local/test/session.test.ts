@@ -1634,24 +1634,41 @@ void suite("Editing components in place", () => {
     assert.equal(s.record.libraries[1]!.sources.Disc, stored);
   });
 
-  void test("edits a replaced beat's components as that beat had them", async () => {
+  void test("edits with a replaced beat go to the current source, and the change holds from that beat on", async () => {
     const { s } = await session();
     await s.submit({
       library: { Disc: COMPONENT },
       script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
     });
     await s.submit({ library: recolor("teal", "orange"), script: [] });
-    // b1 had a teal Disc; the later orange one is b2's.
+    // b1 had a teal Disc; the current one, b2's, is orange, so an edit
+    // written against b1's is refused, saying which source it went to.
+    const missed = errorsOf(
+      await s.submit({
+        replace: "b1",
+        library: recolor("teal", "red"),
+        script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
+      }),
+    ).join("\n");
+    assert.match(
+      missed,
+      /library\.Disc\.edits\[0\]: "old" is not in Disc's source\b.*Edits go to the committed source, as b2 has it, whichever beat they come with/,
+    );
     const r = await s.submit({
       replace: "b1",
-      library: recolor("teal", "red"),
+      library: recolor("orange", "red"),
       script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
     });
     assert.deepEqual(r.ok ? [] : r.errors, []);
     assert.match(s.record.beats[0]!.beat.library!.Disc!, /fill: "red"/);
-    // b2's own change still holds after it, over the edited b1.
+    // b2's own older copy gave way: every beat from b1 on draws it.
+    assert.equal(s.record.beats[1]!.beat.library, undefined);
     const latest = s.record.libraries[s.libraryVersion - 1]!;
-    assert.match(latest.sources.Disc!, /fill: "orange"/);
+    assert.match(latest.sources.Disc!, /fill: "red"/);
+    assert.match(
+      r.ok ? r.warnings.join("\n") : "",
+      /Disc: b2 had a copy of Disc of its own, older than this one; from b1 on every beat draws this Disc, and it was checked again with it/,
+    );
   });
 
   void test("refuses an edit that misses, and counts an edited source's lines as edited", async () => {
@@ -2003,12 +2020,12 @@ void suite("Components pending from checks", () => {
     assert.deepEqual(s.pending(), []);
     assert.equal(
       s.componentStates(),
-      "components: Disc not kept (the check that sent it was refused for a compile error; send its whole source again)",
+      "components: Disc not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again)",
     );
     const r = await s.submit({ script: [{ say: "A disc." }, disc("a")] });
     assert.match(
       errorsOf(r).join("\n"),
-      /node "a": uses unknown component "Disc": the check that sent Disc was refused for a compile error, so Disc was not kept; it is neither committed nor pending, so send its whole source in "library"/,
+      /node "a": uses unknown component "Disc": the call that sent Disc was refused, and a refused call keeps nothing, so Disc was not kept; it is neither committed nor pending, so send its whole source in "library"/,
     );
     // Sent whole again and compiling, it is pending, then committed.
     await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
@@ -2037,7 +2054,7 @@ void suite("Components pending from checks", () => {
     });
     assert.equal(
       s.componentStates(),
-      "components: Disc committed, a check's changes pending; Ring pending as last checked; Bad not kept (the check that sent it was refused for a compile error; send its whole source again). The next check or beat takes what is pending unless it names it",
+      "components: Disc committed, a check's changes pending; Ring pending as last checked; Bad not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again). The next check or beat takes what is pending unless it names it",
     );
     await s.reset();
     assert.equal(s.componentStates(), "components: none of the session's own");
