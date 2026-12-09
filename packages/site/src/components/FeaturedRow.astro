@@ -1,0 +1,38 @@
+---
+// The home page's "More stories" (featured.ts), as a server island
+// (server:defer): the page stays prerendered, and the row, asked at
+// request time, shows only the featured stories still in the gallery.
+// A local stack's gallery holds none of production's stories, so the
+// fixtures, and a local stack that says so, show the row as committed.
+import { siteEnv } from "../env.ts";
+import { featuredCheck, featuredStories } from "../featured.ts";
+import type { Featured } from "../featured.ts";
+import StoryCard from "../islands/StoryCard.tsx";
+import { seriesOf } from "../series.ts";
+import { storiesOf } from "../stories.ts";
+
+const env = siteEnv();
+const unchecked =
+  env.VIZMODE_STORIES === "fixtures" ||
+  (env.VIZMODE_FEATURED_UNCHECKED === "1" &&
+    !env.VIZMODE_ORIGIN.startsWith("https://"));
+let row: readonly Featured[];
+if (unchecked) {
+  row = featuredStories();
+} else {
+  const stories = storiesOf(env);
+  const series = seriesOf(env);
+  row = await featuredCheck.row({
+    galleryStory: (id) => stories.galleryStory(id),
+    series: (page, personId) => series.series(page, personId),
+  });
+}
+// The same for everyone, and true for a minute.
+Astro.response.headers.set("cache-control", "public, max-age=60");
+---
+
+{
+  row.map(({ story, poster }) => (
+    <StoryCard story={story} poster={poster} compact />
+  ))
+}
