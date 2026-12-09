@@ -105,13 +105,13 @@ void suite(
     };
 
     /** Publishes a story saying `marker`; answers its ids. */
-    const publish = async (marker: string) => {
+    const publish = async (marker: string, who: Person = ada) => {
       const id = await replay(
-        ada.client,
+        who.client,
         storyWith(marker, `Marker ${marker}`),
       );
-      await narrated(ada.browser, id);
-      ok(await stories("publish", ada.id, id, LICENSED));
+      await narrated(who.browser, id);
+      ok(await stories("publish", who.id, id, LICENSED));
       // In auto mode the agent may have decided already.
       for (const state of ["in-review", "published", "held", "declined"]) {
         const listed = await review("list", "--state", state, "--json");
@@ -328,6 +328,49 @@ void suite(
         kept.objects.map((o) => o.key),
         [],
       );
+    });
+
+    void test("a story deleted while the agent reviews it leaves nothing the review writes after", async () => {
+      assert.equal((await review("agent", "mode", "shadow", "--yes")).code, 0);
+      // Dee, since Ada has published as many as an hour allows.
+      const p = await person(s, "dee@example.com", true, "claude-ai");
+      const first = (await call(p.client, "scene_get")).text;
+      await viewPage(
+        p.browser,
+        `/s/${/^session: ([\w-]+)$/m.exec(first)![1]!}`,
+      );
+      const dee = {
+        ...p,
+        id: p.browser.cookie(MCP, "__Host-vizmode-viewer")!.split(".")[0]!,
+      };
+      const { id, gid } = await publish("FIXTURE:SLOW Gone mid-review", dee);
+      const env = await s.server
+        .getWorker<{ media: R2Bucket }>("vizmode-mcp")
+        .getEnv();
+      const kept = async () =>
+        (await env.media.list({ prefix: `reviews/${id}/` })).objects.map(
+          (o) => o.key,
+        );
+      // Once the pictures are drawn, the agent is asked, and takes
+      // its time answering.
+      for (let i = 0; i < 300; i++) {
+        if ((await kept()).some((k) => k.endsWith("/pictures.json"))) {
+          break;
+        }
+        await new Promise((res) => setTimeout(res, 50));
+      }
+      assert.ok((await kept()).some((k) => k.endsWith("/pictures.json")));
+      await stories("deleteStory", dee.id, id);
+      await dee.client.close();
+      // The answer comes after the story is gone, and the review ends.
+      await new Promise((res) => setTimeout(res, 5000));
+      assert.deepEqual(await kept(), []);
+      const after = (await (
+        await s.fetch(`${MCP}/review/submissions/${gid}/verdicts`, {
+          headers: { authorization: `Bearer ${TOKEN}` },
+        })
+      ).json()) as Reviewed;
+      assert.deepEqual(after.verdicts, []);
     });
 
     void test("a published series' words go to the agent as text, and in auto a change it declines waits apart", async () => {
