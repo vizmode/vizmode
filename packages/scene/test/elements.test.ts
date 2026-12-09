@@ -46,6 +46,23 @@ const TRIANGLE: [number, number][] = [
 ];
 
 void suite("element options", () => {
+  void test('"none" is no fill or no stroke, as null is', () => {
+    const f = draw(() => [
+      circle(0.5, { key: "ring", fill: "none", stroke: "teal" }),
+      rect(1, 1, { key: "solid", at: [2, 0], fill: "gold", stroke: "none" }),
+    ]);
+    assert.deepEqual(
+      f.issues.filter((i) => i.severity === "error").map(formatIssue),
+      [],
+    );
+    const ring = f.marks.find((m) => m.key === "d/ring")!;
+    const solid = f.marks.find((m) => m.key === "d/solid")!;
+    assert.equal(ring.fill, null);
+    assert.notEqual(ring.stroke, null);
+    assert.equal(solid.stroke, null);
+    assert.notEqual(solid.fill, null);
+  });
+
   void test("an option no element reads is warned of, naming the element and what was meant", () => {
     const f = draw(() => [
       polygon(TRIANGLE, { key: "a", smooth: true } as never),

@@ -206,6 +206,14 @@ function matchAt(
       o++;
       continue;
     }
+    // A number outside a string matches by its value, so 5.0 finds the
+    // 5 a beat is stored with, and .50 its 0.5.
+    const same = c < text.length && !quoted ? sameNumber(text, c, old, o) : 0;
+    if (same > 0) {
+      c += numberAt(text, c)!.length;
+      o += same;
+      continue;
+    }
     if (c >= text.length || text[c] !== ch) {
       return undefined;
     }
@@ -213,6 +221,38 @@ function matchAt(
     o++;
   }
   return c;
+}
+
+/** A number as JSON writes it, or as a person might: 5, 5.0, .5, -2e3. */
+const NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
+
+/**
+ * The whole number written at `at`, or undefined when there is none, or
+ * the number there runs on into a word or is only part of one.
+ */
+function numberAt(s: string, at: number): string | undefined {
+  if (at > 0 && ATOM.test(s[at - 1]!)) {
+    return undefined;
+  }
+  const found = NUMBER.exec(s.slice(at, at + 64))?.[0];
+  if (found === undefined) {
+    return undefined;
+  }
+  const after = s[at + found.length];
+  return after !== undefined && ATOM.test(after) ? undefined : found;
+}
+
+/**
+ * How many characters of `old`, from `o`, are a number that has the
+ * value of the number in `text` at `c`, or 0. Only whole numbers on
+ * both sides compare, so 5 never matches the start of 5.25.
+ */
+function sameNumber(text: string, c: number, old: string, o: number): number {
+  const a = numberAt(old, o);
+  const b = a === undefined ? undefined : numberAt(text, c);
+  return a !== undefined && b !== undefined && Number(a) === Number(b)
+    ? a.length
+    : 0;
 }
 
 /** What a character of JSON text is, as `stringContent` marks it. */

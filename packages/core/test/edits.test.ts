@@ -30,6 +30,43 @@ void suite("text edits", () => {
     assert.ok(again.ok);
   });
 
+  void test("match a number outside strings by its value, however it is written", () => {
+    const text = '{"say":"v 5.0 of 2","props":{"r":5,"at":[0.5,-2],"k":1e-7}}';
+    for (const old of [
+      '"r": 5.0',
+      '"r":5.00',
+      '"at": [0.50, -2.0]',
+      '"at":[.5,-2]',
+      '"k": 0.0000001',
+    ]) {
+      assert.ok(applyEdits(text, [{ old, new: "X" }], "json").ok, old);
+    }
+    // Nothing else loosens: a different number, a number cut short, a
+    // number inside a string, and a component's source, as written.
+    for (const old of [
+      '"r": 5.1',
+      '"r": 5e',
+      '"at": [0.5, -2.01]',
+      '"v 5 of 2"',
+      '"k": 1',
+    ]) {
+      assert.equal(
+        applyEdits(text, [{ old, new: "X" }], "json").ok,
+        false,
+        old,
+      );
+    }
+    assert.equal(
+      applyEdits("r = 5;", [{ old: "r = 5.0;", new: "X" }], "exact").ok,
+      false,
+    );
+    // A whole number still never matches part of a longer one.
+    assert.equal(
+      applyEdits('{"r":5.25}', [{ old: '"r":5', new: "X" }], "json").ok,
+      false,
+    );
+  });
+
   void test("match spacing inside a string exactly", () => {
     const r = applyEdits(JSON_TEXT, [{ old: '"a  b"', new: '"c"' }], "json");
     assert.equal(r.ok, false);
