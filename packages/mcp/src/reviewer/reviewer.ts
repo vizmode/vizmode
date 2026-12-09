@@ -67,8 +67,8 @@ export const DEFAULT_MODE: Mode = "shadow";
 export const DEFAULT_CEILING_MICROS = 25_000_000;
 
 /**
- * Agent reviews one person may have in a day; past it, the maintainer's.
- * A guard against a flood, not a ration: at about $0.001 a review, 100
+ * Agent reviews one person may have in a day; past it, a submission
+ * waits in review for their next day (review-workflow.ts). A guard against a flood, not a ration: at about $0.001 a review, 100
  * cost ten cents; 5, then 20, left a day's last submissions unread.
  */
 export const DAILY_REVIEWS_PER_PERSON = 100;

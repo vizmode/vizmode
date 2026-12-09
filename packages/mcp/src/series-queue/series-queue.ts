@@ -5,8 +5,9 @@
  * Publishing a series sends each of its stories not yet published or in
  * review to review, as itself (site-series-publish.ts). The review agent
  * reviews only so many of one person's stories a day (reviewer.ts's
- * DAILY_REVIEWS_PER_PERSON); past that, a story submitted would be held
- * for the maintainer. So those past it wait here instead, each with
+ * DAILY_REVIEWS_PER_PERSON); past that, a story submitted waits in
+ * review, its review asleep until the person's next day
+ * (review-workflow.ts). Those past it wait here instead, each with
  * what its owner chose for the whole series, and go to review on their
  * own as the day's reviews allow: the studio's alarm asks for room.
  */
