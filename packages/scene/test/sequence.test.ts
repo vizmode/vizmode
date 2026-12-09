@@ -241,6 +241,31 @@ void suite("Sequence", () => {
     assert.ok(cross.x0 > lifelineX(f, "B"), "past the middle one");
   });
 
+  void test("a long label on a message to itself wraps, rather than push the next lifeline far off", () => {
+    const label = "check the request's signature and rate limit";
+    const lifelines = ["Client", "Server", "Cache"];
+    const messages = [
+      { from: "Client", to: "Server", label: "get" },
+      { from: "Server", to: "Server", label },
+      { from: "Server", to: "Cache", label: "lookup" },
+    ];
+    const f = run(sequence({ lifelines, messages }));
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f), []);
+    const words = box(f, "m2/label");
+    const one = run(
+      sequence({ lifelines: ["A"], messages: [{ from: "A", to: "A", label }] }),
+    );
+    const line = box(one, "m1/label");
+    // Wrapped: narrower than its one line, and a few lines tall.
+    assert.ok(words.x1 - words.x0 < (line.x1 - line.x0) * 0.75);
+    assert.ok(words.y1 - words.y0 < (line.y1 - line.y0) * 3.5);
+    // The next lifeline stands just past it.
+    const gap = lifelineX(f, "Cache") - lifelineX(f, "Server");
+    assert.ok(lifelineX(f, "Cache") > words.x1, "clear of the label");
+    assert.ok(gap < line.x1 - line.x0, `${gap} apart`);
+  });
+
   void test("a rejected message reaches its receiver and ends there at an x, in red, with a color of its own kept", () => {
     const f = run(
       sequence({

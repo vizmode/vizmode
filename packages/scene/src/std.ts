@@ -4,7 +4,12 @@
  */
 
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
-import type { Component, RenderContext, SliderStop } from "./component.ts";
+import type {
+  Component,
+  RenderContext,
+  Size,
+  SliderStop,
+} from "./component.ts";
 import { suggest } from "./evaluate.ts";
 import {
   DEFAULT_TEXT_SIZE,
@@ -4245,7 +4250,8 @@ const Column = component({
 const cellAlign = z.enum(["center", "start", "end"]);
 
 const gridProps = z.object({
-  items: z.array(z.string()).min(1),
+  /** Row by row; null leaves its cell empty. */
+  items: z.array(z.string().nullable()).min(1),
   columns: z.number().int().positive(),
   gap: z.number().nonnegative().default(0.6),
   rowGap: z.number().nonnegative().optional(),
@@ -4320,13 +4326,37 @@ function gridCells(
   };
 }
 
+/**
+ * A grid's items' sizes in its cells' order, an empty cell, null in its
+ * items, taking no room of its own: the sizes the layout is given are
+ * those of its nodes alone.
+ */
+function cellSizes(
+  p: z.infer<typeof gridProps>,
+  sizes: readonly Size[],
+): Size[] {
+  let k = 0;
+  return p.items.map((item) =>
+    item === null
+      ? { width: 0, height: 0 }
+      : (sizes[k++] ?? { width: 0, height: 0 }),
+  );
+}
+
 const Grid = component({
   describe:
-    'Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size. Its rows and columns are parts, "table.row2" and "table.col3", counted from 1: focus or pulse a whole row, or point a Connector at it.',
+    'Lays out other nodes in a grid, row by row (null in "items" leaves a cell empty), columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size. Its rows and columns are parts, "table.row2" and "table.col3", counted from 1: focus or pulse a whole row, or point a Connector at it.',
   props: gridProps,
   arranges: "items",
   render: () => [],
-  arrange: (p, sizes) => gridCells(p, sizes),
+  arrange: (p, sizes) => {
+    const g = gridCells(p, cellSizes(p, sizes));
+    return {
+      width: g.width,
+      height: g.height,
+      centers: g.centers.filter((_, i) => p.items[i] !== null),
+    };
+  },
   // A row spans the grid's width and a column its height, each as deep
   // as its tallest or widest item.
   parts: (p, ctx) => {
@@ -4334,7 +4364,7 @@ const Grid = component({
     if (a === undefined) {
       return {};
     }
-    const g = gridCells(p, a.sizes);
+    const g = gridCells(p, cellSizes(p, a.sizes));
     const out: Record<string, readonly [number, number, number, number]> = {};
     g.ys.forEach((y, r) => {
       const h = g.rowH[r]!;
