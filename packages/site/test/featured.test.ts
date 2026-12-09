@@ -75,8 +75,16 @@ void suite("featured stories", () => {
       [story("ccc", "A wedge")],
     ];
     const asked: string[] = [];
+    /** Stories published but folded into a series' card. */
+    let folded = new Set<string>();
     const get = (url: URL) => {
       asked.push(url.pathname + url.search);
+      const one = /^\/gallery\/(.+)$/.exec(url.pathname);
+      if (one !== null) {
+        return Promise.resolve(
+          new Response("", { status: folded.has(one[1]!) ? 200 : 404 }),
+        );
+      }
       const at = Number(url.searchParams.get("cursor") ?? "0");
       return Promise.resolve(
         Response.json({
@@ -91,8 +99,15 @@ void suite("featured stories", () => {
     ];
     assert.equal(await featuredGone("https://site.test", featured, get), null);
     assert.deepEqual(asked, ["/gallery.json", "/gallery.json?cursor=1"]);
-    // Its author takes "A wedge" out of the gallery.
+    // "A wedge" joins a published series, so its card folds into the
+    // series' card: still published, so still fine to feature.
     shelved = [[story("aaa", "A lever"), story("bbb", "A pulley")]];
+    folded = new Set(["ccc"]);
+    asked.length = 0;
+    assert.equal(await featuredGone("https://site.test", featured, get), null);
+    assert.deepEqual(asked, ["/gallery.json", "/gallery/ccc"]);
+    // Its author takes "A wedge" out of the gallery.
+    folded = new Set();
     assert.deepEqual(await featuredGone("https://site.test", featured, get), [
       "the home page features a story no longer in the gallery at https://site.test:",
       "  ccc  A wedge",

@@ -85,12 +85,32 @@ export async function featuredGone(
   featured: readonly { readonly id: string; readonly title: string }[],
   get?: (url: URL) => Promise<Response>,
 ): Promise<string[] | null> {
+  const fetchIt = get ?? ((url: URL) => fetch(url));
   const found = await inGallery(
     site,
     featured.map((f) => f.id),
-    get,
+    fetchIt,
   );
-  const gone = featured.filter((f) => !found.has(f.id));
+  // A published story in a published series is folded into the
+  // series' card, so the walk doesn't see it. Its gallery address
+  // still answers (sending the browser on to its page) while it is
+  // published, and 404s once it isn't.
+  const gone: (typeof featured)[number][] = [];
+  for (const f of featured) {
+    if (found.has(f.id)) {
+      continue;
+    }
+    const res = await fetchIt(
+      new URL(`/gallery/${encodeURIComponent(f.id)}`, site),
+    );
+    if (res.status === 404) {
+      gone.push(f);
+    } else if (!res.ok) {
+      throw new Error(
+        `${site}/gallery/${f.id} answered ${res.status}; try again later`,
+      );
+    }
+  }
   return gone.length === 0
     ? null
     : [

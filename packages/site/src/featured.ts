@@ -28,8 +28,8 @@ import cards from "./featured.json" with { type: "json" };
  */
 export const FEATURED: readonly string[] = [
   "RXqzvWv0ydUm", // How a sewing machine works
-  "uhn8neMCyoew", // How VizMode turns a question into a narrated scene
-  "C4SLxUeJcGmi", // How the Riemann hypothesis proof works
+  "vCWSUbjxoRQsAkeJH4Rv9Q", // How VizMode works (a series of 8)
+  "C4SLxUeJcGmi", // Riemann hypothesis proof overview
   "aORUaN8z22wx", // Soft scrambled eggs
 ];
 
