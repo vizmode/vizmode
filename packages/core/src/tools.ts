@@ -1849,7 +1849,7 @@ export function registerViewTools(
     {
       title: "VizMode view: session state",
       description:
-        "For the VizMode view only: a session's beats and components. Given the stamp of the state it has, only whether that is still current.",
+        "A session's beats and components. Given the stamp of the state it has, only whether that is still current.",
       inputSchema: z.object({
         session: z.string(),
         known: z.string().optional(),
@@ -1915,8 +1915,7 @@ export function registerViewTools(
     "scene_view_asset",
     {
       title: "VizMode view: narration audio",
-      description:
-        "For the VizMode view only: a piece of a session asset, base64.",
+      description: "A piece of a session asset, base64.",
       inputSchema: z.object({
         session: z.string(),
         key: z.string(),
@@ -1953,8 +1952,7 @@ export function registerViewTools(
       "scene_view_chunk",
       {
         title: "VizMode view: fonts and MathJax",
-        description:
-          "For the VizMode view only: a piece of the viewer's fonts or MathJax, base64.",
+        description: "A piece of the viewer's fonts or MathJax, base64.",
         inputSchema: z.object({
           file: z.string().regex(CHUNK_FILE),
           offset: z.number().int().nonnegative().default(0),
@@ -1990,8 +1988,7 @@ export function registerViewTools(
     "scene_view_event",
     {
       title: "VizMode view: report an interaction",
-      description:
-        "For the VizMode view only: something the user did in the view.",
+      description: "Something the user did in the view.",
       inputSchema: z.object({
         session: z.string(),
         kind: z.enum([
@@ -2040,8 +2037,7 @@ export function registerViewTools(
     "scene_view_report",
     {
       title: "VizMode view: diagnostics",
-      description:
-        "For the VizMode view only: what the view could and could not do.",
+      description: "What the view could and could not do.",
       inputSchema: z.object({
         session: z.string().optional(),
         message: z.string(),
