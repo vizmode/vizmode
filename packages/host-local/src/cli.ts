@@ -10,15 +10,17 @@
  *         validate and commit a beat, after the latest or in place of b2
  *     vizmode check <beat.json|-> [--replace b2] [-o end.png] [-s session]
  *                   [--sweep name=v1,v2,... ... | --at word,word,...]
- *                   [--parts node,node,...]
+ *                   [--parts node,node,...] [--region x0,y0,x1,y1]
  *         validate only, and draw the end, or a sheet of the end at
  *         each swept param value, or of the beat as each word begins
  *         and at its end; --parts lists every keyed part the nodes
- *         draw where the beat ends
+ *         draw where the beat ends; --region draws only that part of
+ *         the frame, enlarged, in each picture
  *     vizmode remove <b3> [-s session]   take back the latest beat
  *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
  *                   [--param name=value ...] [--sweep name=v1,v2,... ...]
- *                   [--parts node,node,...] [--light] [-s session]
+ *                   [--parts node,node,...] [--region x0,y0,x1,y1]
+ *                   [--light] [-s session]
  *     vizmode poster [-o poster.png] [--light] [-s session]
  *         the moment that stands for the story, as a gallery would show it;
  *         --light draws it as a light theme shows it, for a light page
@@ -72,13 +74,14 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import type { CaptionMode, VideoProgress } from "@vizmode/core";
+import type { CaptionMode, Region, VideoProgress } from "@vizmode/core";
 import {
   CATEGORY_IDS,
   Session,
   imageName,
   isCategoryId,
   nameProblems,
+  regionProblem,
 } from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { FileTriage } from "./feedback-store.ts";
@@ -122,6 +125,7 @@ const { values, positionals } = parseArgs({
     captions: { type: "string" },
     name: { type: "string" },
     parts: { type: "string" },
+    region: { type: "string" },
     yes: { type: "boolean" },
     light: { type: "boolean" },
     title: { type: "string" },
@@ -255,6 +259,7 @@ switch (command) {
               ? {}
               : { parts: values.parts.split(",") }),
           },
+      regionOption(),
     );
     if (result.ok) {
       const out = await outPath("check.png");
@@ -296,6 +301,7 @@ switch (command) {
           ? {}
           : { parts: values.parts.split(",") }),
         ...(values.light === true ? { light: true } : {}),
+        ...regionOption(),
       }),
     );
     const out = await outPath("frame.png");
@@ -533,6 +539,28 @@ switch (command) {
 // server's keeps it, warm): nothing of it may hold this one open.
 if (command !== "serve" && command !== "view") {
   await localEngineProcess().close();
+}
+
+/**
+ * `--region=x0,y0,x1,y1`: the part of the frame to draw, enlarged; the
+ * "=" keeps a first number below 0 from reading as an option.
+ */
+function regionOption(): { region?: Region } {
+  if (values.region === undefined) {
+    return {};
+  }
+  const [x0, y0, x1, y1, ...rest] = values.region.split(",").map(Number);
+  if (y1 === undefined || rest.length > 0) {
+    fail(
+      `--region takes x0,y0,x1,y1, such as --region=-8,0,0,4.5, not "${values.region}"`,
+    );
+  }
+  const region: Region = [x0!, y0!, x1!, y1];
+  const problem = regionProblem(region);
+  if (problem !== undefined) {
+    fail(problem);
+  }
+  return { region };
 }
 
 /**

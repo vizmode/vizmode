@@ -3,7 +3,8 @@
  * draw it with the components as they stand now: a later beat's, or a
  * check's pending ones. It commits only when a component it draws
  * changed since it was committed, and is refused, saying nothing would
- * change, otherwise.
+ * change, otherwise. With "story" beside it, the beat commits as it is,
+ * its components too, with the story's fields set.
  */
 
 import assert from "node:assert/strict";
@@ -80,8 +81,80 @@ void suite('scene_beat {"replace": "b1"} with no edits', () => {
     // Now nothing it draws has changed, so a second one is refused.
     assert.match(
       errorsOf(await s.submit({ replace: "b1" })),
-      /^replace: b1 would commit as it is: no component it draws changed since it was committed, so nothing would change/,
+      /^replace: b1 would commit as it is: the Disc it draws is the current one already .*, so nothing would change/,
     );
+  });
+
+  void test("the warning names the earliest beat with an older component, whose replace carries it on to the later ones", async () => {
+    // b1 draws the Disc cold and b2 heats it; b3 changes only how a hot
+    // one looks, which b1 never shows. So b2 alone looks different, but
+    // b1 has the older Disc too, and a bare replace of b1 brings both.
+    const hot = (color: string) => `
+import { component, z, circle } from "vizmode";
+export default component({
+  props: z.object({ r: z.number().positive(), hot: z.number().default(0) }),
+  render: (p) => circle(p.r, { key: "c", fill: p.hot > 0 ? "${color}" : "teal" }),
+});`;
+    const s = await session();
+    ok(
+      await s.submit({
+        library: { Disc: hot("red") },
+        script: [
+          { say: "A disc." },
+          { add: { id: "d", use: "Disc", props: { r: 0.5 } } },
+        ],
+      }),
+    );
+    ok(
+      await s.submit({
+        script: [{ say: "It heats up." }, { set: "d", props: { hot: 1 } }],
+      }),
+    );
+    const third = ok(
+      await s.submit({
+        library: { Disc: hot("gold") },
+        script: [
+          { say: "Gold now." },
+          { add: { id: "e", use: "Dot", props: { at: [2, 0] } } },
+        ],
+      }),
+    );
+    assert.match(
+      third.warnings.join("\n"),
+      /Disc changes in b3: b2 keeps the Disc it was committed with.*; to change how b2 draws it, send \{"replace": "b1"\} alone, the earliest beat with an older Disc: it commits b1 again as it is, with the new Disc, which carries on through b2$/m,
+    );
+    ok(await s.submit({ replace: "b1" }));
+    const gold =
+      s.record.libraries[s.record.beats[2]!.library - 1]!.sources.Disc;
+    for (const b of s.record.beats) {
+      assert.equal(s.record.libraries[b.library - 1]!.sources.Disc, gold, b.id);
+    }
+    // b2 came along, so it alone would change nothing, and says why.
+    assert.match(
+      errorsOf(await s.submit({ replace: "b2" })),
+      /^replace: b2 would commit as it is: the Disc it draws is the current one already \(a bare replace of an earlier beat carries what it changes on through the beats after it\), so nothing would change/,
+    );
+  });
+
+  void test("a beat the warning does not name takes the new component alone too", async () => {
+    const s = await session();
+    ok(await s.submit(B1));
+    ok(
+      await s.submit({
+        script: [
+          { say: "Another." },
+          { add: { id: "f", use: "Dot", props: { at: [-2, 0] } } },
+        ],
+      }),
+    );
+    ok(await s.submit(B2));
+    const r = ok(await s.submit({ replace: "b2" }));
+    assert.equal(r.beat, "b2");
+    const at = (id: string) =>
+      s.record.libraries[s.record.beats.find((b) => b.id === id)!.library - 1]!
+        .sources.Disc!;
+    assert.match(at("b2"), /gold/);
+    assert.match(at("b1"), /teal/);
   });
 
   void test("takes a component a check left pending", async () => {
@@ -99,6 +172,42 @@ void suite('scene_beat {"replace": "b1"} with no edits', () => {
     assert.match(s.record.libraries[b1.library - 1]!.sources.Disc!, /red/);
   });
 
+  void test('with "story" alone beside it, keeps the beat as committed and sets the story', async () => {
+    const s = await session();
+    ok(await s.submit(B1));
+    ok(await s.submit(B2));
+    const before = s.record.beats.map((b) => ({ ...b }));
+    const checked = await s.check({
+      replace: "b1",
+      story: { title: "Discs" },
+    });
+    assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
+    const r = ok(
+      await s.submit({
+        replace: "b1",
+        story: { title: "Discs", poster: { beat: "b2" } },
+      }),
+    );
+    assert.equal(r.beat, "b1");
+    assert.equal(s.record.title, "Discs");
+    assert.deepEqual(s.poster(), { beat: "b2", at: "end", chosen: true });
+    // b1 is as it was, its older Disc and all: a story change draws
+    // nothing differently.
+    assert.deepEqual(s.record.beats[0]!.beat, before[0]!.beat);
+    assert.equal(s.record.beats[0]!.library, before[0]!.library);
+    // With "edits" that are none, the same.
+    ok(await s.submit({ replace: "b2", edits: [], story: { title: "Gold" } }));
+    assert.equal(s.record.title, "Gold");
+    assert.deepEqual(s.record.beats[1]!.beat, before[1]!.beat);
+    // A story that is wrong is refused as on any beat.
+    assert.match(
+      errorsOf(
+        await s.submit({ replace: "b1", story: { poster: { beat: "b9" } } }),
+      ),
+      /story\.poster\.beat: there is no beat "b9"/,
+    );
+  });
+
   void test("is refused, saying nothing would change, for a beat with no components of its own or none changed", async () => {
     const s = await session();
     ok(
@@ -111,7 +220,7 @@ void suite('scene_beat {"replace": "b1"} with no edits', () => {
     );
     assert.match(
       errorsOf(await s.submit({ replace: "b1" })),
-      /^replace: b1 would commit as it is: .*nothing would change; to change it, send "edits" to it or the whole beat$/,
+      /^replace: b1 would commit as it is: it draws none of the story's own components, so nothing would change; to change it, send "edits" to it or the whole beat, or "story" beside "replace" to change the story's fields$/,
     );
     assert.match(
       errorsOf(await s.check({ replace: "b1", edits: [] })),

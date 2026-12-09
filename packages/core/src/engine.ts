@@ -374,7 +374,12 @@ export async function runDraw(
         })
       : contactSheet(
           tiles,
-          { width: job.width, columns: job.columns ?? tiles.length, images },
+          {
+            width: job.width,
+            columns: job.columns ?? tiles.length,
+            images,
+            ...(job.region === undefined ? {} : { region: job.region }),
+          },
           shaper,
         );
   return {
