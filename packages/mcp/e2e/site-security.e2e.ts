@@ -819,19 +819,24 @@ void suite(
                 scrollTo(0, 0);
               });
               // Each island still waiting is brought into view, so one
-              // that hydrates when visible does.
-              for (let i = 0; i < 20; i++) {
-                const waiting = await page.evaluate(() => {
-                  const left = [
-                    ...document.querySelectorAll("astro-island[ssr]"),
-                  ];
-                  left[0]?.scrollIntoView({ block: "center" });
-                  return left.length;
-                });
-                if (waiting === 0) {
-                  break;
-                }
-                await page.waitForTimeout(250);
+              // that hydrates when visible does, and waited for: its
+              // script may come slowly, as WebKit's did on GitHub's
+              // runner, past the 5 s this once gave them all. One that
+              // never wakes costs 20 s, then fails below.
+              const uids = await page
+                .locator("astro-island[ssr]")
+                .evaluateAll((els) => els.map((el) => el.getAttribute("uid")));
+              for (const uid of uids) {
+                const waiting = page.locator(`astro-island[uid="${uid}"][ssr]`);
+                // Gone already, or never there: nothing to wait for.
+                await waiting
+                  .evaluate((el) => el.scrollIntoView({ block: "center" }), {
+                    timeout: 1000,
+                  })
+                  .catch(() => undefined);
+                await waiting
+                  .waitFor({ state: "detached", timeout: 20_000 })
+                  .catch(() => undefined);
               }
               assert.deepEqual(
                 await page.evaluate(() =>
