@@ -269,6 +269,35 @@ function selectByState(
   ).map(SeriesPage.fromSubmissionRow);
 }
 
+/**
+ * For the census: how many series anyone with the link may see, how
+ * many series' own submissions are in each state, and how many changes
+ * waiting on published series are.
+ */
+function countAll(sql: SqlStorage): {
+  readonly shared: number;
+  readonly series: Record<string, number>;
+  readonly changes: Record<string, number>;
+} {
+  const tally = (column: string) =>
+    Object.fromEntries(
+      rows<{ state: string; n: number }>(
+        sql,
+        `SELECT ${column} AS state, count(*) AS n FROM SeriesSubmission ` +
+          `WHERE ${column} IS NOT NULL GROUP BY ${column}`,
+      ).map((r) => [r.state, r.n]),
+    );
+  return {
+    shared:
+      first<{ n: number }>(
+        sql,
+        "SELECT count(*) AS n FROM SeriesPage WHERE shared = 1",
+      )?.n ?? 0,
+    series: tally("state"),
+    changes: tally("changeState"),
+  };
+}
+
 export {
   seriesPageMigrations as migrations,
   selectPage,
@@ -286,4 +315,5 @@ export {
   putSubmission,
   deleteSubmission,
   selectByState,
+  countAll,
 };

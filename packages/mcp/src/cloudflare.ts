@@ -132,4 +132,10 @@ export interface Env {
    * minutes otherwise (rank/rank-ops.ts).
    */
   readonly VIZMODE_RANK_EVERY_MS?: string;
+  /**
+   * Set only by the tests, read only with VIZMODE_NO_NETWORK: "later"
+   * leaves the census untold as stories and series change, as before it
+   * existed, for the backfill to count (@vizmode/auth/census).
+   */
+  readonly VIZMODE_TEST_CENSUS?: string;
 }

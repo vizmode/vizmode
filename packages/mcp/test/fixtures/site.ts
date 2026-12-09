@@ -12,6 +12,8 @@
  *                                     session cookie this is
  *   GET /auth/close?token=            vizmode-auth's closeAccount, as the
  *                                     app asks it after deleteAccount
+ *   GET /auth/census                  vizmode-auth's census, which only
+ *                                     vizmode-mcp may ask
  *   anything else                     passed to ViewerRpc's `fetch`
  */
 
@@ -23,6 +25,8 @@ import type { ViewerRpc } from "../../src/viewer/viewer-rpc.ts";
 interface AuthRpc {
   closeAccount(token: string): Promise<boolean>;
   siteVisitor(token: string): Promise<unknown>;
+  /** vizmode-mcp's alone: the site is refused (census.test.ts). */
+  census(): Promise<unknown>;
 }
 
 interface Env {
@@ -129,6 +133,9 @@ export default class Site extends WorkerEntrypoint<Env> {
         return Response.json(
           await this.env.AUTH.closeAccount(url.searchParams.get("token") ?? ""),
         );
+      }
+      if (url.pathname === "/auth/census") {
+        return Response.json(await this.env.AUTH.census());
       }
       if (url.pathname === "/stranger") {
         return Response.json(await this.env.STRANGER.explainers(person));

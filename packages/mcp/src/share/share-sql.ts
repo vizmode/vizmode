@@ -146,10 +146,21 @@ function countSharedOf(sql: SqlStorage, studioId: string): number {
   );
 }
 
+/** How many stories anyone with the link may watch now, for the census. */
+function countShared(sql: SqlStorage): number {
+  return (
+    rows<{ n: number }>(
+      sql,
+      "SELECT count(*) AS n FROM Share WHERE shared = 1",
+    )[0]?.n ?? 0
+  );
+}
+
 export {
   shareMigrations as migrations,
   selectStoriesOf,
   countSharedOf,
+  countShared,
   selectShare as select,
   selectByStory,
   selectByStories,

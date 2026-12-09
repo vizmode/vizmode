@@ -751,6 +751,27 @@ function selectCardsByStories(
   );
 }
 
+/**
+ * For the census: how many stories' own submissions are in each state,
+ * and how many changes waiting on published stories are.
+ */
+function countByState(sql: SqlStorage): {
+  readonly stories: Record<string, number>;
+  readonly changes: Record<string, number>;
+} {
+  const tally = (table: string) =>
+    Object.fromEntries(
+      rows<{ state: string; n: number }>(
+        sql,
+        `SELECT state, count(*) AS n FROM ${table} GROUP BY state`,
+      ).map((r) => [r.state, r.n]),
+    );
+  return {
+    stories: tally("Publication"),
+    changes: tally("PublicationChange"),
+  };
+}
+
 /** How many of a studio's stories are in the gallery. */
 function countPublished(sql: SqlStorage, studioId: string): number {
   return one<{ n: number }>(
@@ -840,6 +861,7 @@ export {
   selectCardsByStories,
   orderSql,
   countPublished,
+  countByState,
   renameCredit,
   selectStoriesOf,
 };

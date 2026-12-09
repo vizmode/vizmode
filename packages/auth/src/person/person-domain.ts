@@ -15,11 +15,15 @@ import { billingOf } from "../billing/billing.ts";
 import * as BillingOps from "../billing/billing-ops.ts";
 import * as BillingSql from "../billing/billing-sql.ts";
 import { stripeApi } from "../billing/stripe.ts";
+import { Serial, sync, untold } from "../census/census.ts";
+import * as CensusOps from "../census/census-ops.ts";
+import * as CensusSql from "../census/census-sql.ts";
 import type { Env } from "../cloudflare.ts";
 import type * as Credits from "../credits/credits.ts";
 import { pricingOf } from "../credits/credits.ts";
 import * as CreditsOps from "../credits/credits-ops.ts";
 import * as CreditsSql from "../credits/credits-sql.ts";
+import { directory } from "../directory/directory-client.ts";
 import * as SessionOps from "../session/session-ops.ts";
 import type * as Session from "../session/session.ts";
 import { personOf } from "../session/session.ts";
@@ -89,6 +93,7 @@ export class PersonDomain extends DurableObject<Env> {
       this,
       PersonSql.upsert(this.ctx.storage.sql, def),
     );
+    await this.#tellCensus();
     return SessionOps.issue({ context }, audience);
   }
 
@@ -276,6 +281,7 @@ export class PersonDomain extends DurableObject<Env> {
       return false;
     }
     await this.#forgetPromos(personId);
+    await this.#tellCensus(true);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.context = undefined;
@@ -317,6 +323,7 @@ export class PersonDomain extends DurableObject<Env> {
       return false;
     }
     await this.#forgetPromos(context.entity.personId);
+    await this.#tellCensus(true);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.context = undefined;
@@ -444,14 +451,82 @@ export class PersonDomain extends DurableObject<Env> {
    * number of the last entry applied. Minutes spent that leave the
    * person low start an auto top-up, if theirs is on.
    */
-  reportUsage(personId: string, report: UsageReport): number {
+  async reportUsage(personId: string, report: UsageReport): Promise<number> {
     const applied = UsageOps.report(
       { context: this.#usage(personId) },
       report,
       Date.now(),
     );
     this.#topUpSoon(personId);
+    await this.#tellCensus();
     return applied;
+  }
+
+  // ---- The census (census/): bare totals, never whose. ----
+
+  /** One sync at a time, since each reads what the last told. */
+  readonly #census = new Serial();
+
+  /**
+   * Tells the census what changed of what this object holds (census.ts):
+   * its usage, and its account while here and personal; `gone`, as it
+   * is deleted, withdraws the account and leaves the usage counted.
+   * Answers how many totals changed. Touches nothing in an object that
+   * holds nothing.
+   */
+  #syncCensus(gone = false): Promise<number> {
+    return this.#census.run(async () => {
+      const sql = this.ctx.storage.sql;
+      const person = initPersonDomain(this)?.entity;
+      if (person === undefined && CensusSql.isEmpty(sql)) {
+        return 0;
+      }
+      applyAspectMigrations(sql, migrations());
+      return sync(
+        CensusSql.toldOf(sql),
+        CensusOps.personCounts(sql, person, gone),
+        (changed) => directory(this.env).census(changed),
+      );
+    });
+  }
+
+  /**
+   * The census told as a change happens, which never stops the change:
+   * a telling that fails is told with the next, or by the backfill.
+   */
+  async #tellCensus(gone = false): Promise<void> {
+    if (untold(this.env)) {
+      return;
+    }
+    try {
+      await this.#syncCensus(gone);
+    } catch (err) {
+      console.error("vizmode-auth: the census was not told", err);
+    }
+  }
+
+  /**
+   * The backfill's visit (`review stats backfill`): tells the census
+   * whatever it lacks of this object. Throws when it could not, for the
+   * maintainer to run it again.
+   */
+  async census(): Promise<{ readonly changed: number }> {
+    return { changed: await this.#syncCensus() };
+  }
+
+  /**
+   * Whether the person here signed in, or did costly work (made a
+   * story, voiced narration, exported, published, voted), at `since` or
+   * after; null with no one here. From what the object already keeps:
+   * nothing is stored for it. Only reads.
+   */
+  activeSince(since: number): boolean | null {
+    const person = initPersonDomain(this)?.entity;
+    if (person === undefined) {
+      return null;
+    }
+    const worked = UsageSql.lastWorkAt(this.ctx.storage.sql);
+    return person.signedInAt >= since || (worked !== null && worked >= since);
   }
 
   /** The person's minutes, auto top-up and purchases, for their account. */
@@ -734,6 +809,7 @@ function migrations() {
     ...CreditsSql.migrations,
     ...BillingSql.migrations,
     ...RedemptionSql.migrations,
+    ...CensusSql.sentMigrations,
   ];
 }
 
