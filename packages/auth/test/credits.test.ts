@@ -463,7 +463,7 @@ void suite("auto top-up", () => {
       assert.equal(
         CreditsOps.setAutoTopUp(
           access,
-          { on, pack: "75", ceilingCents: 2000 },
+          { on, pack: "70", ceilingCents: 2000 },
           t,
         ),
         null,
@@ -474,7 +474,7 @@ void suite("auto top-up", () => {
     // Its webhook settles it; the next, $20 of $20 with it, may go.
     CreditsOps.credit(
       access,
-      { intent: "pi_auto_1", cents: 1000, chars: 75 * MINUTE, auto: true },
+      { intent: "pi_auto_1", cents: 1000, chars: 70 * MINUTE, auto: true },
       t,
     );
     CreditsOps.settle(access, 1, null, t);

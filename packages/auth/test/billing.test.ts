@@ -408,7 +408,7 @@ void suite("events applied to minutes", () => {
     assert.equal(
       CreditsOps.setAutoTopUp(
         access,
-        { on: true, pack: "75", ceilingCents: 2000 },
+        { on: true, pack: "70", ceilingCents: 2000 },
         Date.now(),
       ),
       null,
@@ -442,7 +442,7 @@ void suite("events applied to minutes", () => {
     assert.match(
       CreditsOps.setAutoTopUp(
         access,
-        { on: true, pack: "75", ceilingCents: 2000 },
+        { on: true, pack: "70", ceilingCents: 2000 },
         Date.now(),
       ) ?? "",
       /Buy minutes once first/,
