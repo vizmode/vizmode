@@ -1,6 +1,6 @@
 # vizmode.ai
 
-The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode is and how to add it to Claude, or another AI, the gallery, stories shared by link, a person's own stories and the viewer that plays them, and the privacy and terms pages. Astro 7 with server rendering, on Cloudflare Workers through `@astrojs/cloudflare` 14.
+The site and web app at `https://vizmode.ai`, the `vizmode` Worker: what VizMode is and how to add it to AI, the gallery, stories shared by link, a person's own stories and the viewer that plays them, and the privacy and terms pages. Astro 7 with server rendering, on Cloudflare Workers through `@astrojs/cloudflare` 14.
 
 ## Pages
 

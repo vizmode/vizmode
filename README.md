@@ -1,6 +1,6 @@
 # VizMode
 
-VizMode is an MCP app that gives AI a visual medium. Ask Claude, or another AI, to explain something, and it answers with a live, narrated, animated scene, then edits it turn by turn as the conversation goes on.
+VizMode is an MCP app that gives AI a visual medium. Ask AI to explain something, and it answers with a live, narrated, animated scene, then edits it turn by turn as the conversation goes on.
 
 Each turn the AI adds a *beat*: lines of narration, and the changes to the scene that each line drives. VizMode voices the narration and plays the changes in step with it, word by word. You can pause, scrub and replay the whole story on one timeline, and interact with the scene where the AI makes it interactive. It sees what you did on its next turn.
 
@@ -23,7 +23,7 @@ Each of these is a frame from a story a Claude session built with VizMode when a
 
 ## Quick start
 
-### Add it to Claude, or another AI
+### Add to AI
 
 There is nothing to install. The endpoint is `https://mcp.vizmode.ai`, and you sign in with Google or GitHub when your AI connects. Narration is included, with a free monthly allowance of voice minutes; past it, new lines play with captions until the allowance refills. Your stories are kept under your account, and only you can see them until you share or publish one.
 
