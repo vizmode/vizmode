@@ -613,6 +613,38 @@ void suite("the two objects' protocol", () => {
     );
   });
 
+  void test("a redemption left pending before the code was asked holds the person back only until its hold runs out", async () => {
+    const code = codeObject();
+    const ada = personObject();
+    // Written pending, and the object failed before it asked the code.
+    RedemptionSql.insert(ada.sql, {
+      personId: ada.personId,
+      useId: "66666666-6666-4666-8666-666666666666",
+      code: "TEACHER",
+      purpose: "redeem",
+      attempt: "77777777-7777-4777-8777-777777777777",
+      pack: null,
+      startedAt: T0,
+    });
+    const attempt = "77777777-7777-4777-8777-777777777777";
+    const soon = await ada.redeem(code.port, "TEACHER", T0 + 1000, attempt);
+    assert.equal(!soon.ok && soon.why, "busy");
+    const later = await ada.redeem(
+      code.port,
+      "TEACHER",
+      T0 + PromoOps.REDEEM_HOLD_MS,
+      attempt,
+    );
+    assert.equal(later.ok, true);
+    assert.deepEqual(
+      ada.uses().map((u) => [u.state, u.why]),
+      [
+        ["committed", null],
+        ["released", "abandoned"],
+      ],
+    );
+  });
+
   void test("a use the person's object never had, as for an account deleted, is released", () => {
     const ada = personObject();
     assert.equal(
