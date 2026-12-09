@@ -81,6 +81,10 @@ async function serveAsset(media: R2Bucket, key: string): Promise<Response> {
       "content-type":
         object.httpMetadata?.contentType ?? "application/octet-stream",
       "cache-control": "private, max-age=31536000, immutable",
+      // Sound or a picture, never a page: whatever type it was stored
+      // with, it runs nothing and is read as nothing else.
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; sandbox",
     },
   });
 }

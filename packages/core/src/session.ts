@@ -44,6 +44,7 @@ import {
 } from "@vizmode/scene/fold";
 import { checkBeatShape } from "./beat-shape.ts";
 import type { CategoryId } from "./categories.ts";
+import type { StoryVideo, VideoOptions } from "./video.ts";
 import { CATEGORY_IDS, isCategoryId } from "./categories.ts";
 import type { StoryName, StoryNameField } from "./naming.ts";
 import { nameProblems, withoutControls } from "./naming.ts";
@@ -4477,6 +4478,39 @@ export class Session {
       this.#chapters(count),
       (version) => this.library(version),
       this.images(),
+    );
+  }
+
+  /**
+   * The story's video drawn by an engine in another process, where the
+   * engine draws one (host-local's), or null where the player is here.
+   */
+  async video(options: VideoOptions): Promise<StoryVideo | null> {
+    if (this.#engine.video === undefined) {
+      return null;
+    }
+    const hrefs = await this.imageHrefs();
+    const keys = Object.values(this.record.images ?? {}).map((e) => e.key);
+    return this.#engine.video(
+      {
+        chapters: this.#chapters(this.record.beats.length),
+        beats: this.record.beats,
+        images: this.images(),
+        hrefs: Object.fromEntries(
+          keys.flatMap((k) => {
+            const href = hrefs(k);
+            return href === undefined ? [] : [[k, href] as const];
+          }),
+        ),
+        ...(this.record.title === undefined
+          ? {}
+          : { title: this.record.title }),
+        ...(this.record.description === undefined
+          ? {}
+          : { description: this.record.description }),
+        options,
+      },
+      this.#jobLibraries(),
     );
   }
 

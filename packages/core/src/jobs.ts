@@ -36,8 +36,14 @@ import type {
 // Types only: a player and a frame exist where the engine runs here.
 import type { Frame, Player } from "@vizmode/scene";
 import type { Alignment } from "./host.ts";
+import type { StoryVideo, VideoOptions } from "./video.ts";
 import type { HookAnswer, HookCall, LibraryManifest } from "./manifest.ts";
-import type { EditEntry, LibraryVersion, ViewerEvent } from "./session.ts";
+import type {
+  BeatEntry,
+  EditEntry,
+  LibraryVersion,
+  ViewerEvent,
+} from "./session.ts";
 
 /** Checks every state a folded beat passes through; see validateStates. */
 export interface ValidateJob {
@@ -146,6 +152,18 @@ export interface ReadoutJob {
 }
 
 /** One committed beat, as a player needs it to place a moment. */
+/** A story's video, as an engine elsewhere is asked to draw it. */
+export interface VideoJob {
+  readonly chapters: readonly JobChapter[];
+  readonly beats: readonly BeatEntry[];
+  readonly images: ImageTable;
+  /** Each picture's data: URL by asset key. */
+  readonly hrefs: Readonly<Record<string, string>>;
+  readonly title?: string;
+  readonly description?: string;
+  readonly options: VideoOptions;
+}
+
 export interface JobChapter {
   readonly id: string;
   readonly beat: Beat;
@@ -324,6 +342,12 @@ export interface Engine {
     library: (version: number) => Library,
     images: ImageTable,
   ): Player;
+  /**
+   * A story's video, drawn where its components run, for an engine in
+   * another process of this computer: the host-local engine, whose
+   * player cannot be here.
+   */
+  video?(job: VideoJob, libraries: Libraries): Promise<StoryVideo>;
   /** In this process only: a scene evaluated as it stands. */
   evaluate?(
     scene: Scene,
