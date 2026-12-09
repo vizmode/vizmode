@@ -19,6 +19,7 @@ import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { BEAT_META } from "@vizmode/core";
 import { build } from "esbuild";
 import type { Frame, Locator, Page } from "playwright-core";
 import {
@@ -995,8 +996,15 @@ void suite("MCP App", () => {
 
       // A conversation from before scene_show had a view on each beat.
       // A host that shows one again hands the view a beat's result, and
-      // it shows that turn, as it did then.
-      const old = await app.mount("beat", replaced);
+      // it shows that turn, as it did then. Such a result is stored as
+      // it was, with the structured result a beat had until #174.
+      const { beat, session } = (replaced._meta as Record<string, unknown>)[
+        BEAT_META
+      ] as { beat: string; session: string };
+      const old = await app.mount("beat", {
+        content: replaced.content,
+        structuredContent: { ok: true, beat, session },
+      });
       await old.waitForFunction(
         () => document.querySelectorAll("svg.stage path").length > 6,
         null,

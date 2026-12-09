@@ -772,6 +772,12 @@ export class Session {
    * and is told why. Kept in memory only, as a hint.
    */
   #unkept = new Set<string>();
+  /**
+   * Components scene_new carried in (carry), by the source carried: one
+   * still pending with that source is "carried" rather than "as last
+   * checked". In memory only, as a hint for the wording.
+   */
+  #carried: Record<string, string> = {};
   #queue: Promise<unknown> = Promise.resolve();
   /** The latest check's beat, for `"checked": true`; see CheckedBeat. */
   #checked: CheckedBeat | undefined;
@@ -2174,6 +2180,7 @@ export class Session {
       // what is carried is not sent again.
       await this.host.store.savePending?.(pending);
       this.#pending = pending;
+      this.#carried = { ...this.#carried, ...sources };
       for (const name of Object.keys(sources)) {
         this.#unkept.delete(name);
       }
@@ -2195,32 +2202,77 @@ export class Session {
 
   /**
    * One line on the state of each of the session's own components, as
-   * a readout states them: committed, committed with a check's changes
-   * pending, pending from a check, or sent but not kept.
+   * a readout states them, grouped: committed; committed with a check's
+   * changes pending; pending as last checked; pending as scene_new
+   * carried them; or sent but not kept.
    */
   componentStates(): string {
     const own = Object.keys(this.#sourcesFor(undefined));
     const pending = this.pending();
+    const fresh = pending.filter((name) => !own.includes(name));
+    const carried = fresh.filter(
+      (name) => this.#carried[name] === this.#pending[name],
+    );
+    const unkept = [...this.#unkept].filter(
+      (name) => !own.includes(name) && !(name in this.#pending),
+    );
+    const group = (names: readonly string[], state: string): string[] =>
+      names.length === 0 ? [] : [`${names.join(", ")} ${state}`];
     const parts = [
-      ...own.map((name) =>
-        pending.includes(name)
-          ? `${name} committed, a check's changes pending`
-          : `${name} committed`,
+      ...group(
+        own.filter((name) => !pending.includes(name)),
+        "committed",
       ),
-      ...pending
-        .filter((name) => !own.includes(name))
-        .map(
-          (name) =>
-            `${name} pending (as last checked; the next beat takes it unless it names it)`,
-        ),
-      ...[...this.#unkept]
-        .filter((name) => !own.includes(name) && !(name in this.#pending))
-        .map(
-          (name) =>
-            `${name} not kept (the check that sent it was refused for a compile error; send its whole source again)`,
-        ),
+      ...group(
+        own.filter((name) => pending.includes(name)),
+        "committed, a check's changes pending",
+      ),
+      ...group(
+        fresh.filter((name) => !carried.includes(name)),
+        "pending as last checked",
+      ),
+      ...group(carried, "pending, carried from the story before"),
+      ...group(
+        unkept,
+        `not kept (the check that sent ${unkept.length === 1 ? "it" : "them"} was refused for a compile error; send ${unkept.length === 1 ? "its" : "each"} whole source again)`,
+      ),
     ];
-    return `components: ${parts.length === 0 ? "none of the session's own" : parts.join("; ")}`;
+    if (parts.length === 0) {
+      return "components: none of the session's own";
+    }
+    return `components: ${parts.join("; ")}${pending.length === 0 ? "" : `. The next check or beat takes what is pending unless it names it`}`;
+  }
+
+  /**
+   * Whether any of the session's own components is pending or was sent
+   * and not kept: what makes the components line worth a readout.
+   */
+  componentsUnsettled(): boolean {
+    const own = this.#sourcesFor(undefined);
+    return (
+      this.pending().length > 0 ||
+      [...this.#unkept].some((name) => !(name in own))
+    );
+  }
+
+  /**
+   * Whether an error names one of the session's own components,
+   * committed, pending or not kept, or a component it does not know.
+   */
+  namesComponent(error: string): boolean {
+    if (/\bunknown component\b/.test(error)) {
+      return true;
+    }
+    const names = new Set([
+      ...Object.keys(this.#sourcesFor(undefined)),
+      ...Object.keys(this.#pending),
+      ...this.#unkept,
+    ]);
+    return [...names].some(
+      (name) =>
+        !isModuleName(name) &&
+        new RegExp(`(?<![\\w$])${escapeRegExp(name)}(?![\\w$])`).test(error),
+    );
   }
 
   /**
@@ -4345,6 +4397,7 @@ export class Session {
       const before = JSON.stringify(this.#pending);
       this.#pending = {};
       this.#unkept.clear();
+      this.#carried = {};
       await this.#storePending(before);
       await this.#keepCheck(undefined);
       this.#libraries.clear();
@@ -4810,6 +4863,11 @@ function pendingLines(error: string, pending: readonly string[]): string {
   return name === undefined
     ? error
     : `${error} (${name} is as an earlier check left it, since this beat did not name it: send edits or its whole source to fix it, or "${name}": null to leave it out)`;
+}
+
+/** A name as a pattern that matches it literally. */
+function escapeRegExp(name: string): string {
+  return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function rejected(errors: string[]): Rejected {

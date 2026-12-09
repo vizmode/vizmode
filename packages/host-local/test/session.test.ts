@@ -1928,7 +1928,7 @@ void suite("Components pending from checks", () => {
     await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
     assert.equal(
       s.componentStates(),
-      "components: Disc pending (as last checked; the next beat takes it unless it names it)",
+      "components: Disc pending as last checked. The next check or beat takes what is pending unless it names it",
     );
     assert.ok((await s.submit({ script: [{ say: "A disc." }, disc("a")] })).ok);
     assert.equal(s.componentStates(), "components: Disc committed");
@@ -1951,10 +1951,42 @@ void suite("Components pending from checks", () => {
     });
     assert.equal(
       s.componentStates(),
-      "components: Disc committed, a check's changes pending; Ring pending (as last checked; the next beat takes it unless it names it); Bad not kept (the check that sent it was refused for a compile error; send its whole source again)",
+      "components: Disc committed, a check's changes pending; Ring pending as last checked; Bad not kept (the check that sent it was refused for a compile error; send its whole source again). The next check or beat takes what is pending unless it names it",
     );
     await s.reset();
     assert.equal(s.componentStates(), "components: none of the session's own");
+  });
+
+  void test("carried components read as carried until a check changes them, and errors that name one are told apart", async () => {
+    const { s } = await session();
+    assert.equal(s.componentsUnsettled(), false);
+    await s.carry({ Disc: COMPONENT, Ring: COMPONENT });
+    assert.equal(s.componentsUnsettled(), true);
+    assert.equal(
+      s.componentStates(),
+      "components: Disc, Ring pending, carried from the story before. The next check or beat takes what is pending unless it names it",
+    );
+    // A check that draws with them leaves them as carried; one that
+    // edits one makes it its own.
+    await s.check({ script: [disc("a")] });
+    await s.check({
+      library: {
+        Ring: { edits: [{ old: 'fill: "teal"', new: 'fill: "red"' }] },
+      },
+      script: [disc("a")],
+    });
+    assert.equal(
+      s.componentStates(),
+      "components: Ring pending as last checked; Disc pending, carried from the story before. The next check or beat takes what is pending unless it names it",
+    );
+    assert.equal(s.namesComponent('node "a" (Disc): prop "r": bad'), true);
+    assert.equal(s.namesComponent("library.Ring: edits found nothing"), true);
+    assert.equal(s.namesComponent('uses unknown component "Dsc"'), true);
+    assert.equal(s.namesComponent('node "Discs": no such node'), false);
+    assert.equal(s.namesComponent('step 2 (set "a"): bad'), false);
+    assert.ok((await s.submit({ script: [{ say: "A disc." }, disc("a")] })).ok);
+    assert.equal(s.componentsUnsettled(), false);
+    assert.equal(s.componentStates(), "components: Disc, Ring committed");
   });
 
   void test("null drops a pending component, and names what is pending when none was", async () => {
