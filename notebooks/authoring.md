@@ -1498,7 +1498,7 @@ The user asked, after the security audit: "After you complete the audit, have an
    - Waves are sine, square, harmonic and plucked (scene/src/sound.ts).
    - b1's brace label no longer crowds the frame's edge.
 5. **The viewer:**
-   - "The button reads Play, never Replay": after 10 s with nothing new it offers Replay (viewer.ts `IDLE_MS`; transport.ts `idle`).
+   - "The button reads Play, never Replay": at the end of everything a view has, it reads Replay at once. The moment a new beat arrives it reads Play, and a person who was playing plays straight on. This follows the coordinator's correction: the 10 s idle Replay on main at 5051d87 (viewer.ts `IDLE_MS`) is being replaced, with no timer.
    - The in-chat view is a gate that runs the view in a sandboxed frame and passes only app-only tools, and the gate writes the note to Claude (viewer/src/gate.ts; security.md finding 1).
    - The local server answers no other page (host-local/src/server.ts `refused`).
    - A view out of sight does no work (viewer.md, 2026-12-08).
