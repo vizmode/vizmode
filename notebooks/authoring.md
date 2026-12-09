@@ -979,3 +979,210 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
 - **Browser suites,** in Playwright's Chromium through `host-local/e2e/launch.ts`:
   - host-local's app, live and sandbox e2e passed, 54 of 54;
   - the mcp interface e2e failed once, waiting 30 s for the story share sheet's "Stop sharing" button, which is site code this work does not touch. It passed on the next run.
+
+## Guides an agent can read whole, and the reference they lacked (2026-12-08, night)
+
+On branch `guide-authoring-fixes`, from main at 3956c73. The same thirteen hosted stories as the evening's entry, triaged for what their authors had to dig out or guess. Items 1–8 are that triage; 9–14 are seven more agents' reports and one more item from the coordinator. The evening's fixes are not redone here.
+
+### 1. Answers small enough to read
+
+**Why "JSON-wrapped".** scene_guide and scene_library already answered in plain text. The escaping came from Claude Code: it keeps a tool result over about 50,000 characters out of the model's context and saves it to a file of the result's content blocks as JSON, so the model gets a 2 KB preview and has to dig the text out. **Verified** in this repo's transcripts: the diagrams guide came back as `<persisted-output> Output too large (53.9KB). Full output saved to: …/tool-results/toolu_….json`, and the file starts `[{"type": "text", "text": "GUIDE: diagrams\nCOMPONENTS…`. So the fix is size, not format.
+
+**What changed:**
+- **Guides in parts.** A guide's sections were already headed in capitals; `Guide.parts` groups them, each part with its own components' signatures (`guides.ts`):
+  - **diagrams:** layout, shapes, graphs, sequence, tables, labels, drawings, maps, pages.
+  - **figures:** bodies, people, animals, things.
+  - `{"topic": "diagrams"}` answers with the contents alone: a line per part, with what it covers and its components, about 1,700 characters. It began as the contents and the first part, 15,000 characters. All seven of the later agents asked for a first answer that is small, so it shrank to the contents.
+  - `{"topic": "diagrams/sequence"}` answers with one part, and names the others.
+  - Every old topic name still answers. The guides in one piece answer whole, as before.
+  - The input schema's enum lists every page (`GUIDE_PAGES`), so `model-text.test.ts` reads each one hosted and local.
+- **The manual points at parts.** Each component's index line names its page, "(diagrams/sequence)". An error's guide hint does too, now written `scene_guide {"topic": "diagrams/sequence"}`.
+- **scene_library:**
+  - With no name, one line per component: what it is (its description's first sentence) and the page that covers it.
+  - `"names": [...]` answers several at once, and `"props": true` gives each one's props alone (`signature(name, comp, false)`), your own components' too, in place of their source.
+  - `"name"` answers as it always did, and takes `"lines"` or `"find"` (item 10).
+- **Budgets:**
+  - `GUIDE_ANSWER_BUDGET` is 25,000 characters for every guide page and the library list, half the threshold.
+  - `MANUAL_BUDGET` is 45,000 for the manual, which is read whole once.
+  - `guide-pages.test.ts` holds every page to its budget, and a topic in parts to under 3,000. It also checks that a guide in parts puts each section and each component in exactly one part, with nothing of the whole lost. `host-local/test/mcp.test.ts` holds the answers over MCP: one text block, no structured content, within the budget.
+
+**Sizes**, in characters of what the model is handed, before → after:
+
+| Answer | Before | After |
+|---|---|---|
+| scene_guide `diagrams` | 58,162 | 1,658 (contents) |
+| largest diagrams part (`diagrams/layout`) | — | 14,353 |
+| scene_guide `figures` | 34,512 | 715 (contents) |
+| largest figures part (`figures/things`) | — | 11,244 |
+| scene_guide `3d` (largest unsplit) | 21,405 | 21,405 |
+| scene_guide `components` | 16,969 | 20,994 (the element reference below) |
+| scene_guide `motion` | 17,151 | 17,809 |
+| the manual | 39,755 | 41,491 |
+| scene_library, no name | 78,602 | 13,342 |
+| scene_library, every standard component's props alone | — | 16,172 |
+
+### 2. The element reference (components guide), each point checked in code first
+
+- **arc(r, a0, a1):**
+  - degrees, counterclockwise from +x;
+  - it turns counterclockwise when a1 is the larger, clockwise when the smaller.
+- **path():** data has y up, so an SVG "A" command's sweep flag is a browser's mirror: 1 turns counterclockwise as seen. Measured with `parseSvgPath`: `M 1 0 A 1 1 0 0 1 -1 0` goes over the top.
+- **Paint:**
+  - `color` strokes a path and fills text and math;
+  - a path is stroked in ink, 0.04 wide, and not filled; text is filled and not stroked;
+  - `fill: "currentColor"` fills in the element's color (the guide is now right about the spelling: "current" is a color error);
+  - null or "none" turns a fill or stroke off.
+- **Shapes about their middle:** `rect(2, 1, {at: [3, 0]})` is centered on [3, 0].
+- **Alignment:** text and math are left and on the baseline unless told.
+- **`text("")`:** draws no letters and so has no keyed part, and a label to it is an error. Kept, not changed: an empty text with a part would need a mark with no paint, which the lint and layout would then have to skip. The guide says to blank a named text with opacity 0, which keeps it.
+- **arrow():**
+  - it has none of the Arrow node's gap;
+  - a positive bend bows left of travel: up on an arrow running right, down on one running left.
+- **labelAlong:** "its letters clear of the line at any angle" read as turned text. It is upright by design (its options leave out rotate), so the doc was corrected rather than the code.
+- **ctx.random and ctx.measure:**
+  - `ctx.random(seed)` returns a generator of numbers from 0 up to 1;
+  - `ctx.measure(elements)` returns `{x0, y0, x1, y1}`, with an example of a box sized to its label.
+
+`scene/test/reference.test.ts` holds each of these.
+
+### 3. One list of functions for expressions and components
+
+- **One list.** `core/src/functions.ts` holds the functions both share, written once. The manual's EXPRESSIONS and the components guide's kit line both print it:
+  - `clamp(x, lo=0, hi=1)`, `lerp`, `smoothstep`, `remap`, `window`, `between`, `wrap`, `triangle`, `square`, `mix`.
+- **New in expressions.** `smoothstep`, `remap`, `window`, `between`, `wrap`, `triangle` and `square` were kit-only. They now call the kit's own functions (`expr.ts`), with `Infinity` for an open end of `between`.
+- **One drift fixed.** The kit's `mix` extrapolated past 0..1, where an expression's held to it; both hold now.
+- **The manual on expressions now says:**
+  - the operators: `^` is a power, `%` is never negative;
+  - comparisons are true or false alone and 1 or 0 in arithmetic;
+  - `&&` and `||` exist and give one of their sides;
+  - strings take either quote, and a backslash keeps the next character as written, so there is no `\n` escape, and a line break is a real one, `\n` in the JSON around it.
+- **What differs in a component,** which is TypeScript run as JavaScript:
+  - `^` is exclusive or;
+  - `%` keeps the sign;
+  - angles are degrees: the kit's `polar(r, degrees)` and every rotate, where an expression's `sin`, `cos` and `polar` take radians.
+
+  `polar` was kept as it is in both, since committed stories use each.
+- **Tests:** `core/test/functions.test.ts` holds each shared function to one answer, whether an expression or the kit calls it. It also checks that the manual and the components guide print the same line, and that every function the manual names for expressions exists.
+
+### 4. Working but undocumented, now documented where an author looks
+
+- **The scene title** is a Text node "title" that a set rewords or restyles. The manual's BEAT line says so.
+- **Rows on later lines:** a Sequence's rows may come on words of later lines ("l2:forwards"). In `diagrams/sequence`.
+- **Playing a motion again:** snap the param back on a word, then animate it with "at": "after". In motion.
+- **Flips at a moment:** `"ph > 0.5"` in a prop, `phase > 0.5 ? 1 : 0` in a component. In the manual and the mechanisms section.
+- **What a set tweens:** numbers, points, colors, and lists of the same length item by item. A list whose length changes, or words, makes the node morph instead (`lerpValue` in evaluate.ts). In motion.
+- **What fit makes room for:** the frame's edges and the captions, not other nodes. In `diagrams/layout`.
+- **Which components each beat draws with:** the ones it was committed with, until it is committed again with `{"replace": "b4"}`. In the components guide.
+
+**A bug found on the way, fixed.** One author saw a fitted Row shrink when a fitted sibling was placed under it.
+- **Cause:** a layer's relations are solved together, and each node's own size is only a preference (`fitToFrame`). The solver could meet the Column's room by shrinking the Row, whichever cost it less. Reproduced with a tall Row and a Column under it: the Row went to 0.89.
+- **Fix:** `solveLayout` sizes nodes in order. Those placed against no other sized node go first; each one's size is then held while the nodes placed against it are sized. A layer with no such chain is solved once, as before.
+- **Test:** `scene/test/placing.test.ts`.
+
+`host-local/test/idioms.test.ts` holds each of the other points: rows on later lines, the replay, the flip, the tween, a true/false param snapped, and each beat's components.
+
+### 5. Placement
+
+- **Center lines:** `{"at": "centerX"}` centers across and fixes only x, and `"centerY"` fixes only y. Alone, either centers on both, as an edge does (`pointEquations`, `claims`). Inside a box, `"inside"` takes them too.
+- **The clash error** for `"center"` with a relation that sets one axis now names the center line that keeps both. Where the other is an edge, it also gives the edge alone with the center's offset moved onto it:
+
+  > `…; give each axis one relation. "at": "center" fixes both axes; {"at":"centerX","offset":[2,-1]} fixes only x, and {"at":"top","margin":0.3} sets y. Or keep the edge alone, which centers it along that edge, and put the offset on it: {"at":"top","margin":0.3,"offset":[2,0]}`
+- **Withdrawn:** refusing an "at" that names no point was tried and taken back. A committed story's `{"at": [2, 0]}` (in mcp.test's fixture) would have stopped drawing; such an "at" still centers, as it always has.
+
+### 6. pronounce
+
+- **Case:** matching ignores case, so "Riemann" also says "riemann" and "RIEMANN".
+  - Where two entries differ only in case, the one written as the line writes it wins.
+  - An entry in capitals is an acronym and matches only as written. Otherwise "US" and "IT" would take the words "us" and "it". This narrows what was asked, and on purpose.
+  - The old test that "gaul" is left alone now expects it said.
+- **The check's preview** now also lists a line whose numbers the voice reads by its own judgment: years and counts of four digits or more, decimals, times, ratios, and numbers with a unit or a sign ("1956, 3.5, 40%"). It ends with the hint that "pronounce" settles one (`numbersReadByVoice`). VizMode sends numerals as written, and the voice's model normalizes them itself, so "where we know it" is that much: which numbers it will judge, not how.
+- **The duplicate-key rejection:** not found. No code in VizMode rejects a duplicate key in "pronounce", or anywhere in a beat. JSON.parse keeps the last of two keys silently, on both hosts. Most likely the client refused a tool call whose JSON repeated a key. Nothing to name until a report shows the words of that rejection.
+
+### 7. The voice budget
+
+- **The admission says what is left.** The auth worker's admission now carries `left`: the month's characters and the hour's, after the grant (`usage-ops.ts`).
+- **The story's meter uses it:**
+  - with under 5 minutes left of either, the readout gives one line: `voice: low: about 3 minutes of voice left this month; …`;
+  - paused by the hourly limit, the paused line gives the month's minutes in place of "Lines voiced already keep their voice";
+  - the hour's room is refilled from when it was read, as the bucket refills.
+- **Waiting lines are named.** While voice is paused, lines left with captions were in no list, since a pause is not a failure. The readout, and so scene_get, now names them:
+
+  > `voice: not voiced yet: b1 l1, l2, l3; b2 l1 (voice is paused). They play with captions until then, and are voiced on their own once voice resumes. Nothing needs to be sent again.`
+
+  This comes from `SpeechMeter.paused()`, which hosts may leave out.
+- **Deploy order:** `left` is optional, so an mcp worker deployed before auth reads none and shows no low line.
+- **Tests:** `auth/test/usage.test.ts`, `mcp/test/usage-text.test.ts` and `host-local/test/meter.test.ts`.
+
+### 8. scene_film's first frame
+
+A beat that opens on an empty frame was filmed from 0, a blank tile before its first fade-in. When no "from" is given, a film alone of such a beat now starts a third of the way into its first entrance, where it shows (`firstShowing`, `Film.opens`). Its label says so, and that `"from": "start"` films from 0. A beat that opens on a picture, or one filmed in sequence, is filmed as before. Test: `host-local/test/session.test.ts`.
+
+### 9. The coordinator's item: dropping a committed component
+
+`"library": {"Boundary": null}` was refused unless Boundary was pending, so a component no longer used stayed in the story's library for good.
+- **Now:** null on a committed component with nothing pending drops it from that beat on. The stored beat keeps the null (`Beat.library` is `Record<string, string | null>`), so a beat checked again after an earlier replacement makes the same version. `compileLibrary` leaves the name out of the new version.
+- **Refused while something draws with it** (`Session.#dropping`): a node on screen as the beat starts, one the beat adds, or a component kept in the library whose source calls `use("Boundary")`. The error names them:
+
+  > `library.Boundary: null drops a committed component from this beat on, but node "wall" still uses it; remove that first, in this beat or an earlier one, or keep Boundary`
+- **Earlier beats keep it.** Each beat draws with the version it was committed with. Confirmed: b1's end and b1 mid-play, alone and in sequence, still draw the wall after b3 drops Boundary, and so after the story is opened again. A later beat that adds one is told the component is unknown.
+- **Unchanged:** null on a pending component discards the pending changes, as before, and the committed one stays.
+- **Docs:** the components guide says both, a line each. **Test:** `host-local/test/drop.test.ts`.
+
+### 10. Large components: part of a source, and a mark of it
+
+- **Part of a source:** `scene_library {"name": "Gear", "lines": [40, 90]}` answers those lines, numbered. `"find": "teeth"` answers the lines that hold the text, each with the line either side, numbered (`sourcePart`). Both are headed `Gear #3f9a2c1d, 120 lines`.
+- **Marks:** the readout's library line now marks each component with a short hash of its source and its length: `library v4: Gear #3f9a2c1d (120 lines), Belt #…`. An author holding a copy can see when the committed one differs. The hash is FNV-1a over the source, the same on every host (`sourceHash`, library.ts). The no-name listing marks your own components the same way.
+- **Tests:** `core/test/source-part.test.ts`, and over MCP in `mcp.test.ts`, where the mark from scene_library is the one scene_get gives.
+
+### 11. Pictures large enough to judge text by
+
+- **"large": true** on scene_frame, scene_check and scene_film draws a single picture 1600 wide (1024 before) and a sheet two to a row. Each frame of a film is 800 wide, not 400.
+- **"region": [x0, y0, x1, y1]** on scene_frame and scene_check gives only that part of a single picture, enlarged to its width. It is in the frame's units as drawn (16 by 9, y up).
+  - It crops the picture's SVG viewBox (`cropSvg`, region.ts), so it changes nothing in the scene.
+  - A region outside the frame, or turned inside out, is refused by the schema.
+  - Sheets take "large" but not "region".
+- **The manual's WORKFLOW** names both in one sentence.
+- **Test:** `host-local/test/pictures.test.ts`, which reads the PNG's size from its header.
+
+### 12. Readouts: the voice said once, as information, and timing said plainly
+
+- **The voice line is said once.** It comes in the first readout after a pause begins, or after little is left, and not again while it lasts (`voiceNote`, usage-text.ts). It lost "Tell the user once", which suits a subagent badly. It now says "Said once while it lasts; keep building."; meanwhile the waiting lines are named (item 7).
+- **The estimate's error, measured.** 935 voiced lines of local stories (`~/.vizmode/sessions`, general audience) were compared with the estimate the schedule makes, 15.5 characters a second:
+
+  | | p5 | median | p95 |
+  |---|---|---|---|
+  | voiced length ÷ estimate | 0.94 | 1.07 | 1.30 |
+  | voiced − estimate, seconds | −0.42 | +0.47 | +1.87 |
+
+  So an estimated line runs from about a twentieth longer to about a quarter shorter than the voiced one, and a word late in a long line can come up to about 2 s early.
+  - `ESTIMATE_ERROR` says so wherever pictures are timed by an estimate: a film's line, and a check's sheet at words.
+  - A readout line, once, when a beat's narration audio arrives: `timing: b1 has narration audio now, so its words are timed by it, not the estimate; …` (`Session.#retimed`).
+  - The estimate itself was not changed. Its median runs 7% short, and the schedule's timing is the fixed pace for every story; worth a measured change of its own.
+
+### 13. More docs, and two small additions
+
+- **The import line:** the components guide's example import named 30 of the kit's exports and left out `clamp` and others. It now shows a short import, followed by every name "vizmode" exports, read from `VIZMODE_MODULE` itself, so it cannot drift. A test holds every export to it.
+- **textWidth and fitText:** new in the kit.
+  - `textWidth(ctx, s, opts)` is how wide `text()` would set a string.
+  - `fitText(ctx, s, width, {size, minSize})` is a text no wider than `width`, shrunk in proportion, on one line.
+
+  Three agents asked for one. Tests are in `scene/test/reference.test.ts`.
+- **A true/false param flipped on a word** with `"ease": "snap"`, documented in motion.
+- **"params" beside "checked"** join the checked beat's params, as "story" does: a named one is replaced, null removes one. Asked twice. Test in `checked.test.ts`, and a phrase in the manual.
+- **Color and stroke** are item 2's paint paragraph. **ctx.measure's return** is item 2.
+
+### 14. Not done
+
+- **Edits by path for long strings:** an edit naming a node's prop path with a new value, to spare triple-escaped Code sources. It is a new edit form across both hosts' patch handling, and deserves its own design; left for an issue.
+
+### Checks
+
+Another agent was changing lint.ts and contrast.ts, and a third the components the guides document. Neither was touched here, but for their docs in the guides.
+
+- **pnpm build, check and lint:** clean, with zero warnings.
+- **The unit suite:** 2,918 tests, with 1 skipped. Every key was stripped from the shell, and nothing reached ElevenLabs or Anthropic. Two failed in the full run:
+  - one was the pending-null test, which still expected the old words; it was updated;
+  - one was `mcp/test/exports.test.ts`'s idle deletion, a timing test, while other agents' suites loaded the machine. It passed alone (6 of 6).
+- **An aside:** the first full run hung for 50 minutes in `host-local/test/export.test.ts`, on `cli.ts export pdf`, with other agents' browsers running. It was killed. The second run passed it.
+- **host-local's app e2e:** 25 of 25, in Playwright's Chromium through `host-local/e2e/launch.ts`.
+- **The mcp interface e2e:** it failed four times in the site's share sheet, which this branch does not touch. The step varied ("Publish to the gallery" not stable, "Download" never shown, and once interrupted), while other agents' mcp e2e suites ran on the same machine. Main at 3956c73, built and run the same way, failed there too, waiting for "Stop sharing". So the failure is not this branch's. A clean run wants an idle machine.
