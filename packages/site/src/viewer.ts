@@ -20,7 +20,43 @@
 
 import type { Env } from "./env.ts";
 import { PERSON_HEADER } from "./person.ts";
+import { STORY_CSP } from "./security.ts";
 import { visitorOf } from "./session.ts";
+
+/** Never run as a document, whatever its type says (as media.ts's). */
+const DATA_CSP = "default-src 'none'; sandbox";
+
+/**
+ * The viewer API's answer as it leaves the site, which the middleware
+ * answers before any page's headers are set: one person's own story,
+ * so data no browser runs, or, for the page to download, a file under
+ * the story's sandbox, never nosniffed into something else, and never
+ * kept by a shared cache. A live socket's upgrade passes as it came.
+ */
+export function asViewerData(pathname: string, found: Response): Response {
+  if (found.status === 101 || found.webSocket != null) {
+    return found;
+  }
+  const headers = new Headers(found.headers);
+  headers.set(
+    "content-security-policy",
+    pathname.endsWith("/export.html") ? STORY_CSP : DATA_CSP,
+  );
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  const cache = headers.get("cache-control");
+  if (cache === null || /\bpublic\b/i.test(cache)) {
+    headers.set(
+      "cache-control",
+      cache === null ? "private, no-cache" : cache.replace(/\bpublic\b/i, "private"),
+    );
+  }
+  return new Response(found.body, {
+    status: found.status,
+    statusText: found.statusText,
+    headers,
+  });
+}
 
 /** The viewer API, for whoever is signed in, through vizmode-mcp. */
 export async function serveViewerApi(
@@ -38,7 +74,10 @@ export async function serveViewerApi(
   inner.headers.delete(PERSON_HEADER);
   inner.headers.set(PERSON_HEADER, visitor.personId);
   try {
-    return await env.VIEWER.fetch(inner);
+    return asViewerData(
+      new URL(request.url).pathname,
+      await env.VIEWER.fetch(inner),
+    );
   } catch (error) {
     console.error("vizmode: ViewerRpc did not answer", error);
     return new Response(
