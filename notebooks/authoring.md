@@ -1553,6 +1553,15 @@ The user asked, after the security audit: "After you complete the audit, have an
 - A short film from each new change's anchor word found one late change. Story 2 b4's b6 returned at the line's end, because `"at": "end"` names the line's end, not the word "end". It now returns on "tells", and the text and audio are unchanged.
 - Story 5's button morphs to Pause on "plays straight on" and has finished by the next line.
 
+**Live (2026-12-09).** The eight went live through `review import <session> --into <gallery id> --yes`, at 15:27–15:30Z, keeping their pages, gallery ids, votes, views and series.
+- Each went to review as a change to its published story. The review agent (claude-haiku-5-5, in auto mode) approved each 15 to 30 seconds after its import, about $0.001 apiece.
+- No maintainer approval was needed, nor could one come first: in auto mode the agent decides curated imports too.
+- Until then the approved versions stayed in the gallery. The public pages now play the new revisions, which are the approved ones.
+- I first took the new revision addresses for a leak, before reading the agent's verdicts. The import's closing line then said the change waited "until: review approve", which auto mode makes untrue.
+- Found on the way:
+  - The dry runs read "beats: unchanged" for all eight, because the plan compared beat counts only.
+  - Both that and the closing line are fixed on branch `import-into-dry-run-diff`.
+
 **Found on the way, not fixed:**
 - packages/mcp/README.md still says a share link's player is the story "as it stands, served no-store". It now plays an R2 snapshot at a revision address.
 - PLAN.md still says "One engine isolate per session".
