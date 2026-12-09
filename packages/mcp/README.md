@@ -111,7 +111,7 @@ The viewer's own code is the app's to serve, from `@vizmode/viewer`'s build. Vie
 - **Categories.** The model sets each story's category with `"story": {"category"}`, as it sets the title, and the person may choose another (`setCategory`, or publishing in another), which the model then keeps. The record and the studio's listing keep it.
 - **Renaming.** The person may rename a story (`rename`, from the site's More menu): each field they change, title or description, is theirs, which the model's later `"story"` never changes, and the readout tells the model so (record `named`, story migration 0007). An emptied field is the model's again. A story published or in review goes to review again as it stands, under the license, credit and word on its pictures it was last submitted with, and the gallery keeps the approved name until review approves the new one.
 
-**Review**, by the maintainer until the review agent (#103), through the routes under `/review/` (`src/review/`). They exist only while the Worker's `VIZMODE_REVIEW_TOKEN` secret is set (32 characters or more), and answer 404 to anything without it as a bearer token:
+**Review**: the review agent (#103) decides each submission on its own, and the maintainer acts on what it holds, reruns it and decides series through the routes under `/review/` (`src/review/`). They exist only while the Worker's `VIZMODE_REVIEW_TOKEN` secret is set (32 characters or more), and answer 404 to anything without it as a bearer token:
 
 ```sh
 pnpm --filter @vizmode/mcp review [list] [--state in-review|held|published|declined] [--limit 50] [--cursor <next>] [--json]
