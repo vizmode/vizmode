@@ -14,6 +14,7 @@
 
 import type { CategoryId } from "@vizmode/core/categories";
 import { isCategoryId } from "@vizmode/core/categories";
+import { withoutControls } from "@vizmode/core/naming";
 import {
   SERIES_DESCRIPTION_LIMIT,
   SERIES_LIMIT,
@@ -54,10 +55,10 @@ function refused<T>(...problems: string[]): Step<T> {
 
 /** A series' title, trimmed, or what is wrong with it. */
 function titleProblems(title: unknown): string[] {
-  if (typeof title !== "string" || title.trim() === "") {
+  if (typeof title !== "string" || withoutControls(title).trim() === "") {
     return ["A series needs a title."];
   }
-  const t = title.trim();
+  const t = withoutControls(title).trim();
   return t.length > SERIES_TITLE_LIMIT
     ? [
         `A series' title is at most ${SERIES_TITLE_LIMIT} characters; this one has ${t.length}.`,
@@ -72,7 +73,7 @@ function descriptionProblems(description: unknown): string[] {
   if (typeof description !== "string") {
     return ["A series' description is words, or nothing."];
   }
-  const d = description.trim();
+  const d = withoutControls(description).trim();
   return d.length > SERIES_DESCRIPTION_LIMIT
     ? [
         `A series' description is at most ${SERIES_DESCRIPTION_LIMIT} characters; this one has ${d.length}.`,
@@ -127,7 +128,7 @@ export function createRows(
   if (problems.length > 0) {
     return refused(...problems);
   }
-  const title = making.title.trim();
+  const title = withoutControls(making.title).trim();
   if (SeriesSql.selectByTitle(sql, studioId, title) !== undefined) {
     return refused(`You have a series called "${title}" already.`);
   }
@@ -136,7 +137,7 @@ export function createRows(
       `You have ${SERIES_LIMIT} series, the most one person keeps. Delete one to make another.`,
     );
   }
-  const given = making.description?.trim() ?? "";
+  const given = withoutControls(making.description ?? "").trim();
   const description = given === "" ? null : given;
   const series = SeriesSql.insert(
     sql,
@@ -365,7 +366,7 @@ export function updateRows(
   const title =
     change.title === undefined || keep("title")
       ? had.title
-      : change.title.trim();
+      : withoutControls(change.title).trim();
   if (title !== had.title) {
     const named = SeriesSql.selectByTitle(sql, ref.studioId, title);
     if (named !== undefined && named.seriesId !== ref.seriesId) {
@@ -373,7 +374,7 @@ export function updateRows(
     }
   }
   const described = change.description !== undefined && !keep("description");
-  const asked = change.description?.trim() ?? "";
+  const asked = withoutControls(change.description ?? "").trim();
   const description = described
     ? asked === ""
       ? null

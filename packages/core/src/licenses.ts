@@ -16,8 +16,11 @@
  *
  * Facts only: ids, versions, names, addresses and rules. How a page
  * words a license for a person is the page's (the site's license.ts).
- * It imports nothing, so the site and the viewer load it alone.
+ * It imports only naming.ts, which imports nothing, so the site and the
+ * viewer load it alone.
  */
+
+import { withoutControls } from "./naming.ts";
 
 /** A license, by Creative Commons' own short code for it. */
 export type LicenseId = "by" | "by-sa" | "by-nc" | "by-nc-sa" | "cc0";
@@ -171,7 +174,7 @@ export const CREDIT_LIMIT = 80;
  * text around or hide it (bidirectional overrides and isolates, zero
  * widths), which could make a name read as another.
  */
-const UNSAFE = /[\p{Cc}​-‏‪-‮⁠-⁩﻿]/u;
+const UNSAFE = /[\p{Cc}\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/u;
 
 /**
  * The name an author asked to be credited by, as it is kept: trimmed,
@@ -180,7 +183,9 @@ const UNSAFE = /[\p{Cc}​-‏‪-‮⁠-⁩﻿]/u;
  * Pseudonyms are welcome: it need not be the account's name.
  */
 export function creditOf(text: string): string | null {
-  const clean = text.normalize("NFC").replace(/\s+/g, " ").trim();
+  const clean = withoutControls(text.normalize("NFC"))
+    .replace(/\s+/g, " ")
+    .trim();
   if (clean === "" || UNSAFE.test(clean) || clean.length > CREDIT_LIMIT) {
     return null;
   }

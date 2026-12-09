@@ -9,6 +9,7 @@
 import type { APIRoute } from "astro";
 import type { HandleCheck } from "../../contract/contract.ts";
 import { handleProblem } from "../../contract/handles.ts";
+import { withoutControls } from "../../contract/naming.ts";
 import { siteEnv } from "../../env.ts";
 import { visitorOf } from "../../session.ts";
 import { ServiceUnavailable, storiesOf } from "../../stories.ts";
@@ -26,7 +27,7 @@ export const GET: APIRoute = async ({ request, url }) => {
       { status: 401, headers: HEADERS },
     );
   }
-  const name = url.searchParams.get("name") ?? "";
+  const name = withoutControls(url.searchParams.get("name") ?? "");
   const form = handleProblem(name);
   if (form !== null) {
     const refused: HandleCheck = { ok: false, problems: [form] };
