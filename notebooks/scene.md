@@ -976,7 +976,7 @@ A second brief from the agents building stories on vizmode.ai. Branch `component
 
 **Small items.**
 - **Person:** a name wider than the figure widens its box, so a Row of six named people keeps their names apart (five overlap warnings before) and a fit keeps them in the frame.
-- **Sequence:** a message to itself wraps its label to the gap the other rows set, 12 ems at least, and widens the gap only by what the wrapped label needs: a 44-character label had pushed the next lifeline about 6 units off; now it takes two lines, the lifeline just past them.
+- **Sequence:** a message to itself wraps its label to the gap the other rows set, 12 ems at least, and widens the gap only by what the wrapped label needs: a 44-character label had stood the next lifeline 6.6 from its own; now it takes two lines, and the two stand 3.9 apart.
 - **Group `"titleSide"`:** "bottom", or "left" and "right", turned to read up or down the side, each in a band inside the frame.
 - **Grid:** null in "items" leaves its cell empty; the cell takes no room of its own.
 - **Table:** `"header"`, a color, bands the header, its words in ink; a cell's `"fill"` tints it, as a status badge.
