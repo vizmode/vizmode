@@ -1980,9 +1980,13 @@ for (const [where, open] of [
           await view.click(".start");
           const log = await b.until("ended b2");
           assert.deepEqual(log, ["play b1", "ended b1", "play b2", "ended b2"]);
+          // Replay only at the end of both, never between them.
           const buttons = await buttonsOf(view);
-          assert.ok(!buttons.includes("Replay (space)"), buttons.join(", "));
-          assert.equal(buttons.at(-1), "Play (space)", buttons.join(", "));
+          assert.equal(
+            buttons.indexOf("Replay (space)"),
+            buttons.length - 1,
+            buttons.join(", "),
+          );
           assert.deepEqual(b.host.errors, []);
         } finally {
           await b.close();
@@ -2091,13 +2095,9 @@ for (const [where, open] of [
               !buttons.includes("the Play overlay"),
               buttons.join(", "),
             );
-            // Replay only once nothing more can come: in the first view,
-            // after the follow-up began; in the follow-up's, never yet.
+            // Replay at the end of what each view has, and only there.
             const replay = buttons.indexOf("Replay (space)");
-            assert.ok(
-              view === one ? replay === buttons.length - 1 : replay === -1,
-              buttons.join(", "),
-            );
+            assert.ok(replay === buttons.length - 1, buttons.join(", "));
           }
           // The first reply is over: its view, at its end, replays.
           await one.waitForSelector(
@@ -2118,8 +2118,10 @@ for (const [where, open] of [
           const view = await b.host.mount("reply", await b.show());
           await b.beat(dotBeat("a", -3, 4));
           await b.until("ended b1");
+          // At the end of everything it has: Replay, at once.
           await view.waitForSelector(
-            '.transport button[aria-label="Play (space)"]',
+            '.transport button[aria-label="Replay (space)"]',
+            { timeout: 3000 },
           );
           // The user leaves at the end, and is back before the next turn.
           await leaveAndReturn(view);
@@ -2128,39 +2130,45 @@ for (const [where, open] of [
           await view.waitForSelector(".start", { timeout: 15_000 });
           await view.waitForSelector(
             '.transport button[aria-label="Play (space)"]',
+            { timeout: 3000 },
           );
           assert.ok(!(await b.plays()).includes("play b2"));
           await pressPlay(view);
           const log = await b.until("ended b2");
           // b2 played; b1 did not play again.
           assert.deepEqual(log, ["play b1", "ended b1", "play b2", "ended b2"]);
+          // Replay at each end, Play once the next turn came.
           const buttons = await buttonsOf(view);
-          assert.ok(!buttons.includes("Replay (space)"), buttons.join(", "));
+          const first = buttons.indexOf("Replay (space)");
+          assert.ok(
+            first >= 0 &&
+              buttons.indexOf("Play (space)", first) > first &&
+              buttons.at(-1) === "Replay (space)",
+            buttons.join(", "),
+          );
           assert.deepEqual(b.host.errors, []);
         } finally {
           await b.close();
         }
       });
 
-      void test("at the end of the conversation's last reply, the button comes to replay it", async () => {
+      void test("at the end of the conversation's last reply, the button is Replay at once, and Play when a beat comes", async () => {
         // The user's report: at the end there was only a Play that did
         // nothing, and Replay never came. The last reply's view waits
-        // for more until the next reply begins, which may be never.
+        // for more until the next reply begins, which may be never. At
+        // the end of everything it has, the button is Replay, at once;
+        // a beat that comes turns it back into Play.
         const b = await open();
         await b.host.page.addInitScript(watchButtons);
+        const replay = '.transport button[aria-label="Replay (space)"]';
         try {
           const view = await b.host.mount("reply", await b.show());
           await b.beat(dotBeat("a", -3, 4));
           await b.until("ended b1");
-          await view.waitForSelector(
-            '.transport button[aria-label="Replay (space)"]',
-            { timeout: 20_000 },
-          );
-          await view
-            .locator('.transport button[aria-label="Replay (space)"]')
-            .press("Enter");
+          await view.waitForSelector(replay, { timeout: 3000 });
+          await view.locator(replay).press("Enter");
           // It plays b1 again (its last play now comes after its end),
-          // and through to its end once more.
+          // and through to its end once more, where it is Replay again.
           const seen: string[][] = [];
           for (let i = 0; i < 240; i++) {
             const log = await b.plays();
@@ -2178,6 +2186,17 @@ for (const [where, open] of [
               seen.at(-1)?.at(-1) === "ended b1",
             JSON.stringify(seen.at(-1)),
           );
+          await view.waitForSelector(replay, { timeout: 3000 });
+          // The user leaves and comes back, so the next beat waits: Play.
+          await leaveAndReturn(view);
+          await b.beat(dotBeat("b", 0, 4));
+          await view.waitForSelector(
+            '.transport button[aria-label="Play (space)"]',
+            { timeout: 15_000 },
+          );
+          await pressPlay(view);
+          await b.until("ended b2");
+          await view.waitForSelector(replay, { timeout: 3000 });
           assert.deepEqual(b.host.errors, []);
         } finally {
           await b.close();
