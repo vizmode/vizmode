@@ -4,7 +4,12 @@
  */
 
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
-import type { Component, RenderContext, SliderStop } from "./component.ts";
+import type {
+  Component,
+  RenderContext,
+  Size,
+  SliderStop,
+} from "./component.ts";
 import { suggest } from "./evaluate.ts";
 import {
   DEFAULT_TEXT_SIZE,
@@ -40,6 +45,8 @@ import {
 import { Funnel } from "./funnel.ts";
 import { Graph } from "./graph.ts";
 import { Module, endPort, portRoute } from "./module.ts";
+import type { EntrySide } from "./enter.ts";
+import { paintedLines, partSide, routeInto } from "./enter.ts";
 import { Notes } from "./notes.ts";
 import { Tiers } from "./tiers.ts";
 import { Axes3D, Points, Surface, camera3d } from "./three.ts";
@@ -88,7 +95,7 @@ import { Sun } from "./sun.ts";
 import { Icon } from "./icons.ts";
 import { Image } from "./image.ts";
 import { Page } from "./page.ts";
-import { MapC } from "./map.ts";
+import { MapC, mapProjection } from "./map.ts";
 import { Keyboard, NumberLine, PitchClock, Staff } from "./music.ts";
 import { Person } from "./person.ts";
 import { Rig } from "./rig.ts";
@@ -3664,7 +3671,7 @@ function roundedRoute(points: readonly Vec[], radius: number): P.PathBuilder {
 
 const Connector = component({
   describe:
-    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code): it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn, and around a node in the way ("route": "elbow" for a Z through the middle, "straight" for the diagonal). An end that draws a closed shape, a Blob or a keyed element ("cell.nucleus"), ends on its outline rather than its box. "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
+    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code): it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn, and around a node in the way ("route": "elbow" for a Z through the middle, "straight" for the diagonal). "enter": "top", "bottom", "left" or "right" sets the side of "to" it comes in by. An end that draws a closed shape, a Blob or a keyed element ("cell.core"), ends on its outline rather than its box. "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
   props: z.object({
     from: z.string(),
     to: z.string(),
@@ -3679,6 +3686,8 @@ const Connector = component({
     dash: z.array(z.number().positive()).optional(),
     label: z.string().optional(),
     labelSize: z.number().positive().default(0.3),
+    /** The side of "to" the automatic route comes in by. */
+    enter: z.enum(["top", "bottom", "left", "right"]).optional(),
   }),
   nodeProps: ["from", "to", "around"],
   render: (p, ctx) => {
@@ -3827,8 +3836,11 @@ const Connector = component({
 
 /**
  * A connector's route. An end that is a part of a node ("code.l12") sits
- * inside that node, so the route leaves it sideways, out past the node's
- * edge, rather than through the rest of the node.
+ * inside that node, so the route leaves it out past the node's edge,
+ * rather than through the rest of the node: by its top or bottom when
+ * the other end lies above or below and nothing of its node is in the
+ * way there (enter.ts), and otherwise sideways. "enter" names the side
+ * of "to" it comes in by.
  */
 function routeBetween(
   p: {
@@ -3836,16 +3848,36 @@ function routeBetween(
     to: string;
     route: ConnectorRoute;
     around?: readonly string[] | undefined;
+    enter?: EntrySide | undefined;
   },
   a: Extent,
   b: Extent,
   ctx: RenderContext,
 ): Vec[] {
+  if (p.enter !== undefined) {
+    if (p.route === "auto") {
+      return routeInto(a, b, p.enter);
+    }
+    ctx.warn(
+      `"enter" sets the side the automatic route comes in by, but route "${p.route}" sets its own way; leave one of them out`,
+      "enter",
+    );
+  }
   // A port, a part across its node's edge, is met head on (module.ts).
   const fromPort = p.route === "auto" ? endPort(p.from, ctx) : undefined;
   const toPort = p.route === "auto" ? endPort(p.to, ctx) : undefined;
   if (fromPort !== undefined || toPort !== undefined) {
     return portRoute(a, fromPort, b, toPort);
+  }
+  if (p.route === "auto") {
+    const into = partSide(p.to, b, a, ctx);
+    if (into !== undefined) {
+      return routeInto(a, b, into);
+    }
+    const outOf = partSide(p.from, a, b, ctx);
+    if (outOf !== undefined) {
+      return routeInto(b, a, outOf).reverse();
+    }
   }
   if (p.route === "auto" && p.from.includes(".")) {
     return sideways(a, b);
@@ -3998,12 +4030,21 @@ function onOutlines(
     return ink === undefined ? [] : outlineMarks(ink, !name.includes("."));
   };
   const reach = (e: Extent) => Math.hypot(boxWidth(e), boxHeight(e));
-  const ended = clipToOutline(route, outline(p.to), reach(b)) ?? route;
-  const started = clipToOutline(
-    [...ended].reverse(),
-    outline(p.from),
-    reach(a),
-  );
+  // A node that paints only lines is met where the route reaches them,
+  // when its box's edge, where the route ends, lies off what it paints.
+  const painted = (r: Vec[], name: string, e: Extent) =>
+    clipToOutline(
+      r,
+      paintedLines(name, r.at(-1)!, ctx),
+      Math.min(boxWidth(e), boxHeight(e)) / 2,
+    );
+  const ended =
+    clipToOutline(route, outline(p.to), reach(b)) ??
+    painted(route, p.to, b) ??
+    route;
+  const back = [...ended].reverse();
+  const started =
+    clipToOutline(back, outline(p.from), reach(a)) ?? painted(back, p.from, a);
   return started === undefined ? ended : started.reverse();
 }
 
@@ -4209,7 +4250,8 @@ const Column = component({
 const cellAlign = z.enum(["center", "start", "end"]);
 
 const gridProps = z.object({
-  items: z.array(z.string()).min(1),
+  /** Row by row; null leaves its cell empty. */
+  items: z.array(z.string().nullable()).min(1),
   columns: z.number().int().positive(),
   gap: z.number().nonnegative().default(0.6),
   rowGap: z.number().nonnegative().optional(),
@@ -4284,13 +4326,37 @@ function gridCells(
   };
 }
 
+/**
+ * A grid's items' sizes in its cells' order, an empty cell, null in its
+ * items, taking no room of its own: the sizes the layout is given are
+ * those of its nodes alone.
+ */
+function cellSizes(
+  p: z.infer<typeof gridProps>,
+  sizes: readonly Size[],
+): Size[] {
+  let k = 0;
+  return p.items.map((item) =>
+    item === null
+      ? { width: 0, height: 0 }
+      : (sizes[k++] ?? { width: 0, height: 0 }),
+  );
+}
+
 const Grid = component({
   describe:
-    'Lays out other nodes in a grid, row by row, columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size. Its rows and columns are parts, "table.row2" and "table.col3", counted from 1: focus or pulse a whole row, or point a Connector at it.',
+    'Lays out other nodes in a grid, row by row (null in "items" leaves a cell empty), columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size. Its rows and columns are parts, "table.row2" and "table.col3", counted from 1: focus or pulse a whole row, or point a Connector at it.',
   props: gridProps,
   arranges: "items",
   render: () => [],
-  arrange: (p, sizes) => gridCells(p, sizes),
+  arrange: (p, sizes) => {
+    const g = gridCells(p, cellSizes(p, sizes));
+    return {
+      width: g.width,
+      height: g.height,
+      centers: g.centers.filter((_, i) => p.items[i] !== null),
+    };
+  },
   // A row spans the grid's width and a column its height, each as deep
   // as its tallest or widest item.
   parts: (p, ctx) => {
@@ -4298,7 +4364,7 @@ const Grid = component({
     if (a === undefined) {
       return {};
     }
-    const g = gridCells(p, a.sizes);
+    const g = gridCells(p, cellSizes(p, a.sizes));
     const out: Record<string, readonly [number, number, number, number]> = {};
     g.ys.forEach((y, r) => {
       const h = g.rowH[r]!;
@@ -4447,6 +4513,7 @@ export const VIZMODE_MODULE = Object.freeze({
   fn,
   axes,
   camera3d,
+  mapProjection,
   clamp,
   lerp,
   smoothstep,

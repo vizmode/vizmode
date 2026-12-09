@@ -581,6 +581,40 @@ void suite("Bar", () => {
     near(f.nodes.get("bar")!.anchors.sumTop![1], index.y1, 1e-3);
   });
 
+  void test('"show" fades a bar in its place, and the chart holds still', () => {
+    const all = run(bars({}));
+    const faded = run(
+      bars({
+        bars: [
+          { name: "sum", value: 7 },
+          { value: 5, label: "floor", show: 0.25 },
+        ],
+      }),
+    );
+    const hidden = run(
+      bars({
+        bars: [
+          { name: "sum", value: 7 },
+          { value: 5, label: "floor", show: false },
+        ],
+      }),
+    );
+    assert.deepEqual(errors(faded), []);
+    assert.deepEqual(
+      drawn(under(faded, "bar/b2")),
+      drawn(under(all, "bar/b2")),
+      "in its place",
+    );
+    for (const m of under(faded, "bar/b2")) {
+      assert.ok(m.opacity <= 0.25 + 1e-9, `${m.key} at ${m.opacity}`);
+    }
+    for (const m of under(hidden, "bar/b2")) {
+      assert.equal(m.opacity, 0, m.key);
+    }
+    assert.ok(under(faded, "bar/sum").every((m) => m.opacity === 1));
+    assert.deepEqual(hidden.nodes.get("bar")!.box, all.nodes.get("bar")!.box);
+  });
+
   void test("draws a threshold line across at its value", () => {
     const f = run(bars({ threshold: { value: 6, label: "floor" } }));
     const line = drawn([mark(f, "bar/threshold/line")]);

@@ -16,7 +16,9 @@
  * their boxes, which a row or a column's rectangle holds exactly.
  */
 
+import { PALETTE } from "./color.ts";
 import type { RenderContext } from "./component.ts";
+import { mix } from "./draw.ts";
 import { component, z } from "./component.ts";
 import type { Element, TextElement } from "./element.ts";
 import { RenderError } from "./flatten.ts";
@@ -31,6 +33,8 @@ const cellSchema = z.union([
     text: z.union([z.string(), z.number()]),
     color: z.string().optional(),
     bold: z.boolean().optional(),
+    /** A tint behind the cell, in this color: a status, a badge. */
+    fill: z.string().optional(),
   }),
 ]);
 
@@ -58,6 +62,8 @@ const tableProps = z.object({
   color: z.string().default("ink"),
   /** The color of the rules between rows. */
   line: z.string().default("gray-dark"),
+  /** A band of this color behind the header, its words in ink. */
+  header: z.string().optional(),
 });
 
 type TableProps = z.infer<typeof tableProps>;
@@ -125,7 +131,7 @@ function layOut(p: TableProps, ctx: RenderContext): Laid {
     text: label(c),
     size: p.size,
     weight: "semibold",
-    color: "gray-light",
+    color: p.header === undefined ? "gray-light" : "ink",
     ...(maxWidth === undefined ? {} : { maxWidth }),
   });
   const body = (r: number, c: number, maxWidth?: number): TextElement => {
@@ -268,7 +274,7 @@ function round(v: number): number {
 
 export const Table = component({
   describe:
-    'A table: "columns" are the header ("Rust", or {"label", "align": left | center | right, "width"}), "rows" lists rows of cells (a string, a number, or {"text", "color", "bold"}). Columns are as wide as their widest cell; a table wider than the frame, or than its "width", narrows its widest columns, wrapping their cells; "width": "fill" spans the frame. A column of numbers aligns right, others left. Parts, for focus, pulse and Connectors: "table.header", "table.row2" (body rows counted from 1), "table.col3", "table.r2c3" (a cell), "table.h3" (a header cell). "stripes": true tints every other row. Each row can arrive on its own word.',
+    'A table: "columns" are the header ("Rust", or {"label", "align": left | center | right, "width"}), "rows" lists rows of cells (a string, a number, or {"text", "color", "bold", "fill"}, fill a tint behind it, as a status badge). Columns are as wide as their widest cell; a table wider than the frame, or than its "width", narrows its widest columns, wrapping their cells; "width": "fill" spans the frame. A column of numbers aligns right, others left. Parts, for focus, pulse and Connectors: "table.header", "table.row2" (body rows counted from 1), "table.col3", "table.r2c3" (a cell), "table.h3" (a header cell). "stripes": true tints every other row; "header": a color bands the header. Each row can arrive on its own word.',
   props: tableProps,
   arrivals: (props) => {
     const rows = (props as { rows?: unknown } | undefined)?.rows;
@@ -314,6 +320,15 @@ function drawTable(p: TableProps, t: Laid): Element[] {
     const top = t.ys[r]!;
     const h = t.heights[r]!;
     const children: Element[] = [];
+    if (r === 0 && p.header !== undefined) {
+      children.push({
+        kind: "path",
+        key: "band",
+        d: P.rect(x0, top - h, t.width, h, 0.06),
+        fill: mix(p.header, PALETTE.background!, 0.62),
+        stroke: null,
+      });
+    }
     if (p.stripes && r > 0 && r % 2 === 0) {
       children.push({
         kind: "path",
@@ -344,10 +359,30 @@ function drawTable(p: TableProps, t: Laid): Element[] {
       const align = t.aligns[c]!;
       const left = t.xs[c]! + PAD_X;
       const right = t.xs[c]! + t.widths[c]! - PAD_X;
+      const cell = r === 0 ? undefined : p.rows[r - 1]![c];
+      const fill = typeof cell === "object" ? cell.fill : undefined;
       children.push({
         kind: "group",
         key: `c${c + 1}`,
         children: [
+          // A tint inside the cell, clear of the rules either side.
+          ...(fill === undefined
+            ? []
+            : [
+                {
+                  kind: "path" as const,
+                  key: "fill",
+                  d: P.rect(
+                    t.xs[c]! + 0.05,
+                    top - h + 0.05,
+                    t.widths[c]! - 0.1,
+                    h - 0.1,
+                    0.08,
+                  ),
+                  fill: mix(fill, PALETTE.background!, 0.62),
+                  stroke: null,
+                },
+              ]),
           {
             ...text,
             align,
