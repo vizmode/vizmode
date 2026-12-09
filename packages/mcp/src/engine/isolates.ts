@@ -24,6 +24,7 @@ import type {
   Rasterizer,
   Versions,
 } from "@vizmode/core/hosted";
+import { WorkLimit, tooMuchWork } from "@vizmode/core/hosted";
 import lockupSvg from "../../../../brand/mark/lockup-dark.svg";
 import interDisplay from "../../../../brand/fonts/InterDisplay-SemiBold.woff2";
 import type { CardFacts } from "../card/card.ts";
@@ -114,13 +115,23 @@ function text(data: ArrayBuffer): string {
  * of the build and the versions' code, so the same versions always name
  * the same isolate and a new version names a new one. `name` may name a
  * fresh one instead, as the measurements do for a cold start.
+ *
+ * Versions with components of their own are also kept to `scope`, the
+ * person whose story it is: a component is anyone's code, and what it
+ * keeps in its module or on globalThis lives as long as the isolate,
+ * so an isolate shared by two people's stories with the same library,
+ * as a fork's is with its original, let one person's component read
+ * what the other's beats passed it. The standard components alone,
+ * VizMode's own code, keep nothing between calls, and are shared.
  */
 export async function engine(
   loader: WorkerLoader,
   versions: Versions,
   name?: string,
+  scope?: string,
+  cpuMs?: number,
 ): Promise<EngineRpc> {
-  const id = name ?? (await versionsId(versions, BUILDS.engine));
+  const id = name ?? (await engineId(versions, scope));
   const worker = loader.get(id, () => ({
     compatibilityDate: COMPATIBILITY_DATE,
     mainModule: "engine.js",
@@ -130,16 +141,102 @@ export async function engine(
       ...fontModules(),
     },
     globalOutbound: null,
+    ...limited(cpuMs),
   }));
   return worker.getEntrypoint() as unknown as EngineRpc;
 }
 
-/** Engine calls carried to engine isolates by RPC. */
-export function loaderTransport(loader: WorkerLoader): EngineTransport {
+/**
+ * The CPU one call into each isolate may use, in ms, set well above the
+ * longest each kind of call took over the stories on disk (2026-12-08;
+ * notebooks/security.md, "MCP service and costs"):
+ *
+ * - engine: a beat's check, 5.5 s at most in workerd (measure.ts's
+ *   budget phase; a frame 0.5 s, a film of 24 frames 0.8 s), so about
+ *   five times that, for slower machines and larger beats;
+ * - compiler: a component, 16 ms at most;
+ * - exporter: a story's page, 0.15 s at most in node (export-cpu.ts),
+ *   for stories of 15 MB pages.
+ *
+ * Past it the isolate stops the call, and the model is told the work
+ * was too heavy (core's WorkLimit), never that VizMode failed; nothing
+ * it asked is changed. Without a limit an isolate runs to the
+ * platform's, and one person's heavy check holds the shared standard
+ * engine from everyone else's on the machine.
+ */
+export const CPU_MS = {
+  engine: 30_000,
+  compiler: 2_000,
+  exporter: 10_000,
+} as const;
+
+/** What a test's job names to be ended as past its limit (loaderTransport). */
+export const OVERRUN = "ENGINE-OVERRUN";
+
+function limited(cpuMs: number | undefined): {
+  limits?: { cpuMs: number };
+} {
+  return cpuMs === undefined ? {} : { limits: { cpuMs } };
+}
+
+/**
+ * How the platform ends a call past its CPU limit: workerd's "Worker
+ * exceeded CPU time limit." (and "exceededCpu", its outcome's name).
+ * workerd does not enforce the limit locally, so the words are taken
+ * from its source rather than seen here; a call ended otherwise is told
+ * as a fault, as before.
+ */
+export const OVER_CPU = /exceeded CPU|CPU time limit|exceededCpu/i;
+
+/**
+ * The error a call stopped at its CPU limit ends in, as the model is
+ * told it (core's WorkLimit), or the error as it was.
+ */
+export function overLimit(err: unknown, doing: string, cpuMs: number): unknown {
+  const message = err instanceof Error ? err.message : String(err);
+  return OVER_CPU.test(message)
+    ? new WorkLimit(tooMuchWork(doing, Math.round(cpuMs / 100) / 10), {
+        cause: err,
+      })
+    : err;
+}
+
+/**
+ * The id of the engine isolate for these versions, run for `scope`: one
+ * per person once any version has a component of its own (engine).
+ */
+export async function engineId(
+  versions: Versions,
+  scope?: string,
+): Promise<string> {
+  const id = await versionsId(versions, BUILDS.engine);
+  const own = Object.values(versions).some((v) => Object.keys(v).length > 0);
+  return own && scope !== undefined ? `${id}-${scope}` : id;
+}
+
+/**
+ * Engine calls carried to engine isolates by RPC, for `scope`, the
+ * person whose story makes them (engine), each limited to `cpuMs`.
+ * With `overrun`, a test's, a job that names "ENGINE-OVERRUN" ends as
+ * one past the limit would.
+ */
+export function loaderTransport(
+  loader: WorkerLoader,
+  scope: string,
+  o: { readonly cpuMs: number; readonly overrun?: boolean },
+): EngineTransport {
+  const { cpuMs } = o;
   return {
     async call(method, versions, job) {
-      const rpc = await engine(loader, versions);
-      return rpc.call(method, job);
+      const rpc = await engine(loader, versions, undefined, scope, cpuMs);
+      try {
+        if (o.overrun === true && JSON.stringify(job).includes(OVERRUN)) {
+          throw new Error("Worker exceeded CPU time limit.");
+        }
+        return await rpc.call(method, job);
+      } catch (err) {
+        throw overLimit(err, "Drawing or checking this", cpuMs);
+      }
     },
   };
 }
@@ -200,14 +297,23 @@ export class IsolateRasterizer implements Rasterizer {
 export class IsolateCompiler implements Compiler {
   readonly #loader: WorkerLoader;
   readonly #name: string;
+  readonly #cpuMs: number | undefined;
 
-  /** `name` names the isolate, as the measurements find it by. */
-  constructor(loader: WorkerLoader, name = `compiler-${BUILDS.compiler}`) {
+  /**
+   * `name` names the isolate, as the measurements find it by; each
+   * compile may use `cpuMs` of CPU, or the platform's limit without one.
+   */
+  constructor(
+    loader: WorkerLoader,
+    name = `compiler-${BUILDS.compiler}`,
+    cpuMs?: number,
+  ) {
     this.#loader = loader;
     this.#name = name;
+    this.#cpuMs = cpuMs;
   }
 
-  compile(
+  async compile(
     name: string,
     source: string,
   ): Promise<{ code: string } | { errors: readonly CompileDiagnostic[] }> {
@@ -216,9 +322,14 @@ export class IsolateCompiler implements Compiler {
       mainModule: "compiler.js",
       modules: { "compiler.js": text(compilerCode) },
       globalOutbound: null,
+      ...limited(this.#cpuMs),
     }));
     const rpc = worker.getEntrypoint() as unknown as CompilerRpc;
-    return rpc.compile(name, source);
+    try {
+      return await rpc.compile(name, source);
+    } catch (err) {
+      throw overLimit(err, `Compiling ${name}`, this.#cpuMs ?? 0);
+    }
   }
 }
 
@@ -234,12 +345,15 @@ export class IsolateCompiler implements Compiler {
 export class IsolateExporter {
   readonly #loader: WorkerLoader;
   readonly #name: string;
+  readonly #cpuMs: number | undefined;
   /** Counts the isolates made, to name each new one. */
   generation = 0;
 
-  constructor(loader: WorkerLoader, storyId: string) {
+  /** Each page may use `cpuMs` of CPU, or the platform's limit without one. */
+  constructor(loader: WorkerLoader, storyId: string, cpuMs?: number) {
     this.#loader = loader;
     this.#name = `exporter-${BUILDS.exporter}-${storyId}`;
+    this.#cpuMs = cpuMs;
   }
 
   #rpc(): ExporterRpc {
@@ -254,6 +368,7 @@ export class IsolateExporter {
           ...fontModules(),
         },
         globalOutbound: null,
+        ...limited(this.#cpuMs),
       }),
     );
     return worker.getEntrypoint() as unknown as ExporterRpc;
@@ -262,7 +377,12 @@ export class IsolateExporter {
   /** The page as UTF-8, from the template's bytes and the story's bundle. */
   async page(template: ArrayBuffer, bundle: StoryBundle): Promise<Uint8Array> {
     const rpc = this.#rpc();
-    const page = await rpc.page(template, bundle);
+    let page: Uint8Array;
+    try {
+      page = await rpc.page(template, bundle);
+    } catch (err) {
+      throw overLimit(err, "Making the story's page", this.#cpuMs ?? 0);
+    }
     if ((await rpc.memory()) > RASTER_RECYCLE_BYTES) {
       this.generation++;
     }

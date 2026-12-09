@@ -67,6 +67,9 @@ const SPLIT_TO = 200;
 /** The most words a split names to say where it falls. */
 const SPLIT_QUOTE = 5;
 
+/** The most breaks the advice names; a longer line is told how many more. */
+const SPLIT_NAMED = 12;
+
 /**
  * Where to split a line too long to follow, said by the words a piece
  * would end on: into pieces of about SPLIT_TO characters, each break
@@ -91,8 +94,11 @@ function splitAdvice(text: string): string {
   for (let k = 1; k < pieces; k++) {
     const mark = (text.length * k) / pieces;
     let best: number | undefined;
-    for (let i = 1; i < text.length; i++) {
-      if (text[i] !== " " || Math.abs(i - mark) > reach) {
+    // Only the spaces within reach of the mark, so a line of any length
+    // is read about once in all, never once a piece.
+    const last = Math.min(text.length - 1, Math.floor(mark + reach));
+    for (let i = Math.max(1, Math.ceil(mark - reach)); i <= last; i++) {
+      if (text[i] !== " ") {
         continue;
       }
       const better =
@@ -108,12 +114,20 @@ function splitAdvice(text: string): string {
     }
   }
   const ends = breaks.map((i) => {
-    const words = text.slice(0, i).trim().split(/\s+/);
+    // The words just before the break: a piece's worth is plenty to
+    // quote its last few from, less the first, which may be cut.
+    const from = Math.max(0, i - SPLIT_TO);
+    const words = text.slice(from, i).trim().split(/\s+/);
+    if (from > 0 && words.length > 1) {
+      words.shift();
+    }
     return `"${words.slice(-SPLIT_QUOTE).join(" ")}"`;
   });
+  // Past the breaks named, the rest of the line is this many pieces.
+  const more = ends.length + 1 - SPLIT_NAMED;
   return ends.length === 0
     ? "split it between sentences"
-    : `end one after ${ends.join(", and one after ")}`;
+    : `end one after ${ends.slice(0, SPLIT_NAMED).join(", and one after ")}${ends.length > SPLIT_NAMED ? `, and ${more} more pieces of about ${SPLIT_TO} characters after that` : ""}`;
 }
 
 /**

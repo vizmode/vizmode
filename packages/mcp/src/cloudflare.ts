@@ -108,7 +108,10 @@ export interface Env {
    * purpose, comma-separated (core's Host faults); and "prepare-waits",
    * which leaves a submission's snapshot to the story's alarm's next
    * run for another reason, so a test sees the moment before it is kept
-   * (StoryDomain's prepare).
+   * (StoryDomain's prepare); and "engine-overrun", which ends every
+   * engine call whose job names "ENGINE-OVERRUN" as the platform ends one
+   * past its CPU limit, which workerd does not enforce locally
+   * (engine/isolates.ts's loaderTransport).
    */
   readonly VIZMODE_TEST_FAULTS?: string;
   /**

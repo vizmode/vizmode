@@ -799,10 +799,13 @@ function geometry(
   const every = all.placed.map((t) => ({ ...t, line: t.line - lo }));
   const placed = every.filter((t) => t.line >= 0 && t.line <= hi - lo);
   const widths = all.widths.slice(lo, hi + 1);
-  const firsts = widths.map((w, r) => {
-    const cols = placed.filter((t) => t.line === r).map((t) => t.col);
-    return cols.length > 0 ? Math.min(...cols) : w;
-  });
+  // Each row's first column, in one pass over the tokens rather than
+  // one a row, which a long source made quadratic.
+  const least = new Map<number, number>();
+  for (const t of placed) {
+    least.set(t.line, Math.min(least.get(t.line) ?? t.col, t.col));
+  }
+  const firsts = widths.map((w, r) => least.get(r) ?? w);
   const ten = ctx.measure({
     kind: "text",
     text: "0000000000",
@@ -823,7 +826,7 @@ function geometry(
     lh,
     x0: 0,
     // As wide as the whole source, so scrolling never resizes the panel.
-    x1: Math.max(1, ...all.widths) * cw,
+    x1: all.widths.reduce((m, w) => Math.max(m, w), 1) * cw,
     y1: -(widths.length - 1) * lh - lh / 2,
     start: p.start,
   };

@@ -42,6 +42,7 @@ import {
   BUILDS,
   IsolateCompiler,
   IsolateRasterizer,
+  CPU_MS,
   loaderTransport,
 } from "../engine/isolates.ts";
 import * as FeedbackSink from "../feedback/feedback-sink.ts";
@@ -204,12 +205,18 @@ export function hostOf(
           .catch((err: unknown) => console.error(err));
       }
     }),
-    compiler: new IsolateCompiler(env.LOADER),
+    compiler: new IsolateCompiler(env.LOADER, undefined, CPU_MS.compiler),
     rasterizer: new IsolateRasterizer(env.LOADER),
-    engine: new RemoteEngine(loaderTransport(env.LOADER), {
-      build: BUILDS.engine,
-      memo: sqlMemo(context.sql),
-    }),
+    engine: new RemoteEngine(
+      loaderTransport(env.LOADER, context.entity.studioId, {
+        cpuMs: CPU_MS.engine,
+        overrun: testFaults(env).faults?.includes("engine-overrun") === true,
+      }),
+      {
+        build: BUILDS.engine,
+        memo: sqlMemo(context.sql),
+      },
+    ),
     tts: ttsOf(env),
     // A person's voice is metered against their minutes (usage-ops.ts).
     ...(UsageOps.personOf(context) === null

@@ -40,7 +40,7 @@ import {
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Carried } from "@vizmode/core/hosted";
 import type { GrantProps } from "@vizmode/auth/service";
-import { clientViews } from "@vizmode/core/hosted";
+import { MAX_ARGUMENTS, clientViews } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
 import * as ForkOps from "./fork/fork-ops.ts";
 import { EXPLAINER_FREE_TOOLS, NEW_STORY_TOOL } from "./mcp/mcp-ops.ts";
@@ -356,19 +356,51 @@ async function mcp(
     });
   }
   const ref: Studio.Ref = { studioId: ctx.props.personId };
-  const message = await firstMessage(request);
-  const { success } = await env.MCP_LIMIT.limit({ key: ref.studioId });
-  if (!success) {
-    return rpcError(message, -32000, "too many requests; wait a minute");
+  const { message, count, tooLarge } = await messagesOf(request);
+  if (tooLarge === true) {
+    return rpcError(
+      undefined,
+      -32600,
+      `this request is larger than the ${MAX_BODY / 1024} KB a request may be, and a tool call's arguments may be at most ${MAX_ARGUMENTS / 1024} KB; nothing was done: split the work over several beats`,
+    );
+  }
+  if (count > MAX_BATCH) {
+    return rpcError(
+      message,
+      -32600,
+      `a batch of ${count} messages; send at most ${MAX_BATCH} at once`,
+    );
+  }
+  // Each message of a batch is a request, and is counted as one: a
+  // batch once passed hundreds of tool calls for the price of one.
+  for (let n = 0; n < Math.max(1, count); n++) {
+    const { success } = await env.MCP_LIMIT.limit({ key: ref.studioId });
+    if (!success) {
+      return rpcError(message, -32000, "too many requests; wait a minute");
+    }
   }
   if (message?.method === "subscriptions/listen") {
     // Nothing is announced (the server says its lists never change),
     // and a stream held open would keep its story awake.
     return rpcError(message, -32601, "subscriptions are not offered");
   }
+  const given = request.headers.get(SESSION_HEADER);
+  if (given !== null && !MINTED_SESSION.test(given)) {
+    // Only an id this Worker gave out names a conversation; any other
+    // would be kept as one, of any length, as often as it was sent.
+    // Not found, so the client begins a session again (Streamable
+    // HTTP's answer for a session the server does not know).
+    return new Response(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: message?.id ?? null,
+        error: { code: -32001, message: "session not found" },
+      }),
+      { status: 404, headers: { "content-type": "application/json" } },
+    );
+  }
   const s = studio(env, ref);
   await s.ensure(ref);
-  const given = request.headers.get(SESSION_HEADER);
   const initializing = message?.method === "initialize";
   // The client says what it renders when it initializes (2025), or on
   // every request (2026); a request that does not say leaves it.
@@ -520,15 +552,83 @@ interface RpcMessage {
   readonly params?: unknown;
 }
 
-/** The request's message, or the first of a batch; read from a copy. */
-async function firstMessage(request: Request): Promise<RpcMessage | undefined> {
+/**
+ * The most messages one request may carry. The 2025-03-26 protocol
+ * allows a batch, which later ones dropped; a client sends a few at
+ * most, and every message of one is routed as the first is.
+ */
+const MAX_BATCH = 10;
+
+/** A conversation's id as this Worker mints them: crypto.randomUUID(). */
+const MINTED_SESSION =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * The most a request's body may be, in bytes: four times the arguments
+ * a tool call may carry (core's MAX_ARGUMENTS), which a tool refuses in
+ * words for the model; past this, the request is refused before it is
+ * parsed, as nothing a client sends comes near it.
+ */
+const MAX_BODY = 4 * MAX_ARGUMENTS;
+
+/** A body as text, or null once it runs past `max` bytes. */
+async function capped(request: Request, max: number): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) {
+    await request.body?.cancel();
+    return null;
+  }
+  if (request.body === null) {
+    return "";
+  }
+  const reader = (request.body as ReadableStream<Uint8Array>).getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    all.set(p, at);
+    at += p.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/**
+ * The request's message, or the first of a batch, and how many it
+ * carries; read from a copy.
+ */
+async function messagesOf(request: Request): Promise<{
+  readonly message: RpcMessage | undefined;
+  readonly count: number;
+  /** Past MAX_BODY: nothing of it was parsed. */
+  readonly tooLarge?: true;
+}> {
+  const text = await capped(request.clone(), MAX_BODY);
+  if (text === null) {
+    return { message: undefined, count: 1, tooLarge: true };
+  }
   try {
-    const body = await request.clone().json<unknown>();
+    const body: unknown = JSON.parse(text);
     const first: unknown = Array.isArray(body) ? body[0] : body;
-    return typeof first === "object" && first !== null ? first : undefined;
+    return {
+      message: typeof first === "object" && first !== null ? first : undefined,
+      count: Array.isArray(body) ? body.length : 1,
+    };
   } catch {
     // Not JSON: the SDK answers it as it answers any malformed request.
-    return undefined;
+    return { message: undefined, count: 1 };
   }
 }
 

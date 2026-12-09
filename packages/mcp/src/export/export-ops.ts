@@ -18,8 +18,8 @@
  */
 
 import type { Session } from "@vizmode/core/hosted";
-import { storyBundle, storyFileName } from "@vizmode/core/hosted";
-import { BUILDS, IsolateExporter } from "../engine/isolates.ts";
+import { WorkLimit, storyBundle, storyFileName } from "@vizmode/core/hosted";
+import { BUILDS, CPU_MS, IsolateExporter } from "../engine/isolates.ts";
 import type * as Story from "../story/story.ts";
 import * as UsageOps from "../usage/usage-ops.ts";
 import { exportRefused } from "../usage/usage-text.ts";
@@ -82,11 +82,15 @@ export async function exportPage(
   const bundle = await storyBundle(session);
   let page: Uint8Array;
   try {
-    page = await new IsolateExporter(context.env.LOADER, ref.storyId).page(
-      await template(context),
-      bundle,
-    );
+    page = await new IsolateExporter(
+      context.env.LOADER,
+      ref.storyId,
+      CPU_MS.exporter,
+    ).page(await template(context), bundle);
   } catch (err) {
+    if (err instanceof WorkLimit) {
+      throw err;
+    }
     // An isolate past its memory, most likely, on a very long story:
     // said as what failed, not as the runtime's words alone.
     throw new Error(

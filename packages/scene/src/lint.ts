@@ -463,63 +463,68 @@ function lintTextOverlap(
   // What each text element reads, to name both sides of an overlap.
   const words = new Map(runs.map((r) => [r.key, quote(r)]));
   const texts = [...textBoxes];
-  for (let i = 0; i < texts.length; i++) {
-    for (let j = i + 1; j < texts.length; j++) {
-      const [ka, { node: a, box: ba }] = texts[i]!;
-      const [kb, { node: b, box: bb }] = texts[j]!;
-      if ((a === b && !callouts(a)) || reported.has(pairOf(a, ka, b, kb))) {
-        continue;
-      }
-      const area = overlapArea(ba, bb);
-      const smaller = Math.min(
-        boxWidth(ba) * boxHeight(ba),
-        boxWidth(bb) * boxHeight(bb),
-      );
-      if (area > 0.15 * smaller) {
-        report(
-          { node: a, key: ka, text: words.get(ka) ?? "" },
-          { node: b, key: kb, text: words.get(kb) ?? "" },
-        );
-      }
+  // Only texts whose boxes meet can overlap, and only runs within half
+  // an em of each other can collide or crowd (collide, crowd): each
+  // loop visits those pairs alone, in the order it always has, rather
+  // than every pair, which a long Code block made millions of.
+  for (const [i, j] of nearPairs(
+    texts.map(([, t]) => t.box),
+    () => 0,
+  )) {
+    const [ka, { node: a, box: ba }] = texts[i]!;
+    const [kb, { node: b, box: bb }] = texts[j]!;
+    if ((a === b && !callouts(a)) || reported.has(pairOf(a, ka, b, kb))) {
+      continue;
     }
-  }
-  for (let i = 0; i < runs.length; i++) {
-    for (let j = i + 1; j < runs.length; j++) {
-      const ra = runs[i]!;
-      const rb = runs[j]!;
-      const own = ra.node === rb.node && !callouts(ra.node);
-      if (reported.has(pairOf(ra.node, ra.key, rb.node, rb.key))) {
-        continue;
-      }
-      const said = (r: TextRun): Said => ({
-        node: r.node,
-        key: r.key,
-        text: quote(r),
-      });
-      if (collide(ra, rb, !own)) {
-        report(said(ra), said(rb));
-      }
-    }
-  }
-  for (let i = 0; i < runs.length; i++) {
-    for (let j = i + 1; j < runs.length; j++) {
-      const ra = runs[i]!;
-      const rb = runs[j]!;
-      const pair = pairOf(ra.node, ra.key, rb.node, rb.key);
-      if (
-        (ra.node === rb.node && !callouts(ra.node)) ||
-        reported.has(pair) ||
-        crowded.has(pair)
-      ) {
-        continue;
-      }
-      crowd(
-        ra,
-        rb,
-        { node: ra.node, key: ra.key, text: quote(ra) },
-        { node: rb.node, key: rb.key, text: quote(rb) },
+    const area = overlapArea(ba, bb);
+    const smaller = Math.min(
+      boxWidth(ba) * boxHeight(ba),
+      boxWidth(bb) * boxHeight(bb),
+    );
+    if (area > 0.15 * smaller) {
+      report(
+        { node: a, key: ka, text: words.get(ka) ?? "" },
+        { node: b, key: kb, text: words.get(kb) ?? "" },
       );
     }
+  }
+  const nearRuns = nearPairs(
+    runs.map((r) => r.box),
+    (i) => runs[i]!.size / 2,
+  );
+  for (const [i, j] of nearRuns) {
+    const ra = runs[i]!;
+    const rb = runs[j]!;
+    const own = ra.node === rb.node && !callouts(ra.node);
+    if (reported.has(pairOf(ra.node, ra.key, rb.node, rb.key))) {
+      continue;
+    }
+    const said = (r: TextRun): Said => ({
+      node: r.node,
+      key: r.key,
+      text: quote(r),
+    });
+    if (collide(ra, rb, !own)) {
+      report(said(ra), said(rb));
+    }
+  }
+  for (const [i, j] of nearRuns) {
+    const ra = runs[i]!;
+    const rb = runs[j]!;
+    const pair = pairOf(ra.node, ra.key, rb.node, rb.key);
+    if (
+      (ra.node === rb.node && !callouts(ra.node)) ||
+      reported.has(pair) ||
+      crowded.has(pair)
+    ) {
+      continue;
+    }
+    crowd(
+      ra,
+      rb,
+      { node: ra.node, key: ra.key, text: quote(ra) },
+      { node: rb.node, key: rb.key, text: quote(rb) },
+    );
   }
 
   // Letters meet when one stands over another by a share of a letter's
@@ -603,6 +608,87 @@ function lintTextOverlap(
       }
     }
   }
+}
+
+/**
+ * The pairs `[i, j]`, i before j, of boxes that come within the sum of
+ * their margins of each other, in the order a loop over every pair
+ * visits them. A grid of cells about a box's size finds them, so boxes
+ * spread out, as a page of code's words are, cost about their number,
+ * not its square. A box that is not finite, or spans many cells, is
+ * tried against every other, as the loop over every pair would.
+ */
+export function nearPairs(
+  boxes: readonly Box[],
+  margin: (i: number) => number,
+): [number, number][] {
+  const n = boxes.length;
+  const grown: (Box | null)[] = boxes.map((b, i) => {
+    const m = margin(i);
+    return Number.isFinite(b.x0 + b.x1 + b.y0 + b.y1 + m) && b.x0 <= b.x1
+      ? { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m }
+      : null;
+  });
+  const sizes = grown
+    .flatMap((g) => (g === null ? [] : [Math.max(g.x1 - g.x0, g.y1 - g.y0)]))
+    .sort((a, b) => a - b);
+  const cell = Math.max(sizes[sizes.length >> 1] ?? 1, 1e-9);
+  const found = new Set<number>();
+  const meet = (i: number, j: number): void => {
+    const a = grown[i]!;
+    const b = grown[j]!;
+    if (
+      a === null ||
+      b === null ||
+      (a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1)
+    ) {
+      found.add(i < j ? i * n + j : j * n + i);
+    }
+  };
+  const cells = new Map<string, number[]>();
+  const wide: number[] = [];
+  grown.forEach((g, i) => {
+    if (g === null) {
+      wide.push(i);
+      return;
+    }
+    const cx0 = Math.floor(g.x0 / cell);
+    const cx1 = Math.floor(g.x1 / cell);
+    const cy0 = Math.floor(g.y0 / cell);
+    const cy1 = Math.floor(g.y1 / cell);
+    if ((cx1 - cx0 + 1) * (cy1 - cy0 + 1) > 16) {
+      wide.push(i);
+      return;
+    }
+    for (let x = cx0; x <= cx1; x++) {
+      for (let y = cy0; y <= cy1; y++) {
+        const k = `${x},${y}`;
+        const list = cells.get(k);
+        if (list === undefined) {
+          cells.set(k, [i]);
+        } else {
+          list.push(i);
+        }
+      }
+    }
+  });
+  for (const list of cells.values()) {
+    for (let s = 0; s < list.length; s++) {
+      for (let t = s + 1; t < list.length; t++) {
+        meet(list[s]!, list[t]!);
+      }
+    }
+  }
+  for (const w of wide) {
+    for (let i = 0; i < n; i++) {
+      if (i !== w) {
+        meet(w, i);
+      }
+    }
+  }
+  return [...found]
+    .sort((p, q) => p - q)
+    .map((k) => [Math.floor(k / n), k % n]);
 }
 
 /** Components whose labels are each placed on their own, and may be moved. */
@@ -2248,17 +2334,27 @@ function lintOutlines(
   // The boxes: for each run of text, the smallest closed shape of its
   // own node whose outline holds its middle.
   const boxes = new Map<number, string>();
+  // The closed shapes each node shows, in drawing order: a run looks
+  // through its own node's alone, not every mark, which a long Code
+  // block's glyphs made millions of looks.
+  const closed = new Map<string, number[]>();
+  marks.forEach((m, i) => {
+    if (m.glyph === undefined && shows(m) && m.path.some((sub) => sub.closed)) {
+      const list = closed.get(m.node);
+      if (list === undefined) {
+        closed.set(m.node, [i]);
+      } else {
+        list.push(i);
+      }
+    }
+  });
   for (const run of runs) {
     const cx = (run.box.x0 + run.box.x1) / 2;
     const cy = (run.box.y0 + run.box.y1) / 2;
     let holder: number | undefined;
-    for (const [i, m] of marks.entries()) {
+    for (const i of closed.get(run.node) ?? []) {
       const b = bounds[i]!;
       if (
-        m.node !== run.node ||
-        m.glyph !== undefined ||
-        !shows(m) ||
-        !m.path.some((sub) => sub.closed) ||
         cx < b.x0 ||
         cx > b.x1 ||
         cy < b.y0 ||

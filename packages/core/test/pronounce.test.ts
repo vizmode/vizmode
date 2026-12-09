@@ -100,3 +100,34 @@ void suite("Spoken forms", () => {
     );
   });
 });
+
+void suite("the spoken form of a long line", () => {
+  // Each of these took time quadratic in the line: a line with tens of
+  // thousands of ticked words, or as many entries in the lexicon, held
+  // a hosted story's object for seconds of CPU per check or beat.
+  void test("is found in time about linear in the line and the lexicon", () => {
+    const ticked = "`a_b` ".repeat(40_000);
+    const lexicon = Object.fromEntries(
+      Array.from({ length: 20_000 }, (_, i) => [`w${i}q`, "z"]),
+    );
+    const started = performance.now();
+    const said = spokenForm(ticked, { a_b: "ab" });
+    spokenForm("hello there ".repeat(20_000), lexicon);
+    const took = performance.now() - started;
+    // Said as one of them alone is, every time.
+    const one = spokenForm("`a_b` ", { a_b: "ab" }).text;
+    assert.equal(said.text, one.repeat(40_000));
+    assert.ok(took < 1500, `took ${Math.round(took)} ms`);
+  });
+
+  void test("a beat's lexicon is a few hundred entries at most", () => {
+    const many = Object.fromEntries(
+      Array.from({ length: 301 }, (_, i) => [`w${i}`, "z"]),
+    );
+    assert.deepEqual(lexiconErrors(many), [
+      "story.pronounce: at most 300 entries in one beat, and this gives 301; give the words the narration says otherwise than it writes, not a dictionary",
+    ]);
+    delete many["w300"];
+    assert.deepEqual(lexiconErrors(many), []);
+  });
+});
