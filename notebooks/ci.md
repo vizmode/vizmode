@@ -171,3 +171,25 @@ Each now waits for its island (`e2e/island.ts`'s `awake`, which my-stories.e2e a
 - One was this workflow's own concurrency: 48172463063 was cancelled after 4 minutes by the next push to main.
 
 **Decision: main's lane no longer cancels a run in progress.** `cancel-in-progress` is now `${{ github.ref != 'refs/heads/main' }}`. Only one run was lost that way today, but pushes to main come about every half hour, sometimes minutes apart, and the lane takes 15–20 minutes: in a busy stretch every run could be cancelled, and main would have no finished answer at all. Now a push to main waits for the run in progress, and a newer push replaces a waiting one (GitHub keeps one running and one pending in a group), so every run that starts on main finishes. On other branches a newer push still cancels the older run. Nightly calls the workflow from its own workflow, so its group is apart from the push's.
+
+## 2026-12-09: the lane after rebasing on main (session `03a8833d`)
+
+Main had moved a long way (the sandbox gate, series publishing, the read path, the site's hashed CSP). Rebased on it, the browser lane met new failures, each found at its cause on GitHub's runner by probes: branches named `browser-lane-probe` whose workflow ran two or three mcp jobs at once and whose tests logged what the page saw, deleted afterwards.
+
+**A regression of the late-blur fix, live for a few hours.** `share-asked.ts` let the next blur go when the page had the focus as the sheet opened, by `document.hasFocus()`. That is true while the player's frame has the focus too, as it does after any press there, so the first press in the player after the sheet opened no longer closed it. Now a blur is let go only when the page itself, not the frame, had the focus (`document.activeElement !== playerFrame()`). sharing.e2e presses Chapters with the sheet open and sees it close; without the fix it stays open.
+
+**site-security.e2e, "every island hydrated", owner `/`** (failing on main's lane too). The coordinator asked first whether production was broken, since the hashed CSP was deployed: it wasn't. Signed out, every inline script's hash is in the policy; in WebKit and Chromium every island and player on `/` and a story page loads, with no CORS or CSP errors, before and after that day's deploy, and the player's chunks carry `access-control-allow-origin: *` on both 200 and 304. Probes on the runner then ruled out, one at a time: CSP violations, failed requests, console and page errors, a reload (StoryPlayer's `onStale`), the page being hidden or unfocused. The last probe found it: "first at 1117 of 900; scrolled 0 of 4089".
+- The test's first pass scrolls the page 400 px every 30 ms. On a slow runner an island is in view for less than a frame, and the IntersectionObserver never sees it.
+- Its fallback called `scrollIntoView()` on the `astro-island` itself, which is `display: contents` and has no box, so the page never scrolled at all. Locally the first pass catches every island, which hid this.
+- It now scrolls the island's first element into view, waits up to 20 s for the count of sleeping islands to fall, and goes on to the next; a failure says where each was.
+- Awake, the home page's players load their story, and WebKit reports a load it cancels as the test leaves the page as "… due to access control checks": the test waits for the network to go quiet first. That was also the WebKit "access control" error seen here under load.
+
+**A 429 that names itself to the player's frame**: not needed. The frame never fetches a rate-limited path; `/viewer/lib/*` and `/stories/*` are static assets, served before the Worker and its limiter.
+
+**Home players never reload the page** (`storyPlayer({ stays })`). A player that meets a turn it can't draw, with a newer viewer on the server, has its page reloaded once per build; on the home page, whose players are a few of its parts, the bar says the player is too old instead.
+
+**work-account.e2e**: the account menu, opened while the story's sheet was still closing, was closed by the focus the sheet gives back to the player as it finishes. It waits for the sheet to be gone first.
+
+**share-view.e2e, the popover fits**: measured at once on the runner, the popover overhung the in-chat view by a pixel (bottom 268.05 of 267), just after its Embed field filled. It now gets up to 5 s to fit, then is measured.
+
+**Runs:** mcp green on the runner on 996d0d6 (48343777270), the first full mcp pass there since series landed; that run's auth and host-local got no runner and were run again. Runner capacity kept cancelling jobs all day ("The job was not acquired by Runner of type hosted"): re-run those jobs, never the whole lane.
