@@ -2080,7 +2080,7 @@ void suite("Components pending from checks", () => {
     await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
     assert.match(
       errorsOf(await s.submit({ library: { Ring: null }, script: [] }))[0]!,
-      /^library\.Ring: null leaves out a component an earlier check left pending, and none left Ring \(pending: Disc\)/,
+      /^library\.Ring: null drops a committed component, or one an earlier check left pending, and there is no Ring \(pending: Disc\)/,
     );
     const r = await s.submit({
       library: { Disc: null },
