@@ -1000,7 +1000,7 @@ export function registerTools(
         return {
           content: [
             text(
-              `${film.beat}: ${film.times.length} frames from ${film.times[0]!.toFixed(2)} to ${film.times.at(-1)!.toFixed(2)} s of ${film.duration.toFixed(2)} s, ${timing}.`,
+              `${film.beat}: ${film.times.length} frames from ${film.times[0]!.toFixed(2)} to ${film.times.at(-1)!.toFixed(2)} s of ${film.duration.toFixed(2)} s, ${timing}.${film.opens === undefined ? "" : ` The frame is empty before its first entrance, so the film starts where that shows; "from": "start" films from 0.`}`,
             ),
             image(film.png),
           ],
