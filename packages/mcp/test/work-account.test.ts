@@ -241,6 +241,33 @@ void suite(
         published.problems!.join(" "),
         /Work accounts don't publish to the gallery/,
       );
+      // Nor a series, which would publish its stories: refused before
+      // anything is sent, and the story is as it was.
+      const series = await stories<{
+        ok: boolean;
+        series?: { page: string };
+      }>(s, "createSeries", personId, {
+        title: "Onboarding",
+        description: "The team's first week, in order.",
+        category: "computing",
+        stories: [id],
+      });
+      assert.ok(series.ok && series.series !== undefined);
+      const publishedSeries = await stories<{
+        ok: boolean;
+        problems?: string[];
+      }>(s, "publishSeries", personId, series.series.page, LICENSED);
+      assert.deepEqual(publishedSeries, {
+        ok: false,
+        problems: [
+          "Work accounts don't publish to the gallery. You can still share this series by its link.",
+        ],
+      });
+      assert.equal(
+        (await stories<{ publication: unknown }>(s, "myStory", personId, id))
+          .publication,
+        null,
+      );
       const other = await person(s, "pat@personal.example", true, "claude-ai");
       try {
         const theirs = sessionOf(

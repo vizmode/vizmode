@@ -228,13 +228,7 @@ void suite('scene_beat with "checked": true', () => {
       errorsOf(await s.submit({ checked: true })),
       /^checked: b2 was committed after the last scene_check, so the scene it was checked against is gone: check the beat again, or send it whole$/,
     );
-    // A beat replaced, and one removed.
-    assert.ok((await s.check({ script: [{ say: "Third." }] })).ok);
-    ok(await s.submit({ replace: "b1", ...BEAT }));
-    assert.match(
-      errorsOf(await s.submit({ checked: true })),
-      /^checked: b1 was replaced after the last scene_check/,
-    );
+    // A beat removed.
     assert.ok((await s.check({ script: [{ say: "Third." }] })).ok);
     assert.ok((await s.remove("b2")).ok);
     assert.match(
@@ -270,19 +264,57 @@ void suite('scene_beat with "checked": true', () => {
     assert.equal(s.scene().nodes[0]!.use, "Dot");
   });
 
-  void test("refused when a rejected beat changed the pending components after the check", async () => {
+  void test("a rejected beat after the check keeps nothing, so the checked beat still commits", async () => {
     const s = await session();
     assert.ok((await s.check(BEAT)).ok);
-    // Compiles, so it is kept pending, but the beat fails.
+    // Its component compiles, but the beat fails, so nothing is kept.
     const rejected = await s.submit({
       library: { Disc: DISC },
       script: [{ add: { id: "a", use: "Dott" } }],
     });
     assert.equal(rejected.ok, false);
+    assert.deepEqual(s.pending(), []);
+    ok(await s.submit({ checked: true }));
+  });
+
+  void test("a replacement checks the held beat again over the new history, and keeps it held if it passes", async () => {
+    const s = await session();
+    ok(await s.submit(BEAT));
+    assert.ok((await s.check({ script: [{ say: "Next." }, dot("c", 3)] })).ok);
+    const r = ok(
+      await s.submit({
+        replace: "b1",
+        edits: [{ old: "Two dots", new: "Both dots" }],
+      }),
+    );
+    assert.match(
+      (r.notes ?? []).join("\n"),
+      /the last scene_check's beat still passes over b1 as it now is, and stays held: commit it with scene_beat \{"checked": true\}/,
+    );
+    assert.equal(ok(await s.submit({ checked: true })).beat, "b2");
+    // One that no longer passes stays held, for edits to fix, and says why.
+    assert.ok((await s.check({ script: [{ say: "Again." }, dot("e", 1)] })).ok);
+    const broke = ok(
+      await s.submit({
+        replace: "b2",
+        script: [{ say: "Next." }, dot("e", 3)],
+      }),
+    );
+    assert.match(
+      (broke.notes ?? []).join("\n"),
+      /no longer passes over b2 as it now is: .*"e"/,
+    );
     assert.match(
       errorsOf(await s.submit({ checked: true })),
-      /^checked: a scene_beat sent since the last scene_check changed the pending components \(Disc\), so the beat would not commit as checked: check it again, or send it whole$/,
+      /^checked: the last scene_check found errors in its beat/,
     );
+    const fixed = ok(
+      await s.submit({
+        checked: true,
+        edits: [{ old: '"id":"e"', new: '"id":"f"' }],
+      }),
+    );
+    assert.equal(fixed.beat, "b3");
   });
 
   void test("a rejected check or beat with edits keeps nothing: the held beat and the pending components are as they were", async () => {

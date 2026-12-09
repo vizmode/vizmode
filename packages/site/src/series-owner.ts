@@ -8,10 +8,14 @@
 
 import type { Deletion } from "./contract/contract.ts";
 import { SERIES_SHOWN_FROM } from "./contract/contract.ts";
+import type { LicenseId } from "./contract/licenses.ts";
+import { closestLicense, licenseFor, licenseOf } from "./contract/licenses.ts";
 import type {
   MySeries,
+  PublishingStory,
   SeriesOutcome,
   SeriesPublication,
+  SeriesPublishing,
   SeriesView,
   StoryPlace,
 } from "./contract/series.ts";
@@ -67,8 +71,9 @@ export const REACH_BADGE: Readonly<
 };
 
 /**
- * The owner's one sentence under a series' actions: who sees it, and
- * which of its stories they skip.
+ * The owner's words under a series' actions: who sees it, and which of
+ * its stories they skip; and, for a series headed for the gallery,
+ * where its stories stand in review, and those waiting their turn.
  */
 export function statusLine(view: SeriesView): string {
   const own = view.own;
@@ -89,13 +94,42 @@ export function statusLine(view: SeriesView): string {
     case "shared":
       return linkLine(count, seen);
     case "published":
-      return narrower === 0
-        ? "The gallery shows every story in it."
-        : `The gallery shows ${seen} of its ${count} stories: it skips those marked below, which aren’t published.`;
+      return joined(
+        seen < SERIES_SHOWN_FROM
+          ? `It shows in the gallery once ${SERIES_SHOWN_FROM} of its stories are approved; ${seen === 0 ? "none is" : `${seen} is`} so far.`
+          : narrower === 0
+            ? "The gallery shows every story in it."
+            : `The gallery shows ${seen} of its ${count} stories: it skips those marked below, which aren’t published.`,
+        waitingLine(view),
+      );
     case "in-review":
     case "held":
-      return "Review reads its title and description; each story is reviewed as itself.";
+      return joined(
+        `Review reads its title and description, and each story as itself. It shows in the gallery once those and ${SERIES_SHOWN_FROM} of its stories are approved.`,
+        waitingLine(view),
+      );
   }
+}
+
+function joined(...lines: (string | null)[]): string {
+  return lines.filter((l) => l !== null).join(" ");
+}
+
+/**
+ * What the owner is told of their stories waiting their turn for
+ * review: how many, and that they go on their own.
+ */
+export function waitingLine(view: SeriesView): string | null {
+  const n = view.stories.filter((s) => s.narrower === "waiting").length;
+  if (n === 0) {
+    return null;
+  }
+  const perDay = view.own?.reviewsPerDay ?? null;
+  const which = n === 1 ? "1 story waits" : `${n} stories wait`;
+  const go = n === 1 ? "it goes on its own" : "they go on their own";
+  return perDay === null
+    ? `${which} to be sent to review: ${go} in a moment.`
+    : `${which} for review: review takes up to ${perDay} of your stories a day, and ${go} as it has room.`;
 }
 
 function linkLine(count: number, seen: number): string {
@@ -204,7 +238,7 @@ export function overLimit(count: number, n: number): string | null {
 
 /** One thing the gallery asks of a series before it can be submitted. */
 export interface SeriesRequirement {
-  readonly key: "title" | "description" | "category" | "published";
+  readonly key: "title" | "description" | "category" | "stories";
   readonly label: string;
   readonly met: boolean;
   readonly help?: string;
@@ -212,14 +246,15 @@ export interface SeriesRequirement {
 
 /**
  * What the gallery asks of a series, each met or not: a title, which it
- * always has, a description, a category, and SERIES_SHOWN_FROM
- * published stories. The service checks again and has the last word.
+ * always has, a description, a category, and SERIES_SHOWN_FROM stories,
+ * published or not, since publishing the series sends its stories to
+ * review too. The service checks again and has the last word.
  */
 export function seriesRequirements(
   view: SeriesView,
   category: string | null,
 ): SeriesRequirement[] {
-  const published = view.stories.filter((s) => s.galleryId !== null).length;
+  const count = view.stories.length;
   return [
     { key: "title", label: "A title", met: view.title.trim() !== "" },
     {
@@ -234,15 +269,173 @@ export function seriesRequirements(
       help: "Choose one below.",
     },
     {
-      key: "published",
-      label: `At least ${SERIES_SHOWN_FROM} published stories`,
-      met: published >= SERIES_SHOWN_FROM,
+      key: "stories",
+      label: `At least ${SERIES_SHOWN_FROM} stories`,
+      met: count >= SERIES_SHOWN_FROM,
       help:
-        published === 0
-          ? "None is published yet. Publish a story from its own Share sheet: each is reviewed as itself."
-          : `${published} is published. Publish another from its own Share sheet: each is reviewed as itself.`,
+        count === 0
+          ? "It has none yet. Add your stories from the series' page."
+          : `It has ${count}. Add another from the series' page: a series of one is a story.`,
     },
   ];
+}
+
+/** What the series' page asks for its publish sheet: {ok, publishing}. */
+export type PublishingOutcome =
+  | { readonly ok: true; readonly publishing: SeriesPublishing }
+  | { readonly ok: false; readonly problems: readonly string[] };
+
+/** One story publishing the series sends to review, as the sheet lists it. */
+export interface Sending {
+  readonly story: PublishingStory;
+  /** The license it goes under. */
+  readonly license: LicenseId;
+  /** Whether that is not the license chosen: its original's carries. */
+  readonly nearest: boolean;
+  /** Whether it takes the series' shelf, having none of its own. */
+  readonly shelf: boolean;
+}
+
+/** What publishing a series would do to its stories, grouped for the sheet. */
+export interface PublishPlan {
+  /** To review now, or as the day's reviews allow. */
+  readonly sending: readonly Sending[];
+  /** Left out until they have a title or a description. */
+  readonly needs: readonly PublishingStory[];
+  /** Left out: they can't be published, each with why. */
+  readonly blocked: readonly PublishingStory[];
+  /** Left as they are: published, in review, held or waiting. */
+  readonly kept: readonly PublishingStory[];
+  /** Left out: review declined them; each with why. */
+  readonly declined: readonly PublishingStory[];
+  /** Those of `sending` showing pictures from outside VizMode. */
+  readonly pictures: readonly PublishingStory[];
+}
+
+/**
+ * What publishing the series under `license` would do to each of its
+ * stories (the service's rules, said first): each to send takes the
+ * license where it may and else the nearest it may (closestLicense),
+ * and the series' shelf where it has none.
+ */
+export function publishPlan(
+  publishing: SeriesPublishing,
+  license: LicenseId,
+): PublishPlan {
+  const sending: Sending[] = [];
+  for (const story of publishing.stories) {
+    if (story.standing !== "submit") {
+      continue;
+    }
+    const takes = closestLicense(license, story.licenses);
+    if (takes !== undefined) {
+      sending.push({
+        story,
+        license: takes,
+        nearest: takes !== license,
+        shelf: story.category === null,
+      });
+    }
+  }
+  const of = (...standing: PublishingStory["standing"][]) =>
+    publishing.stories.filter((s) => standing.includes(s.standing));
+  return {
+    sending,
+    needs: of("needs"),
+    blocked: of("blocked"),
+    kept: of("published", "in-review", "held", "waiting"),
+    declined: of("declined"),
+    pictures: sending.map((s) => s.story).filter((s) => s.pictures.length > 0),
+  };
+}
+
+/** A story's name in the sheet: its title, else what it says first. */
+export function storyName(
+  s: Pick<PublishingStory, "title" | "opening">,
+): string {
+  return s.title ?? s.opening ?? "Untitled story";
+}
+
+/**
+ * What the sheet says of a story going under the nearest license it may
+ * take: "“Ratios” is a copy of a story under CC BY-SA 4.0, so it goes
+ * under CC BY-SA 4.0."
+ */
+export function nearestWords(s: Sending): string {
+  const from = s.story.madeFrom?.license ?? null;
+  const name = licenseOf(s.license)?.name ?? s.license;
+  return from === null
+    ? `“${storyName(s.story)}” goes under ${name}, the nearest its original allows.`
+    : `“${storyName(s.story)}” is a copy of a story under ${licenseFor(from)?.name ?? "another license"}, so it goes under ${name}.`;
+}
+
+/**
+ * The one line of what Submit does to the stories: "Its 3 stories not
+ * yet published go to review with it, each as itself."
+ */
+export function sendingWords(plan: PublishPlan): string {
+  const n = plan.sending.length;
+  if (n === 0) {
+    return plan.kept.length > 0
+      ? "Its stories are each published or in review already."
+      : "None of its stories can go to review yet.";
+  }
+  return n === 1
+    ? "Its 1 story not yet published goes to review with it, as itself."
+    : `Its ${n} stories not yet published go to review with it, each as itself.`;
+}
+
+/** What stories left out lack: "a title", "a description", or both. */
+export function needsWords(
+  stories: readonly Pick<PublishingStory, "needs">[],
+): string {
+  const title = stories.some((s) => s.needs.includes("title"));
+  const description = stories.some((s) => s.needs.includes("description"));
+  return title && description
+    ? "a title and a description"
+    : title
+      ? "a title"
+      : "a description";
+}
+
+/**
+ * What the sheet says of the stories publishing leaves as they are:
+ * "2 are published already, and 1 is in review: they stay as they are."
+ * Null for none.
+ */
+export function keptWords(plan: PublishPlan): string | null {
+  const count = (...states: PublishingStory["standing"][]) =>
+    plan.kept.filter((s) => states.includes(s.standing)).length;
+  const parts = [
+    [count("published"), "published already"],
+    [count("in-review", "held"), "in review"],
+    [count("waiting"), "waiting for review"],
+  ] as const;
+  const said = parts
+    .filter(([n]) => n > 0)
+    .map(([n, what]) => `${n} ${n === 1 ? "is" : "are"} ${what}`);
+  if (said.length === 0) {
+    return null;
+  }
+  const list =
+    said.length === 1
+      ? said[0]!
+      : `${said.slice(0, -1).join(", ")}${said.length > 2 ? "," : ""} and ${said.at(-1)}`;
+  const one = plan.kept.length === 1;
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)}: ${one ? "it stays as it is" : "they stay as they are"}.`;
+}
+
+/**
+ * What Unpublish asks: how many of the series' stories are in the
+ * gallery or on their way, which its checkbox takes out too.
+ */
+export function unpublishCount(view: SeriesView): number {
+  return view.stories.filter(
+    (s) =>
+      s.galleryId !== null ||
+      s.narrower === "in-review" ||
+      s.narrower === "held",
+  ).length;
 }
 
 /** Whether an answer is a series' (an operation's) rather than a deletion's. */

@@ -37,7 +37,12 @@ import {
 } from "../reviewer/reviewer.ts";
 import { STANDARDS_VERSION } from "@vizmode/core/standards";
 import type * as Verdict from "./verdict.ts";
-import { dayOf, instanceIdOf, monthOf } from "./verdict.ts";
+import {
+  budgetDayOf,
+  instanceIdOf,
+  monthOf,
+  nextBudgetDay,
+} from "./verdict.ts";
 import * as VerdictSql from "./verdict-sql.ts";
 
 interface VerdictContextAccess {
@@ -378,6 +383,8 @@ export function gate(
     readonly rerun: boolean;
     /** Agent reviews one person may have in a day (reviewer-env.ts). */
     readonly dailyCap: number;
+    /** The tests' shorter day (reviewer-env.ts's budgetDayMsOf). */
+    readonly dayMs?: number;
   },
   now: number,
 ): Gate {
@@ -389,7 +396,7 @@ export function gate(
   if (!isPricedModel(ask.model)) {
     return { go: false, why: "unpriced" };
   }
-  const day = dayOf(now);
+  const day = budgetDayOf(now, ask.dayMs);
   if (
     !ask.rerun &&
     VerdictSql.selectDaily(sql, ask.studioId, day) >= ask.dailyCap
@@ -409,6 +416,72 @@ export function gate(
     VerdictSql.countDaily(sql, ask.studioId, day);
   }
   return { go: true, reservedMicros: worst };
+}
+
+/**
+ * How long a series' stories waiting their turn wait before asking
+ * again, while reviews of the person's are still under way: those
+ * count as begun until they end (`room`), so room may come before the
+ * day turns.
+ */
+export const ROOM_RECHECK_MS = 5 * 60_000;
+
+/** How many more of a person's submissions the agent may review today. */
+export interface Room {
+  /** Null where the agent has no daily limit: it is not running. */
+  readonly room: number | null;
+  /** When to ask again while there is none; null while there is. */
+  readonly retryAt: number | null;
+  /** The daily limit itself, as the owner is told; null with no limit. */
+  readonly perDay: number | null;
+}
+
+/**
+ * How many more submissions of `studioId`'s the agent may review today
+ * without one being held for the daily cap (`gate`), for a series'
+ * stories submitted together (series-queue/): the cap, less the
+ * reviews counted today, less those begun and not yet ended, which
+ * count once they reach the gate (every task but a maintainer's rerun,
+ * and each submission still being prepared, which becomes a task). A
+ * review between its gate and its end is counted twice, which only
+ * ever asks a story to wait a little longer, never holds one. Null
+ * where the agent doesn't run (no key, or mode off): the maintainer
+ * reviews, and nothing need wait.
+ */
+export function room(
+  access: VerdictContextAccess,
+  ask: {
+    readonly studioId: string;
+    readonly running: boolean;
+    readonly dailyCap: number;
+    readonly dayMs?: number;
+  },
+  now: number,
+): Room {
+  if (!ask.running || settings(access).mode === "off") {
+    return { room: null, retryAt: null, perDay: null };
+  }
+  const { sql } = access.context;
+  const counted = VerdictSql.selectDaily(
+    sql,
+    ask.studioId,
+    budgetDayOf(now, ask.dayMs),
+  );
+  const begun =
+    VerdictSql.countTasksOf(sql, ask.studioId) +
+    PublicationSql.countPreparing(sql, ask.studioId);
+  const left = Math.max(0, ask.dailyCap - counted - begun);
+  const turns = nextBudgetDay(now, ask.dayMs);
+  return {
+    room: left,
+    retryAt:
+      left > 0
+        ? null
+        : begun > 0
+          ? Math.min(now + ROOM_RECHECK_MS, turns)
+          : turns,
+    perDay: ask.dailyCap,
+  };
 }
 
 /** How a review ended, for the step that records it. */

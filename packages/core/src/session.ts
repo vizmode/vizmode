@@ -968,9 +968,9 @@ export class Session {
         "fromCheck" in from && from.fromCheck !== undefined
           ? { fromCheck: from.fromCheck }
           : {};
-      // A beat made from the last check is taken whole or not at all.
-      const putBack =
-        "fromCheck" in fromCheck ? this.#holdPending() : undefined;
+      // Every beat is taken whole or not at all: one refused keeps
+      // nothing it sent, pending components and nulls included.
+      const putBack = this.#holdPending();
       try {
         const result =
           "errors" in from
@@ -978,11 +978,17 @@ export class Session {
             : await this.#submit(from.input);
         this.#lastRejected = !result.ok;
         if (!result.ok) {
-          await putBack?.();
+          await putBack();
         }
         if (result.ok && "fromCheck" in fromCheck) {
           await this.#committedCheck(result.beat);
           return { ...result, ...fromCheck };
+        }
+        if (result.ok && result.replaced !== undefined) {
+          const again = await this.#recheckHeld(result.beat);
+          return again === undefined
+            ? result
+            : { ...result, notes: [...(result.notes ?? []), again] };
         }
         return result;
       } catch (err) {
@@ -1006,7 +1012,7 @@ export class Session {
         }
         // Whatever a beat contains, the answer is a verdict, never a crash.
         this.#lastRejected = true;
-        await putBack?.();
+        await putBack();
         return this.#failed("submit", err);
       } finally {
         this.#landed = undefined;
@@ -1042,17 +1048,19 @@ export class Session {
       }
       const basis = this.#basis(from.input);
       const pendingBefore = JSON.stringify(this.#pending);
-      // A check of the last check's beat changed keeps nothing unless it
-      // passes: the beat held and the pending components stay as they
-      // were, so the same edits, the failing one fixed, apply again.
-      const putBack =
-        from.fromCheck === undefined ? undefined : this.#holdPending();
+      // A check keeps nothing unless it passes: the pending components
+      // stay as they were, so the same edits, the failing one fixed,
+      // apply again. A check of the last check's beat changed leaves
+      // that beat held, too.
+      const putBack = this.#holdPending();
       let seen: Record<string, unknown> | undefined;
       const result = await this.#check(from.input, options, (beat) => {
         seen = beat;
       });
-      if (!result.ok && putBack !== undefined && from.fromCheck !== undefined) {
+      if (!result.ok) {
         await putBack();
+      }
+      if (!result.ok && from.fromCheck !== undefined) {
         return { ...result, basis, fromCheck: from.fromCheck };
       }
       await this.#keepCheck({
@@ -1259,15 +1267,68 @@ export class Session {
    * must leave as it found everything (#keep, #remember and #unkept
    * change them before the beat is known to pass).
    */
-  #holdPending(): () => Promise<void> {
+  #holdPending(hint = true): () => Promise<void> {
     const pending = { ...this.#pending };
     const unkept = new Set(this.#unkept);
     return async () => {
       const now = JSON.stringify(this.#pending);
+      // What the refused call sent that is now neither committed nor
+      // pending is noted, so a later beat that uses it is told why it
+      // is unknown; the rest of the hints are as they were.
+      const own = this.#sourcesFor(undefined);
+      for (const name of [...Object.keys(this.#pending), ...this.#unkept]) {
+        if (hint && !(name in pending) && !(name in own)) {
+          unkept.add(name);
+        }
+      }
       this.#pending = pending;
       this.#unkept = unkept;
       await this.#storePending(now);
     };
+  }
+
+  /**
+   * After a replacement commits, the last check's beat, held for
+   * `"checked": true`, checked again over the beats as they now stand:
+   * held still, restamped, so the replacement costs it nothing when it
+   * passes, and edits fix it when it does not; a note says which, and
+   * the errors it now has. Undefined when no such beat is held, or it
+   * replaced the beat just replaced.
+   */
+  async #recheckHeld(replaced: string): Promise<string | undefined> {
+    const held = this.#checked;
+    if (
+      held === undefined ||
+      held.committed !== undefined ||
+      !held.ok ||
+      held.beat === undefined ||
+      held.beat.replace === replaced ||
+      pendingSince(held.pending, this.#pendingDigests()).some(
+        (name) => name in this.#pending,
+      )
+    ) {
+      return undefined;
+    }
+    const putBack = this.#holdPending(false);
+    try {
+      const plan = await this.#plan(held.beat);
+      await putBack();
+      // Held either way, over the beats as they now stand: one that
+      // fails is held as a failed check is, for edits to fix.
+      await this.#keepCheck({
+        ...held,
+        ok: plan.ok,
+        beats: this.#beatsNow(),
+        pending: this.#pendingDigests(),
+      });
+      return plan.ok
+        ? `the last scene_check's beat still passes over ${replaced} as it now is, and stays held: commit it with scene_beat {"checked": true}`
+        : `the last scene_check's beat no longer passes over ${replaced} as it now is: ${plan.errors.join("; ")}. It stays held: fix it with "checked": true and "edits" to it, in scene_check or scene_beat`;
+    } catch (err) {
+      await putBack();
+      this.#fault("checking the held beat again", err);
+      return undefined;
+    }
   }
 
   /** Each committed beat, as a check is stamped with them. */
@@ -1347,16 +1408,18 @@ export class Session {
             ]
           : []),
       ];
-      if (asked.length > 0) {
-        return rejected(asked);
-      }
       const fetched = await this.#fetchImages(body);
       if (fetched.length > 0) {
-        return rejected(fetched);
+        return rejected([...asked, ...fetched]);
       }
+      // What the check was asked to draw is told with what the beat
+      // has wrong, in one answer, not one a call.
       const planned = await this.#plan(body);
       if (!planned.ok) {
-        return planned;
+        return { ...planned, errors: [...asked, ...planned.errors] };
+      }
+      if (asked.length > 0) {
+        return rejected(asked);
       }
       // Its series is weighed as a commit weighs it, and nothing done.
       const series = await this.#weighSeries(body);
@@ -1610,7 +1673,9 @@ export class Session {
    * committed, with each of its own components it draws that changed
    * since, by a later beat or a check that left it pending, in its
    * library as it stands now. Refused when none did, since it would
-   * commit what is there. Undefined for any other input.
+   * commit what is there. With `"library"` beside it, the beat as
+   * committed with that library: a component changed from this beat
+   * on, in one call. Undefined for any other input.
    */
   async #refresh(
     input: unknown,
@@ -1618,9 +1683,11 @@ export class Session {
     if (!isPlainObject(input) || typeof input.replace !== "string") {
       return undefined;
     }
-    const { replace, edits } = input;
+    const { replace, edits, library } = input;
     if (
-      Object.keys(input).some((k) => k !== "replace" && k !== "edits") ||
+      Object.keys(input).some(
+        (k) => k !== "replace" && k !== "edits" && k !== "library",
+      ) ||
       (edits !== undefined && !(Array.isArray(edits) && edits.length === 0))
     ) {
       return undefined;
@@ -1629,6 +1696,12 @@ export class Session {
     const entry = this.record.beats[index];
     if (entry === undefined) {
       return { errors: [noBeatToReplace(replace, this.record.beats)] };
+    }
+    // A change to components alone, from this beat on: the beat as
+    // committed, with the library sent, which #plan resolves and holds
+    // to every later beat.
+    if (library !== undefined) {
+      return { input: { ...entry.beat, library, replace } };
     }
     const folded = await this.#folding(() => this.#fold(index));
     const drawn = new Set(
@@ -1659,6 +1732,10 @@ export class Session {
         visit(name);
       }
     }
+    // A copy of its own it holds goes current too, drawn or not.
+    for (const name of Object.keys(entry.beat.library ?? {})) {
+      visit(name);
+    }
     if (Object.keys(changed).length === 0) {
       return {
         errors: [
@@ -1666,10 +1743,18 @@ export class Session {
         ],
       };
     }
+    // A pending one is left out, for the commit to take as pending
+    // ones are taken, and its readout to say so.
+    const kept = Object.fromEntries(
+      Object.entries({ ...entry.beat.library, ...changed }).filter(
+        ([name]) => !(name in this.#pending),
+      ),
+    );
+    const { library: _, ...rest } = entry.beat;
     return {
       input: {
-        ...entry.beat,
-        library: { ...entry.beat.library, ...changed },
+        ...rest,
+        ...(hasComponents(kept) ? { library: kept } : {}),
         replace,
       },
     };
@@ -1712,23 +1797,54 @@ export class Session {
     // anything else looks at it; see #keep and resolveEdits.
     let edited: readonly string[] = [];
     let pending: readonly string[] = [];
+    // What this call sets, whole sources: sent, edited or taken from
+    // pending. A replacement's hold from its beat on (#recheckLater).
+    let sets: Readonly<Record<string, string>> = {};
+    // Each component has one current source in a story: the pending
+    // one, else the latest beat's. Edits apply to it, whichever beat
+    // they come with, and a commit takes every pending one.
+    const head = this.#sourcesFor(undefined);
     if (typeof body === "object" && body !== null) {
-      const own = this.#sourcesFor(replace);
-      const sent = this.#keep((body as { library?: unknown }).library, own);
+      const sent = this.#keep((body as { library?: unknown }).library, head);
       if ("errors" in sent) {
         return rejected(sent.errors);
       }
       if (sent.library !== undefined) {
-        const resolved = resolveEdits(sent.library, {
-          ...own,
-          ...this.#pending,
+        const latest = this.record.beats.at(-1)?.id;
+        const resolved = resolveEdits(sent.library, head, {
+          pending: this.#pending,
+          ...(latest === undefined ? {} : { latest }),
         });
         if ("errors" in resolved) {
-          return rejected(resolved.errors);
+          // The beat's own shape is told too, in the same answer.
+          const { library: _, ...rest } = body as Record<string, unknown>;
+          const shaped = checkBeatShape(rest);
+          return rejected([
+            ...resolved.errors.map((e) => {
+              const name = /^library\.([\w$]+): edits change/.exec(e)?.[1];
+              return name !== undefined && this.#unkept.has(name)
+                ? `${e} (the call that sent ${name} before was refused, and a refused call keeps nothing)`
+                : e;
+            }),
+            ...("errors" in shaped ? shaped.errors : []),
+          ]);
         }
         edited = resolved.edited;
         pending = sent.pending;
         body = { ...body, library: resolved.library };
+        if (isPlainObject(resolved.library)) {
+          // A replacement that resends a component as its beat already
+          // had it, as a beat sent whole again to fix its script does,
+          // carries it as it is, and sets nothing.
+          const had = replace === undefined ? {} : this.#sourcesFor(replace);
+          sets = Object.fromEntries(
+            Object.entries(resolved.library).filter(
+              (e): e is [string, string] =>
+                typeof e[1] === "string" &&
+                (e[1] !== had[e[0]] || sent.pending.includes(e[0])),
+            ),
+          );
+        }
       }
     }
     const shape = checkBeatShape(body);
@@ -1762,18 +1878,23 @@ export class Session {
     }
     const fresh: Fresh[] = [];
     const base = beats[index - 1]?.library ?? 0;
+    // Later beats that committed a copy of their own of a component this
+    // replacement sets, older than it: from this beat on the story draws
+    // what it sets, so they are checked again without theirs.
+    const supersede =
+      replaced === undefined ? {} : supersededLater(sets, beats, index);
     const same =
       replaced !== undefined &&
-      sameComponents(beat.library, replaced.beat.library);
+      sameComponents(beat.library, replaced.beat.library) &&
+      Object.keys(supersede).length === 0;
     let version = base;
     if (replaced !== undefined && same) {
       version = replaced.library;
     } else if (beat.library !== undefined && hasComponents(beat.library)) {
       const made = await this.#version(beat.library, base, fresh);
       if ("errors" in made) {
-        const own = this.#sourcesFor(replace);
-        for (const name of Object.keys(beat.library)) {
-          if (!(name in own) && !(name in this.#pending)) {
+        for (const name of Object.keys(sets)) {
+          if (!(name in head) && !(name in this.#pending)) {
             this.#unkept.add(name);
           }
         }
@@ -1784,7 +1905,7 @@ export class Session {
       version = made.version;
       // Its components compile and load, so they are worth keeping
       // whether or not the rest of the beat passes.
-      this.#remember(beat.library, this.#sourcesFor(replace));
+      this.#remember(sets, head);
     }
     const library = this.#libraryOf(version, fresh);
     const stopped = await this.#stops(beat, index, version, fresh);
@@ -1852,6 +1973,7 @@ export class Session {
       version,
       !same,
       fresh,
+      sets,
     );
     if ("errors" in later) {
       return {
@@ -1864,7 +1986,18 @@ export class Session {
       ...plan,
       later: later.beats,
       carried: !same && later.beats.length > 0,
-      warnings: [...checked.warnings, ...later.warnings],
+      warnings: [
+        ...checked.warnings,
+        ...later.warnings,
+        ...Object.entries(supersede).map(([name, ids]) =>
+          supersededNote(
+            name,
+            ids,
+            replaced.id,
+            beats.map((b) => b.id),
+          ),
+        ),
+      ],
     };
   }
 
@@ -1882,6 +2015,7 @@ export class Session {
     version: number,
     rebuild: boolean,
     fresh: Fresh[],
+    sets: Readonly<Record<string, string>> = {},
   ): Promise<{ beats: Later[]; warnings: string[] } | { errors: string[] }> {
     const errors: string[] = [];
     const warnings: string[] = [];
@@ -1894,12 +2028,11 @@ export class Session {
     for (const entry of this.record.beats.slice(index + 1)) {
       const where = `${entry.id}, as committed`;
       let v = entry.library;
+      // Its own copies of what the edit sets give way to the edit's.
+      const trimmed = withoutSuperseded(entry.beat, sets);
       if (rebuild) {
-        if (
-          entry.beat.library !== undefined &&
-          hasComponents(entry.beat.library)
-        ) {
-          const made = await this.#version(entry.beat.library, running, fresh);
+        if (trimmed.library !== undefined && hasComponents(trimmed.library)) {
+          const made = await this.#version(trimmed.library, running, fresh);
           if ("errors" in made) {
             errors.push(...made.errors.map((e) => `${where}: ${e}`));
             break;
@@ -1957,7 +2090,12 @@ export class Session {
           }
         }
       }
-      beats.push({ id: entry.id, library: v, scene: folded.end.name });
+      beats.push({
+        id: entry.id,
+        library: v,
+        scene: folded.end.name,
+        ...(trimmed === entry.beat ? {} : { beat: trimmed }),
+      });
       scene = folded.end;
       before = old;
     }
@@ -2463,6 +2601,57 @@ export class Session {
   }
 
   /**
+   * Which beats draw an older source of a component than the current
+   * one, the latest beat's, for every component where any does: a
+   * line for the readout, or "" when every beat that has each
+   * component has the current one.
+   */
+  componentVersions(): string {
+    const beats = this.record.beats;
+    const all = beats.map((b) => b.id);
+    const current = this.#sourcesFor(undefined);
+    const parts: string[] = [];
+    let first: string | undefined;
+    for (const [name, source] of Object.entries(current)) {
+      if (isModuleName(name)) {
+        continue;
+      }
+      const older: string[] = [];
+      const now: string[] = [];
+      for (const b of beats) {
+        const had = this.record.libraries[b.library - 1]?.sources[name];
+        if (had !== undefined) {
+          (had === source ? now : older).push(b.id);
+        }
+      }
+      if (older.length > 0) {
+        first ??= older[0];
+        parts.push(
+          `${name} is older in ${beatList(older, all)} than the current one (${beatList(now, all)})`,
+        );
+      }
+    }
+    return parts.length === 0
+      ? ""
+      : `versions: ${parts.join(" · ")}; {"replace": "${first!}"} alone brings a beat to the current one`;
+  }
+
+  /**
+   * A component's current source, the one edits go to: pending, as a
+   * check left it, or else as the latest beat has it.
+   */
+  currentSource(
+    name: string,
+  ): { readonly source: string; readonly pending: boolean } | undefined {
+    const pending = this.#pending[name];
+    if (pending !== undefined) {
+      return { source: pending, pending: true };
+    }
+    const own = this.#sourcesFor(undefined)[name];
+    return own === undefined ? undefined : { source: own, pending: false };
+  }
+
+  /**
    * One line on the state of each of the session's own components, as
    * a readout states them, grouped: committed; committed with a check's
    * changes pending; pending as last checked; pending as scene_new
@@ -2496,7 +2685,7 @@ export class Session {
       ...group(carried, "pending, carried from the story before"),
       ...group(
         unkept,
-        `not kept (the check that sent ${unkept.length === 1 ? "it" : "them"} was refused for a compile error; send ${unkept.length === 1 ? "its" : "each"} whole source again)`,
+        `not kept (the call that sent ${unkept.length === 1 ? "it" : "them"} was refused, and a refused call keeps nothing; send ${unkept.length === 1 ? "its" : "each"} whole source again)`,
       ),
     ];
     if (parts.length === 0) {
@@ -2552,7 +2741,7 @@ export class Session {
     ) {
       return error;
     }
-    return `${error}: the check that sent ${name} was refused for a compile error, so ${name} was not kept; it is neither committed nor pending, so send its whole source in "library"`;
+    return `${error}: the call that sent ${name} was refused, and a refused call keeps nothing, so ${name} was not kept; it is neither committed nor pending, so send its whole source in "library"`;
   }
 
   /**
@@ -2689,9 +2878,23 @@ export class Session {
         this.record.libraries.push(f.version);
         this.#libraries.set(f.version.version, f.library);
       }
-      // The beat took every pending component that differs from what
-      // it builds on, so what is left is committed already.
-      this.#pending = {};
+      // The beat took every pending component it did not name, and
+      // what it sets holds to the latest beat, so what the latest beat
+      // now has is no longer pending. Only one it named, carrying its
+      // own unchanged, may stay.
+      const latest =
+        plan.replaced === undefined
+          ? plan.version
+          : (plan.later.at(-1)?.library ?? plan.version);
+      const now =
+        plan.fresh.find((f) => f.version.version === latest)?.version.sources ??
+        this.record.libraries[latest - 1]?.sources ??
+        {};
+      this.#pending = Object.fromEntries(
+        Object.entries(this.#pending).filter(
+          ([name, source]) => source !== now[name],
+        ),
+      );
       // The story is named first, so the readout the commit returns
       // shows the title, description and poster this beat set.
       named = this.#name(
@@ -3589,11 +3792,21 @@ export class Session {
     for (const later of plan.later) {
       const k = beats.findIndex((b) => b.id === later.id);
       const was = beats[k]!;
-      if (was.library !== later.library || was.scene !== later.scene) {
+      if (
+        was.library !== later.library ||
+        was.scene !== later.scene ||
+        later.beat !== undefined
+      ) {
         // The beat as committed, with the version and scene the edit
-        // leaves it. Its lines stay the same objects, so narration
-        // still being made for them lands.
-        const now = { ...was, library: later.library, scene: later.scene };
+        // leaves it, and without its copies of what the edit set. Its
+        // lines stay the same objects, so narration still being made
+        // for them lands.
+        const now = {
+          ...was,
+          ...(later.beat === undefined ? {} : { beat: later.beat }),
+          library: later.library,
+          scene: later.scene,
+        };
         beats[k] = now;
         changed.push(now);
       }
@@ -4340,7 +4553,8 @@ export class Session {
         : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}${this.record.confidence === undefined ? "" : ` · a citation that says nothing is ${this.record.confidence}`}${this.record.sourcesCard === true ? " · the story closes on a card of them" : ""}`;
     });
     const unread = "line" in events ? `\n${events.line}` : "";
-    return `session: ${this.record.id}\n${story}${series}${poster}${voice}${forked}${shelf}${told}${said}${held}${sources}${"line" in body ? body.line : body.value}${unread}`;
+    const versions = line("versions", () => this.componentVersions());
+    return `session: ${this.record.id}\n${story}${series}${poster}${voice}${forked}${shelf}${told}${said}${held}${sources}${versions}${"line" in body ? body.line : body.value}${unread}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */
@@ -5088,6 +5302,8 @@ interface Later {
   readonly id: string;
   readonly library: number;
   readonly scene: string;
+  /** The beat without its own copies of what the edit set, if it had any. */
+  readonly beat?: Beat;
 }
 
 /**
@@ -5387,6 +5603,63 @@ function keepComponents(beat: Beat, replaced: Beat): Beat {
     return beat;
   }
   return { ...beat, library: { ...replaced.library, ...beat.library } };
+}
+
+/**
+ * The later beats, after `index`, that committed a copy of their own of
+ * a component `sets` gives, differing from it, by component.
+ */
+function supersededLater(
+  sets: Readonly<Record<string, string>>,
+  beats: readonly BeatEntry[],
+  index: number,
+): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [name, source] of Object.entries(sets)) {
+    const ids = beats
+      .slice(index + 1)
+      .filter((b) => {
+        const own = b.beat.library?.[name];
+        return own !== undefined && own !== source;
+      })
+      .map((b) => b.id);
+    if (ids.length > 0) {
+      out[name] = ids;
+    }
+  }
+  return out;
+}
+
+/** A later beat without its own copies of what a replacement sets. */
+function withoutSuperseded(
+  beat: Beat,
+  sets: Readonly<Record<string, string>>,
+): Beat {
+  const lib = beat.library;
+  if (lib === undefined) {
+    return beat;
+  }
+  const kept = Object.fromEntries(
+    Object.entries(lib).filter(
+      ([name, source]) => sets[name] === undefined || sets[name] === source,
+    ),
+  );
+  if (Object.keys(kept).length === Object.keys(lib).length) {
+    return beat;
+  }
+  const { library: _, ...rest } = beat;
+  return hasComponents(kept) ? { ...rest, library: kept } : rest;
+}
+
+/** What a readout says of later beats whose own copies gave way. */
+function supersededNote(
+  name: string,
+  ids: readonly string[],
+  replaced: string,
+  all: readonly string[],
+): string {
+  const one = ids.length === 1;
+  return `${name}: ${beatList(ids, all)} had ${one ? "a copy" : "copies"} of ${name} of ${one ? "its" : "their"} own, older than this one; from ${replaced} on every beat draws this ${name}, and ${one ? "it was" : "they were"} checked again with it`;
 }
 
 function sameComponents(

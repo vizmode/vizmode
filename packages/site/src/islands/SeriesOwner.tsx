@@ -89,7 +89,30 @@ const NARROWER: Record<
   private: { label: "Private" },
   "link-only": { label: "Link only", tone: "cue" },
   "in-review": { label: "In review", tone: "attention" },
+  waiting: { label: "Waiting for review" },
+  held: { label: "Held", tone: "attention" },
+  declined: { label: "Not accepted", tone: "attention" },
 };
+
+/**
+ * How often the page asks again where its stories stand, while any is
+ * waiting for review or in it: often at first, then now and then.
+ */
+const FOLLOW_SOON_MS = 5000;
+const FOLLOW_LATER_MS = 30_000;
+/** How many quick asks before the slower pace. */
+const FOLLOW_SOON = 12;
+
+/** Whether any story of the series is on its way through review. */
+function following(view: SeriesView): boolean {
+  const p = view.own?.publication?.state;
+  return (
+    p === "in-review" ||
+    view.stories.some(
+      (s) => s.narrower === "waiting" || s.narrower === "in-review",
+    )
+  );
+}
 
 /** How long after the last move the order is saved. */
 const SAVE_AFTER_MS = 600;
@@ -192,6 +215,41 @@ export default function SeriesOwner(props: SeriesOwnerProps) {
     },
     [],
   );
+
+  // While its stories are on their way through review, where each
+  // stands is asked again, so a story approved, or sent from its turn
+  // in line, shows without a reload. Only a change is taken.
+  const [asks, setAsks] = useState(0);
+  const follows = following(view);
+  useEffect(() => {
+    if (!follows) {
+      return;
+    }
+    const wait = asks < FOLLOW_SOON ? FOLLOW_SOON_MS : FOLLOW_LATER_MS;
+    const ask = setTimeout(() => {
+      if (document.visibilityState !== "visible") {
+        setAsks((n) => n + 1);
+        return;
+      }
+      fetch(`/mine/series/${encodeURIComponent(view.page)}`, {
+        headers: { accept: "application/json" },
+      })
+        .then((r) => r.json() as Promise<SeriesOutcome>)
+        .then((outcome) => {
+          if (
+            outcome.ok &&
+            JSON.stringify(outcome.series) !== JSON.stringify(view)
+          ) {
+            took(outcome.series);
+          }
+        })
+        .catch(() => {
+          // Asked again next time.
+        })
+        .finally(() => setAsks((n) => n + 1));
+    }, wait);
+    return () => clearTimeout(ask);
+  }, [follows, view, asks]);
 
   /** Moves the story at `from` to `to`, shows it, says it, and saves. */
   const move = (from: number, to: number) => {
@@ -560,6 +618,9 @@ export default function SeriesOwner(props: SeriesOwnerProps) {
                         >
                           {NARROWER[s.narrower].label}
                         </span>
+                      )}
+                      {s.reason != null && (
+                        <p className="episode-reason">{s.reason}</p>
                       )}
                     </div>
                     <div className="episode-actions">

@@ -5,6 +5,7 @@ import {
   CREDIT_LIMIT,
   LICENSE_IDS,
   adaptationLicenses,
+  closestLicense,
   creditOf,
   defaultLicense,
   isLicenseId,
@@ -14,6 +15,27 @@ import {
 } from "../src/licenses.ts";
 
 void suite("the licenses publishing offers", () => {
+  void test("one license for a series' stories: the chosen one where it may be, else the nearest allowed", () => {
+    const own = adaptationLicenses(null);
+    for (const id of LICENSE_IDS) {
+      assert.equal(closestLicense(id, own), id, "a story of its own takes any");
+    }
+    // A copy of a ShareAlike story keeps its original's license.
+    assert.equal(closestLicense("by", adaptationLicenses("by-sa")), "by-sa");
+    assert.equal(closestLicense("cc0", adaptationLicenses("by-sa")), "by-sa");
+    // NonCommercial carries forward: the nearest keeps ShareAlike as chosen.
+    assert.equal(closestLicense("by", adaptationLicenses("by-nc")), "by-nc");
+    assert.equal(
+      closestLicense("by-sa", adaptationLicenses("by-nc")),
+      "by-nc-sa",
+    );
+    assert.equal(closestLicense("cc0", adaptationLicenses("by-nc")), "by-nc");
+    // Attribution carries, so CC0 becomes CC BY.
+    assert.equal(closestLicense("cc0", adaptationLicenses("by")), "by");
+    // A copy of a story never published takes none.
+    assert.equal(closestLicense("by", []), undefined);
+  });
+
   void test("the five that allow adaptation, CC BY first, and never NoDerivatives", () => {
     assert.deepEqual(LICENSE_IDS, ["by", "by-sa", "by-nc", "by-nc-sa", "cc0"]);
     assert.equal(isLicenseId("by-nd"), false);

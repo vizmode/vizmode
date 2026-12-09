@@ -149,10 +149,13 @@ export interface Seen {
 /**
  * A series as anyone but its owner may see it, or undefined:
  *
- * - published: its approved words, and its published stories alone,
- *   whether or not it is also shared, since its page is public;
- * - shared and not published: its words as they stand, and its stories
- *   shared by link or published;
+ * - published, with SERIES_SHOWN_FROM published stories or more: its
+ *   approved words, and its published stories alone, whether or not it
+ *   is also shared, since its page is public. With fewer (its words
+ *   approved before its stories, or its stories since unpublished) it
+ *   is not seen as published: a series of one is a story.
+ * - otherwise shared: its words as they stand, and its stories shared
+ *   by link or published;
  * - otherwise, or with no story they may see, nothing, as if no series
  *   were there.
  */
@@ -166,8 +169,10 @@ export function seen(
     return undefined;
   }
   const submission = SeriesPageSql.selectSubmission(sql, found);
+  const all = members(access, found);
   const seeing: SeriesPage.Seeing | null =
-    submission?.state === "published"
+    submission?.state === "published" &&
+    SeriesPage.visibleOf(all, "published").length >= SERIES_SHOWN_FROM
       ? "published"
       : found.shared
         ? "shared"
@@ -175,7 +180,7 @@ export function seen(
   if (seeing === null) {
     return undefined;
   }
-  const visible = SeriesPage.visibleOf(members(access, found), seeing);
+  const visible = SeriesPage.visibleOf(all, seeing);
   if (visible.length === 0) {
     return undefined;
   }
@@ -231,16 +236,6 @@ export function pageOfStory(
   return SeriesPageSql.selectPageOfStory(access.context.sql, storyId);
 }
 
-/** How many of a series' stories are published now. */
-export function publishedCount(
-  access: SeriesPageContextAccess,
-  found: SeriesPage.PageVal,
-): number {
-  return SeriesPageSql.selectMembers(access.context.sql, found).filter(
-    (m) => m.galleryId !== null,
-  ).length;
-}
-
 /** A submission's answer: where it now stands, or why not. */
 export type Submitted =
   | { readonly ok: true; readonly submission: SeriesPage.SubmissionVal }
@@ -249,10 +244,12 @@ export type Submitted =
 /**
  * Submits a series to the gallery's review, or new words for a
  * published one (SeriesPage.submitted), its mirror kept from now on.
- * Refused without a description, a shelf, or SERIES_SHOWN_FROM
- * published stories, each counted from its own row. `revision` is the
- * entry's digest (SeriesPage.entryRevision), made by the caller, since
- * a digest is not made in one synchronous step.
+ * Refused without a description, a shelf, or SERIES_SHOWN_FROM stories:
+ * its stories go to review with it, each as itself (site-series-
+ * publish.ts), and it is seen as published once SERIES_SHOWN_FROM of
+ * them are (`seen`). `revision` is the entry's digest
+ * (SeriesPage.entryRevision), made by the caller, since a digest is not
+ * made in one synchronous step.
  */
 export function submit(
   access: SeriesPageContextAccess,
@@ -272,10 +269,12 @@ export function submit(
   const had = SeriesPageSql.selectSubmission(sql, found);
   // Its stories as they will stand, counted by their own rows.
   SeriesPageSql.putListing(sql, found, m.stories);
-  const published = publishedCount(access, found);
-  if (published < SERIES_SHOWN_FROM) {
+  const held = SeriesPageSql.selectMembers(sql, found).length;
+  if (held < SERIES_SHOWN_FROM) {
     problems.push(
-      `A series in the gallery has ${SERIES_SHOWN_FROM} published stories or more; this one has ${published}. Publish its stories first: each goes to review as itself.`,
+      held === 0
+        ? `A series in the gallery has at least ${SERIES_SHOWN_FROM} stories; this one has none yet. Add its stories first.`
+        : `A series in the gallery has at least ${SERIES_SHOWN_FROM} stories; this one has ${held}. Add another first: a series of one is a story.`,
     );
   }
   if (problems.length > 0) {

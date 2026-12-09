@@ -31,7 +31,7 @@ import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
-import { RenderError } from "./flatten.ts";
+import { RenderError, knockout } from "./flatten.ts";
 import type { Box } from "./geometry.ts";
 import {
   EMPTY_BOX,
@@ -68,7 +68,7 @@ const lifelineSchema = z.union([
   }),
 ]);
 
-const KINDS = ["call", "async", "reply", "lost"] as const;
+const KINDS = ["call", "async", "reply", "lost", "rejected"] as const;
 
 type Kind = (typeof KINDS)[number];
 
@@ -84,6 +84,11 @@ const rowSchema = z.object({
   kind: z.enum(KINDS).optional(),
   /** Whether a call starts a bar on its receiver; true for a call. */
   activate: z.boolean().optional(),
+  /**
+   * How many rows later it arrives, for a message that takes time on
+   * the way: its arrow slants down to that row.
+   */
+  lag: z.number().int().positive().optional(),
   note: z.string().optional(),
   over: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
   key: nameSchema.optional(),
@@ -155,11 +160,6 @@ const MIN_SPACING = 1.5;
 const HEAD_GAP = 0.35;
 /** Room a label keeps from each end of its arrow. */
 const LABEL_ROOM = 0.2;
-/**
- * How far a label's knockout, the patch of background behind it that
- * breaks the dashed lifelines it crosses, reaches past its words.
- */
-const KNOCKOUT_PAD = 0.05;
 /** Room a label keeps from a busy bar its arrow passes. */
 const LABEL_CLEAR = 0.08;
 /** Between a label's foot and its arrow. */
@@ -174,6 +174,8 @@ const TAIL = 0.25;
 const SELF_WIDTH = 0.42;
 const SELF_HEIGHT = 0.34;
 const SELF_LABEL_GAP = 0.12;
+/** The narrowest, in ems, a message to itself wraps its label to. */
+const SELF_WRAP = 12;
 /** A busy bar's width, and how far a bar inside another stands over. */
 const BAR = 0.16;
 const BAR_NEST = 0.09;
@@ -222,6 +224,8 @@ interface Message {
   readonly color: string;
   /** Its number among the messages, from 1. */
   readonly number: number;
+  /** How many rows later it arrives: 0 for one that arrives in its own row. */
+  readonly lag: number;
 }
 
 interface Note {
@@ -412,10 +416,18 @@ function read(p: SequenceProps): Read {
     const from = lifeline(row.from, `${where}.from`);
     const to = lifeline(row.to, `${where}.to`);
     const type = row.kind ?? "call";
-    if (type === "lost" && from === to) {
+    if ((type === "lost" || type === "rejected") && from === to) {
       throw new RenderError(
-        `a lost message goes toward another lifeline and stops short of it; this one goes from "${lifelines[from]!.key}" to itself`,
+        type === "lost"
+          ? `a lost message goes toward another lifeline and stops short of it; this one goes from "${lifelines[from]!.key}" to itself`
+          : `a rejected message goes to another lifeline, which turns it away; this one goes from "${lifelines[from]!.key}" to itself`,
         `${where}.to`,
+      );
+    }
+    if (row.lag !== undefined && from === to) {
+      throw new RenderError(
+        `a message to itself loops back in its own row, so it takes no "lag"; leave it out, or send it to another lifeline`,
+        `${where}.lag`,
       );
     }
     return {
@@ -427,8 +439,10 @@ function read(p: SequenceProps): Read {
       label: row.label,
       type,
       activate: row.activate ?? (type === "call" && from !== to),
-      color: row.color ?? (type === "lost" ? "red" : p.line),
+      color:
+        row.color ?? (type === "lost" || type === "rejected" ? "red" : p.line),
       number: ++count,
+      lag: row.lag ?? 0,
     };
   });
   const rowOf = (name: string, prop: string): number => {
@@ -528,7 +542,7 @@ function busyBars(items: readonly Item[]): Busy[] {
       bars.push({
         opener: k,
         on: item.to,
-        from: k,
+        from: k + item.lag,
         until: undefined,
         depth: stack.length,
       });
@@ -561,6 +575,12 @@ interface Placed {
   readonly bottoms: readonly number[];
   /** Where each message's arrow runs, down from the top. */
   readonly arrows: readonly number[];
+  /**
+   * Where each message's arrow arrives, down from the top: its own
+   * row's, or for one with a lag the row it arrives at, or where that
+   * row will stand when it has yet to be added.
+   */
+  readonly arrivals: readonly number[];
   readonly frameTops: readonly number[];
   readonly frameBottoms: readonly number[];
   /** Where each branch's divider runs, by group, in order. */
@@ -714,7 +734,10 @@ function rowText(
     key: "label",
     text: value,
     size: p.size,
-    color: item.type === "lost" ? light(item.color) : "ink",
+    color:
+      item.type === "lost" || item.type === "rejected"
+        ? light(item.color)
+        : "ink",
     halo: true,
     ...(Number.isFinite(wrap) ? { maxWidth: wrap } : {}),
   };
@@ -760,6 +783,8 @@ function arrange(
     ),
   );
   const needs: { lo: number; hi: number; need: number }[] = [];
+  // Messages to themselves short of the last lifeline, by row.
+  const selves: number[] = [];
   r.items.forEach((item, k) => {
     const s = sized[k]!;
     if (item.kind === "note") {
@@ -786,12 +811,9 @@ function arrange(
       return;
     }
     if (item.from === item.to) {
+      // Fitted once the other rows have set the gap it stands in.
       if (item.from < n - 1) {
-        needs.push({
-          lo: item.from,
-          hi: item.from + 1,
-          need: BAR + SELF_WIDTH + SELF_LABEL_GAP + s.width + LABEL_ROOM,
-        });
+        selves.push(k);
       }
       return;
     }
@@ -893,6 +915,21 @@ function arrange(
       }
     }
   }
+  // A message to itself sets its label beside its loop, in the gap to
+  // the next lifeline. A label longer than that gap wraps to it, or to
+  // SELF_WRAP ems if that is narrower, and the gap widens only by what
+  // the wrapped label still needs, rather than to the whole line.
+  for (const k of selves) {
+    const from = (r.items[k] as { from: number }).from;
+    const loop = BAR + SELF_WIDTH + SELF_LABEL_GAP + LABEL_ROOM;
+    let s = sized[k]!;
+    const room = Math.max(gaps[from]! - loop, p.size * SELF_WRAP);
+    if (s.width > room + 1e-6) {
+      s = rowText(p, r.items[k]!, ctx, Math.min(wrap, room));
+      sized[k] = s;
+    }
+    gaps[from] = Math.max(gaps[from]!, loop + s.width);
+  }
   const xs = [0];
   for (const g of gaps) {
     xs.push(xs.at(-1)! + g + spread);
@@ -975,12 +1012,29 @@ function arrange(
     }).height;
     d += held * (one + LABEL_LIFT + space);
   }
-  const foot = d + (r.items.length === 0 && held === 0 ? FIRST_GAP : TAIL);
+  // Where each message arrives: a lag's row, or past the last row by
+  // as many one-line rows as it has yet to come.
+  const step =
+    measureText(ctx, { kind: "text", text: "M", size: p.size }).height +
+    LABEL_LIFT +
+    space;
+  const arrivals = r.items.map((item, k) => {
+    const lag = item.kind === "message" ? item.lag : 0;
+    const at = k + lag;
+    return at < arrows.length
+      ? arrows[at]!
+      : arrows.at(-1)! + (at - (arrows.length - 1)) * step;
+  });
+  const foot = Math.max(
+    d + (r.items.length === 0 && held === 0 ? FIRST_GAP : TAIL),
+    ...arrivals.map((a) => a + TAIL),
+  );
   const placed: Placed = {
     xs,
     tops,
     bottoms,
     arrows,
+    arrivals,
     frameTops,
     frameBottoms,
     elseLines,
@@ -1473,7 +1527,7 @@ function drawSequence(p: SequenceProps, laid: Laid): Element[] {
             bx - BAR / 2,
             Y(end),
             BAR,
-            Math.max(0.05, end - placed.arrows[k]!),
+            Math.max(0.05, end - placed.arrivals[k]!),
             0,
           ),
           fill: tint(color, 0.45),
@@ -1486,23 +1540,6 @@ function drawSequence(p: SequenceProps, laid: Laid): Element[] {
     out.push({ kind: "group", key: item.key, children });
   });
   return out;
-}
-
-/**
- * A patch of the background behind a label, x0 to x1 across and y0 to
- * y1 up, padded across, so the dashed lifelines it crosses break behind
- * the words rather than running through them, as a Magnifier's face
- * paints out what lies under it. A halo rings only the letters, and the
- * line still showed between them.
- */
-function knockout(x0: number, y0: number, x1: number, y1: number): PathElement {
-  return {
-    kind: "path",
-    key: "knockout",
-    d: P.rect(x0 - KNOCKOUT_PAD, y0, x1 - x0 + 2 * KNOCKOUT_PAD, y1 - y0, 0),
-    fill: "background",
-    stroke: null,
-  };
 }
 
 function drawMessage(
@@ -1553,10 +1590,18 @@ function drawMessage(
   }
   const right: 1 | -1 = m.to > m.from ? 1 : -1;
   const x0 = X(edgeAt(placed.xs, bars, m.from, k, right));
-  const reach = X(edgeAt(placed.xs, bars, m.to, k, right === 1 ? -1 : 1));
+  const reach = X(
+    edgeAt(placed.xs, bars, m.to, k + m.lag, right === 1 ? -1 : 1),
+  );
   const x1 = m.type === "lost" ? x0 + (reach - x0) * LOST_REACH : reach;
+  if (m.lag > 0) {
+    return [
+      ...out,
+      ...drawLagged(m, s, laid, k, x0, reach, x1, Y, X(laid.labelXs[k] ?? 0)),
+    ];
+  }
   const shaftEnd =
-    m.type === "lost"
+    m.type === "lost" || m.type === "rejected"
       ? x1
       : m.type === "call"
         ? x1 - right * ARROWHEAD * 0.9
@@ -1571,7 +1616,7 @@ function drawMessage(
       { stroke: m.color, width: 0.035, ...dashed },
     ),
   );
-  if (m.type === "lost") {
+  if (m.type === "lost" || m.type === "rejected") {
     out.push({
       kind: "path",
       key: "cross",
@@ -1595,6 +1640,81 @@ function drawMessage(
     out.push(
       knockout(cx - s.width / 2, foot, cx + s.width / 2, foot + s.height),
       { ...s.text, align: "center", valign: "bottom", at: [cx, foot] },
+    );
+  }
+  return out;
+}
+
+/**
+ * A message that arrives rows after it leaves: its arrow slants down
+ * from its own row to the row it arrives at, its head or its x turned
+ * along it, and its label level over where it leaves, at `labelX`.
+ */
+function drawLagged(
+  m: Message,
+  s: Sized,
+  laid: Laid,
+  k: number,
+  x0: number,
+  reach: number,
+  x1: number,
+  Y: (down: number) => number,
+  labelX: number,
+): Element[] {
+  const { placed } = laid;
+  const y0 = Y(placed.arrows[k]!);
+  const yReach = Y(placed.arrivals[k]!);
+  // A lost message stops short along the slant, as it does level.
+  const y1 = y0 + ((yReach - y0) * (x1 - x0)) / (reach - x0 || 1);
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const dir: [number, number] = [(x1 - x0) / length, (y1 - y0) / length];
+  const dashed = m.type === "reply" ? { dash: [0.12, 0.08] } : {};
+  const ends = m.type === "lost" || m.type === "rejected";
+  const back = ends ? 0 : m.type === "call" ? ARROWHEAD * 0.9 : 0.02;
+  const out: Element[] = [
+    line(
+      "shaft",
+      [
+        [x0, y0],
+        [x1 - dir[0] * back, y1 - dir[1] * back],
+      ],
+      { stroke: m.color, width: 0.035, ...dashed },
+    ),
+  ];
+  if (ends) {
+    out.push({
+      kind: "path",
+      key: "cross",
+      d: new P.PathBuilder()
+        .moveTo(x1 - CROSS, y1 - CROSS)
+        .lineTo(x1 + CROSS, y1 + CROSS)
+        .moveTo(x1 - CROSS, y1 + CROSS)
+        .lineTo(x1 + CROSS, y1 - CROSS)
+        .build(),
+      fill: null,
+      stroke: m.color,
+      width: 0.045,
+      cap: "round",
+    });
+  } else {
+    // The level head, turned to lie along the slant.
+    const angle = (Math.atan2(dir[1], dir[0]) * 180) / Math.PI;
+    const level = arrowhead([0, 0], 1, m.type !== "call", m.color);
+    out.push({ ...level, at: [x1, y1], rotate: angle });
+  }
+  if (s.text !== null) {
+    // Level, in its own row's room over where the arrow leaves, as
+    // every label sits: set along the slant, it fell in the rows the
+    // arrow crosses, on their labels.
+    const foot = y0 + LABEL_LIFT;
+    out.push(
+      knockout(
+        labelX - s.width / 2,
+        foot,
+        labelX + s.width / 2,
+        foot + s.height,
+      ),
+      { ...s.text, align: "center", valign: "bottom", at: [labelX, foot] },
     );
   }
   return out;
@@ -1744,7 +1864,7 @@ function drawElse(
 
 export const Sequence = component({
   describe:
-    'A sequence diagram: who sends what to whom, in order. "lifelines": the participants, left to right ("Sender", or {"label", "name", "icon", "color"}), each a head over a dashed line. "messages": rows, top to bottom: {"from", "to", "label", "kind"}, kind "call" (filled head; the receiver is busy, a bar, until its "reply", dashed), "async" (open head), "reply", or "lost" (stops short at an x); from and to alike loops back. {"note", "over": a lifeline or a list} is a note. "groups": [{"kind": "loop", "label", "from", "to", "else"}] frames rows by key. Spacing, wrapping and fitting are automatic; "rows": n holds room for rows to come. Rows are keyed m1, m2, … and n1, … (or "key"), lifelines by name, for focus, pulse and flow. A step adding it takes a word for the lifelines, then one per row; a set adding rows, one per new row.',
+    'A sequence diagram: who sends what to whom, in order. "lifelines": the participants, left to right ("Sender", or {"label", "name", "icon", "color"}). "messages": rows, top to bottom: {"from", "to", "label", "kind"}, kind "call" (filled head; the receiver is busy, a bar, until its "reply", dashed), "async" (open head), "reply", "lost" (stops short at an x) or "rejected" (turned away at the receiver, an x); "color" per message; "lag": n arrives n rows later, its arrow slanting down; from and to alike loops back. {"note", "over": a lifeline or a list} is a note. "groups": [{"kind": "loop", "label", "from", "to", "else"}] frames rows by key. "rows": n holds room for rows to come. Rows are keyed m1, m2, … and n1, … (or "key"), lifelines by name, for focus, pulse and flow. A step adding it takes a word for the lifelines, then one per row; a set adding rows, one per new row.',
   props: sequenceProps,
   fixes: { sizes: { label: "size", name: "size", text: "size", kind: "size" } },
   arrivals: (props) => {

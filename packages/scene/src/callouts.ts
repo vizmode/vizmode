@@ -58,7 +58,9 @@ const labelSchema = z.object({
   text: z.string(),
   /** The label's key, for focus and pulse; defaults to the part's name. */
   key: z.string().optional(),
-  side: z.enum(["auto", "left", "right", "above", "below"]).default("auto"),
+  side: z
+    .enum(["auto", "left", "right", "above", "below", "inside"])
+    .default("auto"),
   color: z.string().optional(),
   /**
    * Whether the label shows: true or false, or how much, from 0 to 1,
@@ -72,6 +74,24 @@ const labelSchema = z.object({
    * square on, 45 slanting in. For a part longer than it is wide.
    */
   approach: z.number().min(15).max(90).optional(),
+  /**
+   * Where on its part the leader ends, or a numbered badge sits: "edge",
+   * the point of its outline nearest the label, or a point of its box.
+   */
+  at: z
+    .enum([
+      "edge",
+      "center",
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "topLeft",
+      "topRight",
+      "bottomLeft",
+      "bottomRight",
+    ])
+    .optional(),
 });
 
 type Label = z.infer<typeof labelSchema>;
@@ -131,7 +151,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing, as in an anatomy figure: each label sits outside the drawing, beside the part it names, with a leader line to it, and labels never overlap. open: nodes or parts the leaders may cross, such as a cutaway they point into ("owl.inside"). labels: [{"to": "nucleus.nucleolus", "text": "nucleolus"}], where "to" names a part, anchor or keyed element of a node, or a whole node; a "*" in it stands for a number and picks, of r0, r1, … ("helix.r*"), the one that shows most when the label does: the largest as drawn, and of those nearly as large the nearest, so a label on a turning drawing points at the part broadside and in front. around: the node or nodes whose drawing the labels stay outside (default: each label\'s own node); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below" to choose, otherwise the side the part is nearest. Each label is keyed by its part\'s name (or its "key"), so "focus": "labels.nucleolus" lights one. A label given "show": {"$": "s >= 3.3"} appears only while that holds (or fades by a number from 0 to 1), and the labels showing are laid out together, so labels come and go with a slider without overlapping. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting); the label slides along its side so its leader runs straight in at that angle, and a leader that would run along a line it points at, a rung or a wire, comes in at 45 on its own. Labels keep off other nodes near the figure, and each leader leaves its part where it runs clear of the rest of the drawing and of other leaders, choosing the side too when side is "auto". An "auto" side is chosen from what holds still and kept while clocks run, so a label never flaps from side to side as something a clock moves passes it; a slider or an animate may still move it to another side. Takes no place: it draws where its parts are.',
+    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most. around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", otherwise the side the part is nearest; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: true puts a numbered badge on each part and lists the labels in a legend beside the drawing, for parts too many or too deep for leaders to reach. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"). Each label is keyed by its part\'s name (or "key"), so "focus": "labels.core" lights one. "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
   props: z.object({
     labels: z.array(labelSchema),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -154,6 +174,11 @@ export const Callouts = component({
      * into a cutaway cross what lies round the part they point at.
      */
     open: z.array(z.string()).default([]),
+    /**
+     * Numbers the labels: a numbered badge on each part, and the labels
+     * listed by number in a legend beside the drawing, with no leaders.
+     */
+    numbered: z.boolean().default(false),
   }),
   nodeProps: ["labels.*.to", "around"],
   neighbors: true,
@@ -182,10 +207,16 @@ export const Callouts = component({
     let still: Drawing | undefined;
     const keys = new Set<string>();
     const placed: Placed[] = [];
+    // Labels set inside the figure, beside their parts, and those of
+    // them hidden, which keep their places to fade in at.
+    const insides: Inside[] = [];
+    const hiddenInsides: Inside[] = [];
     // A hidden label keeps its key, drawn clear, so focus and pulse can
     // name it and it fades in where it will stand rather than appear
     // from nowhere; it takes no room from the labels that show.
     const hidden: Placed[] = [];
+    // Labels numbered, when they are: each by its place in the list.
+    const numbered: Numbered[] = [];
     p.labels.forEach((label, i) => {
       const { node, part } = splitPart(label.to);
       const info = ctx.nodeInfo(node);
@@ -200,17 +231,41 @@ export const Callouts = component({
         );
       }
       keys.add(key);
-      const end = targetOf(info, node, part, ctx);
-      if (end === undefined) {
+      const found = targetOf(info, node, part, ctx);
+      if (found === undefined) {
         // The evaluator has already reported the name as missing.
         return;
       }
+      const end = endAt(found, label.at);
       const figure = around ?? ctx.inkOf(node)?.box ?? info.box;
+      if (p.numbered) {
+        numbered.push({ label, key, end, figure, number: i + 1 });
+        return;
+      }
       const measured = ctx.measure(textElement(label, p, [0, 0], "left"));
       const w = measured.x1 - measured.x0;
       const h = measured.y1 - measured.y0;
+      if (label.side === "inside") {
+        // Chosen from what holds still, as an "auto" side is, and then
+        // set on the part as it is drawn now.
+        const taken = insides.map((l) => l.box);
+        const choice = ctx.steady(`inside/${key}`, () => {
+          still ??= new Drawing(ctx, p.width, p.open, true);
+          return chooseInside(end, w, h, figure, still, taken);
+        });
+        if (choice !== undefined) {
+          const spot = insideAt(end, choice, w, h);
+          (shown(label) > 0 ? insides : hiddenInsides).push({
+            label,
+            key,
+            ...spot,
+          });
+          return;
+        }
+        // No clear place near the part: outside, as "auto" puts it.
+      }
       const side =
-        label.side === "auto"
+        label.side === "auto" || label.side === "inside"
           ? ctx.steady(`side/${key}`, () => {
               still ??= new Drawing(ctx, p.width, p.open, true);
               return chooseSide(end, figure, w, h, p.gap, still);
@@ -233,6 +288,9 @@ export const Callouts = component({
         ...(slant === undefined ? {} : { slant }),
       });
     });
+    if (p.numbered) {
+      return drawNumbered(numbered, p, ctx, drawing);
+    }
     const groups = new Map<string, Placed[]>();
     for (const l of placed) {
       groups.set(l.group, [...(groups.get(l.group) ?? []), l]);
@@ -272,7 +330,19 @@ export const Callouts = component({
     // In the order written, so a label keeps its place among its
     // siblings as others come and go.
     const order = new Map(p.labels.map((l, i) => [l, i]));
-    return [...placed, ...hidden]
+    const drawn = [
+      ...[...placed, ...hidden].map((l) => ({
+        label: l.label,
+        key: l.key,
+        children: draw(l.label, p, l.side, l.box, l.leader),
+      })),
+      ...[...insides, ...hiddenInsides].map((l) => ({
+        label: l.label,
+        key: l.key,
+        children: drawInside(l, p),
+      })),
+    ];
+    return drawn
       .sort((a, b) => order.get(a.label)! - order.get(b.label)!)
       .map((l): Element => {
         const opacity = shown(l.label);
@@ -280,7 +350,7 @@ export const Callouts = component({
           kind: "group",
           key: l.key,
           ...(opacity < 1 ? { opacity } : {}),
-          children: draw(l.label, p, l.side, l.box, l.leader),
+          children: l.children,
         };
       });
   },
@@ -357,6 +427,669 @@ interface Placed {
   readonly slant?: Slant;
 }
 
+/** A label set inside its figure, beside its part. */
+interface Inside {
+  readonly label: Label;
+  readonly key: string;
+  readonly box: Box;
+  /** Where its leader leaves the part. */
+  readonly anchor: Vec;
+}
+
+/**
+ * Where on its part an inside label may stand beside: shares of the
+ * way along what the part draws, its middle first.
+ */
+const INSIDE_ALONG = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
+
+/** How far off the part an inside label's nearest edge may stand, nearest first. */
+const INSIDE_REACH = [0.25, 0.4, 0.6, 0.85, 1.1];
+
+/** How far from a leader's start nothing else of the drawing should run. */
+const ANCHOR_CLEAR = 0.3;
+
+/** How far from its start a leader set inside may touch other lines, as it leaves its part. */
+const LEAVE = 0.12;
+
+/** The ways off the part it may stand: beside, over, under, then at a corner. */
+const INSIDE_WAYS: readonly Vec[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+];
+
+/** Room an inside label keeps from every line and letter of the drawing. */
+const INSIDE_PAD = 0.06;
+
+/** Where an inside label stands: which point of its part, which way off, how far. */
+interface InsideChoice {
+  readonly along: number;
+  readonly way: number;
+  readonly reach: number;
+}
+
+/**
+ * Points along what a part draws, at INSIDE_ALONG's shares of its
+ * length; for an anchor, or a part with no drawing of its own, the one
+ * point a leader ends on.
+ */
+function partPoints(end: End): Vec[] {
+  // Pinned at a point by "at", or an anchor: that point alone.
+  const lines = (end.box === undefined ? [] : (end.ink?.marks ?? []))
+    .filter((m) => !m.text)
+    .flatMap((m) => m.lines);
+  const segments: [Vec, Vec, number][] = [];
+  for (const line of lines) {
+    for (let i = 2; i + 1 < line.length; i += 2) {
+      const a: Vec = [line[i - 2]!, line[i - 1]!];
+      const b: Vec = [line[i]!, line[i + 1]!];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l > 1e-9) {
+        segments.push([a, b, l]);
+      }
+    }
+  }
+  const total = segments.reduce((sum, [, , l]) => sum + l, 0);
+  if (total < 1e-6) {
+    return INSIDE_ALONG.map(() => end.point);
+  }
+  return INSIDE_ALONG.map((share) => {
+    let left = share * total;
+    for (const [a, b, l] of segments) {
+      if (left <= l) {
+        return [
+          a[0] + ((b[0] - a[0]) * left) / l,
+          a[1] + ((b[1] - a[1]) * left) / l,
+        ];
+      }
+      left -= l;
+    }
+    return segments.at(-1)![1];
+  });
+}
+
+/** An inside label's box, its nearest edge or corner `reach` off a point, the given way. */
+function insideBox(
+  at: Vec,
+  way: Vec,
+  reach: number,
+  w: number,
+  h: number,
+): Box {
+  const cx = at[0] + way[0] * (reach + w / 2);
+  const cy = at[1] + way[1] * (reach + h / 2);
+  return { x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2 };
+}
+
+/** Where a leader from a point meets a label's box, CLEAR short of it. */
+function touchOf(at: Vec, b: Box): Vec {
+  const x = Math.min(b.x1 + CLEAR, Math.max(b.x0 - CLEAR, at[0]));
+  const y = Math.min(b.y1 + CLEAR, Math.max(b.y0 - CLEAR, at[1]));
+  return [x, y];
+}
+
+/** An inside label's place and its leader's start, from its choice. */
+function insideAt(
+  end: End,
+  choice: InsideChoice,
+  w: number,
+  h: number,
+): { box: Box; anchor: Vec } {
+  const anchor = partPoints(end)[choice.along]!;
+  return {
+    anchor,
+    box: insideBox(
+      anchor,
+      INSIDE_WAYS[choice.way]!,
+      INSIDE_REACH[choice.reach]!,
+      w,
+      h,
+    ),
+  };
+}
+
+/**
+ * Where a label goes inside its figure, beside its part, as a line
+ * chart labels its curves where they run rather than out past the
+ * axes: the nearest place, along the part from its middle out, within
+ * the figure and the frame, where the label and its short leader touch
+ * no line, letter or shape of the drawing, and no label set inside
+ * before it. Undefined when none near the part is clear.
+ */
+function chooseInside(
+  end: End,
+  w: number,
+  h: number,
+  figure: Box,
+  drawing: Drawing,
+  taken: readonly Box[],
+): InsideChoice | undefined {
+  const points = partPoints(end);
+  const near = {
+    x0: figure.x0 - 0.5,
+    y0: figure.y0 - 0.5,
+    x1: figure.x1 + 0.5,
+    y1: figure.y1 + 0.5,
+  };
+  const pieces = drawing.pieces.filter(
+    ({ mark }) => mark.opening !== true && intersects(mark.box, near),
+  );
+  // A leader leaves its part where nothing else runs close, so its dot
+  // is not read as on a curve that crosses there; only where the whole
+  // part is crowded, from anywhere along it.
+  const open = points.map((at) => {
+    const r = ANCHOR_CLEAR;
+    const around = {
+      x0: at[0] - r,
+      y0: at[1] - r,
+      x1: at[0] + r,
+      y1: at[1] + r,
+    };
+    return pieces.every(
+      ({ node, mark }) =>
+        owns(end, node, mark.key) ||
+        !intersects(mark.box, around) ||
+        !mark.lines.some((line) => {
+          for (let i = 2; i + 1 < line.length; i += 2) {
+            if (
+              segmentInBox(
+                line[i - 2]!,
+                line[i - 1]!,
+                line[i]!,
+                line[i + 1]!,
+                around,
+              )
+            ) {
+              return true;
+            }
+          }
+          return false;
+        }),
+    );
+  });
+  const order = [
+    ...points.flatMap((_, i) => (open[i] === true ? [i] : [])),
+    ...points.flatMap((_, i) => (open[i] === true ? [] : [i])),
+  ];
+  for (let reach = 0; reach < INSIDE_REACH.length; reach++) {
+    for (const along of order) {
+      const at = points[along]!;
+      for (let way = 0; way < INSIDE_WAYS.length; way++) {
+        const b = insideBox(at, INSIDE_WAYS[way]!, INSIDE_REACH[reach]!, w, h);
+        if (
+          b.x0 < figure.x0 ||
+          b.x1 > figure.x1 ||
+          b.y0 < figure.y0 ||
+          b.y1 > figure.y1 ||
+          b.x0 < ROOM.x0 ||
+          b.x1 > ROOM.x1 ||
+          b.y0 < ROOM.y0 ||
+          b.y1 > ROOM.y1 ||
+          taken.some((t) => overlaps(b, t, PAD))
+        ) {
+          continue;
+        }
+        // From just off the part, so a line the part lies on, a joint
+        // on its struts, does not count as crossed where it starts.
+        const touch = touchOf(at, b);
+        const length = Math.hypot(touch[0] - at[0], touch[1] - at[1]);
+        const off = Math.min(LEAVE, length / 2) / Math.max(length, 1e-9);
+        const leader: [Vec, Vec] = [
+          [at[0] + (touch[0] - at[0]) * off, at[1] + (touch[1] - at[1]) * off],
+          touch,
+        ];
+        if (pieces.every((piece) => clearOf(piece, b, leader, end))) {
+          return { along, way, reach };
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Whether a mark of the drawing leaves a place clear: none of its
+ * strokes or edges run into the label, padded by half their width, it
+ * lies not wholly under the label, as a dot would, and it is no letter
+ * there; and the leader crosses none of it, but for the part it leaves.
+ * A filled shape the label lies wholly inside does not count against
+ * it, as a label may sit on a body's fill, nor does a speck the leader
+ * passes.
+ */
+function clearOf(
+  { node, mark }: Piece,
+  b: Box,
+  leader: readonly [Vec, Vec],
+  end: End,
+): boolean {
+  const pad = INSIDE_PAD + mark.width / 2;
+  const grown = {
+    x0: b.x0 - pad,
+    y0: b.y0 - pad,
+    x1: b.x1 + pad,
+    y1: b.y1 + pad,
+  };
+  if (!intersects(mark.box, grown)) {
+    return !crossesLeader(node, mark, leader, end);
+  }
+  if (mark.text) {
+    return false;
+  }
+  if (
+    mark.box.x0 >= grown.x0 &&
+    mark.box.x1 <= grown.x1 &&
+    mark.box.y0 >= grown.y0 &&
+    mark.box.y1 <= grown.y1
+  ) {
+    return false;
+  }
+  for (const line of mark.lines) {
+    for (let i = 2; i + 1 < line.length; i += 2) {
+      if (
+        segmentInBox(line[i - 2]!, line[i - 1]!, line[i]!, line[i + 1]!, grown)
+      ) {
+        return false;
+      }
+    }
+  }
+  return !crossesLeader(node, mark, leader, end);
+}
+
+/** Whether a short leader crosses a mark other than its own part's, or a speck. */
+function crossesLeader(
+  node: string,
+  mark: InkMark,
+  leader: readonly [Vec, Vec],
+  end: End,
+): boolean {
+  if (owns(end, node, mark.key) || isSpeck(mark)) {
+    return false;
+  }
+  return crossings([mark], leader[0], leader[1]).length > 0;
+}
+
+/** Whether the segment from (ax, ay) to (bx, by) reaches into a box. */
+function segmentInBox(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  b: Box,
+): boolean {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const edges: [number, number][] = [
+    [-dx, ax - b.x0],
+    [dx, b.x1 - ax],
+    [-dy, ay - b.y0],
+    [dy, b.y1 - ay],
+  ];
+  for (const [p, q] of edges) {
+    if (Math.abs(p) < 1e-12) {
+      if (q < 0) {
+        return false;
+      }
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) {
+        return false;
+      }
+      t0 = Math.max(t0, r);
+    } else {
+      if (r < t0) {
+        return false;
+      }
+      t1 = Math.min(t1, r);
+    }
+  }
+  return t0 <= t1;
+}
+
+/** An inside label: its words centered in its place, a short leader from its part. */
+function drawInside(
+  l: Inside,
+  p: {
+    size: number;
+    color: string;
+    line: string;
+    width: number;
+    dot: boolean;
+    maxWidth?: number | undefined;
+    halo?: boolean | string | undefined;
+  },
+): Element[] {
+  const color = l.label.color ?? p.line;
+  const out: Element[] = [
+    {
+      kind: "path",
+      key: "leader",
+      d: P.polyline([l.anchor, touchOf(l.anchor, l.box)]),
+      stroke: color,
+      fill: null,
+      width: p.width,
+    },
+  ];
+  if (p.dot) {
+    out.push({
+      kind: "path",
+      key: "dot",
+      d: P.circle(
+        l.anchor[0],
+        l.anchor[1],
+        Math.max(p.width * 1.6, p.size * DOT),
+      ),
+      fill: color,
+      stroke: null,
+    });
+  }
+  out.push(textElement(l.label, p, middle(l.box), "center"));
+  return out;
+}
+
+/** A label numbered: a badge on its part, and a line of the legend. */
+interface Numbered {
+  readonly label: Label;
+  readonly key: string;
+  readonly end: End;
+  readonly figure: Box;
+  /** Its place in the list, from 1, which holds as labels come and go. */
+  readonly number: number;
+}
+
+/** Room between a badge and its words in the legend, per unit of label size. */
+const BADGE_GAP = 0.5;
+
+/** The sides a legend may stand on, in the order they are tried. */
+const LEGEND_SIDES: readonly Side[] = ["right", "left", "below", "above"];
+
+/** The props a numbered label draws with. */
+interface Look {
+  readonly size: number;
+  readonly color: string;
+  readonly line: string;
+  readonly gap: number;
+  readonly maxWidth?: number | undefined;
+  readonly halo?: boolean | string | undefined;
+}
+
+/**
+ * Labels numbered, for parts too many or too deep in a drawing for
+ * leaders to reach without crossing others, as an exploded diagram or
+ * a plan keys them: a badge with each label's number on its part, and
+ * the labels listed by number in a legend beside the drawing, where
+ * the frame has room for it, right, left, below or above, in as few
+ * columns or rows as fit. Each badge sits on its part where it covers
+ * none of the drawing's letters nor another badge: the part's middle,
+ * or else a corner within it, or else one of its corners. Both are
+ * keyed by the label's key, so a focus on it lights both; a hidden one
+ * keeps its badge and its line, faded out, so the legend does not
+ * reflow as labels come in.
+ */
+function drawNumbered(
+  labels: readonly Numbered[],
+  p: Look,
+  ctx: RenderContext,
+  drawing: Drawing,
+): Element[] {
+  if (labels.length === 0) {
+    return [];
+  }
+  const digits = Math.max(1, ...labels.map((l) => String(l.number).length));
+  const numberSize = Math.max(0.2, p.size * 0.8);
+  const sample = ctx.measure({
+    kind: "text",
+    text: "8".repeat(digits),
+    size: numberSize,
+    at: [0, 0],
+    align: "center",
+    valign: "middle",
+  });
+  const r = Math.max(numberSize * 0.8, (sample.x1 - sample.x0) / 2 + 0.06);
+  let still: Drawing | undefined;
+  const taken: Box[] = [];
+  const badges = labels.map((l) => {
+    const spots = badgeSpots(l.end, r);
+    const choice = ctx.steady(`badge/${l.key}`, () => {
+      still ??= new Drawing(ctx, 0, [], true);
+      return chooseBadge(spots, l.end, r, still, taken);
+    });
+    const at = spots[choice] ?? l.end.point;
+    taken.push(disc(at, r));
+    return at;
+  });
+  // The legend: each line a badge and the label's words.
+  const lines = labels.map((l) => {
+    const m = ctx.measure(textElement(l.label, p, [0, 0], "left"));
+    return {
+      w: 2 * r + BADGE_GAP * p.size + (m.x1 - m.x0),
+      h: Math.max(2 * r, m.y1 - m.y0),
+    };
+  });
+  const figure = labels.reduce<Box>((b, l) => union(b, l.figure), EMPTY_BOX);
+  const legend = ctx.steady("legend", () =>
+    placeLegend(
+      lines,
+      figure,
+      p.gap,
+      (still ??= new Drawing(ctx, 0, [], true)),
+    ),
+  );
+  return labels.map((l, i): Element => {
+    const color = l.label.color ?? "ink";
+    const at = legend.at[i]!;
+    const opacity = shown(l.label);
+    return {
+      kind: "group",
+      key: l.key,
+      ...(opacity < 1 ? { opacity } : {}),
+      children: [
+        ...badge("badge", badges[i]!, r, l.number, numberSize, color),
+        ...badge("entry", [at[0] + r, at[1]], r, l.number, numberSize, color),
+        textElement(
+          l.label,
+          p,
+          [at[0] + 2 * r + BADGE_GAP * p.size, at[1]],
+          "left",
+        ),
+      ],
+    };
+  });
+}
+
+/** A disc with a number on it, its letters in the background's color. */
+function badge(
+  key: string,
+  at: Vec,
+  r: number,
+  n: number,
+  size: number,
+  color: string,
+): Element[] {
+  return [
+    {
+      kind: "path",
+      key,
+      d: P.circle(at[0], at[1], r),
+      fill: color,
+      // Ringed in the background, so it stands apart from the lines
+      // of the part beneath it.
+      stroke: "background",
+      width: 0.03,
+    },
+    {
+      kind: "text",
+      key: `${key}Number`,
+      text: String(n),
+      size,
+      at,
+      align: "center",
+      valign: "middle",
+      color: "background",
+      weight: "semibold",
+    },
+  ];
+}
+
+function disc(at: Vec, r: number): Box {
+  return { x0: at[0] - r, y0: at[1] - r, x1: at[0] + r, y1: at[1] + r };
+}
+
+/**
+ * Where a badge may sit on its part, in the order tried: at its middle,
+ * or the point "at" pins it to; within its corners, top first; on its
+ * corners. An anchor is one point.
+ */
+function badgeSpots(end: End, r: number): Vec[] {
+  const b = end.box;
+  if (b === undefined) {
+    return [end.point];
+  }
+  const inset = r + 0.1;
+  const within =
+    b.x1 - b.x0 > 2 * inset && b.y1 - b.y0 > 2 * inset
+      ? ([
+          [b.x0 + inset, b.y1 - inset],
+          [b.x1 - inset, b.y1 - inset],
+          [b.x0 + inset, b.y0 + inset],
+          [b.x1 - inset, b.y0 + inset],
+        ] as Vec[])
+      : [];
+  return [
+    end.point,
+    ...within,
+    [b.x0, b.y1],
+    [b.x1, b.y1],
+    [b.x0, b.y0],
+    [b.x1, b.y0],
+  ];
+}
+
+/**
+ * The first of a badge's spots where it covers none of the drawing's
+ * letters and no badge set before it, and, off its part, nothing else
+ * of the drawing; the first spot where none does.
+ */
+function chooseBadge(
+  spots: readonly Vec[],
+  end: End,
+  r: number,
+  drawing: Drawing,
+  taken: readonly Box[],
+): number {
+  const found = spots.findIndex((at) => {
+    const b = disc(at, r + 0.04);
+    const onPart =
+      end.box === undefined ||
+      (at[0] - r >= end.box.x0 - 1e-9 &&
+        at[0] + r <= end.box.x1 + 1e-9 &&
+        at[1] - r >= end.box.y0 - 1e-9 &&
+        at[1] + r <= end.box.y1 + 1e-9);
+    return (
+      !taken.some((t) => intersects(t, b)) &&
+      drawing.pieces.every(
+        ({ node, mark }) =>
+          !intersects(mark.box, b) ||
+          (!mark.text &&
+            (onPart || owns(end, node, mark.key) || isSpeck(mark))),
+      )
+    );
+  });
+  return found < 0 ? 0 : found;
+}
+
+/**
+ * Where a legend's lines go, each its badge's left middle: beside the
+ * figure on the first side, right, left, below or above, where it fits
+ * in the frame clear of the nodes around, in as few columns (or rows,
+ * above and below) as will fit; or on the right when none does.
+ */
+function placeLegend(
+  lines: readonly { w: number; h: number }[],
+  figure: Box,
+  gap: number,
+  drawing: Drawing,
+): { at: Vec[] } {
+  const obstacles = drawing.obstacles(figure);
+  const [mx, my] = middle(figure);
+  let fallback: { at: Vec[] } | undefined;
+  for (const side of LEGEND_SIDES) {
+    const across = side === "left" || side === "right";
+    for (let k = 1; k <= lines.length; k++) {
+      // Down columns, k of them; or along rows, k of them.
+      const columns = across ? k : Math.ceil(lines.length / k);
+      const grid = legendGrid(lines, columns);
+      if (across ? grid.h > ROOM.y1 - ROOM.y0 : grid.w > ROOM.x1 - ROOM.x0) {
+        continue;
+      }
+      const x0 =
+        side === "right"
+          ? figure.x1 + gap
+          : side === "left"
+            ? figure.x0 - gap - grid.w
+            : clampTo(mx - grid.w / 2, ROOM.x0, ROOM.x1 - grid.w);
+      const y0 =
+        side === "below"
+          ? figure.y0 - gap - grid.h
+          : side === "above"
+            ? figure.y1 + gap
+            : clampTo(my - grid.h / 2, ROOM.y0, ROOM.y1 - grid.h);
+      const placed = box(x0, y0, grid.w, grid.h);
+      const at = grid.at.map((q): Vec => [x0 + q[0], y0 + q[1]]);
+      fallback ??= { at };
+      if (
+        placed.x0 >= ROOM.x0 &&
+        placed.x1 <= ROOM.x1 &&
+        placed.y0 >= ROOM.y0 &&
+        placed.y1 <= ROOM.y1 &&
+        !obstacles.some((o) => overlaps(placed, o.box, PAD))
+      ) {
+        return { at };
+      }
+      break;
+    }
+  }
+  return fallback!;
+}
+
+/** Lines in columns, filled top to bottom then left to right. */
+function legendGrid(
+  lines: readonly { w: number; h: number }[],
+  columns: number,
+): { w: number; h: number; at: Vec[] } {
+  const per = Math.ceil(lines.length / columns);
+  const at: Vec[] = [];
+  let x = 0;
+  let h = 0;
+  for (let c = 0; c * per < lines.length; c++) {
+    const column = lines.slice(c * per, (c + 1) * per);
+    let y = 0;
+    for (const line of column) {
+      at.push([x, -(y + line.h / 2)]);
+      y += line.h + PAD * 2;
+    }
+    h = Math.max(h, y - PAD * 2);
+    x += Math.max(...column.map((l) => l.w)) + LEGEND_APART;
+  }
+  // From the top down, so each line's middle sits under the one before.
+  return { w: x - LEGEND_APART, h, at: at.map(([ax, ay]) => [ax, h + ay]) };
+}
+
+/** Room between a legend's columns. */
+const LEGEND_APART = 0.6;
+
+function clampTo(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
 /**
  * The box around what the nodes the labels stand around draw. Not their
  * layout boxes: a component may declare bounds far wider than its
@@ -395,6 +1128,28 @@ interface End {
   readonly node: string;
   readonly part?: string;
   readonly ink?: Ink;
+  /** Whether the leader ends on the outline nearest its label ("at": "edge"). */
+  readonly edge?: boolean;
+}
+
+/**
+ * Where a label's "at" sets its leader's end: on the outline nearest
+ * the label, for "edge", or pinned at a point of the part's box, which
+ * then holds as an anchor does, the part still its own for what the
+ * leader may cross. An anchor is its own point already.
+ */
+function endAt(end: End, at: Label["at"]): End {
+  if (at === undefined || end.box === undefined) {
+    return end;
+  }
+  if (at === "edge") {
+    return { ...end, edge: true };
+  }
+  const { box: b, ...rest } = end;
+  const [mx, my] = middle(b);
+  const x = /left/i.test(at) ? b.x0 : /right/i.test(at) ? b.x1 : mx;
+  const y = /top/i.test(at) ? b.y1 : /bottom/i.test(at) ? b.y0 : my;
+  return { ...rest, point: [x, y] };
 }
 
 function targetOf(
@@ -1174,6 +1929,12 @@ function startOn(end: End, toward: Vec): Vec {
   if (end.box === undefined) {
     return end.point;
   }
+  if (end.edge === true) {
+    const near = nearestOutline(end, toward);
+    if (near !== undefined) {
+      return near;
+    }
+  }
   if (end.ink !== undefined) {
     const area = outlineMarks(end.ink, end.part === undefined);
     const hit = edgeHit(area, end.point, toward);
@@ -1198,6 +1959,34 @@ function startOn(end: End, toward: Vec): Vec {
     }
   }
   return onEllipse(end.box, toward, INSET);
+}
+
+/**
+ * The point of what a part draws, its outlines and strokes but not its
+ * letters, nearest a point: where a leader set "at": "edge" ends, so it
+ * reaches the part without running across it to its middle.
+ */
+function nearestOutline(end: End, to: Vec): Vec | undefined {
+  let best: { at: Vec; d: number } | undefined;
+  for (const m of end.ink?.marks ?? []) {
+    if (m.text) {
+      continue;
+    }
+    for (const line of m.lines) {
+      for (let i = 2; i + 1 < line.length; i += 2) {
+        const at = nearestOn(
+          to,
+          [line[i - 2]!, line[i - 1]!],
+          [line[i]!, line[i + 1]!],
+        );
+        const d = Math.hypot(at[0] - to[0], at[1] - to[1]);
+        if (best === undefined || d < best.d) {
+          best = { at, d };
+        }
+      }
+    }
+  }
+  return best?.at;
 }
 
 /** One mark of a node the labels might meet, and the part it belongs to. */

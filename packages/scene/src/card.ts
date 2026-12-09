@@ -41,6 +41,18 @@ type Props = z.infer<typeof props>;
 const KICKER = 0.5;
 const DECK = 0.62;
 
+/**
+ * The least size the kicker and the deck are set at, the check's
+ * legible minimum: a card made small, at a size of 0.37, set its
+ * kicker at 0.185, too small to read. Never larger than the headline.
+ */
+const LEGIBLE = 0.2;
+
+/** A rank's size: its share of the headline's, but legible. */
+function rankSize(p: Props, share: number): number {
+  return Math.min(p.size, Math.max(p.size * share, LEGIBLE));
+}
+
 /** The accent edge's width, and the room inside the panel, by size. */
 const EDGE = 0.16;
 const PAD = 0.55;
@@ -80,7 +92,7 @@ function layout(p: Props, ctx: RenderContext): CardLayout {
     ranks.push(
       text(p.kicker, {
         key: "kicker",
-        size: p.size * KICKER,
+        size: rankSize(p, KICKER),
         weight: "semibold",
         color: light(p.color),
         maxWidth,
@@ -100,7 +112,7 @@ function layout(p: Props, ctx: RenderContext): CardLayout {
     ranks.push(
       text(p.deck, {
         key: "deck",
-        size: p.size * DECK,
+        size: rankSize(p, DECK),
         color: "gray-light",
         maxWidth,
       }),
@@ -130,7 +142,7 @@ function layout(p: Props, ctx: RenderContext): CardLayout {
 
 export const Card = component({
   describe:
-    'A card of type in three ranks, left-aligned beside an accent edge: a small "kicker" above (what kind of thing this is), the "headline", and a "deck" under it saying more; only the headline is needed. "width" (6) wraps the lines; "size" is the headline\'s, the kicker and deck set in proportion; "color" the accent. Change the words with a set: "style": "roll" rolls what changed up into place, "fade" crossfades it where it stands, and with neither a new headline crossfades. "height" holds the panel still as the words change; without it the card fits its text. "card.headline", "card.kicker" and "card.deck" are parts.',
+    'A card of type in three ranks, left-aligned beside an accent edge: a small "kicker" above (what kind of thing this is), the "headline", and a "deck" under it saying more; only the headline is needed. "width" (6) wraps the lines; "size" (0.5) is the headline\'s, the kicker and deck set in proportion, never below legible; "color" the accent. Change the words with a set: "style": "roll" rolls what changed up into place, "fade" crossfades it where it stands, and with neither a new headline crossfades. "height" holds the panel still as the words change; without it the card fits its text. "card.headline", "card.kicker" and "card.deck" are parts.',
   props,
   fixes: { sizes: { kicker: "size", headline: "size", deck: "size" } },
   render: (p, ctx) => {

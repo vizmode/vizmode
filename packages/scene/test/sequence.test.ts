@@ -241,6 +241,134 @@ void suite("Sequence", () => {
     assert.ok(cross.x0 > lifelineX(f, "B"), "past the middle one");
   });
 
+  void test("a long label on a message to itself wraps, rather than push the next lifeline far off", () => {
+    const label = "check the request's signature and rate limit";
+    const lifelines = ["Client", "Server", "Cache"];
+    const messages = [
+      { from: "Client", to: "Server", label: "get" },
+      { from: "Server", to: "Server", label },
+      { from: "Server", to: "Cache", label: "lookup" },
+    ];
+    const f = run(sequence({ lifelines, messages }));
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f), []);
+    const words = box(f, "m2/label");
+    const one = run(
+      sequence({ lifelines: ["A"], messages: [{ from: "A", to: "A", label }] }),
+    );
+    const line = box(one, "m1/label");
+    // Wrapped: narrower than its one line, and a few lines tall.
+    assert.ok(words.x1 - words.x0 < (line.x1 - line.x0) * 0.75);
+    assert.ok(words.y1 - words.y0 < (line.y1 - line.y0) * 3.5);
+    // The next lifeline stands just past it.
+    const gap = lifelineX(f, "Cache") - lifelineX(f, "Server");
+    assert.ok(lifelineX(f, "Cache") > words.x1, "clear of the label");
+    assert.ok(gap < line.x1 - line.x0, `${gap} apart`);
+  });
+
+  void test("a rejected message reaches its receiver and ends there at an x, in red, with a color of its own kept", () => {
+    const f = run(
+      sequence({
+        lifelines: ["A", "B"],
+        messages: [
+          { from: "A", to: "B", label: "ask" },
+          { from: "B", to: "A", label: "refused", kind: "rejected" },
+          {
+            from: "A",
+            to: "B",
+            label: "again",
+            kind: "async",
+            color: "orange",
+          },
+        ],
+      }),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.equal(keyed(f, "m2/head").length, 0);
+    const cross = box(f, "m2/cross");
+    const a = lifelineX(f, "A");
+    assert.ok(
+      Math.abs((cross.x0 + cross.x1) / 2 - a) < 0.12,
+      "at its receiver",
+    );
+    const red = keyed(f, "m2/cross")[0]!.stroke!;
+    assert.ok(red[0] > red[1] && red[0] > red[2], "red");
+    assert.equal(keyed(f, "m2/bar").length, 0, "it starts no work");
+    const orange = keyed(f, "m3/shaft")[0]!.stroke!;
+    assert.ok(orange[0] > orange[2], "its own color");
+    assert.match(
+      errors(
+        run(
+          sequence({
+            lifelines: ["A"],
+            messages: [{ from: "A", to: "A", kind: "rejected" }],
+          }),
+        ),
+      ).join("\n"),
+      /a rejected message goes to another lifeline/,
+    );
+  });
+
+  void test("a message with a lag slants down to the row it arrives at, and the work it starts begins there", () => {
+    const f = run(
+      sequence({
+        lifelines: ["A", "B"],
+        messages: [
+          { from: "A", to: "B", label: "request", lag: 2 },
+          { from: "A", to: "A", label: "wait" },
+          { from: "A", to: "A", label: "still waiting" },
+          { from: "B", to: "A", label: "response", kind: "reply", lag: 1 },
+          { from: "A", to: "A", label: "done" },
+        ],
+      }),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f), []);
+    const shaft = keyed(f, "m1/shaft")[0]!;
+    const pts = shaft.path[0]!.pts;
+    const [sx, sy] = [pts[0]!, pts[1]!];
+    const [ex, ey] = [pts.at(-2)!, pts.at(-1)!];
+    assert.ok(ex > sx, "it runs across");
+    // It leaves in its own row and arrives in the third.
+    const head = box(f, "m1/head");
+    const third = arrowY(f, "m3");
+    assert.ok(Math.abs(sy - arrowY(f, "m1")) < 0.05 || sy > ey, "slants down");
+    assert.ok(Math.abs((head.y0 + head.y1) / 2 - box(f, "m3/shaft").y1) < 0.1);
+    assert.ok(third < sy);
+    // The bar it starts on B begins where it arrives, not where it left.
+    const bar = box(f, "m1/bar");
+    assert.ok(Math.abs(bar.y1 - (head.y0 + head.y1) / 2) < 0.1, "from arrival");
+    // Its label stands level in its own row, clear of the rows below.
+    const label = box(f, "m1/label");
+    assert.ok(label.y0 > (head.y0 + head.y1) / 2);
+    assert.ok(label.y0 > box(f, "m2").y1 - 0.01);
+    // A lag past the last row lands where that row will stand, and the
+    // lifelines run down to it.
+    const ahead = run(
+      sequence({
+        lifelines: ["A", "B"],
+        messages: [
+          { from: "A", to: "B", label: "slow", lag: 2, kind: "async" },
+        ],
+      }),
+    );
+    assert.deepEqual(errors(ahead), []);
+    const lands = box(ahead, "m1/head");
+    const line = box(ahead, "lifelines/B/line");
+    assert.ok(line.y0 < lands.y0, "the lifeline reaches it");
+    assert.match(
+      errors(
+        run(
+          sequence({
+            lifelines: ["A"],
+            messages: [{ from: "A", to: "A", lag: 1 }],
+          }),
+        ),
+      ).join("\n"),
+      /a message to itself loops back in its own row, so it takes no "lag"/,
+    );
+  });
+
   void test("a bar runs on down while no reply has come, and nests in another", () => {
     const f = run(
       sequence({

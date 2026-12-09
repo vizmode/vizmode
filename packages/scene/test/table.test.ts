@@ -4,7 +4,8 @@ import { testShaper } from "./fixtures.ts";
 import { foldBeat } from "../src/beat.ts";
 import { evaluateScene, partMarks } from "../src/evaluate.ts";
 import type { Box } from "../src/geometry.ts";
-import { transformBox } from "../src/geometry.ts";
+import { FRAME_WIDTH, transformBox } from "../src/geometry.ts";
+import { EDGE_ROOM } from "../src/lint.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
@@ -25,6 +26,51 @@ const COMPARE = {
     ["Use after free", { text: "possible", color: "red" }, "rejected"],
   ],
 };
+
+void suite("Table colors", () => {
+  void test('"header" bands the header in a color, its words in ink; a cell\'s "fill" tints the cell', () => {
+    const f = run(
+      table({
+        columns: ["Check", "Result"],
+        rows: [
+          ["lint", { text: "pass", fill: "green" }],
+          ["test", { text: "fail", fill: "red" }],
+        ],
+        header: "teal",
+      }),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f), []);
+    const band = f.marks.find((m) => m.key === "t/header/band");
+    assert.ok(band !== undefined, "a band behind the header");
+    const header = drawn(f.marks.filter((m) => m.key.startsWith("t/header/")));
+    assert.deepEqual(drawn([band]), header, "across the whole header");
+    const words = f.marks.filter(
+      (m) => m.key.startsWith("t/header/c1") && m.glyph !== undefined,
+    );
+    assert.ok(words.length > 0);
+    // Ink, not the gray a plain header's words take.
+    assert.ok(words.every((m) => m.fill !== null && m.fill[0] > 0.9));
+    // Each filled cell's tint lies within its cell, behind its words.
+    for (const r of [1, 2]) {
+      const fill = f.marks.find((m) => m.key === `t/row${r}/c2/fill`);
+      assert.ok(fill !== undefined, `row ${r}'s tint`);
+      const cell = f.nodes.get("t")!.parts[`r${r}c2`]!;
+      const b = drawn([fill]);
+      assert.ok(
+        b.x0 >= cell.x0 &&
+          b.x1 <= cell.x1 &&
+          b.y0 >= cell.y0 &&
+          b.y1 <= cell.y1,
+      );
+    }
+    // A plain cell has none.
+    assert.equal(
+      f.marks.some((m) => m.key === "t/row1/c1/fill"),
+      false,
+    );
+  });
+});
 
 function run(...nodes: SceneNode[]): Frame {
   return evaluateScene(
@@ -141,6 +187,43 @@ void suite("Table", () => {
     assert.match(
       warnings(narrow).join("\n"),
       /the table needs [\d.]+ across for its longest words, more than 1/,
+    );
+  });
+
+  void test('"width": "fill" spans the frame inside its edges, its columns sharing the room', () => {
+    const room = FRAME_WIDTH - 2 * EDGE_ROOM;
+    const natural = run(table(COMPARE));
+    const fill = run(table({ ...COMPARE, width: "fill" }));
+    assert.deepEqual(errors(fill), []);
+    assert.deepEqual(warnings(fill), []);
+    const box = fill.nodes.get("t")!.box;
+    assert.ok(
+      Math.abs(box.x1 - box.x0 - room) < 1e-6,
+      `${box.x1 - box.x0} wide`,
+    );
+    // Each column takes an equal share of the spare room.
+    const col = (f: Frame, c: number) => {
+      const b = f.nodes.get("t")!.parts[`col${c}`]!;
+      return b.x1 - b.x0;
+    };
+    const spare =
+      room - (natural.nodes.get("t")!.box.x1 - natural.nodes.get("t")!.box.x0);
+    for (const c of [1, 2, 3]) {
+      assert.ok(Math.abs(col(fill, c) - col(natural, c) - spare / 3) < 1e-6);
+    }
+    // A long cell still wraps to fit the frame.
+    const long = run(
+      table({
+        columns: ["who", "when"],
+        rows: [["GC", "a collector, when nothing refers to it ".repeat(4)]],
+        width: "fill",
+      }),
+    );
+    const wide = long.nodes.get("t")!.box;
+    assert.ok(Math.abs(wide.x1 - wide.x0 - room) < 1e-6);
+    assert.match(
+      errors(run(table({ ...COMPARE, width: "wide" }))).join("\n"),
+      /prop "width"/,
     );
   });
 

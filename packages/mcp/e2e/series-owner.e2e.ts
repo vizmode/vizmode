@@ -15,11 +15,21 @@
  *   from the keyboard, and on a phone by Reorder's buttons, each saved;
  *   a story taken out; Edit details (words, category, cover).
  * - The Share sheet: the link made, "Share it too" for the private
- *   story, the publish checklist, Submit, review's approval, Unpublish;
- *   then Delete, which leaves every story.
+ *   story; then Publish, which publishes the series and its stories in
+ *   one go: the checklist, what happens to each story, one license and
+ *   credit, Submit; the story past the day's reviews waiting its turn;
+ *   review's approval; Unpublish asked, its stories left in the gallery,
+ *   then taken out with it; published again and left in review. Then
+ *   Delete, which leaves every story.
+ *
+ * The review agent runs as its fixture, in shadow mode (it decides
+ * nothing), with one review a day for a person, so the series' stories
+ * wait their turn for review, as a series past the day's reviews does.
  *
  * Then each state looked at, on a wide screen and a phone, light and
- * dark, axe clean. VIZMODE_SHOTS=<dir> keeps the screenshots there.
+ * dark, axe clean: among them the owner's page during review and the
+ * publish sheet of a series whose stories need a description or a
+ * shelf. VIZMODE_SHOTS=<dir> keeps the screenshots there.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
  */
@@ -79,14 +89,27 @@ const TOKEN = "review-token-for-the-series-owner-e2e-0123456789";
 
 const LESSONS = ["one", "two", "three", "four"] as const;
 
+/**
+ * Stories of a second series, published from its sheet: five with no
+ * description, six with no shelf, seven with both.
+ */
+const OWLS = ["five", "six", "seven"] as const;
+
 /** A lesson of a short course: short, voiced from a recording. */
-function lesson(n: string): Record<string, unknown>[] {
+function lesson(
+  n: string,
+  o: { description?: boolean; category?: boolean } = {},
+): Record<string, unknown>[] {
   return [
     {
       story: {
         title: `Lesson ${n}`,
-        description: `The ${n} lesson of a short course on ratios, one idea at a time.`,
-        category: "science",
+        ...(o.description === false
+          ? {}
+          : {
+              description: `The ${n} lesson of a short course on ratios, one idea at a time.`,
+            }),
+        ...(o.category === false ? {} : { category: "science" }),
       },
       script: [
         { say: `Lesson ${n} begins, and ends a moment later.` },
@@ -268,7 +291,9 @@ void suite(
       home = await fsp.mkdtemp(path.join(os.tmpdir(), "vizmode-owner-e2e-"));
       const recorded = new Map(
         (
-          await Promise.all(LESSONS.map((n) => recordNarration(lesson(n))))
+          await Promise.all(
+            [...LESSONS, ...OWLS].map((n) => recordNarration(lesson(n))),
+          )
         ).flatMap((m) => [...m]),
       );
       ({ server: port, origin: SITE } = await listening());
@@ -282,6 +307,12 @@ void suite(
               VIZMODE_VOICE: VOICE,
               VIZMODE_MODEL: MODEL,
               VIZMODE_RANK_EVERY_MS: "200",
+              // The agent's fixture, in shadow mode: it decides nothing,
+              // and one review a day is all a person has, so a series'
+              // stories wait their turn.
+              VIZMODE_REVIEWER: "fixture",
+              VIZMODE_REVIEW_RETRY_MS: "100",
+              REVIEW_DAILY_PER_PERSON: "1",
             },
             secrets: {
               ELEVENLABS_API_KEY: "a-key-the-network-guard-never-lets-out",
@@ -494,18 +525,24 @@ void suite(
       await button.click();
     };
 
-    /** Opens the series' page, its owner's island awake. */
-    const openSeries = async (tab: Page): Promise<void> => {
-      await tab.goto(`${SITE}/series/${series}`);
-      // Its island holds the head: awake once it has no ssr mark. (Share
-      // is drawn anew as it wakes, as a popover or a sheet, so a button
-      // found before then is gone after.)
-      await tab.waitForFunction(() => {
+    /**
+     * Resolves once the series page's owner island is awake: it holds
+     * the head, and has no ssr mark then. (Share is drawn anew as it
+     * wakes, as a popover or a sheet, so a button found before then is
+     * gone after.)
+     */
+    const seriesAwake = (tab: Page) =>
+      tab.waitForFunction(() => {
         const island = document
           .querySelector(".series-head")
           ?.closest("astro-island");
         return island != null && !island.hasAttribute("ssr");
       });
+
+    /** Opens a series' page, its owner's island awake. */
+    const openSeries = async (tab: Page, page = series): Promise<void> => {
+      await tab.goto(`${SITE}/series/${page}`);
+      await seriesAwake(tab);
     };
 
     let series = "";
@@ -785,7 +822,7 @@ void suite(
       assert.equal(after.cover?.title, "Lesson three");
 
       // Share: private, then a link.
-      await tab.getByRole("button", { name: "Share" }).click();
+      await tab.getByRole("button", { name: "Share", exact: true }).click();
       const sheet = tab.getByRole("dialog", { name: "Share" });
       await sheet.getByText("Only you can see this series.").waitFor();
       await sheet.getByRole("button", { name: "Create link" }).click();
@@ -805,58 +842,186 @@ void suite(
           .share !== null,
       );
 
-      // Publish: the checklist met, Submit, in review.
-      await sheet
-        .getByRole("button", { name: /Publish to the gallery/ })
-        .click();
+      // Publish: the checklist met, what happens to each story, one
+      // license and credit for those it sends, and Submit.
       const publish = tab.getByRole("dialog", {
         name: "Publish to the gallery",
       });
+      /** Share, then its publish step: the form, or where it stands. */
+      const openPublish = async (form = true) => {
+        // Closed first, as Escape left it.
+        await sheet.waitFor({ state: "hidden" });
+        await publish.waitFor({ state: "hidden" });
+        await tab.getByRole("button", { name: "Share", exact: true }).click();
+        await sheet
+          .getByRole("button", { name: /Publish to the gallery/ })
+          .click();
+        await (
+          form
+            ? publish.getByRole("region", { name: "Its stories" })
+            : publish.getByRole("button", { name: "Unpublish" })
+        ).waitFor();
+      };
+      await tab.keyboard.press("Escape");
+      await openPublish();
       await publish
         .getByRole("list", { name: "What the gallery asks" })
         .waitFor();
+      await publish
+        .getByText(
+          "Its 1 story not yet published goes to review with it, as itself.",
+          { exact: false },
+        )
+        .waitFor();
+      await publish
+        .getByText("2 are published already: they stay as they are.")
+        .waitFor();
+      assert.notEqual(await publish.getByLabel("Credit as").inputValue(), "");
       await clean(tab, "the publish step");
       await publish.getByRole("button", { name: "Submit for review" }).click();
-      await publish.getByText("In review").waitFor();
-      await review("approve", series, "--yes");
+      await publish.getByText("In review", { exact: true }).waitFor();
       await tab.keyboard.press("Escape");
+      // Past the day's one review, which the series' words took, Lesson
+      // three waits its turn, said on its row and under the actions.
+      const row = (n: string) =>
+        tab.locator(".episode").filter({ hasText: `Lesson ${n}` });
+      await row("three").getByText("Waiting for review").waitFor();
+      await tab
+        .locator(".series-status")
+        .getByText(/1 story waits for review: review takes up to 1/)
+        .waitFor();
+      const standing = async (n: string) =>
+        (await stories<MyStory>("myStory", adaId, made.get(n)!.id)).publication
+          ?.state ?? null;
+      assert.equal(await standing("three"), null, "not sent yet");
+
+      // Its words approved: published, with its two published stories.
+      await review("approve", series, "--yes");
       await tab.reload();
+      await seriesAwake(tab);
       await tab
         .locator(".series-status")
         .getByText("Published", { exact: true })
         .waitFor();
-      // Lesson three is shared by link, not published: the gallery skips it.
       await tab
         .getByText(
-          "The gallery shows 2 of its 3 stories: it skips those marked below, which aren’t published.",
+          /^The gallery shows 2 of its 3 stories: it skips those marked below, which aren’t published\./,
         )
         .waitFor();
 
-      // Unpublish, from the sheet, as a story's.
-      await tab.getByRole("button", { name: "Share" }).click();
-      await sheet
-        .getByRole("button", { name: /Publish to the gallery/ })
-        .click();
-      await publish.getByRole("button", { name: "Unpublish" }).click();
+      // Unpublish asks whether its stories go too, checked; unchecked,
+      // only the series leaves, and the story waiting is never sent.
+      const unpublish = async (stories_: boolean) => {
+        await openPublish(false);
+        await publish.getByRole("button", { name: "Unpublish" }).click();
+        const asking = tab.getByRole("alertdialog", {
+          name: "Unpublish the series?",
+        });
+        const box = asking.getByRole("checkbox", {
+          name: "Also take its 2 stories out of the gallery",
+        });
+        assert.equal(await box.isChecked(), true, "checked to begin with");
+        await asking
+          .getByText("The story waiting for review won't be sent.")
+          .waitFor();
+        await clean(tab, "Unpublish the series?");
+        if (!stories_) {
+          await box.click();
+          await asking
+            .getByText(
+              "Each stays in the gallery on its own page, as it is now.",
+            )
+            .waitFor();
+        }
+        await asking.getByRole("button", { name: "Unpublish" }).click();
+        await asking.waitFor({ state: "hidden" });
+        await publish
+          .getByRole("button", { name: "Submit for review" })
+          .waitFor();
+        await tab.keyboard.press("Escape");
+        await tab
+          .locator(".series-status")
+          .getByText("Shared", { exact: true })
+          .waitFor();
+      };
+      await unpublish(false);
+      assert.deepEqual(
+        [await standing("one"), await standing("four")],
+        ["published", "published"],
+      );
+      assert.equal(await row("three").getByText("Waiting").count(), 0);
+
+      // Published again, and unpublished with its stories.
+      await openPublish();
+      await publish.getByRole("button", { name: "Submit for review" }).click();
+      await publish.getByText("In review", { exact: true }).waitFor();
+      await tab.keyboard.press("Escape");
+      await review("approve", series, "--yes");
+      await tab.reload();
+      await seriesAwake(tab);
+      await unpublish(true);
+      assert.deepEqual(
+        [
+          await standing("one"),
+          await standing("four"),
+          await standing("three"),
+        ],
+        [null, null, null],
+      );
+
+      // Published once more, and left in review, its three stories
+      // waiting their turn, for the states looked at next.
+      await openPublish();
       await publish
-        .getByRole("button", { name: "Submit for review" })
+        .getByText(
+          "Its 3 stories not yet published go to review with it, each as itself.",
+          { exact: false },
+        )
         .waitFor();
+      await publish.getByRole("button", { name: "Submit for review" }).click();
+      await publish.getByText("In review", { exact: true }).waitFor();
       await tab.keyboard.press("Escape");
       await tab
         .locator(".series-status")
-        .getByText("Shared", { exact: true })
+        .getByText(/3 stories wait for review/)
         .waitFor();
       assert.deepEqual(errors, []);
       await context.close();
     });
 
     void test("each state, on a wide screen and a phone, light and dark", async () => {
-      // A second series, for the Series tab and the picker to list.
+      // A second series, for the Series tab and the picker to list, and
+      // for its publish sheet: one story with no description, one with
+      // no shelf of its own.
+      const owls: string[] = [];
+      for (const n of OWLS) {
+        const id = await replay(
+          ada.client,
+          lesson(n, {
+            ...(n === "five" ? { description: false } : {}),
+            ...(n === "six" ? { category: false } : {}),
+          }),
+        );
+        await narrated(ada.browser, id);
+        owls.push(id);
+      }
       const second = await stories<SeriesOutcome>("createSeries", adaId, {
         title: "Notes on owls",
-        description: "Two stories about owls and what they leave behind.",
+        description: "Three stories about owls and what they leave behind.",
+        category: "history",
+        stories: owls,
       });
-      assert.ok(second.ok);
+      assert.ok(second.ok, JSON.stringify(second));
+      const owlsPage = second.series.page;
+      // Lesson one, sent to review on its own: in review, beside the two
+      // waiting their turn.
+      const sentAlone = await stories<Outcome>(
+        "publish",
+        adaId,
+        made.get("one")!.id,
+        LICENSED,
+      );
+      assert.ok(sentAlone.ok, JSON.stringify(sentAlone));
       for (const setting of SETTINGS) {
         const context = await contextFor(chrome, setting, ada.browser);
         const tab = await context.newPage();
@@ -926,7 +1091,29 @@ void suite(
           await tab.mouse.up();
         }
         await tab.evaluate(() => window.scrollTo(0, 0));
+        // During review: one story in review, the others waiting their
+        // turn, each said on its row and under the actions.
+        await tab
+          .locator(".episode")
+          .filter({ hasText: "Lesson one" })
+          .getByText("In review", { exact: true })
+          .waitFor();
+        assert.equal(
+          await tab.locator(".episode").getByText("Waiting for review").count(),
+          2,
+        );
+        await tab
+          .locator(".series-status")
+          .getByText(/2 stories wait for review/)
+          .waitFor();
         await shot(tab, setting, "series-owner");
+        await tab.evaluate(() =>
+          document
+            .querySelector("#series-stories")
+            ?.scrollIntoView({ block: "start" }),
+        );
+        await shot(tab, setting, "series-owner-stories");
+        await tab.evaluate(() => window.scrollTo(0, 0));
 
         // Edit details.
         await tab.getByRole("button", { name: "Edit details" }).click();
@@ -936,7 +1123,7 @@ void suite(
         await tab.keyboard.press("Escape");
 
         // The Share sheet, and its publish step.
-        await tab.getByRole("button", { name: "Share" }).click();
+        await tab.getByRole("button", { name: "Share", exact: true }).click();
         const sheet = tab.getByRole("dialog", { name: "Share" });
         await sheet.getByRole("button", { name: "Copy link" }).waitFor();
         await clean(tab, `${setting.name} Share sheet`);
@@ -944,15 +1131,88 @@ void suite(
         await sheet
           .getByRole("button", { name: /Publish to the gallery/ })
           .click();
-        await tab
-          .getByRole("dialog", { name: "Publish to the gallery" })
-          .getByRole("button", { name: "Submit for review" })
+        const inReview = tab.getByRole("dialog", {
+          name: "Publish to the gallery",
+        });
+        await inReview.getByRole("button", { name: "Withdraw" }).waitFor();
+        await inReview.getByText("In review", { exact: true }).waitFor();
+        await clean(tab, `${setting.name} publish step, in review`);
+        await shot(tab, setting, "series-publish-review");
+        await tab.keyboard.press("Escape");
+
+        // Another series' publish sheet: its stories, one left out for
+        // want of a description, with Add; one taking the series' shelf;
+        // one license and credit for them all.
+        await tab.goto(`${SITE}/series/${owlsPage}`);
+        await tab.waitForFunction(() => {
+          const island = document
+            .querySelector(".series-head")
+            ?.closest("astro-island");
+          return island != null && !island.hasAttribute("ssr");
+        });
+        await tab.getByRole("button", { name: "Share", exact: true }).click();
+        await sheet
+          .getByRole("button", { name: /Publish to the gallery/ })
+          .click();
+        const form = tab.getByRole("dialog", {
+          name: "Publish to the gallery",
+        });
+        await form
+          .getByText(
+            "Its 2 stories not yet published go to review with it, each as itself.",
+            { exact: false },
+          )
           .waitFor();
+        await form
+          .getByText("1 has no category of its own: it goes on History.")
+          .waitFor();
+        await form
+          .getByRole("button", { name: "Add a description to “Lesson five”" })
+          .waitFor();
+        await form.getByRole("combobox", { name: "License" }).waitFor();
+        await clean(tab, `${setting.name} publish step, its stories`);
         await shot(tab, setting, "series-publish");
+        await form
+          .getByRole("button", { name: "Submit for review" })
+          .scrollIntoViewIfNeeded();
+        await shot(tab, setting, "series-publish-end");
         await tab.keyboard.press("Escape");
         assert.deepEqual(errors, [], setting.name);
         await context.close();
       }
+
+      // A story's description added from the sheet: it goes with the rest.
+      const context = await contextFor(chrome, SETTINGS[0], ada.browser);
+      const tab = await context.newPage();
+      await tab.goto(`${SITE}/series/${owlsPage}`);
+      await tab.waitForFunction(() => {
+        const island = document
+          .querySelector(".series-head")
+          ?.closest("astro-island");
+        return island != null && !island.hasAttribute("ssr");
+      });
+      await tab.getByRole("button", { name: "Share", exact: true }).click();
+      await tab
+        .getByRole("dialog", { name: "Share" })
+        .getByRole("button", { name: /Publish to the gallery/ })
+        .click();
+      const form = tab.getByRole("dialog", { name: "Publish to the gallery" });
+      await form
+        .getByRole("button", { name: "Add a description to “Lesson five”" })
+        .click();
+      const details = tab.getByRole("dialog", { name: "Edit details" });
+      await details
+        .getByLabel("Description")
+        .fill("Where owls nest, and why the barn suits them.");
+      await details.getByRole("button", { name: "Save" }).click();
+      await details.waitFor({ state: "hidden" });
+      await form
+        .getByText(
+          "Its 3 stories not yet published go to review with it, each as itself.",
+          { exact: false },
+        )
+        .waitFor();
+      await context.close();
     });
 
     void test("Delete series: asked first, and every story stays", async () => {
