@@ -7,6 +7,7 @@
  */
 
 import { gate } from "./gate.ts";
+import { GATED_META, GATE_HELLO, GATE_PORT } from "./port-transport.ts";
 
 const carried = document.getElementById("vizmode-view");
 const html = JSON.parse(carried?.textContent ?? '""') as string;
@@ -36,7 +37,7 @@ frame.setAttribute("allow", "autoplay; fullscreen; clipboard-write");
 frame.title = "VizMode";
 frame.srcdoc = html.replace(
   "<head>",
-  `<head>${metas.map((m) => m.outerHTML).join("")}`,
+  `<head><meta name="${GATED_META}" content="1">${metas.map((m) => m.outerHTML).join("")}`,
 );
 
 /**
@@ -52,19 +53,33 @@ function scheme(theme: unknown): void {
 }
 scheme(matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
 
+/**
+ * The port the view's first hello was given (port-transport.ts): the
+ * only way the gate hears the view. A page the view's frame navigates
+ * to looks like the view (the same window, the same opaque origin), but
+ * its hello gets nothing.
+ */
+let port: MessagePort | null = null;
+
 const g = gate({
   toHost: (m) => parent.postMessage(m, "*"),
-  toView: (m) => frame.contentWindow?.postMessage(m, "*"),
+  toView: (m) => port?.postMessage(m),
   site,
 });
 
-// Not yet closed: the view may navigate its own frame, to a page that
-// keeps the sandbox and so looks like the view to this gate, but may
-// reach the network where the host's policy lets a frame go there
-// (notebooks/security.md, "The code sandbox", finding 5).
 addEventListener("message", (e: MessageEvent) => {
   if (e.source === frame.contentWindow && e.origin === "null") {
-    g.fromView(e.data);
+    if (
+      port === null &&
+      (e.data as { kind?: unknown } | null)?.kind === GATE_HELLO
+    ) {
+      const channel = new MessageChannel();
+      port = channel.port1;
+      port.onmessage = (m: MessageEvent) => g.fromView(m.data);
+      frame.contentWindow?.postMessage({ kind: GATE_PORT }, "*", [
+        channel.port2,
+      ]);
+    }
   } else if (e.source === parent && parent !== window) {
     const m = e.data as {
       method?: unknown;

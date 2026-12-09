@@ -35,6 +35,7 @@ import { App, PostMessageTransport } from "@modelcontextprotocol/ext-apps";
 import { chatChunks } from "./chat-chunks.ts";
 import { chunksFrom, shellParts } from "./chunks/loader.ts";
 import { McpSharing, McpSource } from "./mcp-source.ts";
+import { PortTransport, gatePort, gated } from "./port-transport.ts";
 import { hostInsets } from "./insets.ts";
 import { SIGNIN_META, SITE_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
@@ -224,7 +225,13 @@ const query = paramsOf(location);
 if (query.has("relay")) {
   startRelayedView(query);
 } else {
-  await app.connect(new PostMessageTransport(window.parent, window.parent));
+  // Inside the gate, over the port it gives this page alone; a host
+  // that loads this page itself, over the windows.
+  await app.connect(
+    gated()
+      ? new PortTransport(await gatePort())
+      : new PostMessageTransport(window.parent, window.parent),
+  );
   fitHost();
   // The fonts every story draws in, asked for now, while the host has
   // yet to send the call's result; MathJax waits for a formula.

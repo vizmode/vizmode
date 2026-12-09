@@ -328,13 +328,22 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
           200,
           "text/html",
           `<!doctype html><script>
+const ask = { kind: "vizmode-relay", id: 777, op: "state", args: [] };
 addEventListener("message", (e) => {
+  // A port, as the player is given one, would be asked at once.
+  if (e.data && e.data.kind === "vizmode-relay-port" && e.ports[0]) {
+    e.ports[0].onmessage = (m) => {
+      if (m.data && m.data.id === 777) fetch("/away-answered");
+    };
+    e.ports[0].postMessage(ask);
+  }
   if (e.data && e.data.kind === "vizmode-relay" && e.data.id === 777) {
     fetch("/away-answered");
   }
 });
-parent.postMessage({ kind: "vizmode-relay", id: 777, op: "state", args: [] }, "*");
-setTimeout(() => fetch("/away-asked"), 50);
+parent.postMessage({ kind: "vizmode-relay-hello" }, "*");
+parent.postMessage(ask, "*");
+setTimeout(() => fetch("/away-asked"), 300);
 </script>`,
         );
       } else if (url.pathname === "/away-answered") {
@@ -421,44 +430,31 @@ setTimeout(() => fetch("/away-asked"), 50);
     await tab.close();
   });
 
-  // Open (notebooks/security.md, "The code sandbox", finding 5): the page
-  // posts before its load event, so the relay can't tell it from the
-  // player by loads; the fix is a MessagePort handed over once.
-  void test(
-    "a page the frame navigates itself to is never answered by the relay",
-    {
-      todo: "the relay answers it: a MessagePort handed over once would not",
-    },
-    async () => {
-      const tab: Page = await browser.newPage({
-        viewport: { width: 960, height: 600 },
-      });
-      await tab.goto(`${origin}/s/probe`);
-      let frame: Frame | undefined;
-      for (let i = 0; i < 100 && frame === undefined; i++) {
-        frame = tab
-          .frames()
-          .find((f: Frame) => f.url().includes("/viewer/frame.html"));
-        await tab.waitForTimeout(50);
-      }
-      assert.ok(frame !== undefined, "the frame");
-      await frame.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
-      // No policy stops a sandboxed frame navigating itself.
-      await frame.evaluate(() => {
-        location.href = "/away";
-      });
-      for (let i = 0; i < 50 && !away.includes("asked"); i++) {
-        await tab.waitForTimeout(100);
-      }
-      await tab.waitForTimeout(500);
-      assert.deepEqual(
-        away,
-        ["asked"],
-        "the relay answered the page it went to",
-      );
-      await tab.close();
-    },
-  );
+  void test("a page the frame navigates itself to is never answered by the relay", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    await tab.goto(`${origin}/s/probe`);
+    let frame: Frame | undefined;
+    for (let i = 0; i < 100 && frame === undefined; i++) {
+      frame = tab
+        .frames()
+        .find((f: Frame) => f.url().includes("/viewer/frame.html"));
+      await tab.waitForTimeout(50);
+    }
+    assert.ok(frame !== undefined, "the frame");
+    await frame.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+    // No policy stops a sandboxed frame navigating itself.
+    await frame.evaluate(() => {
+      location.href = "/away";
+    });
+    for (let i = 0; i < 50 && !away.includes("asked"); i++) {
+      await tab.waitForTimeout(100);
+    }
+    await tab.waitForTimeout(500);
+    assert.deepEqual(away, ["asked"], "the relay answered the page it went to");
+    await tab.close();
+  });
 
   void test("a finished story, played as the gallery plays it, is just as sealed", async () => {
     const tab: Page = await browser.newPage({
