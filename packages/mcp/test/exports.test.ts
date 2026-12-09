@@ -139,6 +139,12 @@ void suite(
         );
         assert.equal(own.status, 200);
         assert.equal(own.headers.get("content-type"), "audio/wav");
+        // Hers, by her cookie: her browser may keep it, and no shared
+        // cache between them.
+        assert.equal(
+          own.headers.get("cache-control"),
+          "private, max-age=31536000, immutable",
+        );
         await own.arrayBuffer();
 
         // Eve has an explainer of her own, and knows Ada's key.
