@@ -391,11 +391,25 @@ function nextPublishedSeq(sql: SqlStorage): number {
  * (prepareFtsContent).
  */
 function indexSearch(sql: SqlStorage, val: Publication.Val): void {
-  sql.exec(
-    "INSERT OR REPLACE INTO PublicationSearch " +
-      "(rowid, title, description, category, sources, narration) " +
-      "SELECT rowid, ?, ?, ?, ?, ? FROM Publication " +
-      "WHERE storyId = ? AND state = 'published'",
+  sql.exec(INDEX_SEARCH, ...searchText(val), val.storyId);
+}
+
+/**
+ * Writes a published story's row of the index, by its Publication
+ * rowid: bound with searchText's five columns, then the story's id.
+ * The read model's mirror writes its own with it (mirror-d1.ts).
+ */
+const INDEX_SEARCH =
+  "INSERT OR REPLACE INTO PublicationSearch " +
+  "(rowid, title, description, category, sources, narration) " +
+  "SELECT rowid, ?, ?, ?, ?, ? FROM Publication " +
+  "WHERE storyId = ? AND state = 'published'";
+
+/** A story's text as the index holds it, column by column, prepared. */
+function searchText(
+  val: Publication.Val,
+): [string, string, string, string, string] {
+  return [
     prepareFtsContent(val.entry.title),
     prepareFtsContent(val.entry.description),
     prepareFtsContent(categoryOf(val.category)?.label ?? ""),
@@ -403,8 +417,7 @@ function indexSearch(sql: SqlStorage, val: Publication.Val): void {
       val.entry.sources.map((s) => s.title + " " + (s.by ?? "")).join(" "),
     ),
     prepareFtsContent(val.entry.narration.join(" ")),
-    val.storyId,
-  );
+  ];
 }
 
 /** Deletes the story's row of the index, if it has one. */
@@ -575,14 +588,21 @@ function orderSql(order: Order): {
   };
 }
 
+/** A query and its parameters, for whichever SQLite runs it. */
+interface Query {
+  readonly sql: string;
+  readonly params: readonly unknown[];
+}
+
 /**
  * One page of published stories, at most `limit`, after `after`: with
  * terms, those that hold every one, best first (scoreSql), then in the
  * order asked for; without, in that order alone. A story's place in
  * the order is unique, so it settles every tie, and the keyset (score,
- * place) is the site's `follows` in SQL.
+ * place) is the site's `follows` in SQL. The read model runs the same
+ * query in D1 (reads/).
  */
-function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
+function galleryPageQuery(ask: GalleryAsk): Query {
   const o = orderSql(ask.order);
   const where = ["p.state = 'published'", ...o.where];
   const params: unknown[] = [...o.whereParams];
@@ -596,9 +616,9 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
       where.push(o.at + " " + o.after + " ?");
       params.push(ask.after.at);
     }
-    return rows<CardRow>(
-      sql,
-      "SELECT " +
+    return {
+      sql:
+        "SELECT " +
         CARD +
         ", NULL AS score, " +
         o.at +
@@ -612,10 +632,8 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
         " " +
         o.direction +
         " LIMIT ?",
-      ...o.joinParams,
-      ...params,
-      ask.limit,
-    );
+      params: [...o.joinParams, ...params, ask.limit],
+    };
   }
   const keyset: unknown[] = [];
   let after = "";
@@ -624,9 +642,9 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
     after = " WHERE score > ? OR (score = ? AND at " + o.after + " ?)";
     keyset.push(score, score, ask.after.at);
   }
-  return rows<CardRow>(
-    sql,
-    "WITH hit AS (SELECT rowid FROM PublicationSearch " +
+  return {
+    sql:
+      "WITH hit AS (SELECT rowid FROM PublicationSearch " +
       "WHERE PublicationSearch MATCH ?), " +
       "scored AS (SELECT " +
       CARD +
@@ -646,13 +664,20 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
       " ORDER BY score, at " +
       o.direction +
       " LIMIT ?",
-    match,
-    ...scoreParams(ask.terms),
-    ...o.joinParams,
-    ...params,
-    ...keyset,
-    ask.limit,
-  );
+    params: [
+      match,
+      ...scoreParams(ask.terms),
+      ...o.joinParams,
+      ...params,
+      ...keyset,
+      ask.limit,
+    ],
+  };
+}
+
+function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
+  const q = galleryPageQuery(ask);
+  return rows<CardRow>(sql, q.sql, ...q.params);
 }
 
 /**
@@ -661,40 +686,42 @@ function selectGalleryPage(sql: SqlStorage, ask: GalleryAsk): CardRow[] {
  * Top), of those holding every term (all, without terms); categories
  * with none are left out.
  */
-function countGallery(
-  sql: SqlStorage,
-  terms: readonly string[],
-  order: Order,
-): { readonly category: string; readonly stories: number }[] {
+function countGalleryQuery(terms: readonly string[], order: Order): Query {
   const o = orderSql(order);
   const where = ["p.state = 'published'", ...o.where].join(" AND ");
   const match = ftsMatch(terms);
   if (match === undefined) {
-    return rows(
-      sql,
-      "SELECT p.category AS category, count(*) AS stories " +
+    return {
+      sql:
+        "SELECT p.category AS category, count(*) AS stories " +
         "FROM Publication AS p" +
         o.join +
         " WHERE " +
         where +
         " GROUP BY p.category",
-      ...o.joinParams,
-      ...o.whereParams,
-    );
+      params: [...o.joinParams, ...o.whereParams],
+    };
   }
-  return rows(
-    sql,
-    "SELECT p.category AS category, count(*) AS stories " +
+  return {
+    sql:
+      "SELECT p.category AS category, count(*) AS stories " +
       "FROM PublicationSearch JOIN Publication AS p " +
       "ON p.rowid = PublicationSearch.rowid" +
       o.join +
       " WHERE PublicationSearch MATCH ? AND " +
       where +
       " GROUP BY p.category",
-    ...o.joinParams,
-    match,
-    ...o.whereParams,
-  );
+    params: [...o.joinParams, match, ...o.whereParams],
+  };
+}
+
+function countGallery(
+  sql: SqlStorage,
+  terms: readonly string[],
+  order: Order,
+): { readonly category: string; readonly stories: number }[] {
+  const q = countGalleryQuery(terms, order);
+  return rows(sql, q.sql, ...q.params);
 }
 
 /**
@@ -749,6 +776,19 @@ function selectProfilePage(
  * published: as a folded page of the gallery (rank/) and a series'
  * page (series-page/) list them.
  */
+function cardsByStoriesQuery(storyIds: readonly string[]): Query {
+  return {
+    sql:
+      "SELECT p.storyId AS storyId, " +
+      CARD +
+      ", NULL AS score FROM Publication AS p" +
+      CREDIT +
+      " WHERE p.state = 'published' AND p.publishedSeq IS NOT NULL" +
+      " AND p.storyId IN (SELECT value FROM json_each(?))",
+    params: [JSON.stringify(storyIds)],
+  };
+}
+
 function selectCardsByStories(
   sql: SqlStorage,
   storyIds: readonly string[],
@@ -756,16 +796,8 @@ function selectCardsByStories(
   if (storyIds.length === 0) {
     return [];
   }
-  return rows<CardRow & { readonly storyId: string }>(
-    sql,
-    "SELECT p.storyId AS storyId, " +
-      CARD +
-      ", NULL AS score FROM Publication AS p" +
-      CREDIT +
-      " WHERE p.state = 'published' AND p.publishedSeq IS NOT NULL" +
-      " AND p.storyId IN (SELECT value FROM json_each(?))",
-    JSON.stringify(storyIds),
-  );
+  const q = cardsByStoriesQuery(storyIds);
+  return rows<CardRow & { readonly storyId: string }>(sql, q.sql, ...q.params);
 }
 
 /**
@@ -851,7 +883,15 @@ function selectGalleryTop(sql: SqlStorage): number {
   ).top;
 }
 
-export type { CardRow, GalleryAsk, Order, Preparing, QueuePlace, Queued };
+export type {
+  CardRow,
+  GalleryAsk,
+  Order,
+  Preparing,
+  Query,
+  QueuePlace,
+  Queued,
+};
 export {
   publicationMigrations as migrations,
   selectPublication as select,
@@ -869,10 +909,19 @@ export {
   deleteByStory,
   nextPublishedSeq,
   indexSearch,
+  searchText,
+  INDEX_SEARCH,
+  COLUMNS,
+  CHANGE_COLUMNS,
   unindexSearch,
   selectUnindexed,
   selectGalleryPage,
+  galleryPageQuery,
   countGallery,
+  countGalleryQuery,
+  cardsByStoriesQuery,
+  CARD,
+  CREDIT,
   selectGalleryTop,
   selectRankable,
   selectProfilePage,

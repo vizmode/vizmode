@@ -142,7 +142,7 @@ function selectPageOfStory(
   return row === undefined ? undefined : SeriesPage.fromPageRow(row);
 }
 
-interface MemberRow {
+export interface MemberRow {
   readonly storyId: string;
   readonly position: number;
   readonly page: string | null;
@@ -160,26 +160,33 @@ function selectMembers(
   sql: SqlStorage,
   ref: SeriesPage.PageRef,
 ): SeriesPage.Member[] {
-  return rows<MemberRow>(
-    sql,
-    "SELECT l.storyId AS storyId, l.position AS position, " +
-      "s.shareId AS page, s.shared AS shared, " +
-      "CASE WHEN p.state = 'published' AND p.publishedSeq IS NOT NULL " +
-      "THEN p.galleryId END AS galleryId, p.state AS state " +
-      "FROM SeriesListing AS l JOIN SeriesPage AS sp ON sp.pageId = l.pageId " +
-      "LEFT JOIN Share AS s ON s.storyId = l.storyId AND s.studioId = sp.studioId " +
-      "LEFT JOIN Publication AS p ON p.storyId = l.storyId " +
-      "AND p.studioId = sp.studioId " +
-      "WHERE l.pageId = ? ORDER BY l.position",
-    ref.pageId,
-  ).map((r) => ({
+  return rows<MemberRow>(sql, MEMBERS, ref.pageId).map(memberOf);
+}
+
+/**
+ * The query selectMembers runs, bound with the page's id; the read
+ * model runs it in D1 (reads/).
+ */
+const MEMBERS =
+  "SELECT l.storyId AS storyId, l.position AS position, " +
+  "s.shareId AS page, s.shared AS shared, " +
+  "CASE WHEN p.state = 'published' AND p.publishedSeq IS NOT NULL " +
+  "THEN p.galleryId END AS galleryId, p.state AS state " +
+  "FROM SeriesListing AS l JOIN SeriesPage AS sp ON sp.pageId = l.pageId " +
+  "LEFT JOIN Share AS s ON s.storyId = l.storyId AND s.studioId = sp.studioId " +
+  "LEFT JOIN Publication AS p ON p.storyId = l.storyId " +
+  "AND p.studioId = sp.studioId " +
+  "WHERE l.pageId = ? ORDER BY l.position";
+
+function memberOf(r: MemberRow): SeriesPage.Member {
+  return {
     storyId: r.storyId,
     position: r.position,
     page: r.page,
     shared: r.shared === 1,
     galleryId: r.galleryId,
     state: r.state as SeriesPage.Member["state"],
-  }));
+  };
 }
 
 /** Deletes the page, its listing and its submission. */
@@ -309,6 +316,10 @@ export {
   deleteListingOf,
   selectPageOfStory,
   selectMembers,
+  MEMBERS,
+  memberOf,
+  PAGE,
+  SUBMISSION,
   deletePage,
   selectPagesOf,
   selectSubmission,

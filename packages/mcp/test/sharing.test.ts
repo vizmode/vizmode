@@ -637,9 +637,18 @@ void suite(
       const again = await media({ gallery: gid }, "story");
       assert.equal(again.headers.get("etag"), played.headers.get("etag"));
       assert.deepEqual(await linesOf(again), mine.entry.narration);
-      const live = (await (
+      // The link plays the snapshot its story keeps as it changes, a
+      // moment after the change (shared-ops.ts), never the story's own
+      // object.
+      let live = (await (
         await media({ share: shareId }, "story")
       ).json()) as StoryContent;
+      for (let i = 0; i < 200 && live.beats.length < 3; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        live = (await (
+          await media({ share: shareId }, "story")
+        ).json()) as StoryContent;
+      }
       assert.equal(live.beats.length, 3);
       assert.match(JSON.stringify(live), /pomegranate/);
       // The new line's narration is the story's, not the gallery's.

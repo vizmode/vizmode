@@ -201,9 +201,15 @@ void suite(
       const page = story.page;
       const shared = await tagsOf(page);
       assert.equal(shared.status, 200);
-      const card = `${CANONICAL}/story/${page}/card.png`;
-      assert.equal(metaOf(shared.tags, "og:image"), card);
-      assert.equal(metaOf(shared.tags, "twitter:image"), card);
+      // The card of the revision the page plays, at its own address.
+      const card = new RegExp(
+        `^${CANONICAL}/story/${page}/r/[\\w-]+/card\\.png$`,
+      );
+      assert.match(metaOf(shared.tags, "og:image"), card);
+      assert.equal(
+        metaOf(shared.tags, "twitter:image"),
+        metaOf(shared.tags, "og:image"),
+      );
       assert.equal(metaOf(shared.tags, "og:image:width"), "1200");
       assert.equal(metaOf(shared.tags, "og:image:height"), "630");
       assert.equal(metaOf(shared.tags, "og:image:type"), "image/png");
@@ -243,10 +249,23 @@ void suite(
         title: "A card drawn again",
         description: "A story whose link unfurls as its own card.",
       });
-      const renamedTags = await tagsOf(page);
-      assert.equal(
-        metaOf(renamedTags.tags, "og:image:alt"),
-        "A card drawn again: a narrated, animated VizMode story",
+      // Visitors see the snapshot the story keeps a moment after it
+      // changes (shared-ops.ts), and its card with it.
+      const alt = "A card drawn again: a narrated, animated VizMode story";
+      let renamedTags = await tagsOf(page);
+      for (
+        let i = 0;
+        i < 200 && metaOf(renamedTags.tags, "og:image:alt") !== alt;
+        i++
+      ) {
+        await new Promise((r) => setTimeout(r, 100));
+        renamedTags = await tagsOf(page);
+      }
+      assert.equal(metaOf(renamedTags.tags, "og:image:alt"), alt);
+      assert.notEqual(
+        metaOf(renamedTags.tags, "og:image"),
+        metaOf(shared.tags, "og:image"),
+        "a new revision, at a new address",
       );
       const renamed = await cardOf(page, "renamed");
       assert.notEqual(renamed.etag, first.etag);
@@ -303,7 +322,7 @@ void suite(
       assert.equal(approved, 0, out);
       const published = await tagsOf(page);
       assert.equal(published.status, 200);
-      assert.equal(metaOf(published.tags, "og:image"), card);
+      assert.match(metaOf(published.tags, "og:image"), card);
       assert.match(metaOf(published.tags, "video:duration"), /^\d+$/);
       const gallery = await cardOf(page, "published");
       assert.notEqual(gallery.etag, renamed.etag);

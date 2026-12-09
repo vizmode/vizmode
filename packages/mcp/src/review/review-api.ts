@@ -550,6 +550,58 @@ function decoded(segment: string): string {
 }
 
 /** Answers a request under /review/, for the maintainer alone. */
+/** The read model's routes: where it stands, its backfill, its verification. */
+const READS_PATH = "/review/reads";
+
+/**
+ * The read model (reads/, mirror/), for the maintainer: GET answers
+ * what waits in the PublicDomain's outbox; POST backfill and verify
+ * each take one step, {"side": "writer" | "read-model", "cursor"},
+ * and answer the step's keys, the next cursor (null at the end), what
+ * still waits, and, verifying, every difference found.
+ */
+async function readsRoute(
+  env: Env,
+  request: Request,
+  path: string,
+): Promise<Response> {
+  const pd = publicDomain(env);
+  if (path === READS_PATH) {
+    if (request.method !== "GET") {
+      throw new HttpError(405, "read where the read model stands with GET");
+    }
+    return json(await pd.mirrorStatus());
+  }
+  const step = /^\/review\/reads\/(backfill|verify)$/.exec(path)?.[1];
+  if (step === undefined) {
+    throw new HttpError(404, "no such review path");
+  }
+  if (request.method !== "POST") {
+    throw new HttpError(405, `take a step of the ${step} with POST`);
+  }
+  const body = (await request.json().catch(() => null)) as {
+    side?: unknown;
+    cursor?: unknown;
+  } | null;
+  const side = body?.side;
+  const cursor = body?.cursor ?? "";
+  if (
+    (side !== "writer" && side !== "read-model") ||
+    typeof cursor !== "string" ||
+    cursor.length > 400
+  ) {
+    throw new HttpError(
+      400,
+      'a step names its side, "writer" or "read-model", and a cursor',
+    );
+  }
+  return json(
+    step === "backfill"
+      ? await pd.mirrorBackfill(side, cursor)
+      : await pd.mirrorVerify(side, cursor),
+  );
+}
+
 export async function serve(env: Env, request: Request): Promise<Response> {
   // Only attempts without the token count against the limit: the
   // maintainer seeding the gallery makes dozens of calls in a minute.
@@ -579,6 +631,12 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   }
   if (url.pathname.startsWith(ASSETS_PREFIX)) {
     return assetsRoute(env, request, url.pathname);
+  }
+  if (
+    url.pathname === READS_PATH ||
+    url.pathname.startsWith(`${READS_PATH}/`)
+  ) {
+    return readsRoute(env, request, url.pathname);
   }
   if (
     url.pathname === STATS_PATH ||

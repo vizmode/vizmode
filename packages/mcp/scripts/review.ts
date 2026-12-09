@@ -151,6 +151,15 @@
  *         page, and deletes each record triage kept in R2 before the
  *         index once the index holds it; run once after deploying the
  *         index, and safe to run again at any time
+ *     pnpm --filter @vizmode/mcp review reads [status] [--json]
+ *     pnpm --filter @vizmode/mcp review reads backfill --yes
+ *     pnpm --filter @vizmode/mcp review reads verify [--json]
+ *         the read model (scripts/review-reads.ts), the global D1 the
+ *         site reads, which the PublicDomain mirrors: what waits in its
+ *         outbox; the backfill, which writes every entity of both sides
+ *         as the PublicDomain holds it, safe to run again at any time;
+ *         and the verification, which compares the two and exits 1 on
+ *         any difference
  *     pnpm --filter @vizmode/mcp review stats [--active] [--json]
  *     pnpm --filter @vizmode/mcp review stats backfill --yes
  *     pnpm --filter @vizmode/mcp review stats --help
@@ -201,6 +210,7 @@ import { ENV, readConfig, varOf } from "./production.ts";
 import type { SeriesShown } from "./review-series.ts";
 import { PROMO_USAGE, promo } from "./review-promo.ts";
 import { SERIES_USAGE, series, seriesLine } from "./review-series.ts";
+import { READS_USAGE, reads } from "./review-reads.ts";
 import { STATS_USAGE, stats } from "./review-stats.ts";
 
 /** A submission as the routes answer (publication-ops.ts's Submission). */
@@ -335,7 +345,7 @@ ${PROMO_USAGE}       review issuer [list] [--json]
        review feedback clear <id> (--issue <url> | --dismissed "…" | --escalated "…") [--resolve] --yes [--json]
        review feedback dispositions [--limit 50] [--cursor <next>] [--json]
        review feedback backfill --yes
-${STATS_USAGE}       (--local or --origin <url> for a local stack)
+${READS_USAGE}${STATS_USAGE}       (--local or --origin <url> for a local stack)
 `;
 
 /** Runs one command; answers the exit code. */
@@ -428,6 +438,9 @@ export async function runReview(
   }
   if (command === "series") {
     return series(id, positionals.slice(2), values, io, USAGE);
+  }
+  if (command === "reads") {
+    return reads(id, values, io, USAGE);
   }
   if (command === "stats") {
     return stats(id, values, io, USAGE);

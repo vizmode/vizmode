@@ -43,8 +43,10 @@ import type { MediaOf } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
 import { COPY_GONE } from "../media/media-ops.ts";
 import * as MediaR2 from "../media/media-r2.ts";
-import { publicDomain } from "../public/public-client.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
+import type { ReadEnv } from "../reads/reads.ts";
+import * as ReadsOps from "../reads/reads-ops.ts";
+import * as ShareR2 from "../share/share-r2.ts";
 import { isPublicId } from "../share/share.ts";
 import * as StoryClient from "../story/story-client.ts";
 import type * as Studio from "../studio/studio.ts";
@@ -61,14 +63,14 @@ export interface Found {
 /**
  * The public form of the story a page id (a share link's) names, as
  * anyone but its owner may see it: what review approved while it is
- * published, or the story as it stands while it is shared, read from
- * its own StoryDomain as the studio on the page's row.
+ * published, or the snapshot of it visitors play while it is shared
+ * (share-r2.ts), from the read model and R2 alone.
  */
-async function shared(env: Env, shareId: string): Promise<Found | null> {
+async function shared(env: ReadEnv, shareId: string): Promise<Found | null> {
   if (!isPublicId(shareId)) {
     return null;
   }
-  const found = await publicDomain(env).pageOf(shareId);
+  const found = await ReadsOps.pageOf(ReadsOps.dbOf(env), shareId);
   if (found === null) {
     return null;
   }
@@ -78,23 +80,19 @@ async function shared(env: Env, shareId: string): Promise<Found | null> {
       return { ...approved, from: { ...approved.from, share: shareId } };
     }
   }
-  if (!found.shared) {
+  if (!found.shared || found.snapshot === null) {
     return null;
   }
-  let story: PublicStory;
-  try {
-    story = await StoryClient.publicStory(
-      env,
-      { storyId: found.storyId },
-      { studioId: found.studioId },
-    );
-  } catch (err) {
-    // Its link outlived it by a moment, as it was being deleted.
-    if (StoryClient.isGone(err)) {
-      return null;
-    }
-    throw err;
+  const kept = await ShareR2.get(
+    env.media,
+    { storyId: found.storyId },
+    found.snapshot.revision,
+    "fork",
+  );
+  if (kept === null) {
+    return null;
   }
+  const story = await kept.json<PublicStory>();
   return {
     story,
     from: {
@@ -112,13 +110,13 @@ async function shared(env: Env, shareId: string): Promise<Found | null> {
  * submitted before forks were.
  */
 async function published(
-  env: Env,
+  env: ReadEnv,
   galleryId: string,
 ): Promise<Found | null | undefined> {
   if (!isPublicId(galleryId)) {
     return null;
   }
-  const kept = await publicDomain(env).snapshotOf(galleryId);
+  const kept = await ReadsOps.snapshotOf(ReadsOps.dbOf(env), galleryId);
   if (kept === null) {
     return null;
   }
@@ -300,7 +298,7 @@ const PIECE = 3 * 32 * 1024;
  * story unshared or taken out of the gallery stops being copied at once.
  */
 export async function serveForm(
-  env: Env,
+  env: ReadEnv,
   of: MediaOf,
 ): Promise<Response | null> {
   let found: Found | null | undefined;

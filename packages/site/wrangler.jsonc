@@ -25,6 +25,9 @@
     // Cloudflare Web Analytics' site token (src/analytics.ts), which is
     // public. Empty here, so local and test builds carry no beacon.
     "VIZMODE_WEB_ANALYTICS_TOKEN": "",
+    // Public pages kept at the edge (src/edge-cache.ts): "on" only where
+    // vizmode-mcp purges them through the zone's API, as production's.
+    "VIZMODE_EDGE_CACHE": "off",
   },
   // vizmode-auth, which says whose the session cookie of the apex is;
   // vizmode-mcp's ViewerRpc, which holds the stories and answers the
@@ -76,6 +79,10 @@
         // Filled in once the site exists in Cloudflare's dashboard
         // (Analytics & Logs, Web Analytics). Until then, no beacon.
         "VIZMODE_WEB_ANALYTICS_TOKEN": "",
+        // Off as committed: vizmode-mcp's deploy.ts turns it on (with
+        // --var) only where vizmode-mcp has CLOUDFLARE_PURGE_TOKEN, to
+        // purge what it keeps (its src/purge/).
+        "VIZMODE_EDGE_CACHE": "off",
       },
       // The whole apex as a custom domain. vizmode-auth's path routes on
       // the apex outrank it, so sign-in, consent and OAuth stay that

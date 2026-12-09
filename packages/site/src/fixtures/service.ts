@@ -28,6 +28,7 @@ import type {
   MadeFrom,
   MediaOf,
   MediaPart,
+  RevisionPart,
   MyStory,
   MyStoryPage,
   Outcome,
@@ -70,6 +71,9 @@ import { FIXTURE_STORIES } from "./catalog.ts";
 import { FIXTURE_PLAY_PATH } from "./paths.ts";
 import type { FixtureRecord } from "./catalog.ts";
 import records from "./stories.json" with { type: "json" };
+
+/** The one revision of every fixture story: none ever changes. */
+export const FIXTURE_REVISION = "fixture";
 
 /** A story of the fixture person's, as the service would keep it. */
 interface Kept {
@@ -360,6 +364,7 @@ export class FixtureStories implements StoryService {
       return Promise.resolve({
         access: "published",
         story: toStory(this.#entry(k)),
+        revision: FIXTURE_REVISION,
         by: CURATED_BY,
         vote: null,
       });
@@ -370,6 +375,7 @@ export class FixtureStories implements StoryService {
         : {
             access: "shared",
             story: this.#shared(k),
+            revision: FIXTURE_REVISION,
             by: { handle: this.#account.handle, profile: false },
             vote: null,
           },
@@ -403,6 +409,39 @@ export class FixtureStories implements StoryService {
     return Promise.resolve(
       new Response(null, { status: 302, headers: { location: to } }),
     );
+  }
+
+  /**
+   * A fixture story's one revision, as anyone sees it: its parts, as
+   * `media` gives them by its gallery id or link.
+   */
+  revision(
+    page: string,
+    revision: string,
+    part: RevisionPart,
+  ): Promise<Response | null> {
+    const of = this.#revisionOf(page, revision);
+    return of === null ? Promise.resolve(null) : this.media(of, part);
+  }
+
+  revisionAsset(
+    page: string,
+    revision: string,
+    key: string,
+  ): Promise<Response | null> {
+    const of = this.#revisionOf(page, revision);
+    return of === null ? Promise.resolve(null) : this.asset(of, key);
+  }
+
+  #revisionOf(page: string, revision: string): MediaOf | null {
+    const k = this.#find((s) => s.page === page);
+    if (k === undefined || revision !== FIXTURE_REVISION) {
+      return null;
+    }
+    if (k.publication?.state === "published") {
+      return { gallery: k.id };
+    }
+    return k.sharedAt === null ? null : { share: page };
   }
 
   /** Redirects to the asset among the story's files `pnpm dev` serves. */

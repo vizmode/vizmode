@@ -542,8 +542,11 @@ void suite(
       try {
         const context = await viewing.newContext({ acceptDownloads: true });
         const tab = await context.newPage();
-        const loaded = tab.waitForResponse((r) =>
-          r.url().endsWith(`/story/${shareId}/story.json`),
+        // The content at the revision the page names (/r/<revision>/).
+        const loaded = tab.waitForResponse(
+          (r) =>
+            r.url().includes(`/story/${shareId}/r/`) &&
+            r.url().endsWith("/story.json"),
         );
         await tab.goto(`${SITE}/gallery/${gid}`);
         const told = (await (await loaded).json()) as StoryContent;

@@ -115,6 +115,11 @@ export interface Env {
   readonly VIZMODE_WEB_ANALYTICS_TOKEN?: string;
   /** The static files (public/), as the adapter binds them. */
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
+  /**
+   * "on" keeps public pages at the edge (edge-cache.ts), which only
+   * production's, where vizmode-mcp can purge them, may say.
+   */
+  readonly VIZMODE_EDGE_CACHE?: string;
   /** Requests per address, at the edge (limits.ts). */
   readonly PAGE_LIMIT?: RateLimiter;
 }

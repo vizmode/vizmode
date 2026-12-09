@@ -6,7 +6,7 @@
 
 import { SERIES_SHOWN_FROM } from "@vizmode/site/contract";
 import migration0001 from "../../migrations/rank/0001-initial.sql";
-import type { Order } from "../publication/publication-sql.ts";
+import type { Order, Query } from "../publication/publication-sql.ts";
 import { orderSql } from "../publication/publication-sql.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
@@ -231,40 +231,54 @@ function foldedSql(ask: FoldAsk): {
   };
 }
 
-/** One folded page: at most `limit` cards after the place `after`. */
+/**
+ * One folded page: at most `limit` cards after the place `after`. The
+ * read model runs the same query in D1 (reads/).
+ */
+function foldedPageQuery(
+  ask: FoldAsk,
+  after: number | undefined,
+  limit: number,
+): Query {
+  const f = foldedSql(ask);
+  return {
+    sql:
+      f.sql +
+      " SELECT kind, id, at FROM item" +
+      (after === undefined ? "" : " WHERE at " + f.after + " ?") +
+      " ORDER BY at " +
+      f.direction +
+      " LIMIT ?",
+    params: [...f.params, ...(after === undefined ? [] : [after]), limit],
+  };
+}
+
 function selectFoldedPage(
   sql: SqlStorage,
   ask: FoldAsk,
   after: number | undefined,
   limit: number,
 ): Folded[] {
-  const f = foldedSql(ask);
-  return rows<Folded>(
-    sql,
-    f.sql +
-      " SELECT kind, id, at FROM item" +
-      (after === undefined ? "" : " WHERE at " + f.after + " ?") +
-      " ORDER BY at " +
-      f.direction +
-      " LIMIT ?",
-    ...f.params,
-    ...(after === undefined ? [] : [after]),
-    limit,
-  );
+  const q = foldedPageQuery(ask, after, limit);
+  return rows<Folded>(sql, q.sql, ...q.params);
 }
 
 /** How many cards a folded listing holds in all. */
+function countFoldedQuery(ask: FoldAsk): Query {
+  const f = foldedSql(ask);
+  return { sql: f.sql + " SELECT count(*) AS n FROM item", params: f.params };
+}
+
 function countFolded(sql: SqlStorage, ask: FoldAsk): number {
-  return one<{ n: number }>(
-    sql,
-    foldedSql(ask).sql + " SELECT count(*) AS n FROM item",
-    ...foldedSql(ask).params,
-  ).n;
+  const q = countFoldedQuery(ask);
+  return one<{ n: number }>(sql, q.sql, ...q.params).n;
 }
 
 export {
   selectFoldedPage,
+  foldedPageQuery,
   countFolded,
+  countFoldedQuery,
   rankMigrations as migrations,
   selectNewest,
   selectKept,

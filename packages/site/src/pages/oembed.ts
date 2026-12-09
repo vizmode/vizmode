@@ -8,6 +8,7 @@
 
 import type { APIRoute } from "astro";
 import { embeddable, oembed, pageIdOf } from "../embed.ts";
+import { PAGE_SECONDS, markEdge } from "../edge-cache.ts";
 import { siteEnv } from "../env.ts";
 import { ServiceUnavailable, storiesOf } from "../stories.ts";
 
@@ -54,18 +55,21 @@ export const GET: APIRoute = async ({ url }) => {
   if (story === null) {
     return plain(404, "That link does not play a story.");
   }
-  return Response.json(
+  const answer = Response.json(
     oembed(origin, story, {
       maxwidth: limit(url.searchParams.get("maxwidth")),
       maxheight: limit(url.searchParams.get("maxheight")),
     }),
     {
       headers: {
-        // Never kept: unsharing a story must break its embeds at once,
-        // and this answer says anyone may watch it.
+        // Never kept by anyone else: unsharing a story must break its
+        // embeds at once, and this answer says anyone may watch it.
+        // The edge keeps it a minute, and unsharing purges it.
         "cache-control": "no-store",
         "access-control-allow-origin": "*",
       },
     },
   );
+  markEdge(answer.headers, { seconds: PAGE_SECONDS, tags: story.tags });
+  return answer;
 };
