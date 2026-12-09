@@ -66,10 +66,23 @@ export const STORY_CSP = [
   "frame-ancestors *",
 ].join("; ");
 
+/** A script's hash as a CSP source: `'sha256-…'`. */
+const SCRIPT_HASH = /'sha(?:256|384|512)-[A-Za-z0-9+/]+={0,2}'/g;
+
+/** The script hashes a policy names, in order, each once. */
+export function scriptHashes(policy: string | null): string[] {
+  return [...new Set(policy?.match(SCRIPT_HASH) ?? [])];
+}
+
 /**
- * Every page of the site's own. Its scripts are its own, and it talks
- * only to itself; a page that may carry the analytics beacon
- * (analytics.ts) may also load it from Cloudflare and report to it.
+ * Every page of the site's own. Everything it loads is its own (the
+ * `default-src 'self'` baseline), but for pictures, sound and fonts
+ * made in the page (data: and blob:), and the analytics beacon from
+ * Cloudflare on a page that may carry it (analytics.ts). Its scripts
+ * are its own files, or inline ones named by their hashes, which
+ * Astro computes for each page (astro.config.ts): never any inline
+ * script, so markup slipped into a page can't run. Styles may be
+ * inline, since islands set style attributes, which no hash allows.
  * Forms post to the site, or to sign-out on the issuer, which is the
  * site's own origin in production and another port in development.
  * Browsers are told to reach the site over HTTPS alone (HSTS), since
@@ -79,14 +92,30 @@ export const STORY_CSP = [
 export function pageHeaders(
   issuer?: string,
   analytics = false,
+  hashes: readonly string[] = [],
 ): Readonly<Record<string, string>> {
   const forms = issuer === undefined ? "'self'" : `'self' ${issuer}`;
-  const scripts = analytics
-    ? `'self' 'unsafe-inline' ${BEACON_SOURCE}`
-    : "'self' 'unsafe-inline'";
+  const scripts = [
+    "'self'",
+    ...(analytics ? [BEACON_SOURCE] : []),
+    ...hashes,
+  ].join(" ");
   const connect = analytics ? `'self' ${BEACON_REPORTS}` : "'self'";
+  const csp = [
+    "frame-ancestors 'self'",
+    "default-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    `form-action ${forms}`,
+    `script-src ${scripts}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src ${connect}`,
+  ].join("; ");
   return {
-    "content-security-policy": `frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action ${forms}; script-src ${scripts}; connect-src ${connect}`,
+    "content-security-policy": csp,
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
     "permissions-policy": "camera=(), microphone=(), geolocation=()",
@@ -137,27 +166,37 @@ export function withoutEdgeInjection(cacheControl: string | null): string {
     : `${cacheControl}, no-transform`;
 }
 
-/** The embed page's: any site may frame it, and it posts no form. */
-export const EMBED_CSP =
-  "frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'none'";
+/**
+ * The embed page's: the site's own, but any site may frame it, and it
+ * posts no form.
+ */
+export function embedCsp(hashes: readonly string[] = []): string {
+  return (
+    pageHeaders(undefined, false, hashes)["content-security-policy"] ?? ""
+  )
+    .replace("frame-ancestors 'self'", "frame-ancestors *")
+    .replace("form-action 'self'", "form-action 'none'");
+}
 
 /**
  * The headers a page the Worker renders leaves with: the site's own,
- * except that the embed page (/embed/<shareId>) may be framed by any
- * site. No other path may be.
+ * with the hashes of the inline scripts Astro rendered on it, except
+ * that the embed page (/embed/<shareId>) may be framed by any site. No
+ * other path may be.
  */
 export function headersFor(
   pathname: string,
   issuer?: string,
+  hashes: readonly string[] = [],
 ): Readonly<Record<string, string>> {
   const headers = {
-    ...pageHeaders(issuer, analyticsAllowed(pathname)),
+    ...pageHeaders(issuer, analyticsAllowed(pathname), hashes),
     ...(CAPABILITY_PAGE.test(pathname)
       ? { "referrer-policy": "strict-origin" }
       : {}),
   };
   return /^\/embed\/[^/]+\/?$/.test(pathname)
-    ? { ...headers, "content-security-policy": EMBED_CSP }
+    ? { ...headers, "content-security-policy": embedCsp(hashes) }
     : headers;
 }
 
@@ -169,6 +208,20 @@ export function headersFor(
  * another page's logs or its visit statistics.
  */
 const CAPABILITY_PAGE = /^\/(?:story|mine|s|series|embed)(?:[/.?]|$)/;
+
+/**
+ * Whether a response's CSP is the one Astro rendered for a page (its
+ * script hashes, to fold into the site's policy), not one a story's
+ * data or player carries (media.ts), which is kept as it is.
+ */
+export function astroPolicy(policy: string | null): boolean {
+  return (
+    policy !== null &&
+    /(^|;)\s*script-src\b/.test(policy) &&
+    !/\bsandbox\b/.test(policy) &&
+    !/\bframe-ancestors\b/.test(policy)
+  );
+}
 
 /**
  * How long a browser keeps the site's player: for good, since its
@@ -192,9 +245,10 @@ export const PLAYER_CACHE = "public, max-age=31536000, immutable";
  * document itself the site's page CSP, without the sandbox and with
  * the network.
  */
-export function headersFile(): string {
-  // The static pages are the public ones: home, /mcp, /privacy, /terms.
-  const lines = Object.entries(pageHeaders(undefined, true)).map(
+export function headersFile(hashes: readonly string[] = []): string {
+  // The static pages are the public ones: home, /mcp, /privacy, /terms,
+  // with the hashes of their inline scripts (scripts/static-csp.ts).
+  const lines = Object.entries(pageHeaders(undefined, true, hashes)).map(
     ([k, v]) => `  ${k}: ${v}`,
   );
   const story = `  ! content-security-policy\n  content-security-policy: ${STORY_CSP}`;
@@ -211,4 +265,23 @@ export function headersFile(): string {
   ]
     .join("\n\n")
     .concat("\n");
+}
+
+/**
+ * The static files' headers (headersFile, as the build left them, with
+ * whatever the adapter added) with the static pages' inline script
+ * hashes in the `/*` rule's CSP (scripts/static-csp.ts). Every other
+ * rule is kept as it is.
+ */
+export function headersWithHashes(
+  file: string,
+  hashes: readonly string[],
+): string {
+  const csp = pageHeaders(undefined, true, hashes)["content-security-policy"];
+  const rule =
+    /(^|\n)(\/\*\n(?: {2}[^\n]*\n)*?) {2}content-security-policy: [^\n]*\n/;
+  if (!rule.test(file)) {
+    throw new Error("the static headers have no /* rule with a CSP");
+  }
+  return file.replace(rule, `$1$2  content-security-policy: ${csp ?? ""}\n`);
 }

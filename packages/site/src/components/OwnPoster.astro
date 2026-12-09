@@ -29,12 +29,37 @@ const { id, beats, width, height, eager = false } = Astro.props;
           height={height}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
-          onerror="this.remove()"
+          data-own-poster
         />
       </picture>
     )
   }
 </div>
+
+<script>
+  // A picture that fails to load takes itself away: by a listener, not
+  // an onerror attribute, which the site's CSP refuses as inline script
+  // (security.ts). One that failed before this ran goes too.
+  document.addEventListener(
+    "error",
+    (e) => {
+      if (
+        e.target instanceof HTMLImageElement &&
+        e.target.matches("img[data-own-poster]")
+      ) {
+        e.target.remove();
+      }
+    },
+    true,
+  );
+  for (const img of document.querySelectorAll<HTMLImageElement>(
+    "img[data-own-poster]",
+  )) {
+    if (img.complete && img.naturalWidth === 0) {
+      img.remove();
+    }
+  }
+</script>
 
 <style>
   .own {

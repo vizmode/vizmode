@@ -82,7 +82,7 @@ void suite("analytics", () => {
       const csp = headersFor(p)["content-security-policy"] ?? "";
       assert.match(
         csp,
-        new RegExp(`script-src 'self' 'unsafe-inline' ${BEACON_SOURCE}(;|$)`),
+        new RegExp(`script-src 'self' ${BEACON_SOURCE}(;|$)`),
         p,
       );
       assert.match(
@@ -105,7 +105,7 @@ void suite("analytics", () => {
     // the story CSP, which reaches nothing.
     assert.match(
       headersFile(),
-      /^\/\*\n.*script-src 'self' 'unsafe-inline' https:\/\/static\.cloudflareinsights\.com;/,
+      /^\/\*\n.*script-src 'self' https:\/\/static\.cloudflareinsights\.com;/,
     );
     assert.doesNotMatch(STORY_CSP, /cloudflareinsights/);
   });

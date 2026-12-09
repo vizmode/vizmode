@@ -220,6 +220,38 @@ void suite("a story's name", () => {
     );
   });
 
+  void test("bidirectional controls and zero widths never reach a name, from the model or the person; right-to-left text does", async () => {
+    const { s } = await open();
+    const named = await s.submit(
+      DOT({
+        title: "\u202ESdot\u200B",
+        description: "\uFEFFSome \u2066dots\u2069.",
+      }),
+    );
+    assert.ok(named.ok, JSON.stringify(named));
+    assert.equal(s.record.title, "Sdot");
+    assert.equal(s.record.description, "Some dots.");
+    assert.equal(
+      await s.rename({
+        title: "\u200F\u05E0\u05E7\u05D5\u05D3\u05D5\u05EA\u202C",
+      }),
+      true,
+    );
+    assert.equal(s.record.title, "\u05E0\u05E7\u05D5\u05D3\u05D5\u05EA");
+    // Nothing but controls is an empty name: the model's again.
+    assert.equal(await s.rename({ title: "\u200B\u202E" }), true);
+    assert.equal(s.record.title, undefined);
+    // The model's series, named with them, is made without them.
+    const series = await s.submit(
+      DOT({ series: "\u202ENaming lessons\uFEFF" }),
+    );
+    assert.ok(series.ok, JSON.stringify(series));
+    assert.match(
+      series.snapshot,
+      /^series: "Naming lessons" · 1 of 1, private$/m,
+    );
+  });
+
   void test("the CLI shows the name, whose each part is, and renames it as the person's", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-name-cli-"));
     try {

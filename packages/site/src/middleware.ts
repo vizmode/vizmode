@@ -8,7 +8,13 @@
 import { defineMiddleware } from "astro:middleware";
 import { siteEnv } from "./env.ts";
 import { analyticsAllowed } from "./analytics.ts";
-import { headersFor, toHttps, withoutEdgeInjection } from "./security.ts";
+import {
+  astroPolicy,
+  headersFor,
+  scriptHashes,
+  toHttps,
+  withoutEdgeInjection,
+} from "./security.ts";
 import { limited } from "./limits.ts";
 import { isViewerApi } from "./routes.ts";
 import { serveViewerApi } from "./viewer.ts";
@@ -48,9 +54,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = new Response(...(await responseParts(next)));
   const issuer = new URL(env.VIZMODE_ISSUER).origin;
   const site = new URL(env.VIZMODE_ORIGIN).origin;
+  // The CSP Astro rendered for the page names its inline scripts'
+  // hashes (astro.config.ts): they join the site's policy, which takes
+  // its place.
+  const rendered = response.headers.get("content-security-policy");
+  if (astroPolicy(rendered)) {
+    response.headers.delete("content-security-policy");
+  }
   const headers = headersFor(
     context.url.pathname,
     issuer === site ? undefined : issuer,
+    astroPolicy(rendered) ? scriptHashes(rendered) : [],
   );
   for (const [k, v] of Object.entries(headers)) {
     // A story's data carries its own CSP (media.ts).

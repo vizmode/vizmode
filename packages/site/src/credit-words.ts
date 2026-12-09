@@ -27,6 +27,38 @@ export function minutesWord(n: number): string {
   return `${count(n)} ${Math.abs(n) === 1 ? "minute" : "minutes"}`;
 }
 
+/**
+ * Every minute deleting the account loses, in whole minutes (0 with no
+ * billing to ask): those bought, those the maintainer granted and the
+ * never-expiring ones promo codes gave (the bought pot holds all three),
+ * and the ones codes gave that expire, while they haven't. The month's
+ * free minutes aren't the person's to lose.
+ */
+export function minutesLost(
+  c: CreditsView | null,
+  now: number = Date.now(),
+): number {
+  if (c === null) {
+    return 0;
+  }
+  const expiring = c.expiring
+    .filter((e) => Date.parse(e.expiresAt) > now)
+    .reduce((sum, e) => sum + Math.max(0, e.chars), 0);
+  return minutesIn(Math.max(0, c.bought) + expiring, c.charsPerMinute);
+}
+
+/** What deleting the account says of them, when there are any. */
+export function lostWords(minutes: number): string {
+  return `You have ${minutesWord(minutes)} you bought (or were given); deleting your account loses them, and they aren't refunded.`;
+}
+
+/** What the person ticks to say they understand. */
+export const LOST_AGREED =
+  "I understand these minutes are lost, and not refunded.";
+
+/** The form's word that they did. */
+export const LOST_FIELD = { name: "minutes", value: "lost" } as const;
+
 /** Characters as whole minutes, rounded down; never below none. */
 export function minutesIn(chars: number, perMinute: number): number {
   return perMinute > 0 ? Math.floor(Math.max(0, chars) / perMinute) : 0;

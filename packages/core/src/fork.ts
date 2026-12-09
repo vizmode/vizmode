@@ -42,6 +42,7 @@ import type {
 } from "./session.ts";
 import type { SourceEntry } from "./sources.ts";
 import type { StoryContent } from "./story.ts";
+import { withoutControls } from "./naming.ts";
 import { UNDATED, storyContent, undated } from "./story.ts";
 
 /** The version of the public form this code writes and reads. */
@@ -721,9 +722,13 @@ export function readPublicStory(value: unknown): PublicStory {
         );
   return {
     format: PUBLIC_STORY_FORMAT,
-    ...(typeof o["title"] === "string" ? { title: o["title"] } : {}),
+    // Taken as any name is taken, without bidirectional controls or
+    // zero widths, wherever the form came from (naming.ts).
+    ...(typeof o["title"] === "string"
+      ? { title: withoutControls(o["title"]) }
+      : {}),
     ...(typeof o["description"] === "string"
-      ? { description: o["description"] }
+      ? { description: withoutControls(o["description"]) }
       : {}),
     ...(isCategoryId(o["category"]) ? { category: o["category"] } : {}),
     ...(posterOf === undefined ? {} : { poster: posterOf }),

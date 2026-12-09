@@ -11,6 +11,7 @@
  * the site asks for after this (its account.ts).
  */
 
+import { withoutControls } from "@vizmode/core/naming";
 import { CREDIT_LIMIT, creditOf } from "@vizmode/core/licenses";
 import { isHandleForm } from "@vizmode/site/handles";
 import type {
@@ -73,6 +74,7 @@ export async function checkHandle(
   if (typeof handle !== "string") {
     return { ok: false, problems: ["Choose a handle."] };
   }
+  handle = withoutControls(handle);
   const problems = await publicDomain(env).checkHandle(personId, handle);
   return problems.length === 0 ? { ok: true, handle } : { ok: false, problems };
 }
@@ -85,6 +87,7 @@ export async function changeHandle(
   if (typeof handle !== "string") {
     return { ok: false, problems: ["Choose a handle."] };
   }
+  handle = withoutControls(handle);
   const s = await studioOf(env, personId);
   const claimed = await publicDomain(env).claimHandle(personId, handle);
   if (!claimed.ok) {

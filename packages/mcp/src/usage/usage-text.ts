@@ -84,6 +84,14 @@ export function publishRefused(r: Refusal, now: number): string {
 }
 
 /**
+ * Why a published series' new words weren't taken: each goes to review,
+ * and counts against publishing's limit, which stories share.
+ */
+export function seriesWordsRefused(r: Refusal, now: number): string {
+  return `You've sent ${count(r.limit)} stories and series to review in the last hour, VizMode's limit. Try again in ${wait(r.until, now)}.`;
+}
+
+/**
  * Why a published story still lacks voice, for its author on the site,
  * while voice is paused: gallery stories are always voiced.
  */

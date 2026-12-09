@@ -26,6 +26,8 @@ import { publicDomain } from "../public/public-client.ts";
 import type { SeriesOwned } from "../public/public-domain.ts";
 import { waitingOf } from "../series-page/series-page.ts";
 import { studio } from "../studio/studio-client.ts";
+import { isPerson } from "../usage/usage-ops.ts";
+import { seriesWordsRefused } from "../usage/usage-text.ts";
 import type * as Series from "./series.ts";
 import type { Listed, Step } from "./series-ops.ts";
 
@@ -58,9 +60,60 @@ function stepOf<T, U>(step: Step<T>, value: (v: T) => U): SeriesStep<U> {
     : { ok: false, problem: forModel(step.problems) };
 }
 
+/**
+ * Whether a change to a series' title or description goes to review
+ * again: the series is published or its words wait in review, and the
+ * change says something its words don't already.
+ */
+export function resubmits(
+  owned: SeriesOwned,
+  change: { readonly title?: string; readonly description?: string | null },
+): boolean {
+  const waiting =
+    owned.submission === null ? null : waitingOf(owned.submission);
+  if (
+    waiting === null ||
+    !(owned.submission!.state === "published" || waiting.state === "in-review")
+  ) {
+    return false;
+  }
+  const live = owned.live;
+  const said = (d: string | null | undefined): string | null => {
+    const t = d?.trim() ?? "";
+    return t === "" ? null : t;
+  };
+  return (
+    live === null ||
+    (change.title !== undefined && change.title.trim() !== live.title) ||
+    (change.description !== undefined &&
+      said(change.description) !== said(live.description))
+  );
+}
+
+/**
+ * New words for a series that go to review count against publishing's
+ * limit, as a published story's rename does, since each is a review:
+ * why not, in the person's words, or null to go on.
+ */
+export async function admitWords(
+  env: Pick<Env, "AUTH">,
+  studioId: string,
+): Promise<string | null> {
+  if (!isPerson(studioId)) {
+    return null;
+  }
+  const admitted = await env.AUTH.admitWork(studioId, {
+    kind: "publish",
+    amount: 1,
+  });
+  return admitted.refusal === null
+    ? null
+    : seriesWordsRefused({ ...admitted.refusal }, Date.now());
+}
+
 /** The keeper a story of `studioId`'s session runs with. */
 export function seriesKeeper(
-  env: Pick<Env, "StudioDomain" | "PublicDomain">,
+  env: Pick<Env, "StudioDomain" | "PublicDomain" | "AUTH">,
   studioId: string,
 ): SeriesKeeper {
   const s = () => studio(env, { studioId });
@@ -174,6 +227,12 @@ export function seriesKeeper(
       const owned = await byPage(id);
       if (owned === null) {
         return NO_SERIES;
+      }
+      if (resubmits(owned, change)) {
+        const refusal = await admitWords(env, studioId);
+        if (refusal !== null) {
+          return { ok: false, problem: forModel([refusal]) };
+        }
       }
       const step = (await s().updateSeries(owned.seriesId, {
         ...(change.title === undefined ? {} : { title: change.title }),

@@ -246,6 +246,19 @@ export function credit(
     lot: p.promo?.useId ?? null,
     expiresAt: null,
   });
+  // A refund or chargeback told before the payment was credited is
+  // applied now, once, in the order told.
+  for (const pending of CreditsSql.takePendingRefunds(
+    context.sql,
+    context,
+    p.intent,
+  )) {
+    if (pending.kind === "dispute") {
+      dispute(access, { intent: p.intent, cents: pending.cents }, now);
+    } else {
+      refund(access, { intent: p.intent, refunded: pending.cents }, now);
+    }
+  }
   return "applied";
 }
 
@@ -260,12 +273,20 @@ export function refund(
   access: CreditsContextAccess,
   r: { readonly intent: string; readonly refunded: number },
   now: number,
-): "applied" | "duplicate" | "unknown payment" {
+): "applied" | "duplicate" | "pending" {
   const { context } = access;
   const { sql } = context;
   const purchase = CreditsSql.selectPurchase(sql, context, r.intent);
   if (purchase === undefined || (purchase.cents ?? 0) <= 0) {
-    return "unknown payment";
+    // Told before its payment was credited: kept for when it is.
+    CreditsSql.insertPendingRefund(
+      sql,
+      context,
+      r.intent,
+      { kind: "refund", cents: r.refunded },
+      now,
+    );
+    return "pending";
   }
   const paid = purchase.cents!;
   const before = CreditsSql.refundedOf(sql, context, r.intent);
@@ -273,9 +294,73 @@ export function refund(
   if (newly <= 0) {
     return "duplicate";
   }
+  takeBack(access, purchase, newly, null, now);
+  return "applied";
+}
+
+/**
+ * Takes back, for a chargeback, the share of a purchase's minutes its
+ * disputed amount is of, as far as they are left and as a refund would
+ * (what was refunded or disputed before is never taken twice), and
+ * stops auto top-up, forgetting the card: nothing is charged to a card
+ * whose holder disputed a charge, until a new purchase saves one.
+ */
+export function dispute(
+  access: CreditsContextAccess,
+  d: { readonly intent: string; readonly cents: number },
+  now: number,
+): "applied" | "duplicate" | "pending" {
+  const { context } = access;
+  const { sql } = context;
+  CreditsSql.updateAccount(
+    sql,
+    {
+      personId: context.personId,
+      autoTopUp: 0,
+      paymentMethod: null,
+      topUpStartedAt: null,
+    },
+    now,
+  );
+  const purchase = CreditsSql.selectPurchase(sql, context, d.intent);
+  if (purchase === undefined || (purchase.cents ?? 0) <= 0) {
+    // Told before its payment was credited: kept for when it is.
+    CreditsSql.insertPendingRefund(
+      sql,
+      context,
+      d.intent,
+      { kind: "dispute", cents: d.cents },
+      now,
+    );
+    return "pending";
+  }
+  const before = CreditsSql.refundedOf(sql, context, d.intent);
+  const newly = Math.min(d.cents, purchase.cents! - before.cents);
+  if (newly <= 0) {
+    return "duplicate";
+  }
+  takeBack(access, purchase, newly, "disputed", now);
+  return "applied";
+}
+
+/** A refund entry for `newly` cents of a purchase, of what is left. */
+function takeBack(
+  access: CreditsContextAccess,
+  purchase: Credits.Entry,
+  newly: number,
+  why: string | null,
+  now: number,
+): void {
+  const { context } = access;
+  const { sql } = context;
+  const paid = purchase.cents!;
   const owed = Math.round((purchase.chars * newly) / paid);
   const balance = Math.max(0, CreditsSql.boughtBalance(sql, context));
   const taken = Math.min(owed, balance);
+  const spent =
+    taken < owed
+      ? `${owed - taken} characters of it were spent before the refund`
+      : null;
   CreditsSql.insertEntry(sql, context, {
     at: now,
     kind: "refund",
@@ -283,16 +368,12 @@ export function refund(
     month: monthOf(now),
     chars: -taken,
     cents: -newly,
-    paymentIntent: r.intent,
+    paymentIntent: purchase.paymentIntent,
     auto: purchase.auto,
-    note:
-      taken < owed
-        ? `${owed - taken} characters of it were spent before the refund`
-        : null,
+    note: why === null ? spent : spent === null ? why : `${why}: ${spent}`,
     lot: null,
     expiresAt: null,
   });
-  return "applied";
 }
 
 /** The most minutes the maintainer may grant at once. */
@@ -502,6 +583,7 @@ export function topUpDue(
     account?.autoTopUp !== 1 ||
     account.customerId === null ||
     account.paymentMethod === null ||
+    account.topUpProcessing === 1 ||
     (account.topUpStartedAt !== null &&
       now - account.topUpStartedAt < TOPUP_PENDING_MS)
   ) {
@@ -609,10 +691,16 @@ export async function topUp(
       return "bought";
     }
     if (intent.status === "processing") {
-      // Its webhook credits it, or turns auto top-up off.
+      // Its webhook credits it, or turns auto top-up off. Until then
+      // no other top-up starts, however long it takes: it isn't
+      // credited, so the monthly ceiling can't count it yet.
       CreditsSql.updateAccount(
         context.sql,
-        { personId: context.personId, topUpAttempt: due.attempt },
+        {
+          personId: context.personId,
+          topUpAttempt: due.attempt,
+          topUpProcessing: 1,
+        },
         at,
       );
       return "pending";
@@ -666,6 +754,7 @@ export function settle(
       personId: context.personId,
       topUpAttempt: attempt,
       topUpStartedAt: null,
+      topUpProcessing: 0,
       ...(failure === null
         ? {}
         : { autoTopUp: 0, notice: failure, noticeAt: now }),
