@@ -14,6 +14,8 @@ import {
   ellipse,
   group,
   polygon,
+  rect,
+  text,
 } from "../src/std.ts";
 
 const shaper = await testShaper();
@@ -213,6 +215,188 @@ void suite("Connectors end on a shape's outline", () => {
     );
     assert.deepEqual(errors(f), []);
     assert.deepEqual(anchor(f, "c", "to"), [-3, 0]);
+  });
+});
+
+/**
+ * A bar 13.6 wide of six segments side by side, each keyed and with its
+ * name written in it, as a wide custom drawing keys its parts.
+ */
+const Strip = component({
+  props: z.object({}),
+  render: () => {
+    const widths = [1.6, 2.2, 3.6, 3.0, 1.8, 1.4];
+    let x = -6.8;
+    return widths.map((w, i) => {
+      const g = group({ key: `s${i}`, at: [x + w / 2, 0] }, [
+        rect(w, 0.9, { fill: "#1d3a3a", color: "teal" }),
+        text(`s${i}`, { size: 0.24 }),
+      ]);
+      x += w;
+      return g;
+    });
+  },
+});
+
+void suite("Connectors come into a part by the side that faces them", () => {
+  const library = new Map<string, Component>([...LIBRARY, ["Strip", Strip]]);
+  const sources = ["a", "b", "c", "d", "e", "f"];
+  const wide = (extra: Partial<SceneNode["props"]> = {}): Scene =>
+    scene([
+      ...sources.map((id): SceneNode => ({
+        id,
+        use: "Box",
+        props: { label: id },
+      })),
+      {
+        id: "row",
+        use: "Row",
+        props: { items: sources, gap: 0.35 },
+        place: { at: "top", margin: 1.1 },
+      },
+      { id: "bar", use: "Strip", place: { center: [0, -1.4] } },
+      ...sources.map((id, i): SceneNode => ({
+        id: `k${i}`,
+        use: "Connector",
+        props: { from: id, to: `bar.s${i}`, ...extra },
+      })),
+    ]);
+
+  void test("a row above a wide bar meets each segment at its top, crossing nothing", () => {
+    const f = evaluateScene(wide(), library, shaper);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(
+      f.issues.filter((i) => i.severity === "warning").map(formatIssue),
+      [],
+    );
+    for (const [i] of sources.entries()) {
+      const seg = f.nodes.get("bar")!.parts[`s${i}`]!;
+      const end = anchor(f, `k${i}`, "to");
+      near(end[1], seg.y1, 0.12);
+      assert.ok(
+        end[0] > seg.x0 && end[0] < seg.x1,
+        `k${i} ends in its segment`,
+      );
+    }
+  });
+
+  void test('"enter" sets the side it comes in by', () => {
+    const f = evaluateScene(
+      scene([
+        {
+          id: "a",
+          use: "Box",
+          props: { label: "a" },
+          place: { center: [-4, 2] },
+        },
+        {
+          id: "b",
+          use: "Box",
+          props: { label: "b" },
+          place: { center: [3, -1] },
+        },
+        {
+          id: "k",
+          use: "Connector",
+          props: { from: "a", to: "b", enter: "left" },
+        },
+        {
+          id: "j",
+          use: "Connector",
+          props: { from: "a", to: "b", enter: "bottom" },
+        },
+      ]),
+      library,
+      shaper,
+    );
+    const b = f.nodes.get("b")!.box;
+    const left = anchor(f, "k", "to");
+    near(left[0], b.x0, 0.12);
+    near(left[1], (b.y0 + b.y1) / 2, 1e-6);
+    const bottom = anchor(f, "j", "to");
+    near(bottom[1], b.y0, 0.12);
+    near(bottom[0], (b.x0 + b.x1) / 2, 1e-6);
+  });
+
+  void test("a line of code, with lines above it, is still met from the side", () => {
+    const f = evaluateScene(
+      scene([
+        {
+          id: "code",
+          use: "Code",
+          props: { source: "let a = 1;\nlet b = 2;\nlet c = a + b;" },
+          place: { center: [0, -1] },
+        },
+        {
+          id: "n",
+          use: "Box",
+          props: { label: "n" },
+          place: { center: [-4, 2.5] },
+        },
+        { id: "k", use: "Connector", props: { from: "n", to: "code.l3" } },
+      ]),
+      library,
+      shaper,
+    );
+    const line = f.nodes.get("code")!.parts.l3!;
+    const end = anchor(f, "k", "to");
+    near(end[1], (line.y0 + line.y1) / 2, 1e-6);
+  });
+
+  void test("a Connector from a ring of arrows leaves from the ring, not the empty corner of its box", () => {
+    const items = ["p", "q", "r", "s"];
+    const f = evaluateScene(
+      scene([
+        ...items.map((id): SceneNode => ({
+          id,
+          use: "Box",
+          props: { label: id },
+        })),
+        {
+          id: "loop",
+          use: "Cycle",
+          props: { items, radius: 1.7 },
+          place: { center: [-3, 1.2] },
+        },
+        {
+          id: "out",
+          use: "Box",
+          props: { label: "out" },
+          place: { beside: "loop", side: "below", gap: 1.4, align: "end" },
+        },
+        { id: "k", use: "Connector", props: { from: "loop", to: "out" } },
+      ]),
+      library,
+      shaper,
+    );
+    assert.deepEqual(errors(f), []);
+    const start = anchor(f, "k", "from");
+    const ring = f.marks.filter((m) => m.node === "loop");
+    const box = f.nodes.get("loop")!.box;
+    assert.ok(
+      start[1] > box.y0 + 0.2,
+      `it starts at ${start.join(", ")}, on the box's edge`,
+    );
+    // On what the ring paints: within a stroke's reach of one of its arcs.
+    const onRing = ring.some((m) =>
+      m.path.some((sub) => {
+        for (let i = 0; i + 1 < sub.pts.length; i += 2) {
+          const x =
+            m.matrix[0] * sub.pts[i]! +
+            m.matrix[2] * sub.pts[i + 1]! +
+            m.matrix[4];
+          const y =
+            m.matrix[1] * sub.pts[i]! +
+            m.matrix[3] * sub.pts[i + 1]! +
+            m.matrix[5];
+          if (Math.hypot(x - start[0], y - start[1]) < 0.25) {
+            return true;
+          }
+        }
+        return false;
+      }),
+    );
+    assert.ok(onRing, `it starts at ${start.join(", ")}, off the ring`);
   });
 });
 
