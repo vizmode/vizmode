@@ -9,6 +9,7 @@
 
 import { ICON_KINDS } from "@vizmode/scene";
 import type { Library } from "@vizmode/scene/fold";
+import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import { signature } from "./signature.ts";
 
 export const TOPICS = [
@@ -1271,7 +1272,8 @@ Drive the whole machine from one param that counts cycles, and give each part it
   const needle = lerp(1.4, -0.4, triangle(phase));  // down and back up once a cycle
   const feed = window(phase, 0.88, 1);              // 0 until 0.88, eased up to 1 by the cycle's end
   const crank = polar(0.6, 90 - 360 * phase, [2, 0]);   // a point going round, clockwise from the top
-The kit: clamp(x, lo=0, hi=1) lerp(a, b, t) smoothstep(t) remap(x, a0, a1, b0=0, b1=1) (held at the ends) window(phase, a, b, ease="smooth") between(s, a, b, fade=0.05) ease(kind, t) wrap(x, period=1) cycle(x) triangle(phase) square(phase, duty=0.5) polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
+The kit, the same functions an expression calls: ${sharedFunctions()}; and cycle(x), ease(kind, t) and polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
+${COMPONENT_DIFFERENCES}.
 Before committing, look at the machine at several positions: scene_check with "sweep": {"s": [3.1, 3.5, 3.9]} draws the beat's end at each.
 
 PHASES THAT HAND OVER

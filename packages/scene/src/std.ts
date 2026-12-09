@@ -624,9 +624,13 @@ export const vec = {
   ],
 };
 
-/** Mixes two colors perceptually. `t` = 0 gives `a`, 1 gives `b`. */
+/**
+ * Mixes two colors perceptually. `t` = 0 gives `a`, 1 gives `b`, held to
+ * 0..1 as an expression's mix() holds it.
+ */
 export function mix(a: string, b: string, t: number): string {
-  return formatColor(lerpColor(parseColor(a), parseColor(b), t));
+  const amount = Math.min(1, Math.max(0, t));
+  return formatColor(lerpColor(parseColor(a), parseColor(b), amount));
 }
 
 /**
