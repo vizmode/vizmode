@@ -1540,7 +1540,18 @@ The user asked, after the security audit: "After you complete the audit, have an
 
 **Unchanged and still true:** the five rules, the series lists in stories 1 and 8, the Wilson figures (z = 1.96 gives 0.8256 and 0.7225), the sources card, and the protocols and sign-in.
 
-**Updating the published stories has no path that keeps them.** `review import` always makes a new story of the curated studio (review-ops.ts `importStory`). `--again` only lifts the title check. So the drafts go out as new stories with new addresses, and the old ones are taken out of the gallery, after which their pages answer 404. That breaks README.md's link to story 2 and resets votes and views. A `review import <session> --into <gallery id>` that forks into the existing story and resubmits it as a change would keep addresses, votes and views. It would also keep the approved version in the gallery until the change passes, as a person's story does. That is not built. No route changes a curated series' words either (`review series` has create, order and delete), so the series keeps its description, which still fits.
+**Updating the published stories.** At the audit, `review import` could only make a new story of the curated studio (review-ops.ts `importStory`), so an update would have changed every address. `review import <session> --into <gallery id>` was built for this, and merged on main at 59f54dc. It sends the session as a new revision of the same story, which goes to review as a change while the gallery keeps the approved version. Addresses, votes, views, series and links all stay. `--dry-run` says what would change and writes nothing.
+
+**Voiced (2026-12-09).** The 39 rewritten lines were voiced through the normal commit path, with the key from the secrets file:
+- `cli.ts beat <stored beat> --replace bN`, run on each changed beat. The CLI waits for a beat's speech before it exits.
+- 7,151 characters, about 8.3 minutes at 860 a minute.
+- No other line was voiced again: every unchanged line's digest still matched its stored audio.
+- Every line of the eight stories now has voice.
+
+**Checked against the real audio.**
+- The stricter check, run again over every beat with the voice in place, gives nothing on the 24 changed beats. Only the four warnings of untouched beats remain.
+- A short film from each new change's anchor word found one late change. Story 2 b4's b6 returned at the line's end, because `"at": "end"` names the line's end, not the word "end". It now returns on "tells", and the text and audio are unchanged.
+- Story 5's button morphs to Pause on "plays straight on" and has finished by the next line.
 
 **Found on the way, not fixed:**
 - packages/mcp/README.md still says a share link's player is the story "as it stands, served no-store". It now plays an R2 snapshot at a revision address.
