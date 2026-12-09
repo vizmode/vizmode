@@ -521,6 +521,12 @@ void suite(
           exact: true,
         });
         assert.equal(await confirm.isDisabled(), true, "waits for her handle");
+        // With no minutes bought or given, nothing is said of losing them.
+        assert.equal(await tab.locator("[data-minutes-lost]").count(), 0);
+        assert.equal(
+          await tab.getByText(/you bought \(or were given\)/).count(),
+          0,
+        );
         await tab.getByLabel("To confirm, type ada-draws").fill("ada-draw");
         assert.equal(await confirm.isDisabled(), true);
         await tab.getByLabel("To confirm, type ada-draws").fill("ada-draws");

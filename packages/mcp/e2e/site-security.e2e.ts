@@ -66,6 +66,12 @@ const STRIPE_FIXTURES = {
     id: "cus_fixture",
     object: "customer",
   }),
+  // Bob's customer, deleted with his account.
+  "DELETE https://api.stripe.com/v1/customers/cus_bob": JSON.stringify({
+    id: "cus_bob",
+    object: "customer",
+    deleted: true,
+  }),
   "POST https://api.stripe.com/v1/checkout/sessions": JSON.stringify({
     id: "cs_test_fixture",
     object: "checkout.session",
@@ -897,6 +903,108 @@ void suite(
       } finally {
         await webkit.close();
       }
+    });
+
+    void test("deleting an account with minutes bought says they're lost and not refunded, and waits for the person's word", async () => {
+      const bobId = (
+        bob.browser.cookie(AUTH, "__Host-vizmode-session") ?? ""
+      ).split(".")[0]!;
+      const meta = {
+        personId: bobId,
+        pack: "70",
+        chars: String(70 * PER_MINUTE),
+        kind: "checkout",
+      };
+      const paid = signed("payment_intent.succeeded", {
+        id: "pi_bob_1",
+        object: "payment_intent",
+        amount: 1000,
+        amount_received: 1000,
+        currency: "usd",
+        status: "succeeded",
+        customer: "cus_bob",
+        payment_method: "pm_bob",
+        setup_future_usage: "off_session",
+        metadata: meta,
+      });
+      const r = await s.fetch(`${AUTH}/stripe/webhook`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "stripe-signature": paid.signature,
+        },
+        body: paid.body,
+      });
+      assert.equal(r.status, 200, await r.text());
+      const handle = (
+        (await (await bob.browser.request(`${SITE}/account`)).text()).match(
+          // His handle as given at sign-up, which he never changed.
+          /\b([a-z]+-[a-z]+-\d{3})\b/,
+        ) ?? []
+      )[1];
+      assert.ok(handle !== undefined, "Bob's handle");
+      const LOST =
+        "You have 70 minutes you bought (or were given); deleting your account loses them, and they aren't refunded.";
+
+      // Without his word, the page deletes nothing, and says why.
+      const unsaid = (await (
+        await post(
+          bob.browser,
+          "/account",
+          { action: "delete", confirm: handle },
+          own,
+        )
+      ).json()) as { ok: boolean; problems?: string[] };
+      assert.deepEqual(unsaid, {
+        ok: false,
+        problems: [LOST, "Say that you understand, to delete your account."],
+      });
+
+      // In the dialog: said, and Delete waits for the box as for his handle.
+      const context = await chrome.newContext();
+      await context.addCookies(
+        [...bob.browser.cookies(AUTH)].map(([name, value]) => ({
+          name,
+          value,
+          domain: "localhost",
+          path: "/",
+          secure: true,
+          httpOnly: true,
+          sameSite: "Lax" as const,
+        })),
+      );
+      const tab = await context.newPage();
+      await tab.goto(`${SITE}/account`);
+      for (let i = 0; i < 20; i++) {
+        await tab
+          .getByRole("button", { name: "Delete account…" })
+          .click()
+          .catch(() => undefined);
+        if ((await tab.locator("[role=alertdialog]").count()) > 0) {
+          break;
+        }
+        await tab.waitForTimeout(250);
+      }
+      const dialog = tab.locator("[role=alertdialog]");
+      await dialog.getByText(LOST).waitFor();
+      const confirm = dialog.getByRole("button", {
+        name: "Delete account",
+        exact: true,
+      });
+      await dialog.getByLabel(`To confirm, type ${handle}`).fill(handle);
+      assert.equal(await confirm.isDisabled(), true, "waits for the box");
+      await dialog
+        .getByRole("checkbox", {
+          name: "I understand these minutes are lost, and not refunded.",
+        })
+        .click();
+      assert.equal(await confirm.isDisabled(), false);
+      const axed = await audit(tab);
+      assert.deepEqual(axed, [], `axe: the dialog: ${JSON.stringify(axed)}`);
+      await confirm.click();
+      await tab.waitForURL((u) => u.pathname === "/");
+      await context.close();
+      assert.deepEqual(refused(harness), []);
     });
   },
 );

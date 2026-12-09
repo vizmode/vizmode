@@ -27,6 +27,29 @@ export function minutesWord(n: number): string {
   return `${count(n)} ${Math.abs(n) === 1 ? "minute" : "minutes"}`;
 }
 
+/**
+ * The minutes a person bought, or was given, that deleting their
+ * account loses: their bought pot, in whole minutes (0 with no billing
+ * to ask). Minutes given by a promotional code, once there are any,
+ * belong here too; until then the bought pot holds the maintainer's
+ * grants beside purchases.
+ */
+export function minutesLost(c: CreditsView | null): number {
+  return c === null ? 0 : minutesIn(c.bought, c.charsPerMinute);
+}
+
+/** What deleting the account says of them, when there are any. */
+export function lostWords(minutes: number): string {
+  return `You have ${minutesWord(minutes)} you bought (or were given); deleting your account loses them, and they aren't refunded.`;
+}
+
+/** What the person ticks to say they understand. */
+export const LOST_AGREED =
+  "I understand these minutes are lost, and not refunded.";
+
+/** The form's word that they did. */
+export const LOST_FIELD = { name: "minutes", value: "lost" } as const;
+
 /** Characters as whole minutes, rounded down; never below none. */
 export function minutesIn(chars: number, perMinute: number): number {
   return perMinute > 0 ? Math.floor(Math.max(0, chars) / perMinute) : 0;

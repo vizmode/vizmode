@@ -363,6 +363,11 @@
   box-shadow: inset 0 0 0 1px
     color-mix(in oklab, var(--vm-attention) 35%, transparent);
 }
+/* In a dialog, whose words are dim, a note is read in full ink: dim on
+   its tint is below contrast. */
+.vm-dialog-body .vm-note {
+  color: var(--vm-ink);
+}
 .vm-note > :first-child {
   margin-top: 0;
 }
