@@ -313,6 +313,71 @@ void suite("an edge of the frame fixes one axis", () => {
       /place \{"align":"top","with":"a"\} fixes y, but \{"at":"topRight"\} already fixes y; give each axis one relation\. "at": "topRight" fixes both axes; its edge alone, \{"at":"right"\}, fixes only x/,
     );
   });
+
+  void test('"centerX" centers across the frame and fixes only x; "centerY" only y', () => {
+    const across = run(
+      scene([anchor, box([{ at: "centerX" }, { align: "top", with: "a" }])]),
+    );
+    assert.deepEqual(errors(across), []);
+    const b = across.nodes.get("b")!.box;
+    near((b.x0 + b.x1) / 2, 0);
+    near(b.y1, 2.5);
+    const nudged = run(
+      scene([
+        anchor,
+        box([
+          { at: "centerY", offset: [0, 1] },
+          { at: "left", margin: 1 },
+        ]),
+      ]),
+    );
+    assert.deepEqual(errors(nudged), []);
+    const c = nudged.nodes.get("b")!.box;
+    near((c.y0 + c.y1) / 2, 1);
+    near(c.x0, -8 + 1);
+    // Alone, a center line centers on both, as an edge does along it.
+    const alone = run(scene([box({ at: "centerX" })])).nodes.get("b")!.box;
+    near((alone.x0 + alone.x1) / 2, 0);
+    near((alone.y0 + alone.y1) / 2, 0);
+  });
+
+  void test('"center" with a relation that sets one axis points at the center line, and at an edge\'s own offset', () => {
+    const level = run(
+      scene([anchor, box([{ at: "center" }, { align: "top", with: "a" }])]),
+    );
+    assert.match(
+      errors(level).join("\n"),
+      /fixes y, but \{"at":"center"\} already fixes y; give each axis one relation\. "at": "center" fixes both axes; \{"at":"centerX"\} fixes only x, and \{"align":"top","with":"a"\} sets y$/,
+    );
+    const edge = run(
+      scene([
+        box([
+          { at: "top", margin: 0.3 },
+          { at: "center", offset: [2, -1] },
+        ]),
+      ]),
+    );
+    assert.match(
+      errors(edge).join("\n"),
+      /"at": "center" fixes both axes; \{"at":"centerX","offset":\[2,-1\]\} fixes only x, and \{"at":"top","margin":0.3\} sets y\. Or keep the edge alone, which centers it along that edge, and put the offset on it: \{"at":"top","margin":0.3,"offset":\[2,0\]\}$/,
+    );
+    // The edge with the offset on it does what was meant.
+    const fixed = run(
+      scene([box({ at: "top", margin: 0.3, offset: [2, 0] })]),
+    ).nodes.get("b")!.box;
+    near((fixed.x0 + fixed.x1) / 2, 2);
+    near(fixed.y1, 4.5 - 0.3);
+  });
+
+  void test('an "at" that names no point is refused with the points there are', () => {
+    const f = run(
+      scene([box({ at: "middle" } as unknown as SceneNode["place"])]),
+    );
+    assert.match(
+      errors(f).join("\n"),
+      /"at" is one of "center", "centerX", "centerY", "top", .*"bottomRight"; "centerX" centers the node across/,
+    );
+  });
 });
 
 void suite("placing by origin", () => {

@@ -83,11 +83,122 @@ const DEFAULT_PAD = 0.3;
  * Places a layer of nodes. Relations may point at nodes in this layer or
  * at nodes already placed. Problems become issues on the node, and its
  * offending relation is dropped.
+ *
+ * A node sized to the room it has ({"fit": true} or {"fill": true}) is
+ * sized by its own room alone. Where one such node is placed against
+ * another, as a fitted Column under a fitted Row, solving them together
+ * would let the solver shrink the Row to make room for the Column, since
+ * each node's own size is only a preference. So the nodes are sized in
+ * order: those placed against no other sized node first, each size then
+ * held while the nodes placed against them are sized.
  */
 export function solveLayout(
   items: readonly LayoutItem[],
   placed: ReadonlyMap<string, Placed>,
   issues: Issue[],
+): Map<string, Transform> {
+  const depth = boundDepths(items);
+  const deepest = Math.max(0, ...depth.values());
+  const pins = new Map<string, Transform>();
+  for (let d = 0; d < deepest; d++) {
+    const solved = solvePass(
+      items,
+      placed,
+      [],
+      pins,
+      (id) => depth.get(id)! <= d,
+    );
+    for (const item of items) {
+      const t = solved.get(item.id);
+      if (depth.get(item.id) === d && isBounded(item) && t !== undefined) {
+        pins.set(item.id, t);
+      }
+    }
+  }
+  return solvePass(items, placed, issues, pins, () => true);
+}
+
+/** Whether a node is sized to the room it has, by a fit or a fill. */
+function isBounded(item: LayoutItem): boolean {
+  return item.places.some((p) => isFit(p) || isFill(p));
+}
+
+/**
+ * How many nodes sized to their room each node of the layer is placed
+ * against, directly or through other nodes of the layer, along its
+ * longest chain: 0 for a node placed against none.
+ */
+function boundDepths(items: readonly LayoutItem[]): Map<string, number> {
+  const byId = new Map(items.map((it) => [it.id, it]));
+  const depth = new Map<string, number>();
+  const visiting = new Set<string>();
+  const of = (item: LayoutItem): number => {
+    const known = depth.get(item.id);
+    if (known !== undefined) {
+      return known;
+    }
+    if (visiting.has(item.id)) {
+      return 0;
+    }
+    visiting.add(item.id);
+    let d = 0;
+    for (const id of placedAgainst(item, byId)) {
+      const other = byId.get(id)!;
+      d = Math.max(d, of(other) + (isBounded(other) ? 1 : 0));
+    }
+    visiting.delete(item.id);
+    depth.set(item.id, d);
+    return d;
+  };
+  for (const item of items) {
+    of(item);
+  }
+  return depth;
+}
+
+/** The nodes of the layer a node's relations name, parts by their node. */
+function placedAgainst(
+  item: LayoutItem,
+  layer: ReadonlyMap<string, LayoutItem>,
+): Set<string> {
+  const out = new Set<string>();
+  for (const place of item.places) {
+    if (typeof place !== "object" || place === null) {
+      continue;
+    }
+    for (const key of [
+      "beside",
+      "with",
+      "inside",
+      "origin",
+      "on",
+      "sameScale",
+    ]) {
+      const v = (place as Record<string, unknown>)[key];
+      if (typeof v !== "string") {
+        continue;
+      }
+      for (const id of [v, v.split(".")[0]!]) {
+        if (id !== item.id && layer.has(id)) {
+          out.add(id);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * One solve of the layer: the fits and fills of the nodes `sizing`
+ * admits, the rest left at their own size, and the sizes in `pins`
+ * held as found.
+ */
+function solvePass(
+  items: readonly LayoutItem[],
+  placed: ReadonlyMap<string, Placed>,
+  issues: Issue[],
+  pins: ReadonlyMap<string, Transform>,
+  sizing: (id: string) => boolean,
 ): Map<string, Transform> {
   const solver = new kiwi.Solver();
   const vars = new Map<string, Vars>();
@@ -147,7 +258,9 @@ export function solveLayout(
     // A fit is no equation: it bounds the node, after the rest. So is
     // a fill, which bounds it the same way and lets a Row or a Column
     // spread its items out to meet the bounds.
-    const bound = item.places.find((place) => isFit(place) || isFill(place));
+    const bound = sizing(item.id)
+      ? item.places.find((place) => isFit(place) || isFill(place))
+      : undefined;
     const places = item.places.filter(
       (place) => !isFit(place) && !isFill(place),
     );
@@ -262,6 +375,23 @@ export function solveLayout(
           edge(item.id, "top")!,
         );
         fixedAxes.s = true;
+        const pin = pins.get(item.id);
+        if (pin !== undefined) {
+          const required = kiwi.Strength.required;
+          solver.addConstraint(
+            new kiwi.Constraint(v.s, kiwi.Operator.Eq, pin.s, required),
+          );
+          if (v.spread !== undefined && pin.spread !== undefined) {
+            solver.addConstraint(
+              new kiwi.Constraint(
+                v.spread.e,
+                kiwi.Operator.Eq,
+                pin.spread,
+                required,
+              ),
+            );
+          }
+        }
       }
     }
     // An axis no relation fixes stays where the component drew it.
@@ -459,6 +589,41 @@ function axisClash(
       }
     }
   }
+  // "center" fixes both axes; a center line, or an edge, fixes one.
+  for (const [center, rest] of [
+    [earlier, place],
+    [place, earlier],
+  ] as const) {
+    if (!("at" in center) || (center.at ?? "center") !== "center") {
+      continue;
+    }
+    const taken = claims(rest);
+    if (taken.length !== 1 || taken[0] === "s") {
+      continue;
+    }
+    const free = taken[0] === "y" ? "x" : "y";
+    const line = { ...center, at: free === "x" ? "centerX" : "centerY" };
+    const advice = `"at": "center" fixes both axes; ${JSON.stringify(line)} fixes only ${free}, and ${JSON.stringify(rest)} sets ${taken[0]}`;
+    // An edge of the same box alone centers the node along it, so the
+    // center's nudge across belongs on the edge.
+    const box = (p: Place) => ("inside" in p ? p.inside : undefined);
+    if (
+      "at" in rest &&
+      box(rest) === box(center) &&
+      ["top", "bottom", "left", "right"].includes(rest.at ?? "")
+    ) {
+      const nudge = center.offset ?? [0, 0];
+      const own = rest.offset ?? [0, 0];
+      const offset: Vec =
+        free === "x"
+          ? [own[0] + nudge[0], own[1]]
+          : [own[0], own[1] + nudge[1]];
+      const moved = offset[0] !== 0 || offset[1] !== 0;
+      const merged = moved ? { ...rest, offset } : rest;
+      return `${head}. ${advice}. Or keep the edge alone, which centers it along that edge${moved ? ", and put the offset on it" : ""}: ${JSON.stringify(merged)}`;
+    }
+    return `${head}. ${advice}`;
+  }
   return head;
 }
 
@@ -517,9 +682,9 @@ function claims(place: Place): Axis[] {
   }
   if ("at" in place) {
     const at = place.at ?? "center";
-    return at === "left" || at === "right"
+    return at === "left" || at === "right" || at === "centerX"
       ? ["x"]
-      : at === "top" || at === "bottom"
+      : at === "top" || at === "bottom" || at === "centerY"
         ? ["y"]
         : ["x", "y"];
   }
@@ -601,6 +766,13 @@ function malformed(place: Place): string | undefined {
       return `${where}: "${key}" must be a number`;
     }
   }
+  if (
+    "at" in place &&
+    place.at !== undefined &&
+    !BOX_POINTS.includes(place.at)
+  ) {
+    return `${where}: "at" is one of ${BOX_POINTS.map((p) => `"${p}"`).join(", ")}; "centerX" centers the node across, fixing only x, and "centerY" up and down, fixing only y`;
+  }
   if ("offset" in place && place.offset !== undefined) {
     // An edge moves along one axis; a point may move along both.
     const point =
@@ -620,6 +792,21 @@ function malformed(place: Place): string | undefined {
   }
   return undefined;
 }
+
+/** The points an "at" may name, of the frame or of a box it is inside. */
+const BOX_POINTS: readonly string[] = [
+  "center",
+  "centerX",
+  "centerY",
+  "top",
+  "bottom",
+  "left",
+  "right",
+  "topLeft",
+  "topRight",
+  "bottomLeft",
+  "bottomRight",
+] satisfies readonly BoxPoint[];
 
 function isNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
@@ -883,14 +1070,15 @@ function pointEquations(
   const xInset = xEdge === "left" ? inset : xEdge === "right" ? -inset : 0;
   const yInset = yEdge === "bottom" ? inset : yEdge === "top" ? -inset : 0;
   // On an edge, but at neither corner, the node is only centered along
-  // the edge, which another relation may say otherwise.
-  const edge =
-    point !== "center" && (xEdge === "centerX") !== (yEdge === "centerY");
+  // the edge, which another relation may say otherwise; a center line
+  // ("centerX") is such an edge down the middle.
+  const yieldsX = point === "centerY" || ["top", "bottom"].includes(point);
+  const yieldsY = point === "centerX" || ["left", "right"].includes(point);
   const x = eq("x", xEdge, plus(target(xEdge), xInset + offset[0]));
   const y = eq("y", yEdge, plus(target(yEdge), yInset + offset[1]));
   return [
-    edge && xEdge === "centerX" ? { ...x, yields: true } : x,
-    edge && yEdge === "centerY" ? { ...y, yields: true } : y,
+    yieldsX ? { ...x, yields: true } : x,
+    yieldsY ? { ...y, yields: true } : y,
   ];
 }
 
