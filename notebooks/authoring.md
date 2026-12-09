@@ -1562,8 +1562,4 @@ The user asked, after the security audit: "After you complete the audit, have an
   - The dry runs read "beats: unchanged" for all eight, because the plan compared beat counts only.
   - Both that and the closing line are fixed on branch `import-into-dry-run-diff`.
 
-**Found on the way, not fixed:**
-- packages/mcp/README.md still says a share link's player is the story "as it stands, served no-store". It now plays an R2 snapshot at a revision address.
-- PLAN.md still says "One engine isolate per session".
-- transport.ts's header still says Replay comes only from the finished story.
-- STATUS.md still lists merged work as built, not merged.
+**Found on the way:** four stale docs (packages/mcp/README.md's share link "served no-store", PLAN.md's "One engine isolate per session", transport.ts's header on Replay, STATUS.md's merged work listed as not merged), all fixed with `--into` (59f54dc) and the timerless Replay (4bff7a6).
