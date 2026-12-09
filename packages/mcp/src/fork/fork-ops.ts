@@ -37,6 +37,7 @@ import {
   checkCarriedInto,
   forkLink,
   transferKeys,
+  undatedStory,
 } from "@vizmode/core/hosted";
 import type { MediaOf } from "@vizmode/site/contract";
 import type { Env } from "../cloudflare.ts";
@@ -311,7 +312,8 @@ export async function serveForm(
   if (found === null || found === undefined) {
     return null;
   }
-  const story = found.story;
+  // As it leaves its author: no beat or picture says when it was made.
+  const story = undatedStory(found.story);
   const encoder = new TextEncoder();
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();

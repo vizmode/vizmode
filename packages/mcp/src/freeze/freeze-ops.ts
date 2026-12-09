@@ -16,7 +16,12 @@
  */
 
 import type { PublicStory, Session, StoryContent } from "@vizmode/core/hosted";
-import { publicStory, storyContent } from "@vizmode/core/hosted";
+import {
+  publicStory,
+  storyContent,
+  undated,
+  undatedStory,
+} from "@vizmode/core/hosted";
 import type { StoredPage } from "../export/export-r2.ts";
 import * as ExportOps from "../export/export-ops.ts";
 import * as ExportR2 from "../export/export-r2.ts";
@@ -256,8 +261,13 @@ async function keep(
     return changed;
   }
   const { form, content } = await shown;
-  await PublicationR2.putPublicStory(media, ref, revision, form);
-  await PublicationR2.putContent(media, ref, revision, content);
+  // Kept as they leave their author, after the digest is taken: no
+  // beat says when it was made (core's UNDATED).
+  await PublicationR2.putPublicStory(media, ref, revision, undatedStory(form));
+  await PublicationR2.putContent(media, ref, revision, {
+    ...content,
+    beats: undated(content.beats),
+  });
   return { kind: "kept" };
 }
 
