@@ -725,35 +725,87 @@ void suite("who sees which story of a series", () => {
       SeriesPageOps.seen(access, SeriesPageSql.selectPage(sql, page)!)?.title,
       "Words review approved",
     );
-    // Unpublishing a story takes it out at once; the numbers close up.
+    // Unpublishing a story takes it out at once. Left with one published
+    // story, it is not seen as published (a series of one is a story),
+    // only by its link, as a shared series, with its words as they stand.
     PublicationOps.withdraw(access, { storyId: a, studioId: ADA });
-    assert.deepEqual(seen(page), [c]);
-    // With nothing visible, nothing is seen, as for no series at all.
-    PublicationOps.withdraw(access, { storyId: c, studioId: ADA });
+    const shared = SeriesPageOps.seen(
+      access,
+      SeriesPageSql.selectPage(sql, page)!,
+    );
+    assert.equal(shared?.seeing, "shared");
+    assert.deepEqual(
+      shared?.members.map((m) => m.storyId),
+      [b, c],
+    );
+    // Not shared, nothing is seen, as for no series at all.
+    shareSeries(held, false);
     assert.equal(seen(page), undefined);
   });
 
-  void test("publishing a series needs a description, a shelf and two published stories, and publishes none", () => {
+  void test("a published series is seen as published once two of its stories are, and not before", () => {
+    const [a, b, c] = [story(), story(), story()];
+    const [ga, gb, gc] = [submit(a), submit(b), submit(c)];
+    // Its words approved before any story: nothing is seen, and the
+    // published story's page shows no series either.
+    const held = series([a, b, c]);
+    const page = publishSeries(held);
+    assert.equal(seen(page), undefined);
+    assert.ok(PublicationOps.decide(access, ga, "approve", null).ok);
+    assert.equal(seen(page), undefined, "a series of one is a story");
+    assert.equal(
+      SeriesPageOps.seenFromStory(access, a, "published"),
+      undefined,
+    );
+    assert.ok(PublicationOps.decide(access, gb, "approve", null).ok);
+    assert.deepEqual(seen(page), [a, b]);
+    // The rest join as they pass; one declined stays out.
+    assert.ok(PublicationOps.decide(access, gc, "decline", "Not for it.").ok);
+    assert.deepEqual(seen(page), [a, b]);
+  });
+
+  void test("submitting a series' words needs a description, a shelf and two stories, published or not", () => {
     const [a, b] = [story(), story()];
-    publish(a);
     share(b);
-    const held = series([a, b]);
+    const one = series([a]);
     const refused = SeriesPageOps.submit(
       access,
-      { ...mirrorOf(held), description: null, category: null },
+      { ...mirrorOf(one), description: null, category: null },
       "rev",
       Date.now(),
     );
     assert.ok(!refused.ok);
     assert.equal(refused.problems.length, 3);
+    assert.match(refused.problems[2]!, /at least 2 stories; this one has 1/);
+    // Two stories, neither published: the words may go to review. Its
+    // stories go as themselves, from the site (site-series-publish.ts),
+    // never from here.
+    const held = series([b], { title: "Two of them" });
+    const both = SeriesOps.placeRows(
+      sql,
+      ADA,
+      a,
+      held.series.seriesId,
+      "person",
+      Date.now(),
+    );
+    assert.ok(both.ok);
+    assert.ok(
+      SeriesPageOps.submit(
+        access,
+        mirrorOf(SeriesOps.heldRows(sql, held.series)!),
+        "rev-2",
+        Date.now(),
+      ).ok,
+    );
     assert.equal(
       PublicationSql.select(sql, { storyId: b }),
       undefined,
-      "b was never submitted",
+      "b was never submitted by the series' words",
     );
     // Refused, a private series keeps nothing public.
     assert.equal(
-      SeriesPageSql.selectPage(sql, SeriesPageOps.page(access, held.series))!
+      SeriesPageSql.selectPage(sql, SeriesPageOps.page(access, one.series))!
         .live,
       null,
     );

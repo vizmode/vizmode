@@ -4,7 +4,8 @@ import { testShaper } from "./fixtures.ts";
 import { foldBeat } from "../src/beat.ts";
 import { evaluateScene, partMarks } from "../src/evaluate.ts";
 import type { Box } from "../src/geometry.ts";
-import { transformBox } from "../src/geometry.ts";
+import { FRAME_WIDTH, transformBox } from "../src/geometry.ts";
+import { EDGE_ROOM } from "../src/lint.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
@@ -147,6 +148,43 @@ void suite("Table", () => {
       /the table needs [\d.]+ across for its longest words, more than 1/,
     );
     assert.doesNotMatch(warnings(narrow).join("\n"), /wraps to fit/);
+  });
+
+  void test('"width": "fill" spans the frame inside its edges, its columns sharing the room', () => {
+    const room = FRAME_WIDTH - 2 * EDGE_ROOM;
+    const natural = run(table(COMPARE));
+    const fill = run(table({ ...COMPARE, width: "fill" }));
+    assert.deepEqual(errors(fill), []);
+    assert.deepEqual(warnings(fill), []);
+    const box = fill.nodes.get("t")!.box;
+    assert.ok(
+      Math.abs(box.x1 - box.x0 - room) < 1e-6,
+      `${box.x1 - box.x0} wide`,
+    );
+    // Each column takes an equal share of the spare room.
+    const col = (f: Frame, c: number) => {
+      const b = f.nodes.get("t")!.parts[`col${c}`]!;
+      return b.x1 - b.x0;
+    };
+    const spare =
+      room - (natural.nodes.get("t")!.box.x1 - natural.nodes.get("t")!.box.x0);
+    for (const c of [1, 2, 3]) {
+      assert.ok(Math.abs(col(fill, c) - col(natural, c) - spare / 3) < 1e-6);
+    }
+    // A long cell still wraps to fit the frame.
+    const long = run(
+      table({
+        columns: ["who", "when"],
+        rows: [["GC", "a collector, when nothing refers to it ".repeat(4)]],
+        width: "fill",
+      }),
+    );
+    const wide = long.nodes.get("t")!.box;
+    assert.ok(Math.abs(wide.x1 - wide.x0 - room) < 1e-6);
+    assert.match(
+      errors(run(table({ ...COMPARE, width: "wide" }))).join("\n"),
+      /prop "width"/,
+    );
   });
 
   void test("each row can arrive on its own word, after the header", () => {

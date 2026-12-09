@@ -18,13 +18,25 @@
  * - to anyone else, a series with nothing they may see in it is not
  *   found, word for word as one that is private or never was.
  *
- * Sharing or publishing a series never shares or publishes a story. A
- * story is in one series at most, so its own page always says where it
- * stands (StoryInSeries), with nothing in its address.
+ * Sharing a series never shares a story. Publishing one is the
+ * person's one action for the whole series: its words go to review, and
+ * so does every story of it not yet published or in review, each as
+ * itself, under the one license and credit they chose (publishSeries).
+ * A story is in one series at most, so its own page always says where
+ * it stands (StoryInSeries), with nothing in its address.
  */
 
 import type { CategoryId } from "./categories.ts";
-import type { Byline, Deletion, PublicationState, Source } from "./contract.ts";
+import type {
+  Byline,
+  Deletion,
+  MadeFrom,
+  MyStory,
+  Picture,
+  PublicationState,
+  Source,
+} from "./contract.ts";
+import type { LicenseId } from "./licenses.ts";
 
 /**
  * A series' limits, as core keeps them (@vizmode/core's series.ts), so
@@ -40,9 +52,17 @@ export {
 /**
  * Where a story stands, for its series' owner, when it is narrower than
  * the series: private in a series shared or published, shared by link
- * alone in a published one, or still in review. Null where it is not.
+ * alone in a published one; and, in a series submitted to the gallery,
+ * still in review, waiting its turn for review (the day's reviews are
+ * used), held for a person, or declined. Null where it is not.
  */
-export type Narrower = "private" | "link-only" | "in-review";
+export type Narrower =
+  | "private"
+  | "link-only"
+  | "in-review"
+  | "waiting"
+  | "held"
+  | "declined";
 
 /** One story of a series, as the person looking may see it. */
 export interface SeriesStory {
@@ -64,6 +84,11 @@ export interface SeriesStory {
   readonly galleryId: string | null;
   /** Its owner's view alone: where it is narrower than the series. */
   readonly narrower?: Narrower | null;
+  /**
+   * Its owner's view alone: why review held or declined it, as its own
+   * page says; null otherwise.
+   */
+  readonly reason?: string | null;
 }
 
 /** Where a series stands in the gallery, for its owner. */
@@ -116,6 +141,12 @@ export interface SeriesView {
     readonly createdAt: string;
     readonly shared: boolean;
     readonly publication: SeriesPublication | null;
+    /**
+     * How many reviews one person's stories may have in a day, past
+     * which the stories its publishing submits wait their turn
+     * (Narrower's "waiting"); null where review has no such limit.
+     */
+    readonly reviewsPerDay: number | null;
   };
 }
 
@@ -187,6 +218,78 @@ export interface SeriesChange {
 }
 
 /**
+ * Where one story of a series stands as its owner publishes the series,
+ * for the publish sheet:
+ *
+ * - `submit`: publishing the series sends it to review, as itself;
+ * - `needs`: it would, but it lacks a title or a description (`needs`
+ *   says which), which the sheet offers to add; until then it is left
+ *   out, and the rest go;
+ * - `blocked`: it can't be published (`reason` says why, for the
+ *   person): a copy of a story never published, or nothing in it yet;
+ * - `published`, `in-review`, `held`, `declined`, `waiting`: it stays as
+ *   it is. A declined one stays out, with review's reason; publishing
+ *   it again is its own Share sheet's.
+ */
+export interface PublishingStory {
+  readonly id: string;
+  readonly page: string;
+  readonly title: string | null;
+  /** What it says first, for want of a title. */
+  readonly opening: string | null;
+  readonly description: string | null;
+  /** Its own shelf; null where it has none, and takes the series'. */
+  readonly category: CategoryId | null;
+  readonly standing:
+    | "submit"
+    | "needs"
+    | "blocked"
+    | "published"
+    | "in-review"
+    | "held"
+    | "declined"
+    | "waiting";
+  /** What `needs` lacks. */
+  readonly needs: readonly ("title" | "description")[];
+  /** Why it is blocked, held or declined, for the person; else null. */
+  readonly reason: string | null;
+  /** The licenses it may take (Publishing.licenses); only of one to submit. */
+  readonly licenses: readonly LicenseId[];
+  /** The story it was copied from, if a copy (Publishing.madeFrom). */
+  readonly madeFrom: MadeFrom | null;
+  /** The pictures it shows from outside VizMode (Publishing.pictures). */
+  readonly pictures: readonly Picture[];
+  /** Its own submission, for its details dialog's words. */
+  readonly publication: MyStory["publication"];
+}
+
+/** What publishing a series asks of its owner beyond the series itself. */
+export interface SeriesPublishing {
+  /** Every story of it, in order. */
+  readonly stories: readonly PublishingStory[];
+  /**
+   * The name publishing offers to credit them by: their account's
+   * credit name, or their handle.
+   */
+  readonly credit: string | null;
+}
+
+/**
+ * What publishing a series asks of its owner, once, for every story it
+ * submits: a license, each story taking it where it may and otherwise
+ * the nearest it may (closestLicense), as the sheet says first; the name
+ * to credit them by; and, where any of them shows pictures from outside
+ * VizMode, that they have the right to publish them. Each story keeps
+ * its own title, description and shelf; one with no shelf takes the
+ * series'.
+ */
+export interface SeriesPublishRequest {
+  readonly license: LicenseId;
+  readonly credit: string;
+  readonly pictures?: boolean;
+}
+
+/**
  * An operation's answer: done, with the series as its owner now sees
  * it, or refused, with every reason written for the person.
  */
@@ -244,12 +347,35 @@ export interface SeriesService {
     shared: boolean,
   ): Promise<SeriesOutcome>;
   /**
-   * Submits the series to the gallery's review, or submits new words
-   * for a published one. Refused without a title, a description, a
-   * category and SERIES_SHOWN_FROM published stories. Its stories are
-   * published or not as they were.
+   * What publishing the series would do to each of its stories, for the
+   * publish sheet; null for a series not the person's.
    */
-  publishSeries(personId: string, page: string): Promise<SeriesOutcome>;
-  /** Takes it out of the gallery, or withdraws it from review. */
-  unpublishSeries(personId: string, page: string): Promise<SeriesOutcome>;
+  seriesPublishing(
+    personId: string,
+    page: string,
+  ): Promise<SeriesPublishing | null>;
+  /**
+   * Publishes the series, one action against the publishing limit: its
+   * words go to review, or new words for a published one, and every
+   * story of it that is `submit` (PublishingStory) goes to review as
+   * itself, under `request`'s license and credit. Past the day's
+   * reviews, the rest wait their turn and go on their own. Refused
+   * without a title, a description, a category and SERIES_SHOWN_FROM
+   * stories, and for a work account.
+   */
+  publishSeries(
+    personId: string,
+    page: string,
+    request: SeriesPublishRequest,
+  ): Promise<SeriesOutcome>;
+  /**
+   * Takes it out of the gallery, or withdraws it from review. With
+   * `stories`, its stories go too, each published, in review or held.
+   * Either way, those waiting their turn are never submitted.
+   */
+  unpublishSeries(
+    personId: string,
+    page: string,
+    stories: boolean,
+  ): Promise<SeriesOutcome>;
 }

@@ -223,7 +223,11 @@ export function storyCards(
   return items.filter((i): i is GalleryStory => i.kind !== "series");
 }
 
-/** How many published stories a series needs before the gallery shows it. */
+/**
+ * How many published stories a series needs before the gallery shows it,
+ * or anyone sees it as published; and how many stories it must hold to
+ * be published at all. A series of one is a story.
+ */
 export const SERIES_SHOWN_FROM = 2;
 
 /** One page of the gallery. */

@@ -102,6 +102,8 @@ Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and
 
 **Built, not merged or deployed:** work accounts on the website (PLAN.md, "Work accounts on the website"), on branch `work-accounts`: a sign-in link from the in-chat view's "Open on vizmode.ai", the confirm card, 8-hour site-only sessions, no gallery for work accounts, 180-day retention, the maintainer's block and proof, and the privacy and terms texts. notebooks/hosting.md has what was verified and what only claude.ai can. After deploying: `pnpm --filter @vizmode/mcp review member retention --yes` once, then Claude's connection test with a Team organization.
 
+**Built, not merged or deployed:** publishing a series publishes its stories (notebooks/hosting.md, 2026-12-08), on branch `series-publish-all`: one license and credit for all, the nearest license a copy may take, one action against the publishing limit, stories past the day's reviews waiting their turn on the studio's alarm, and Unpublish asking whether its stories go too. Deploying adds a studio migration (`series-queue/0001`) and no Durable Object class.
+
 **Running:** nothing.
 
 **Known:**

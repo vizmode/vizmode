@@ -312,7 +312,7 @@ void suite("Callouts' leaders find a clear way out", () => {
       ]),
     );
     assert.deepEqual(warnings(f, "labels"), [
-      'the leader of its label "core" runs through "wall", another part of the drawing, so it reads as pointing there too; give it a side from which its leader runs clear, or "side": "auto" to let it find one',
+      'the leader of its label "core" runs through "wall", another part of the drawing, so it reads as pointing there too; give it a side from which its leader runs clear, or "side": "auto" to let it find one; or, where crossing it is meant, as a leader crosses a thin arc or a rim to reach what lies within, add "wall" to the Callouts\' "open"',
     ]);
   });
 
@@ -628,3 +628,110 @@ void suite("Callouts' side while a clock runs", () => {
     });
   });
 });
+
+void suite("Callouts set inside the figure", () => {
+  const chart: SceneNode = {
+    id: "plot",
+    use: "Plot",
+    props: {
+      f: ["0.5*x + 1", "2*sin(x) + 4", "0.15*x^2 + 6"],
+      x: [0, 10],
+      y: [0, 22],
+      xStep: 2,
+      yStep: 5,
+      width: 9,
+      height: 5.5,
+    },
+  };
+  const names = ["linear", "periodic", "quadratic"];
+  const inside = (hide?: number) =>
+    run(
+      scene([
+        chart,
+        callouts(
+          names.map((text, i) => ({
+            to: `plot.f${i}`,
+            text,
+            side: "inside",
+            ...(i === hide ? { show: 0 } : {}),
+          })),
+        ),
+      ]),
+    );
+
+  void test("labels a line chart's curves where they run, clear of every line", () => {
+    const f = inside();
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    const plot = boxOf(marksOf(f, "plot"));
+    const lines = f.marks.filter(
+      (m) => m.node === "plot" && m.glyph === undefined,
+    );
+    const words = names.map((_, i) => boxOf(marksOf(f, `labels/f${i}/text`)));
+    names.forEach((name, i) => {
+      const b = words[i]!;
+      // Within the figure.
+      assert.ok(
+        b.x0 >= plot.x0 &&
+          b.x1 <= plot.x1 &&
+          b.y0 >= plot.y0 &&
+          b.y1 <= plot.y1,
+        `${name} at ${JSON.stringify(b)}`,
+      );
+      // No curve, axis or tick runs through its words.
+      for (const m of lines) {
+        assert.ok(!through(pointsOf(m), b), `${m.key} runs through ${name}`);
+      }
+      // Near its own curve: a short leader that starts on it.
+      const l = leader(f, `f${i}`);
+      const length = Math.hypot(l[1]![0] - l[0]![0], l[1]![1] - l[0]![1]);
+      assert.ok(length < 1.2, `${name}'s leader is ${length} long`);
+      const curve = marksOf(f, `plot/f${i}`)[0]!;
+      const near = Math.min(
+        ...pointsOf(curve).map((p) =>
+          Math.hypot(p[0] - l[0]![0], p[1] - l[0]![1]),
+        ),
+      );
+      assert.ok(near < 0.1, `${name}'s leader starts ${near} off its curve`);
+      // And clear of the other labels.
+      words.forEach((other, j) => {
+        assert.ok(j === i || overlapArea(b, other) === 0, `${name} and ${j}`);
+      });
+    });
+  });
+
+  void test("a label with no clear place near its part goes outside, as auto does", () => {
+    const f = run(
+      scene([
+        { id: "dot", use: "Dot", props: { r: 0.3 } },
+        callouts([{ to: "dot", text: "a small dot", side: "inside" }]),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    const dot = boxOf(marksOf(f, "dot"));
+    const words = boxOf(marksOf(f, "labels/dot/text"));
+    assert.equal(overlapArea(dot, words), 0);
+  });
+
+  void test("a hidden inside label keeps its place to fade in at", () => {
+    const shownAt = boxOf(marksOf(inside(), "labels/f1/text"));
+    const hidden = marksOf(inside(1), "labels/f1/text");
+    assert.ok(hidden.length > 0);
+    assert.deepEqual(boxOf(hidden), shownAt);
+  });
+});
+
+/** The points a mark's path passes through, in scene space. */
+function pointsOf(m: Mark): Vec[] {
+  return m.path.flatMap((sub) => {
+    const out: Vec[] = [];
+    for (let i = 0; i + 1 < sub.pts.length; i += 2) {
+      const [x, y] = [sub.pts[i]!, sub.pts[i + 1]!];
+      out.push([
+        m.matrix[0] * x + m.matrix[2] * y + m.matrix[4],
+        m.matrix[1] * x + m.matrix[3] * y + m.matrix[5],
+      ]);
+    }
+    return out;
+  });
+}

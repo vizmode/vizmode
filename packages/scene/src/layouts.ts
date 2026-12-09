@@ -518,6 +518,12 @@ const quadrantProps = z.object({
   gap: z.number().nonnegative().default(0.3),
   color: colorSchema.default("gray-light"),
   labelSize: z.number().positive().default(0.32),
+  /**
+   * The least width and height of the whole, axes and labels with it:
+   * the cells grow to fill it, their items centered in them.
+   */
+  width: z.number().positive().optional(),
+  height: z.number().positive().optional(),
 });
 
 type QuadrantProps = z.infer<typeof quadrantProps>;
@@ -542,16 +548,25 @@ interface Quad {
  * side, with room left and below for the axes and their labels.
  */
 function quad(p: QuadrantProps, sizes: readonly Size[]): Quad {
-  const cell = {
-    width: Math.max(0, ...sizes.map((s) => s.width)),
-    height: Math.max(0, ...sizes.map((s) => s.height)),
-  };
-  const gw = 2 * cell.width + p.gap;
-  const gh = 2 * cell.height + p.gap;
   const room = (name: string | undefined) =>
     AXIS_GAP + (name === undefined ? 0 : p.labelSize * 1.6);
   const left = room(p.y);
   const below = room(p.x);
+  // As large as the largest item, or as a given size leaves each cell.
+  const cell = {
+    width: Math.max(
+      0,
+      ...sizes.map((s) => s.width),
+      ((p.width ?? 0) - left - AXIS_RUN - p.gap) / 2,
+    ),
+    height: Math.max(
+      0,
+      ...sizes.map((s) => s.height),
+      ((p.height ?? 0) - below - AXIS_RUN - p.gap) / 2,
+    ),
+  };
+  const gw = 2 * cell.width + p.gap;
+  const gh = 2 * cell.height + p.gap;
   const width = left + gw + AXIS_RUN;
   const height = below + gh + AXIS_RUN;
   const grid = {
@@ -573,7 +588,7 @@ function quad(p: QuadrantProps, sizes: readonly Size[]): Quad {
 
 export const Quadrant = component({
   describe:
-    'Lays out up to four nodes as a two-by-two in reading order, in equal cells, with axes along the bottom (labeled by "x") and up the left ("y"), each pointing toward more.',
+    'Lays out up to four nodes as a two-by-two in reading order, in equal cells, with axes along the bottom (labeled by "x") and up the left ("y"), each pointing toward more. Cells are as large as the largest item; "width" and "height" make the whole at least that large, the cells growing to fill it.',
   props: quadrantProps,
   arranges: "items",
   arrange: (p, sizes) => quad(p, sizes),

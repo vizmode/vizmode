@@ -9,6 +9,7 @@ import type { Deletion } from "../contract/contract.ts";
 import type {
   MySeries,
   SeriesOutcome,
+  SeriesPublishing,
   SeriesService,
   SeriesView,
 } from "../contract/series.ts";
@@ -55,6 +56,10 @@ export class FixtureSeries implements SeriesService {
 
   shareSeries(): Promise<SeriesOutcome> {
     return this.#refused();
+  }
+
+  seriesPublishing(): Promise<SeriesPublishing | null> {
+    return Promise.resolve(null);
   }
 
   publishSeries(): Promise<SeriesOutcome> {

@@ -1102,7 +1102,7 @@ To carry a drawing through stages, a mouse to a skeleton to a pellet, write each
 For an exploded view, group({ explode: t }, parts) takes the group's keyed children apart into a grid as t goes 0 to 1, each from where it sits to a cell of its own, turning flat; or {t, rows: [["skull", "jaw"], ["v1", "v2", "v3"]], gap, at, columns} to choose rows of like parts and where the grid goes:
   group({ key: "bones", explode: { t: clamp(p.stage - 2), at: [0.6, 0], rows: ROWS } }, BONES.map((b) => group({ key: b.key, ...pose[b.key] }, b.draw())))
 Helpers:
-  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars
+  axes({x: [min, max], y: [min, max], width, height, xStep?, yStep?, xLabel?, yLabel?, numbers?, xAxisAt?, yAxisAt?}) returns {el, map(x, y), plot(f, {from?, to?, ...style})}; plot clips to the axes' ranges; labels are plain text, or TeX in dollars; ticks carry their numbers unless numbers: false; the x axis crosses at y = 0 when the range holds 0, as a graph of a function has it, and xAxisAt: "bottom" puts it along the foot, as a chart of data has it (yAxisAt: "left" likewise)
   fn("formula in x", ctx.params) returns (x) => number
   vec.add sub scale lerp len dist norm perp rotate polar; mix(color1, color2, t); ctx.measure(element) returns its box; ctx.random(seed); ctx.params
   raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
