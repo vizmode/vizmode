@@ -34,7 +34,7 @@ export type Applied =
   | "duplicate"
   | "unknown person"
   | "another customer"
-  | "unknown payment"
+  | "pending"
   | "ignored";
 
 /**
@@ -112,6 +112,13 @@ function applyTo(
     }
     return "applied";
   }
+  // A chargeback of this payment, told before it, forgets its card:
+  // the payment saves none.
+  const disputed = CreditsSql.hasPendingDispute(
+    access.context.sql,
+    access.context,
+    p.intent,
+  );
   if (!p.paid) {
     // A Checkout paid by a method that settles later: its
     // payment_intent.succeeded credits it when the money is in.
@@ -133,7 +140,7 @@ function applyTo(
     },
     now,
   );
-  if (p.saved && p.method !== null) {
+  if (p.saved && p.method !== null && !disputed) {
     CreditsOps.saveCard(access, p.method, now);
   }
   if (p.kind === "auto" && p.attempt !== null) {

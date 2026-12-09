@@ -449,15 +449,60 @@ void suite("events applied to minutes", () => {
     );
   });
 
-  void test("a refund of a payment never credited is unknown, and kept", () => {
-    const { apply, balance } = ledger();
-    const e = event(
-      "charge.refunded",
-      charge({ refunded: 1000, intent: "pi_other" }),
+  void test("a refund told before its payment is credited is kept, and taken once when the payment is", () => {
+    const { apply, balance, access } = ledger();
+    // Stripe's events come in any order: the refund of $4, told twice
+    // (a redelivery under a new id), and then $4 again in all, before
+    // the payment's own success.
+    const refunded = event("charge.refunded", charge({ refunded: 400 }));
+    assert.equal(apply(refunded), "pending");
+    assert.equal(apply(refunded), "duplicate");
+    assert.equal(
+      apply(event("charge.refunded", charge({ refunded: 400 }))),
+      "pending",
     );
-    assert.equal(apply(e), "unknown payment");
-    assert.equal(apply(e), "duplicate");
     assert.equal(balance(), 0);
+    apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
+    assert.equal(balance(), PACK_70_CHARS - Math.round(PACK_70_CHARS * 0.4));
+    // Its Checkout's completion, after, credits nothing more and takes
+    // nothing more.
+    apply(
+      event("checkout.session.completed", checkoutSession({ personId: ADA })),
+    );
+    assert.equal(balance(), PACK_70_CHARS - Math.round(PACK_70_CHARS * 0.4));
+    const refunds = CreditsSql.selectEntries(access.context.sql, {
+      personId: ADA,
+    }).filter((e) => e.kind === "refund");
+    assert.deepEqual(
+      refunds.map((e) => e.cents),
+      [-400],
+    );
+    // The rest refunded later is taken as ever.
+    apply(event("charge.refunded", charge({ refunded: 1000 })));
+    assert.equal(balance(), 0);
+  });
+
+  void test("a chargeback told before its payment is credited is kept: taken when the payment is, and its card never saved", () => {
+    const { apply, balance, access, account } = ledger();
+    assert.equal(
+      apply(event("charge.dispute.created", dispute({}))),
+      "pending",
+    );
+    apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
+    assert.equal(balance(), 0);
+    assert.equal(account()?.paymentMethod, null, "the card isn't kept");
+    assert.equal(account()?.autoTopUp, 0);
+    const taken = CreditsSql.selectEntries(access.context.sql, {
+      personId: ADA,
+    }).filter((e) => e.kind === "refund");
+    assert.deepEqual(
+      taken.map((e) => [e.cents, e.note]),
+      [[-1000, "disputed"]],
+    );
+    // Told again, it takes nothing twice.
+    CreditsOps.grant(access, 5, null, Date.now());
+    apply(event("charge.dispute.created", dispute({})));
+    assert.equal(balance(), 5 * 860);
   });
 
   void test("an event naming another customer than the person's changes nothing, and is kept", () => {

@@ -3,6 +3,7 @@
 import migration0001 from "../../migrations/credits/0001-initial.sql";
 import migration0002 from "../../migrations/credits/0002-promo.sql";
 import migration0003 from "../../migrations/credits/0003-topup-processing.sql";
+import migration0004 from "../../migrations/credits/0004-pending-refunds.sql";
 import planMigration0001 from "../../migrations/plan/0001-initial.sql";
 import planMigration0002 from "../../migrations/plan/0002-into-credits.sql";
 import type { Migration } from "../util/migrations.ts";
@@ -29,6 +30,12 @@ const creditsMigrations: readonly Migration[] = [
     version: 3,
     name: "topup-processing",
     sql: migration0003,
+  },
+  {
+    aspect: "credits",
+    version: 4,
+    name: "pending-refunds",
+    sql: migration0004,
   },
 ];
 
@@ -255,6 +262,68 @@ function refundedOf(
   return { cents: r?.cents ?? 0, chars: r?.chars ?? 0 };
 }
 
+/** A refund or chargeback told before its payment was credited. */
+interface PendingRefund {
+  readonly kind: "refund" | "dispute";
+  readonly cents: number;
+}
+
+function insertPendingRefund(
+  sql: SqlStorage,
+  ref: PersonRef,
+  paymentIntent: string,
+  pending: PendingRefund,
+  now: number,
+): void {
+  sql.exec(
+    "INSERT INTO PendingRefund (personId, paymentIntent, kind, cents, " +
+      "receivedAt) VALUES (?, ?, ?, ?, ?)",
+    ref.personId,
+    paymentIntent,
+    pending.kind,
+    pending.cents,
+    now,
+  );
+}
+
+/** The payment's pending refunds and chargebacks, in the order told, taken. */
+function takePendingRefunds(
+  sql: SqlStorage,
+  ref: PersonRef,
+  paymentIntent: string,
+): PendingRefund[] {
+  const found = rows<PendingRefund>(
+    sql,
+    "SELECT kind, cents FROM PendingRefund WHERE personId = ? AND " +
+      "paymentIntent = ? ORDER BY seq",
+    ref.personId,
+    paymentIntent,
+  );
+  sql.exec(
+    "DELETE FROM PendingRefund WHERE personId = ? AND paymentIntent = ?",
+    ref.personId,
+    paymentIntent,
+  );
+  return found;
+}
+
+/** Whether a chargeback of the payment waits for it to be credited. */
+function hasPendingDispute(
+  sql: SqlStorage,
+  ref: PersonRef,
+  paymentIntent: string,
+): boolean {
+  return (
+    first<{ found: number }>(
+      sql,
+      "SELECT 1 AS found FROM PendingRefund WHERE personId = ? AND " +
+        "paymentIntent = ? AND kind = 'dispute'",
+      ref.personId,
+      paymentIntent,
+    ) !== undefined
+  );
+}
+
 /** What auto top-up charged in a month, in cents; refunds don't make room. */
 function autoSpentIn(sql: SqlStorage, ref: PersonRef, month: string): number {
   return sum(
@@ -330,6 +399,9 @@ export type { AccountChange as Change, NewEntry, PersonRef };
 
 export {
   creditsMigrations as migrations,
+  insertPendingRefund,
+  takePendingRefunds,
+  hasPendingDispute,
   selectAccount,
   selectAnyPerson,
   ensureAccount,
