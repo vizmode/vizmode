@@ -1,6 +1,6 @@
 # vizmode-auth
 
-The hosted service's authorization server, run locally. MCP clients such as Claude Code get their tokens for [vizmode-mcp](../mcp/README.md) here, and people sign in here with Google or GitHub. Its routes are all on the issuer's origin, `https://vizmode.ai` in production. Nothing is deployed yet; its production configuration is ready ([Production](#production)).
+The hosted service's authorization server. MCP clients such as Claude Code get their tokens for [vizmode-mcp](../mcp/README.md) here, and people sign in here with Google or GitHub. Its routes are all on the issuer's origin, `https://vizmode.ai` in production. It is live, deployed with vizmode-mcp ([Production](#production)), and runs locally beside it ([Run it](#run-it)).
 
 ## Run it
 
@@ -10,7 +10,7 @@ The hosted service's authorization server, run locally. MCP clients such as Clau
 pnpm --filter @vizmode/auth dev
 ```
 
-The first run makes `.dev.vars` with fresh random keys (`scripts/dev-vars.ts`). `.dev.vars.example` names every secret. Sign-in then goes through the stand-in provider, since no Google or GitHub client exists yet.
+The first run makes `.dev.vars` with fresh random keys (`scripts/dev-vars.ts`). `.dev.vars.example` names every secret. Sign-in then goes through the stand-in provider. Google and GitHub sign in locally only with clients of your own for `localhost` ([Production](#production) says how).
 
 ## What it does
 
@@ -145,7 +145,7 @@ Every page a person sees here is drawn by `src/page/`: sign-in, the stand-in's f
 
 ## The stand-in provider
 
-There is no Google or GitHub client yet, so sign-in is built and tested against a stand-in (`src/standin/`) that speaks the OAuth 2.0 and OpenID Connect Google does:
+Production signs in with Google and GitHub. Local development and the tests sign in through a stand-in (`src/standin/`) that speaks the OAuth 2.0 and OpenID Connect Google does:
 
 - an authorization endpoint whose form takes any email and name, with "verified" as a checkbox;
 - codes bound to their PKCE challenge, redirect URI and client, each single-use;
@@ -193,7 +193,7 @@ Otherwise its routes answer 404 and sign-in does not offer it. No committed conf
 - `vizmode.ai/signout*`
 - `vizmode.ai/stripe/webhook`
 
-A route's pattern is matched against the query too, so each path that takes one ends in `*`. Every other path on the apex is the site's: `/` (once this Worker's own page, until the site existed), `/mcp`, `/gallery`, `/privacy` and `/terms` among them. Until the site is deployed, those requests reach the empty origin of the apex's placeholder DNS record and get a Cloudflare error page. `/privacy` and `/terms` are registered with Google's consent screen (#88), so they must be served before Google reviews it.
+A route's pattern is matched against the query too, so each path that takes one ends in `*`. Every other path on the apex is the site's: `/` (once this Worker's own page, until the site existed), `/mcp`, `/gallery`, `/privacy` and `/terms` among them. `/privacy` and `/terms` are registered with Google's consent screen (#88), so the site must always serve them.
 
 **The site's sign-in** is this Worker's session. The site is served on the issuer's host, so it receives the `__Host-vizmode-session` cookie sign-in sets, and asks `AuthRpc.siteVisitor` (a binding whose props name the caller `vizmode`) whose it is. `/signin?return_to=` may name any page of `VIZMODE_SITE_ORIGIN` other than this Worker's own paths, and `POST /signout` with such a `return_to` goes back there signed out.
 
