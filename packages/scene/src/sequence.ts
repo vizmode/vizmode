@@ -155,6 +155,11 @@ const MIN_SPACING = 1.5;
 const HEAD_GAP = 0.35;
 /** Room a label keeps from each end of its arrow. */
 const LABEL_ROOM = 0.2;
+/**
+ * How far a label's knockout, the patch of background behind it that
+ * breaks the dashed lifelines it crosses, reaches past its words.
+ */
+const KNOCKOUT_PAD = 0.05;
 /** Room a label keeps from a busy bar its arrow passes. */
 const LABEL_CLEAR = 0.08;
 /** Between a label's foot and its arrow. */
@@ -291,6 +296,7 @@ const RESERVED = [
   "frame",
   "tab",
   "kind",
+  "knockout",
 ];
 
 interface Read {
@@ -577,8 +583,13 @@ interface Laid {
     readonly label: TextElement | null;
     readonly height: number;
     readonly width: number;
+    /** The condition's size, beside the tab. */
+    readonly labelWidth: number;
+    readonly labelHeight: number;
   }[];
   readonly elseTexts: readonly (readonly (TextElement | null)[])[];
+  /** Each branch's condition's size. */
+  readonly elseSizes: readonly (readonly { width: number; height: number }[])[];
   /** Where each group's condition starts, and each branch's. */
   readonly tabLabelXs: readonly number[];
   readonly elseLabelXs: readonly (readonly number[])[];
@@ -826,6 +837,7 @@ function arrange(
       label,
       width: km.width + 2 * TAB_PAD + NOTE_FOLD,
       labelWidth: lm.width,
+      labelHeight: lm.height,
       height: Math.max(km.height, lm.height) + 0.1,
     };
   });
@@ -1052,13 +1064,15 @@ function arrange(
     bars,
     placed,
     frameXs,
-    tabs: tabs.map((t) => ({
-      kind: t.kind,
-      label: t.label,
-      height: t.height,
-      width: t.width,
-    })),
+    tabs,
     elseTexts,
+    elseSizes: elseTexts.map((texts) =>
+      texts.map((t) =>
+        t === null || t === undefined
+          ? { width: 0, height: 0 }
+          : measureText(ctx, t),
+      ),
+    ),
     tabLabelXs,
     elseLabelXs,
     box,
@@ -1139,7 +1153,7 @@ function clearOf(
 ): number {
   let at = x;
   for (const [a, b] of spans) {
-    if (a < at + width + 0.05 && b > at - 0.05) {
+    if (a < at + width + 0.08 && b > at - 0.08) {
       at = b + 0.1;
     }
   }
@@ -1474,6 +1488,23 @@ function drawSequence(p: SequenceProps, laid: Laid): Element[] {
   return out;
 }
 
+/**
+ * A patch of the background behind a label, x0 to x1 across and y0 to
+ * y1 up, padded across, so the dashed lifelines it crosses break behind
+ * the words rather than running through them, as a Magnifier's face
+ * paints out what lies under it. A halo rings only the letters, and the
+ * line still showed between them.
+ */
+function knockout(x0: number, y0: number, x1: number, y1: number): PathElement {
+  return {
+    kind: "path",
+    key: "knockout",
+    d: P.rect(x0 - KNOCKOUT_PAD, y0, x1 - x0 + 2 * KNOCKOUT_PAD, y1 - y0, 0),
+    fill: "background",
+    stroke: null,
+  };
+}
+
 function drawMessage(
   m: Message,
   s: Sized,
@@ -1511,12 +1542,12 @@ function drawMessage(
     });
     out.push(arrowhead([x0, y1], -1, open, m.color));
     if (s.text !== null) {
-      out.push({
-        ...s.text,
-        align: "left",
-        valign: "middle",
-        at: [x1 + SELF_LABEL_GAP, (y + y1) / 2],
-      });
+      const lx = x1 + SELF_LABEL_GAP;
+      const cy = (y + y1) / 2;
+      out.push(
+        knockout(lx, cy - s.height / 2, lx + s.width, cy + s.height / 2),
+        { ...s.text, align: "left", valign: "middle", at: [lx, cy] },
+      );
     }
     return out;
   }
@@ -1559,12 +1590,12 @@ function drawMessage(
     out.push(arrowhead([x1, y], right, open, m.color));
   }
   if (s.text !== null) {
-    out.push({
-      ...s.text,
-      align: "center",
-      valign: "bottom",
-      at: [X(laid.labelXs[k] ?? 0), y + LABEL_LIFT],
-    });
+    const cx = X(laid.labelXs[k] ?? 0);
+    const foot = y + LABEL_LIFT;
+    out.push(
+      knockout(cx - s.width / 2, foot, cx + s.width / 2, foot + s.height),
+      { ...s.text, align: "center", valign: "bottom", at: [cx, foot] },
+    );
   }
   return out;
 }
@@ -1663,10 +1694,17 @@ function drawFrame(
     { ...tab.kind, at: [x0 + TAB_PAD, top - tab.height / 2] },
   ];
   if (tab.label !== null) {
-    children.push({
-      ...tab.label,
-      at: [X(laid.tabLabelXs[i]!), top - tab.height / 2],
-    });
+    const lx = X(laid.tabLabelXs[i]!);
+    const cy = top - tab.height / 2;
+    children.push(
+      knockout(
+        lx,
+        cy - tab.labelHeight / 2,
+        lx + tab.labelWidth,
+        cy + tab.labelHeight / 2,
+      ),
+      { ...tab.label, at: [lx, cy] },
+    );
   }
   return { kind: "group", key: f.key, children };
 }
@@ -1694,7 +1732,12 @@ function drawElse(
     ),
   ];
   if (text !== null) {
-    children.push({ ...text, at: [X(laid.elseLabelXs[i]![j]!), y - 0.06] });
+    const lx = X(laid.elseLabelXs[i]![j]!);
+    const { width, height } = laid.elseSizes[i]![j]!;
+    children.push(knockout(lx, y - 0.06 - height, lx + width, y - 0.06), {
+      ...text,
+      at: [lx, y - 0.06],
+    });
   }
   return { kind: "group", key: `${f.key}_else${j + 1}`, children };
 }
