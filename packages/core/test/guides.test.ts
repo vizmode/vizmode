@@ -265,7 +265,7 @@ void suite("bodies", () => {
     );
     assert.match(
       manual(STANDARD_COMPONENTS),
-      /^ {2}Rig: Anything with a body, .* \(figures\)$/m,
+      /^ {2}Rig: Anything with a body, .* \(figures\/bodies\)$/m,
     );
   });
 

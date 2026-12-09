@@ -10,7 +10,7 @@
 
 import type { Library } from "@vizmode/scene/fold";
 import { CATEGORY_IDS } from "./categories.ts";
-import { guideFor, guideIndex } from "./guides.ts";
+import { guideIndex, guidePageFor } from "./guides.ts";
 import { STORY_TITLE_LIMIT } from "./naming.ts";
 import { signature } from "./signature.ts";
 
@@ -100,7 +100,7 @@ More, each with its full props in a guide:
 {{INDEX}}
 Your own components draw everything else: guide "components".
 
-GUIDES (scene_guide with the topic)
+GUIDES (scene_guide with the topic; a guide in parts answers with its contents and first part, and "diagrams/sequence" names one part, as each component's line above does)
 {{GUIDES}}
 
 STYLE
@@ -139,7 +139,7 @@ export function manual(library: Library): string {
     .filter(([n, c]) => !CORE.includes(n) && c.aliasOf === undefined)
     .map(([n, c]) => {
       const first = (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
-      const topic = guideFor(n);
+      const topic = guidePageFor(n);
       return `  ${n}: ${first}${topic === undefined ? "" : ` (${topic})`}`;
     })
     .join("\n");
@@ -167,7 +167,7 @@ export const GUIDE_PRIMER =
 
 /** What scene_guide's topic says. */
 export const TOPIC_PRIMER =
-  "Leave it out for the manual, which lists the guides; or a guide's topic.";
+  'Leave it out for the manual, which lists the guides; or a guide\'s topic; or one part of a guide in parts, such as "diagrams/sequence".';
 
 export const SHOW_PRIMER =
   "Show the VizMode scene in this reply: opens one view in the conversation, which plays every beat you commit in this reply, in order, as each commits. Call it once at the start of each reply that will commit beats (new ones or replacements), before the first scene_beat, and not again in that reply. A reply that commits no beats doesn't call it. The view waits quietly until the first beat arrives, so call it before you plan the beat, not after. If the scene needs reopening with scene_open, or a new story starting with scene_new, do that first.";
@@ -188,7 +188,7 @@ export const REMOVE_PRIMER =
   'Take back the latest beat, as if it had never been committed: the scene returns to where the beat before it ended, the viewer drops it, and the next beat committed takes its id. Name it, such as "b7"; only the latest can be removed, since every beat builds on the ones before it. To fix an earlier beat, replace it instead: scene_beat with "replace": "b4" and the whole beat, or "edits" to it.';
 
 export const LIBRARY_PRIMER =
-  "List the components this session can use, standard and its own, with their props. Give a name to read that component's TypeScript source.";
+  'List the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own; "props": true gives the props alone.';
 
 export const RESET_PRIMER =
   'Start the VizMode session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks to start this story over; for a new subject, scene_new starts a new story and keeps this one; to fix a beat, replace it (scene_beat with "replace").';

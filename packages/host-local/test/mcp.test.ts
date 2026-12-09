@@ -11,6 +11,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import {
   BEAT_META,
   DESCRIPTION_BUDGET,
+  GUIDE_ANSWER_BUDGET,
   STORY_TITLE_LIMIT,
 } from "@vizmode/core";
 
@@ -161,11 +162,36 @@ void suite("vizmode serve over MCP", () => {
       assert.match(manual, /^VizMode: explain with a live/);
       assert.match(manual, /If a scene_show tool is available/);
       assert.match(manual, /COMPONENTS[\s\S]*Box\([\s\S]*Plot: .*\(math\)/);
+      // A guide in parts answers its topic with its contents and first
+      // part, and a part by its name, each as one plain text, within
+      // the budget, so no client files it away as escaped JSON.
       const guide = await client.callTool({
         name: "scene_guide",
         arguments: { topic: "diagrams" },
       });
-      assert.match(textOf(guide), /Connector\(from: string, to: string/);
+      assert.equal(guide.structuredContent, undefined);
+      assert.deepEqual(
+        ((guide.content ?? []) as Content[]).map((c) => c.type),
+        ["text"],
+      );
+      assert.match(
+        textOf(guide),
+        /^GUIDE: diagrams, in parts\.[^\n]*\n {2}diagrams\/layout: [^\n]*\n[\s\S]*\n {2}diagrams\/sequence: [\s\S]*\nPART: diagrams\/layout\nCOMPONENTS\n {2}Box\(/,
+      );
+      const graphs = textOf(
+        await client.callTool({
+          name: "scene_guide",
+          arguments: { topic: "diagrams/graphs" },
+        }),
+      );
+      assert.match(
+        graphs,
+        /^GUIDE: diagrams\/graphs, a part of the diagrams guide/,
+      );
+      assert.match(graphs, /Connector\(from: string, to: string/);
+      for (const t of [textOf(guide), graphs]) {
+        assert.ok(t.length <= GUIDE_ANSWER_BUDGET, `${t.length}`);
+      }
 
       const beat = {
         script: [
@@ -326,7 +352,29 @@ void suite("vizmode serve over MCP", () => {
       const lib = textOf(
         await client.callTool({ name: "scene_library", arguments: {} }),
       );
-      assert.match(lib, /standard {2}Arrow\(/);
+      assert.match(lib, /^standard {2}Arrow: .* \(diagrams\/graphs\)$/m);
+      // One line each, not each one's whole props.
+      assert.doesNotMatch(lib, /Arrow\(/);
+      assert.ok(lib.length <= GUIDE_ANSWER_BUDGET, `${lib.length}`);
+      // Several at once, whole or their props alone.
+      const several = textOf(
+        await client.callTool({
+          name: "scene_library",
+          arguments: { names: ["Dot", "Arrow"] },
+        }),
+      );
+      assert.match(several, /^Dot\([^\n]* — [\s\S]*\n\nArrow\([^\n]* — /);
+      const bare = textOf(
+        await client.callTool({
+          name: "scene_library",
+          arguments: { names: ["Dot", "Arrow", "Nope"], props: true },
+        }),
+      );
+      const [dot, arrow, nope] = bare.split("\n");
+      assert.match(dot!, /^Dot\(.*\)$/);
+      assert.doesNotMatch(dot!, / — /);
+      assert.match(arrow!, /^Arrow\(.*\)$/);
+      assert.equal(nope, 'no component "Nope"');
     } finally {
       await client.close();
     }
