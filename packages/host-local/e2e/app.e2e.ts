@@ -2142,6 +2142,48 @@ for (const [where, open] of [
         }
       });
 
+      void test("at the end of the conversation's last reply, the button comes to replay it", async () => {
+        // The user's report: at the end there was only a Play that did
+        // nothing, and Replay never came. The last reply's view waits
+        // for more until the next reply begins, which may be never.
+        const b = await open();
+        await b.host.page.addInitScript(watchButtons);
+        try {
+          const view = await b.host.mount("reply", await b.show());
+          await b.beat(dotBeat("a", -3, 4));
+          await b.until("ended b1");
+          await view.waitForSelector(
+            '.transport button[aria-label="Replay (space)"]',
+            { timeout: 20_000 },
+          );
+          await view
+            .locator('.transport button[aria-label="Replay (space)"]')
+            .press("Enter");
+          // It plays b1 again (its last play now comes after its end),
+          // and through to its end once more.
+          const seen: string[][] = [];
+          for (let i = 0; i < 240; i++) {
+            const log = await b.plays();
+            seen.push(log);
+            if (
+              seen.some((l) => l[0] === "ended b1") &&
+              log.at(-1) === "ended b1"
+            ) {
+              break;
+            }
+            await new Promise((r) => setTimeout(r, 250));
+          }
+          assert.ok(
+            seen.some((l) => l[0] === "ended b1") &&
+              seen.at(-1)?.at(-1) === "ended b1",
+            JSON.stringify(seen.at(-1)),
+          );
+          assert.deepEqual(b.host.errors, []);
+        } finally {
+          await b.close();
+        }
+      });
+
       void test("a pause in one view holds the next view, which opens where the user paused", async () => {
         const b = await open();
         await b.host.page.addInitScript(watchButtons);
