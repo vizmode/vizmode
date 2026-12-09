@@ -7,7 +7,7 @@
  * it, mistypes a code and is told so, then redeems TEACHER: 180
  * minutes, added at once, titled as given, and named in her history.
  * Bob redeems SPRING, a discount: each pack shows its price with it,
- * and buying the 75-minute pack opens Checkout with one of the code's
+ * and buying the 70-minute pack opens Checkout with one of the code's
  * uses held for him. With buying not open, the field is a row of its
  * own: Cy redeems WELCOME, 30 minutes that expire, and sees them apart
  * from any that don't. axe finds nothing at a desktop's width and a
@@ -178,9 +178,9 @@ void suite(
         await typeCode(page, "spring", "Have a code?");
         await page.getByText("SPRING: 20% off one pack.").waitFor();
         for (const [minutes, now, was] of [
-          ["35", "$4", "$5"],
-          ["75", "$8", "$10"],
-          ["160", "$16", "$20"],
+          ["30", "$4", "$5"],
+          ["70", "$8", "$10"],
+          ["150", "$16", "$20"],
         ] as const) {
           await page
             .getByRole("button", {
@@ -196,7 +196,7 @@ void suite(
             .getByRole("button", { name: "Remove", exact: true })
             .click();
           await page
-            .getByRole("button", { name: "Buy 75 minutes for $10" })
+            .getByRole("button", { name: "Buy 70 minutes for $10" })
             .waitFor();
         }
         await context.close();
@@ -206,14 +206,14 @@ void suite(
       ) as { promo: { uses: { reserved: number } } };
       assert.equal(before.promo.uses.reserved, 0);
 
-      // Bob buys the 75-minute pack with it: sent to Checkout.
+      // Bob buys the 70-minute pack with it: sent to Checkout.
       const context = await contextFor(chrome, SETTINGS[0], cookies);
       const page = await context.newPage();
       await account(page, site);
       await typeCode(page, "SPRING", "Have a code?");
       await page.getByText("SPRING: 20% off one pack.").waitFor();
       await page
-        .getByRole("button", { name: "Buy 75 minutes for $8 instead of $10" })
+        .getByRole("button", { name: "Buy 70 minutes for $8 instead of $10" })
         .click();
       await page.waitForURL(`${CHECKOUT}*`);
       await context.close();

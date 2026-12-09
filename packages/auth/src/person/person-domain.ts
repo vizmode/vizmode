@@ -275,6 +275,7 @@ export class PersonDomain extends DurableObject<Env> {
     if (!this.isAsserted(personId)) {
       return false;
     }
+    await this.#forgetPromos(personId);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.context = undefined;
@@ -315,10 +316,23 @@ export class PersonDomain extends DurableObject<Env> {
     ) {
       return false;
     }
+    await this.#forgetPromos(context.entity.personId);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.context = undefined;
     return true;
+  }
+
+  /**
+   * Every promo code the person used forgets them, before their object
+   * is emptied (redemption/redemption-ops.ts's forget); throws, deleting
+   * nothing here, if a code's object can't be reached.
+   */
+  async #forgetPromos(personId: string): Promise<void> {
+    await RedemptionOps.forget(
+      { context: this.#billing(personId) },
+      promoPort(this.env),
+    );
   }
 
   /** Whether the token is a session live on `audience`. */

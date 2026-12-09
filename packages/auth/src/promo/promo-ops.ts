@@ -235,6 +235,21 @@ export function release(
 }
 
 /**
+ * Forgets who used the code, for a person deleting their account: a
+ * use of theirs still held is released, and every use of theirs loses
+ * its person, so nothing here says it was theirs. Their committed uses
+ * still count against the code's total; only one account's own limit
+ * forgets them, so an account made again may use the code again, as
+ * the total allows. Answers how many uses were theirs.
+ */
+export function forget(sql: SqlStorage, personId: string, now: number): number {
+  if (PromoSql.selectCode(sql) === undefined) {
+    return 0;
+  }
+  return PromoSql.forgetPerson(sql, personId, now);
+}
+
+/**
  * Pauses or resumes the code, or changes its end or its uses; the uses
  * may not go below those already counted, nor below one account's.
  */

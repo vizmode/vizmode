@@ -506,4 +506,24 @@ export async function tell(
     : giveBack(port, row.code, useId));
 }
 
+/**
+ * For deleting the person's account, before their object is emptied:
+ * every code they used forgets them (promo-ops.ts's forget), so no
+ * code's object says who used it. Their uses still count in each
+ * code's total. Throws if a code's object can't be reached, so the
+ * account isn't deleted with a code still naming the person; asked
+ * again, each forgets what is left. Answers how many codes there were.
+ */
+export async function forget(
+  access: RedemptionContextAccess,
+  port: PromoPort,
+): Promise<number> {
+  const { context } = access;
+  const codes = RedemptionSql.selectCodes(context.sql, context);
+  for (const code of codes) {
+    await port.forget(code, context.personId);
+  }
+  return codes.length;
+}
+
 export type { RedemptionContextAccess as ContextAccess };

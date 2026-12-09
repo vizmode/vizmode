@@ -42,14 +42,14 @@ function nextMonth(now: Date): string {
 
 /**
  * Minutes as the fixtures keep them: buying open (Stripe isn't, so a
- * pack's button says so), six of ten free minutes used, thirty bought
- * minutes left of a 35-minute pack, a card saved and auto top-up off,
+ * pack's button says so), six of ten free minutes used, twenty-five bought
+ * minutes left of a 30-minute pack, a card saved and auto top-up off,
  * which turns on and changes here for the session's life. Two promo
  * codes, for development only: WELCOME gives 30 minutes once, and
  * SPRING takes 20% off a pack.
  */
 class FixtureBilling implements BillingService {
-  #auto = { on: false, pack: "75", ceilingCents: 2000 };
+  #auto = { on: false, pack: "70", ceilingCents: 2000 };
   #welcomed: HistoryItem | null = null;
 
   credits(): Promise<CreditsView> {
@@ -61,15 +61,15 @@ class FixtureBilling implements BillingService {
       month: now.toISOString().slice(0, 7),
       refillsAt: nextMonth(now),
       free: { allowance: 8_600, used: 5_160, left: 3_440 },
-      bought: 25_800 + (this.#welcomed === null ? 0 : 30 * PER_MINUTE),
+      bought: 21_500 + (this.#welcomed === null ? 0 : 30 * PER_MINUTE),
       expiring: [],
       held: 0,
       billing: true,
       canBuy: true,
       packs: [
-        { id: "35", minutes: 35, cents: 500 },
-        { id: "75", minutes: 75, cents: 1000 },
-        { id: "160", minutes: 160, cents: 2000 },
+        { id: "30", minutes: 30, cents: 500 },
+        { id: "70", minutes: 70, cents: 1000 },
+        { id: "150", minutes: 150, cents: 2000 },
       ],
       autoTopUp: {
         ...this.#auto,
@@ -83,7 +83,7 @@ class FixtureBilling implements BillingService {
         {
           at: days(3),
           kind: "purchase",
-          minutes: 35,
+          minutes: 30,
           cents: 500,
           code: null,
           expiresAt: null,
@@ -158,9 +158,9 @@ class FixtureBilling implements BillingService {
         percent: 20,
         offCents: null,
         prices: [
-          { pack: "35", cents: 400 },
-          { pack: "75", cents: 800 },
-          { pack: "160", cents: 1600 },
+          { pack: "30", cents: 400 },
+          { pack: "70", cents: 800 },
+          { pack: "150", cents: 1600 },
         ],
       };
     }

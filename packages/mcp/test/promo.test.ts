@@ -53,17 +53,18 @@ const STRIPE_FIXTURES = {
 
 interface Someone {
   readonly id: string;
+  /** Their session on the issuer, as the site's cookie carries it. */
+  readonly session: string;
   readonly close: () => Promise<void>;
 }
 
 /** Someone signed in, by their id as their session cookie carries it. */
 async function someone(s: Stack, email: string): Promise<Someone> {
   const p = await person(s, email, true, "claude-ai");
-  const id = (p.browser.cookie(AUTH, "__Host-vizmode-session") ?? "").split(
-    ".",
-  )[0]!;
+  const session = p.browser.cookie(AUTH, "__Host-vizmode-session") ?? "";
+  const id = session.split(".")[0]!;
   assert.match(id, /^[0-9a-f]{32}$/);
-  return { id, close: () => p.client.close() };
+  return { id, session, close: () => p.client.close() };
 }
 
 /** A method of the site's services, as the site calls it. */
@@ -444,6 +445,57 @@ void suite(
       );
     });
 
+    void test("an account deleted: the code forgets who used it, still counts the use, and an account made again may redeem it", async () => {
+      assert.equal(
+        (
+          await review(
+            s,
+            "promo",
+            "create",
+            "ONCE",
+            "--minutes",
+            "5",
+            "--uses",
+            "2",
+            "--yes",
+          )
+        ).code,
+        0,
+      );
+      const zoe = await someone(s, "zoe@example.com");
+      assert.equal((await redeem(s, zoe, "ONCE", "192.0.2.50")).ok, true);
+      // The site's Delete: vizmode-mcp's part, then vizmode-auth's.
+      assert.deepEqual(await site(s, "deleteAccount", zoe.id), { ok: true });
+      const closed = await s.site(
+        `/auth/close?token=${encodeURIComponent(zoe.session)}`,
+      );
+      assert.equal(await closed.json(), true);
+      await zoe.close();
+      const forgotten = await shown(s, "ONCE");
+      assert.deepEqual(
+        forgotten.uses.map((u) => [u.personId, u.state]),
+        [["", "committed"]],
+      );
+      assert.deepEqual(forgotten.promo.uses, {
+        reserved: 0,
+        committed: 1,
+        released: 0,
+      });
+      const out = await review(s, "promo", "show", "ONCE");
+      assert.match(out.out, /committed +redeem +a deleted account\n/);
+      assert.doesNotMatch(out.out, new RegExp(zoe.id));
+      // Zoe again, the same sign-in, the same id: the code is hers to
+      // redeem again, and then it is used up.
+      const again = await someone(s, "zoe@example.com");
+      people.push(again);
+      assert.equal(again.id, zoe.id);
+      assert.equal((await redeem(s, again, "ONCE", "192.0.2.50")).ok, true);
+      assert.deepEqual(await redeem(s, people[0]!, "ONCE", "192.0.2.50"), {
+        ok: false,
+        reason: "That code has been used as many times as it can be.",
+      });
+    });
+
     void test("only the app may redeem, and only for a person", async () => {
       const r = await s.site("/stranger-stories/redeemCode", {
         method: "POST",
@@ -470,7 +522,7 @@ void suite(
     });
 
     void test("no log names a code, and nothing left the computer", () => {
-      unlogged(s, ["TEACHER", "RUSH", "HALF", "GUESS-"]);
+      unlogged(s, ["TEACHER", "RUSH", "HALF", "GUESS-", "ONCE"]);
       assert.deepEqual(refused(s.server), []);
     });
   },
@@ -525,8 +577,8 @@ function session(type: string, personId: string, promo: string, cents: number) {
     payment_intent: paid ? `pi_${promo.slice(0, 8)}` : null,
     metadata: {
       personId,
-      pack: "75",
-      chars: String(75 * CHARS_PER_MINUTE),
+      pack: "70",
+      chars: String(70 * CHARS_PER_MINUTE),
       kind: "checkout",
       promo,
     },
@@ -586,9 +638,9 @@ void suite(
         percent: 20,
         offCents: null,
         prices: [
-          { pack: "35", cents: 400 },
-          { pack: "75", cents: 800 },
-          { pack: "160", cents: 1600 },
+          { pack: "30", cents: 400 },
+          { pack: "70", cents: 800 },
+          { pack: "150", cents: 1600 },
         ],
       });
       assert.deepEqual((await shown(s, "SPRING")).promo.uses, {
@@ -604,7 +656,7 @@ void suite(
           s,
           "buyMinutes",
           ada.id,
-          "75",
+          "70",
           "SPRING",
           "198.51.100.7",
         ),
@@ -629,7 +681,7 @@ void suite(
         released: 0,
       });
       const credits = await site<CreditsView>(s, "credits", ada.id);
-      assert.equal(credits.bought, 75 * CHARS_PER_MINUTE);
+      assert.equal(credits.bought, 70 * CHARS_PER_MINUTE);
       assert.deepEqual(
         credits.history.map((h) => [h.kind, h.cents, h.code]),
         [["purchase", 800, "SPRING"]],
@@ -648,7 +700,7 @@ void suite(
             s,
             "buyMinutes",
             bob.id,
-            "35",
+            "30",
             "spring",
             "198.51.100.8",
           )
@@ -663,7 +715,7 @@ void suite(
             s,
             "buyMinutes",
             bob.id,
-            "160",
+            "150",
             "spring",
             "198.51.100.8",
           )
@@ -711,14 +763,14 @@ void suite(
           s,
           "buyMinutes",
           bob.id,
-          "35",
+          "30",
           "BIG",
           "198.51.100.8",
         ),
         {
           ok: false,
           reason:
-            "With that code, 35 minutes would cost less than Stripe's smallest charge, $0.50. Choose a larger pack.",
+            "With that code, 30 minutes would cost less than Stripe's smallest charge, $0.50. Choose a larger pack.",
         },
       );
       assert.deepEqual((await shown(s, "BIG")).promo.uses, {
@@ -729,9 +781,9 @@ void suite(
       const priced = await redeem(s, bob, "big");
       assert.ok(priced.ok && priced.kind === "discount");
       assert.deepEqual(priced.prices, [
-        { pack: "35", cents: null },
-        { pack: "75", cents: 520 },
-        { pack: "160", cents: 1520 },
+        { pack: "30", cents: null },
+        { pack: "70", cents: 520 },
+        { pack: "150", cents: 1520 },
       ]);
     });
 

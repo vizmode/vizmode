@@ -278,8 +278,8 @@ Each use touches two objects: the code's (`PromoDomain`), which counts every use
 - **A lost reply at step 2** (the reservation made, its answer lost): the person's object releases the use and gives it back.
 - **A lost call at step 4,** or a person's object that failed between 2 and 3: the code's alarm asks once the use's hold runs out. That is 2 minutes for free minutes; for a checkout, the session's 31 minutes plus 5. The person's object answers what it decided. It decides "released" for a redemption still pending by then, which can then never be committed. A checkout waits for its session to end and then for the webhook, up to Stripe's three days of retries, and is asked again each hour meanwhile.
 - **A person's object that failed after step 1, before it asked the code,** leaves a pending use no code holds, so no alarm would ever ask about it. The person's next try of the same code releases any of their pending uses past its hold first, so a lost try never counts against them.
-- **A payment that arrives after its use was released** (later than three days) is committed anyway, since the money was taken. The code then counts it past its limit, by one, rather than refuse a paid customer. This is logged without the code.
-- **A use whose person's account was deleted** is released when asked, if still pending; committed uses stay counted in the code under the person's opaque id. So the same Google or GitHub account, signed up again (it gets the same id), can't redeem a once-per-account code twice.
+- **A payment that arrives after its use was released** (later than three days) is committed anyway, since the money was taken. The code then counts it past its limit, by one, rather than refuse a paid customer. This is logged without the code. The coordinator confirmed this on 2026-12-08.
+- **An account deleted:** before the person's object is emptied, every code their ledger names forgets them. A use of theirs still held is released, and each of their uses loses its person id, so no code's object says who used it. Their committed uses still count against the code's total. So an account made again (the same Google or GitHub sign-in gets the same id) may redeem a once-per-account code again, still within the code's total uses. A code's object that can't be reached stops the deletion, which the person can try again; nothing is deleted with a code still naming them. The coordinator decided this on 2026-12-08: the user wants nothing near GDPR territory. The privacy page's deletion section says it in one sentence.
 
 **Retries:** the page names each try (a UUID). A try sent again after its answer was lost is answered again from the person's object, rather than redeemed twice. Starting a second checkout with the same code expires the first session at Stripe before reserving again. One that was already paid for is refused ("A checkout you began with that code is finishing."). So two tabs can't both pay at the discount on one use.
 
@@ -322,7 +322,7 @@ A red-team review of billing is under way, and codes are a target. What stops ea
 ### Verified
 
 No test called Stripe, ElevenLabs or Anthropic.
-- **Unit tests,** 35, in `packages/auth/test/promo.test.ts`:
+- **Unit tests,** 37, in `packages/auth/test/promo.test.ts`:
   - concurrent redemptions never past the uses;
   - the per-account limit;
   - start and end dates;
@@ -335,7 +335,7 @@ No test called Stripe, ElevenLabs or Anthropic.
   - the minimum charge;
   - late payment;
   - the person's and the address's limits.
-- **Workerd,** 14, in `packages/mcp/test/promo.test.ts`:
+- **Workerd,** 15, in `packages/mcp/test/promo.test.ts`:
   - the command line end to end;
   - redemption through SiteRpc;
   - 8 people at once at a 5-use code;
@@ -345,12 +345,12 @@ No test called Stripe, ElevenLabs or Anthropic.
   - the address guard;
   - only the app may call;
   - a discount through Checkout and its signed webhooks;
+  - an account deleted through the site's Delete: the code forgets it, still counts its use, and the same sign-in, made again, may redeem once more;
   - no log names a code.
 - **E2e** in Chromium (`packages/mcp/e2e/promo.e2e.ts`): a mistyped code, free minutes, a discount at the pack choice and on to Checkout, and the row with expiring minutes. axe is clean at 1280 and 390, light and dark. The voice minutes, account and work-account e2e suites pass as before.
-- **The whole repository:** `pnpm build`, `check`, `lint` and `test` pass: 2,731 tests, and the one skipped before.
+- **The whole repository:** `pnpm build`, `check`, `lint` and `test` pass: 2,771 tests after rebasing on main, and the one skipped before.
 
 ### Open
 
 - **Deploying** adds the `PromoDomain` class (migration `v3`). Stripe's webhook endpoint must also send `checkout.session.expired` and `checkout.session.async_payment_failed`, and the restricted key needs read on Checkout Sessions (packages/auth/README.md, "Billing"). Free-minutes codes work before billing is on.
-- **Privacy:** a code's object keeps each use under the person's opaque id after their account is deleted, which is what keeps once-per-account codes once per account. The privacy page should say so, for the lawyer's review.
 - **The user's eye** on the account page's code field and discounted packs (screenshots in the agent's report).
