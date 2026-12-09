@@ -31,6 +31,9 @@ const PUBLIC = [
   "/404",
 ];
 const NEVER = [
+  // The Account page shows who is signed in, with their email.
+  "/account",
+  "/account/handle",
   "/mine",
   "/mine/abc",
   "/s/abc",
