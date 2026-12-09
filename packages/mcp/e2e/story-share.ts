@@ -6,6 +6,7 @@
  */
 
 import type { Locator, Page } from "playwright-core";
+import { pageAwake } from "./island.ts";
 
 /** The player's Share on a story's page, once there is a turn to share. */
 export function playerShare(page: Page): Locator {
@@ -17,9 +18,11 @@ export function playerShare(page: Page): Locator {
 /**
  * Opens a story page's share sheet from the player's Share, and waits
  * until `opened` (by default the sheet, by its role) shows. The player
- * loads once in view, and a press before the sheet's island has
- * hydrated does nothing, so it presses again until the sheet shows;
- * never while it shows, since a second press closes it.
+ * loads once in view; a press before the sheet's island has woken does
+ * nothing, so it presses once the page's islands are awake, and only
+ * once. It used to press again after 2 s without the sheet: on a busy
+ * machine the first press's word was still on its way, opened the sheet,
+ * and the second press closed it.
  */
 export async function openStoryShare(
   page: Page,
@@ -27,17 +30,9 @@ export async function openStoryShare(
 ): Promise<void> {
   const share = playerShare(page);
   await share.waitFor({ timeout: 60_000 });
-  for (let tries = 0; tries < 20; tries++) {
-    if (await opened.isVisible()) {
-      return;
-    }
+  await pageAwake(page);
+  if (!(await opened.isVisible())) {
     await share.click();
-    try {
-      await opened.waitFor({ state: "visible", timeout: 2000 });
-      return;
-    } catch {
-      // Not hydrated yet.
-    }
   }
-  throw new Error("the Share sheet never opened from the player's Share");
+  await opened.waitFor({ state: "visible", timeout: 30_000 });
 }

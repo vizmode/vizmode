@@ -5,7 +5,28 @@
  * plain link, as the page is without script.
  */
 
-import type { Locator } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
+
+/**
+ * Resolves once every island of `page` that wakes as the page loads
+ * (`client:load`, `client:idle` and `client:only`; not
+ * `client:visible`, which waits to be seen: use `awake` for one of
+ * those) has woken. A control in one is then live, and a
+ * press of it is answered once, so a test presses once and waits:
+ * pressed again in case the first came too soon, a toggle such as a
+ * Share or a menu's button closes what the first press opened, its
+ * answer still on its way on a busy machine.
+ */
+export async function pageAwake(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      document.querySelector(
+        'astro-island[ssr]:is([client="load"], [client="idle"], [client="only"])',
+      ) === null,
+    undefined,
+    { timeout: 60_000, polling: 100 },
+  );
+}
 
 /**
  * Scrolls `l` into view and resolves once the island holding it has
