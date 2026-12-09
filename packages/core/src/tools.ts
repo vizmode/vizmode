@@ -1028,9 +1028,22 @@ export function registerTools(
       const s = sessions.current;
       const own = s.record.libraries[s.libraryVersion - 1]?.sources ?? {};
       if (name !== undefined) {
-        const src = own[name];
+        // The source edits go to: pending, as a check left it, or else
+        // the latest beat's.
+        const src = s.currentSource(name);
         if (src !== undefined) {
-          return { content: [text(src)] };
+          return {
+            content: [
+              ...(src.pending
+                ? [
+                    text(
+                      `${name} is pending, as the last check left it; the next commit takes it, and edits go to it:`,
+                    ),
+                  ]
+                : []),
+              text(src.source),
+            ],
+          };
         }
         const std = s.library(0).get(name);
         return {
