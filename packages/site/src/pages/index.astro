@@ -5,8 +5,8 @@ import InstallGuide from "../components/InstallGuide.astro";
 import RunLocally from "../components/RunLocally.astro";
 import Layout from "../layouts/Layout.astro";
 import { CONVERSATION } from "../conversation.ts";
-import FeaturedRow from "../components/FeaturedRow.astro";
-import { FEATURED } from "../featured.ts";
+import { featuredStories } from "../featured.ts";
+import StoryCard from "../islands/StoryCard.tsx";
 
 export const prerender = true;
 
@@ -86,20 +86,13 @@ export const prerender = true;
 
   <section class="more-section" aria-labelledby="more-heading">
     <h2 id="more-heading">More stories</h2>
-    {/* Chosen by hand (featured.ts), shown only while still in the
-        gallery: asked at request time, with a place held for each. */}
+    {/* Chosen by hand (featured.ts) and built into the page. */}
     <ul class="cards more-stories">
-      <FeaturedRow server:defer>
-        <Fragment slot="fallback">
-          {
-            FEATURED.map(() => (
-              <li class="card compact waiting" aria-hidden="true">
-                <div class="poster" />
-              </li>
-            ))
-          }
-        </Fragment>
-      </FeaturedRow>
+      {
+        featuredStories().map(({ story, poster }) => (
+          <StoryCard story={story} poster={poster} compact />
+        ))
+      }
     </ul>
     <p class="dim small">
       Stories people asked their AI to tell, then published for anyone to
@@ -252,12 +245,6 @@ export const prerender = true;
   }
   .more-section p {
     margin: 0;
-  }
-  /* A card's place while the row is asked for (FeaturedRow): its
-     poster's ground, and a line where its title will be. */
-  .more-stories .waiting::after {
-    content: "";
-    height: 1lh;
   }
 
   .add > .lede {
