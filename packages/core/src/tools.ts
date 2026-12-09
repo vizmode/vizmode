@@ -300,7 +300,7 @@ const BEAT_INPUT = z
           .record(z.string(), z.string().nullable())
           .optional()
           .describe(
-            'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi"}. Captions show the words as written; null drops an entry.',
+            'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "Ver-sin-JET-or-ix", "π": "pi", "-p": "dash p"}. Captions show the words as written; null drops an entry. Code needs no entry to be read aloud: write --model, /fast, scene_beat or src/tools.ts as code.',
           ),
         // A title, {"title", "description"} or null, as its description
         // says; any other value goes through to the beat's own check,
@@ -578,7 +578,7 @@ export function registerTools(
       const end = `${
         r.spoken === undefined
           ? ""
-          : `Spoken as the story's "pronounce" says, captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
+          : `Spoken otherwise than written, as code is read aloud or the story's "pronounce" says; captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
       }${r.parts === undefined ? "" : `Parts where it ends:\n${r.parts}\n`}${
         r.moments !== undefined
           ? `The beat at ${r.moments.join(", ")}, left to right and top to bottom, each labeled with its time, line and word, timed by an estimate of the narration:`

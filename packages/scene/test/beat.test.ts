@@ -781,6 +781,18 @@ void suite("words matched loosely", () => {
     );
   });
 
+  void test("code written with its punctuation names the word that punctuation leads", () => {
+    const said = ["The model flag is --model, and /fast is not fast."];
+    // Not the "model" said first, bare.
+    assert.deepEqual(at(said, "--model").at, ["l1:4"]);
+    assert.deepEqual(at(said, "/fast").at, ["l1:6"]);
+    // A bare word still names its first occurrence, as it always has.
+    assert.deepEqual(at(said, "fast").at, ["l1:6"]);
+    assert.deepEqual(at(said, "fast#2").at, ["l1:9"]);
+    // Written nowhere so, it is the word, loosely, as before.
+    assert.deepEqual(at(["Pick a model."], "--model").at, ["l1:2"]);
+  });
+
   void test("an exact word wins over a looser one, so no resolved anchor moves", () => {
     // "cells" comes first, but "cell" is said exactly, later.
     assert.deepEqual(at(["The cells split; one cell dies."], "cell").at, [

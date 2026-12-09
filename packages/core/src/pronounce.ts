@@ -11,9 +11,14 @@
  * word as written, and the timing the service returns for the spoken
  * text is mapped back onto the caption's characters, so a change tied
  * to "Vercingetorix" starts as the voice begins the name.
+ *
+ * Code written in a line is read aloud by default, as the lexicon would
+ * say it (spoken-code.ts): "--model" is "dash dash model" to the voice
+ * and "--model" in the caption. The lexicon overrides those readings.
  */
 
 import type { Alignment } from "./host.ts";
+import { codeSaid } from "./spoken-code.ts";
 
 /** A story's lexicon: a word or phrase as written, to how it is said. */
 export type Lexicon = Readonly<Record<string, string>>;
@@ -44,35 +49,57 @@ const WORD_CHAR = /[\p{L}\p{N}_]/u;
  * The line as the voice should say it. Each entry matches as written,
  * case and all; one that begins or ends with a letter or digit matches
  * only whole words there, so "Gaul" leaves "Gauls" alone unless the
- * lexicon has "Gauls" too. Where entries overlap, the longest wins.
+ * lexicon has "Gauls" too, and one led by a dash or slash before a
+ * letter ("--model", "-p", "/fast") only where a word begins, so "-p"
+ * leaves "re-p" alone. Where entries overlap, the longest wins.
+ *
+ * Code the lexicon does not cover is then read aloud as code is
+ * (spoken-code.ts); where an entry covers any of a stretch of code, the
+ * entry is how that stretch is said.
  */
 export function spokenForm(text: string, lexicon: Lexicon): Spoken {
   const keys = Object.keys(lexicon)
     .filter((k) => k !== "")
     .sort((a, b) => b.length - a.length);
-  if (keys.length === 0) {
-    return { text, swaps: [] };
-  }
-  const swaps: Swap[] = [];
-  let out = "";
-  let i = 0;
-  while (i < text.length) {
+  const chosen: { start: number; end: number; said: string }[] = [];
+  for (let i = 0; i < text.length && keys.length > 0;) {
     const key = keys.find((k) => matchesAt(text, k, i));
     if (key === undefined) {
-      out += text[i];
       i++;
       continue;
     }
-    const said = lexicon[key]!;
-    swaps.push({
-      start: i,
-      end: i + key.length,
-      spokenStart: out.length,
-      spokenEnd: out.length + said.length,
-    });
-    out += said;
+    chosen.push({ start: i, end: i + key.length, said: lexicon[key]! });
     i += key.length;
   }
+  const own = chosen.length;
+  for (const code of codeSaid(text)) {
+    if (
+      !chosen
+        .slice(0, own)
+        .some((c) => c.start < code.end && code.start < c.end)
+    ) {
+      chosen.push(code);
+    }
+  }
+  if (chosen.length === 0) {
+    return { text, swaps: [] };
+  }
+  chosen.sort((a, b) => a.start - b.start);
+  const swaps: Swap[] = [];
+  let out = "";
+  let i = 0;
+  for (const c of chosen) {
+    out += text.slice(i, c.start);
+    swaps.push({
+      start: c.start,
+      end: c.end,
+      spokenStart: out.length,
+      spokenEnd: out.length + c.said.length,
+    });
+    out += c.said;
+    i = c.end;
+  }
+  out += text.slice(i);
   return { text: out, swaps };
 }
 
@@ -82,7 +109,10 @@ function matchesAt(text: string, key: string, i: number): boolean {
   }
   const before = text[i - 1];
   const after = text[i + key.length];
-  const wordStart = WORD_CHAR.test(key[0]!);
+  // A flag or command ("-p", "--model", "/fast") begins a word, as a
+  // word does.
+  const wordStart =
+    WORD_CHAR.test(key[0]!) || /^(?:-{1,2}|\/)[\p{L}\p{N}]/u.test(key);
   const wordEnd = WORD_CHAR.test(key.at(-1)!);
   return (
     !(wordStart && before !== undefined && WORD_CHAR.test(before)) &&
@@ -94,8 +124,8 @@ function matchesAt(text: string, key: string, i: number): boolean {
  * The timing of speech made from `spoken`, laid on the caption's
  * characters: those outside a swap take their spoken twins' times, and
  * a swapped stretch is spread evenly over the time its spoken form
- * took. A word of the caption therefore starts when the voice starts
- * saying it, however it is said.
+ * took, from its first letter or digit. A word of the caption therefore
+ * starts when the voice starts saying it, however it is said.
  */
 export function captionAlignment(
   caption: string,
@@ -115,12 +145,23 @@ export function captionAlignment(
     const swap = spoken.swaps[next];
     if (swap?.start === i) {
       const t0 = times.starts[swap.spokenStart] ?? times.last;
-      const t1 = times.ends[swap.spokenEnd - 1] ?? t0;
+      const t1 = Math.max(t0, times.ends[swap.spokenEnd - 1] ?? t0);
       const n = swap.end - swap.start;
+      // Punctuation leading the stretch ("--" of "--model", a backtick)
+      // is no word, so the word after it takes the stretch's start: a
+      // change at "--model" comes as the voice begins "dash dash".
+      let lead = 0;
+      while (lead < n && !WORD_CHAR.test(caption[i + lead]!)) {
+        lead++;
+      }
+      if (lead === n) {
+        lead = 0;
+      }
       for (let k = 0; k < n; k++) {
+        const at = Math.max(0, k - lead);
         chars.push(caption[i + k]!);
-        starts.push(t0 + ((t1 - t0) * k) / n);
-        ends.push(t0 + ((t1 - t0) * (k + 1)) / n);
+        starts.push(t0 + ((t1 - t0) * at) / (n - lead));
+        ends.push(k < lead ? t0 : t0 + ((t1 - t0) * (at + 1)) / (n - lead));
       }
       shift = swap.spokenEnd - swap.end;
       i = swap.end;
