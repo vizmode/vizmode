@@ -723,37 +723,20 @@ export function serveRelay(
       }
     }
   };
-  // The frame may navigate itself, which no policy stops, and the page
-  // it goes to keeps the sandbox, so its messages look like the
-  // player's: the same window, the same opaque origin. But it may reach
-  // the network. So the relay answers only the document that first
-  // spoke to it: one that loads after that one spoke is another, and
-  // nothing in the frame is answered again.
-  let heard = false;
-  let left = false;
-  const onLoad = () => {
-    if (heard) {
-      left = true;
-    }
-  };
-  frame.addEventListener("load", onLoad);
   const onMessage = (e: MessageEvent) => {
     const call = e.data as Call | null;
     if (
-      left ||
       e.source !== frame.contentWindow ||
       e.origin !== "null" ||
       call?.kind !== CALL
     ) {
       return;
     }
-    heard = true;
     void answer(call);
   };
   addEventListener("message", onMessage);
   return () => {
     removeEventListener("message", onMessage);
-    frame.removeEventListener("load", onLoad);
     unwatch?.();
   };
 }
