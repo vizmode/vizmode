@@ -96,7 +96,10 @@ export default component({ props: z.object({}), render: () => {
         script: [{ add: { id: "b", use: "Backtrack" } }],
       });
       assert.equal(r.ok, false);
-      assert.match(errorsOf(r), /ran for more than 3 s, so it was stopped/);
+      assert.match(
+        errorsOf(r),
+        /took more than the 3 seconds of computation one call may use/,
+      );
       const next = await s.submit({
         script: [{ add: { id: "d", use: "Dot", props: { at: [0, 0] } } }],
       });

@@ -842,7 +842,7 @@ Clearing `vm` of host objects can't close this, since the evaluator hands host o
 - **How a session talks to it.** Through core's `RemoteEngine` and `EngineTransport`, as the hosted engine isolates are reached: folds read manifests, and jobs are sent whole. Each set of library versions crosses the IPC channel once, named after that by a digest of its code. The child links each set in a `vm` context of its own and keeps eight linked.
 - **Video and films.** Films were already draw jobs. Video moved too: `Engine.video` draws the frames in the child, so the player is never in the server. The story's sound comes over a block at a time (`StorySound.prepare`, `StoryVideo.prepareSound`). Review's pictures (`localReviewDrawing`) draw there as well, since a submission is someone else's code.
 - **Limits.**
-  - A job that runs over 60 s, or the heap cap, ends the process. The job is refused with a `BeatError` the model reads, and the next job starts a fresh process.
+  - A job that runs over 60 s, or the heap cap, ends the process. The job is refused with core's `WorkLimit`, which the model reads as the size of what it asked rather than a fault, as on the hosted service. The next job starts a fresh process.
   - This also closes the regex and native-allocation DoS of the Lows below, locally.
 - **The one exception.** `Session.player()` and `evaluate()` exist only with `localHost({ inProcess: true })`. Tests that inspect a player or a frame directly opt into it. The video tests compare the child's video against such a reference.
 
@@ -874,16 +874,20 @@ The local server answered every request with `access-control-allow-origin: *` on
 - The page could open the live socket and inject viewer events, which Claude reads in `scene_get`.
 - DNS rebinding reached the same.
 
-**The fix** (`host-local/src/server.ts`, `refused`):
+**The fix** (`host-local/src/server.ts`, `refused`). The privacy review found and fixed the same hole at the same time (its `#own`). The two were merged into one check, the stricter union of both:
 
 - No CORS headers at all.
 - `Host` must be the server's own address and port.
-- An `Origin`, if sent, must be the server's own, on requests and sockets alike.
-- `Sec-Fetch-Site: cross-site` or `same-site` is refused unless it is a top-level navigation, so a link to a session's window still works.
+- An `Origin`, if sent, must be the server's own, on requests and sockets alike. `"null"` is refused.
+- From this review: `Sec-Fetch-Site: cross-site` or `same-site` is refused unless it is a top-level navigation. So another site can't make the browser send a request it doesn't read, such as an image pointed at `export.mp4`, while a link to a session's window still works.
+- From this review: each refusal says why in the server's log.
 
 Nothing relied on CORS: the in-chat view reaches the local server only through tools.
 
-**Test:** `host-local/test/server.test.ts`. Four of its seven cases fail against the old server.
+**Tests:**
+
+- `host-local/test/server-origin.test.ts` (the privacy review's): reads, exports, DNS rebinding and the socket;
+- `host-local/test/server.test.ts`: what that file leaves, which is cross-site requests the browser sends unread, links still opening a window, asset headers, and the logged reason.
 
 #### 4. Medium, fixed: the loop guard missed recursion and callbacks
 
@@ -930,15 +934,21 @@ The gate had the same gap wherever the host's `frame-src` lets a frame go to an 
 
 In `viewer/src/main.ts`, `?server=` let a link to `127.0.0.1:4777/s/x?server=https://elsewhere` run a stranger's components unsandboxed in the local window, bypassing the fork's trust prompt. The window now reads only its own origin.
 
-#### 7. Low to Medium, fixed: hosted engine isolates were shared by stories with identical code
+#### 7. Low to Medium, fixed by the MCP review: hosted engine isolates were shared by stories with identical code
 
 The isolate id was a digest of the build and the versions' code. A fork, before its first library change, shared its original's isolate, along with its module state and any prototype it tampered with. So the original's component could keep what it saw while drawing the fork (the fork owner's words) and give it back while drawing the original.
 
-The id now includes the story (`mcp/src/modules.ts` `versionsId`, `engine`, `loaderTransport`); the review workflow uses `review-<storyId>`.
+**This review keyed isolates by story. The MCP review keyed them by person, and that fix is the one kept** (`mcp/src/engine/isolates.ts`'s `engineId`):
 
-**Cost:** forks no longer share a warm isolate.
+- Versions with components of their own are scoped to the story's studio.
+- The standard components alone, which keep nothing between calls, are shared.
+- Review draws a submission in `review-<storyId>`.
 
-**Test:** `mcp/test/modules.test.ts`.
+Per person is enough. The leak needs two people's stories in one isolate, and a person's own forks share only with that person, so they stay warm. No path was found that per person misses:
+
+- Every engine call of a story goes through `loaderTransport` with the story's studio.
+- Review has its own scope.
+- Code-free versions run only VizMode's own code.
 
 #### 8. Low, fixed: assets were served without `nosniff`
 

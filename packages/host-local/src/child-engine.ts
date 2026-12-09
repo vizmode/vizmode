@@ -33,8 +33,7 @@ import type {
   VideoJob,
   VideoPlan,
 } from "@vizmode/core";
-import { RemoteEngine, upTo } from "@vizmode/core";
-import { BeatError } from "@vizmode/scene/fold";
+import { RemoteEngine, WorkLimit, tooMuchWork, upTo } from "@vizmode/core";
 import type { ChildAnswer, ChildRequest } from "./engine-protocol.ts";
 import { MISSING, versionsKey } from "./engine-protocol.ts";
 
@@ -77,13 +76,6 @@ export function childFlags(): string[] {
     `--max-old-space-size=${HEAP_LIMIT}`,
   ];
 }
-
-/**
- * Why a job got no answer, in the words the model reads: a verdict on
- * the beat, as a session tells a BeatError, since what stops the
- * process is the components the beat runs.
- */
-export class EngineStopped extends BeatError {}
 
 interface Waiting {
   resolve(value: unknown): void;
@@ -187,7 +179,7 @@ export class ChildProcessEngine {
           this.#child = null;
           this.#ready = null;
         }
-        const why = new EngineStopped(this.#why(code, signal));
+        const why = this.#why(code, signal);
         if (!this.#closing) {
           this.#log?.(
             `engine process ended (${signal ?? `code ${String(code)}`}): ${this.#stderr.trim().slice(-1000)}`,
@@ -205,14 +197,23 @@ export class ChildProcessEngine {
     return ready;
   }
 
-  #why(code: number | null, signal: NodeJS.Signals | null): string {
+  /**
+   * Why the jobs it was on got no answer. Past its time or its memory,
+   * it is the size of what was asked, told to the model as the hosted
+   * engine's limits are (core's WorkLimit); any other end is a fault.
+   */
+  #why(code: number | null, signal: NodeJS.Signals | null): Error {
     if (this.#outOfMemory) {
-      return `the components needed more than the ${HEAP_LIMIT} MB a story may have: something builds far more than any picture needs, such as an array or a string that grows without end`;
+      return new WorkLimit(
+        `The components needed more than the ${HEAP_LIMIT} MB a story may have, so the work was stopped and nothing was changed: something builds far more than any picture needs, such as an array or a string that grows without end. Make it lighter, then try again.`,
+      );
     }
     if (this.#timedOut) {
-      return `a job ran for more than ${this.#limit / 1000} s, so it was stopped: something in the components runs far too long, such as a pattern that backtracks without end or a very large computation`;
+      return new WorkLimit(tooMuchWork("This work", this.#limit / 1000));
     }
-    return `the engine stopped (${signal ?? `exit code ${String(code)}`}) while drawing; try again, and if it happens again, simplify the components`;
+    return new Error(
+      `the engine's process ended (${signal ?? `exit code ${String(code)}`}): ${this.#stderr.trim().slice(-300)}`,
+    );
   }
 
   /** The running process, started if there is none. */
