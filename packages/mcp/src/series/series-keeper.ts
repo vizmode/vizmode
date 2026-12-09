@@ -78,7 +78,10 @@ export function resubmits(
     return false;
   }
   const live = owned.live;
-  const said = (d: string | null | undefined) => d?.trim() || null;
+  const said = (d: string | null | undefined): string | null => {
+    const t = d?.trim() ?? "";
+    return t === "" ? null : t;
+  };
   return (
     live === null ||
     (change.title !== undefined && change.title.trim() !== live.title) ||

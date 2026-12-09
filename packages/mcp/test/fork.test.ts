@@ -647,10 +647,7 @@ void suite(
       assert.deepEqual((await allowed(eve, first))?.licenses, []);
       const firstShare = ok(await stories("share", eve.id, first)).share!
         .shareId;
-      const { copy: second } = await copyOf(
-        eve,
-        `${MCP}/shared/${firstShare}`,
-      );
+      const { copy: second } = await copyOf(eve, `${MCP}/shared/${firstShare}`);
       assert.deepEqual((await allowed(eve, second))?.licenses, []);
       await refusal(eve, second, "cc0");
       const { copy: third } = await copyOf(

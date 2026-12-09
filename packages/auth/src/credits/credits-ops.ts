@@ -341,12 +341,7 @@ function takeBack(
     cents: -newly,
     paymentIntent: purchase.paymentIntent,
     auto: purchase.auto,
-    note:
-      why === null
-        ? spent
-        : spent === null
-          ? why
-          : `${why}: ${spent}`,
+    note: why === null ? spent : spent === null ? why : `${why}: ${spent}`,
     lot: null,
     expiresAt: null,
   });

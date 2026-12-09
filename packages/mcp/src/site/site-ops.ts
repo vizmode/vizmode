@@ -1016,7 +1016,9 @@ export async function weighOriginal(
   }
   return {
     licenses:
-      at.origin.license === null ? [] : adaptationLicenses(at.origin.license.id),
+      at.origin.license === null
+        ? []
+        : adaptationLicenses(at.origin.license.id),
     origin: at.origin,
     galleryId: at.galleryId,
     live: at.live,
