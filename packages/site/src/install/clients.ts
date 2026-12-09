@@ -147,7 +147,7 @@ export function clients(endpoint = MCP_ENDPOINT): readonly Client[] {
     {
       id: "claude",
       name: "Claude",
-      note: "claude.ai, the desktop app and the phone apps",
+      note: "Web, desktop and mobile",
       source:
         "https://claude.com/docs/connectors/building/directory-vs-custom#custom-connector-install-link",
       link: { label: "Add to Claude", href: claudeConnectorLink(endpoint) },
