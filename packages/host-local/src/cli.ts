@@ -89,7 +89,7 @@ import { localHost, ttsFromEnv } from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
 import { FileSeries } from "./series.ts";
-import { sessionsDir } from "./store.ts";
+import { keepHomePrivate, sessionsDir } from "./store.ts";
 import { writeVideo } from "./video.ts";
 
 const { values, positionals } = parseArgs({
@@ -128,6 +128,9 @@ const { values, positionals } = parseArgs({
 const [command, arg] = positionals;
 
 const sessionId = values.session ?? "dev";
+
+// Before anything is written there, serve's sessions included.
+await keepHomePrivate();
 
 async function open(): Promise<Session> {
   const shaper = await loadShaper();
