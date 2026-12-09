@@ -47,6 +47,7 @@ import {
   sessionOf,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { awake } from "./island.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -202,25 +203,8 @@ const UNTITLED_SAYS = "Why does bread rise? Start with one yeast cell.";
  */
 async function tapsOpen(tab: Page, row: Locator, shot?: string): Promise<void> {
   const button = row.getByRole("button", { name: /^More for / });
-  await button.scrollIntoViewIfNeeded();
   // Its island wakes as it comes into view (client:visible).
-  await button.evaluate(
-    (b) =>
-      new Promise<void>((resolve) => {
-        const island = b.closest("astro-island")!;
-        const awake = () => !island.hasAttribute("ssr");
-        if (awake()) {
-          resolve();
-          return;
-        }
-        new MutationObserver((_, watch) => {
-          if (awake()) {
-            watch.disconnect();
-            resolve();
-          }
-        }).observe(island, { attributes: true });
-      }),
-  );
+  await awake(button);
   const box = (await button.boundingBox())!;
   const y = box.y + box.height / 2;
   for (const [where, x] of [
@@ -494,8 +478,10 @@ void suite(
           );
           // An added row's More menu works as the first page's do.
           const last = rows.last();
-          await last.scrollIntoViewIfNeeded();
-          await last.getByRole("button", { name: /^More for / }).click();
+          // Its island wakes as it comes into view, as the first page's do.
+          const lastMore = last.getByRole("button", { name: /^More for / });
+          await awake(lastMore);
+          await lastMore.click();
           await tab.getByRole("menuitem", { name: "Delete story…" }).waitFor();
           if (shots !== undefined) {
             await tab.screenshot({
