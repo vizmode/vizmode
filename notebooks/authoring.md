@@ -886,3 +886,96 @@ components: Disc pending, carried from the story before. The next check or beat 
 - `mcp/test/worker.test.ts` and `clients.test.ts`: the viewer link from `_meta`, and no structured result.
 
 pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,634 tests, 1 skipped. The mcp interface e2e passed, and so did host-local's app.e2e (24 of 24, the in-chat view's suite), both in Playwright's Chromium through host-local/e2e/launch.ts.
+
+## Thirteen hosted stories' defects (2026-12-08, evening)
+
+Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026-12-08 and filed reports with scene_feedback (`pnpm --filter @vizmode/mcp review feedback`). Each item below was reproduced first with a test that failed, and then fixed at its cause.
+
+**1. A Sequence's rows edited item by item failed every hosted check.** `{"set": "seq", "props": {"messages": {"add": [...]}}}`, the pattern the diagrams guide gives, answered "a fault in VizMode" on vizmode.ai, for messages and notes, with keys or without. Locally it worked.
+- **Cause:** hosted, a fold reads components through their manifests and asks the engine each hook call it lacks, then folds again (`manifest.ts`). The manifest library filed a call under its arguments *by reference*. `editList` asked the Sequence's `itemKeys` about its working list and then pushed the new item onto that same array. The question was stored as the list after the push, and the answer filed under that. The next fold asked about the list before the push, missed again, and after 32 rounds the session gave up with a fault. Lists edited with no `itemKeys` hook never asked, so labels and notes were spared. Sequence was the first component with the hook.
+- **Fix:**
+  - The manifest library clones a call's arguments when it is made (`structuredClone`).
+  - `editList` never changes a list it has asked about.
+  - It asks once for all the drops and once for each item added, not twice per item, since hosted each question costs a round.
+  - "drop" now names items by their keys before the edit. Before, the drops ran one by one, so with a Sequence's numbered keys `"drop": ["m3", "m4"]` dropped m3, renumbered m4 as m3, and then found no m4.
+- **Tests:**
+  - `host-local/test/remote.test.ts`: notes, a keyed message, a row replaced by its key, a dropped note, and a group added and dropped by key, each through an engine "elsewhere". Each must answer as the session whose engine is here does.
+  - `scene/test/sequence.test.ts`: two rows dropped at once.
+
+**2. A refused check with `"checked": true` and "edits" kept its edits.** Resending them, the failing one fixed, then failed with "old is not in the checked beat's JSON". Two sessions hit this.
+- **Cause:** `check` kept every check's beat as the latest, passed or not, so that a whole beat that failed can be fixed by edits (#156). A check of the latest check's beat *with edits* went the same way: its edited beat replaced the one it edited. The pending components changed before the beat was known to pass, too, on three paths:
+  - `#remember` keeps components once they compile, whatever happens to the beat;
+  - `#keep` drops a component sent as `null`;
+  - `#unkept` notes a component that failed to compile.
+
+  A refused `scene_beat {"checked": true, "edits", "library"}` changed them the same way, and the next `"checked": true` was refused because "a scene_beat changed the pending components".
+- **Fix:** a call that changes the latest check's beat, a check or a beat, is all or nothing. `#holdPending` notes the pending components and the unkept set before the call, and puts them back, stored, if it is refused or fails. A refused check of that kind no longer replaces the beat held. A whole beat checked and refused is still held, as #156 meant, so edits can fix it.
+- **Wording:** the refusal ends "Nothing this call sent was kept: the checked beat and the pending components are as they were before it, so send all its "edits" and "library" again, fixed." It replaces "Fix it without resending it", which would have pointed at a beat that was not held.
+- **Tests:**
+  - `host-local/test/checked.test.ts`: a check, then a beat, each with a component edit and two beat edits, one of which fails validation. The same edits with the failing one fixed then check and commit, and the component is edited once.
+  - `readouts.test.ts`: the wording over MCP.
+
+**3. Pictures from scene_check's "at" drew, and were labeled with, later words than the ones asked for** ("l4:drops" came back as "l5 · follower"). scene_frame on the committed beat was right. Three sessions reported it.
+- **Cause:** not the estimate's word positions. Without audio a word starts at its character offset's share of the line's estimated length, in the session and the player alike, and a test with no audience set passed. What differed was the pace. The check found a word's time on a timeline whose checked chapter had no audience, so it was paced as "general". The draw job's player had the chapter with the story's audience: expert is spoken 1.08 times as fast, child 0.85, with gaps of their own. Each line's error adds to the next, so by the fourth line the time asked for fell a word or a line late. A committed beat's chapters carry their audience on both sides, which is why scene_frame was right.
+- **Fix:** the check's own chapter on the session's timeline carries the audience the beat or the story gives (`audienceOf(body) ?? record.audience`), the same one the draw job's chapter has. Its clocks, read at the beat's end, now use that pace too.
+- **Tests:** `host-local/test/check-moments.test.ts` checks five unvoiced lines after two setup steps, at words in lines 2, 4 and 5, for no audience, expert and child. The engine's drawing now returns each tile's label (`Drawing.labels`, and a check's `labels`), so the test reads them as written under the pictures. Before the fix it failed for expert ("l4 · has" for "l4:drops").
+
+**4. The voice line while voice is paused now says the silent lines heal on their own.** Four sessions read "new lines play with captions meanwhile" as voice lost for good. Some committed beats again to get it back.
+- **What happens:** lines past the meter's grant are not recorded as failures (`#unvoiced.delete`). `Session.revoice` voices every line without audio once the meter allows. The story's object calls it when the story is opened, and when the site's player loads the story. That was true already; the readout didn't say so.
+- **Wording** (`mcp/src/usage/usage-text.ts`, `voicePaused`):
+  - **Rate:** "...so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again. Lines voiced already keep their voice. Tell the user once, and keep building."
+  - **Minutes:** "...so new lines play with captions, and are voiced on their own once the free minutes refill on January 1 or more are bought."
+
+  Both stay under the 320 characters `usage-text.test.ts` allows a refusal. "Lines voiced already keep their voice" went from the minutes line to make room.
+- **Tests:** `mcp/test/usage-text.test.ts` and `billing.test.ts` pin the new words.
+
+**5. A beat can be committed again, as it is, to take a component changed since.** After a later beat or a check changed a component, the commit warned that the earlier beats keep the old one. The only way to update them was a replacement that changed something, so two sessions nudged an offset by 0.02. `"replace"` with empty "edits" was refused as a malformed patch.
+- **Now:** `{"replace": "b4"}` alone, or with `"edits": []`, is the beat as committed, with each of its own components it draws that changed since in its library (`Session.#refresh`, in `#unpatch` before patches resolve). "Changed since" means a later beat committed a new source, or a check left one pending. Modules those components import count too, read from their sources' `from "./name"`. The beat then goes through the same check and commit as any replacement. The beats after it are checked again, and they take the new component as well.
+- **When nothing changed** it is refused: "replace: b4 would commit as it is: no component it draws changed since it was committed, so nothing would change; to change it, send "edits" to it or the whole beat". This covers a beat with no components of its own, too.
+- **Wording:**
+  - The warning that names the beats keeping an old component ends "send {"replace": "b1"} alone, which commits b1 again as it is, with the new Disc" in place of "replace b1 with the new Disc".
+  - The manual's replace paragraph gains one sentence: "To draw b6 with a component changed since it was committed, send {"replace": "b6"} alone."
+- **Tests:** `host-local/test/refresh.test.ts` covers a component a later beat changed, through scene_check and scene_beat and with `[]` edits, then refused the second time. It also covers a component a check left pending, and a beat with nothing to change.
+
+**6. clamp() in an expression holds to 0..1 unless given bounds.** In an expression `clamp(k)` failed with "clamp() expects a number, got undefined", while the component kit's `clamp(x, lo=0, hi=1)` takes them as given.
+- **Cause:** the expression's clamp read all three arguments as numbers, with no defaults.
+- **Fix:** a missing `lo` is 0 and a missing `hi` is 1. The compiled path for grid formulas compiles only three-argument calls, so a shorter one goes to `evaluate`, which has the defaults. The manual now reads "clamp (to 0..1 unless given bounds)".
+
+**7. A comparison counts as 1 or 0 in arithmetic.** The manual said "a comparison gives 1 or 0", for opacity, but `(x > 1) * (y < 2)` failed with `"*" cannot combine true and true`.
+- **Cause:** comparisons give booleans, which `combine`, `mapNumeric` and `num` refused.
+- **Fix:** each of the three counts a boolean as 1 or 0 (`counted`), so a comparison works in `+ - * / % ^`, in unary minus, and as an argument to the math functions. Alone a comparison is still true or false, for props that take either: `show`, toggles, a ternary's test. The manual's list of what expressions read now says "comparisons (1 or 0 in arithmetic: "(x > 1) * (y < 2)")".
+- **Tests:** `scene/test/expr.test.ts` covers clamp with one, two and three arguments, and comparisons in `*`, `+`, unary minus, a list broadcast and `max`, and alone.
+
+**8. A part can be named by its path through nested groups.** One session drew two groups, keyed "log" and "counter", each holding cells keyed r0…r11. It could not name "win.counter.r10": "no part or keyed element "counter.r10"; it has keyed elements r0…r11". "win.r10" lit both r10s without a word.
+- **Cause:** a name inside a node matched a mark when the name was one of the keys on the mark's key path (`elementKeys(m).includes(name)`), so a name was a single key and nothing else.
+- **Fix** (`scene/src/parts.ts`):
+  - `elementEnd` and `inElement` read a name as a key, as before, or as a path of keys, "counter.r10", each inside the one before. It need not be just inside: made-up keys such as group0 are skipped, as `elementKeys` skips them. A key that itself holds a dot, as a Callouts label keyed "counter.r0" does, still matches whole first.
+  - `elementMarks` uses it, and so every place a part resolves through it takes paths: focus and pulse (`partMarks`), flash and shake, flow waypoints, `place` against a part, expressions' `@win.counter.r10`, a label's "to", remove, and the lint's leader and cutaway checks. Those last went through `elementKeys(m).includes(part)` directly and now use `inElement`.
+- **Ambiguity:** `ambiguousPath` names the error when a path fits more than one element. For example, "win.counter.r1" with a counter group inside both group "a" and group "b" gives:
+
+  > "win.counter.r1" fits 2 keyed elements, so it names none of them; name one by its whole path: "win.a.counter.r1", "win.b.counter.r1"
+
+  When keys alone cannot tell the elements apart (their groups are unkeyed), it says to key the groups. A path that is ambiguous never becomes a part, so `unresolved` reports it for place, names and reads, and `partMarks` reports it for emphasis.
+- **Unchanged:** a single key still names every element keyed so, as it always has. Stories that pulse "s.label" for every row keep working, so that case is not an error.
+- **A gap found on the way:** a flow's waypoint inside a node was never checked. A flow to "win.r7", which isn't there, passed and silently skipped the waypoint. Core's `validate.ts` now checks a flow's names as it checks a pulse's: a bare anchor is a waypoint, and a layout's item set is skipped.
+- **Wording:** the manual's line on naming parts gains "A key names every element keyed so; where groups repeat keys, a path of keys names one: "win.counter.r10"."
+- **Tests:** `host-local/test/part-paths.test.ts` covers each use of a path:
+  - focus, pulse, flow, a Text placed beside, a Callouts label and a remove, on a component whose groups repeat keys, with the drawing checked;
+  - a path no element fits, as an error in focus, pulse, flow and remove;
+  - the ambiguous path, and the whole path that resolves it.
+
+**9. Two small ones.**
+- **`fill: "none"` and `stroke: "none"`** on an element are no fill and no stroke, as `null` is. SVG writes it that way, and a session reached for it by reflex. Before, "none" went to `parseColor` and failed as "not a color". `flatten.ts`'s `color()` now reads "none" as `null`. Standard components pass their color props through it too, so they take it as well. Test: `scene/test/elements.test.ts`.
+- **Edits match a number by its value.** `"r": 5.0` finds the `"r":5` a beat is stored with, and `.50` finds `0.5`. Before, a beat's JSON was matched with only the spacing outside strings ignored. `matchAt` now compares a number outside a string with the number at the same place in the text, by `Number()`, when both are whole numbers: neither runs on into a word or another number. Nothing else loosens:
+  - inside a string every character still counts ("v 5 of 2" does not find "v 5.0 of 2");
+  - 5 still never matches the start of 5.25;
+  - a component's source is still matched exactly.
+
+  Test: `core/test/edits.test.ts`.
+
+**Merged with main, and verified.**
+- **The merge:** main gained the code sandbox (local components now run in a child process, `child-engine.ts`) while this work was under way, so the branch merges main in. The child engine folds from manifests, as the hosted engine does, so the bug in item 1 would have reached local sessions too; the fix covers both. `part-paths.test.ts` reads the drawing itself, so it opens its first session with `inProcess: true`, as main now requires of such tests.
+- **Checks:** pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,879 tests, 1 skipped. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+- **Browser suites,** in Playwright's Chromium through `host-local/e2e/launch.ts`:
+  - host-local's app, live and sandbox e2e passed, 54 of 54;
+  - the mcp interface e2e failed once, waiting 30 s for the story share sheet's "Stop sharing" button, which is site code this work does not touch. It passed on the next run.

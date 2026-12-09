@@ -490,6 +490,13 @@ const FIX_CHECKED =
   'Fix it without resending it: "checked": true with "edits" to this beat, in scene_check or scene_beat.';
 
 /**
+ * How a refused change to the last check's beat is fixed: nothing of
+ * it was kept, so its edits go again, to the beat they went to.
+ */
+const NONE_KEPT =
+  'Nothing this call sent was kept: the checked beat and the pending components are as they were before it, so send all its "edits" and "library" again, fixed.';
+
+/**
  * What a commit asks of the chat, where the story plays by itself:
  * nothing, since the scene says it all.
  */
@@ -621,8 +628,11 @@ export function registerTools(
                 ...guideHints(r.errors, sessions.current),
                 ...r.warnings.map((w) => `warning: ${w}`),
                 ...stated,
-                // Ran, so the beat is kept: a fix need not resend it.
-                ...(r.basis === undefined ? [] : [FIX_CHECKED]),
+                // Ran, so the beat is kept: a fix need not resend it;
+                // or changed the last check's beat, and kept nothing.
+                ...(r.basis === undefined
+                  ? []
+                  : [r.fromCheck === undefined ? FIX_CHECKED : NONE_KEPT]),
               ].join("\n"),
             ),
           ],

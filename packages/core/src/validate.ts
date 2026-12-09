@@ -259,19 +259,21 @@ export async function validateStates(
         ends.set(i, latest);
       }
     }
-    // A pulse, a shake or a flash changes nothing, so no state shows
-    // it: check the parts it names against the scene it moves them in.
-    // Notes pulse too.
+    // A pulse, a shake, a flash or a flow changes nothing, so no state
+    // shows it: check the parts it names against the scene it moves
+    // them in. Notes pulse too.
     const emphasis =
       "pulse" in step
         ? { verb: "pulse", names: step.pulse }
-        : "play" in step
-          ? { verb: "pulse", names: pulsesOf(step) }
-          : "shake" in step
-            ? { verb: "shake", names: step.shake }
-            : "flash" in step
-              ? { verb: "flash", names: step.flash }
-              : undefined;
+        : "flow" in step
+          ? { verb: "flow", names: step.flow }
+          : "play" in step
+            ? { verb: "pulse", names: pulsesOf(step) }
+            : "shake" in step
+              ? { verb: "shake", names: step.shake }
+              : "flash" in step
+                ? { verb: "flash", names: step.flash }
+                : undefined;
     // A note a whole node does not draw swells its key in another
     // octave: say so, as the picture then shows another note.
     const play = "play" in step ? playIn(step) : undefined;
@@ -308,7 +310,8 @@ export async function validateStates(
         const found =
           info === undefined ||
           info.groups?.[part] !== undefined ||
-          (emphasis.verb === "pulse" &&
+          (emphasis.verb !== "shake" &&
+            emphasis.verb !== "flash" &&
             isBareAnchor(node, part, info, latest.marks))
             ? undefined
             : partMarks(node, part, info, latest.marks);

@@ -93,7 +93,7 @@ import type { Clip, Frame, Mark, NodeInfo, View } from "./mark.ts";
 import { markBox, moveMark } from "./mark.ts";
 import type { Citation, Scene, SceneNode } from "./scene.ts";
 import { clockRate, paramValue, splitPart } from "./scene.ts";
-import { elementKeys, elementMarks, marksBox } from "./parts.ts";
+import { elementKeys, elementMarks, inElement, marksBox } from "./parts.ts";
 import {
   keyedAs,
   keysBelow,
@@ -1034,10 +1034,7 @@ function zoomThrough(
     inner.nodes.has(part) &&
     !outer.nodes.has(part);
   const isPart = (m: Mark): boolean =>
-    grows &&
-    m.node === target &&
-    m.opening === undefined &&
-    elementKeys(m).includes(part);
+    grows && m.node === target && m.opening === undefined && inElement(m, part);
   // The part growing, keyed alike on both sides; drawn where the part
   // is in the outside's order, so what lies over it there, the mouse in
   // the gut, stays over it.

@@ -258,6 +258,46 @@ void suite('scene_beat with "checked": true', () => {
     );
   });
 
+  void test("a rejected check or beat with edits keeps nothing: the held beat and the pending components are as they were", async () => {
+    const s = await session();
+    const disc = { add: { id: "d", use: "Disc", props: { r: 0.5 } } };
+    assert.ok(
+      (
+        await s.check({
+          library: { Disc: DISC },
+          script: [{ say: "A disc." }, disc],
+        })
+      ).ok,
+    );
+    const gold = {
+      Disc: { edits: [{ old: 'fill: "teal"', new: 'fill: "gold"' }] },
+    };
+    const said = { old: "A disc.", new: "A gold disc." };
+    // Every edit applies and the component compiles, but the beat fails.
+    for (const call of [s.check.bind(s), s.submit.bind(s)]) {
+      const r = await call({
+        checked: true,
+        library: gold,
+        edits: [said, { old: '"r":0.5', new: '"r":-1' }],
+      });
+      assert.match(errorsOf(r), /prop "r"/);
+    }
+    // So the same edits, the failing one fixed, apply as they would have.
+    const fixed = {
+      checked: true,
+      library: gold,
+      edits: [said, { old: '"r":0.5', new: '"r":0.6' }],
+    };
+    const again = await s.check(fixed);
+    assert.ok(again.ok, again.ok ? "" : again.errors.join("\n"));
+    ok(await s.submit({ checked: true }));
+    assert.match(s.record.libraries[0]!.sources.Disc!, /fill: "gold"/);
+    assert.deepEqual(s.record.beats[0]!.beat.script, [
+      { say: "A gold disc." },
+      { add: { id: "d", use: "Disc", props: { r: 0.6 } } },
+    ]);
+  });
+
   void test("names what may not come beside it, and keeps the check when an edit misses", async () => {
     const s = await session();
     assert.ok((await s.check(BEAT)).ok);

@@ -263,6 +263,8 @@ export const ASSET_HREF = "vizmode-asset:";
 export interface Drawing {
   readonly svg: string;
   readonly issues: readonly (readonly Issue[])[];
+  /** Each tile's label, as the sheet writes it under the tile. */
+  readonly labels?: readonly string[];
   /** The parts the job asked for, listed as the first tile shows them. */
   readonly parts?: string;
   /**

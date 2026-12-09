@@ -380,6 +380,7 @@ export async function runDraw(
   return {
     svg,
     issues,
+    labels: tiles.map((t) => t.label),
     ...(parts === undefined ? {} : { parts }),
     ...(job.sides === true ? { sides } : {}),
   };
