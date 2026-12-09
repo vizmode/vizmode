@@ -651,6 +651,61 @@ void suite("legibility", () => {
     ]);
   });
 
+  void test("a Card fitted small is told to have more room, not a larger size its floor would not lift", () => {
+    const f = run([
+      {
+        id: "c",
+        use: "Card",
+        props: {
+          kicker: "Chapter 3",
+          headline:
+            "The pressure drops, and the water in the pan begins to boil at last",
+          size: 0.36,
+          width: 22,
+        },
+        place: { fit: true },
+      },
+    ]);
+    assert.match(
+      warningsOf(f).join("\n"),
+      /^node "c": its text "Chapter 3" \(c\.kicker\) is 0\.1\d tall on screen, under the legible minimum of 0\.2; it is fitted to its room at scale 0\.\d+ and needs 1: give it more room, or less to hold, or zoom in$/m,
+    );
+  });
+
+  void test("words hidden under a fill of their own node drawn after them collide with nothing", () => {
+    const covered = (opacity: number) =>
+      drawn(() => [
+        word("a label under the lid"),
+        line([-2, -0.4], [2, 0.4], { key: "wire" }),
+        rect(5, 1, { key: "lid", fill: "#334", stroke: null, opacity }),
+      ]);
+    assert.deepEqual(covered(1), []);
+    // A lid that shows the words through it hides nothing.
+    assert.equal(covered(0.2).length, 1);
+    // Another node's words set over the lid lie on nothing that shows.
+    const lidded = (opacity: number) =>
+      warningsOf(
+        run(
+          [
+            { id: "p", use: "P", props: {} },
+            { id: "note", use: "Text", props: { text: "open me" }, z: 1 },
+          ],
+          new Map([
+            ...STANDARD_COMPONENTS,
+            [
+              "P",
+              drawing(() => [
+                word("a label under the lid"),
+                rect(5, 1, { key: "lid", fill: "#334", stroke: null, opacity }),
+              ]),
+            ],
+          ]),
+        ),
+      );
+    assert.deepEqual(lidded(1), []);
+    assert.match(lidded(0.2).join("\n"), /overlaps/);
+  });
+
   void test("a Card's kicker keeps to the floor at the sizes that put it under", () => {
     for (const size of [0.36, 0.37, 0.38]) {
       const f = run([

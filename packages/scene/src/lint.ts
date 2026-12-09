@@ -152,6 +152,12 @@ export function lint(
   const infos = into?.infos ?? drawnInfos;
   const dimmed = into?.dimmed ?? drawnDimmed;
   const { marks, bounds, halos } = shown;
+  const regions = new Regions(marks, bounds);
+  const opaque = new Opaque(marks, bounds, regions, dimmed);
+  // Letters a node's own opaque fill, drawn after them, hides whole: a
+  // label under the panel its component lays over it is not seen, so
+  // it collides with nothing and is too small for no one.
+  const hidden = ownHidden(marks, bounds, opaque);
   // Text is boxed per element, not per node: one node's labels may sit
   // far apart, as bands' labels down a stack do, with others' between.
   const textBoxes = new Map<string, { node: string; box: Box }>();
@@ -160,7 +166,7 @@ export function lint(
   // focus dimming it, for telling a crossfade from an overlap.
   const strength = new Map<string, number>();
   marks.forEach((mark, i) => {
-    if (mark.textSize === undefined || mark.opacity === 0) {
+    if (mark.textSize === undefined || mark.opacity === 0 || hidden.has(i)) {
       return;
     }
     const element = mark.key.slice(0, mark.key.lastIndexOf("/"));
@@ -183,7 +189,7 @@ export function lint(
       box: union(textBoxes.get(run)?.box ?? EMPTY_BOX, bounds[i]!),
     });
   });
-  const runs = textRuns(marks, bounds, halos);
+  const runs = textRuns(marks, bounds, halos, hidden);
   for (const [node, { size, mark }] of smallest) {
     if (size < minText) {
       issues.push({
@@ -203,7 +209,6 @@ export function lint(
       });
     }
   }
-  const regions = new Regions(marks, bounds);
   const overflowed = lintOverflow(
     marks,
     bounds,
@@ -224,7 +229,6 @@ export function lint(
     backdrops,
     issues,
   );
-  const opaque = new Opaque(marks, bounds, regions, dimmed);
   const covered = lintCovered(marks, bounds, runs, opaque, issues);
   lintCrossings(
     marks,
@@ -311,13 +315,29 @@ function tooSmall(
   const k = minText / size;
   const up = (v: number) => Math.ceil(v * 100 - 1e-9) / 100;
   const info = infos.get(mark.node);
-  const fix = sizeFix(scene, library, mark, size, minText);
+  const scaled = info !== undefined && !info.fixed && info.scale < 1 - 1e-6;
+  const node = scene.nodes.find((n) => n.id === mark.node);
+  const fitted =
+    node !== undefined && placesOf(node).some((p) => "fit" in p || "fill" in p);
+  // A component may hold a text at the floor whatever its size prop, as
+  // a Card holds its kicker: then the prop does not lift it, and only
+  // the scale it is drawn at or the camera does. Read where its size
+  // is, in its own drawing's units, before its node's scale.
+  const own = (mark.textSize ?? 0) / (info?.scale ?? 1);
+  const floored = Math.abs(own - MIN_TEXT_SIZE) < 1e-6;
+  const fix = floored
+    ? undefined
+    : sizeFix(scene, library, mark, size, minText);
   const how =
-    fix !== undefined
-      ? fix.how
-      : info !== undefined && !info.fixed && info.scale < 1 - 1e-6
-        ? `it is drawn at scale ${round(info.scale)}, and a "scale" of ${up(info.scale * k)} in its "place" would make it legible`
-        : `draw it ${up(k)} times as large`;
+    scaled && fitted
+      ? `it is fitted to its room at scale ${round(info.scale)} and needs ${up(info.scale * k)}: give it more room, or less to hold`
+      : fix !== undefined && !scaled
+        ? fix.how
+        : scaled
+          ? `it is drawn at scale ${round(info.scale)}, and a "scale" of ${up(info.scale * k)} in its "place" would make it legible${fix === undefined ? "" : `, or ${fix.how}`}`
+          : floored
+            ? "it is drawn at the floor already"
+            : `draw it ${up(k)} times as large`;
   const zoom =
     !mark.fixed && view.zoom < 1 - 1e-6
       ? `, or zoom the camera to ${up(view.zoom * k)}`
@@ -1562,6 +1582,71 @@ function unseen(
 }
 
 /**
+ * The letters of the texts hidden whole under opaque fills of their own
+ * node drawn after them, every letter at every sample point
+ * (glyphSamples): a component's own layering, a panel slid over a label
+ * until it is revealed. Another node's fill over words is the covering
+ * check's to warn of, since no node is meant to hide another's words;
+ * a node hiding its own has drawn them away. A text only partly hidden
+ * is seen, and its own fill over it is the fill check's (lintOwnFills).
+ */
+function ownHidden(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  opaque: Opaque,
+): Set<number> {
+  const fills = new Map<string, number[]>();
+  for (const j of opaque.indices) {
+    const node = marks[j]!.node;
+    const list = fills.get(node);
+    if (list === undefined) {
+      fills.set(node, [j]);
+    } else {
+      list.push(j);
+    }
+  }
+  const out = new Set<number>();
+  if (fills.size === 0) {
+    return out;
+  }
+  // Each text's letters, by element, and those of them still seen.
+  const seen = new Set<string>();
+  const element = (m: Mark) => m.key.slice(0, m.key.lastIndexOf("/"));
+  marks.forEach((m, i) => {
+    if (m.glyph === undefined) {
+      return;
+    }
+    const own = fills.get(m.node);
+    if (own === undefined || own.at(-1)! < i) {
+      seen.add(element(m));
+      return;
+    }
+    const later = own.filter(
+      (j) =>
+        j > i &&
+        intersects(bounds[j]!, bounds[i]!) &&
+        opaque.regions.of(j) !== null,
+    );
+    if (
+      later.length > 0 &&
+      glyphSamples(bounds[i]!).every(([x, y]) =>
+        opaque.regions.cover(later, x, y),
+      )
+    ) {
+      out.add(i);
+    } else {
+      seen.add(element(m));
+    }
+  });
+  for (const i of out) {
+    if (seen.has(element(marks[i]!))) {
+      out.delete(i);
+    }
+  }
+  return out;
+}
+
+/**
  * The glyphs of one text element, in draw order: a label, a line of
  * code, a TeX term. Lines are told apart in the element's own
  * coordinates, where they stack along y whatever the text's rotation.
@@ -1593,10 +1678,11 @@ function textRuns(
   marks: readonly Mark[],
   bounds: readonly Box[],
   halos: ReadonlyMap<string, number>,
+  hidden: ReadonlySet<number> = new Set(),
 ): TextRun[] {
   const byKey = new Map<string, number[]>();
   marks.forEach((m, i) => {
-    if (m.glyph === undefined || m.opacity <= 0.05) {
+    if (m.glyph === undefined || m.opacity <= 0.05 || hidden.has(i)) {
       return;
     }
     const key = m.key.slice(0, m.key.lastIndexOf("/"));
