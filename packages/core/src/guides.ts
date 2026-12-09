@@ -37,7 +37,7 @@ interface Guide {
   readonly body: string;
   /**
    * A guide too long to read in one answer comes in parts: its topic
-   * answers with their contents and the first part, and "topic/part"
+   * answers with their contents alone, and "topic/part"
    * with one part. Every section heading of the body and every
    * component of the guide is in exactly one part.
    */
@@ -1452,8 +1452,8 @@ export function guideParts(topic: Topic): readonly Part[] {
 /**
  * What scene_guide answers for a topic or a part, with the components'
  * signatures from the library in use. A guide in one piece is answered
- * whole. A guide in parts answers its topic with their contents and its
- * first part, and "topic/part" with that part, each within
+ * whole. A guide in parts answers its topic with its contents alone,
+ * and "topic/part" with that part, each within
  * GUIDE_ANSWER_BUDGET.
  */
 export function guidePage(page: string, library: Library): string {
@@ -1492,13 +1492,14 @@ export function guidePage(page: string, library: Library): string {
       `The ${topic} guide's other parts: ${others.join(", ")}; scene_guide {"topic": "${topic}"} says what each covers.`,
     ].join("\n");
   }
+  // The contents alone, so the first answer is small and says where
+  // to read on.
   const first = parts[0]!;
   return [
-    `GUIDE: ${topic}, in parts. Read each part you need by its name, scene_guide {"topic": "${topic}/${(parts[1] ?? first).name}"}; the first follows these contents:`,
-    ...parts.map((p) => `  ${topic}/${p.name}: ${p.when}`),
-    "",
-    ...(intro === "" ? [] : [intro, ""]),
-    `PART: ${topic}/${first.name}`,
-    partText(first),
+    `GUIDE: ${topic}, in parts, each with its components' full props. This answer is the contents: read the parts you need by name, starting with scene_guide {"topic": "${topic}/${first.name}"}, which the rest build on.`,
+    ...parts.map(
+      (p) => `  ${topic}/${p.name}: ${p.when} (${p.components.join(", ")})`,
+    ),
+    ...(intro === "" ? [] : ["", intro]),
   ].join("\n");
 }

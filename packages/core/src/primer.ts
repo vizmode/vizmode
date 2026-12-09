@@ -102,7 +102,7 @@ More, each with its full props in a guide:
 {{INDEX}}
 Your own components draw everything else: guide "components".
 
-GUIDES (scene_guide with the topic; a guide in parts answers with its contents and first part, and "diagrams/sequence" names one part, as each component's line above does)
+GUIDES (scene_guide with the topic; a guide in parts answers with its contents, and "diagrams/sequence" reads one part, as each component's line above does)
 {{GUIDES}}
 
 STYLE
