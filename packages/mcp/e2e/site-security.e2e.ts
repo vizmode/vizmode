@@ -122,6 +122,9 @@ function proxy(
       res.writeHead(r.status, out);
       res.end(Buffer.from(await r.arrayBuffer()));
     })().catch((err: unknown) => {
+      // Said here: a browser shows a failed cross-origin load only as
+      // "access control checks", the 500 carrying no CORS header.
+      console.error(`the proxy failed ${req.url ?? ""}: ${String(err)}`);
       res.writeHead(500);
       res.end(String(err));
     });
@@ -845,13 +848,15 @@ void suite(
                 }
                 scrollTo(0, 0);
               });
-              // The first island still waiting is brought into view, so
-              // one that hydrates when visible does, and waited for: its
-              // script may come slowly, as WebKit's did on GitHub's
-              // runner, past the 5 s this once gave them all. Then the
-              // next, until none waits; one that doesn't wake in 20 s
-              // ends it, and fails below. Where each was, as it was
-              // brought into view, is said beside a failure.
+              // The first island still waiting is brought into view, and
+              // held there, so one that hydrates when visible does: the
+              // pass above shows each for only 30 ms, which a slow
+              // machine's IntersectionObserver can miss between two
+              // frames, as GitHub's runner did. The island itself has no
+              // box (display: contents), so scrolling it into view does
+              // nothing: its first element is scrolled to. Then the next,
+              // until none waits; one that doesn't wake in 20 s ends it,
+              // and fails below, saying where each was.
               const asleep = () => page.locator("astro-island[ssr]").count();
               const looked: string[] = [];
               for (let n = await asleep(); n > 0; n = await asleep()) {
@@ -860,7 +865,9 @@ void suite(
                     .locator("astro-island[ssr]")
                     .first()
                     .evaluate((el) => {
-                      el.scrollIntoView({ block: "center" });
+                      (el.firstElementChild ?? el).scrollIntoView({
+                        block: "center",
+                      });
                       const child =
                         el.firstElementChild?.getBoundingClientRect();
                       const root = document.documentElement;
@@ -961,6 +968,12 @@ void suite(
               if (name === "chromium" && who === "owner" && AXED.has(path)) {
                 assert.deepEqual(await audit(page), [], `axe: ${where}`);
               }
+              // The page's players, awake now, load their stories: left
+              // before then, WebKit reports each load it cancels as an
+              // error of the page's ("… due to access control checks").
+              await page
+                .waitForLoadState("networkidle", { timeout: 15_000 })
+                .catch(() => undefined);
             }
             assert.deepEqual(consoled, [], `${name}, ${who}: the console`);
             assert.deepEqual(errors, [], `${name}, ${who}: page errors`);
