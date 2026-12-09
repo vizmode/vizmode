@@ -46,6 +46,56 @@ void suite("the in-chat view's events", () => {
     assert.deepEqual(arrived, ["ended b1", "play b2", "ended b2"]);
   });
 
+  void test("a view whose looks are refused looks less often, not every half second", async (t) => {
+    // A page with no observer, visible, as a view is.
+    const g = globalThis as unknown as { document?: unknown };
+    const had = g.document;
+    g.document = {
+      visibilityState: "visible",
+      addEventListener: () => undefined,
+    };
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    try {
+      let looks = 0;
+      let refusing = true;
+      const app = {
+        callServerTool: () => {
+          looks++;
+          return refusing
+            ? Promise.reject(new Error("too many requests; wait a minute"))
+            : Promise.resolve({ structuredContent: { stamp: "s" } });
+        },
+      } as unknown as App;
+      new McpSource(app, "s1").listen(
+        () => undefined,
+        () => undefined,
+      );
+      const run = async (ms: number) => {
+        for (let i = 0; i < ms / 100; i++) {
+          t.mock.timers.tick(100);
+          await Promise.resolve();
+          await Promise.resolve();
+        }
+      };
+      // A minute of refusals: at most a handful of looks, where every
+      // half second would have been 120.
+      await run(60_000);
+      assert.ok(looks <= 8, `${looks} looks in a minute of refusals`);
+      // Answered again, it looks as it does when all is quiet, every
+      // few seconds, the wait gone.
+      refusing = false;
+      await run(31_000);
+      const before = looks;
+      await run(9_000);
+      assert.ok(
+        looks - before >= 2,
+        `${looks - before} looks in 9 s once answered`,
+      );
+    } finally {
+      g.document = had;
+    }
+  });
+
   void test("one that fails holds none after it", async () => {
     const { app, arrived } = host(
       () => 5,
