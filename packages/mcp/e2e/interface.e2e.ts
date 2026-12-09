@@ -763,7 +763,13 @@ void suite(
                 .click();
               await player.getByRole("menuitem", { name: "Stop" }).waitFor();
               await look(tab, at("player-download-making"), player);
-              await player.getByRole("menuitem", { name: "Stop" }).click();
+              // A story of a few seconds may be made while the audit
+              // runs; Stop is pressed only while there is one to stop.
+              const stop = player.getByRole("menuitem", { name: "Stop" });
+              if (await stop.isVisible()) {
+                await stop.click({ timeout: 5000 }).catch(() => undefined);
+              }
+              await tab.keyboard.press("Escape");
             } else {
               await tab.keyboard.press("Escape");
             }
