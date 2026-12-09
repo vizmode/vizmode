@@ -273,9 +273,65 @@ export function refund(
   if (newly <= 0) {
     return "duplicate";
   }
+  takeBack(access, purchase, newly, null, now);
+  return "applied";
+}
+
+/**
+ * Takes back, for a chargeback, the share of a purchase's minutes its
+ * disputed amount is of, as far as they are left and as a refund would
+ * (what was refunded or disputed before is never taken twice), and
+ * stops auto top-up, forgetting the card: nothing is charged to a card
+ * whose holder disputed a charge, until a new purchase saves one.
+ */
+export function dispute(
+  access: CreditsContextAccess,
+  d: { readonly intent: string; readonly cents: number },
+  now: number,
+): "applied" | "duplicate" | "unknown payment" {
+  const { context } = access;
+  const { sql } = context;
+  const purchase = CreditsSql.selectPurchase(sql, context, d.intent);
+  if (purchase === undefined || (purchase.cents ?? 0) <= 0) {
+    return "unknown payment";
+  }
+  CreditsSql.updateAccount(
+    sql,
+    {
+      personId: context.personId,
+      autoTopUp: 0,
+      paymentMethod: null,
+      topUpStartedAt: null,
+    },
+    now,
+  );
+  const before = CreditsSql.refundedOf(sql, context, d.intent);
+  const newly = Math.min(d.cents, purchase.cents! - before.cents);
+  if (newly <= 0) {
+    return "duplicate";
+  }
+  takeBack(access, purchase, newly, "disputed", now);
+  return "applied";
+}
+
+/** A refund entry for `newly` cents of a purchase, of what is left. */
+function takeBack(
+  access: CreditsContextAccess,
+  purchase: Credits.Entry,
+  newly: number,
+  why: string | null,
+  now: number,
+): void {
+  const { context } = access;
+  const { sql } = context;
+  const paid = purchase.cents!;
   const owed = Math.round((purchase.chars * newly) / paid);
   const balance = Math.max(0, CreditsSql.boughtBalance(sql, context));
   const taken = Math.min(owed, balance);
+  const spent =
+    taken < owed
+      ? `${owed - taken} characters of it were spent before the refund`
+      : null;
   CreditsSql.insertEntry(sql, context, {
     at: now,
     kind: "refund",
@@ -283,16 +339,17 @@ export function refund(
     month: monthOf(now),
     chars: -taken,
     cents: -newly,
-    paymentIntent: r.intent,
+    paymentIntent: purchase.paymentIntent,
     auto: purchase.auto,
     note:
-      taken < owed
-        ? `${owed - taken} characters of it were spent before the refund`
-        : null,
+      why === null
+        ? spent
+        : spent === null
+          ? why
+          : `${why}: ${spent}`,
     lot: null,
     expiresAt: null,
   });
-  return "applied";
 }
 
 /** The most minutes the maintainer may grant at once. */

@@ -26,6 +26,7 @@ import {
   TEST_WEBHOOK_SECRET,
   charge,
   checkoutSession,
+  dispute,
   event,
   paymentIntent,
   sign,
@@ -398,6 +399,54 @@ void suite("events applied to minutes", () => {
       [-400, -600],
     );
     assert.match(refunds[1]!.note ?? "", /spent before the refund/);
+  });
+
+  void test("a chargeback takes back what is left of its payment, once, and auto top-up stops with its card forgotten", () => {
+    const { apply, balance, access, account } = ledger();
+    apply(event("payment_intent.succeeded", paymentIntent({ personId: ADA })));
+    assert.equal(account()?.paymentMethod, "pm_test1");
+    assert.equal(
+      CreditsOps.setAutoTopUp(
+        access,
+        { on: true, pack: "75", ceilingCents: 2000 },
+        Date.now(),
+      ),
+      null,
+    );
+    // A dispute names no person: whose it is comes from its payment,
+    // as a refund's does (billing-routes.ts).
+    const s = summarize(event("charge.dispute.created", dispute({})));
+    assert.equal(s?.personId, null);
+    assert.equal(s?.refund?.intent, "pi_test1");
+    CreditsOps.spend(access, [{ chars: 10_000, at: Date.now() }], Date.now());
+    assert.equal(
+      apply(event("charge.dispute.created", dispute({}))),
+      "applied",
+    );
+    assert.equal(balance(), 0);
+    assert.equal(account()?.autoTopUp, 0);
+    assert.equal(account()?.paymentMethod, null);
+    // Told again, under a new event id, it takes nothing more.
+    CreditsOps.grant(access, 5, null, Date.now());
+    apply(event("charge.dispute.created", dispute({})));
+    assert.equal(balance(), 5 * 860);
+    const taken = CreditsSql.selectEntries(access.context.sql, {
+      personId: ADA,
+    }).filter((e) => e.kind === "refund");
+    assert.deepEqual(
+      taken.map((e) => e.cents),
+      [-1000],
+    );
+    assert.match(taken[0]!.note ?? "", /disputed/);
+    // Auto top-up can't be turned on again until a purchase saves a card.
+    assert.match(
+      CreditsOps.setAutoTopUp(
+        access,
+        { on: true, pack: "75", ceilingCents: 2000 },
+        Date.now(),
+      ) ?? "",
+      /Buy minutes once first/,
+    );
   });
 
   void test("a refund of a payment never credited is unknown, and kept", () => {

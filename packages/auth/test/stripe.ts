@@ -122,6 +122,25 @@ export function paymentIntent(o: {
 }
 
 /** A charge refunded, in part or in full, as `charge.refunded` carries it. */
+/** A chargeback: the card's bank took back `amount` of the payment. */
+export function dispute(o: {
+  amount?: number;
+  intent?: string;
+  id?: string;
+}): Record<string, unknown> {
+  return {
+    id: o.id ?? "dp_test1",
+    object: "dispute",
+    amount: o.amount ?? 1000,
+    currency: "usd",
+    charge: "ch_test1",
+    payment_intent: o.intent ?? "pi_test1",
+    reason: "fraudulent",
+    status: "needs_response",
+    metadata: {},
+  };
+}
+
 export function charge(o: {
   intent?: string;
   refunded: number;
