@@ -4,7 +4,6 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
-import { WebSocket } from "ws";
 import { LocalServer, refused } from "../src/server.ts";
 import { FileStore } from "../src/store.ts";
 
@@ -35,7 +34,12 @@ function get(
   });
 }
 
-void suite("the local server answers only its own pages", () => {
+/**
+ * What server-origin.test.ts leaves: requests another site's page makes
+ * the browser send without reading the answer, links that still open a
+ * window, assets that are never pages, and why each refusal is logged.
+ */
+void suite("the local server and other sites' requests", () => {
   let root: string;
   let server: LocalServer;
   let port: number;
@@ -60,20 +64,6 @@ void suite("the local server answers only its own pages", () => {
   });
   after(() => server.stop());
 
-  void test("its own window reads a session", async () => {
-    const own = await get(port, "/api/sessions/private", {
-      host: `127.0.0.1:${port}`,
-      "sec-fetch-site": "same-origin",
-      "sec-fetch-mode": "cors",
-    });
-    assert.equal(own.status, 200);
-    assert.equal((JSON.parse(own.body) as { id: string }).id, "private");
-    const plain = await get(port, "/api/sessions/private", {
-      host: `localhost:${port}`,
-    });
-    assert.equal(plain.status, 200);
-  });
-
   void test("another site's page can neither read a session nor learn which is live", async () => {
     for (const p of ["/api/sessions/private", "/", "/s/private"]) {
       const r = await get(port, p, {
@@ -96,13 +86,6 @@ void suite("the local server answers only its own pages", () => {
     assert.equal(image.status, 403);
   });
 
-  void test("a name rebound to this address reaches nothing", async () => {
-    const r = await get(port, "/api/sessions/private", {
-      host: `attacker.example:${port}`,
-    });
-    assert.equal(r.status, 403);
-  });
-
   void test("a link from elsewhere still opens a session's window", async () => {
     const r = await get(port, "/s/private", {
       host: `127.0.0.1:${port}`,
@@ -110,24 +93,6 @@ void suite("the local server answers only its own pages", () => {
       "sec-fetch-mode": "navigate",
     });
     assert.notEqual(r.status, 403);
-  });
-
-  void test("another origin's page opens no socket", async () => {
-    const opened = (origin?: string) =>
-      new Promise<boolean>((resolve) => {
-        const ws = new WebSocket(
-          `ws://127.0.0.1:${port}/api/sessions/private/live`,
-          origin === undefined ? {} : { origin },
-        );
-        ws.on("open", () => {
-          ws.close();
-          resolve(true);
-        });
-        ws.on("error", () => resolve(false));
-      });
-    assert.equal(await opened(`http://127.0.0.1:${port}`), true);
-    assert.equal(await opened("https://attacker.example"), false);
-    assert.equal(await opened("null"), false);
   });
 
   void test("an asset is never a page, whatever type it was stored with", async () => {
