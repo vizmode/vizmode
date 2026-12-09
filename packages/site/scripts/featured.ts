@@ -20,13 +20,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type {
-  CompactSeries,
-  CompactStory,
-  GalleryPage,
-} from "../src/contract/contract.ts";
 import { FEATURED, featuredPoster } from "../src/featured.ts";
 import { lightPoster } from "../src/poster.ts";
+import { inGallery } from "./featured-gallery.ts";
 
 const SITE = "https://vizmode.ai";
 const site = fileURLToPath(new URL("../", import.meta.url));
@@ -45,45 +41,9 @@ if (twice.length > 0) {
 }
 
 // Every page of the gallery, until each listed id is found.
-const found = new Map<string, CompactStory | CompactSeries>();
-/** Where each listed id's poster is in the gallery: a series' cover's. */
-const posterOf = new Map<string, string>();
-let cursor: string | null = null;
-do {
-  const url = new URL("/gallery.json", SITE);
-  if (cursor !== null) {
-    url.searchParams.set("cursor", cursor);
-  }
-  const res = await fetch(url);
-  if (!res.ok) {
-    fail(`${url.href} answered ${res.status}; try again later`);
-  }
-  const page = (await res.json()) as GalleryPage;
-  for (const s of page.stories) {
-    if (!FEATURED.includes(s.id)) {
-      continue;
-    }
-    if (s.kind === "series") {
-      found.set(s.id, {
-        kind: "series",
-        id: s.id,
-        title: s.title,
-        stories: s.stories,
-        cover: s.cover,
-      });
-      posterOf.set(s.id, s.cover.id);
-    } else {
-      found.set(s.id, {
-        id: s.id,
-        page: s.page,
-        title: s.title,
-        durationSeconds: s.durationSeconds,
-      });
-      posterOf.set(s.id, s.id);
-    }
-  }
-  cursor = page.next;
-} while (cursor !== null && found.size < FEATURED.length);
+const found = await inGallery(SITE, FEATURED).catch((err: unknown) =>
+  fail(err instanceof Error ? err.message : String(err)),
+);
 
 const missing = FEATURED.filter((id) => !found.has(id));
 if (missing.length > 0) {
@@ -96,9 +56,9 @@ if (missing.length > 0) {
 const files = new Map<string, Buffer>();
 for (const id of FEATURED) {
   for (const [from, to] of [
-    [`/gallery/${posterOf.get(id)}/poster.png`, featuredPoster(id)],
+    [`/gallery/${found.get(id)?.posterId}/poster.png`, featuredPoster(id)],
     [
-      `/gallery/${posterOf.get(id)}/poster-light.png`,
+      `/gallery/${found.get(id)?.posterId}/poster-light.png`,
       lightPoster(featuredPoster(id)),
     ],
   ] as const) {
@@ -122,11 +82,11 @@ for (const name of await fs.readdir(posters)) {
 for (const [name, bytes] of files) {
   await fs.writeFile(path.join(posters, name), bytes);
 }
-const cards = FEATURED.map((id) => found.get(id));
+const cards = FEATURED.map((id) => found.get(id)?.card);
 await fs.writeFile(cardsFile, `${JSON.stringify(cards, null, 2)}\n`);
 
 for (const id of FEATURED) {
-  console.log(`${id}  ${found.get(id)?.title}`);
+  console.log(`${id}  ${found.get(id)?.card.title}`);
 }
 console.log(
   `wrote ${path.relative(site, cardsFile)} and ${files.size} posters in featured/; commit them and deploy`,

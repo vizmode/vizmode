@@ -56,6 +56,8 @@ import {
   KEEP_DAYS,
   keepLiveChunks,
 } from "../../site/scripts/chunks.ts";
+import { featuredStories } from "@vizmode/site/featured";
+import { featuredGone } from "../../site/scripts/featured-gallery.ts";
 import {
   CHUNK_PUBLIC,
   chunkBuild,
@@ -480,6 +482,25 @@ for (const w of WORKERS) {
       console.log(
         `vizmode deploy: keeping ${kept.length} chunk${kept.length === 1 ? "" : "s"} of earlier builds that ${live} serves${kept.length === 0 ? "" : `: ${kept.join(", ")}`}`,
       );
+      // The home page's featured stories are a copy made at build
+      // (site/src/featured.ts): one its author has since taken out of
+      // the gallery, or deleted, must come off at this deploy. A dry
+      // run, as CI's, says so; a deploy refuses.
+      const gone = await featuredGone(
+        live,
+        featuredStories().map(({ story }) => ({
+          id: story.id,
+          title: story.title,
+        })),
+      ).catch((err: unknown) => [
+        `could not check the featured stories: ${err instanceof Error ? err.message : String(err)}`,
+      ]);
+      if (gone !== null) {
+        if (!dryRun) {
+          fail(gone);
+        }
+        console.log(gone.map((l) => `vizmode deploy: ${l}`).join("\n"));
+      }
     }
     run(w.dir, "pnpm", ["run", "build"], {
       CLOUDFLARE_ENV: ENV,
