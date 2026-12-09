@@ -147,6 +147,37 @@ void suite("idioms the guides teach", () => {
     assert.equal(shown(at(0.6)), true);
   });
 
+  void test("a true/false param flips on a word with a snap", async () => {
+    const s = await session();
+    const r = await s.submit({
+      params: { lit: { value: false } },
+      script: [
+        { say: "Now the lamp comes on." },
+        {
+          add: {
+            id: "lamp",
+            use: "Box",
+            props: { label: "lamp" },
+            opacity: { $: "lit ? 1 : 0.2" },
+          },
+        },
+        { animate: "lit", to: true, at: "on", ease: "snap" },
+      ],
+    });
+    ok(r);
+    const p = s.player();
+    const change = p.schedule(0).changes.find((c) => c.cue.param === "lit")!;
+    const alpha = (t: number) =>
+      Math.max(
+        ...p
+          .frame(0, t, "alone")
+          .marks.filter((m) => m.node === "lamp")
+          .map((m) => m.opacity),
+      );
+    assert.ok(alpha(change.start - 0.05) < 0.5, "off before its word");
+    assert.ok(alpha(change.start + 0.05) > 0.9, "on at once after");
+  });
+
   void test("a set tweens a list of the same length and morphs one whose length changes", async () => {
     const s = await session();
     ok(

@@ -23,10 +23,12 @@ import {
   STANDARD_COMPONENTS,
   arc,
   arrow,
+  fitText,
   labelAlong,
   line,
   rect,
   text,
+  textWidth,
 } from "../src/std.ts";
 
 const shaper = await testShaper();
@@ -177,6 +179,25 @@ void suite("the element reference", () => {
     const along = labelAlong(line([0, 0], [2, 2], { key: "v" }), 0.5, "v");
     assert.equal(along.rotate, undefined);
     assert.equal(along.key, "vLabel");
+  });
+
+  void test("textWidth measures a text, and fitText shrinks one to a width on one line", () => {
+    let wide = 0;
+    let fitted = 0;
+    let kept = 0;
+    let floored = 0;
+    draw((ctx) => {
+      wide = textWidth(ctx, "a rather long name", { size: 0.42 });
+      fitted = fitText(ctx, "a rather long name", wide / 2).size ?? 0;
+      kept = fitText(ctx, "short", 5).size ?? 0;
+      floored =
+        fitText(ctx, "a rather long name", 0.1, { minSize: 0.25 }).size ?? 0;
+      return [];
+    });
+    assert.ok(wide > 2, `${wide}`);
+    near(fitted, 0.21, 1e-6);
+    assert.equal(kept, 0.42);
+    assert.equal(floored, 0.25);
   });
 
   void test("ctx.random and ctx.measure, as the guide calls them", () => {

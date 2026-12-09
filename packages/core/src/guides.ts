@@ -7,7 +7,7 @@
  * than the server itself.
  */
 
-import { ICON_KINDS } from "@vizmode/scene";
+import { ICON_KINDS, VIZMODE_MODULE } from "@vizmode/scene";
 import type { Library } from "@vizmode/scene/fold";
 import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import { signature } from "./signature.ts";
@@ -831,6 +831,7 @@ PITFALLS
 Through several values, each reached on its own word and eased on its own, in the order they are said:
   {"animate": "k", "to": [3, 4, 5], "at": ["turn", "edge", "other"]}
 Each runs from its word to the next one's, the last to the end of the line. With one word, or none, the values share the span evenly.
+A true/false param flips on its word: {"animate": "lit", "to": true, "at": "on", "ease": "snap"}.
 To play a motion again from its start in a later beat, snap the param back on a word, then run it again:
   {"animate": "s", "to": 0, "at": "again", "ease": "snap"}
   {"animate": "s", "to": 1, "at": "after", "over": "line"}
@@ -1215,7 +1216,7 @@ PITFALLS
 Draw what you are explaining as a component of your own, and use it like any other node. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
 Always draw every keyed part, at opacity 0 while it is absent, rather than leaving it out of the drawing: a part drawn only sometimes is missing whenever it is not drawn, and every label, focus, pulse or relation that names it is then an error, while a part at opacity 0 is still there to name, and fades in where it stands.
   group({ key: "shell", opacity: p.shell > 0 ? 1 : 0 }, [...])   not   if (p.shell > 0) out.push(group({ key: "shell" }, [...]))
-  import { component, z, path, line, polyline, polygon, curve, rect, circle, ellipse, arc, arrow, text, labelAlong, math, group, cutaway, use, axes, fn, vec, mix, cycle, window, between, lerp, triangle, polar, keyframes, sweep, blob, scatter } from "vizmode";
+  import { component, z, rect, circle, text, group, … } from "vizmode";   // import what you use, of all it offers: ${vizmodeExports()}
   export default component({
     describe: "A loss curve with a ball at x.",
     props: z.object({ f: z.string().default("x^2"), x: z.number(), size: z.tuple([z.number(), z.number()]).default([6, 4]) }),
@@ -1275,6 +1276,7 @@ Helpers:
     const label = text(p.label, { key: "label", align: "center", valign: "middle" });
     const b = ctx.measure(label);
     return [rect(b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.3, { key: "box", radius: 0.1 }), label];
+  textWidth(ctx, s, {size, font, …}) is how wide text() would set it; fitText(ctx, s, width, {size, minSize, …}) is a text() no wider than width, at its size where it fits and smaller in proportion where it does not, on one line (maxWidth wraps instead): fitText(ctx, p.name, 2.6, { key: "name", align: "center", minSize: 0.25 })
   raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
   bend(from, a0, a1, length, {n, curl, wave, waves}) a centerline setting off at a0 degrees and turning to a1 by its end; ribbon(points, width) the outline of a stroke whose width runs along it (a number, [0.1, 0] tapering to a point, or (t) => w), for polygon(); hairs(points, {every, length, side, lean, from, to, offset, jitter, seed}) short lines along it, each {index, side, from, to, t}, numbered from its start so they keep their keys as it grows. The standard Stem puts them together (guide: figures).
@@ -1322,8 +1324,8 @@ A component you are still writing needs its whole source only once: scene_check 
   scene_check  {"library": {"Gear": "…whole source…"}, "script": […]}
   scene_check  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "script": […]}
   scene_beat   {"script": […]}   ← commits Gear with 16 teeth
-A commit takes every pending component it does not name; "Gear": null drops one instead.
-"Gear": null on a committed component drops it from that beat on, once nothing draws with it: no node on screen or added by the beat, and no component's use("Gear"); while one does, the beat is refused and names it. Earlier beats keep it, and replay as they did.
+A commit takes every pending component it does not name; "Gear": null discards Gear's pending changes instead, and the committed Gear stays.
+"Gear": null on a committed component with nothing pending drops it from that beat on, once nothing draws with it: no node on screen or added by the beat, and no component's use("Gear"); while one does, the beat is refused and names it. Earlier beats keep it, and replay as they did.
 Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it, and an earlier beat only when that beat is committed again: {"replace": "b4"} alone, which the commit's warning names.
 
 SHARED CODE
@@ -1338,6 +1340,13 @@ Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import onl
 Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh, Strands and Helix, a Belt for pulleys, for bodies, people, animals and things Rig, Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };
+
+/** Every name "vizmode" exports to a component, in the order it lists them. */
+function vizmodeExports(): string {
+  return Object.keys(VIZMODE_MODULE)
+    .filter((k) => !k.startsWith("__"))
+    .join(", ");
+}
 
 /** The icons by kind, a line each, for the figures guide. */
 function iconCatalog(): string {
