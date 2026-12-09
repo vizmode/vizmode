@@ -571,16 +571,39 @@ void suite(
         await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
         await inner.locator('.transport button[aria-label="Download"]').click();
         const downloaded = tab.waitForEvent("download", { timeout: 180_000 });
+        // Should a step below fail, the browser closes and this wait fails
+        // too, unawaited: handled here, so the test reports that step and
+        // not this (as it did on the runner, twice).
+        downloaded.catch(() => undefined);
         await inner.getByRole("menuitem", { name: "Video (MP4)" }).click();
         await inner
           .locator(".transport button[data-busy]")
           .waitFor({ timeout: 30_000 });
         // Its progress and Stop, in the menu opened again.
         await inner.locator(".transport button[data-busy]").click();
-        await inner
-          .getByRole("menuitem", { name: "Stop" })
-          .waitFor({ timeout: 10_000 });
         const shots = process.env["VIZMODE_E2E_OUT"];
+        try {
+          await inner
+            .getByRole("menuitem", { name: "Stop" })
+            .waitFor({ timeout: 10_000 });
+        } catch (error) {
+          // What the bar and its menu showed instead, and a picture.
+          if (shots !== undefined) {
+            await tab.screenshot({ path: `${shots}/sharing-no-stop.png` });
+          }
+          const shown = await inner.evaluate(() => ({
+            bar: [...document.querySelectorAll(".transport button")].map(
+              (b) =>
+                `${b.getAttribute("aria-label")}${b.hasAttribute("data-busy") ? " (busy)" : ""}`,
+            ),
+            menu: [...document.querySelectorAll("[role=menuitem]")].map(
+              (m) => m.textContent,
+            ),
+          }));
+          throw new Error(`no Stop in the menu: ${JSON.stringify(shown)}`, {
+            cause: error,
+          });
+        }
         if (shots !== undefined) {
           await tab.screenshot({
             path: `${shots}/gallery-player-making-video.png`,
