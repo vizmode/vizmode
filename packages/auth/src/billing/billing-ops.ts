@@ -82,7 +82,10 @@ function applyTo(
   now: number,
 ): Applied {
   if (event.refund !== null) {
-    const r = CreditsOps.refund(access, event.refund, now);
+    const r =
+      event.refund.dispute === true
+        ? CreditsOps.dispute(access, event.refund, now)
+        : CreditsOps.refund(access, event.refund, now);
     return r === "duplicate" ? "applied" : r;
   }
   if (event.ended !== null) {

@@ -57,6 +57,7 @@ export const HANDLED_EVENTS: readonly string[] = [
   "payment_intent.succeeded",
   "payment_intent.payment_failed",
   "charge.refunded",
+  "charge.dispute.created",
 ];
 
 /**
@@ -94,13 +95,19 @@ export interface PaymentSummary {
   readonly promo: string | null;
 }
 
-/** A refund of a payment, as `charge.refunded` says it. */
+/**
+ * A refund of a payment, as `charge.refunded` says it; or a chargeback,
+ * as `charge.dispute.created` says it, which takes back the disputed
+ * amount as a refund would, and stops charging the card it came from.
+ */
 export interface RefundSummary {
   readonly intent: string;
-  /** What the charge was, in cents. */
+  /** What the charge was, in cents; for a chargeback, what is disputed. */
   readonly cents: number;
   /** What has been refunded of it so far, in all, in cents. */
   readonly refunded: number;
+  /** A chargeback: the card's bank took the money back. */
+  readonly dispute?: true;
 }
 
 /** A verified event, down to what a person's minutes need. */
@@ -188,6 +195,20 @@ export function summarize(event: unknown): StripeEventSummary | null {
     ended: null,
   };
   const meta = obj(o["metadata"]);
+  if (type === "charge.dispute.created") {
+    // A dispute carries none of the payment's metadata: whose it is
+    // is asked of the PaymentIntent, as for a refund.
+    const intent = idOf(o["payment_intent"]);
+    const cents = num(o["amount"]);
+    if (intent === null || cents === null || cents <= 0) {
+      return null;
+    }
+    return {
+      ...base,
+      personId: null,
+      refund: { intent, cents, refunded: cents, dispute: true },
+    };
+  }
   if (type === "charge.refunded") {
     const intent = idOf(o["payment_intent"]);
     const cents = num(o["amount"]);
