@@ -158,6 +158,12 @@ So a sheet opened before the fullscreen ends can be closed by the focus the endi
 
 Each now waits for its island (`e2e/island.ts`'s `awake`, which my-stories.e2e also had a copy of). The suite then passed with the cores held busy. The share-view failure wasn't reproduced; which of its tests failed isn't known here.
 
+**interface.e2e on main (732b4a3), the share sheet found closed.** On main it failed in every local run, waiting in the sheet for Download, Stop sharing or Publish; it failed so on another branch too, and on this one after the rebase, with the fixes above. This Mac's load average was 60–140 at the time, from other sessions' work: a slower machine than any runner. A probe of the page's own events showed it:
+- `5415 share {pressedAt…}`, `5425 dialog open`, `5429 blur IFRAME`, `5431 dialog closed`: the player's word came, the sheet opened, and then came the page's blur from the very press that opened it, which `share-asked.ts` takes for a press in the player and closes the sheet on. As a rule that blur comes first, while the sheet is still closed.
+- The fix is the product's: a sheet opened while the page still has the focus lets the next blur go, since it is that press's.
+- And the tests' toggle helpers pressed again when the first press hadn't answered within 1–2 s (`openStoryShare`, and `clickUntil` in interface.e2e and account.e2e): on a slow machine the first press's answer was still coming, and the second closed it. They now wait for the page's islands (`island.ts`'s `pageAwake`), press once, and wait up to 30 s.
+- With both, interface.e2e passed twice at a load average of 66–82, where it had failed 1–7 tests a run.
+
 **Runs of the final code:** 48205752976 (f8e1267) and 48210679288 (64c13a9) green, all three jobs; of the four extra mcp jobs run beside them, two green and the two failures above.
 
 **Cancelled runs.** Two causes, told apart by the job's runner and annotations:
