@@ -1145,6 +1145,31 @@ export default component({
         }),
       );
       assert.match(source, /key: "l", color: "red"/);
+      // Part of it, by its lines or a text it holds, under its mark,
+      // which the readout's library line gives too.
+      const part = textOf(
+        await c.callTool({
+          name: "scene_library",
+          arguments: { name: "Crank", find: 'color: "red"' },
+        }),
+      );
+      const mark =
+        /^Crank (#[0-9a-f]{8}), \d+ lines; 1 line holds "color: \\"red\\"":\n/.exec(
+          part,
+        )?.[1];
+      assert.ok(mark !== undefined, part);
+      assert.match(part, /\n {2,3}\d+\| .*key: "l", color: "red"/);
+      const get = textOf(
+        await c.callTool({ name: "scene_get", arguments: {} }),
+      );
+      assert.ok(get.includes(`Crank ${mark} (`), get);
+      const head = textOf(
+        await c.callTool({
+          name: "scene_library",
+          arguments: { name: "Crank", lines: [1, 2] },
+        }),
+      );
+      assert.match(head, /; lines 1 to 2:\n {3}1\| \n {3}2\| import /);
     } finally {
       await c.close();
     }

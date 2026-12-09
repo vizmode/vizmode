@@ -192,7 +192,7 @@ export const REMOVE_PRIMER =
   'Take back the latest beat, as if it had never been committed: the scene returns to where the beat before it ended, the viewer drops it, and the next beat committed takes its id. Name it, such as "b7"; only the latest can be removed, since every beat builds on the ones before it. To fix an earlier beat, replace it instead: scene_beat with "replace": "b4" and the whole beat, or "edits" to it.';
 
 export const LIBRARY_PRIMER =
-  'List the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own; "props": true gives the props alone.';
+  'List the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own, or part of it with "lines": [40, 90] or "find": "text"; "props": true gives the props alone. Readouts mark each of your components with a short hash of its source, to see when a copy you hold differs.';
 
 export const RESET_PRIMER =
   'Start the VizMode session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks to start this story over; for a new subject, scene_new starts a new story and keeps this one; to fix a beat, replace it (scene_beat with "replace").';

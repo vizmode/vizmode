@@ -136,3 +136,23 @@ export async function compileLibrary(
   }
   return errors.length > 0 ? { errors } : { version: { sources, compiled } };
 }
+
+/**
+ * A short mark of a component's source, "#3f9a2c1d": the same source
+ * gives the same mark, so an author holding a copy of their own sees in
+ * a readout when the committed one differs. FNV-1a over its UTF-16
+ * units, the same on every host.
+ */
+export function sourceHash(source: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < source.length; i++) {
+    h ^= source.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `#${h.toString(16).padStart(8, "0")}`;
+}
+
+/** How many lines a source has, as scene_library numbers them. */
+export function lineCount(source: string): number {
+  return source.split("\n").length;
+}

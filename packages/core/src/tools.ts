@@ -52,6 +52,7 @@ import { GUIDE_PAGES, guidePage, guidePageFor } from "./guides.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import { faultLine, recordFault, toModel } from "./faults.ts";
+import { sourceHash } from "./library.ts";
 import { seriesTool } from "./series.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
@@ -1040,13 +1041,40 @@ export function registerTools(
           .describe(
             "With name or names: each component's props alone, without what it is, and your own ones' props in place of their source.",
           ),
+        lines: z
+          .tuple([z.number().int().min(1), z.number().int().min(1)])
+          .optional()
+          .describe(
+            "With name, of your own component: only those lines of its source, numbered, [40, 90].",
+          ),
+        find: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            "With name, of your own component: only the lines of its source holding this text, numbered, each with the line either side.",
+          ),
       }),
       annotations: { readOnlyHint: true },
     },
-    ({ name, names, props }) => {
+    ({ name, names, props, lines, find }) => {
       const s = sessions.current;
       const own = s.record.libraries[s.libraryVersion - 1]?.sources ?? {};
       const lib = s.library();
+      if (lines !== undefined || find !== undefined) {
+        const src = name === undefined ? undefined : own[name];
+        if (src === undefined || names !== undefined) {
+          return {
+            isError: true,
+            content: [
+              text(
+                `"lines" and "find" read part of one of your own components' source: give its "name" alone${Object.keys(own).length === 0 ? "; this story has none" : `, one of ${Object.keys(own).join(", ")}`}`,
+              ),
+            ],
+          };
+        }
+        return { content: [text(sourcePart(name!, src, lines, find))] };
+      }
       const asked = [...(name === undefined ? [] : [name]), ...(names ?? [])];
       if (asked.length > 0) {
         const one = (n: string): string | undefined => {
@@ -1077,19 +1105,23 @@ export function registerTools(
       // One line each: a list of names to choose from, not their docs.
       const first = (c: { readonly describe?: string }) =>
         (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
-      const lines = [
-        'Components, one a line. scene_library {"names": ["Box", "Arrow"]} gives their full props ("props": true, the props alone), and "name" your own one\'s source; the guide named covers each.',
+      const listed = [
+        'Components, one a line. scene_library {"names": ["Box", "Arrow"]} gives their full props ("props": true, the props alone), and "name" your own one\'s source, or part of it with "lines": [40, 90] or "find": "text"; the guide named covers each.',
         ...[...lib]
           .filter(([, c]) => c.aliasOf === undefined)
           .map(([n, c]) => {
-            const page = n in own ? undefined : guidePageFor(n);
-            return `${n in own ? "own" : "standard"}  ${n}: ${first(c)}${page === undefined ? "" : ` (${page})`}`;
+            const src = own[n];
+            if (src !== undefined) {
+              return `own  ${n}: ${first(c)} ${sourceHash(src)} (${src.split("\n").length} lines)`;
+            }
+            const page = guidePageFor(n);
+            return `standard  ${n}: ${first(c)}${page === undefined ? "" : ` (${page})`}`;
           }),
         ...Object.keys(own)
           .filter(isModuleName)
           .map((n) => `module  ${n}  (import from "./${n}")`),
       ];
-      return { content: [text(lines.join("\n"))] };
+      return { content: [text(listed.join("\n"))] };
     },
   );
 
@@ -1954,4 +1986,52 @@ function stripUndefined<T extends object>(o: T): T {
   return Object.fromEntries(
     Object.entries(o).filter(([, v]) => v !== undefined),
   ) as T;
+}
+
+/**
+ * Part of a component's source, its lines numbered as an editor numbers
+ * them: lines `[from, to]`, or those holding `find` with the line either
+ * side. Headed with the component's mark, so a part read now can be told
+ * from one read before a change.
+ */
+export function sourcePart(
+  name: string,
+  source: string,
+  lines: readonly [number, number] | undefined,
+  find: string | undefined,
+): string {
+  const all = source.split("\n");
+  const head = `${name} ${sourceHash(source)}, ${all.length} lines`;
+  const numbered = (i: number) => `${String(i + 1).padStart(4)}| ${all[i]}`;
+  if (lines !== undefined) {
+    const from = Math.max(1, Math.min(lines[0], lines[1]));
+    const to = Math.min(all.length, Math.max(lines[0], lines[1]));
+    if (from > all.length) {
+      return `${head}: it has no line ${from}`;
+    }
+    const shown: string[] = [];
+    for (let i = from - 1; i < to; i++) {
+      shown.push(numbered(i));
+    }
+    return `${head}; lines ${from} to ${to}:\n${shown.join("\n")}`;
+  }
+  const hits = all.flatMap((l, i) => (l.includes(find!) ? [i] : []));
+  if (hits.length === 0) {
+    return `${head}; no line holds ${JSON.stringify(find)}`;
+  }
+  const keep = new Set(
+    hits
+      .flatMap((i) => [i - 1, i, i + 1])
+      .filter((i) => i >= 0 && i < all.length),
+  );
+  const out: string[] = [];
+  let last = -2;
+  for (const i of [...keep].sort((a, b) => a - b)) {
+    if (i > last + 1 && out.length > 0) {
+      out.push("    …");
+    }
+    out.push(numbered(i));
+    last = i;
+  }
+  return `${head}; ${hits.length} ${hits.length === 1 ? "line holds" : "lines hold"} ${JSON.stringify(find)}:\n${out.join("\n")}`;
 }

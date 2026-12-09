@@ -1462,7 +1462,10 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
         [3, 4],
       );
     }
-    assert.match(await s.snapshot(), /library v4: Disc, Ring/);
+    assert.match(
+      await s.snapshot(),
+      /library v4: Disc #[0-9a-f]{8} \(\d+ lines\), Ring #[0-9a-f]{8} \(\d+ lines\)/,
+    );
   });
 
   void test("removes only the latest beat, and the next beat takes its id", async () => {
@@ -1847,7 +1850,10 @@ void suite("Modules components share", () => {
       ],
     });
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-    assert.match(r.snapshot, /\nlibrary v1: Cloud · modules: palette · /);
+    assert.match(
+      r.snapshot,
+      /\nlibrary v1: Cloud #[0-9a-f]{8} \(\d+ lines?\) · modules: palette #[0-9a-f]{8} \(\d+ lines?\) · /,
+    );
     assert.deepEqual([...s.library().keys()].slice(-1), ["Cloud"]);
     const fill = () => {
       const rgba = s
