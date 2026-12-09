@@ -643,7 +643,7 @@ The coordinator decided each recommendation; four were built on this branch, eac
 
 **10. Deleting an account with minutes bought.** *Asked for after review, and built.*
 - The delete dialog says "You have N minutes you bought (or were given); deleting your account loses them, and they aren't refunded." It says so only when N is above none, and Delete then waits for a ticked box as well as the typed handle. The page refuses a deletion without that word too.
-- N is the bought pot, in whole minutes, which holds the maintainer's grants beside purchases. Minutes from promotional codes weren't on main yet; they belong in the same count when they land.
+- N counts every minute the person would lose, in whole minutes: the bought pot, which holds purchases, the maintainer's grants and promo codes' lasting minutes, and the minutes codes gave that expire, while they haven't. The month's free minutes aren't counted.
 - The terms say bought minutes aren't refunded when an account is deleted.
 - A note in a dialog is now read in full ink, as axe asked.
 - **Tests:**
