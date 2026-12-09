@@ -163,13 +163,30 @@ export function seen(
   access: SeriesPageContextAccess,
   found: SeriesPage.PageVal,
 ): Seen | undefined {
-  const { sql } = access.context;
+  if (found.live === null) {
+    return undefined;
+  }
+  return seenFrom(
+    found,
+    SeriesPageSql.selectSubmission(access.context.sql, found),
+    members(access, found),
+  );
+}
+
+/**
+ * What `seen` decides, from the rows alone: the series' page, its
+ * submission and its members, however they were read (the read model
+ * reads them from D1, reads/).
+ */
+export function seenFrom(
+  found: SeriesPage.PageVal,
+  submission: SeriesPage.SubmissionVal | undefined,
+  all: readonly SeriesPage.Member[],
+): Seen | undefined {
   const live = found.live;
   if (live === null) {
     return undefined;
   }
-  const submission = SeriesPageSql.selectSubmission(sql, found);
-  const all = members(access, found);
   const seeing: SeriesPage.Seeing | null =
     submission?.state === "published" &&
     SeriesPage.visibleOf(all, "published").length >= SERIES_SHOWN_FROM

@@ -9,8 +9,9 @@
 // with what only they can do (islands/SeriesOwner.tsx: reorder, add and
 // remove stories, Edit details, Share with Publish, Delete). A
 // series with nothing a visitor may see is not found, word for word as
-// one that is private or never was. Rendered on demand, never kept by a
-// cache: who is looking decides what it shows.
+// one that is private or never was. Rendered on demand: who is looking
+// decides what it shows. Anyone else's, read with no session, is kept
+// at the edge a minute, until a change to it purges it (edge-cache.ts).
 import { Play, TextAlignStart } from "lucide-react";
 import PosterImage from "../../../components/PosterImage.tsx";
 import { categoryOf } from "../../../contract/categories.ts";
@@ -25,6 +26,7 @@ import { seriesCardAlt, seriesCardPath, seriesLength, seriesOf, seriesPath, seri
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { ServiceUnavailable } from "../../../stories.ts";
 import { storyPath } from "../../../story-paths.ts";
+import { PAGE_SECONDS, markEdge } from "../../../edge-cache.ts";
 
 export const prerender = false;
 
@@ -43,6 +45,12 @@ try {
 }
 Astro.response.headers.set("cache-control", "private, no-store");
 Astro.response.headers.set("vary", "cookie");
+if (view !== null && view.access !== "owner" && visitor === undefined) {
+  markEdge(Astro.response.headers, {
+    seconds: PAGE_SECONDS,
+    tags: [`s:${id}`, ...(view.by === null ? [] : [`h:${view.by.handle}`]), "lists"],
+  });
+}
 if (view === null) {
   Astro.response.status = unavailable ? 503 : 404;
 }

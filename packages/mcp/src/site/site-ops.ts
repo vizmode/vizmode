@@ -1,8 +1,10 @@
 /**
  * The site's story service (its contract, @vizmode/site/contract), over
- * this Worker's objects: a person's studio says which stories are
- * theirs, each story's StoryDomain holds it, and the PublicDomain holds
- * the share links and the gallery.
+ * this Worker's storage: what anyone may see is read from the read
+ * model in D1 and the snapshots in R2 (reads/), never a Durable Object;
+ * a person's own story is theirs to read from their studio and its
+ * StoryDomain; and every change goes to the object that owns it, the
+ * PublicDomain for what is public.
  *
  * Who may do what:
  *
@@ -58,6 +60,7 @@ import { isVote } from "@vizmode/site/contract";
 import type { StoryPlace } from "@vizmode/site/series";
 import { GALLERY_NEEDS_NAME } from "@vizmode/site/naming";
 import { isGallerySort } from "@vizmode/site/ranking";
+import { UNTITLED } from "../card/card.ts";
 import * as CardOps from "../card/card-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import * as ExportR2 from "../export/export-r2.ts";
@@ -65,10 +68,13 @@ import * as ForkOps from "../fork/fork-ops.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
-import type { Status } from "../public/public-domain.ts";
 import type * as Publication from "../publication/publication.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
+import type { Db, Page, ReadEnv, Status } from "../reads/reads.ts";
+import * as ReadsOps from "../reads/reads-ops.ts";
 import { isPublicId } from "../share/share.ts";
+import type * as Share from "../share/share.ts";
+import * as ShareR2 from "../share/share-r2.ts";
 import * as StoryClient from "../story/story-client.ts";
 import * as SiteSeries from "./site-series.ts";
 import type * as Story from "../story/story.ts";
@@ -89,10 +95,10 @@ const STORY_ID = /^[\w-]{1,64}$/;
 // ---- Public reads: anyone, by an id they were given. ----
 
 export function listGallery(
-  env: Env,
+  env: ReadEnv,
   query: GalleryQuery,
 ): Promise<GalleryPage> {
-  return publicDomain(env).gallery(cleanQuery(query));
+  return ReadsOps.gallery(ReadsOps.dbOf(env), cleanQuery(query));
 }
 
 /** The query as far as the gallery reads it: no field of another shape. */
@@ -114,44 +120,46 @@ function cleanQuery(query: GalleryQuery): GalleryQuery {
 }
 
 export async function galleryStory(
-  env: Env,
+  env: ReadEnv,
   id: string,
 ): Promise<GalleryStory | null> {
   if (!isPublicId(id)) {
     return null;
   }
-  return publicDomain(env).galleryStory(id);
+  return ReadsOps.galleryStory(ReadsOps.dbOf(env), id);
 }
 
 export async function sharedStory(
-  env: Env,
+  env: ReadEnv,
   shareId: string,
 ): Promise<SharedStory | null> {
   if (!isPublicId(shareId)) {
     return null;
   }
-  const found = await publicDomain(env).shared(shareId);
-  if (found === null) {
-    return null;
-  }
-  const about = await gone(
-    StoryClient.about(
-      env,
-      { storyId: found.storyId },
-      { studioId: found.studioId },
-    ),
-  );
-  if (about === null) {
-    return null;
-  }
+  const db = ReadsOps.dbOf(env);
+  const found = await ReadsOps.pageOf(db, shareId);
+  return found === null || !found.shared ? null : sharedOf(db, found);
+}
+
+/**
+ * A story shared by link as its snapshot shows it (shared-ops.ts): what
+ * its page says besides the story, from the snapshot's words. One
+ * shared a moment ago, whose first snapshot is still being kept, says
+ * nothing yet but that it is there.
+ */
+async function sharedOf(
+  db: Db,
+  found: Page,
+): Promise<SharedStory> {
+  const about = found.snapshot?.about ?? null;
   return {
-    shareId: found.shareId,
-    title: about.title,
-    description: about.description,
-    audience: about.audience,
-    sources: about.sources,
+    shareId: found.page,
+    title: about?.title ?? null,
+    description: about?.description ?? null,
+    audience: about?.audience ?? "general",
+    sources: about?.sources ?? [],
     galleryId: found.galleryId,
-    madeFrom: await creditedOriginal(env, about.forkedFrom),
+    madeFrom: await creditedOriginal(db, about?.forkedFrom ?? null),
   };
 }
 
@@ -161,7 +169,7 @@ export async function sharedStory(
  * Null where there is neither, as a published copy's forkedFrom is.
  */
 async function creditedOriginal(
-  env: Env,
+  db: Db,
   origin: Omit<ForkOrigin, "share"> | null,
 ): Promise<MadeFrom | null> {
   if (origin === null) {
@@ -170,7 +178,7 @@ async function creditedOriginal(
   const live =
     origin.gallery === undefined || !isPublicId(origin.gallery)
       ? null
-      : await publicDomain(env).galleryStory(origin.gallery);
+      : await ReadsOps.galleryStory(db, origin.gallery);
   const license = origin.license ?? null;
   if (live === null && license === null) {
     return null;
@@ -185,14 +193,22 @@ async function creditedOriginal(
 /**
  * The story an id names for whoever brings it: a published one by its
  * gallery id, as the revision review approved; a shared one by its
- * link, as it stands; the person's own by their studio. Null for one
- * they may not see.
+ * link, as its snapshot shows it; the person's own by their studio, as
+ * it stands. Null for one they may not see.
  */
 type Seen =
   | {
       readonly kind: "published";
       readonly ref: Story.Ref;
       readonly revision: string;
+      readonly galleryId: string;
+    }
+  | {
+      readonly kind: "shared";
+      readonly ref: Story.Ref;
+      readonly studioId: string;
+      readonly revision: string;
+      readonly about: Share.About | null;
     }
   | {
       readonly kind: "live";
@@ -205,26 +221,29 @@ async function seen(env: Env, of: MediaOf): Promise<Seen | null> {
     if (typeof of.gallery !== "string" || !isPublicId(of.gallery)) {
       return null;
     }
-    const kept = await publicDomain(env).snapshotOf(of.gallery);
+    const kept = await ReadsOps.snapshotOf(ReadsOps.dbOf(env), of.gallery);
     return kept === null
       ? null
       : {
           kind: "published",
           ref: { storyId: kept.storyId },
           revision: kept.revision,
+          galleryId: of.gallery,
         };
   }
   if ("share" in of) {
     if (typeof of.share !== "string" || !isPublicId(of.share)) {
       return null;
     }
-    const found = await publicDomain(env).shared(of.share);
-    return found === null
+    const found = await ReadsOps.pageOf(ReadsOps.dbOf(env), of.share);
+    return found === null || !found.shared || found.snapshot === null
       ? null
       : {
-          kind: "live",
+          kind: "shared",
           ref: { storyId: found.storyId },
-          caller: { studioId: found.studioId },
+          studioId: found.studioId,
+          revision: found.snapshot.revision,
+          about: found.snapshot.about,
         };
   }
   const owner = await ownerOf(env, of.personId, of.story);
@@ -254,24 +273,31 @@ export async function media(
   if (story === null) {
     return null;
   }
-  if (part === "card") {
-    return card(env, of, story, ifNoneMatch);
-  }
-  if (story.kind === "published") {
-    return part === "story"
-      ? PublicationR2.serveContent(
-          env.media,
-          story.ref,
-          story.revision,
-          ifNoneMatch,
-        )
-      : PublicationR2.serveSnapshot(
-          env.media,
-          story.ref,
-          story.revision,
-          part === "page" ? "play" : part,
-          ifNoneMatch,
+  if (story.kind !== "live") {
+    if (part === "page") {
+      return story.kind === "published"
+        ? PublicationR2.serveSnapshot(
+            env.media,
+            story.ref,
+            story.revision,
+            "play",
+            ifNoneMatch,
+          )
+        : sharedPage(env, story);
+    }
+    // By the story's own address, which follows its revision as that
+    // changes, never kept for good: asked again each time, with its
+    // ETag, while published; never kept at all while shared.
+    const served = await revisionPart(env, story, part, ifNoneMatch);
+    return served === null
+      ? null
+      : withCacheControl(
+          served,
+          story.kind === "published" ? "no-cache" : "no-store",
         );
+  }
+  if (part === "card") {
+    return liveCard(env, story, ifNoneMatch);
   }
   const { ref, caller } = story;
   if (part === "story") {
@@ -304,26 +330,205 @@ export async function media(
 }
 
 /**
- * A story's share card (card-ops.ts), drawn if what it shows changed:
- * a published story's from what review approved (its title, category,
- * length and frozen poster), any other from the story as it stands.
- * Null when it can't be drawn, and the page's picture is then the plain
- * poster.
+ * A story shared by link, as one page to download: made by its
+ * StoryDomain, as its owner's is, since a page is drawn by the engine
+ * and kept in R2 by the story. The one part of a shared story a
+ * visitor's request still reaches the story's own object for: a
+ * download, rate limited per person, and never a page view.
  */
-async function card(
+async function sharedPage(
   env: Env,
-  of: MediaOf,
-  story: Seen,
+  story: Extract<Seen, { kind: "shared" }>,
+): Promise<Response | null> {
+  const caller = { studioId: story.studioId };
+  if ((await gone(StoryClient.exportPage(env, story.ref, caller))) === null) {
+    return null;
+  }
+  return ExportR2.servePage(env.media, story.ref);
+}
+
+/** A revision's part a visitor may see, by its page and revision. */
+export type RevisionPart = "story" | "poster" | "poster-light" | "card" | "fork";
+
+/** Long-lived: what is kept under a revision never changes. */
+const PUBLISHED_FOREVER = "public, max-age=31536000, immutable";
+
+/**
+ * A story shared by link alone is its owner's to unshare: no shared
+ * cache downstream of the edge may keep it, though the visitor's
+ * browser may, as the edge does until it is purged (purge/).
+ */
+const SHARED_FOREVER = "private, max-age=31536000, immutable";
+
+/**
+ * The revision a page and revision name, for anyone: the one review
+ * approved while the story is published, or a snapshot kept while it
+ * is shared (share-r2.ts keeps the newest few, so a page loaded a
+ * moment before a change still plays). Null for any other: a revision
+ * of a story unshared or unpublished names nothing, whoever asks.
+ */
+async function revisionSeen(
+  env: ReadEnv,
+  pageId: string,
+  revision: string,
+): Promise<Exclude<Seen, { kind: "live" }> | null> {
+  if (!isPublicId(pageId) || !/^[\w-]{1,128}$/.test(revision)) {
+    return null;
+  }
+  const found = await ReadsOps.pageOf(ReadsOps.dbOf(env), pageId);
+  if (found === null) {
+    return null;
+  }
+  const ref = { storyId: found.storyId };
+  if (found.galleryId !== null && found.published === revision) {
+    return { kind: "published", ref, revision, galleryId: found.galleryId };
+  }
+  if (found.shared) {
+    if (found.snapshot?.revision === revision) {
+      return {
+        kind: "shared",
+        ref,
+        studioId: found.studioId,
+        revision,
+        about: found.snapshot.about,
+      };
+    }
+    if (await ShareR2.has(env.media, ref, revision)) {
+      return {
+        kind: "shared",
+        ref,
+        studioId: found.studioId,
+        revision,
+        about: null,
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * A part of a story's revision, by its page and revision (the site's
+ * /story/<page>/r/<revision>/): content, posters, card or public form,
+ * as anyone may see it, from R2 alone. What is kept under a revision
+ * never changes, so it may be kept for good, and the edge keeps it until
+ * the story is unshared or unpublished (purge/).
+ */
+export async function revision(
+  env: ReadEnv,
+  pageId: string,
+  revisionId: string,
+  part: RevisionPart,
+  ifNoneMatch: string | null = null,
+): Promise<Response | null> {
+  const story = await revisionSeen(env, pageId, revisionId);
+  return story === null ? null : revisionPart(env, story, part, ifNoneMatch);
+}
+
+async function revisionPart(
+  env: ReadEnv,
+  story: Exclude<Seen, { kind: "live" }>,
+  part: RevisionPart,
+  ifNoneMatch: string | null,
+): Promise<Response | null> {
+  const forever =
+    story.kind === "published" ? PUBLISHED_FOREVER : SHARED_FOREVER;
+  if (part === "card") {
+    return revisionCard(env, story, ifNoneMatch);
+  }
+  if (story.kind === "published") {
+    const served =
+      part === "story"
+        ? await PublicationR2.serveContent(
+            env.media,
+            story.ref,
+            story.revision,
+            ifNoneMatch,
+          )
+        : part === "fork"
+          ? await publishedForm(env.media, story)
+          : await PublicationR2.serveSnapshot(
+              env.media,
+              story.ref,
+              story.revision,
+              part,
+              ifNoneMatch,
+            );
+    return served === null ? null : withCacheControl(served, forever);
+  }
+  const object = await ShareR2.get(
+    env.media,
+    story.ref,
+    story.revision,
+    part === "story" ? "content" : part,
+  );
+  if (object === null) {
+    return null;
+  }
+  const etag = `"${object.etag}"`;
+  const headers = {
+    "content-type":
+      part === "story" || part === "fork"
+        ? "application/json; charset=utf-8"
+        : "image/png",
+    "cache-control": forever,
+    etag,
+  };
+  if (ifNoneMatch === etag) {
+    await object.body.cancel();
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(object.body, { headers });
+}
+
+/** A published revision's public form, as its fork copies it. */
+async function publishedForm(
+  media: R2Bucket,
+  story: Extract<Seen, { kind: "published" }>,
+): Promise<Response | null> {
+  const form = await PublicationR2.getPublicStory(
+    media,
+    story.ref,
+    story.revision,
+  );
+  return form === null
+    ? null
+    : new Response(JSON.stringify(form), {
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+}
+
+function withCacheControl(r: Response, value: string): Response {
+  const headers = new Headers(r.headers);
+  headers.set("cache-control", value);
+  return new Response(r.body, {
+    status: r.status,
+    statusText: r.statusText,
+    headers,
+  });
+}
+
+/**
+ * A revision's share card (card-ops.ts), drawn if what it shows
+ * changed: a published story's from what review approved (its title,
+ * category, length and frozen poster), a shared one's from its
+ * snapshot. Null when it can't be drawn, and the page's picture is then
+ * the plain poster.
+ */
+async function revisionCard(
+  env: ReadEnv,
+  story: Exclude<Seen, { kind: "live" }>,
   ifNoneMatch: string | null,
 ): Promise<Response | null> {
   if (story.kind === "published") {
-    const listed =
-      "gallery" in of ? await publicDomain(env).galleryStory(of.gallery) : null;
+    const listed = await ReadsOps.galleryStory(
+      ReadsOps.dbOf(env),
+      story.galleryId,
+    );
     if (listed === null) {
       return null;
     }
-    const { ref, revision } = story;
-    return CardOps.serve(
+    const { ref, revision: kept } = story;
+    const card = await CardOps.serve(
       env,
       ref,
       "gallery",
@@ -334,12 +539,48 @@ async function card(
           seconds: listed.durationSeconds,
         },
         // A revision's poster is frozen with it, and never changes.
-        poster: revision,
+        poster: kept,
       },
-      () => PublicationR2.getPoster(env.media, ref, revision),
+      () => PublicationR2.getPoster(env.media, ref, kept),
       ifNoneMatch,
     );
+    return card === null ? null : withCacheControl(card, PUBLISHED_FOREVER);
   }
+  const about = story.about;
+  if (about === null || about.poster === null) {
+    return null;
+  }
+  const { ref, revision: kept } = story;
+  const card = await CardOps.serve(
+    env,
+    ref,
+    "live",
+    {
+      facts: {
+        title: about.title ?? UNTITLED,
+        category:
+          about.category === null
+            ? null
+            : (categoryOf(about.category)?.label ?? null),
+        seconds: about.durationSeconds,
+      },
+      poster: about.poster,
+    },
+    () => ShareR2.getPoster(env.media, ref, kept),
+    ifNoneMatch,
+  );
+  return card === null ? null : withCacheControl(card, SHARED_FOREVER);
+}
+
+/**
+ * The owner's own story's share card, from the story as it stands
+ * (card-ops.ts); null when it can't be drawn.
+ */
+async function liveCard(
+  env: Env,
+  story: Extract<Seen, { kind: "live" }>,
+  ifNoneMatch: string | null,
+): Promise<Response | null> {
   const { ref, caller } = story;
   const source = await gone(StoryClient.cardSource(env, ref, caller));
   return source === null
@@ -373,8 +614,9 @@ async function gone<T>(asked: Promise<T>): Promise<T | null> {
 /**
  * A narration or picture of a story, for whoever may see the story
  * (`seen`), by its key: of a published story, only a key the reviewed
- * revision's content names; of one as it stands, only a key the story
- * holds (#77), since R2 is keyed by content across everyone's stories.
+ * revision's content names; of one shared, only a key its snapshot's
+ * content names; of the owner's own, only a key the story holds (#77),
+ * since R2 is keyed by content across everyone's stories.
  */
 export async function asset(
   env: Env,
@@ -388,23 +630,57 @@ export async function asset(
   if (story === null) {
     return null;
   }
-  if (story.kind === "published") {
-    const content = await PublicationR2.getContent(
-      env.media,
-      story.ref,
-      story.revision,
-    );
-    if (content === null || !contentKeys(content).has(key)) {
+  if (story.kind === "live") {
+    if (
+      (await gone(
+        StoryClient.holdsAsset(env, story.ref, story.caller, key),
+      )) !== true
+    ) {
       return null;
     }
-  } else if (
-    (await gone(StoryClient.holdsAsset(env, story.ref, story.caller, key))) !==
-    true
-  ) {
+    const r = await MediaR2.serveAsset(env.media, key);
+    return r.status === 404 ? null : r;
+  }
+  return revisionAssetOf(env, story, key);
+}
+
+/**
+ * A narration or picture of a revision, by its page, revision and key,
+ * for anyone: only a key that revision's content names.
+ */
+export async function revisionAsset(
+  env: ReadEnv,
+  pageId: string,
+  revisionId: string,
+  key: string,
+): Promise<Response | null> {
+  if (typeof key !== "string" || !isAssetKey(key)) {
+    return null;
+  }
+  const story = await revisionSeen(env, pageId, revisionId);
+  return story === null ? null : revisionAssetOf(env, story, key);
+}
+
+async function revisionAssetOf(
+  env: ReadEnv,
+  story: Exclude<Seen, { kind: "live" }>,
+  key: string,
+): Promise<Response | null> {
+  const content =
+    story.kind === "published"
+      ? await PublicationR2.getContent(env.media, story.ref, story.revision)
+      : await ShareR2.getContent(env.media, story.ref, story.revision);
+  if (content === null || !contentKeys(content).has(key)) {
     return null;
   }
   const r = await MediaR2.serveAsset(env.media, key);
-  return r.status === 404 ? null : r;
+  if (r.status === 404) {
+    return null;
+  }
+  return withCacheControl(
+    r,
+    story.kind === "published" ? PUBLISHED_FOREVER : SHARED_FOREVER,
+  );
 }
 
 // ---- A person's own stories: the studio says which are theirs. ----
@@ -477,16 +753,28 @@ function mine(
   };
 }
 
-async function statuses(
+/**
+ * Each story's page, link and submission, read from the read model; a
+ * story listed for the first time has no page yet, and only then is
+ * the PublicDomain asked, to make one.
+ */
+export async function statuses(
   env: Env,
   person: Studio.Ref,
   storyIds: readonly string[],
 ): Promise<Map<string, Status>> {
-  const all: unknown = await publicDomain(env).statuses(
+  const read = await ReadsOps.statuses(
+    ReadsOps.dbOf(env),
     person.studioId,
     storyIds,
   );
-  return new Map((all as Status[]).map((s) => [s.storyId, s]));
+  const made: unknown =
+    read.missing.length === 0
+      ? []
+      : await publicDomain(env).statuses(person.studioId, read.missing);
+  return new Map(
+    [...read.found, ...(made as Status[])].map((s) => [s.storyId, s]),
+  );
 }
 
 /**
@@ -582,9 +870,10 @@ export async function myStory(
 
 /**
  * A story's page as the person looking may see it (the contract's
- * StoryView): its owner, always; anyone else, only what review approved
- * while it is published, or the story as it stands while it is shared;
- * otherwise null, as for an id that names no page at all.
+ * StoryView): its owner, always, as it stands; anyone else, only what
+ * review approved while it is published, or its snapshot while it is
+ * shared (visitorStory, from D1 and R2 alone); otherwise null, as for
+ * an id that names no page at all.
  */
 export async function story(
   env: Env,
@@ -594,11 +883,15 @@ export async function story(
   if (!isPublicId(pageId)) {
     return null;
   }
-  const found = await publicDomain(env).pageOf(pageId, personId);
+  const db = ReadsOps.dbOf(env);
+  const found = await ReadsOps.pageOf(db, pageId, personId);
   if (found === null) {
     return null;
   }
-  if (personId !== null && personId === found.studioId) {
+  if (personId === null || personId !== found.studioId) {
+    return visitorStory(env, db, found);
+  }
+  {
     const owner = await ownerOf(env, personId, found.storyId);
     if (owner !== null) {
       const [own, about, publishing] = await Promise.all([
@@ -616,27 +909,41 @@ export async function story(
       }
     }
   }
-  if (found.galleryId !== null) {
-    const card = await publicDomain(env).galleryStory(found.galleryId);
+  // An owner whose studio no longer lists it sees what anyone does.
+  return visitorStory(env, db, found);
+}
+
+/**
+ * A story's page as anyone but its owner sees it, from D1 and R2 alone:
+ * the revision review approved while it is published, else the snapshot
+ * of it while it is shared, each naming the revision the page plays;
+ * else null.
+ */
+export async function visitorStory(
+  env: ReadEnv,
+  db: Db,
+  found: Page,
+): Promise<StoryView | null> {
+  if (found.galleryId !== null && found.published !== null) {
+    const card = await ReadsOps.galleryStory(db, found.galleryId);
     if (card !== null) {
       return withSeries(env, found, {
         access: "published",
         story: card,
+        revision: found.published,
         by: found.by,
         vote: found.vote,
       });
     }
   }
   if (found.shared) {
-    const shared = await sharedStory(env, found.page);
-    if (shared !== null) {
-      return withSeries(env, found, {
-        access: "shared",
-        story: shared,
-        by: found.by,
-        vote: found.vote,
-      });
-    }
+    return withSeries(env, found, {
+      access: "shared",
+      story: await sharedOf(db, found),
+      revision: found.snapshot?.revision ?? null,
+      by: found.by,
+      vote: found.vote,
+    });
   }
   return null;
 }
@@ -647,7 +954,7 @@ export async function story(
  * the series not answer: the story is the page.
  */
 async function withSeries(
-  env: Env,
+  env: ReadEnv | Env,
   found: {
     readonly page: string;
     readonly storyId: string;
@@ -714,7 +1021,7 @@ export async function vote(
     return { ok: false, problems: [WORK_NO_VOTE] };
   }
   const pd = publicDomain(env);
-  const found = await pd.pageOf(pageId, personId);
+  const found = await ReadsOps.pageOf(ReadsOps.dbOf(env), pageId, personId);
   if (found === null || !(found.shared || found.galleryId !== null)) {
     return { ok: false, problems: [NO_SUCH_STORY] };
   }
@@ -804,8 +1111,27 @@ export async function share(
       "The story has no beats yet: there is nothing to share. Ask your assistant to show you something first.",
     );
   }
-  await publicDomain(env).share({ storyId, studioId: personId });
+  await shareStory(env, { storyId, studioId: personId });
   return done(env, personId, storyId);
+}
+
+/**
+ * Shares a story of the person's, from the site or the in-chat view:
+ * its page is shared, then its story keeps the snapshot visitors play
+ * before this answers, so the link plays as soon as its owner has it.
+ * Should keeping fail, the PublicDomain's outbox tells the story again
+ * (mirror-ops.ts), and its page says the story is being prepared.
+ */
+export async function shareStory(
+  env: Env,
+  owner: { readonly storyId: string; readonly studioId: string },
+): Promise<void> {
+  await publicDomain(env).share(owner);
+  await StoryClient.keepShared(
+    env,
+    { storyId: owner.storyId },
+    { studioId: owner.studioId },
+  ).catch((err: unknown) => console.error("keeping a shared snapshot", err));
 }
 
 export async function unshare(
@@ -935,15 +1261,15 @@ interface Weighed {
 }
 
 async function weighLink(env: Env, from: ForkOrigin): Promise<Weighed> {
-  const pd = publicDomain(env);
+  const db = ReadsOps.dbOf(env);
   const galleryId = await originalInGallery(env, from);
   const original =
     galleryId === null || !isPublicId(galleryId)
       ? null
-      : await pd.originalOf(galleryId);
+      : await ReadsOps.originalOf(db, galleryId);
   const page =
     original === null && from.share !== undefined && isPublicId(from.share)
-      ? await pd.pageOf(from.share)
+      ? await ReadsOps.pageOf(db, from.share)
       : null;
   const license = from.license ?? original?.license ?? null;
   return {
@@ -1274,8 +1600,8 @@ async function originalInGallery(
   if (origin.share === undefined || !isPublicId(origin.share)) {
     return null;
   }
-  const found = await publicDomain(env).shared(origin.share);
-  return found?.galleryId ?? null;
+  const found = await ReadsOps.pageOf(ReadsOps.dbOf(env), origin.share);
+  return found?.shared === true ? found.galleryId : null;
 }
 
 /** Deletes a snapshot nothing needs; failing leaves only an orphan in R2. */

@@ -46,6 +46,10 @@ import * as PosterOps from "../poster/poster-ops.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
 import * as PosterSql from "../poster/poster-sql.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
+import { publicDomain } from "../public/public-client.ts";
+import * as ShareR2 from "../share/share-r2.ts";
+import * as SharedOps from "../shared/shared-ops.ts";
+import * as SharedSql from "../shared/shared-sql.ts";
 import * as VerdictR2 from "../verdict/verdict-r2.ts";
 import { studio } from "../studio/studio-client.ts";
 import { HttpError, toHttpErrorResponse } from "../util/http.ts";
@@ -404,6 +408,33 @@ export class StoryDomain extends DurableObject<Env> {
   }
 
   /**
+   * Notes whether the story is shared by link, as the PublicDomain
+   * tells it: shared, it keeps a snapshot of what it shows for visitors
+   * to play (shared-ops.ts), at once and after each change; unshared,
+   * its snapshots go. Telling it twice changes nothing.
+   */
+  async setShared(caller: Story.Caller, shared: boolean): Promise<void> {
+    const context = this.#check(caller);
+    const now = Date.now();
+    await SharedOps.setShared({ context }, shared, now);
+    if (shared) {
+      await this.#alarmBy(now);
+    }
+  }
+
+  /**
+   * Shares the story's snapshot now, as its owner shares it: kept, and
+   * told to the PublicDomain, before this answers, so the link plays
+   * the moment the owner has it. Answers the revision visitors play,
+   * or null with no beat to play.
+   */
+  async keepShared(caller: Story.Caller): Promise<string | null> {
+    const context = this.#check(caller);
+    await SharedOps.setShared({ context }, true, Date.now());
+    return this.#keepShared(context);
+  }
+
+  /**
    * Holds assets for this new story before they are stored, as the
    * maintainer's import (review-ops.ts) stores a story's before
    * copying it here.
@@ -441,6 +472,7 @@ export class StoryDomain extends DurableObject<Env> {
       this.#drawing,
       this.#exporting,
       this.#preparing,
+      this.#sharing,
     ]);
     // A story made before the registry says first what it held, so that
     // what only it held is known, and deleted once the registry is sealed.
@@ -450,6 +482,7 @@ export class StoryDomain extends DurableObject<Env> {
     await PosterR2.deletePoster(media, context.entity);
     await CardR2.deleteCards(media, context.entity);
     await PublicationR2.deleteAllSnapshots(media, context.entity);
+    await ShareR2.prune(media, context.entity, 0);
     await VerdictR2.deleteReviews(media, context.entity.storyId);
     await AssetClient.releaseAssets(this.env, context.entity.storyId);
     // What the story did still counts for its person once it is gone;
@@ -636,9 +669,17 @@ export class StoryDomain extends DurableObject<Env> {
       // same way. The next change, or a page asking, tries again.
       console.error(error);
     }
+    // Shared by link: what visitors play follows the change, unless a
+    // failed try is backing off.
+    if (SharedOps.mayTry({ context }, Date.now())) {
+      await this.#keepShared(context).catch((error: unknown) => {
+        console.error(error);
+      });
+    }
     const next = [
       FreezeOps.nextDue({ context }),
       NarrationOps.nextDue({ context }),
+      SharedOps.nextDue({ context }),
     ].filter((at) => at !== null);
     if (next.length > 0 && !context.deleted) {
       await this.#alarmBy(Math.min(...next));
@@ -691,6 +732,37 @@ export class StoryDomain extends DurableObject<Env> {
       });
     return this.#preparing;
   }
+
+  /**
+   * Keeps the shared snapshot of what the story shows now, if it is new
+   * (shared-ops.ts), one at a time; a failure backs off and is thrown.
+   */
+  #keepShared(context: Story.Context): Promise<string | null> {
+    const owner = {
+      storyId: context.entity.storyId,
+      studioId: context.entity.studioId,
+    };
+    this.#sharing ??= SharedOps.keep(
+      { context },
+      {
+        session: () => this.#sessionOf(context),
+        poster: () => this.#drawPoster(),
+      },
+      (revision, about) =>
+        publicDomain(this.env).sharedSnapshot(owner, revision, about),
+    )
+      .catch((error: unknown) => {
+        SharedOps.failed({ context }, Date.now());
+        throw error;
+      })
+      .finally(() => {
+        this.#sharing = undefined;
+      });
+    return this.#sharing;
+  }
+
+  /** A shared snapshot being kept, which a second asker waits for. */
+  #sharing: Promise<string | null> | undefined;
 
   /** A viewer's event or diagnostic, waking the object if it slept. */
   override async webSocketMessage(
@@ -816,6 +888,7 @@ function migrations() {
     ...UsageSql.migrations,
     ...FreezeSql.migrations,
     ...NarrationSql.migrations,
+    ...SharedSql.migrations,
   ];
 }
 

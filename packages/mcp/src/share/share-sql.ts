@@ -2,6 +2,7 @@
 
 import migration0001 from "../../migrations/share/0001-initial.sql";
 import migration0002 from "../../migrations/share/0002-pages.sql";
+import migration0003 from "../../migrations/share/0003-snapshot.sql";
 import type { Migration } from "../util/migrations.ts";
 import { rows } from "../util/sql.ts";
 import type * as Share from "./share.ts";
@@ -9,18 +10,38 @@ import type * as Share from "./share.ts";
 const shareMigrations: readonly Migration[] = [
   { aspect: "share", version: 1, name: "initial", sql: migration0001 },
   { aspect: "share", version: 2, name: "pages", sql: migration0002 },
+  { aspect: "share", version: 3, name: "snapshot", sql: migration0003 },
 ];
 
-const COLUMNS = "shareId, storyId, studioId, sharedAt, shared";
+const COLUMNS =
+  "shareId, storyId, studioId, sharedAt, shared, revision, about";
 
-/** A row as SQLite gives it: `shared` is 0 or 1. */
-type Row = Omit<Share.Val, "shared"> & { readonly shared: number };
+/** A row as SQLite gives it: `shared` is 0 or 1, `about` JSON. */
+interface Row {
+  readonly shareId: string;
+  readonly storyId: string;
+  readonly studioId: string;
+  readonly sharedAt: number;
+  readonly shared: number;
+  readonly revision: string | null;
+  readonly about: string | null;
+}
+
+/** A row as SQLite gives it, as a value: the read model's too (reads/). */
+function fromRow(r: Row): Share.Val {
+  return {
+    shareId: r.shareId,
+    storyId: r.storyId,
+    studioId: r.studioId,
+    sharedAt: r.sharedAt,
+    shared: r.shared === 1,
+    revision: r.revision,
+    about: r.about === null ? null : (JSON.parse(r.about) as Share.About),
+  };
+}
 
 function vals(sql: SqlStorage, query: string, ...bindings: unknown[]) {
-  return rows<Row>(sql, query, ...bindings).map((r): Share.Val => ({
-    ...r,
-    shared: r.shared === 1,
-  }));
+  return rows<Row>(sql, query, ...bindings).map(fromRow);
 }
 
 function selectShare(sql: SqlStorage, ref: Share.Ref): Share.Val | undefined {
@@ -98,12 +119,38 @@ function updateShared(
       )[0]
     : vals(
         sql,
-        "UPDATE Share SET shared = 0 " +
+        // Unshared, its snapshot names nothing any more: shared again,
+        // a new one is kept before anyone sees it.
+        "UPDATE Share SET shared = 0, revision = NULL, about = NULL " +
           "WHERE storyId = ? AND studioId = ? RETURNING " +
           COLUMNS,
         owner.storyId,
         owner.studioId,
       )[0];
+}
+
+/**
+ * Names the snapshot visitors play of the story, for its own studio
+ * only and only while it is shared: answers whether it was named, so a
+ * snapshot kept as the story was being unshared is let go.
+ */
+function updateSnapshot(
+  sql: SqlStorage,
+  owner: { readonly storyId: string; readonly studioId: string },
+  revision: string,
+  about: Share.About,
+): boolean {
+  return (
+    rows(
+      sql,
+      "UPDATE Share SET revision = ?, about = ? " +
+        "WHERE storyId = ? AND studioId = ? AND shared = 1 RETURNING shareId",
+      revision,
+      JSON.stringify(about),
+      owner.storyId,
+      owner.studioId,
+    ).length > 0
+  );
 }
 
 /** Deletes the story's page, if it has one, for its own studio only. */
@@ -166,5 +213,9 @@ export {
   selectByStories,
   insertShare as insert,
   updateShared,
+  updateSnapshot,
   deleteByStory,
+  fromRow,
+  COLUMNS,
 };
+export type { Row };

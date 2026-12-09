@@ -12,6 +12,9 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+// The account's reads reach the read model's queries, whose aspects
+// load their migrations as text, as the bundler does.
+import "./sqlite.ts";
 
 // Loaded by address and typed here by what the tests call: their own
 // types bring in the Worker's, which this project leaves out.

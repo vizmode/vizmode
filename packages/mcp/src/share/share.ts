@@ -11,6 +11,9 @@
  * holds only 32 random bits.
  */
 
+import type { CategoryId } from "@vizmode/core/categories";
+import type { About } from "../story/story-ops.ts";
+
 interface ShareRef {
   readonly shareId: string;
 }
@@ -26,6 +29,25 @@ interface ShareVal extends ShareDef {
   readonly sharedAt: number;
   /** Whether anyone holding the id may watch the story. */
   readonly shared: boolean;
+  /**
+   * While it is shared, the snapshot visitors play (shared/ in R2,
+   * kept by its StoryDomain as it changes): its digest, and what its
+   * page shows besides. Null until the first is kept.
+   */
+  readonly revision: string | null;
+  readonly about: SharedAbout | null;
+}
+
+/**
+ * What a shared story's page, card and series show besides the story,
+ * as its snapshot was kept: the story's own About (story-ops.ts), its
+ * shelf, how long it plays, and its poster's stamp, which its card is
+ * drawn from.
+ */
+export interface SharedAbout extends About {
+  readonly category: CategoryId | null;
+  readonly durationSeconds: number;
+  readonly poster: string | null;
 }
 
 /** A share id: 128 random bits, base64url, 22 characters. */
@@ -51,3 +73,4 @@ export function isPublicId(id: string): boolean {
 }
 
 export type { ShareRef as Ref, ShareDef as Def, ShareVal as Val };
+export type { SharedAbout as About };
