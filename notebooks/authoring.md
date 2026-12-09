@@ -972,3 +972,10 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
   - a component's source is still matched exactly.
 
   Test: `core/test/edits.test.ts`.
+
+**Merged with main, and verified.**
+- **The merge:** main gained the code sandbox (local components now run in a child process, `child-engine.ts`) while this work was under way, so the branch merges main in. The child engine folds from manifests, as the hosted engine does, so the bug in item 1 would have reached local sessions too; the fix covers both. `part-paths.test.ts` reads the drawing itself, so it opens its first session with `inProcess: true`, as main now requires of such tests.
+- **Checks:** pnpm build, check and lint are clean, with zero warnings. The unit suite passed: 2,879 tests, 1 skipped. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+- **Browser suites,** in Playwright's Chromium through `host-local/e2e/launch.ts`:
+  - host-local's app, live and sandbox e2e passed, 54 of 54;
+  - the mcp interface e2e failed once, waiting 30 s for the story share sheet's "Stop sharing" button, which is site code this work does not touch. It passed on the next run.
