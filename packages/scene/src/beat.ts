@@ -2537,7 +2537,7 @@ function findAmong(
           ? `; with ${quoteWords(forms)} counted too, it is said only ${k} times`
           : `; it also says ${quoteWords(forms)}, and counting ${forms.length === 1 ? "that" : "those"} too, #${occurrence} is "${named}": write that to mean it`;
     throw new BeatError(
-      `"${ref}": ${where} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}${also}`,
+      `"${ref}": ${where} has "${text}" only ${seen} time${seen === 1 ? "" : "s"}${also}${reservedHint(ref, text, seen)}`,
     );
   }
   if (forms.length === 1) {
@@ -2561,6 +2561,32 @@ function findAmong(
   throw new BeatError(
     `"${text}" is not a word of ${where}${hint}.${one} Its words: ${words.join(", ")}`,
   );
+}
+
+/**
+ * The words "at" and "over" reserve: alone, "start" and "end" are the
+ * line's own start and end and "after" is when the change before ends,
+ * whatever the line says. The spoken word takes its occurrence,
+ * "end#1", as any word may, so a line that says "to the end" is named
+ * at its word with "end#1", or "l3:end#1" from another line.
+ */
+export const RESERVED_WORDS = ["start", "end", "after"] as const;
+
+/**
+ * For a reserved word asked for past the times its line says it, as
+ * "start#2" where the line says "start" once: that "#1" is the word.
+ */
+function reservedHint(ref: string, text: string, seen: number): string {
+  const word = text.toLowerCase();
+  if (!(RESERVED_WORDS as readonly string[]).includes(word)) {
+    return "";
+  }
+  const prefix = ref.slice(0, ref.length - ref.replace(/^[^:]*:/, "").length);
+  const counted =
+    seen === 1
+      ? `"${prefix}${word}#1"`
+      : `"${prefix}${word}#1" to "${prefix}${word}#${seen}"`;
+  return `. "${word}" alone ${word === "after" ? "is when the change before ends" : `is the line's ${word}`}, not the word; the spoken "${word}" is ${counted}, counted from 1`;
 }
 
 /**
