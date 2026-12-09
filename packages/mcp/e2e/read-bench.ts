@@ -132,7 +132,7 @@ const harness = createTestHarness({
       vars: {
         VIZMODE_STORIES: "service",
         VIZMODE_ORIGIN: SITE,
-        VIZMODE_EDGE_CACHE: values.edge === true ? "on" : "off",
+        VIZMODE_EDGE_CACHE: values.edge ? "on" : "off",
       },
     },
     {
@@ -333,7 +333,15 @@ function pct(xs: readonly number[], p: number): number {
   ]!;
 }
 
-const rows: Record<string, unknown>[] = [];
+interface Row {
+  readonly page: string;
+  readonly requests: number;
+  readonly doCallsPerView: number;
+  readonly byObject: Record<string, number>;
+  readonly p50ms: number;
+  readonly p95ms: number;
+}
+const rows: Row[] = [];
 for (const [name, paths] of Object.entries(PAGES)) {
   await view(paths); // warm: the first view fills caches and isolates
   await doCalls();
@@ -381,17 +389,17 @@ const load = {
   doCalls: loadCalls,
 };
 
-if (values.json === true) {
+if (values.json) {
   console.log(
     JSON.stringify({ edge: values.edge, views: VIEWS, rows, load }, null, 2),
   );
 } else {
   console.log(
-    `read path, ${VIEWS} views each, edge cache ${values.edge === true ? "on" : "off"}`,
+    `read path, ${VIEWS} views each, edge cache ${values.edge ? "on" : "off"}`,
   );
   for (const r of rows) {
     console.log(
-      `  ${String(r["page"]).padEnd(16)} requests ${r["requests"]}  DO calls/view ${r["doCallsPerView"]} ${JSON.stringify(r["byObject"])}  p50 ${r["p50ms"]} ms  p95 ${r["p95ms"]} ms`,
+      `  ${r.page.padEnd(16)} requests ${r.requests}  DO calls/view ${r.doCallsPerView} ${JSON.stringify(r.byObject)}  p50 ${r.p50ms} ms  p95 ${r.p95ms} ms`,
     );
   }
   console.log(
