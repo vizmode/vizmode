@@ -8,6 +8,7 @@
  */
 
 import type {
+  Box,
   Expression,
   Frame,
   Place,
@@ -19,9 +20,12 @@ import {
   STANDARD_COMPONENTS,
   citationOf,
   formatIssue,
+  inkBoxes,
+  isCiteMark,
   isDerived,
   isExpression,
   isModuleName,
+  isRingMark,
   offered,
   placesOf,
 } from "@vizmode/scene";
@@ -295,6 +299,21 @@ function describeParam(
   return `${name}=${typeof p.value === "number" ? num(p.value) : String(p.value)}${extra.length > 0 ? ` (${extra.join(", ")})` : ""}`;
 }
 
+const inks = new WeakMap<Frame, Map<string, Box>>();
+
+/**
+ * Each node's ink box in a frame (inkBoxes), less the citation badges
+ * and rings drawn over nodes, which the checks do not see.
+ */
+function inkOf(frame: Frame): Map<string, Box> {
+  let ink = inks.get(frame);
+  if (ink === undefined) {
+    ink = inkBoxes(frame.marks, (m) => !isCiteMark(m) && !isRingMark(m));
+    inks.set(frame, ink);
+  }
+  return ink;
+}
+
 function describeNode(node: SceneNode, frame: Frame | undefined): string {
   const parts = [node.use];
   const props = Object.entries(node.props ?? {});
@@ -390,7 +409,9 @@ function describeNode(node: SceneNode, frame: Frame | undefined): string {
   } else if (info === undefined) {
     parts.push("· NOT DRAWN (see issues)");
   } else {
-    const b = info.box;
+    // Where it is drawn, as the checks measure it against the edges
+    // and the captions; its layout box where nothing of it shows.
+    const b = inkOf(frame).get(node.id) ?? info.box;
     // A node that draws nothing, as a Tone, has no box to give.
     parts.push(
       b.x0 > b.x1

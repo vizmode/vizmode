@@ -612,9 +612,11 @@ void suite("labels over later markers (#140e)", () => {
       },
       { id: "now", use: "Dot", props: { r: 0.3, at: [0.9, 0], ring: true } },
     ]);
+    // The ring holds none of the word, which runs well past it, so it
+    // is no box the label sits in: it is a line drawn over the label.
     assert.match(
       warnings(f).join("\n"),
-      /lies across the edge of "now.dot"; .*give "pins" a higher "z" than "now", which is drawn after it/,
+      /node "now": a line of it runs over the haloed text "Somewhere" of "pins", drawn after it, .*give it a lower "z" than "pins"/,
     );
     const fixed = run([
       {
@@ -625,6 +627,6 @@ void suite("labels over later markers (#140e)", () => {
       },
       { id: "now", use: "Dot", props: { r: 0.3, at: [0.9, 0], ring: true } },
     ]);
-    assert.doesNotMatch(warnings(fixed).join("\n"), /higher "z"/);
+    assert.doesNotMatch(warnings(fixed).join("\n"), /"z"/);
   });
 });

@@ -171,6 +171,7 @@ function layOut(p: TableProps, ctx: RenderContext): Laid {
   // Narrow the widest free columns together until the table fits, none
   // below its longest word: a long description wraps first.
   const floor = p.columns.map((_, c) => longestWord(c) + 2 * PAD_X);
+  let cramped = false;
   for (let guard = 0; guard < 200; guard++) {
     const total = widths.reduce((a, b) => a + b, 0);
     if (total <= target + 1e-6) {
@@ -184,6 +185,7 @@ function layOut(p: TableProps, ctx: RenderContext): Laid {
         `the table needs ${round(total)} across for its longest words, more than ${round(target)}; shorten its cells, give it a smaller "size", or fewer columns`,
         p.width === undefined ? "columns" : "width",
       );
+      cramped = true;
       break;
     }
     const top = Math.max(...free.map((f) => f.w));
@@ -217,6 +219,10 @@ function layOut(p: TableProps, ctx: RenderContext): Laid {
       : "left";
   });
   const wrapAt = (c: number) => widths[c]! - 2 * PAD_X + 1e-6;
+  // Too narrow for its words is said already, and says more.
+  if (!cramped) {
+    wrappedCells(p, natural, fixed, wrapAt, header, body, width, ctx);
+  }
   const texts = [
     p.columns.map((_, c) => header(c, wrapAt(c))),
     ...p.rows.map((_, r) => p.columns.map((_, c) => body(r, c, wrapAt(c)))),
@@ -260,6 +266,59 @@ function layOut(p: TableProps, ctx: RenderContext): Laid {
 
 function round(v: number): number {
   return Math.round(v * 100) / 100;
+}
+
+/**
+ * Warns of the cells a table narrowed until their text wraps, naming
+ * them, as a Box says its label wraps: a table set to fit the frame or
+ * its "width" wraps its widest column first, and a row grown to two
+ * lines by one long cell reads as a mistake unless meant. A column
+ * given its own "width" wraps as its author chose, and is not told.
+ * The fix is the width that holds every cell on one line, where the
+ * frame has room for it, or else a smaller size or shorter cells.
+ */
+function wrappedCells(
+  p: TableProps,
+  natural: readonly number[],
+  fixed: readonly (number | undefined)[],
+  wrapAt: (c: number) => number,
+  header: (c: number) => TextElement,
+  body: (r: number, c: number) => TextElement,
+  width: (t: TextElement) => number,
+  ctx: RenderContext,
+): void {
+  const wrapped: string[] = [];
+  p.columns.forEach((_, c) => {
+    if (fixed[c] !== undefined) {
+      return;
+    }
+    const at = wrapAt(c);
+    const h = header(c);
+    if (width(h) > at) {
+      wrapped.push(`h${c + 1} ${JSON.stringify(h.text)}`);
+    }
+    p.rows.forEach((_, r) => {
+      const t = body(r, c);
+      if (width(t) > at) {
+        wrapped.push(`r${r + 1}c${c + 1} ${JSON.stringify(t.text)}`);
+      }
+    });
+  });
+  if (wrapped.length === 0) {
+    return;
+  }
+  const whole = natural.reduce(
+    (sum, w, c) => sum + (fixed[c] ?? w + 2 * PAD_X),
+    0,
+  );
+  const named =
+    wrapped.length <= 3
+      ? wrapped.join(", ")
+      : `${wrapped.slice(0, 3).join(", ")} and ${wrapped.length - 3} more`;
+  ctx.warn(
+    `${wrapped.length === 1 ? "a cell wraps" : `${wrapped.length} cells wrap`} to fit the table's width: ${named}; ${whole <= ROOM + 1e-6 ? `a "width" of ${Math.ceil(whole * 10) / 10} keeps ${wrapped.length === 1 ? "it" : "each"} on one line, or shorten ${wrapped.length === 1 ? "it" : "them"}` : `the table needs ${round(whole)} across to keep ${wrapped.length === 1 ? "it" : "each"} on one line, more than the frame has, so shorten ${wrapped.length === 1 ? "it" : "them"}, or give the table a smaller "size"`}`,
+    p.width === undefined ? "rows" : "width",
+  );
 }
 
 export const Table = component({

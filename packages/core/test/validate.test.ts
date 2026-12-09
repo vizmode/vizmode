@@ -478,6 +478,126 @@ void suite("validating the moments a beat plays through", () => {
     // Straight across, it stays in view.
     assert.doesNotMatch((await travel()).warnings.join("\n"), /travel/);
   });
+
+  void test("a node set to a new place that passes over another's words on its way is warned of, straight or on an arc", async () => {
+    const travel = (
+      from: [number, number],
+      to: [number, number],
+      via?: "arc",
+    ) =>
+      checkBeat({
+        script: [
+          {
+            add: {
+              id: "token",
+              use: "Box",
+              props: { label: "A9", width: 1, height: 1 },
+              place: { center: from },
+            },
+          },
+          {
+            add: {
+              id: "note",
+              use: "Text",
+              props: { text: "the register file" },
+              place: { center: [0, 0.2] },
+            },
+          },
+          { say: "The byte hops across to the other side of the chip." },
+          {
+            set: "token",
+            place: { center: to },
+            at: "hops",
+            over: "line",
+            ...(via === undefined ? {} : { via }),
+          },
+        ],
+      });
+    // Straight through the words, its own lie on them on its way.
+    const straight = await travel([-6, 0.2], [6, 0.2]);
+    assert.match(
+      straight.warnings.join("\n"),
+      /^node "token": on its way in step 4 \(set "token"\) it crosses "note" where there are words, its own or theirs \(at "[a-z]+"(, "[a-z]+")*\), so they are hidden as it passes; give it a "via" that goes around, or set the "z"s so the words stay on top$/m,
+    );
+    // Below them, it passes clear; an arc over them lifts it into them.
+    const below = await travel([-2, -1.2], [2, -1.2]);
+    assert.doesNotMatch(below.warnings.join("\n"), /on its way/);
+    const arc = await travel([-2, -1.2], [2, -1.2], "arc");
+    assert.match(
+      arc.warnings.join("\n"),
+      /^node "token": on its way in step 4 .* crosses "note" where there are words/m,
+    );
+  });
+
+  void test("words carried between boxes are not judged against the box they leave on the way", async () => {
+    const { warnings } = await checkBeat({
+      params: { t: { value: 0 } },
+      script: [
+        {
+          add: {
+            id: "a",
+            use: "Box",
+            props: { width: 2, height: 1 },
+            place: { center: [-1.2, 0] },
+          },
+        },
+        {
+          add: {
+            id: "b",
+            use: "Box",
+            props: { width: 2, height: 1 },
+            place: { center: [1.2, 0] },
+          },
+        },
+        {
+          add: {
+            id: "word",
+            use: "Text",
+            props: { text: "packet" },
+            place: { center: { $: "[-1.2 + 2.4 * t, 0]" } },
+            z: 1,
+          },
+        },
+        { say: "The packet moves from one box to the other." },
+        { animate: "t", to: 1, at: "moves", over: "line" },
+      ],
+    });
+    assert.doesNotMatch(warnings.join("\n"), /past the edge|across the edge/);
+  });
+});
+
+void suite("anchors on a word said more than once", () => {
+  void test("are warned of, naming where each is said and how to name it", async () => {
+    const folded = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "The cell divides, and then the cell splits again." },
+        {
+          add: { id: "a", use: "Dot", props: {} },
+          at: "cell",
+        },
+        { add: { id: "b", use: "Dot", props: { at: [1, 0] } }, at: "cell#2" },
+        { add: { id: "c", use: "Dot", props: { at: [2, 0] } }, at: "cell#1" },
+        { add: { id: "d", use: "Dot", props: { at: [3, 0] } }, at: "splits" },
+        { add: { id: "e", use: "Dot", props: { at: [4, 0] } }, at: "cell" },
+      ],
+    });
+    assert.deepEqual(
+      (folded.warnings ?? []).map((w) => w.message),
+      [
+        // Steps on the same word are one warning.
+        'step 2 (add "a") and step 6 (add "e"): "at": "cell" is said 2 times in line l1, so each binds to the first, "…The cell divides, and…"; write "cell#2" for "…then the cell splits again…", or "cell#1" to keep the first',
+      ],
+    );
+    const { warnings } = await validateStates(
+      folded,
+      STANDARD_COMPONENTS,
+      shaper,
+    );
+    assert.match(
+      warnings.join("\n"),
+      /"at": "cell" is said 2 times in line l1/,
+    );
+  });
 });
 
 void suite("validating motion", () => {

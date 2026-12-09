@@ -76,6 +76,7 @@ import {
 import { Bubble } from "./bubble.ts";
 import { Card } from "./card.ts";
 import { Dimension } from "./dimension.ts";
+import { MIN_TEXT_SIZE } from "./lint.ts";
 import { ALIASES } from "./aliases.ts";
 import { Avian } from "./avian.ts";
 import { Duct } from "./duct.ts";
@@ -1743,7 +1744,8 @@ function boxLayout(
   });
   const captionLine = line(p.caption, "caption", {
     key: "caption",
-    size: p.size * CAPTION,
+    // Never under the legible floor, nor over the label (#160).
+    size: Math.min(p.size, Math.max(p.size * CAPTION, MIN_TEXT_SIZE)),
     color: "gray-light",
   });
   const label = labelLine?.el ?? null;
