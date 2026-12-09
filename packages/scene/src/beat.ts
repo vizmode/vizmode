@@ -366,6 +366,13 @@ export interface Cue {
   readonly times?: number;
   /** For an animate through several values: one stage for each. */
   readonly stages?: Stages;
+  /**
+   * Done under the scene cut: a set before the first line of a beat
+   * that opens a scene, on nodes that crossed into it. It is how the
+   * new scene stands them, so they arrive there as the old scene goes,
+   * rather than journey there once it has gone.
+   */
+  readonly cut?: boolean;
 }
 
 /**
@@ -736,6 +743,19 @@ function relationNodes(place: Place): string[] {
   return out;
 }
 
+/**
+ * Whether every node a change's placement holds to is in `scene`, so
+ * it can be placed there: always, for a change that places nothing.
+ */
+export function placeableIn(scene: Scene, step: ChangeStep): boolean {
+  if (!("set" in step) || step.place === undefined || step.place === null) {
+    return true;
+  }
+  return asList(step.place)
+    .flatMap(relationNodes)
+    .every((id) => scene.nodes.some((n) => n.id === id));
+}
+
 function withoutPlace(n: SceneNode): SceneNode {
   const { place: _place, ...rest } = n;
   return rest;
@@ -886,7 +906,17 @@ export function foldBeat(
         (id) => memberOf(nodeOf(id), library),
         () => arrivalsOf(step, scene, next.scene, library),
       );
-      cues.push({ ...cue, nodes: next.nodes });
+      cues.push(
+        underCut(beat, step, cue, current, start)
+          ? {
+              ...cue,
+              nodes: next.nodes,
+              ease: "snap",
+              stagger: null,
+              cut: true,
+            }
+          : { ...cue, nodes: next.nodes },
+      );
       previousChange = i;
     } catch (err) {
       // Its timing is wrong, but what it changes is sound: the steps
@@ -919,6 +949,31 @@ export function foldBeat(
     warnings: leftBehind(scene, leftBy, beat.script, library),
     ...(zoom === undefined ? {} : { zoom }),
   };
+}
+
+/**
+ * Whether a change is done under the scene cut (`Cue.cut`): a set at
+ * the start of a beat that opens a scene, before its first line, of
+ * nodes the new scene starts with, those carried and its title. Set
+ * there, a carried node's new place and look are how the scene opens,
+ * so it takes them as the old scene goes; played after the cut, it
+ * would journey across the new scene, perhaps out of the frame, before
+ * anything was said.
+ */
+function underCut(
+  beat: Beat,
+  step: Step,
+  cue: Omit<Cue, "nodes">,
+  current: Line | null,
+  start: Scene,
+): boolean {
+  if (beat.scene === undefined || current !== null || !("set" in step)) {
+    return false;
+  }
+  if (cue.start.kind !== "beat-start") {
+    return false;
+  }
+  return asList(step.set).every((id) => start.nodes.some((n) => n.id === id));
 }
 
 /**
