@@ -107,7 +107,7 @@ export class FeaturedCheck {
             : (await service.galleryStory(story.id)) !== null,
         ),
       );
-      row = all.filter((_, i) => still[i]);
+      row = all.filter((_, i) => still[i] === true);
     } catch {
       row = [];
     }
