@@ -58,24 +58,11 @@ const g = gate({
   site,
 });
 
-// The view may navigate its frame, which no policy stops, to a page that
-// keeps the sandbox and so looks like the view, but may reach the
-// network. The gate hears only the document that loaded first: once
-// another loads, the frame goes, and nothing is carried again.
-let loads = 0;
-let left = false;
-frame.addEventListener("load", () => {
-  loads++;
-  if (loads > 1) {
-    left = true;
-    frame.remove();
-  }
-});
-
+// Not yet closed: the view may navigate its own frame, to a page that
+// keeps the sandbox and so looks like the view to this gate, but may
+// reach the network where the host's policy lets a frame go there
+// (notebooks/security.md, "The code sandbox", finding 5).
 addEventListener("message", (e: MessageEvent) => {
-  if (left) {
-    return;
-  }
   if (e.source === frame.contentWindow && e.origin === "null") {
     g.fromView(e.data);
   } else if (e.source === parent && parent !== window) {
