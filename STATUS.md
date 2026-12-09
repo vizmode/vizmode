@@ -2,7 +2,7 @@
 
 **Phase: building.** The user approved the plan on 2026-12-05.
 
-- **Done:** steps 1 to 8, and the hosted service is live at vizmode.ai (see In flight).
+- **Done:** steps 1 to 9; the hosted service is live at vizmode.ai (see In flight).
   - **Claude Code:** the local loop works end to end. `vizmode serve` is the stdio MCP server. A browser window follows the session and plays every turn as one continuous video, so a turn arriving mid-play follows on instead of cutting in.
   - **Claude Desktop:** works. Each committed turn renders as an MCP App carrying the whole viewer, with no network. Turns from one reply play in order across their views, keyed on the views' own open, play and ended events.
   - **The player:**
@@ -46,9 +46,8 @@
 - **Published:** github.com/vizmode/vizmode, public, MIT. History was cleaned before the first push (`notebooks/publishing.md`).
 - **The backlog lives in GitHub Issues** (#1–#76), filed from the test sessions' reports. Small fixes are made directly, without an issue: a batch of 26 landed in `ec1a1e0` (`notebooks/authoring.md`).
 - **A story can name its poster** (`"story": {"poster": {"beat", "at"}}`), for a gallery later (`notebooks/viewer.md`).
-- **Next:**
-  - **Step 9:** `host-cf`. The spike in `packages/host-cf/` is uncommitted. Don't deploy without asking.
-  - **After step 9:** sharing, forking and a moderated public gallery (PLAN.md).
+- **Step 9, the hosted service,** is built and live at vizmode.ai as `packages/mcp`, `packages/auth` and `packages/site`, with sharing, forking, the reviewed gallery and series (see In flight). The `packages/host-cf/` spike it grew from is superseded.
+- **Next:** step 10, demo polish, and the backlog in GitHub Issues.
 
 ## Established
 
@@ -71,7 +70,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
-Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
+Updated 2026-12-09, from `git log` on main (through `5b687cd`) and the notebooks. Agents work in worktrees, up to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
 
 **Live at vizmode.ai:**
 - **Story pages and the player:** the single story page; the player split by weight (a 790 KB core, MathJax and fonts as cached chunks); clickable citations with a sources card.
@@ -100,11 +99,21 @@ Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and
 - idle pages releasing the audio output, and the silent-switch setting (#28, part);
 - "Visually explain…" as the home page's first prompt.
 
-**Built, not merged or deployed:** work accounts on the website (PLAN.md, "Work accounts on the website"), on branch `work-accounts`: a sign-in link from the in-chat view's "Open on vizmode.ai", the confirm card, 8-hour site-only sessions, no gallery for work accounts, 180-day retention, the maintainer's block and proof, and the privacy and terms texts. notebooks/hosting.md has what was verified and what only claude.ai can. After deploying: `pnpm --filter @vizmode/mcp review member retention --yes` once, then Claude's connection test with a Team organization.
+**Merged on main since 2026-12-07** (each in its notebook):
+- **Work accounts on the website** (`ba548be`; PLAN.md, "Work accounts on the website"): a sign-in link from the in-chat view's "Open on vizmode.ai", 8-hour site-only sessions, no gallery, 180-day retention, the maintainer's block and proof. After its first deploy: `pnpm --filter @vizmode/mcp review member retention --yes` once, then Claude's connection test with a Team organization; neither is recorded as done.
+- **Series** (#171 to #173, `137ca64`, `30a553a`, `d80f5b1`): the curated studio's, a person's own on the site, and the AI's `story.series`. Publishing a series publishes its stories (`7c2fe28`). The "How VizMode works" series of eight curated stories is in the gallery.
+- **Public reads leave the PublicDomain** (`6e49612`; notebooks/hosting.md, 2026-12-08): the PublicDomain writes and mirrors to the D1 read model, visitors read D1 and R2 alone, shared stories play R2 snapshots, and revisions have immutable addresses. Production serves revision addresses (seen 2026-12-09), so it is deployed, and the gallery reads from D1, so the backfill ran. The edge cache stays off until the owner adds `CLOUDFLARE_PURGE_TOKEN` (Zone → Cache Purge) and deploys again.
+- **Voice minutes as credits** (#104, `b5c2306`) and **promo codes** (`b6e0055`), billing still off (see Waiting on the user).
+- **The census,** `review stats` (`fb428e5`).
+- **Five red teams:** sign-in and accounts, the MCP service (per-person engine isolates, CPU limits, a 256 KB argument cap), privacy, the site and billing, and the code sandbox; and secrets and the supply chain in CI (notebooks/security.md).
+- **CI** (`7f3c500`, notebooks/ci.md): a fast lane on every push, a browser lane on main, a nightly production smoke test, and a deploy gate; then a green browser lane (`57aec4e`).
+- **Tests that never call ElevenLabs or Anthropic** (`c092d7b`): a fake voice and a network guard.
+- **Authoring,** from the test sessions and thirteen hosted stories (notebooks/authoring.md): errors that teach (#158), checked beats committed without resending (#156), lean readouts (#157, #174), code in narration (#162), `scene_new` carrying components (#170), sequence diagrams, two rounds of standard components, guides in parts, refusals that keep nothing, a stricter check (`c466343`), and an engine process that must start in 20 s or say why (`5051d87`).
+- **The player:** it rests at the end after End on the scrubber; in-chat views say Replay at a reply's end after 10 s idle (`ff90b67`); stories do no work while unseen; an early Play is held.
 
-**Built, not merged or deployed:** publishing a series publishes its stories (notebooks/hosting.md, 2026-12-08), on branch `series-publish-all`: one license and credit for all, the nearest license a copy may take, one action against the publishing limit, stories past the day's reviews waiting their turn on the studio's alarm, and Unpublish asking whether its stories go too. Deploying adds a studio migration (`series-queue/0001`) and no Durable Object class.
+The deployed commit is not recorded in the repo. Deploys go through the gate from a clean, pushed HEAD that passed CI.
 
-**Built, not merged or deployed:** public reads leave the PublicDomain (notebooks/hosting.md, 2026-12-08), on branch `public-reads-off-durable-objects`. The PublicDomain is the writer only and mirrors each change to a global D1 read model through a trigger-filled outbox. Revocations go to D1 and the edge first. Every visitor's read reaches D1 and R2 alone. Shared stories play R2 snapshots. Revisions have immutable addresses. The site keeps public pages at the edge, purged by tag. After deploying, run `review reads backfill --yes` and `review reads verify` at once. The edge cache turns on only once the owner adds a `CLOUDFLARE_PURGE_TOKEN` secret (Zone → Cache Purge) and deploys again; until then nothing is kept at the edge.
+**Built, not merged or deployed:** `review import <session> --into <gallery id>` and `review series words <page>`, on branch `review-import-into` (notebooks/hosting.md, "Updating a curated story", 2026-12-09). It imports a local session as the new revision of a curated story, keeping its ids, votes, views, series, category, license and credit. The change goes through review as a person's published change does. `--dry-run` says what would change. It needs no migration or new class. It is the way to update the eight "How VizMode works" stories without new addresses. Their redrafts are on branch `how-vizmode-works-update`, not yet voiced.
 
 **Running:** nothing.
 
@@ -113,11 +122,11 @@ Updated 2026-12-07, morning. Agents work in worktrees, up to five at a time, and
 - **After a deploy, run `pnpm build`** before e2e: the deploy leaves the site's build in production, and the stack now says so.
 
 **Waiting on the user:**
-- **Series (#163):** a preliminary design to approve or change (PLAN.md, "Series"; reasoning in notebooks/hosting.md, 2026-12-08). Two questions are open there: whether the AI may make a series unasked, and where a story's series goes on a phone.
+- **Series' discretion eval:** built, not run (`pnpm --filter @vizmode/mcp series-eval`, notebooks/authoring.md). It spends on Anthropic, so it waits for the user's go. It measures whether Claude groups stories into a series unasked (PLAN.md, "Series", the checks at its end).
 - **The review agent:** the Anthropic key, and a few mild but unambiguous unsuitable examples in `~/.config/vizmode/review-eval/` so the eval can measure false approvals; then `pnpm --filter @vizmode/mcp review-eval --yes`.
 - **macOS Safari:** allow remote automation (`sudo safaridriver --enable`) to verify #28 there.
 - **Paying for voices (#104):** credits are deployed with billing off: free minutes each month, packs ($5 for 30 minutes, $10 for 70, $20 for 150) through one-time Checkout, and opt-in auto top-up, with no subscription (notebooks/costs.md, 2026-12-08). Waiting on a yes on the prices and the account page, and a Stripe test-mode account and its two keys (packages/auth/README.md, "Billing"). No product or price needs making in Stripe; the webhook endpoint needs the user's yes.
-- **Promo codes:** built on branch `promo-codes`, not merged or deployed: free minutes or a discount on one pack, made with `review promo` in production storage only, redeemed on the Account page (notebooks/costs.md, "Promo codes", 2026-12-08). Waiting on the user's eye on the code field and discounted packs. Deploying adds a Durable Object class; once billing is on, the webhook endpoint also needs `checkout.session.expired` and `checkout.session.async_payment_failed`.
+- **Promo codes:** merged (`b6e0055`): free minutes or a discount on one pack, made with `review promo` in production storage only, redeemed on the Account page (notebooks/costs.md, "Promo codes", 2026-12-08). Waiting on the user's eye on the code field and discounted packs. Once billing is on, the webhook endpoint also needs `checkout.session.expired` and `checkout.session.async_payment_failed`.
 - **Anthropic's connector directory:** its policy excludes text-to-speech without written permission. Ask Anthropic, or list a voiceless variant.
 - **OpenAI's directory:** forbids upgrade prompts, which VizMode's usage text gives.
 - **The asset sweep:** a yes on `review assets seal`, which is permanent.

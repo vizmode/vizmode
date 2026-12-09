@@ -11,8 +11,9 @@
  * head: where in the story they are. Nothing the user did not ask for
  * moves the head backward, or forward past anything unplayed: a turn
  * arriving, a turn replaced, a reply ending, a view opening, focus,
- * sound starting. Only a scrub, a chapter, and Replay from the finished
- * story move it. The user never loses their place.
+ * sound starting. Only a scrub, a chapter, and Replay (at the finished
+ * end, or at a reply's end after 10 s idle) move it. The user never
+ * loses their place.
  *
  * The states:
  *
@@ -25,14 +26,15 @@
  *   plays on from it if the user's intent is to play and the page kept
  *   its focus. Play continues into the next turn when there is one, and
  *   otherwise says the user wants the next to play. Once it has waited
- *   a while (`idle`, which the viewer says) with turns behind it, the
- *   button replays them instead, as at the finished end: a reply's view
+ *   10 s (`idle`, which the viewer says after its IDLE_MS) with turns
+ *   behind it, the button says Replay and replays them from the view's
+ *   first turn, as at the finished end: a reply's view
  *   learns it is over only when the next reply begins, so the end of a
  *   conversation's last reply waits for good, and a Play there that did
  *   nothing left no way to watch it again. The intent stays Play, so a
  *   turn that comes while the person watches plays on after them.
- * - finished: at the end, and nothing more can come. The only state in
- *   which the button replays, from the view's first turn.
+ * - finished: at the end, and nothing more can come. The button replays,
+ *   from the view's first turn, as it does once a waiting view is idle.
  * - blocked: a play this machine started cannot sound until a gesture
  *   (the browser's rule); a Play shows over the scene, resting where it
  *   will begin.
