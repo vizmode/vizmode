@@ -70,7 +70,6 @@
  */
 
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import type { CaptionMode, VideoProgress } from "@vizmode/core";
@@ -89,7 +88,12 @@ import { localHost, ttsFromEnv } from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
 import { FileSeries } from "./series.ts";
-import { sessionsDir } from "./store.ts";
+import {
+  forgetSession,
+  keepHomePrivate,
+  sessionTemp,
+  sessionsDir,
+} from "./store.ts";
 import { writeVideo } from "./video.ts";
 
 const { values, positionals } = parseArgs({
@@ -128,6 +132,9 @@ const { values, positionals } = parseArgs({
 const [command, arg] = positionals;
 
 const sessionId = values.session ?? "dev";
+
+// Before anything is written there, serve's sessions included.
+await keepHomePrivate();
 
 async function open(): Promise<Session> {
   const shaper = await loadShaper();
@@ -562,8 +569,7 @@ async function outPath(name: string): Promise<string> {
   if (values.out !== undefined) {
     return values.out;
   }
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-"));
-  return path.join(dir, name);
+  return path.join(await sessionTemp(sessionId), name);
 }
 
 /**
@@ -637,6 +643,8 @@ async function deleteSession(
   await fs.rm(dir, { recursive: true, force: true });
   // Out of its series too, the rest closing up; the series stays.
   await new FileSeries().forget(name);
+  // And what was made of it elsewhere, and its name in the log.
+  await forgetSession(name);
   console.log(`deleted ${what}`);
 }
 

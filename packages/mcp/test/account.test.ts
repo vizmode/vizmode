@@ -35,6 +35,7 @@ import {
   narrated,
   recordNarration,
   replay,
+  rowsOf,
   seed,
 } from "./narration.ts";
 import type { Recorded } from "./narration.ts";
@@ -502,6 +503,94 @@ void suite(
       // A conversation of hers is told its story is gone.
       const gone = await call(lin.client, "scene_get", { session: kept });
       assert.equal(gone.isError, true);
+      assert.deepEqual(refused(s.server), []);
+    });
+  },
+);
+
+void suite(
+  "an account's last sweep",
+  { skip: !built && "run pnpm build first" },
+  () => {
+    let s: Stack;
+
+    before(async () => {
+      // The last sweep fails once, as when the service fails for a
+      // moment, and is tried again a moment later instead of a minute.
+      s = await stack({
+        mcpVars: {
+          VIZMODE_TEST_FAULTS: "last-sweep:1",
+          VIZMODE_CLOSE_RETRY_MS: "300",
+        },
+      });
+    });
+
+    after(async () => {
+      await s?.server.close();
+    });
+
+    const stories = async <T>(method: string, ...args: unknown[]) => {
+      const r = await s.site(`/stories/${method}`, {
+        method: "POST",
+        body: JSON.stringify(args),
+      });
+      assert.equal(r.status, 200, `${method}: ${r.status}`);
+      return (await r.json()) as T;
+    };
+
+    void test("is tried again on the studio's alarm until it succeeds", async () => {
+      const p = await person(s, "mo@example.com", true, "claude-ai");
+      const named = sessionOf((await call(p.client, "scene_get")).text);
+      await viewPage(p.browser, `/s/${named}`);
+      const id = (p.browser.cookie(MCP, "__Host-vizmode-viewer") ?? "").split(
+        ".",
+      )[0]!;
+      try {
+        assert.deepEqual(await stories<Deletion>("deleteAccount", id), {
+          ok: true,
+        });
+        // An assistant makes something in the moment before the sign-in
+        // goes, which only the last sweep finds.
+        const late = sessionOf(
+          (
+            await call(p.client, "scene_beat", {
+              script: [
+                { say: "Made as the account went." },
+                { add: { id: "a", use: "Dot", props: {} } },
+              ],
+            })
+          ).text,
+        );
+        // The last sweep fails, and says so.
+        const last = await stories<Deletion>("deleteAccount", id, true);
+        assert.equal(last.ok, false);
+        // A moment later, the studio's alarm has finished it.
+        const studioTables = async () =>
+          (
+            await rowsOf(
+              s,
+              "StudioDomain",
+              id,
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
+            )
+          ).length;
+        for (let i = 0; i < 200 && (await studioTables()) > 0; i++) {
+          await new Promise((r) => setTimeout(r, 50));
+        }
+        assert.equal(await studioTables(), 0, "the studio is empty");
+        assert.deepEqual(
+          await rowsOf(
+            s,
+            "StoryDomain",
+            late,
+            "SELECT name FROM sqlite_master WHERE type = 'table'",
+          ),
+          [],
+          "what was made late is gone",
+        );
+      } finally {
+        await p.client.close();
+      }
       assert.deepEqual(refused(s.server), []);
     });
   },

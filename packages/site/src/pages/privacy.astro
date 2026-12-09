@@ -37,7 +37,8 @@ const UPDATED = "December 8, 2026";
       at mcp.vizmode.ai, and the stories made through them. It is run by{" "}
       {OPERATOR} ("we"). VizMode run on your own computer from{" "}
       <a href={GITHUB_URL}>its source code</a> keeps everything on that computer
-      and sends nothing to us.
+      and sends nothing to us, unless you ask it to copy a story shared on
+      vizmode.ai, which it fetches from us as a browser would.
     </p>
 
     <h2>What we keep about you</h2>
@@ -101,7 +102,9 @@ const UPDATED = "December 8, 2026";
       each one's email, when it was made and last used, and how many stories
       and shared links it has, or ask us to delete them. We answer only once it
       has proved that it administers the connection, by entering a code we give
-      it in its auto-connect settings in Claude. A work account is deleted 180
+      it in its auto-connect settings in Claude. We keep whom we gave a code
+      to: for 7 days if the code is never entered, and otherwise until your
+      organization's connection is removed from VizMode. A work account is deleted 180
       days after Claude last connected you, when you delete it yourself, or when
       your organization asks (<a href="#deleting">deleting your account</a>).
     </p>
@@ -172,7 +175,8 @@ const UPDATED = "December 8, 2026";
         <strong>Sharing</strong> makes a link. Anyone who has it can play the
         story, and you can embed it in other web pages. The link isn't listed
         anywhere, and when you stop sharing, the link and every embed of it
-        stop working at once.
+        stop working at once. If you share it again later, the same link works
+        again, for everyone who had it.
       </li>
       <li>
         <strong>Publishing</strong> puts the story in the public gallery, where
@@ -183,6 +187,12 @@ const UPDATED = "December 8, 2026";
         credits. You can take a story out of the gallery at any time.
       </li>
     </ul>
+    <p>
+      A story's link is the address of its page. Once a story has been in the
+      gallery, its link is the address the gallery showed, so if you take it
+      out of the gallery while it is shared, anyone who has that address can
+      still watch it as it now stands. Stop sharing it to end that.
+    </p>
     <p>
       A shared or published story is shown with its title, description,
       narration, pictures and sources, and says who shared it by your handle,
@@ -217,9 +227,11 @@ const UPDATED = "December 8, 2026";
       cookie. To recognize a browser that already counted today, we combine its
       IP address and its user agent (the browser's name and version) with the
       story and a random secret made for that day, and keep only the one-way
-      result, never the address or the user agent. The secret is deleted when
-      the day ends (in UTC), together with that day's results, so nothing we
-      keep can be traced back to you, and one day's views can't be linked to
+      result, never the address or the user agent (the service's request logs,
+      kept 7 days, record the headers of every request, a view's included, as
+      <a href="#retention">below</a>). The secret is deleted when the day ends
+      (in UTC), together with that day's results, so nothing kept for counting
+      can be traced back to you, and one day's views can't be linked to
       another's. Only the number of views stays. A story's author sees its
       views, and stories in the gallery show theirs to everyone. We don't count
       plays by the story's author while they're signed in to vizmode.ai, or by
@@ -234,7 +246,8 @@ const UPDATED = "December 8, 2026";
       you used, and the story's title, so that VizMode's developers can read
       and fix what went wrong. Reports are kept until they are reviewed and
       cleared, or until you delete your account, and clearing a report deletes
-      its content.
+      its content, except the copy in the story's own history, which goes when
+      the story does.
     </p>
 
     <h2>Who else handles it</h2>
@@ -244,9 +257,10 @@ const UPDATED = "December 8, 2026";
         <strong>Cloudflare</strong> hosts the whole service: the site, the
         endpoint, the accounts, the stories and their files run and are stored
         on Cloudflare's network. Cloudflare sees your IP address with each
-        request, and we use it to limit how often one address can call sign-in
-        and the endpoint, and, without keeping it, to count a story's views
-        once per browser a day.
+        request, and we use it to limit how often one address can call sign-in,
+        the endpoint and the site's pages, and, without keeping it, to count a
+        story's views once per browser a day. Cloudflare also keeps the
+        service's request logs for us (<a href="#retention">how long</a>).
       </li>
       <li>
         <strong>ElevenLabs</strong> turns narration into speech. The words of
@@ -262,16 +276,20 @@ const UPDATED = "December 8, 2026";
       <li>
         <strong>Anthropic</strong> reviews stories published to the gallery,
         with its Claude model. For each, it receives the story's words,
-        pictures drawn of it, and the name it credits. Nothing else about you
+        pictures drawn of it, and the name it credits. When you publish a
+        series, it also receives the series' title and description and the
+        titles of its stories already in the gallery. Nothing else about you
         is sent: not your email, your account or your other stories. If your
         organization turns on auto-connect, Anthropic also sends us who you are,
         as <a href="#organizations">described above</a>.
       </li>
       <li>
-        <strong>Stripe</strong> will handle payment if you subscribe to a paid
-        plan, should we offer one. Stripe would receive your payment details
-        directly; we would keep only that you subscribed, to what, and until
-        when, never your card number.
+        <strong>Stripe</strong> will handle payment if you buy credits, should
+        we offer them. Stripe would receive your payment details directly, and
+        from us your email address, your name if your provider gave one, and
+        your account's internal ID, so that your purchases are tied to your
+        account; we would keep only what you bought and when, never your card
+        number.
       </li>
     </ul>
     <p>
@@ -307,7 +325,7 @@ const UPDATED = "December 8, 2026";
     </ul>
     <p>None of them follow you across other sites.</p>
 
-    <h2>How long we keep it</h2>
+    <h2 id="retention">How long we keep it</h2>
     <ul>
       <li>
         your account and your stories: until you delete them; a work account,
@@ -326,10 +344,17 @@ const UPDATED = "December 8, 2026";
         an assistant's access: an hour per token; a connection unused for 30
         days lapses, and none lasts past a year;
       </li>
-      <li>a story with nothing in it, untouched for 7 days: deleted automatically;</li>
+      <li>a story with nothing in it, untouched for a day: deleted automatically;</li>
       <li>
-        a published story's review, with the pictures review drew of it and
-        what the reviewer answered: until the story is deleted;
+        a story that never showed a beat but holds something, such as a
+        component checked and never committed, untouched for 30 days: deleted
+        automatically;
+      </li>
+      <li>
+        a published story's or series' review, with the pictures review drew of
+        it and what the reviewer answered: until the story or series is
+        deleted; the review's working record in our host's workflow history:
+        up to 30 days;
       </li>
       <li>
         your vote on a story: until you take it back, delete your account, or
@@ -340,8 +365,12 @@ const UPDATED = "December 8, 2026";
         browser: until the end of that day, in UTC;
       </li>
       <li>
-        the service's request logs, kept without query strings for finding
-        faults and abuse: 7 days;
+        the service's request logs, for finding faults and abuse: 7 days. Each
+        entry holds the address asked for, without its query string; the
+        request's headers, among them your browser's user agent, and your IP
+        address where a header carries it; and the approximate location
+        Cloudflare derives from the address, such as the country and city. It
+        may name your account's internal ID and the story asked for;
       </li>
       <li>feedback reports: until they are reviewed and cleared.</li>
     </ul>
@@ -371,16 +400,24 @@ const UPDATED = "December 8, 2026";
         access;
       </li>
       <li>
-        your plan and what you used each month, and, if you ever subscribed,
-        your customer record at Stripe, which ends any subscription at once,
-        before anything else is deleted;
+        your minutes: what you used each month, the minutes you bought,
+        including any not yet used, and the record of your purchases and auto
+        top-ups; and, if you ever bought any, your customer record at Stripe,
+        which removes any card saved there for auto top-up, so that nothing
+        can be charged again, before anything else is deleted;
       </li>
       <li>
         your player settings, which story each conversation was working on,
         the names of stories you deleted before, and the feedback reports filed
-        from your stories.
+        from your stories, with any note we made about them.
       </li>
     </ul>
+    <p>
+      One exception to "at once": a story we chose to feature on the home page
+      is a copy we made of it while it was in the gallery. If you take that
+      story out of the gallery or delete it, or delete your account, the copy
+      comes off the home page at our next update of the site.
+    </p>
     <p>
       Your handle is held for 90 days afterward, linked to nothing and no one,
       so that no one else can take it and pass as you; then anyone may. A copy

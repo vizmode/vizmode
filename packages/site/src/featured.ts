@@ -12,7 +12,11 @@
  * (scripts/featured.ts), refuses any id that is not published, and
  * writes them here to commit: the cards to featured.json, the posters
  * to featured/ beside src/, which scripts/assets.ts copies to
- * public/featured/. The build itself never asks the gallery.
+ * public/featured/. The build itself never asks the gallery; but a
+ * deploy first checks that every featured story is still in it
+ * (scripts/featured-gallery.ts), and refuses if one isn't, so a story
+ * its author unpublished or deleted comes off the home page at the
+ * next deploy, as the privacy page says.
  */
 
 import type { CompactSeries, CompactStory } from "./contract/contract.ts";

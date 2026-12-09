@@ -9,6 +9,12 @@
  * - First, the link and its Copy button; or, while the story is
  *   private, the one button that makes a link. Stopping sharing asks
  *   first, since it breaks the link and every embed of it at once.
+ * - A published story's link is the address its gallery page has, so
+ *   the sheet says what is so: anyone can watch the approved version
+ *   from the gallery, shared or not; stopping sharing leaves that
+ *   public while it's published; and a shared story keeps playing at
+ *   that address, as it stands, once unpublished, which Unpublish asks
+ *   about first.
  * - Then a short list, each row one level in: Embed (the code, once
  *   there is a link), Download (the web page, and the video, made in
  *   this browser where it can encode one: VideoRow.tsx, whose job
@@ -531,6 +537,10 @@ function Main(props: MainProps) {
   const job = useVideoJob(props.video);
   const able = useCanMakeVideo();
   const system = useSystemShare(link);
+  // In the gallery, anyone can watch it, shared or not; and its link is
+  // the address the gallery shows, which a share keeps playing, as the
+  // story stands, once it leaves the gallery (story-page.ts).
+  const published = story.publication?.state === "published";
   return (
     <>
       <section className="share-link" aria-label="Link">
@@ -541,10 +551,26 @@ function Main(props: MainProps) {
           </p>
         ) : link === null ? (
           <div className="share-private">
-            <p className="share-access">
-              <Lock aria-hidden />
-              <span>Only you can watch this story.</span>
-            </p>
+            {published ? (
+              <>
+                <p className="share-access">
+                  <Globe aria-hidden />
+                  <span>
+                    Anyone can watch the approved version from the gallery.
+                  </span>
+                </p>
+                <p className="share-lead">
+                  A link is the same address as its gallery page. If you
+                  unpublish the story, the link keeps it playing, as it stands
+                  then.
+                </p>
+              </>
+            ) : (
+              <p className="share-access">
+                <Lock aria-hidden />
+                <span>Only you can watch this story.</span>
+              </p>
+            )}
             {props.work && (
               <p className="share-lead">
                 A link reaches anyone who has it, including people outside your
@@ -577,7 +603,9 @@ function Main(props: MainProps) {
               <span>
                 {props.work
                   ? "Anyone with the link can watch and copy it, including people outside your organization."
-                  : "Anyone with the link can watch."}
+                  : published
+                    ? "Anyone can watch the approved version from the gallery. If you unpublish the story, the link keeps it playing, as it stands then."
+                    : "Anyone with the link can watch."}
               </span>
               <button
                 type="button"
@@ -603,7 +631,11 @@ function Main(props: MainProps) {
               busy={busy === "unshare" ? "Stopping…" : null}
               onConfirm={() => props.onAct("unshare")}
             >
-              <p>The link and every embed of it stop working.</p>
+              <p>
+                {published
+                  ? "While it's in the gallery, the approved version stays public at this address and in its embeds. Once you unpublish it, the link and its embeds stop working."
+                  : "The link and every embed of it stop working."}
+              </p>
             </ConfirmDialog>
           </>
         )}
@@ -726,6 +758,8 @@ function Publish(props: PublishProps) {
   // the form and, unless nothing waits, the note that nothing did.
   const [revising, setRevising] = useState(false);
   const [resent, setResent] = useState(false);
+  // Unpublish's question, open; asked only of a shared story.
+  const [unpublishing, setUnpublishing] = useState(false);
   // The details the gallery asks for, while any is missing: listed, and
   // still listed, ticked, once added here. Which field the dialog opens
   // on, what opened it, and, to a screen reader, what was just added.
@@ -739,6 +773,7 @@ function Publish(props: PublishProps) {
   if (answered !== story) {
     setAnswered(story);
     setRevising(false);
+    setUnpublishing(false);
   }
   const published = p?.state === "published";
   const changing = published && revising;
@@ -748,13 +783,18 @@ function Publish(props: PublishProps) {
   const kept = changing ? (p?.license ?? null) : null;
 
   if (p !== null && !again && !changing) {
+    // A shared story keeps playing at its link, the address the gallery
+    // showed, once it leaves the gallery: asked first, saying so.
+    const asks = published && story.share !== null;
     const withdraw = (
       <button
         type="button"
         className="vm-button"
         data-size="sm"
         disabled={busy !== null}
-        onClick={() => props.onAct("unpublish")}
+        onClick={() =>
+          asks ? setUnpublishing(true) : props.onAct("unpublish")
+        }
       >
         {busy === "unpublish"
           ? "Withdrawing…"
@@ -836,6 +876,26 @@ function Publish(props: PublishProps) {
           )}
           {withdraw}
         </div>
+        {asks && (
+          <ConfirmDialog
+            open={unpublishing}
+            onOpenChange={(open) => {
+              if (busy === null) {
+                setUnpublishing(open);
+              }
+            }}
+            title="Unpublish?"
+            confirm="Unpublish"
+            busy={busy === "unpublish" ? "Withdrawing…" : null}
+            onConfirm={() => props.onAct("unpublish")}
+          >
+            <p>
+              It leaves the gallery, but it's shared, so it keeps playing at its
+              link, the address the gallery showed, as it stands now, with any
+              changes not yet reviewed. To end that, stop sharing it too.
+            </p>
+          </ConfirmDialog>
+        )}
       </section>
     );
   }

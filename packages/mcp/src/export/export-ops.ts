@@ -99,7 +99,9 @@ export async function exportPage(
     );
   }
   const stored = await ExportR2.putPage(context.env.media, ref, page, {
-    name: storyFileName(record.title, record.id, "html"),
+    // Untitled, "vizmode-story": never the story's id, which says when
+    // it was begun and is what its share link keeps to itself.
+    name: storyFileName(record.title, "story", "html"),
     revision,
   });
   UsageOps.record(access, "export", 1);
@@ -120,6 +122,8 @@ export async function revisionOf(session: Session): Promise<string> {
   return digestOf(
     JSON.stringify({
       viewer: BUILDS.viewer ?? null,
+      // Pages made before beats left undated (core's UNDATED) are made again.
+      undated: true,
       exporter: BUILDS.exporter,
       title: record.title ?? null,
       description: record.description ?? null,

@@ -37,7 +37,7 @@ import { viewerBuild } from "./build.ts";
 import { exportPage } from "./export.ts";
 import { FONT_DIR, loadShaper } from "./fonts.ts";
 import { localHost } from "./host.ts";
-import { FilePrefs, FileStore } from "./store.ts";
+import { FilePrefs, FileStore, sessionTemp } from "./store.ts";
 import { exportVideo } from "./video.ts";
 
 /** Where the built viewer lives. */
@@ -142,7 +142,7 @@ export class LocalServer {
       const m = /^\/api\/sessions\/([\w-]+)\/live$/.exec(
         new URL(req.url ?? "/", "http://x").pathname,
       );
-      if (m === null) {
+      if (m === null || !this.#own(req)) {
         socket.destroy();
         return;
       }
@@ -200,6 +200,27 @@ export class LocalServer {
     });
   }
 
+  /**
+   * Whether a request is this server's own: addressed to it by a
+   * loopback name, so that a name which merely resolves here (DNS
+   * rebinding) is refused, and sent from one of its own pages or from
+   * no page at all. A sandboxed frame's opaque origin, "null", is any
+   * page's to make, so it is refused too.
+   */
+  #own(req: http.IncomingMessage): boolean {
+    const names = ["127.0.0.1", "localhost", "[::1]"].map(
+      (name) => `${name}:${this.#port}`,
+    );
+    const host = req.headers.host?.toLowerCase();
+    if (host === undefined || !names.includes(host)) {
+      return false;
+    }
+    const origin = req.headers.origin?.toLowerCase();
+    return (
+      origin === undefined || names.some((name) => origin === `http://${name}`)
+    );
+  }
+
   /** The viewer settings, as a part of a session's state. */
   async #prefs(): Promise<{ prefs?: ViewerPrefs }> {
     const prefs = await new FilePrefs(this.#options.root).load();
@@ -214,20 +235,14 @@ export class LocalServer {
     const p = url.pathname;
     let m: RegExpExecArray | null;
     log(`${req.method ?? "?"} ${p} origin=${req.headers.origin ?? "-"}`);
-    // Inside Claude the viewer is framed in a sandbox with an opaque
-    // origin, so everything it loads from here is a cross-origin request
-    // to a local address. Allow it, and tell Chromium's private-network
-    // check the same.
-    res.setHeader("access-control-allow-origin", "*");
-    res.setHeader("access-control-allow-private-network", "true");
-    if (req.method === "OPTIONS") {
-      res.writeHead(204, {
-        "access-control-allow-methods": "GET, OPTIONS",
-        "access-control-allow-headers":
-          req.headers["access-control-request-headers"] ?? "*",
-        "access-control-max-age": "600",
-      });
-      res.end();
+    // Only this server's own pages, and requests with no origin at all
+    // (a navigation, or a program on this computer), are answered. The
+    // in-chat view carries the whole viewer and fetches nothing from
+    // here, so no other origin has a reason to; any other website open
+    // in the same browser would otherwise read every session on disk.
+    if (!this.#own(req)) {
+      res.writeHead(403, { "content-type": "text/plain" });
+      res.end("the VizMode server answers only its own pages");
       return;
     }
     if (p === "/") {
@@ -414,7 +429,7 @@ export class LocalServer {
     session: Session,
     options: Required<VideoOptions>,
   ): Promise<string> {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-export-"));
+    const dir = await sessionTemp(session.record.id);
     const { title, id } = session.record;
     const out = path.join(dir, storyFileName(title, id, "mp4"));
     log(

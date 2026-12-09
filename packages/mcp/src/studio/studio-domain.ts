@@ -5,6 +5,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type { ViewerPrefs } from "@vizmode/core/hosted";
+import * as AccountOps from "../account/account-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import { publicDomain } from "../public/public-client.ts";
 import { HttpError } from "../util/http.ts";
@@ -94,8 +95,24 @@ export class StudioDomain extends DurableObject<Env> {
     const context = initStudioDomain(this);
     if (context !== undefined) {
       await StudioOps.wipe({ context });
+    } else {
+      // No studio, but perhaps a last sweep waiting (closeLater).
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.deleteAll();
     }
     this.context = undefined;
+  }
+
+  /**
+   * Runs the person's account's last sweep again on this object's
+   * alarm until it succeeds, once their sign-in is gone (account-ops.ts's
+   * finishDeletion). The sweep that succeeds wipes the studio, and this
+   * with it. Kept apart from the studio's rows, which are gone by then.
+   */
+  async closeLater(personId: string): Promise<void> {
+    const closing: Closing = { personId, attempts: 0 };
+    await this.ctx.storage.put(CLOSING, closing);
+    await this.ctx.storage.setAlarm(Date.now() + closeRetryMs(this.env, 0));
   }
 
   /** Deletes one of the person's explainers; false if there is none. */
@@ -300,13 +317,70 @@ export class StudioDomain extends DurableObject<Env> {
     return SeriesOps.run(access, (sql) => SeriesOps.deleteRows(sql, ref));
   }
 
-  /** The clean-up of explainers nothing was made in (studio-ops.ts). */
+  /**
+   * A deleted account's last sweep, while one is waiting (closeLater);
+   * otherwise the clean-up of explainers nothing was made in
+   * (studio-ops.ts).
+   */
   override async alarm(): Promise<void> {
+    const closing = await this.ctx.storage.get<Closing>(CLOSING);
+    if (closing !== undefined) {
+      await this.#close(closing);
+      return;
+    }
     const context = initStudioDomain(this);
     if (context !== undefined) {
       await StudioOps.sweep({ context });
     }
   }
+
+  /** Runs the last sweep; set to run again, later each time, if it fails. */
+  async #close(closing: Closing): Promise<void> {
+    let done = false;
+    try {
+      done = (await AccountOps.deleteAccount(this.env, closing.personId)).ok;
+    } catch (err) {
+      console.error(err);
+    }
+    if (done) {
+      // Its wipe took this too; nothing of the person's is left.
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.deleteAll();
+      this.context = undefined;
+      return;
+    }
+    console.error("vizmode studio: an account's last sweep will run again");
+    const next: Closing = { ...closing, attempts: closing.attempts + 1 };
+    await this.ctx.storage.put(CLOSING, next);
+    await this.ctx.storage.setAlarm(
+      Date.now() + closeRetryMs(this.env, next.attempts),
+    );
+  }
+}
+
+/** Where a deleted account's last sweep waits (closeLater). */
+const CLOSING = "closing";
+
+/** A last sweep waiting: whose, and how often it has failed. */
+interface Closing {
+  readonly personId: string;
+  readonly attempts: number;
+}
+
+/**
+ * How long a last sweep waits before its try after `attempts` failures:
+ * a minute, then five, thirty and two hours, then every six hours, for
+ * as long as it takes. The tests set one short wait for all.
+ */
+function closeRetryMs(env: Env, attempts: number): number {
+  const given = Number(env.VIZMODE_CLOSE_RETRY_MS);
+  if (Number.isFinite(given) && given > 0) {
+    return given;
+  }
+  const minute = 60_000;
+  return (
+    [minute, 5 * minute, 30 * minute, 120 * minute][attempts] ?? 360 * minute
+  );
 }
 
 function migrations() {

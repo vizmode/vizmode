@@ -422,6 +422,60 @@ void suite(
           .waitFor({ timeout: 45_000 });
         await tab.getByText("Anyone can find it in the gallery.").waitFor();
         await shot(tab, "submit-4-published");
+
+        // Published and not shared, the sheet never says only she can
+        // watch it, and says what a link would do.
+        await tab.getByRole("button", { name: "Back" }).click();
+        await tab
+          .getByText("Anyone can watch the approved version from the gallery.")
+          .waitFor();
+        assert.equal(
+          await tab.getByText("Only you can watch this story.").count(),
+          0,
+        );
+        await tab
+          .getByText(/^A link is the same address as its gallery page\./)
+          .waitFor();
+        await shot(tab, "submit-5-published-not-shared");
+        // Shared: stopping sharing says the gallery version stays.
+        await tab.getByRole("button", { name: "Create link" }).click();
+        await tab
+          .getByText(
+            /^Anyone can watch the approved version from the gallery\. If you unpublish the story, the link keeps it playing/,
+          )
+          .waitFor();
+        await tab
+          .getByRole("button", { name: "Stop sharing", exact: true })
+          .click();
+        await tab
+          .getByText(
+            /^While it's in the gallery, the approved version stays public at this address and in its embeds\./,
+          )
+          .waitFor();
+        await shot(tab, "submit-6-stop-sharing-published");
+        await tab.getByRole("button", { name: "Cancel" }).click();
+        // Unpublish asks first, saying the link keeps it playing.
+        await tab.getByText("Publish to the gallery", { exact: true }).click();
+        await tab.getByRole("button", { name: "Unpublish" }).click();
+        await tab
+          .getByText(
+            /^It leaves the gallery, but it's shared, so it keeps playing at its link/,
+          )
+          .waitFor();
+        await shot(tab, "submit-7-unpublish-shared");
+        await tab
+          .getByRole("alertdialog")
+          .getByRole("button", { name: "Unpublish" })
+          .click();
+        for (let i = 0; i < 100; i++) {
+          if ((await asked()).publication === null) {
+            break;
+          }
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        const after = await asked();
+        assert.equal(after.publication, null, "out of the gallery");
+        assert.notEqual(after.share, null, "and still shared");
         await adas.close();
       } finally {
         await chrome.close();

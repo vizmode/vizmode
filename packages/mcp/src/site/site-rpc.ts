@@ -385,7 +385,10 @@ export class SiteRpc
     return AccountOps.profile(this.env, handle, cursor);
   }
 
-  async deleteAccount(personId: string): Promise<Deletion> {
-    return AccountOps.deleteAccount(this.env, this.#person(personId));
+  async deleteAccount(personId: string, last?: boolean): Promise<Deletion> {
+    const id = this.#person(personId);
+    return last === true
+      ? AccountOps.finishDeletion(this.env, id)
+      : AccountOps.deleteAccount(this.env, id);
   }
 }

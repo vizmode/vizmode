@@ -37,6 +37,33 @@ export interface Spend {
  */
 const KEPT_PAST_EXP_MS = 2 * 60 * 1000;
 
+/**
+ * How long a proof code works once given: PROOF_TTL_MS, or, only where
+ * the tests run (VIZMODE_NO_NETWORK, which no deployed Worker sets),
+ * what VIZMODE_TEST_PROOF_TTL_MS says, so its expiry can be seen to run.
+ */
+function proofTtlOf(
+  env: Pick<Env, "VIZMODE_NO_NETWORK" | "VIZMODE_TEST_PROOF_TTL_MS">,
+): number {
+  const test = Number(env.VIZMODE_TEST_PROOF_TTL_MS ?? "");
+  return env.VIZMODE_NO_NETWORK !== undefined &&
+    Number.isFinite(test) &&
+    test > 0
+    ? test
+    : PROOF_TTL_MS;
+}
+
+/** A standing without its proof: the code, whom it went to, and when. */
+function withoutProof(was: Issuer.Standing): Issuer.Standing {
+  return {
+    ...was,
+    proofCode: null,
+    proofContact: null,
+    proofIssuedAt: null,
+    provenAt: null,
+  };
+}
+
 export class IssuerDomain extends DurableObject<Env> {
   declare ctx: DurableObjectState<{}>;
   declare env: Env;
@@ -75,9 +102,27 @@ export class IssuerDomain extends DurableObject<Env> {
     return IssuerSql.upsert(sql, def, Date.now());
   }
 
+  /**
+   * Removes the organization's record: its registration, and its proof,
+   * with whom the code was given to. A block stays, since it protects
+   * and names no one; with none, nothing of the organization is kept.
+   * Answers whether there was anything to remove.
+   */
   unregister(issuer: string): boolean {
     const sql = this.#sql();
-    return IssuerSql.select(sql)?.issuer === issuer && IssuerSql.remove(sql);
+    this.#claim(issuer);
+    const removed =
+      IssuerSql.select(sql) !== undefined && IssuerSql.remove(sql);
+    const stood = IssuerSql.selectStanding(sql);
+    if (stood === undefined) {
+      return removed;
+    }
+    if (stood.blockedAt === null) {
+      IssuerSql.deleteStanding(sql);
+    } else {
+      IssuerSql.upsertStanding(sql, issuer, withoutProof);
+    }
+    return removed || stood.proofCode !== null || stood.blockedAt === null;
   }
 
   /**
@@ -108,17 +153,44 @@ export class IssuerDomain extends DurableObject<Env> {
    * connection to prove it by (issuer.ts's Standing), replacing any
    * code given before and any proof made with one.
    */
-  beginProof(issuer: string, contact: string): Issuer.Standing {
+  async beginProof(issuer: string, contact: string): Promise<Issuer.Standing> {
     this.#claim(issuer);
     const bytes = crypto.getRandomValues(new Uint8Array(10));
     const code = `vizmode-${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
-    return IssuerSql.upsertStanding(this.#sql(), issuer, (was) => ({
+    const now = Date.now();
+    const begun = IssuerSql.upsertStanding(this.#sql(), issuer, (was) => ({
       ...was,
       proofCode: code,
       proofContact: contact,
-      proofIssuedAt: Date.now(),
+      proofIssuedAt: now,
       provenAt: null,
     }));
+    // A code never entered goes once it stops working, and whom it was
+    // given to with it (alarm).
+    await this.ctx.storage.setAlarm(now + proofTtlOf(this.env));
+    return begun;
+  }
+
+  /**
+   * A proof code's life ended: one never entered is forgotten, with
+   * whom it was given to. One entered stays, with its admin, until the
+   * organization's record is removed (unregister).
+   */
+  override alarm(): void {
+    const sql = this.#sql();
+    const stood = IssuerSql.selectStanding(sql);
+    if (
+      stood?.proofCode == null ||
+      stood.provenAt !== null ||
+      Date.now() - (stood.proofIssuedAt ?? 0) < proofTtlOf(this.env)
+    ) {
+      return;
+    }
+    if (stood.blockedAt === null) {
+      IssuerSql.deleteStanding(sql);
+    } else {
+      IssuerSql.upsertStanding(sql, stood.issuer, withoutProof);
+    }
   }
 
   /** Refuses to act for an issuer other than the one this object holds. */
@@ -158,7 +230,7 @@ export class IssuerDomain extends DurableObject<Env> {
       stood.provenAt === null &&
       typeof s.tenant === "string" &&
       s.tenant === stood.proofCode &&
-      Date.now() - (stood.proofIssuedAt ?? 0) <= PROOF_TTL_MS
+      Date.now() - (stood.proofIssuedAt ?? 0) <= proofTtlOf(this.env)
     ) {
       IssuerSql.upsertStanding(sql, s.issuer, (was) => ({
         ...was,

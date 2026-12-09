@@ -8,6 +8,7 @@
  * - `FIXTURE:REFUSE`: a refusal;
  * - `FIXTURE:INVALID`: a verdict missing a standard's finding;
  * - `FIXTURE:FAIL`: the API fails, every time;
+ * - `FIXTURE:SLOW`: answers as it would without it, SLOW_MS later;
  * - anything else: approved, every standard clear.
  *
  * Taken only where the network guard is on (VIZMODE_NO_NETWORK), so no
@@ -24,6 +25,9 @@ import type {
 } from "./reviewer.ts";
 
 export const FIXTURE_MODEL = "claude-haiku-5-5";
+
+/** How long `FIXTURE:SLOW` takes to answer: a long review. */
+const SLOW_MS = 3000;
 
 /** What the fixture says it used: about a typical review's. */
 const USAGE = {
@@ -68,9 +72,16 @@ export class FixtureReviewer implements Reviewer {
   /** Every request it was asked, for the tests to read. */
   readonly asked: ReviewRequest[] = [];
 
-  review(request: ReviewRequest): Promise<ReviewOutcome> {
+  async review(request: ReviewRequest): Promise<ReviewOutcome> {
     this.asked.push(request);
     const text = JSON.stringify(request.input);
+    if (text.includes("FIXTURE:SLOW")) {
+      await new Promise((r) => setTimeout(r, SLOW_MS));
+    }
+    return this.#answer(text);
+  }
+
+  #answer(text: string): Promise<ReviewOutcome> {
     const ok = (v: Verdict): ReviewOutcome => ({
       ok: true,
       verdict: v,

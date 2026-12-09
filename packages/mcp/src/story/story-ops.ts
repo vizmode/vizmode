@@ -34,6 +34,7 @@ import {
   queuedSpeech,
   sharedTransport,
   storyContent,
+  undated,
 } from "@vizmode/core/hosted";
 import type { Audience } from "@vizmode/scene/fold";
 import type { Env } from "../cloudflare.ts";
@@ -426,7 +427,9 @@ export function publicFormOf(record: SessionRecord): PublicStory {
  * StoryContent): for its share link, and for its owner.
  */
 export function contentOf(session: Session): StoryContent {
-  return storyContent(session.record, session.poster());
+  const content = storyContent(session.record, session.poster());
+  // As it leaves its author: no beat says when it was made.
+  return { ...content, beats: undated(content.beats) };
 }
 
 /** A story as submitted to the gallery, or what stops it, said for its author. */
@@ -585,7 +588,9 @@ export function touch(access: StoryContextAccess): void {
  * asks (studio-ops.ts): "empty" when nothing was ever made in it and
  * nothing reached it for `idleMs`; "recent" when nothing was made in it
  * but something reached it since; "shown" when it ever committed a
- * beat, which its studio lists; "kept" when it holds anything else.
+ * beat, which its studio lists; "kept" when it holds anything else;
+ * and "abandoned" when it holds something but never showed a beat, and
+ * nothing reached it for `draftIdleMs`.
  *
  * Nothing made means no beat was ever committed (a reset does not undo
  * that), and it holds no component, pending check, picture, narration,
@@ -594,29 +599,35 @@ export function touch(access: StoryContextAccess): void {
  * what scene_new made; it shows nothing, so its name is all that is
  * lost, and a call naming it is told to start anew. Nothing shared or
  * published is ever one: sharing asks for a beat.
+ *
+ * An abandoned one is a draft: a component checked, a library or a
+ * picture, in a story that never showed a beat. The person's list never
+ * shows it, so they can neither see nor delete it, and after a long
+ * idle its conversation is long over: it is deleted as any story is.
  */
 export function emptiness(
   access: StoryContextAccess,
   now: number,
   idleMs: number,
+  draftIdleMs: number,
 ): Emptiness {
   const { context } = access;
   const c = StorySql.selectContents(context.sql, context.entity);
   if (c.everCommitted !== 0 || c.beats > 0) {
     return "shown";
   }
+  const last = Math.max(c.touched ?? 0, Date.parse(c.created));
   if (
     c.named !== 0 ||
     c.libraries + c.images + c.pending > 0 ||
     MediaSql.holdsAny(context.sql, context.entity)
   ) {
-    return "kept";
+    return now - last < draftIdleMs ? "kept" : "abandoned";
   }
-  const last = Math.max(c.touched ?? 0, Date.parse(c.created));
   return now - last < idleMs ? "recent" : "empty";
 }
 
 /** What an explainer says when its studio's clean-up asks (emptiness). */
-export type Emptiness = "empty" | "recent" | "shown" | "kept";
+export type Emptiness = "empty" | "recent" | "shown" | "kept" | "abandoned";
 
 export type { StoryContextAccess as ContextAccess };

@@ -201,8 +201,9 @@ export const BACKFILL_PAGE = 100;
  * One page of the backfill, which makes the index hold what R2 does: a
  * report it lacks is indexed as new, by the person its metadata (or,
  * from before that, its content) names; a record triage wrote to R2
- * before the index moves its report on, never back; and content a
- * cleared report left is deleted. Run again, it changes nothing more,
+ * before the index moves its report on, never back, and is deleted once
+ * the index holds what it says; and content a cleared report left is
+ * deleted. Run again, it changes nothing more,
  * so it is safe to run at any time, as often as wanted. Once the last
  * page is done the index says it is backfilled.
  */
@@ -216,6 +217,7 @@ export async function backfill(
   let indexed = 0;
   let applied = 0;
   let deleted = 0;
+  let forgotten = 0;
   const prefix =
     at.phase === "reports" ? Feedback.PREFIX : Feedback.TRIAGE_PREFIX;
   const page = await FeedbackR2.listPage(
@@ -288,6 +290,13 @@ export async function backfill(
         await FeedbackR2.deleteReport(media, ref);
       }
     }
+    // Spent once the index holds it: what a record says, the index now
+    // keeps, and keeps as account deletion and clearing require.
+    const held = FeedbackSql.select(sql, ref);
+    if (held !== undefined && Feedback.holdsLegacy(held, named.state)) {
+      await media.delete(o.key);
+      forgotten++;
+    }
   }
   const next: Feedback.BackfillStep | null =
     page.cursor !== undefined
@@ -298,7 +307,7 @@ export async function backfill(
   if (next === null) {
     FeedbackSql.insertBackfilled(sql, now);
   }
-  return { indexed, applied, deleted, next };
+  return { indexed, applied, deleted, forgotten, next };
 }
 
 /**

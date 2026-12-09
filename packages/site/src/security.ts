@@ -150,11 +150,25 @@ export function headersFor(
   pathname: string,
   issuer?: string,
 ): Readonly<Record<string, string>> {
-  const headers = pageHeaders(issuer, analyticsAllowed(pathname));
+  const headers = {
+    ...pageHeaders(issuer, analyticsAllowed(pathname)),
+    ...(CAPABILITY_PAGE.test(pathname)
+      ? { "referrer-policy": "strict-origin" }
+      : {}),
+  };
   return /^\/embed\/[^/]+\/?$/.test(pathname)
     ? { ...headers, "content-security-policy": EMBED_CSP }
     : headers;
 }
+
+/**
+ * Pages whose address is a capability or a person's own: a story's
+ * page, whose id is its share link, a person's stories, and series and
+ * embeds by id. A click from one sends only the site's origin as its
+ * referrer, to the site's own pages too, so the address never reaches
+ * another page's logs or its visit statistics.
+ */
+const CAPABILITY_PAGE = /^\/(?:story|mine|s|series|embed)(?:[/.?]|$)/;
 
 /**
  * How long a browser keeps the site's player: for good, since its

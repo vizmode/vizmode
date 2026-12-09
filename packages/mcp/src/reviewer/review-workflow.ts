@@ -105,6 +105,16 @@ interface Loaded {
   readonly reused: ReviewOutcome | null;
 }
 
+/**
+ * Deletes what review kept of a story or series that is gone: deleting
+ * it deleted what was there then, but a review still running writes
+ * its pictures and the agent's answer after, which nothing would ever
+ * delete or read.
+ */
+async function forgetGone(env: Env, storyId: string): Promise<void> {
+  await VerdictR2.deleteReviews(env.media, storyId);
+}
+
 /** What a step that failed for good comes to, as a hold's record. */
 function failureOf(err: unknown): { kind: FailureKind; error: string } {
   const message = err instanceof Error ? err.message : String(err);
@@ -162,9 +172,11 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
           );
         }
         const v = settled.verdict;
-        return v === null
-          ? "the story is gone"
-          : `${v.decision}${v.applied ? "" : " (not applied)"}`;
+        if (v === null) {
+          await forgetGone(env, p.storyId);
+          return "the story is gone";
+        }
+        return `${v.decision}${v.applied ? "" : " (not applied)"}`;
       });
     try {
       loaded = await step.do("load", async (): Promise<Loaded | null> => {
@@ -398,6 +410,9 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
           failure: failureOf(err),
           reused: false,
         })) as Settled;
+        if (settled.verdict === null) {
+          await forgetGone(env, p.storyId);
+        }
         return `${settled.verdict?.decision ?? "nothing"} after a failure`;
       });
     }

@@ -45,14 +45,15 @@ export function sink(
         ...(client === undefined ? {} : { client }),
         ...(record?.title === undefined ? {} : { title: record.title }),
       };
-      // One line still goes to the log, for whoever is tailing it live.
-      console.log(`vizmode feedback ${JSON.stringify(report)}`);
       let key: string;
       try {
         key = await FeedbackR2.putFeedback(context.env.media, report);
       } catch (err) {
         console.error(err);
-        // Said as it is: the log line above is all that holds it.
+        // The log is then all that holds it. Only then: a log line
+        // outlives clearing the report and deleting the account, which
+        // the privacy page promises take its words away.
+        console.log(`vizmode feedback ${JSON.stringify(report)}`);
         return {
           where:
             "only in the service's log, which VizMode's developers can read for seven days: storing it failed",
@@ -60,6 +61,8 @@ export function sink(
         };
       }
       const reportId = Feedback.reportId(key);
+      // For whoever is tailing the log live: that one came, not its words.
+      console.log(`vizmode feedback filed ${key}`);
       try {
         if (reportId === undefined) {
           throw new Error(`${key} names no report`);

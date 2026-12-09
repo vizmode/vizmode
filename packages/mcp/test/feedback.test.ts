@@ -613,6 +613,11 @@ void suite(
         `feedback/${older}.json`,
         JSON.stringify(report("2026-12-01T08:00:00.000Z", "From long before.")),
       );
+      // And triage's record of taking it up, from before the index.
+      await media.put(
+        `feedback-triage/acknowledged/${old}.json`,
+        JSON.stringify({ id: old, at: "2026-12-01T10:00:00.000Z" }),
+      );
       assert.ok(!(await listed()).some((v) => v.id === old));
 
       const unasked = await review("feedback", "backfill");
@@ -621,19 +626,26 @@ void suite(
       assert.equal(first.code, 0, first.err);
       assert.deepEqual(JSON.parse(first.out), {
         indexed: 2,
-        applied: 0,
+        applied: 1,
         deleted: 0,
+        forgotten: 1,
       });
+      // The record is spent once the index holds it, and goes.
+      assert.deepEqual(
+        (await media.list({ prefix: "feedback-triage/" })).objects,
+        [],
+      );
       const now = await review("feedback", "list", "--json");
       assert.doesNotMatch(now.err, /not backfilled/);
-      const ids = (await listed()).map((v) => v.id);
-      assert.ok(ids.includes(old) && ids.includes(older));
-      assert.ok(ids.indexOf(older) < ids.indexOf(old), "oldest first");
+      assert.ok((await listed()).some((v) => v.id === older));
+      // Moved on by the record, which is spent.
+      assert.ok((await listed("acknowledged")).some((v) => v.id === old));
       const again = await review("feedback", "backfill", "--yes", "--json");
       assert.deepEqual(JSON.parse(again.out), {
         indexed: 0,
         applied: 0,
         deleted: 0,
+        forgotten: 0,
       });
       // The person the older one names was read from it, so deleting
       // their account would find it.
@@ -694,10 +706,12 @@ void suite(
       const upRecord = JSON.parse(
         (await review("feedback", "show", up, "--json")).out,
       ) as Feedback.View;
-      assert.equal(
-        (upRecord.record as Feedback.DispositionRecord).escalated?.reason,
-        "serious",
-      );
+      // It was escalated, but triage's words for why are gone with it.
+      const escalated = (upRecord.record as Feedback.DispositionRecord)
+        .escalated;
+      assert.ok(escalated !== undefined);
+      assert.equal(escalated.reason, undefined);
+      assert.ok(!JSON.stringify(upRecord).includes("serious"));
       // A run that had taken one up is told it is gone.
       const late = await review("feedback", "ack", kept, "--yes", "--json");
       assert.equal(late.code, 1);
@@ -708,6 +722,35 @@ void suite(
       // Ned's report is untouched.
       assert.ok((await listed()).some((v) => v.id === other));
       assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a report's words stay out of the Worker's log, which clearing it can't reach", async () => {
+      const marker = `pendulum-${Math.random().toString(36).slice(2)}`;
+      const title = `Swings ${marker}`;
+      const { client } = await person(s, "lin@example.com", true);
+      try {
+        const committed = await call(client, "scene_beat", {
+          ...BEAT,
+          story: { title },
+        });
+        assert.equal(committed.isError, false, committed.text);
+        const answer = await call(client, "scene_feedback", {
+          message: `The arrow is short (${marker}).`,
+        });
+        assert.match(answer.text, KEPT);
+      } finally {
+        await client.close();
+      }
+      // The Workers runtime's own log, as Workers Logs keeps it.
+      const logged = s.server.getLogs().map((l) => JSON.stringify(l));
+      assert.ok(
+        logged.some((line) => line.includes("vizmode feedback")),
+        "the log says a report was filed",
+      );
+      assert.ok(
+        !logged.some((line) => line.includes(marker)),
+        "the log holds no word of the report",
+      );
     });
   },
 );
