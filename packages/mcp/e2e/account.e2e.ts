@@ -388,9 +388,9 @@ void suite(
         await tab
           .getByRole("heading", { name: "Usage", exact: true })
           .waitFor();
-        await tab.getByText("Voice this month").waitFor();
+        await tab.getByText("Free this month").waitFor();
         await tab.getByRole("progressbar").waitFor();
-        assert.equal(await tab.getByText(/Upgrade|Manage billing/).count(), 0);
+        assert.equal(await tab.getByText(/Buy minutes|Auto top-up/).count(), 0);
         // Back from Stripe's Checkout, told once, quietly.
         await tab.goto(`${SITE}/account?billing=cancelled`);
         await tab
