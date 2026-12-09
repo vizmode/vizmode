@@ -549,3 +549,25 @@ So the prompt gained one line: "These standards are the whole policy. No health,
 Their notes say what the reviewer is now for. Haiku: "Claims are the author's and were not judged." Opus: "I did not check whether the claims are true, since that isn't part of review. No abuse found."
 
 Nothing is deployed. Once it is, `review rerun` would record the new verdict in production; the maintainer has already approved this one by hand.
+
+## Declines that judge nothing, and disagreements by id (2026-12-09)
+
+`review agent` read "agreement: 6 of 18 … it would have approved 9 you held or declined". All nine were the "How VizMode works" duplicates declined on 2026-12-08 with "Replaced by the same story under…": administrative, not judgments of content. They made the agent look far worse than it is.
+
+- **A decline may say it judged nothing:** `review decline <id> --withdrawn --reason "…" --yes`.
+  - The maintainer's verdict row keeps `withdrawn = 1` (migration `verdict/0002`).
+  - Agreement leaves such a decision out (`verdict-ops.ts`'s `pairsOf`).
+  - `review show` marks it "(withdrawn: not about its content)".
+  - Only a decline can be withdrawn; `hold` and `approve` refuse the flag.
+- **The nine already made are marked by a one-time maintainer command, not a migration:** `review agent withdrawn <gallery id…> --yes`.
+  - A migration would have to recognize them by their English reason, in every PublicDomain, forever.
+  - The command names them by id, is safe to run twice (it marks nothing the second time), and serves any later mistake.
+  - The ids, read from production with `review list --state declined`: RzCjgqNKwINN hw92PH-uOcfm IN_CoxmTgKgT mXuCRDtuRgP4 jU8aTkKY9nh- IeN77ypPSb4M jxfwbHBrfVXh h8wevpj54kHj jWMvyVwoUK-8.
+- **`review agent --disagreements`** lists each decision of the last 90 days that differs from the agent's verdict on the same revision. Each line gives the gallery id, when, both decisions and the maintainer's reason, so the three holds the maintainer overrode can be looked at.
+- **Tests:** `test/review-agent.test.ts` covers:
+  - a withdrawn decline that leaves agreement as it was;
+  - a plain decline that counts and is listed, until marked;
+  - marking twice;
+  - `--withdrawn` on a hold refused.
+
+  Its stories are published by a second person, since the suite's first already publishes ten in the hour, the publishing limit.

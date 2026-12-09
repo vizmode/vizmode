@@ -20,9 +20,11 @@
  *     pnpm --filter @vizmode/mcp review rerun <id> --yes
  *         asks the review agent again, as after a change of standards;
  *         it costs what a review costs, and reuses no earlier verdict
- *     pnpm --filter @vizmode/mcp review agent [--json]
+ *     pnpm --filter @vizmode/mcp review agent [--disagreements] [--json]
  *         the agent's mode, model, this month's spend against the
- *         ceiling, reviews waiting, and agreement with your decisions
+ *         ceiling, reviews waiting, and agreement with your decisions;
+ *         --disagreements lists each of your decisions (90 days) that
+ *         differs from its verdict on the same revision, by gallery id
  *     pnpm --filter @vizmode/mcp review agent mode off|shadow|assist|auto --yes
  *         off: the agent never runs. shadow (the default): it records
  *         verdicts and changes nothing. assist: it may hold or
@@ -30,14 +32,21 @@
  *         when every check passes. assist and auto need the key.
  *     pnpm --filter @vizmode/mcp review agent ceiling <dollars> --yes
  *         the most it may spend in a month; past it, stories are held
+ *     pnpm --filter @vizmode/mcp review agent withdrawn <gallery id…> --yes
+ *         marks your declines of these as withdrawn, judging nothing
+ *         of their content, as `decline --withdrawn` does, so agreement
+ *         leaves them out: for declines made before that flag was
  *     pnpm --filter @vizmode/mcp review page <id> [--story] [-o story.html]
  *         its page as review sees it, to open in a browser; without -o,
  *         into a new temporary folder
  *     pnpm --filter @vizmode/mcp review approve <id> [--story] --yes
  *     pnpm --filter @vizmode/mcp review hold <id> [--story] --reason "…" --yes
- *     pnpm --filter @vizmode/mcp review decline <id> [--story] --reason "…" --yes
+ *     pnpm --filter @vizmode/mcp review decline <id> [--story] [--withdrawn] --reason "…" --yes
  *         a decision; a reason, required to hold or decline, is
  *         written for the story's author, who reads it on the site.
+ *         --withdrawn says a decline judges nothing of the content, as
+ *         a duplicate's taken out for its replacement, so the agent's
+ *         agreement leaves it out.
  *         Each is on the change waiting on a published story while one
  *         waits (in review or held), else on the story; --story says
  *         the published story itself, as to take it out of the gallery,
@@ -331,13 +340,14 @@ interface ShardStatus {
 const USAGE = `usage: review [list] [--state in-review|held|published|declined] [--limit 50] [--cursor <next>] [--json]
        review show <id> [--story] [--frames] [--json]
        review rerun <id> --yes
-       review agent [--json]
+       review agent [--disagreements] [--json]
        review agent mode off|shadow|assist|auto --yes
        review agent ceiling <dollars> --yes
+       review agent withdrawn <gallery id…> --yes
        review page <id> [--story] [-o story.html]
        review approve <id> [--story] --yes
        review hold <id> [--story] --reason "…" --yes
-       review decline <id> [--story] --reason "…" --yes
+       review decline <id> [--story] [--withdrawn] --reason "…" --yes
 ${SERIES_USAGE}       review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
        review import <session> --into <gallery id> [--category <id>] [--license <id>] [--credit "…"] (--dry-run | --yes)
        review assets [status] [--json]
@@ -483,7 +493,7 @@ export async function runReview(
     return feedback(id, positionals[2], positionals.length > 3, values, io);
   }
   if (command === "agent") {
-    return agent(id, positionals[2], values, io);
+    return agent(id, positionals.slice(2), values, io);
   }
   if (id === undefined || !/^[\w-]{1,64}$/.test(id)) {
     io.err(`a gallery id, as list shows them\n${USAGE}`);
@@ -555,6 +565,12 @@ export async function runReview(
     return 0;
   }
   if (command === "approve" || command === "hold" || command === "decline") {
+    if (values.withdrawn === true && command !== "decline") {
+      io.err(
+        "--withdrawn marks a decline that judges nothing of the content\n",
+      );
+      return 2;
+    }
     if (values.yes !== true) {
       io.err(`${command} changes the gallery: add --yes\n`);
       return 2;
@@ -567,6 +583,7 @@ export async function runReview(
           decision: command,
           ...(values.reason === undefined ? {} : { reason: values.reason }),
           ...(values.story === true ? { target: "story" } : {}),
+          ...(values.withdrawn === true ? { withdrawn: true } : {}),
         }),
       });
     let r = await decide();
@@ -616,6 +633,8 @@ const OPTIONS = {
   again: { type: "boolean" },
   into: { type: "string" },
   "dry-run": { type: "boolean" },
+  withdrawn: { type: "boolean" },
+  disagreements: { type: "boolean" },
   "no-backfill": { type: "boolean" },
   grant: { type: "string" },
   note: { type: "string" },
@@ -665,6 +684,8 @@ export interface VerdictRecord {
   };
   readonly pictures: number;
   readonly decidedAt: number;
+  /** A maintainer's decline that judged nothing of the content. */
+  readonly withdrawn?: boolean;
   readonly verdict: {
     readonly recommendation: string;
     readonly confidence: string;
@@ -754,7 +775,7 @@ export function verdictText(a: VerdictsAnswer): string {
   out.push(
     ...a.verdicts.map(
       (v) =>
-        `  ${new Date(v.decidedAt).toISOString()} ${v.source}: ${v.decision}${v.source === "agent" && !v.applied ? " (not applied)" : ""} at ${v.revision.slice(0, 12)}`,
+        `  ${new Date(v.decidedAt).toISOString()} ${v.source}: ${v.decision}${v.source === "agent" && !v.applied ? " (not applied)" : ""}${v.withdrawn === true ? " (withdrawn: not about its content)" : ""} at ${v.revision.slice(0, 12)}`,
     ),
   );
   if (a.pictures.length > 0) {
@@ -787,16 +808,39 @@ interface AgentAnswer {
 /** `agent`: the review agent's standing, its mode and its ceiling. */
 async function agent(
   sub: string | undefined,
-  arg: string | undefined,
+  args: readonly string[],
   values: ReturnType<typeof parse>["values"],
   io: ReviewIo,
 ): Promise<number> {
+  const arg = args[0];
   const url = `${io.origin}/review/agent`;
   const headers = { authorization: `Bearer ${io.token}` };
   const refused = async (r: Response) => {
     io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
     return 1;
   };
+  if (
+    (sub === undefined || sub === "status") &&
+    values.disagreements === true
+  ) {
+    const r = await io.fetch(`${url}/disagreements`, { headers });
+    if (!r.ok) {
+      return refused(r);
+    }
+    const { disagreements } = (await r.json()) as {
+      disagreements: readonly Disagreement[];
+    };
+    if (values.json === true) {
+      io.out(`${JSON.stringify(disagreements, null, 2)}\n`);
+      return 0;
+    }
+    io.out(
+      disagreements.length === 0
+        ? "no decision of yours differs from the agent's (90 days)\n"
+        : disagreements.map(disagreementLine).join(""),
+    );
+    return 0;
+  }
   if (sub === undefined || sub === "status") {
     const r = await io.fetch(url, { headers });
     if (!r.ok) {
@@ -833,6 +877,26 @@ async function agent(
       return 2;
     }
     body = { mode: arg };
+  } else if (sub === "withdrawn") {
+    if (args.length === 0 || !args.every((id) => /^[\w-]{1,64}$/.test(id))) {
+      io.err(
+        `agent withdrawn: the gallery ids of your declines that judged nothing of the content\n${USAGE}`,
+      );
+      return 2;
+    }
+    const r = await io.fetch(`${url}/withdrawn`, {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/json" },
+      body: JSON.stringify({ galleryIds: args }),
+    });
+    if (!r.ok) {
+      return refused(r);
+    }
+    const { marked } = (await r.json()) as { marked: number };
+    io.out(
+      `${marked} decline${marked === 1 ? "" : "s"} marked withdrawn: agreement leaves ${marked === 1 ? "it" : "them"} out\n`,
+    );
+    return 0;
   } else if (sub === "ceiling") {
     const d = Number(arg);
     if (arg === undefined || !Number.isFinite(d) || d < 0) {
@@ -857,6 +921,30 @@ async function agent(
     `mode: ${set.mode} · ceiling: ${dollars(set.ceilingMicros)} a month\n`,
   );
   return 0;
+}
+
+/** One of `review agent --disagreements` (verdict-ops.ts's Disagreement). */
+export interface Disagreement {
+  readonly galleryId: string;
+  readonly target: string;
+  readonly revision: string;
+  readonly kind: "approval" | "hold" | "other";
+  readonly agent: string;
+  readonly maintainer: string;
+  readonly reason: string | null;
+  readonly decidedAt: number;
+}
+
+/** A disagreement as `review agent --disagreements` lists it. */
+function disagreementLine(d: Disagreement): string {
+  const what =
+    d.kind === "approval"
+      ? "it would have approved what you kept out"
+      : d.kind === "hold"
+        ? "it would have kept out what you approved"
+        : "both kept it out, differently";
+  const why = d.reason === null ? "" : ` · ${printable(d.reason)}`;
+  return `${d.galleryId}  ${new Date(d.decidedAt).toISOString()}  agent ${d.agent}, you ${d.maintainer}${d.target === "story" ? "" : ` (${d.target})`}: ${what}, at ${d.revision.slice(0, 12)}${why}\n`;
 }
 
 /** A report's id, as `review feedback list` shows them. */

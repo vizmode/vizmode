@@ -120,7 +120,9 @@ pnpm --filter @vizmode/mcp review show <id> [--json]       # the card, sources a
 pnpm --filter @vizmode/mcp review page <id> [-o story.html] # the page review sees, to open
 pnpm --filter @vizmode/mcp review approve <id> --yes
 pnpm --filter @vizmode/mcp review hold <id> --reason "…" --yes
-pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
+pnpm --filter @vizmode/mcp review decline <id> [--withdrawn] --reason "…" --yes  # --withdrawn: judges nothing of the content
+pnpm --filter @vizmode/mcp review agent [--disagreements] [--json]              # mode, spend, agreement; each decision it differed on
+pnpm --filter @vizmode/mcp review agent withdrawn <gallery id…> --yes           # earlier declines that judged nothing of the content
 pnpm --filter @vizmode/mcp review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
 pnpm --filter @vizmode/mcp review import <session> --into <gallery id> [--category <id>] [--license <id>] [--credit "…"] (--dry-run | --yes)
 pnpm --filter @vizmode/mcp review series words <page> [--title "…"] [--description "…"] --yes
