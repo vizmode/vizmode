@@ -190,6 +190,8 @@ Main had moved a long way (the sandbox gate, series publishing, the read path, t
 
 **work-account.e2e**: the account menu, opened while the story's sheet was still closing, was closed by the focus the sheet gives back to the player as it finishes. It waits for the sheet to be gone first.
 
+**sharing.e2e, the Share pressed in fullscreen** (open since the evening before): it hasn't recurred since e329b87, in two lane runs and two probe jobs that logged the page's focus, fullscreen and dialog events around it (48349703856), nor in three runs here with the cores held busy; closed.
+
 **share-view.e2e, the popover fits**: measured at once on the runner, the popover overhung the in-chat view by a pixel (bottom 268.05 of 267), just after its Embed field filled. It now gets up to 5 s to fit, then is measured.
 
 **Runs:** mcp green on the runner on 996d0d6 (48343777270), the first full mcp pass there since series landed; that run's auth and host-local got no runner and were run again. Runner capacity kept cancelling jobs all day ("The job was not acquired by Runner of type hosted"): re-run those jobs, never the whole lane.
