@@ -326,9 +326,9 @@ void suite(
         ["/account", { action: "handle", handle: "pwned-handle" }],
         [
           "/account",
-          { action: "autotopup", on: "on", pack: "75", ceiling: "500" },
+          { action: "autotopup", on: "on", pack: "70", ceiling: "500" },
         ],
-        ["/account", { action: "buy", pack: "75" }],
+        ["/account", { action: "buy", pack: "70" }],
         [`/story/${story.page}/vote`, { vote: "up" }],
         [`/story/${story.page}/view`, {}],
       ];
@@ -531,8 +531,8 @@ void suite(
         customer: "cus_fixture",
         metadata: {
           personId: adaId,
-          pack: "75",
-          chars: String(75 * PER_MINUTE),
+          pack: "70",
+          chars: String(70 * PER_MINUTE),
           kind: "checkout",
         },
       });
@@ -587,7 +587,7 @@ void suite(
       const twice = await hook(resent.body, resent.signature);
       assert.equal(twice.status, 200);
       await twice.arrayBuffer();
-      assert.equal(await bought(), before + 75 * PER_MINUTE);
+      assert.equal(await bought(), before + 70 * PER_MINUTE);
       assert.deepEqual(refused(harness), []);
     });
 
@@ -608,7 +608,7 @@ void suite(
         assert.match(r.reason ?? "", /isn't offered/, pack);
       }
       const offered = (await (
-        await post(ada.browser, "/account", { action: "buy", pack: "75" }, own)
+        await post(ada.browser, "/account", { action: "buy", pack: "70" }, own)
       ).json()) as { ok: boolean; url?: string };
       assert.deepEqual(offered, { ok: true, url: CHECKOUT });
       // A ceiling is whole dollars, from the pack's price to $500,
@@ -618,7 +618,7 @@ void suite(
           await post(
             bob.browser,
             "/account",
-            { action: "autotopup", pack: "75", ceiling },
+            { action: "autotopup", pack: "70", ceiling },
             own,
           )
         ).json()) as { ok: boolean };
@@ -628,7 +628,7 @@ void suite(
         await post(
           bob.browser,
           "/account",
-          { action: "autotopup", pack: "75", ceiling: "20" },
+          { action: "autotopup", pack: "70", ceiling: "20" },
           own,
         )
       ).json()) as { ok: boolean };
