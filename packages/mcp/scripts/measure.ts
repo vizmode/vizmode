@@ -46,6 +46,8 @@ const { values } = parseArgs({
   options: {
     harness: { type: "string", default: "http://localhost:8799" },
     json: { type: "string" },
+    // The budget phase over this story alone.
+    only: { type: "string" },
     // Which parts to run, comma-separated; all by default.
     phases: {
       type: "string",
@@ -430,6 +432,55 @@ try {
       different: differentSvg,
     };
   }
+
+  // --- The longest job of each kind, over every story on disk ---------
+  // What the isolates' CPU limits (engine/isolates.ts's CPU_MS) are set
+  // from: every beat of every story validated, its end drawn, and a film
+  // of 24 frames, the most scene_film draws. Not a phase by default.
+  if (values.phases.split(",").includes("budget")) {
+    console.log("\nThe longest job of each kind, over every story on disk");
+    const longest: Record<string, { ms: number; where: string }> = {};
+    for (const id of copies.ids.filter(
+      (i) => values.only === undefined || i === values.only,
+    )) {
+      const record = await readRecord(copies, id);
+      if (record.beats.length === 0) {
+        continue;
+      }
+      // Each story's isolate is the one its versions name, as in
+      // production: one per story would hold more isolates than workerd
+      // lets go of. A story whose job fails is said, and passed over.
+      let result: Awaited<ReturnType<typeof runStory>>;
+      try {
+        result = await runStory(
+          copies,
+          id,
+          record,
+          shaper,
+          harness.engineFor(),
+          "",
+          undefined,
+          undefined,
+          24,
+        );
+      } catch (err) {
+        console.log(`  ${id}: ${String(err).split("\n")[0]}`);
+        continue;
+      }
+      for (const [job, xs] of Object.entries(result.ms)) {
+        const max = Math.max(...xs);
+        if (max > (longest[job]?.ms ?? -1)) {
+          longest[job] = { ms: max, where: id };
+        }
+      }
+    }
+    for (const [job, { ms, where }] of Object.entries(longest)) {
+      console.log(
+        `  ${job.padEnd(18)} ${String(ms).padStart(6)} ms (${where})`,
+      );
+    }
+    report.budget = longest;
+  }
 } finally {
   await copies.remove();
 }
@@ -462,6 +513,7 @@ async function runStory(
   isolate: string,
   raster: string | undefined,
   rasterMs: { frame: number[]; sheet: number[] } | undefined,
+  filmFrames = 8,
 ): Promise<{
   ms: Record<string, number[]>;
   peak: { used: number; total: number; backing: number };
@@ -479,7 +531,7 @@ async function runStory(
   const ms: Record<string, number[]> = {
     validate: [],
     "draw frame": [],
-    "draw film of 8": [],
+    [`draw film of ${filmFrames}`]: [],
   };
   const bytes = { validate: 0, draw: 0 };
   const peak = { used: 0, total: 0, backing: 0 };
@@ -488,6 +540,10 @@ async function runStory(
   // nearest the inspector comes to a peak, since it cannot read an
   // isolate while a job holds it.
   const sample = async () => {
+    if (isolate === "") {
+      // An isolate shared by stories, not named: time alone.
+      return;
+    }
     const u = await usageOf(await target(isolate));
     peak.used = Math.max(peak.used, u.used);
     peak.total = Math.max(peak.total, u.total);
@@ -508,8 +564,8 @@ async function runStory(
     bytes.draw = Math.max(bytes.draw, last().bytes);
     await sample();
     const frameSvg = capture.last;
-    await session.film({ beat: entry.id, frames: 8 });
-    ms["draw film of 8"]!.push(last().inner);
+    await session.film({ beat: entry.id, frames: filmFrames });
+    ms[`draw film of ${filmFrames}`]!.push(last().inner);
     bytes.draw = Math.max(bytes.draw, last().bytes);
     await sample();
     if (raster !== undefined) {

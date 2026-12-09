@@ -118,6 +118,47 @@ export function toModel(
 }
 
 /**
+ * Work stopped because it asked for more computation than one call may
+ * take: a hosted isolate's CPU limit. It is the size of what was asked,
+ * not a fault in VizMode, and its message says so for the model, and
+ * that nothing was changed.
+ */
+export class WorkLimit extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "WorkLimit";
+  }
+}
+
+/**
+ * What the model is told when a call into an isolate was stopped at its
+ * limit of `seconds` of computation, `doing` what.
+ */
+export function tooMuchWork(doing: string, seconds: number): string {
+  return `${doing} took more than the ${seconds} seconds of computation one call may use, so it was stopped and nothing was changed. That is the size of what was asked, not a fault: make it lighter (fewer nodes or frames, shorter text or code, simpler components) or split it over several beats, then try again.`;
+}
+
+/**
+ * The WorkLimit an error is, or was caused by, if any: by its name as
+ * well as its class, since an error carried over RPC may lose its class.
+ */
+export function workLimitOf(err: unknown): WorkLimit | undefined {
+  for (
+    let e: unknown = err, depth = 0;
+    e instanceof Error && depth < 5;
+    e = e.cause, depth++
+  ) {
+    if (e instanceof WorkLimit) {
+      return e;
+    }
+    if (e.name === "WorkLimit") {
+      return new WorkLimit(e.message);
+    }
+  }
+  return undefined;
+}
+
+/**
  * Makes every tool registered on `server` from now on answer a failure
  * that escapes it as a sentence, never as the error's own message: a
  * stack, a file's path or a property of undefined is no answer for the
@@ -139,6 +180,14 @@ export function guardTools(
       try {
         return await handler(...args);
       } catch (err) {
+        // Work past its limit is the size of what was asked: said as such.
+        const limit = workLimitOf(err);
+        if (limit !== undefined) {
+          return {
+            isError: true,
+            content: [{ type: "text" as const, text: limit.message }],
+          };
+        }
         recordFault({ fault }, faultLine(`fault in ${name}`, err));
         return {
           isError: true,
