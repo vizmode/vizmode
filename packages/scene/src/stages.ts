@@ -1570,6 +1570,12 @@ const barSchema = z.object({
   label: z.string().optional(),
   color: colorSchema.optional(),
   name: nameSchema.optional(),
+  /**
+   * Whether the bar shows, or how much, from 0 to 1, often read from a
+   * param: hidden, it keeps its place, so the chart holds still as bars
+   * come and go.
+   */
+  show: z.union([z.boolean(), z.number()]).optional(),
 });
 
 const thresholdSchema = z.object({
@@ -1763,7 +1769,7 @@ function ticksOf(min: number, max: number, step: number): number[] {
 
 export const Bar = component({
   describe:
-    'Bars against a scale from "min" to "max", for a quantity and its floor: each bar grows from the baseline to its "value", or stacks contributions, "stack": [{"value", "label"?, "color"?}], one on another, as size + 2·index. "threshold" draws a dashed line across at a value, {"value", "label"?, "color"?} to label it, or a list of them. A value may read a param, and the bar rises and falls with it. Each bar is a part, b1, b2, … (or its "name"), and each stacked piece b1_1, b1_2, … (or its "name"); @node.b1Top is the top of a bar.',
+    'Bars against a scale from "min" to "max", for a quantity and its floor: each bar grows from the baseline to its "value", or stacks contributions, "stack": [{"value", "label"?, "color"?}], one on another, as size + 2·index. "threshold" draws a dashed line across at a value, {"value", "label"?, "color"?} to label it, or a list of them. A value may read a param, and the bar rises and falls with it. "show" on a bar (true, false, or 0 to 1, often from a param) fades it in its place. Each bar is a part, b1, b2, … (or its "name"), and each stacked piece b1_1, b1_2, … (or its "name"); @node.b1Top is the top of a bar.',
   props: barProps,
   render: (p, ctx) => {
     const g = barLayout(p, ctx);
@@ -1896,7 +1902,19 @@ export const Bar = component({
           }),
         );
       }
-      out.push({ kind: "group", key: col.name, children });
+      const show = p.bars[i]!.show;
+      const opacity =
+        show === undefined || show === true
+          ? 1
+          : show === false || !Number.isFinite(show)
+            ? 0
+            : clamp01(show);
+      out.push({
+        kind: "group",
+        key: col.name,
+        ...(opacity < 1 ? { opacity } : {}),
+        children,
+      });
     });
     out.push({
       kind: "path",

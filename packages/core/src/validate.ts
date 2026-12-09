@@ -17,6 +17,7 @@ import type {
   Library,
   Mark,
   PlayStep,
+  Step,
   Scene,
   Schedule,
   ScheduledChange,
@@ -29,6 +30,7 @@ import {
   EMPTY_BOX,
   FRAME,
   MIN_TEXT_SIZE,
+  RESERVED_WORDS,
   applyChange,
   audienceSettings,
   describeStep,
@@ -186,12 +188,31 @@ export async function validateStates(
   };
   const errors: string[] = [];
   const seen = new Set<string>();
-  const report = (where: string, frame: Frame) => {
+  // Layouts told to come in with their items, said once, at the first.
+  const toldLayouts = new Set<string>();
+  const report = (where: string, frame: Frame, step?: number) => {
+    const early =
+      step === undefined
+        ? new Map<string, string>()
+        : layoutsBeforeItems(frame.issues, folded, step);
     for (const issue of frame.issues) {
       if (issue.severity !== "error") {
         continue;
       }
-      const line = formatIssue(issue);
+      const told =
+        issue.node === undefined || !ARRANGES_MISSING.test(issue.message)
+          ? undefined
+          : early.get(issue.node);
+      if (told !== undefined) {
+        if (toldLayouts.has(issue.node!)) {
+          continue;
+        }
+        toldLayouts.add(issue.node!);
+      }
+      const line =
+        told !== undefined
+          ? formatIssue({ ...issue, message: told })
+          : formatIssue(issue);
       if (!seen.has(line)) {
         seen.add(line);
         errors.push(`${where}: ${line}`);
@@ -257,7 +278,7 @@ export async function validateStates(
       previous = state;
       latest = await settle(state, library, shaper, base);
       drawn.set(state, latest);
-      report(`after ${describeStep(step, i)}`, latest);
+      report(`after ${describeStep(step, i)}`, latest, i);
       if (animations.some((a) => a.last === i)) {
         ends.set(i, latest);
       }
@@ -1119,6 +1140,103 @@ function along(path: readonly number[], u: number): number {
   return path[k]! + (path[k + 1]! - path[k]!) * (x - k);
 }
 
+/** A layout's error for an item that is not in the scene. */
+const ARRANGES_MISSING = /^arranges "([^"]+)", but there is no such node/;
+
+/**
+ * For each layout that a state after step `at` finds arranging nodes
+ * a later step of the beat adds, the error that says so and shows the
+ * one way to bring its items in over several lines: the layout and all
+ * its items in one add, a word for each item, across the lines.
+ */
+function layoutsBeforeItems(
+  issues: readonly Issue[],
+  folded: Folded,
+  at: number,
+): Map<string, string> {
+  const missing = new Map<string, string[]>();
+  for (const issue of issues) {
+    const item = ARRANGES_MISSING.exec(issue.message)?.[1];
+    if (
+      issue.severity === "error" &&
+      issue.node !== undefined &&
+      item !== undefined
+    ) {
+      missing.set(issue.node, [...(missing.get(issue.node) ?? []), item]);
+    }
+  }
+  // Where each node is added, and the line it is added in.
+  const added = new Map<string, { step: number; line: number }>();
+  let line = -1;
+  folded.script.forEach((step, k) => {
+    if ("say" in step) {
+      line++;
+    } else if ("add" in step && k > at) {
+      for (const node of [step.add].flat()) {
+        if (typeof node === "object" && node !== null && !added.has(node.id)) {
+          added.set(node.id, { step: k, line });
+        }
+      }
+    }
+  });
+  const out = new Map<string, string>();
+  for (const [layout, items] of missing) {
+    if (!items.every((id) => added.has(id))) {
+      continue;
+    }
+    const quoted = (ids: readonly string[]) => {
+      const q = ids.map((id) => `"${id}"`);
+      return q.length === 1
+        ? q[0]!
+        : `${q.slice(0, -1).join(", ")} and ${q.at(-1)!}`;
+    };
+    const steps = items.map((id) => {
+      const k = added.get(id)!.step;
+      return describeStep(folded.script[k]!, k);
+    });
+    const words = items.map((id) => {
+      const l = folded.lines[Math.max(0, added.get(id)!.line)];
+      return l === undefined ? "word" : `${l.id}:${l.words[0]?.text ?? "word"}`;
+    });
+    out.set(
+      layout,
+      `arranges ${quoted(items)}, which ${steps.join(" and ")} add${items.length === 1 ? "s" : ""} later in this beat, but a layout comes in with its items, never before them. To bring them in on different lines, add the layout and all its items in one step, one word per item across the lines and none for the layout, which arrives with its first: {"add": [${items.map((id) => `{"id": "${id}", …}`).join(", ")}, {"id": "${layout}", …}], "at": [${words.map((w) => `"${w}"`).join(", ")}]}`,
+    );
+  }
+  return out;
+}
+
+/**
+ * Why a change runs short when its timing uses a reserved word its line
+ * also says, as "at": "end" in a line that says "to the end": "at"
+ * reads the word alone as the line's end, so the change starts as the
+ * line stops, while "over": "end" reads it as the spoken word when the
+ * line says one, so it ends there.
+ */
+function reservedClash(
+  step: Step,
+  line: Folded["lines"][number] | undefined,
+): string | undefined {
+  const says = (w: unknown): w is string =>
+    typeof w === "string" &&
+    (RESERVED_WORDS as readonly string[]).includes(w) &&
+    line?.words.some((x) => x.text === w) === true;
+  const at = "at" in step ? step.at : undefined;
+  const over = "over" in step ? step.over : undefined;
+  const told: string[] = [];
+  if (says(at)) {
+    told.push(
+      `"at": "${at}" is ${at === "after" ? "when the change before ends" : `the line's ${at}`}, not the word "${at}" the line says, so to start on that word write "at": "${at}#1"`,
+    );
+  }
+  if (over === "end" && says(over)) {
+    told.push(
+      `"over": "end" is the word "end" the line says, since it says one, so to run to the line's end write "over": "line"`,
+    );
+  }
+  return told.length === 0 ? undefined : told.join("; and ");
+}
+
 /**
  * Changes whose span the author set, with "over", that run shorter than
  * BRIEF at the narration's estimated pace: one "over" a word inside a
@@ -1172,7 +1290,13 @@ function briefChanges(folded: Folded): string[] {
     // (schedule.ts), so the fix that always works is that one.
     const over = "over" in step ? step.over : undefined;
     out.push(
-      `${describeStep(step, c.cue.step)}${c.cue.line === null ? "" : ` in line ${c.cue.line}`} runs ${(c.end - c.start).toFixed(1)} s${over === undefined ? "" : ` over "${over}"`}, too quick to follow; give it "over": "line" to run to the line's end, or start it at an earlier word`,
+      `${describeStep(step, c.cue.step)}${c.cue.line === null ? "" : ` in line ${c.cue.line}`} runs ${(c.end - c.start).toFixed(1)} s${over === undefined ? "" : ` over "${over}"`}, too quick to follow; ${
+        reservedClash(
+          step,
+          folded.lines.find((l) => l.id === c.cue.line),
+        ) ??
+        `give it "over": "line" to run to the line's end, or start it at an earlier word`
+      }`,
     );
   }
   return out;

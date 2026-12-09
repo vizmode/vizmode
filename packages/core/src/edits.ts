@@ -72,6 +72,43 @@ export function isTextEdit(value: unknown): value is TextEdit {
   );
 }
 
+/**
+ * Every edit of a list that does not apply, not only the first: each
+ * against the text as the edits before it that do apply leave it, so a
+ * list with three misses is answered with three errors at once. Indexes
+ * count in the list as sent. Empty when every edit applies.
+ */
+export function editFailures(
+  text: string,
+  edits: readonly TextEdit[],
+  matching: Matching,
+): Extract<Applied, { ok: false }>[] {
+  const out: Extract<Applied, { ok: false }>[] = [];
+  const skipped = new Set<number>();
+  for (;;) {
+    const live = edits.flatMap((_, i) => (skipped.has(i) ? [] : [i]));
+    const applied = applyEdits(
+      text,
+      live.map((i) => edits[i]!),
+      matching,
+    );
+    if (applied.ok) {
+      return out;
+    }
+    const index = live[applied.index]!;
+    const failure = applied.failure;
+    out.push({
+      ok: false,
+      index,
+      failure:
+        failure.kind === "missing" && failure.changedBy !== undefined
+          ? { ...failure, changedBy: live[failure.changedBy]! }
+          : failure,
+    });
+    skipped.add(index);
+  }
+}
+
 /** Applies edits in order, stopping at the first that does not apply. */
 export function applyEdits(
   text: string,

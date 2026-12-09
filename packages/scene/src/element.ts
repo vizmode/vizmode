@@ -70,9 +70,10 @@ export type BlendMode = "normal" | "screen";
 export interface Style {
   /**
    * The default paint of everything inside: the stroke of paths and the
-   * fill of text and math. `fill` and `stroke` override it.
+   * fill of text and math. `fill` and `stroke` override it. `null`, or
+   * left out, inherits it.
    */
-  readonly color?: string;
+  readonly color?: string | null;
   readonly fill?: string | Gradient | null;
   readonly stroke?: string | Gradient | null;
   /**
@@ -181,6 +182,13 @@ export interface TextElement extends Style, Placement {
   /** A line struck through each line of the text, in its color. */
   readonly strike?: boolean;
   readonly halo?: Halo;
+  /**
+   * A box of paint behind the whole text, drawn beneath it, that hides
+   * the lines and dashes under it where a halo, ringing each letter,
+   * leaves them showing between letters: true for the background's
+   * color, or a color.
+   */
+  readonly backing?: Halo;
   /** Sets the text beside a line through `at`; made by labelAlong(). */
   readonly beside?: Beside;
 }
@@ -362,6 +370,7 @@ export const ELEMENT_KEYS: Readonly<
     "leading",
     "strike",
     "halo",
+    "backing",
     "beside",
     ...STYLE_KEYS,
     ...PLACEMENT_KEYS,

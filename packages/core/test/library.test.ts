@@ -44,6 +44,37 @@ void suite("edits to a committed component", () => {
     assert.deepEqual(r.edited, ["Lockstitch"]);
   });
 
+  void test("name every edit that misses at once, and say a pending source is the one edited", () => {
+    const errors = errorsOf(
+      resolveEdits(
+        {
+          Lockstitch: {
+            edits: [
+              { old: "purple", new: "red" },
+              { old: 'const UP = "gold";', new: 'const UP = "red";' },
+              { old: "violet", new: "red" },
+            ],
+          },
+        },
+        SOURCES,
+        {
+          pending: { Lockstitch: SOURCES.Lockstitch.replace("gold", "pink") },
+          latest: "b3",
+        },
+      ),
+    );
+    assert.equal(errors.length, 3, errors.join("\n"));
+    assert.match(
+      errors[0]!,
+      /^library\.Lockstitch\.edits\[0\]: "old" is not in Lockstitch's pending source\b/,
+    );
+    assert.match(errors[1]!, /^library\.Lockstitch\.edits\[1\]: /);
+    assert.match(
+      errors[2]!,
+      /^library\.Lockstitch\.edits\[2\]: .*Edits go to a component's pending source while it has one/,
+    );
+  });
+
   void test("refuse an old text that is missing, and say when only its spacing differs", () => {
     const [missing] = errorsOf(
       resolveEdits(
@@ -53,7 +84,7 @@ void suite("edits to a committed component", () => {
     );
     assert.equal(
       missing,
-      `library.Lockstitch.edits[0]: "old" is not in Lockstitch's source. scene_library with "name": "Lockstitch" shows the committed source`,
+      `library.Lockstitch.edits[0]: "old" is not in Lockstitch's source. Edits go to the committed source, whichever beat they come with; scene_library with "name": "Lockstitch" shows it`,
     );
     const [spaced] = errorsOf(
       resolveEdits(
@@ -90,7 +121,7 @@ void suite("edits to a committed component", () => {
     );
     assert.equal(
       changed,
-      `library.Lockstitch.edits[1]: "old" is not in Lockstitch's source as edit 0 leaves it; edit 0 changed it. The nearest text there now is "const LO = \\"green\\";". scene_library with "name": "Lockstitch" shows the committed source`,
+      `library.Lockstitch.edits[1]: "old" is not in Lockstitch's source as edit 0 leaves it; edit 0 changed it. The nearest text there now is "const LO = \\"green\\";". Edits go to the committed source, whichever beat they come with; scene_library with "name": "Lockstitch" shows it`,
     );
     const [typo] = errorsOf(
       resolveEdits(
@@ -100,7 +131,7 @@ void suite("edits to a committed component", () => {
     );
     assert.equal(
       typo,
-      `library.Lockstitch.edits[0]: "old" is not in Lockstitch's source. The nearest text there is "eye: { t: \\"eye\\"". scene_library with "name": "Lockstitch" shows the committed source`,
+      `library.Lockstitch.edits[0]: "old" is not in Lockstitch's source. The nearest text there is "eye: { t: \\"eye\\"". Edits go to the committed source, whichever beat they come with; scene_library with "name": "Lockstitch" shows it`,
     );
   });
 

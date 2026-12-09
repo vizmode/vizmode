@@ -1354,6 +1354,26 @@ function labelRoom(size: number): number {
   return (LABEL_ROOM * size) / 0.3;
 }
 
+/**
+ * How wide a label is set, with a little room either side: measured
+ * where the context can shape text, and judged from its characters
+ * (0.6 em each) where it cannot.
+ */
+function labelWidth(
+  label: string,
+  size: number,
+  ctx: RenderContext | undefined,
+): number {
+  const pad = size * 0.3;
+  if (typeof ctx?.measure === "function") {
+    const b = ctx.measure(
+      text(label, { size, at: [0, 0], align: "center", valign: "top" }),
+    );
+    return b.x1 - b.x0 + pad;
+  }
+  return label.length * size * 0.6 + pad;
+}
+
 export const Person = component({
   describe:
     'A simple, friendly person whose pose and face params can drive. pose: stand, wave, point, cheer, shrug, hug, crossed, hips, walk, sit, think, kneel, crouch, lie (on its back on the ground, wider than its box), ride (astride); amount (0 to 1) carries them from standing into it, and it rests on the ground in each. joints adds degrees to armL, elbowL, armR, elbowR, legL, kneeL, legR, kneeR (from hanging down, positive out to their own side of the picture), head, lean and tilt (the whole body), counter-clockwise. reach puts handL, handR, footL or footR on a point, [x, y] in its own frame or a named one ("cup", "shelf.top"), bending the limb to it. stride counts the steps of a walk: animate a param from 0 to 4 for four strides. facing: front, left or right. mood: neutral, happy, joyful, calm, sad, crying, worried, afraid, surprised, angry, tired; face overrides smile (-1 to 1), mouth (open, 0 to 1), brows (-1 angry to 1 worried), raise (0 to 1) and eyes (1 open, under 0.3 closed). skin: light, medium, tan, brown, dark or a color; hair: short, long, bun, curly, none; hairColor: black, brown, blonde, red, gray, white or a color; color: the shirt; pants; outline: a color for a cartoon line, heavy round the figure and thin inside; figures are drawn flat without one, parts told apart by tone, so use it sparingly, for a figure that must stand off a busy picture; age: years (0 to 120: 8 a child, 25 grown, graying, lined and stooping from the forties on, blending smoothly when set) or adult or child; label: a name under the feet, labelSize its size (0.3), larger to keep it readable on a figure scaled down. Anchors: head (its top), face, eyes, mouth, chest, shoulderL, shoulderR, seat (where it sits, set down by {"on": "mount"} in its place), handL, handR, elbowL, elbowR, kneeL, kneeR, footL, footR; keyed parts include head, torso, armL, armR, legL, legR, handL, handR, mouth.',
@@ -1400,10 +1420,16 @@ export const Person = component({
   bounds: (p: Props, ctx) => {
     const b = aging(ageNow(p, ctx)).build;
     const h = standingHeight(b) / 2;
+    // A name wider than the figure widens its box, so a Row of people
+    // keeps their names apart, and a fit keeps them in the frame.
+    const half =
+      p.label === undefined
+        ? b.half
+        : Math.max(b.half, labelWidth(p.label, p.labelSize, ctx) / 2);
     return [
-      -b.half,
+      -half,
       p.label === undefined ? -h : -h - labelRoom(p.labelSize),
-      b.half,
+      half,
       h,
     ];
   },

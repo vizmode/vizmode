@@ -24,7 +24,13 @@
  *   extend. This pause is implicit, not the user's: a turn arriving
  *   plays on from it if the user's intent is to play and the page kept
  *   its focus. Play continues into the next turn when there is one, and
- *   otherwise says the user wants the next to play.
+ *   otherwise says the user wants the next to play. Once it has waited
+ *   a while (`idle`, which the viewer says) with turns behind it, the
+ *   button replays them instead, as at the finished end: a reply's view
+ *   learns it is over only when the next reply begins, so the end of a
+ *   conversation's last reply waits for good, and a Play there that did
+ *   nothing left no way to watch it again. The intent stays Play, so a
+ *   turn that comes while the person watches plays on after them.
  * - finished: at the end, and nothing more can come. The only state in
  *   which the button replays, from the view's first turn.
  * - blocked: a play this machine started cannot sound until a gesture
@@ -88,6 +94,8 @@ export interface Transport {
   readonly held: boolean;
   /** While scrubbing, the state it began in. */
   readonly before: Phase | null;
+  /** Waiting long enough that more seems not to be coming (`idle`): Replay. */
+  readonly idle?: boolean;
 }
 
 export type TransportEvent =
@@ -117,7 +125,9 @@ export type TransportEvent =
   /** A run came to rest at the end of `turn`; `away` if the page lacked focus then. */
   | { readonly type: "end"; readonly turn: number; readonly away: boolean }
   /** Another view's word of the user's intent. */
-  | { readonly type: "inherit"; readonly intent: Intent };
+  | { readonly type: "inherit"; readonly intent: Intent }
+  /** The view has waited a while at the end of what it has. */
+  | { readonly type: "idle" };
 
 export type Effect =
   /** Play from `head` through turn `to`. */
@@ -166,9 +176,18 @@ export function face(s: Transport): Face {
   const phase = s.phase === "scrubbing" ? (s.before ?? "paused") : s.phase;
   return phase === "playing"
     ? "pause"
-    : phase === "finished"
+    : phase === "finished" || (phase === "waiting" && replays(s))
       ? "replay"
       : "play";
+}
+
+/**
+ * Whether a view waiting at the end of what it has replays it when
+ * pressed: once it has waited a while, and has turns to replay (not a
+ * reply's view waiting for its first).
+ */
+function replays(s: Transport): boolean {
+  return s.idle === true && s.last >= s.first;
 }
 
 export function prompt(s: Transport): Prompt {
@@ -216,7 +235,7 @@ function go(s: Transport, gesture: boolean): Step {
 
 /** The user asks to play, from where the head is now. */
 function play(s: Transport, head: Head): Step {
-  if (s.phase === "finished") {
+  if (s.phase === "finished" || (s.phase === "waiting" && replays(s))) {
     return replay(s);
   }
   const [t, effects] = go({ ...s, intent: "play", head }, true);
@@ -233,6 +252,17 @@ function replay(s: Transport): Step {
 }
 
 export function step(s: Transport, e: TransportEvent): Step {
+  if (e.type === "idle") {
+    return s.phase === "waiting" ? [{ ...s, idle: true }, []] : [s, []];
+  }
+  const [t, effects] = move(s, e);
+  // Idle only while it goes on waiting at the same end.
+  return t.idle === true && (t.phase !== "waiting" || t.last !== s.last)
+    ? [{ ...t, idle: false }, effects]
+    : [t, effects];
+}
+
+function move(s: Transport, e: TransportEvent): Step {
   switch (e.type) {
     case "press":
       if (s.phase === "scrubbing") {
@@ -369,6 +399,8 @@ export function step(s: Transport, e: TransportEvent): Step {
     }
     case "inherit":
       return [{ ...s, intent: e.intent }, []];
+    case "idle":
+      return [s, []];
   }
 }
 
