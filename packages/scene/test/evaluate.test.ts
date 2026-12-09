@@ -1799,7 +1799,7 @@ void suite("evaluateScene", () => {
     );
     assert.match(
       f.issues.map(formatIssue).join("\n"),
-      /node "t": its text "small" \(t\.text\) is 0\.15 tall on screen, under the legible minimum of 0\.2; give it "size": 0\.4, or zoom in/,
+      /node "t": its text "small" \(t\.text\) is 0\.15 tall on screen, under the legible minimum of 0\.2; it is drawn at scale 0\.5, and a "scale" of 0\.67 in its "place" would make it legible, or give it "size": 0\.4, or zoom in/,
     );
   });
 
@@ -1818,7 +1818,7 @@ void suite("evaluateScene", () => {
     const small = person({});
     assert.match(
       small.issues.map(formatIssue).join("\n"),
-      /node "ann": its text "Ann" \(ann\.label\) is 0\.15 tall on screen, under the legible minimum of 0\.2; give it "labelSize": 0\.4, or zoom in/,
+      /node "ann": its text "Ann" \(ann\.label\) is 0\.15 tall on screen, under the legible minimum of 0\.2; it is drawn at scale 0\.5, and a "scale" of 0\.67 in its "place" would make it legible, or give it "labelSize": 0\.4, or zoom in/,
     );
     // Given it, the name reads, and the figure's box makes room for it.
     const sized = person({ labelSize: 0.4 });
