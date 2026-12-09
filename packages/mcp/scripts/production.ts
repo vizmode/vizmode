@@ -13,6 +13,7 @@
  */
 
 import { fileURLToPath } from "node:url";
+import { MIN_PACK_CENTS, packsOf } from "@vizmode/auth/pricing";
 import type { Unstable_Config } from "wrangler";
 import { unstable_readConfig } from "wrangler";
 
@@ -500,28 +501,33 @@ export function problems(
 export const BILLING_SECRETS = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"];
 
 /**
- * vizmode-auth's plans and billing (its plan/ and billing/): each
- * plan's monthly voice set, as whole numbers of characters; Stripe's
- * price ids empty or price ids; and Stripe's keys never vars, and
- * never required, since billing stays off until they exist.
+ * vizmode-auth's voice minutes and billing (its credits/ and billing/):
+ * the free minutes and auto top-up's numbers set, as whole numbers;
+ * the packs readable, none under the least a pack may cost; and
+ * Stripe's keys never vars, and never required, since billing stays
+ * off until they exist.
  */
 export function billingProblems(a: Config): string[] {
   const out: string[] = [];
-  for (const name of ["VIZMODE_FREE_VOICE_CHARS", "VIZMODE_PAID_VOICE_CHARS"]) {
+  for (const name of [
+    "VIZMODE_FREE_MINUTES",
+    "VIZMODE_TOPUP_BELOW_MINUTES",
+    "VIZMODE_TOPUP_CEILING_CENTS",
+  ]) {
     const value = varOf(a, name);
     if (value === undefined || !/^\d+$/.test(value)) {
-      out.push(
-        `vizmode-auth: ${name} must be set to a whole number of characters`,
-      );
+      out.push(`vizmode-auth: ${name} must be set to a whole number`);
     }
   }
-  for (const name of ["STRIPE_PRICE_MONTHLY", "STRIPE_PRICE_YEARLY"]) {
-    const value = varOf(a, name);
-    if (value === undefined || !(value === "" || /^price_\w+$/.test(value))) {
-      out.push(
-        `vizmode-auth: ${name} must be a Stripe price id (price_…), or empty while billing is off`,
-      );
-    }
+  const packs = packsOf(varOf(a, "VIZMODE_PACKS"));
+  if (packs === null) {
+    out.push(
+      "vizmode-auth: VIZMODE_PACKS must be packs as minutes:cents, separated by commas",
+    );
+  } else if (packs.some((p) => p.cents < MIN_PACK_CENTS)) {
+    out.push(
+      `vizmode-auth: VIZMODE_PACKS has a pack under $${MIN_PACK_CENTS / 100}, where Stripe's fixed fee takes too much (notebooks/costs.md)`,
+    );
   }
   for (const name of BILLING_SECRETS) {
     if (a.vars[name] !== undefined) {
@@ -540,17 +546,14 @@ export function billingProblems(a: Config): string[] {
 
 /**
  * Whether billing will be on once deployed, and if not, what it lacks:
- * the monthly price (a var) and both Stripe secrets, as the account has
- * them. Billing off is not a problem: everyone is on the free plan.
+ * both Stripe secrets, as the account has them. Billing off is not a
+ * problem: everyone has their free minutes, and none to buy.
  */
 export function billingState(
-  a: Config,
+  _a: Config,
   secretsSet: readonly string[] | undefined,
 ): { readonly on: boolean; readonly lacks: string[] } {
   const lacks: string[] = [];
-  if (!/^price_\w+$/.test(varOf(a, "STRIPE_PRICE_MONTHLY") ?? "")) {
-    lacks.push("STRIPE_PRICE_MONTHLY");
-  }
   for (const name of BILLING_SECRETS) {
     if (secretsSet !== undefined && !secretsSet.includes(name)) {
       lacks.push(name);

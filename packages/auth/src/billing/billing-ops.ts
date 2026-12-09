@@ -1,31 +1,24 @@
 /**
  * Billing for one person, in their PersonDomain: Stripe's verified
- * events applied to their plan, once each; Checkout and the customer
- * portal opened for them; and their billing forgotten when their
- * account is deleted.
+ * events applied to their minutes, once each; a pack's Checkout opened
+ * for them; and their billing forgotten when their account is deleted.
  *
  * Events can arrive in any order and more than once (Stripe's
- * documentation says both). Each is applied once, by its id. A
- * subscription's snapshot is applied unless an event already applied
- * was newer, and a subscription that ended never comes back, so an
- * `updated` delivered after its `deleted` changes nothing. Invoices
- * only mark whether the last payment failed: the plan's status comes
- * from the subscription's own events.
+ * documentation says both). Each is applied once, by its id, and a
+ * payment is credited once, by its PaymentIntent, whichever of its
+ * events (or a top-up's own answer) says first that it was paid.
  */
 
+import { charsOf } from "../credits/credits.ts";
+import * as CreditsOps from "../credits/credits-ops.ts";
+import * as CreditsSql from "../credits/credits-sql.ts";
 import type * as Person from "../person/person.ts";
-import type * as Plan from "../plan/plan.ts";
-import { TERMINAL_STATUSES, tierOf } from "../plan/plan.ts";
-import * as PlanSql from "../plan/plan-sql.ts";
-import type { MonthUsage } from "../usage/usage.ts";
-import type { BillingConfig, StripeEventSummary } from "./billing.ts";
+import type { StripeEventSummary } from "./billing.ts";
 import * as BillingSql from "./billing-sql.ts";
 import type { StripeApi } from "./stripe.ts";
 import { StripeError } from "./stripe.ts";
 
-export interface BillingContext {
-  readonly sql: SqlStorage;
-  readonly personId: string;
+export interface BillingContext extends CreditsOps.CreditsContext {
   /** The person as they signed in, if they ever did. */
   readonly person: Person.Val | undefined;
 }
@@ -40,15 +33,16 @@ export type Applied =
   | "duplicate"
   | "unknown person"
   | "another customer"
-  | "stale";
+  | "unknown payment"
+  | "ignored";
 
 /**
- * Applies a verified event to the person's plan, once: an event whose
- * id was applied before changes nothing. An event for someone who
- * never signed in here, or whose account was deleted, is not kept, so
- * it cannot bring their object back. An event naming another customer
- * than the person's is kept, so it is not tried again, and changes
- * nothing.
+ * Applies a verified event to the person's minutes, once: an event
+ * whose id was applied before changes nothing. An event for someone
+ * who never signed in here, or whose account was deleted, is not kept,
+ * so it cannot bring their object back. An event naming another
+ * customer than the person's is kept, so it is not tried again, and
+ * changes nothing.
  */
 export function applyEvent(
   access: BillingContextAccess,
@@ -63,16 +57,19 @@ export function applyEvent(
   if (BillingSql.hasEvent(sql, context, event.id)) {
     return "duplicate";
   }
-  const plan = PlanSql.ensure(sql, context, now);
-  let applied: Applied = "applied";
+  const account = CreditsSql.ensureAccount(sql, context, now);
+  let applied: Applied;
   if (
-    plan.customerId !== null &&
+    account.customerId !== null &&
     event.customer !== null &&
-    event.customer !== plan.customerId
+    event.customer !== account.customerId
   ) {
     applied = "another customer";
   } else {
-    applied = applyTo(access, plan, event, now);
+    if (event.customer !== null) {
+      CreditsOps.linkCustomer(access, event.customer, now);
+    }
+    applied = applyTo(access, event, now);
   }
   BillingSql.insertEvent(sql, context, event, now);
   return applied;
@@ -80,116 +77,51 @@ export function applyEvent(
 
 function applyTo(
   access: BillingContextAccess,
-  plan: Plan.Val,
   event: StripeEventSummary,
   now: number,
 ): Applied {
-  const { context } = access;
-  const link =
-    plan.customerId === null && event.customer !== null
-      ? { customerId: event.customer }
-      : {};
-  switch (event.type) {
-    case "checkout.session.completed": {
-      // The subscription's own events carry its status; the checkout
-      // links the customer, and the subscription if none is live.
-      const live = plan.status !== null && !TERMINAL_STATUSES.has(plan.status);
-      PlanSql.update(
-        context.sql,
-        {
-          personId: context.personId,
-          ...link,
-          ...(event.subscriptionId !== null &&
-          (plan.subscriptionId === null || !live)
-            ? { subscriptionId: event.subscriptionId }
-            : {}),
-        },
+  if (event.refund !== null) {
+    const r = CreditsOps.refund(access, event.refund, now);
+    return r === "duplicate" ? "applied" : r;
+  }
+  const p = event.payment;
+  if (p === null) {
+    return "ignored";
+  }
+  if (event.type === "payment_intent.payment_failed") {
+    // A card refused on Checkout's page is the person's to retry
+    // there; a top-up's failure turns auto top-up off and says so.
+    if (p.kind === "auto" && p.attempt !== null) {
+      CreditsOps.settle(
+        access,
+        p.attempt,
+        p.failure === "authentication_required" ? "authentication" : "declined",
         now,
       );
-      return "applied";
     }
-    case "invoice.paid":
-    case "invoice.payment_failed": {
-      if (
-        event.subscriptionId === null ||
-        event.subscriptionId !== plan.subscriptionId
-      ) {
-        PlanSql.update(
-          context.sql,
-          { personId: context.personId, ...link },
-          now,
-        );
-        return "applied";
-      }
-      PlanSql.update(
-        context.sql,
-        {
-          personId: context.personId,
-          ...link,
-          paymentFailedAt: event.type === "invoice.paid" ? null : now,
-        },
-        now,
-      );
-      return "applied";
-    }
-    default:
-      return applySubscription(access, plan, event, link, now);
+    return "applied";
   }
-}
-
-function applySubscription(
-  access: BillingContextAccess,
-  plan: Plan.Val,
-  event: StripeEventSummary,
-  link: { readonly customerId?: string },
-  now: number,
-): Applied {
-  const { context } = access;
-  const s = event.subscription;
-  if (s === null) {
-    return "stale";
+  if (!p.paid) {
+    // A Checkout paid by a method that settles later: its
+    // payment_intent.succeeded credits it when the money is in.
+    return "ignored";
   }
-  const ended = TERMINAL_STATUSES.has(s.status);
-  if (plan.subscriptionId !== null && plan.subscriptionId !== s.id) {
-    // Another subscription than the one kept: an old one ending changes
-    // nothing while the kept one lives; a live one takes its place.
-    const keptLive =
-      plan.status !== null && !TERMINAL_STATUSES.has(plan.status);
-    if (keptLive && ended) {
-      return "stale";
-    }
-  } else if (plan.subscriptionId === s.id) {
-    if (plan.status !== null && TERMINAL_STATUSES.has(plan.status) && !ended) {
-      return "stale";
-    }
-    if (
-      !ended &&
-      plan.subscriptionEventAt !== null &&
-      event.created < plan.subscriptionEventAt
-    ) {
-      return "stale";
-    }
-  }
-  PlanSql.update(
-    context.sql,
+  CreditsOps.credit(
+    access,
     {
-      personId: context.personId,
-      // An ended subscription links no customer: after a person's
-      // billing is forgotten, its last events must not link it again.
-      ...(ended ? {} : link),
-      subscriptionId: s.id,
-      status: s.status,
-      priceId: s.priceId,
-      currentPeriodEnd: s.currentPeriodEnd,
-      cancelAtPeriodEnd: s.cancelAtPeriodEnd ? 1 : 0,
-      subscriptionEventAt: Math.max(
-        event.created,
-        plan.subscriptionId === s.id ? (plan.subscriptionEventAt ?? 0) : 0,
-      ),
-      ...(ended ? { paymentFailedAt: null } : {}),
+      intent: p.intent,
+      cents: p.cents,
+      chars: p.chars,
+      auto: p.kind === "auto",
     },
     now,
   );
+  if (p.saved && p.method !== null) {
+    CreditsOps.saveCard(access, p.method, now);
+  }
+  if (p.kind === "auto" && p.attempt !== null) {
+    CreditsOps.settle(access, p.attempt, null, now);
+  }
   return "applied";
 }
 
@@ -197,16 +129,14 @@ function applySubscription(
 export interface BillingReturns {
   readonly success: string;
   readonly cancel: string;
-  readonly portal: string;
 }
 
 /** The site's account page, and its billing outcomes. */
 export function returnsOf(site: string): BillingReturns {
   const account = `${new URL(site).origin}/account`;
   return {
-    success: `${account}?billing=done`,
-    cancel: `${account}?billing=cancelled`,
-    portal: account,
+    success: `${account}?billing=done#minutes`,
+    cancel: `${account}?billing=cancelled#minutes`,
   };
 }
 
@@ -215,46 +145,37 @@ export type BillingLink =
   | { readonly ok: true; readonly url: string }
   | { readonly ok: false; readonly reason: string };
 
-export const BILLING_OFF = "Paying for VizMode isn't open yet.";
-const ALREADY_PAID =
-  "You're on the paid plan already. Manage it from your account's billing.";
-const NOTHING_TO_MANAGE = "There's no billing to manage yet.";
+export const BILLING_OFF = "Buying minutes isn't open yet.";
+export const WORK_ACCOUNT = "Work accounts can't buy minutes.";
 const STRIPE_DOWN =
   "Stripe couldn't be reached just now. Try again in a minute.";
-const NO_YEARLY = "Yearly billing isn't offered yet.";
+const NO_PACK = "That pack isn't offered. Choose one of the packs shown.";
 
 /**
- * A Stripe Checkout page for the paid plan, billed by the month or the
- * year. The person's Stripe customer is made first if they have none,
- * with their verified email and their id in its metadata, and kept
- * here, so the link runs both ways and a second checkout reuses it.
+ * A Stripe Checkout page paying once for a pack. The person's Stripe
+ * customer is made first if they have none, with their verified email
+ * and their id in its metadata, and kept here, so the link runs both
+ * ways and a second purchase reuses it, and its saved card.
  */
 export async function checkout(
   access: BillingContextAccess,
   api: StripeApi,
-  config: BillingConfig,
-  interval: "month" | "year",
+  packId: string,
   returns: BillingReturns,
   now: () => number,
 ): Promise<BillingLink> {
   const { context } = access;
   const person = context.person;
   if (person === undefined) {
-    return { ok: false, reason: "Sign in to choose a plan." };
+    return { ok: false, reason: "Sign in to buy minutes." };
   }
-  const price = interval === "year" ? config.prices.year : config.prices.month;
-  if (price === null) {
-    return { ok: false, reason: NO_YEARLY };
+  const pack = context.pricing.packs.find((p) => p.id === packId);
+  if (pack === undefined) {
+    return { ok: false, reason: NO_PACK };
   }
-  const plan = PlanSql.ensure(context.sql, context, now());
-  if (
-    plan.status !== null &&
-    tierOf({ ...plan, grantedPlan: null }) === "paid"
-  ) {
-    return { ok: false, reason: ALREADY_PAID };
-  }
+  const account = CreditsSql.ensureAccount(context.sql, context, now());
   try {
-    let customer = plan.customerId;
+    let customer = account.customerId;
     if (customer === null) {
       const made = await api.createCustomer({
         personId: context.personId,
@@ -263,17 +184,14 @@ export async function checkout(
       });
       // Another request may have linked one meanwhile; Stripe's
       // idempotency key makes it the same customer either way.
-      customer = PlanSql.select(context.sql, context)?.customerId ?? made.id;
-      PlanSql.update(
-        context.sql,
-        { personId: context.personId, customerId: customer },
-        now(),
-      );
+      CreditsOps.linkCustomer(access, made.id, now());
+      customer = CreditsSql.selectAccount(context.sql, context)!.customerId!;
     }
     const session = await api.createCheckout({
       personId: context.personId,
       customer,
-      price,
+      pack,
+      chars: charsOf(pack.minutes),
       successUrl: returns.success,
       cancelUrl: returns.cancel,
     });
@@ -289,41 +207,14 @@ export async function checkout(
   }
 }
 
-/** Stripe's customer portal, where the person manages or cancels. */
-export async function portal(
-  access: BillingContextAccess,
-  api: StripeApi,
-  returns: BillingReturns,
-): Promise<BillingLink> {
-  const { context } = access;
-  const customer = PlanSql.select(context.sql, context)?.customerId ?? null;
-  if (customer === null || context.person === undefined) {
-    return { ok: false, reason: NOTHING_TO_MANAGE };
-  }
-  try {
-    return {
-      ok: true,
-      url: (await api.createPortal(customer, returns.portal)).url,
-    };
-  } catch (err) {
-    if (err instanceof StripeError) {
-      console.error(
-        `vizmode billing: portal for ${context.personId}: ${err.message}`,
-      );
-      return { ok: false, reason: STRIPE_DOWN };
-    }
-    throw err;
-  }
-}
-
 /**
  * Forgets the person's billing, as deleting their account must, before
  * their object's storage goes: their Stripe customer is deleted, which
- * cancels any subscription at once, and then this side's link and the
- * events applied go. Throws, changing nothing here, if there is a
- * customer and Stripe cannot be asked, so that an account is never
- * deleted with a subscription still charging. Says whether there was a
- * customer to delete.
+ * detaches any saved card, so nothing can be charged again, and then
+ * this side's link and the events applied go. Throws, changing nothing
+ * here, if there is a customer and Stripe cannot be asked, so an
+ * account is never deleted with a card still chargeable. Says whether
+ * there was a customer to delete.
  */
 export async function forget(
   access: BillingContextAccess,
@@ -331,7 +222,8 @@ export async function forget(
   now: () => number,
 ): Promise<{ readonly customer: boolean }> {
   const { context } = access;
-  const customer = PlanSql.select(context.sql, context)?.customerId ?? null;
+  const customer =
+    CreditsSql.selectAccount(context.sql, context)?.customerId ?? null;
   if (customer !== null) {
     if (api === null) {
       throw new Error(
@@ -340,54 +232,9 @@ export async function forget(
     }
     await api.deleteCustomer(customer);
   }
-  PlanSql.clearBilling(context.sql, context, now());
+  CreditsSql.clearBilling(context.sql, context, now());
   BillingSql.deleteEvents(context.sql, context);
   return { customer: customer !== null };
-}
-
-/** The plan and this month's usage, as the person's account shows them. */
-export function view(
-  access: BillingContextAccess,
-  usage: MonthUsage,
-  billing: boolean,
-  yearly = false,
-): Plan.View {
-  const { context } = access;
-  const plan = PlanSql.select(context.sql, context);
-  return {
-    tier: tierOf(plan),
-    status: plan?.status ?? null,
-    periodEnd:
-      plan?.currentPeriodEnd === null || plan?.currentPeriodEnd === undefined
-        ? null
-        : new Date(plan.currentPeriodEnd * 1000).toISOString(),
-    cancelsAtPeriodEnd: (plan?.cancelAtPeriodEnd ?? 0) !== 0,
-    paymentFailed: (plan?.paymentFailedAt ?? null) !== null,
-    granted: plan?.grantedPlan === "paid",
-    billing,
-    yearly: billing && yearly,
-    manageable: billing && (plan?.customerId ?? null) !== null,
-    usage,
-  };
-}
-
-/** The maintainer's grant of the paid plan, or its end. */
-export function grant(
-  access: BillingContextAccess,
-  given: Plan.Grant,
-  note: string | null,
-  now: number,
-): void {
-  const { context } = access;
-  PlanSql.update(
-    context.sql,
-    {
-      personId: context.personId,
-      grantedPlan: given,
-      grantNote: given === null ? null : (note ?? "").slice(0, 200),
-    },
-    now,
-  );
 }
 
 export type { BillingContextAccess as ContextAccess };

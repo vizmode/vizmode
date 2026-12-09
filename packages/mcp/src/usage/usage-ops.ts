@@ -1,6 +1,6 @@
 /**
  * A story's costly work, metered in its person's object in vizmode-auth
- * (its usage/ and plan/): admitted there once, before the work, and
+ * (its usage/ and credits/): admitted there once, before the work, and
  * reported after it, in batches, never as a round trip in the way of
  * what the person is waiting for.
  *
@@ -175,7 +175,7 @@ export interface StoryMeter extends SpeechMeter {
  * The meter core's session admits a beat's new speech through: one
  * admission per beat, the characters of each line voiced kept as they
  * are, and the hold released once the beat's speech is over, when the
- * whole is reported. `site` is where the user can change their plan.
+ * whole is reported. `site` is where the user can buy minutes.
  */
 export function speechMeter(
   access: UsageContextAccess,

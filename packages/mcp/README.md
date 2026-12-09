@@ -122,11 +122,11 @@ pnpm --filter @vizmode/mcp review hold <id> --reason "…" --yes
 pnpm --filter @vizmode/mcp review decline <id> --reason "…" --yes
 pnpm --filter @vizmode/mcp review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
 pnpm --filter @vizmode/mcp review assets [status|backfill|seal] [--no-backfill] --yes  # Deleting a story
-pnpm --filter @vizmode/mcp review plan <person> [--json]                       # a plan and this month's usage
-pnpm --filter @vizmode/mcp review plan <person> --grant paid|none [--note "…"] --yes
+pnpm --filter @vizmode/mcp review minutes <person> [--json]                    # a person's voice minutes
+pnpm --filter @vizmode/mcp review minutes <person> --grant <minutes> [--note "…"] --yes
 ```
 
-`plan` reads a person's plan and usage, by their id (as a feedback report names them, never an email), and `--grant` gives them the paid plan by hand or ends that grant, beside whatever Stripe says (vizmode-auth's README, "Usage, plans and billing").
+`minutes` reads a person's voice minutes (free left this month, bought, auto top-up) and this month's usage, by their id (as a feedback report names them, never an email), and `--grant` gives them minutes by hand, which never expire, as bought ones don't (vizmode-auth's README, "Usage, minutes and billing").
 
 **Metering.** A person's costly work is admitted and counted in their `PersonDomain` in vizmode-auth (`src/usage/`): each beat's new voice is admitted once, through core's `SpeechMeter`, before it is spoken, and a story's first beat, a copy, a fresh export and a publication each once before the work. What a story did is kept in its own storage (`UsageOutbox`, migration `usage/0001`) and reported after the work, in batches; a report that fails is sent again by the story's alarm. Past an allowance, new lines play with captions and the readout says why, in a `voice:` line under the story's name.
 

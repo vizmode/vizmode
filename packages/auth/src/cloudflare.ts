@@ -61,21 +61,20 @@ export interface Env {
   readonly GITHUB_CLIENT_SECRET?: string;
 
   /**
-   * Each plan's voice for a month, in characters (plan/plan.ts): the
-   * free allowance, and the paid plan's fair-use ceiling.
+   * Voice minutes' pricing (credits/credits.ts): the minutes free each
+   * month; the packs, as `minutes:cents,…`; and auto top-up's
+   * threshold in minutes and its default monthly ceiling in cents.
    */
-  readonly VIZMODE_FREE_VOICE_CHARS?: string;
-  readonly VIZMODE_PAID_VOICE_CHARS?: string;
+  readonly VIZMODE_FREE_MINUTES?: string;
+  readonly VIZMODE_PACKS?: string;
+  readonly VIZMODE_TOPUP_BELOW_MINUTES?: string;
+  readonly VIZMODE_TOPUP_CEILING_CENTS?: string;
   /**
-   * Billing (billing/billing.ts), off until all three of the secret
-   * key, the webhook's signing secret and the monthly price exist.
-   * Two secrets, read here only and never sent anywhere but Stripe:
+   * Billing (billing/billing.ts), off until both exist: two secrets,
+   * read here only and never sent anywhere but Stripe.
    */
   readonly STRIPE_SECRET_KEY?: string;
   readonly STRIPE_WEBHOOK_SECRET?: string;
-  /** And the Stripe price ids, vars: monthly, and yearly if offered. */
-  readonly STRIPE_PRICE_MONTHLY?: string;
-  readonly STRIPE_PRICE_YEARLY?: string;
 
   /**
    * vizmode-mcp's MemberRpc, which deletes a work account's stories and

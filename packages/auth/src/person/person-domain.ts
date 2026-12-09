@@ -1,8 +1,8 @@
 /**
  * PersonDomain: one per person. It keeps who they are and their
  * signed-in browsers, what they use of VizMode's costly work and the
- * limits on it (usage/), their plan (plan/), and what Stripe's
- * webhooks said of their billing (billing/). Its methods are called by
+ * limits on it (usage/), their voice minutes (credits/), and what
+ * Stripe's webhooks said of their payments (billing/). Its methods are called by
  * RPC from this Worker alone, never from the network; each that acts
  * on a session is given the secret that proves it, so a caller learns
  * nothing it did not already hold.
@@ -15,9 +15,10 @@ import * as BillingOps from "../billing/billing-ops.ts";
 import * as BillingSql from "../billing/billing-sql.ts";
 import { stripeApi } from "../billing/stripe.ts";
 import type { Env } from "../cloudflare.ts";
-import type * as Plan from "../plan/plan.ts";
-import { allowancesOf } from "../plan/plan.ts";
-import * as PlanSql from "../plan/plan-sql.ts";
+import type * as Credits from "../credits/credits.ts";
+import { pricingOf } from "../credits/credits.ts";
+import * as CreditsOps from "../credits/credits-ops.ts";
+import * as CreditsSql from "../credits/credits-sql.ts";
 import * as SessionOps from "../session/session-ops.ts";
 import type * as Session from "../session/session.ts";
 import { personOf } from "../session/session.ts";
@@ -392,79 +393,113 @@ export class PersonDomain extends DurableObject<Env> {
   /**
    * How much of some costly work may be done now, asked once before
    * it (usage-ops.ts): exact, since this object answers one request at
-   * a time.
+   * a time. Voice past what is left, for someone whose auto top-up is
+   * on, waits for the top-up's charge first, so the beat is voiced
+   * rather than captioned; and voice that leaves them low starts one.
    */
-  admitWork(personId: string, work: Work): Admission {
-    return UsageOps.admit({ context: this.#usage(personId) }, work, Date.now());
+  async admitWork(personId: string, work: Work): Promise<Admission> {
+    if (
+      work?.kind === "voice" &&
+      CreditsOps.topUpDue(
+        { context: this.#usage(personId) },
+        Date.now(),
+        work.amount,
+      ) !== null
+    ) {
+      await this.#topUp(personId, work.amount);
+    }
+    const admitted = UsageOps.admit(
+      { context: this.#usage(personId) },
+      work,
+      Date.now(),
+    );
+    if (work.kind === "voice") {
+      this.#topUpSoon(personId);
+    }
+    return admitted;
   }
 
   /**
    * Counts what a story reports it did, each entry once; answers the
-   * number of the last entry applied.
+   * number of the last entry applied. Minutes spent that leave the
+   * person low start an auto top-up, if theirs is on.
    */
   reportUsage(personId: string, report: UsageReport): number {
-    return UsageOps.report(
+    const applied = UsageOps.report(
       { context: this.#usage(personId) },
       report,
       Date.now(),
     );
+    this.#topUpSoon(personId);
+    return applied;
   }
 
-  /** The person's plan and this month's usage. */
-  planOf(personId: string): Plan.View {
-    const usage = this.#usage(personId);
-    return BillingOps.view(
-      { context: this.#billing(personId) },
-      UsageOps.monthUsage({ context: usage }, Date.now()),
-      usage.billing,
-      (billingOf(this.env)?.prices.year ?? null) !== null,
+  /** The person's minutes, auto top-up and purchases, for their account. */
+  creditsOf(personId: string): Credits.View {
+    const context = this.#usage(personId);
+    return CreditsOps.view(
+      { context },
+      UsageOps.monthUsage({ context }, Date.now()),
+      Date.now(),
     );
   }
 
-  /** A Stripe Checkout page for the paid plan, limited like costly work. */
-  async checkout(
+  /** A Stripe Checkout page for a pack, limited like costly work. */
+  async buyMinutes(
     personId: string,
-    interval: "month" | "year",
+    pack: string,
   ): Promise<BillingOps.BillingLink> {
     const config = billingOf(this.env);
     if (config === null) {
       return { ok: false, reason: BillingOps.BILLING_OFF };
     }
-    // No paid plan for a work account: its member could lose the
-    // account a card pays for, and its portal, the day they leave.
-    const who = initPersonDomain(this)?.entity;
-    if (who !== undefined && isWork(who)) {
-      return { ok: false, reason: "Work accounts have no paid plan." };
+    // No minutes bought by a work account: its member could lose the
+    // account a card pays for the day they leave their organization.
+    const context = this.#billing(personId);
+    if (!context.canBuy) {
+      return { ok: false, reason: BillingOps.WORK_ACCOUNT };
     }
-    const limited = this.#limitCheckout(personId);
+    const limited = this.#limitBilling(personId);
     if (limited !== undefined) {
-      return limited;
+      return { ok: false, reason: limited };
     }
     return BillingOps.checkout(
-      { context: this.#billing(personId) },
+      { context },
       stripeApi(config.secretKey),
-      config,
-      interval === "year" ? "year" : "month",
+      typeof pack === "string" ? pack : "",
       BillingOps.returnsOf(this.env.VIZMODE_SITE_ORIGIN),
       () => Date.now(),
     );
   }
 
-  /** Stripe's customer portal for the person, limited as checkout is. */
-  async portal(personId: string): Promise<BillingOps.BillingLink> {
-    const config = billingOf(this.env);
-    if (config === null) {
-      return { ok: false, reason: BillingOps.BILLING_OFF };
-    }
-    const limited = this.#limitCheckout(personId);
+  /**
+   * Auto top-up turned on or off, its pack and its monthly ceiling, as
+   * the person set them; limited as buying is. Turned on while minutes
+   * are already low, it tops up at once.
+   */
+  setAutoTopUp(
+    personId: string,
+    setting: Credits.TopUpSetting,
+  ): Credits.CreditsOutcome {
+    const limited = this.#limitBilling(personId);
     if (limited !== undefined) {
-      return limited;
+      return { ok: false, reason: limited };
     }
-    return BillingOps.portal(
-      { context: this.#billing(personId) },
-      stripeApi(config.secretKey),
-      BillingOps.returnsOf(this.env.VIZMODE_SITE_ORIGIN),
+    const context = this.#usage(personId);
+    const refused = CreditsOps.setAutoTopUp(
+      { context },
+      {
+        on: (setting as { on?: unknown } | undefined)?.on === true,
+        pack: String(setting?.pack ?? ""),
+        ceilingCents: Number(setting?.ceilingCents),
+      },
+      Date.now(),
     );
+    if (refused !== null) {
+      return { ok: false, reason: refused };
+    }
+    this.#topUpSoon(personId);
+    return { ok: true, credits: this.creditsOf(personId) };
   }
 
   /** A Stripe event whose signature verified, applied once (billing-ops.ts). */
@@ -485,8 +520,8 @@ export class PersonDomain extends DurableObject<Env> {
   }
 
   /**
-   * Cancels the person's subscription and forgets their Stripe
-   * customer, as deleting their account must first (billing-ops.ts).
+   * Deletes the person's Stripe customer, and with it their saved card,
+   * as deleting their account must first (billing-ops.ts).
    */
   async forgetBilling(personId: string): Promise<{ customer: boolean }> {
     const config = billingOf(this.env);
@@ -497,23 +532,23 @@ export class PersonDomain extends DurableObject<Env> {
     );
   }
 
-  /** The maintainer's grant of the paid plan, or its end. */
-  grantPlan(
+  /** The maintainer's grant of minutes, which never expire. */
+  grantMinutes(
     personId: string,
-    grant: Plan.Grant,
+    minutes: number,
     note: string | null,
-  ): Plan.View {
-    BillingOps.grant(
-      { context: this.#billing(personId) },
-      grant,
+  ): Credits.View {
+    CreditsOps.grant(
+      { context: this.#usage(personId) },
+      minutes,
       note,
       Date.now(),
     );
-    return this.planOf(personId);
+    return this.creditsOf(personId);
   }
 
-  /** Refuses another checkout or portal past its limit, as a reason. */
-  #limitCheckout(personId: string): BillingOps.BillingLink | undefined {
+  /** Refuses buying or changing auto top-up past its limit, saying so. */
+  #limitBilling(personId: string): string | undefined {
     const admitted = UsageOps.admit(
       { context: this.#usage(personId) },
       { kind: "checkout", amount: 1 },
@@ -521,17 +556,50 @@ export class PersonDomain extends DurableObject<Env> {
     );
     return admitted.refusal === null
       ? undefined
-      : {
-          ok: false,
-          reason: "Too many tries just now. Try again in a few minutes.",
-        };
+      : "Too many tries just now. Try again in a few minutes.";
+  }
+
+  /** The top-up under way, which a second asker waits on rather than repeats. */
+  #toppingUp: Promise<CreditsOps.TopUpResult> | undefined;
+
+  /** Makes the auto top-up that is due, if billing is on and one is. */
+  #topUp(personId: string, need = 0): Promise<CreditsOps.TopUpResult> {
+    const config = billingOf(this.env);
+    if (config === null) {
+      return Promise.resolve("not due");
+    }
+    this.#toppingUp ??= CreditsOps.topUp(
+      { context: this.#usage(personId) },
+      stripeApi(config.secretKey),
+      () => Date.now(),
+      need,
+    ).finally(() => {
+      this.#toppingUp = undefined;
+    });
+    return this.#toppingUp;
+  }
+
+  /** Starts a due top-up without anyone waiting on it. */
+  #topUpSoon(personId: string): void {
+    if (
+      billingOf(this.env) === null ||
+      CreditsOps.topUpDue({ context: this.#usage(personId) }, Date.now()) ===
+        null
+    ) {
+      return;
+    }
+    this.ctx.waitUntil(
+      this.#topUp(personId).catch((err: unknown) => {
+        console.error("vizmode credits: a top-up failed", err);
+      }),
+    );
   }
 
   /**
-   * The person's ledger, for usage, plan and billing, which exist for
-   * an id whether or not anyone signed in by it yet. The id must be the
-   * one this object holds: the signed-in person's, or the one its plan
-   * was first kept for.
+   * The person's ledger, for usage, minutes and billing, which exist
+   * for an id whether or not anyone signed in by it yet. The id must be
+   * the one this object holds: the signed-in person's, or the one its
+   * minutes were first kept for.
    */
   #ledger(personId: string): Person.Val | undefined {
     if (typeof personId !== "string" || !/^[0-9a-f]{32}$/.test(personId)) {
@@ -540,7 +608,7 @@ export class PersonDomain extends DurableObject<Env> {
     const sql = this.ctx.storage.sql;
     applyAspectMigrations(sql, migrations());
     const person = initPersonDomain(this)?.entity;
-    const held = person?.personId ?? PlanSql.selectAny(sql)?.personId;
+    const held = person?.personId ?? CreditsSql.selectAnyPerson(sql);
     if (held !== undefined && held !== personId) {
       throw new Error("a person's object holds someone else");
     }
@@ -548,18 +616,20 @@ export class PersonDomain extends DurableObject<Env> {
   }
 
   #usage(personId: string): UsageOps.UsageContext {
-    this.#ledger(personId);
-    return {
-      sql: this.ctx.storage.sql,
-      personId,
-      allowances: allowancesOf(this.env),
-      billing: billingOf(this.env) !== null,
-    };
+    return this.#billing(personId);
   }
 
   #billing(personId: string): BillingOps.BillingContext {
     const person = this.#ledger(personId);
-    return { sql: this.ctx.storage.sql, personId, person };
+    const billing = billingOf(this.env) !== null;
+    return {
+      sql: this.ctx.storage.sql,
+      personId,
+      person,
+      pricing: pricingOf(this.env),
+      billing,
+      canBuy: billing && !(person !== undefined && isWork(person)),
+    };
   }
 }
 
@@ -568,7 +638,7 @@ function migrations() {
     ...PersonSql.migrations,
     ...SessionSql.migrations,
     ...UsageSql.migrations,
-    ...PlanSql.migrations,
+    ...CreditsSql.migrations,
     ...BillingSql.migrations,
   ];
 }

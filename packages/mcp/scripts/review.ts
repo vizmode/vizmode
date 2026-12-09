@@ -278,8 +278,8 @@ ${SERIES_USAGE}       review import <session> [--category <id>] [--license <id>]
        review assets [status] [--json]
        review assets backfill --yes
        review assets seal [--no-backfill] --yes
-       review plan <person> [--json]
-       review plan <person> --grant paid|none [--note "…"] --yes
+       review minutes <person> [--json]
+       review minutes <person> --grant <minutes> [--note "…"] --yes
        review issuer [list] [--json]
        review issuer add <issuer-url> --name "…" [--tenant <id>] --yes
        review issuer remove <issuer-url> --yes
@@ -396,8 +396,8 @@ export async function runReview(
   if (command === "assets") {
     return assets(id, values, io);
   }
-  if (command === "plan") {
-    return plan(id, values, io);
+  if (command === "minutes") {
+    return minutes(id, values, io);
   }
   if (command === "issuer") {
     return issuers(id, positionals[2], values, io);
@@ -1344,12 +1344,11 @@ async function members(
 }
 
 /**
- * `plan`: a person's plan and this month's usage, by their id (a
- * feedback report's `person`, never an email); with `--grant paid`,
- * the paid plan given by hand, and with `--grant none`, that grant
- * ended. Stripe's own subscription is untouched either way.
+ * `minutes`: a person's voice minutes, by their id (a feedback report's
+ * `person`, never an email); with `--grant <minutes>`, minutes given by
+ * hand, which never expire, as bought ones don't.
  */
-async function plan(
+async function minutes(
   personId: string | undefined,
   values: ReturnType<typeof parse>["values"],
   io: ReviewIo,
@@ -1359,15 +1358,15 @@ async function plan(
     return 2;
   }
   const given = values.grant;
-  if (given !== undefined && given !== "paid" && given !== "none") {
-    io.err(`--grant: paid, or none to end a grant\n${USAGE}`);
+  if (given !== undefined && !/^[1-9]\d{0,5}$/.test(given)) {
+    io.err(`--grant: a whole number of minutes, from 1\n${USAGE}`);
     return 2;
   }
   if (given !== undefined && values.yes !== true) {
-    io.err("a grant changes what the person may use: add --yes\n");
+    io.err("a grant gives the person minutes: add --yes\n");
     return 2;
   }
-  const r = await io.fetch(`${io.origin}/review/plans/${personId}`, {
+  const r = await io.fetch(`${io.origin}/review/minutes/${personId}`, {
     method: given === undefined ? "GET" : "POST",
     headers: {
       authorization: `Bearer ${io.token}`,
@@ -1377,7 +1376,7 @@ async function plan(
       ? {}
       : {
           body: JSON.stringify({
-            grant: given === "paid" ? "paid" : null,
+            grant: Number(given),
             ...(values.note === undefined ? {} : { note: values.note }),
           }),
         }),
@@ -1387,26 +1386,24 @@ async function plan(
     return 1;
   }
   const view = (await r.json()) as {
-    tier: string;
-    status: string | null;
-    granted: boolean;
-    usage: {
-      month: string;
-      voice: { used: number; held: number; allowance: number };
-      stories: number;
-      exports: number;
-      publications: number;
-    };
+    charsPerMinute: number;
+    month: string;
+    free: { allowance: number; used: number; left: number };
+    bought: number;
+    held: number;
+    autoTopUp: { on: boolean; spentCents: number; ceilingCents: number };
+    usage: { stories: number; exports: number; publications: number };
   };
   if (values.json === true) {
     io.out(`${JSON.stringify(view, null, 2)}\n`);
     return 0;
   }
+  const m = (chars: number) => Math.floor(chars / view.charsPerMinute);
   const u = view.usage;
   io.out(
-    `${personId}: ${view.tier}${view.granted ? " (granted)" : ""}${view.status === null ? "" : `, Stripe ${view.status}`}\n` +
-      `${u.month}: voice ${u.voice.used} of ${u.voice.allowance} characters${u.voice.held > 0 ? ` (${u.voice.held} held)` : ""}, ` +
-      `${u.stories} stories, ${u.exports} exports, ${u.publications} published\n`,
+    `${personId}: ${m(view.free.left)} of ${m(view.free.allowance)} free minutes left in ${view.month}, ${m(view.bought)} bought${view.held > 0 ? ` (${view.held} characters being voiced)` : ""}; ` +
+      `auto top-up ${view.autoTopUp.on ? `on, $${(view.autoTopUp.spentCents / 100).toFixed(2)} of $${(view.autoTopUp.ceilingCents / 100).toFixed(2)} this month` : "off"}\n` +
+      `${view.month}: ${u.stories} stories, ${u.exports} exports, ${u.publications} published\n`,
   );
   return 0;
 }

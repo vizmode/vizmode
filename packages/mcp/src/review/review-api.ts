@@ -40,9 +40,9 @@
  *   POST /review/assets/backfill                {"objects": [StoryDomain ids]}
  *   POST /review/assets/seal
  *       the registry's backfill and seal (asset/asset.ts, assetsRoute)
- *   GET  /review/plans/:personId                 a person's plan and usage
- *   POST /review/plans/:personId                 {"grant": "paid" | null, "note"?}
- *       the paid plan granted by hand, or the grant ended (planRoute)
+ *   GET  /review/minutes/:personId               a person's voice minutes
+ *   POST /review/minutes/:personId               {"grant": minutes, "note"?}
+ *       minutes given by hand, which never expire (minutesRoute)
  *   GET  /review/issuers, POST /review/issuers, POST /review/issuers/remove
  *   GET  /review/members?email=…, POST /review/members/:personId/delete
  *       auto-connect's issuers and the accounts it made (review-issuers.ts)
@@ -343,34 +343,34 @@ async function boundedText(request: Request, limit: number): Promise<string> {
   return new TextDecoder().decode(all);
 }
 
-const PLAN_PATH = /^\/review\/plans\/([0-9a-f]{32})$/;
+const MINUTES_PATH = /^\/review\/minutes\/([0-9a-f]{32})$/;
 
 /**
- * A person's plan and usage, read by the maintainer, and the paid plan
- * granted or its grant ended by hand: the one way besides Stripe's
- * verified webhooks that a plan changes (vizmode-auth's plan/).
+ * A person's voice minutes, read by the maintainer, and minutes given
+ * by hand: the one way besides Stripe's verified payments that minutes
+ * are added (vizmode-auth's credits/).
  */
-async function planRoute(
+async function minutesRoute(
   env: Env,
   request: Request,
   personId: string,
 ): Promise<Response> {
   if (request.method === "GET") {
-    return json(await env.AUTH.planOf(personId));
+    return json(await env.AUTH.creditsOf(personId));
   }
   if (request.method !== "POST") {
-    throw new HttpError(405, "read a plan with GET, grant one with POST");
+    throw new HttpError(405, "read minutes with GET, give them with POST");
   }
   const body = (await request.json().catch(() => null)) as {
     grant?: unknown;
     note?: unknown;
   } | null;
   const grant = body?.grant;
-  if (grant !== "paid" && grant !== null) {
-    throw new HttpError(400, 'grant: "paid", or null to end a grant');
+  if (typeof grant !== "number" || !Number.isInteger(grant) || grant < 1) {
+    throw new HttpError(400, "grant: a whole number of minutes, from 1");
   }
   const note = typeof body?.note === "string" ? body.note : null;
-  return json(await env.AUTH.grantPlan(personId, grant, note));
+  return json(await env.AUTH.grantMinutes(personId, grant, note));
 }
 
 const FEEDBACK_PREFIX = "/review/feedback";
@@ -590,9 +590,9 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   ) {
     return membersRoute(env, request, url);
   }
-  const plan = PLAN_PATH.exec(url.pathname);
-  if (plan !== null) {
-    return planRoute(env, request, plan[1]!);
+  const minutes = MINUTES_PATH.exec(url.pathname);
+  if (minutes !== null) {
+    return minutesRoute(env, request, minutes[1]!);
   }
   const m = PATH.exec(url.pathname);
   if (m === null) {

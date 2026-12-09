@@ -67,21 +67,13 @@ function deleteExpiredHolds(sql: SqlStorage, ref: PersonRef, now: number) {
   );
 }
 
-/** What the live holds of a kind keep back in a month. */
-function heldInMonth(
-  sql: SqlStorage,
-  ref: PersonRef,
-  kind: MeteredKind,
-  month: string,
-): number {
+/** What every live hold keeps back, whatever its month or kind. */
+function heldAll(sql: SqlStorage, ref: PersonRef): number {
   return (
     first<{ held: number | null }>(
       sql,
-      "SELECT SUM(amount) AS held FROM UsageHold " +
-        "WHERE personId = ? AND kind = ? AND month = ?",
+      "SELECT SUM(amount) AS held FROM UsageHold WHERE personId = ?",
       ref.personId,
-      kind,
-      month,
     )?.held ?? 0
   );
 }
@@ -210,7 +202,7 @@ export {
   selectMonth,
   addToMonth,
   deleteExpiredHolds,
-  heldInMonth,
+  heldAll,
   insertHold,
   selectHold,
   spendHold,

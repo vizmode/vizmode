@@ -101,9 +101,10 @@ void suite("production config", () => {
     );
   });
 
-  void test("keeps Stripe's keys secret and optional, its prices price ids, and the allowances numbers", () => {
+  void test("keeps Stripe's keys secret and optional, the packs readable and none under $5, and the minutes numbers", () => {
     const vars = (c: Record<string, Pair>) =>
       c["vizmode-auth"]!.production.vars as Record<string, string>;
+    assert.deepEqual(problems(configs()), []);
     const asVar = configs();
     vars(asVar)["STRIPE_SECRET_KEY"] = "sk_live_oops";
     assert.ok(
@@ -118,35 +119,32 @@ void suite("production config", () => {
         p.includes("STRIPE_WEBHOOK_SECRET is required"),
       ),
     );
-    const product = configs();
-    vars(product)["STRIPE_PRICE_MONTHLY"] = "prod_123";
+    const unreadable = configs();
+    vars(unreadable)["VIZMODE_PACKS"] = "75 minutes for $10";
     assert.ok(
-      problems(product).some((p) => p.includes("STRIPE_PRICE_MONTHLY")),
+      problems(unreadable).some((p) =>
+        p.includes("VIZMODE_PACKS must be packs as minutes:cents"),
+      ),
     );
+    const cheap = configs();
+    vars(cheap)["VIZMODE_PACKS"] = "10:200,75:1000";
+    assert.ok(problems(cheap).some((p) => p.includes("a pack under $5")));
     const unset = configs();
-    delete vars(unset)["VIZMODE_FREE_VOICE_CHARS"];
-    vars(unset)["VIZMODE_PAID_VOICE_CHARS"] = "lots";
+    delete vars(unset)["VIZMODE_FREE_MINUTES"];
+    vars(unset)["VIZMODE_TOPUP_BELOW_MINUTES"] = "a few";
     const found = problems(unset).filter((p) =>
-      p.includes("_VOICE_CHARS must be set"),
+      p.includes("must be set to a whole number"),
     );
     assert.equal(found.length, 2);
-    // A real price id passes.
-    const priced = configs();
-    vars(priced)["STRIPE_PRICE_MONTHLY"] = "price_1AbC";
-    assert.deepEqual(problems(priced), []);
   });
 
   void test("says whether billing will be on, which is never a problem", () => {
     const c = configs()["vizmode-auth"]!.production;
     assert.deepEqual(billingState(c, []), {
       on: false,
-      lacks: [
-        "STRIPE_PRICE_MONTHLY",
-        "STRIPE_SECRET_KEY",
-        "STRIPE_WEBHOOK_SECRET",
-      ],
+      lacks: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
     });
-    (c.vars as Record<string, string>)["STRIPE_PRICE_MONTHLY"] = "price_1AbC";
+    // No price to make in Stripe: the two keys are all billing needs.
     assert.deepEqual(
       billingState(c, ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "OTHER"]),
       { on: true, lacks: [] },
