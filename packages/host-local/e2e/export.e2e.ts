@@ -286,6 +286,33 @@ void suite("an exported story", () => {
         "nothing from the network",
       );
       assert.deepEqual(errors, []);
+      // Nor may the story's code reach it, wherever the page is put:
+      // what a component would try, refused by the page's own policy.
+      // A request the policy stops never reaches the browser's routing.
+      const sent: string[] = [];
+      await page.route("https://attacker.example/**", (route) => {
+        sent.push(route.request().url());
+        return route.fulfill({ status: 204 });
+      });
+      const reached = await page.evaluate(async () => {
+        const out: string[] = [];
+        try {
+          await fetch("https://attacker.example/x");
+          out.push("fetch");
+        } catch {
+          // Refused.
+        }
+        const img = new Image();
+        img.src = "https://attacker.example/pixel";
+        await new Promise((r) => setTimeout(r, 300));
+        return out;
+      });
+      assert.deepEqual(reached, []);
+      assert.deepEqual(
+        sent,
+        [],
+        "the page's policy kept the story's code off the network",
+      );
     } finally {
       await browser.close();
     }

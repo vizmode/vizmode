@@ -101,7 +101,14 @@ function wav(seconds: number): Uint8Array {
 async function story(root: string): Promise<Session> {
   const s = await Session.open(
     "video",
-    localHost({ session: "video", shaper: await loadShaper(), tts, root }),
+    // In this process: the test reads the player, to know the video.
+    localHost({
+      session: "video",
+      shaper: await loadShaper(),
+      tts,
+      root,
+      inProcess: true,
+    }),
   );
   for (const beat of [
     {
@@ -259,7 +266,7 @@ void suite(
       plan = planVideo(session.player(), session.record.beats, 30);
       // The site's player, and the story's content beside its narration.
       const player = await fs.readFile(
-        path.join(here, "../../viewer/dist-shell/shell.html"),
+        path.join(here, "../../viewer/dist-shell/view.html"),
       );
       const content = JSON.stringify(
         storyContent(session.record, session.poster()),

@@ -20,12 +20,19 @@ const shaper = await loadShaper();
 const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-test-"));
 let counter = 0;
 
-async function session(tts: TTSProvider | null = null) {
+/**
+ * A session on the local host, its components in the engine's process,
+ * or with `inProcess`, in this one, for a test that reads the player.
+ */
+async function session(
+  tts: TTSProvider | null = null,
+  o: { inProcess?: true } = {},
+) {
   const channel = new NullChannel();
   const id = `s${++counter}`;
   const s = await Session.open(
     id,
-    localHost({ session: id, shaper, channel, tts, root }),
+    localHost({ session: id, shaper, channel, tts, root, ...o }),
   );
   return { s, channel };
 }
@@ -139,7 +146,7 @@ export default component({
   });
 
   void test("a changed component leaves earlier beats as committed, and says so", async () => {
-    const { s } = await session();
+    const { s } = await session(null, { inProcess: true });
     await s.submit({
       library: { Disc: COMPONENT },
       script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
@@ -605,7 +612,7 @@ export default component({
   });
 
   void test("draws a beat at a word, and films it over time", async () => {
-    const { s } = await session();
+    const { s } = await session(null, { inProcess: true });
     await s.submit({
       params: { x: { value: 0, min: -4, max: 4 } },
       script: [
@@ -852,6 +859,41 @@ export default component({ props: z.object({}), render: () => { let r = 0; while
       /node "f": Forever threw while rendering: ran more than 5,000,000 loop iterations/,
     );
     assert.ok(performance.now() - t0 < 5000, "the verdict comes quickly");
+  });
+
+  void test("rejects a component that recurses or calls back for ever without a loop, and names it", async () => {
+    for (const [name, body] of [
+      [
+        "Doubling",
+        "function f(n) { return n <= 0 ? 1 : f(n - 1) + f(n - 1); } return circle(f(60));",
+      ],
+      [
+        "Mapping",
+        "const a = Array.from({ length: 2000 }, (_, i) => i); return circle(a.map(() => a.map(() => a.map(() => 1).length).length).length);",
+      ],
+    ] as const) {
+      const { s } = await session();
+      const t0 = performance.now();
+      const errors = errorsOf(
+        await s.submit({
+          library: {
+            [name]: `import { component, z, circle } from "vizmode";
+export default component({ props: z.object({}), render: () => { ${body} } });`,
+          },
+          script: [{ add: { id: "f", use: name } }],
+        }),
+      );
+      assert.match(
+        errors.join("\n"),
+        new RegExp(
+          `node "f": ${name} threw while rendering: ran more than 5,000,000 loop iterations and calls`,
+        ),
+      );
+      assert.ok(
+        performance.now() - t0 < 10000,
+        `${name}: the verdict comes quickly`,
+      );
+    }
   });
 
   void test("lets a heavy but finite loop through", async () => {
@@ -1767,7 +1809,7 @@ void suite("Modules components share", () => {
     "import { component, z, blob } from 'vizmode'; import { shade } from './palette'; export default component({ props: z.object({ t: z.number().default(0.5) }), render: (p) => blob(1.2, 0.6, { key: 'body', fill: shade(p.t) }) });";
 
   void test("a component imports a module of the session, versioned with the library", async () => {
-    const { s } = await session();
+    const { s } = await session(null, { inProcess: true });
     const r = await s.submit({
       library: { palette: PALETTE, Cloud: CLOUD },
       script: [
