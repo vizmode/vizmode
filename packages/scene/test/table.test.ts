@@ -129,7 +129,11 @@ void suite("Table", () => {
     const f = run(
       table({ columns: ["who", "when"], rows: [["GC", long]], width: 5 }),
     );
-    assert.deepEqual(warnings(f), []);
+    // It wraps as asked, and says which cell and the width that holds
+    // it on one line (#160).
+    assert.deepEqual(warnings(f), [
+      `node "t": prop "width": a cell wraps to fit the table's width: r1c2 "${long}"; a "width" of 8.3 keeps it on one line, or shorten it`,
+    ]);
     const box = f.nodes.get("t")!.box;
     assert.ok(Math.abs(box.x1 - box.x0 - 5) < 1e-6, "as wide as asked");
     const one = run(table({ columns: ["who", "when"], rows: [["GC", "x"]] }));
@@ -142,6 +146,7 @@ void suite("Table", () => {
       warnings(narrow).join("\n"),
       /the table needs [\d.]+ across for its longest words, more than 1/,
     );
+    assert.doesNotMatch(warnings(narrow).join("\n"), /wraps to fit/);
   });
 
   void test("each row can arrive on its own word, after the header", () => {

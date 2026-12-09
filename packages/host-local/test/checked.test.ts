@@ -5,7 +5,10 @@
  * check it again. It is refused, saying why and what to send instead,
  * whenever it would not commit what was checked: no check is held, the
  * scene changed after it, it was committed already, its check found
- * errors, or a rejected beat changed the pending components since.
+ * errors, or a rejected beat changed the pending components since. And
+ * where what came beside it, "edits", "library" or "story", brings a
+ * warning the check did not give, the changed beat is held as checked
+ * and not committed, so "checked" alone commits it once it is seen.
  *
  * Here a check is held in memory; a host whose session leaves memory
  * keeps it in its store, as the Durable Object does (the last suite,
@@ -122,7 +125,10 @@ void suite('scene_beat with "checked": true', () => {
     const r = ok(await s.submit({ checked: true }));
     assert.deepEqual(r.pending, ["Disc"]);
     assert.match(s.record.libraries[0]!.sources.Disc!, /fill: "gold"/);
-    // "library" beside "checked" edits it before it commits.
+    // "library" beside "checked" edits it before it commits. The edit
+    // changes a component b1 drew, which the check never warned of, so
+    // the edited beat is held, not committed, and "checked" alone then
+    // commits it as held.
     assert.ok(
       (
         await s.check({
@@ -131,15 +137,72 @@ void suite('scene_beat with "checked": true', () => {
         })
       ).ok,
     );
+    const held = await s.submit({
+      checked: true,
+      library: {
+        Disc: { edits: [{ old: 'fill: "gold"', new: 'fill: "red"' }] },
+      },
+    });
+    assert.match(
+      errorsOf(held),
+      /^checked: what this call changed brings a warning the last scene_check did not give, so nothing was committed: "Disc changes in b2: b1 keeps the Disc it was committed with.*The changed beat is held now as the checked beat: send \{"checked": true\} alone to commit it as it is/,
+    );
+    assert.equal(s.record.beats.length, 1);
+    const again = ok(await s.submit({ checked: true }));
+    assert.match(again.warnings.join("\n"), /Disc changes in b2/);
+    assert.match(s.record.libraries[1]!.sources.Disc!, /fill: "red"/);
+  });
+
+  void test("edits that bring a warning the check did not give hold the edited beat, and checked alone commits it", async () => {
+    const word = (id: string, text: string, x: number) => ({
+      add: { id, use: "Text", props: { text }, place: { center: [x, 0] } },
+    });
+    const apart = {
+      script: [
+        { say: "Two words, apart." },
+        word("a", "Alpha", -3),
+        word("b", "Beta", 3),
+      ],
+    };
+    const s = await session();
+    const checked = await s.check(apart);
+    assert.ok(checked.ok);
+    assert.deepEqual(checked.warnings, []);
+    // An edit that brings no warning commits as it always has.
+    const quiet = await session();
+    assert.ok((await quiet.check(apart)).ok);
     ok(
-      await s.submit({
+      await quiet.submit({
         checked: true,
-        library: {
-          Disc: { edits: [{ old: 'fill: "gold"', new: 'fill: "red"' }] },
-        },
+        edits: [{ old: "Beta", new: "Gamma" }],
       }),
     );
-    assert.match(s.record.libraries[1]!.sources.Disc!, /fill: "red"/);
+    // One that lays one word over the other is held, not committed.
+    const edits = [{ old: '"center":[3,0]', new: '"center":[-2.9,0]' }];
+    const held = await s.submit({ checked: true, edits });
+    assert.match(
+      errorsOf(held),
+      /^checked: what this call changed brings a warning the last scene_check did not give, so nothing was committed: "node "(a|b)": its text "(Alpha|Beta)" overlaps/,
+    );
+    assert.match(errorsOf(held), /send \{"checked": true\} alone to commit it/);
+    assert.equal(s.record.beats.length, 0);
+    // Sent again, the same edits would miss: the held beat has them.
+    const r = ok(await s.submit({ checked: true }));
+    assert.equal(r.beat, "b1");
+    assert.match(r.warnings.join("\n"), /overlaps/);
+    assert.match(JSON.stringify(s.record.beats[0]!.beat), /\[-2\.9,0\]/);
+    // A beat sent whole, unchecked, commits with its warnings, as ever.
+    const whole = await session();
+    const w = ok(
+      await whole.submit({
+        script: [
+          { say: "Two words, together." },
+          word("a", "Alpha", -3),
+          word("b", "Beta", -2.9),
+        ],
+      }),
+    );
+    assert.match(w.warnings.join("\n"), /overlaps/);
   });
 
   void test("a checked replacement replaces the beat it was checked in place of", async () => {

@@ -19,6 +19,7 @@ import { component, z } from "./component.ts";
 import { rect, text } from "./draw.ts";
 import type { Element, TextElement } from "./element.ts";
 import { boxHeight } from "./geometry.ts";
+import { MIN_TEXT_SIZE } from "./lint.ts";
 
 const props = z.object({
   /** The small line above: what kind of thing this is. */
@@ -40,6 +41,16 @@ type Props = z.infer<typeof props>;
 /** The kicker's and the deck's sizes, as shares of the headline's. */
 const KICKER = 0.5;
 const DECK = 0.62;
+
+/**
+ * A rank's size: its share of the headline's, but never under the
+ * legible floor, nor over the headline. A share alone put a card of
+ * size 0.36 to 0.38 under the floor by its kicker, half the headline,
+ * and warned of its own default.
+ */
+function rank(size: number, share: number): number {
+  return Math.min(size, Math.max(size * share, MIN_TEXT_SIZE));
+}
 
 /** The accent edge's width, and the room inside the panel, by size. */
 const EDGE = 0.16;
@@ -80,7 +91,7 @@ function layout(p: Props, ctx: RenderContext): CardLayout {
     ranks.push(
       text(p.kicker, {
         key: "kicker",
-        size: p.size * KICKER,
+        size: rank(p.size, KICKER),
         weight: "semibold",
         color: light(p.color),
         maxWidth,
@@ -100,7 +111,7 @@ function layout(p: Props, ctx: RenderContext): CardLayout {
     ranks.push(
       text(p.deck, {
         key: "deck",
-        size: p.size * DECK,
+        size: rank(p.size, DECK),
         color: "gray-light",
         maxWidth,
       }),

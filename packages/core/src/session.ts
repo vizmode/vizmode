@@ -518,6 +518,12 @@ export interface CheckedBeat {
   readonly pending: Readonly<Record<string, string>>;
   /** The beat it was committed as, once a scene_beat committed it. */
   readonly committed?: string;
+  /**
+   * The warnings it gave its beat, so a "checked": true that changes
+   * the beat can tell the warnings its change brings. Absent from a
+   * check kept before they were.
+   */
+  readonly warnings?: readonly string[];
 }
 
 /** A beat taken from the latest check: how many edits changed it. */
@@ -784,6 +790,11 @@ export class Session {
   #queue: Promise<unknown> = Promise.resolve();
   /** The latest check's beat, for `"checked": true`; see CheckedBeat. */
   #checked: CheckedBeat | undefined;
+  /**
+   * Refusals that hold the beat they refused as the checked beat, so
+   * the pending components it changed stay as a check leaves them.
+   */
+  readonly #holding = new WeakSet<object>();
   /** The latest beat submitted was rejected, and none committed since. */
   #lastRejected = false;
   /**
@@ -926,13 +937,22 @@ export class Session {
       // A beat made from the last check is taken whole or not at all.
       const putBack =
         "fromCheck" in fromCheck ? this.#holdPending() : undefined;
+      // A change to it the check never saw may bring warnings it did
+      // not have: then it is held, not committed (#submit).
+      const held =
+        "changed" in from && from.changed ? this.#checked?.warnings : undefined;
       try {
         const result =
           "errors" in from
             ? rejected(from.errors)
-            : await this.#submit(from.input);
+            : await this.#submit(
+                from.input,
+                held === undefined
+                  ? undefined
+                  : { held, pendingBefore: before },
+              );
         this.#lastRejected = !result.ok;
-        if (!result.ok) {
+        if (!result.ok && !this.#holding.has(result)) {
           await putBack?.();
         }
         if (result.ok && "fromCheck" in fromCheck) {
@@ -1025,6 +1045,7 @@ export class Session {
         ok: result.ok,
         beats: this.#beatsNow(),
         pending: this.#pendingDigests(),
+        warnings: result.warnings,
       });
       return {
         ...result,
@@ -1048,7 +1069,9 @@ export class Session {
   #fromChecked(
     input: unknown,
     use: "check" | "commit",
-  ): { input: unknown; fromCheck?: FromCheck } | { errors: string[] } {
+  ):
+    | { input: unknown; fromCheck?: FromCheck; changed?: boolean }
+    | { errors: string[] } {
     if (
       typeof input !== "object" ||
       input === null ||
@@ -1175,6 +1198,11 @@ export class Session {
       fromCheck: {
         edits: Array.isArray(sent.edits) ? sent.edits.length : 0,
       },
+      // Whether it is not the beat the check saw.
+      changed:
+        (Array.isArray(sent.edits) && sent.edits.length > 0) ||
+        sent.library !== undefined ||
+        sent.story !== undefined,
     };
   }
 
@@ -2514,7 +2542,15 @@ export class Session {
     return this.#engine.draw(job, this.#jobLibraries());
   }
 
-  async #submit(sent: unknown): Promise<SubmitResult> {
+  async #submit(
+    sent: unknown,
+    guard?: {
+      /** The warnings the checked beat had, before this call changed it. */
+      readonly held: readonly string[];
+      /** The pending components before the call, as JSON. */
+      readonly pendingBefore: string;
+    },
+  ): Promise<SubmitResult> {
     const patched = await this.#unpatch(sent);
     if ("errors" in patched) {
       return rejected(patched.errors);
@@ -2533,6 +2569,38 @@ export class Session {
     const series = await this.#weighSeries(input);
     if ("errors" in series) {
       return rejected([...series.errors]);
+    }
+    // A "checked": true that changed the beat commits only if the
+    // change brings no warning its check did not give: warnings never
+    // stop a beat, but a check stands for what it showed, and a commit
+    // must not be the first to show one. The changed beat is held as
+    // checked, as a check of it would hold it, so the same call alone
+    // commits it once its warnings are seen.
+    if (guard !== undefined) {
+      const now = [...plan.warnings, ...series.warnings];
+      const seen = new Set(guard.held.map(warningKey));
+      const fresh = now.filter((w) => !seen.has(warningKey(w)));
+      if (fresh.length > 0 && isPlainObject(input)) {
+        await this.#keepCheck({
+          beat: checkedBody(
+            input,
+            guard.pendingBefore === JSON.stringify(this.#pending),
+          ),
+          ok: true,
+          beats: this.#beatsNow(),
+          pending: this.#pendingDigests(),
+          warnings: now,
+        });
+        const result: Rejected = {
+          ok: false,
+          errors: [
+            `checked: what this call changed brings ${fresh.length === 1 ? "a warning" : `${fresh.length} warnings`} the last scene_check did not give, so nothing was committed: ${fresh.map((w) => `"${w}"`).join("; ")}. The changed beat is held now as the checked beat: send {"checked": true} alone to commit it as it is, or fix it with "edits" beside "checked"`,
+          ],
+          warnings: now,
+        };
+        this.#holding.add(result);
+        return result;
+      }
     }
     this.#seriesPlan = series.plan ?? undefined;
     this.#seriesDone = undefined;
@@ -5033,6 +5101,15 @@ function escapeRegExp(name: string): string {
 
 function rejected(errors: string[]): Rejected {
   return { ok: false, errors, warnings: [] };
+}
+
+/**
+ * A warning as compared between a check and a commit of its beat: its
+ * numbers left out, since a change elsewhere in the beat may move a
+ * measurement a little without bringing a fault of its own.
+ */
+function warningKey(warning: string): string {
+  return warning.replace(/-?\d+(\.\d+)?/g, "#");
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
