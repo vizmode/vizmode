@@ -500,22 +500,31 @@ export function publishProblems(session: Session): string[] {
  * the revision its snapshot is to be kept under. Nothing is made or
  * copied here: once the submission is recorded, the story keeps its
  * snapshot in the background (StoryDomain's prepare, freeze-ops.ts).
+ *
+ * Publishing has its limit, asked here once a story is ready for it,
+ * unless `counted` is false: a series' publishing asked it once for all
+ * the stories it submits (site-series-publish.ts).
  */
 export async function submitted(
   access: StoryContextAccess,
   session: Session,
+  counted = true,
 ): Promise<Submitted> {
   const problems = publishProblems(session);
   if (problems.length > 0) {
     return { ok: false, problems };
   }
-  // Publishing has its limit, checked once a story is ready for it.
-  const admitted = await UsageOps.admit(access, { kind: "publish", amount: 1 });
-  if (admitted.refusal !== null) {
-    return {
-      ok: false,
-      problems: [publishRefused(admitted.refusal, Date.now())],
-    };
+  if (counted) {
+    const admitted = await UsageOps.admit(access, {
+      kind: "publish",
+      amount: 1,
+    });
+    if (admitted.refusal !== null) {
+      return {
+        ok: false,
+        problems: [publishRefused(admitted.refusal, Date.now())],
+      };
+    }
   }
   const durationSeconds = Math.round(await session.duration());
   // What the gallery plays and a fork of it copies: the story as it is

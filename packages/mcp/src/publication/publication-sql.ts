@@ -242,6 +242,23 @@ function selectPreparing(
 }
 
 /**
+ * How many of a studio's submissions and changes wait in review to be
+ * prepared: each becomes a review once it is (verdict-ops.ts's room).
+ */
+function countPreparing(sql: SqlStorage, studioId: string): number {
+  return one<{ n: number }>(
+    sql,
+    "SELECT (SELECT count(*) FROM Publication " +
+      "WHERE studioId = ? AND prepared = 0 AND state = 'in-review') + " +
+      "(SELECT count(*) FROM PublicationChange c " +
+      "JOIN Publication p ON p.storyId = c.storyId " +
+      "WHERE p.studioId = ? AND c.prepared = 0 AND c.state = 'in-review') AS n",
+    studioId,
+    studioId,
+  ).n;
+}
+
+/**
  * Records the digest of a submission's content, as read from its
  * snapshot for a row from before there were digests; a row that has
  * one keeps it.
@@ -846,6 +863,7 @@ export {
   selectChanges,
   putChange,
   selectPreparing,
+  countPreparing,
   setContent,
   upsertPublication as upsert,
   deleteByStory,

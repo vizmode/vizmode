@@ -22,6 +22,7 @@ const METHODS = [
   "orderSeries",
   "deleteSeries",
   "shareSeries",
+  "seriesPublishing",
   "publishSeries",
   "unpublishSeries",
 ] as const satisfies readonly (keyof SeriesService)[];

@@ -356,12 +356,16 @@ export class StoryDomain extends DurableObject<Env> {
    * The story as it stands, submitted for the gallery, at once: the
    * gallery's fields and the revision its snapshot is to be kept under;
    * or what stops it, said for its author. Its snapshot is kept once
-   * the submission is recorded (prepare).
+   * the submission is recorded (prepare). `counted` false: its series'
+   * publishing asked the publishing limit for it already.
    */
-  async submit(caller: Story.Caller): Promise<StoryOps.Submitted> {
+  async submit(
+    caller: Story.Caller,
+    counted = true,
+  ): Promise<StoryOps.Submitted> {
     const context = this.#check(caller);
     const session = await this.#sessionOf(context);
-    return StoryOps.submitted({ context }, session);
+    return StoryOps.submitted({ context }, session, counted);
   }
 
   /**

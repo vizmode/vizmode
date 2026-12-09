@@ -277,6 +277,18 @@ function selectDaily(sql: SqlStorage, studioId: string, day: string): number {
   );
 }
 
+/**
+ * How many reviews of a studio's are waiting or under way, a
+ * maintainer's reruns aside, which the daily cap never counts.
+ */
+function countTasksOf(sql: SqlStorage, studioId: string): number {
+  return one<{ n: number }>(
+    sql,
+    "SELECT count(*) AS n FROM ReviewTask WHERE studioId = ? AND rerun = 0",
+    studioId,
+  ).n;
+}
+
 function countDaily(sql: SqlStorage, studioId: string, day: string): void {
   sql.exec(
     "INSERT INTO ReviewDaily (studioId, day, reviews) VALUES (?, ?, 1) " +
@@ -331,6 +343,7 @@ export {
   selectSpend,
   putSpend,
   selectDaily,
+  countTasksOf,
   countDaily,
   selectSettings,
   putSettings,
