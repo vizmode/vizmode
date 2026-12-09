@@ -636,6 +636,58 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("a copy of one's own copy keeps its original's license: copying again frees nothing", async () => {
+      // A story of Ada's only shared by link: Eve's copy has no license,
+      // and neither has a copy of that copy, by its own link or by its
+      // gallery page.
+      const id = await replay(ada.client, STEPS.slice(0, 1));
+      await narrated(ada.browser, id);
+      const adaShare = ok(await stories("share", ada.id, id)).share!.shareId;
+      const { copy: first } = await copyOf(eve, `${MCP}/shared/${adaShare}`);
+      assert.deepEqual((await allowed(eve, first))?.licenses, []);
+      const firstShare = ok(await stories("share", eve.id, first)).share!
+        .shareId;
+      const { copy: second } = await copyOf(
+        eve,
+        `${MCP}/shared/${firstShare}`,
+      );
+      assert.deepEqual((await allowed(eve, second))?.licenses, []);
+      await refusal(eve, second, "cc0");
+      const { copy: third } = await copyOf(
+        eve,
+        `${MCP}/shared/${ok(await stories("share", eve.id, second)).share!.shareId}`,
+      );
+      assert.deepEqual((await allowed(eve, third))?.licenses, []);
+
+      // ShareAlike in the gallery: Eve's copy, published as it must be,
+      // then copied again by her from the gallery, is still ShareAlike.
+      const sa = await published("by-sa");
+      const { copy: saCopy } = await copyOf(eve, `${MCP}/gallery/${sa.gid}`);
+      ok(
+        await stories("publish", eve.id, saCopy, {
+          license: "by-sa",
+          credit: "Eve",
+        }),
+      );
+      const eveGid = (
+        JSON.parse((await review("list", "--json")).out) as Listed
+      ).submissions.find((x) => x.storyId === saCopy)!.galleryId;
+      assert.equal((await review("approve", eveGid, "--yes")).code, 0);
+      const { copy: again } = await copyOf(eve, `${MCP}/gallery/${eveGid}`);
+      assert.deepEqual((await allowed(eve, again))?.licenses, ["by-sa"]);
+      assert.match(
+        await refusal(eve, again, "cc0"),
+        /Its original is published under CC BY-SA 4\.0/,
+      );
+
+      // A copy Ada makes of a copy of her own story is still hers.
+      const { copy: adas } = await copyOf(ada, `${MCP}/shared/${adaShare}`);
+      const adasShare = ok(await stories("share", ada.id, adas)).share!.shareId;
+      const { copy: adas2 } = await copyOf(ada, `${MCP}/shared/${adasShare}`);
+      assert.equal((await allowed(ada, adas2))?.licenses.length, 5);
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("library carries components, with what they import or draw, from the story the call leaves (#170)", async () => {
       const explainers = async (p: Person) =>
         Number(
