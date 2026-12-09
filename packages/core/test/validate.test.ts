@@ -517,7 +517,7 @@ void suite("validating the moments a beat plays through", () => {
     const straight = await travel([-6, 0.2], [6, 0.2]);
     assert.match(
       straight.warnings.join("\n"),
-      /^node "token": on its way in step 4 \(set "token"\) it crosses "note" where there are words, its own or theirs \(at "[a-z]+"(, "[a-z]+")*\), so they are hidden as it passes; give it a "via" that goes around, or set the "z"s so the words stay on top$/m,
+      /^node "token": on its way in step 4 \(set "token"\) it crosses "note" where there are words, its own or theirs \(at "[a-z]+"(, "[a-z]+")*\), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top$/m,
     );
     // Below them, it passes clear; an arc over them lifts it into them.
     const below = await travel([-2, -1.2], [2, -1.2]);
@@ -527,6 +527,32 @@ void suite("validating the moments a beat plays through", () => {
       arc.warnings.join("\n"),
       /^node "token": on its way in step 4 .* crosses "note" where there are words/m,
     );
+  });
+
+  void test("a quick hop over a short word is motion, not a fault", async () => {
+    const { warnings } = await checkBeat({
+      script: [
+        {
+          add: {
+            id: "token",
+            use: "Box",
+            props: { label: "A9", width: 0.6, height: 0.6 },
+            place: { center: [-6, 0] },
+          },
+        },
+        {
+          add: {
+            id: "cell",
+            use: "Text",
+            props: { text: "$0" },
+            place: { center: [0, 0] },
+          },
+        },
+        { say: "The byte hops across to the other side of the chip." },
+        { set: "token", place: { center: [6, 0] }, at: "hops" },
+      ],
+    });
+    assert.doesNotMatch(warnings.join("\n"), /on its way/);
   });
 
   void test("words carried between boxes are not judged against the box they leave on the way", async () => {
@@ -700,7 +726,7 @@ void suite("what motion shows on its way", () => {
 });
 
 void suite("anchors on a word said more than once", () => {
-  void test("are warned of, naming where each is said and how to name it", async () => {
+  void test("are noted where they bound and how to name the others, and never warned of", async () => {
     const folded = foldBeat(EMPTY_SCENE, {
       script: [
         { say: "The cell divides, and then the cell splits again." },
@@ -715,21 +741,19 @@ void suite("anchors on a word said more than once", () => {
       ],
     });
     assert.deepEqual(
-      (folded.warnings ?? []).map((w) => w.message),
+      (folded.notes ?? []).map((w) => w.message),
       [
-        // Steps on the same word are one warning.
-        'step 2 (add "a") and step 6 (add "e"): "at": "cell" is said 2 times in line l1, so each binds to the first, "…The cell divides, and…"; write "cell#2" for "…then the cell splits again…", or "cell#1" to keep the first',
+        // Steps on the same word are one note.
+        'step 2 (add "a") and step 6 (add "e"): "at": "cell" bound to its first of 2 in line l1, "…The cell divides, and…"; "cell#2" for "…then the cell splits again…" name the others',
       ],
     );
+    assert.deepEqual(folded.warnings, []);
     const { warnings } = await validateStates(
       folded,
       STANDARD_COMPONENTS,
       shaper,
     );
-    assert.match(
-      warnings.join("\n"),
-      /"at": "cell" is said 2 times in line l1/,
-    );
+    assert.doesNotMatch(warnings.join("\n"), /"cell"/);
   });
 });
 

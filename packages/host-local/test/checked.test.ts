@@ -232,6 +232,32 @@ void suite('scene_beat with "checked": true', () => {
     assert.match(w.warnings.join("\n"), /overlaps/);
   });
 
+  void test("an anchor said twice is a note of the check, which neither its warnings nor the commit count", async () => {
+    const s = await session();
+    const beat = {
+      script: [
+        { say: "The cell divides, and then the cell splits again." },
+        dot("a", -1),
+        { ...dot("b", 1), at: "cell" },
+      ],
+    };
+    const checked = await s.check(beat);
+    assert.ok(checked.ok);
+    assert.deepEqual(checked.warnings, []);
+    assert.deepEqual(checked.notes, [
+      'step 3 (add "b"): "at": "cell" bound to its first of 2 in line l1, "…The cell divides, and…"; "cell#2" for "…then the cell splits again…" name the others',
+    ]);
+    // A change beside "checked" is held only for new warnings, and a
+    // note is none; the commit's own answer does not repeat it.
+    const r = ok(
+      await s.submit({
+        checked: true,
+        edits: [{ old: "splits again", new: "splits once more" }],
+      }),
+    );
+    assert.deepEqual(r.warnings, []);
+  });
+
   void test("a checked replacement replaces the beat it was checked in place of", async () => {
     const s = await session();
     ok(await s.submit(BEAT));

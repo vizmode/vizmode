@@ -557,6 +557,11 @@ export type CheckResult = (
       /** The parts asked for, listed where the beat ends. */
       readonly parts?: string;
       /**
+       * What it tells beside its warnings, and never counts with them:
+       * where an anchor said twice in its line bound.
+       */
+      readonly notes?: readonly string[];
+      /**
        * The lines the voice would say otherwise than they read, as it
        * would say them, by the story's lexicon.
        */
@@ -1491,6 +1496,9 @@ export class Session {
       const images = this.images();
       const said = this.#spokenLines(v.folded.lines, body);
       const spoken = said.length === 0 ? {} : { spoken: said };
+      // Where an anchor said twice bound: told by the check alone.
+      const noted = (v.folded.notes ?? []).map((n) => n.message);
+      const notes = noted.length === 0 ? {} : { notes: noted };
       const drawing = await this.#engine.draw(
         {
           tiles: [end({})],
@@ -1509,7 +1517,7 @@ export class Session {
           had: drawing.issues[0]!,
           images,
           libraries,
-          extra: { ...spoken, ...listing },
+          extra: { ...spoken, ...listing, ...notes },
           audience,
           ...(options.columns === undefined
             ? {}
@@ -1528,6 +1536,7 @@ export class Session {
           png,
           ...spoken,
           ...listing,
+          ...notes,
         };
       }
       const tiles = sweepTiles(sweep, beatParams(v.folded));
@@ -1570,6 +1579,7 @@ export class Session {
         sweep: tiles.tiles.map((t) => t.label),
         ...spoken,
         ...listing,
+        ...notes,
       };
     } catch (err) {
       return this.#failed("check", err);

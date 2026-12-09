@@ -699,15 +699,21 @@ export function registerTools(
             ? "Its end:"
             : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
       }`;
-      const plain = r.spoken === undefined && r.parts === undefined;
+      const plain =
+        r.spoken === undefined &&
+        r.parts === undefined &&
+        r.notes === undefined;
+      // Told, not warned: they never stop a beat or count as warnings.
+      const notes = (r.notes ?? []).map((n) => `note: ${n}`);
       return {
         content: [
           text(
             r.warnings.length === 0
-              ? `${ok}${plain && components === undefined ? " " : "\n"}${stated.map((l) => `${l}\n`).join("")}${end}`
+              ? `${ok}${plain && components === undefined ? " " : "\n"}${[...notes, ...stated].map((l) => `${l}\n`).join("")}${end}`
               : [
                   `ok, but fix these before committing${against}:${pending}`,
                   ...r.warnings.map((w) => `warning: ${w}`),
+                  ...notes,
                   ...stated,
                   FIX_CHECKED,
                   end,
