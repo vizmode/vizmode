@@ -101,13 +101,14 @@ import type { Region } from "./region.ts";
 import { markLines, pathRegion, regionOf } from "./region.ts";
 import { edgeToward, middleOf, outlineMarks } from "./outline.ts";
 import {
+  ambiguousPath,
   computedNamesIn,
   describeNames,
-  elementKeys,
   RING_KEY,
   elementKeysOf,
   elementMarks,
   groundOf,
+  inElement,
   isPick,
   marksBox,
   marksWithin,
@@ -1297,7 +1298,7 @@ function evaluatePass(
         hidden.length === 0
           ? flat.marks
           : flat.marks.filter(
-              (m) => !elementKeys(m).some((k) => hidden.includes(k)),
+              (m) => !hidden.some((name) => inElement(m, name)),
             );
       let anchors: Record<string, Vec> = {};
       if (comp.anchors !== undefined && d.versions === undefined) {
@@ -2036,7 +2037,12 @@ function evaluatePass(
           info.anchors[name] === undefined
         ) {
           const key = isPick(name) ? pickElement(placedMarks, id, name) : name;
-          if (key === undefined) {
+          // A path more than one element fits is no part: unresolved
+          // says why.
+          if (
+            key === undefined ||
+            ambiguousPath(placedMarks, id, key) !== undefined
+          ) {
             continue;
           }
           if (key !== name) {
@@ -3135,6 +3141,13 @@ function unresolved(
         ? `names "${ref.name}"`
         : `reads @${ref.name}`;
   const own = marks.get(node) ?? [];
+  const ambiguous = ambiguousPath(own, node, part);
+  if (ambiguous !== undefined) {
+    return {
+      ...(ref.prop === undefined ? {} : { prop: ref.prop }),
+      message: `${what}, but ${ambiguous}`,
+    };
+  }
   // A keyed element named becomes a part only where it draws: one
   // clipped away wholly is there by name but has nowhere to be.
   if (!isPick(part) && elementMarks(own, node, part).length > 0) {
@@ -3271,6 +3284,10 @@ export function partMarks(
   info: NodeInfo,
   marks: readonly Mark[],
 ): Mark[] | string {
+  const ambiguous = ambiguousPath(marks, id, part);
+  if (ambiguous !== undefined) {
+    return ambiguous;
+  }
   const element = elementMarks(marks, id, part);
   if (element.length > 0) {
     return element;

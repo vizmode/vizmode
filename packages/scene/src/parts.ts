@@ -68,13 +68,94 @@ export function elementKeys(mark: Mark): string[] {
   return segments.filter((s) => !AUTO_KEY.test(s));
 }
 
-/** The marks of a node's element keyed `name`. */
+/**
+ * Where in a mark's element keys (elementKeys) the element a name
+ * inside its node names ends, or -1 when the mark is none of it. The
+ * name is a key, "r10", which any element keyed so fits, however deep;
+ * or a path of keys through nested groups, "counter.r10", each inside
+ * the one before, though not always just inside it, so the r10 of the
+ * group keyed counter fits and the r10 of the group keyed log does not.
+ */
+export function elementEnd(mark: Mark, name: string): number {
+  const keys = elementKeys(mark);
+  const whole = keys.indexOf(name);
+  if (whole >= 0 || !name.includes(".")) {
+    return whole;
+  }
+  let at = -1;
+  for (const key of name.split(".")) {
+    at = keys.indexOf(key, at + 1);
+    if (at < 0) {
+      return -1;
+    }
+  }
+  return at;
+}
+
+/** Whether a mark is drawn by the element a name inside its node names. */
+export function inElement(mark: Mark, name: string): boolean {
+  return elementEnd(mark, name) >= 0;
+}
+
+/** The marks of a node's element keyed `name`, or at the path `name`. */
 export function elementMarks(
   marks: readonly Mark[],
   node: string,
   name: string,
 ): Mark[] {
-  return marks.filter((m) => m.node === node && elementKeys(m).includes(name));
+  return marks.filter((m) => m.node === node && inElement(m, name));
+}
+
+/**
+ * Why a path of keys, "counter.r10", is ambiguous in a node's drawing:
+ * more than one element fits it, the r10 of two groups both keyed
+ * counter. Undefined for a path that one element fits, or none, and for
+ * a single key, which names every element keyed so, as it always has.
+ */
+export function ambiguousPath(
+  marks: readonly Mark[],
+  node: string,
+  name: string,
+): string | undefined {
+  if (!name.includes(".")) {
+    return undefined;
+  }
+  // Each element by its whole key path, made-up keys and all, and by
+  // the path of keys an author could write for it.
+  const found = new Map<string, string>();
+  for (const m of marks) {
+    if (m.node !== node) {
+      continue;
+    }
+    const end = elementEnd(m, name);
+    if (end < 0) {
+      continue;
+    }
+    const keys = elementKeys(m).slice(0, end + 1);
+    const last = keys.at(-1)!;
+    // Its raw key path up to the element, made-up keys included.
+    const raw = m.key.split("/");
+    let seen = -1;
+    let cut = raw.length;
+    for (let i = 1; i < raw.length; i++) {
+      if (!AUTO_KEY.test(raw[i]!) && ++seen === end && raw[i] === last) {
+        cut = i + 1;
+        break;
+      }
+    }
+    found.set(raw.slice(0, cut).join("/"), keys.join("."));
+  }
+  if (found.size <= 1) {
+    return undefined;
+  }
+  const paths = [...new Set(found.values())];
+  const shown = paths
+    .slice(0, 6)
+    .map((p) => `"${node}.${p}"`)
+    .join(", ");
+  return paths.length === found.size
+    ? `"${node}.${name}" fits ${found.size} keyed elements, so it names none of them; name one by its whole path: ${shown}${paths.length > 6 ? ", …" : ""}`
+    : `"${node}.${name}" fits ${found.size} keyed elements, ${shown}${paths.length > 6 ? ", …" : ""}, and keys alone cannot tell ${paths.length === 1 ? "them" : "some of them"} apart: give the groups that hold them keys of their own, different from each other`;
 }
 
 /**

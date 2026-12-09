@@ -945,3 +945,21 @@ Thirteen Claude Code sessions built stories on vizmode.ai on the evening of 2026
 - **Cause:** comparisons give booleans, which `combine`, `mapNumeric` and `num` refused.
 - **Fix:** each of the three counts a boolean as 1 or 0 (`counted`), so a comparison works in `+ - * / % ^`, in unary minus, and as an argument to the math functions. Alone a comparison is still true or false, for props that take either: `show`, toggles, a ternary's test. The manual's list of what expressions read now says "comparisons (1 or 0 in arithmetic: "(x > 1) * (y < 2)")".
 - **Tests:** `scene/test/expr.test.ts` covers clamp with one, two and three arguments, and comparisons in `*`, `+`, unary minus, a list broadcast and `max`, and alone.
+
+**8. A part can be named by its path through nested groups.** One session drew two groups, keyed "log" and "counter", each holding cells keyed r0…r11. It could not name "win.counter.r10": "no part or keyed element "counter.r10"; it has keyed elements r0…r11". "win.r10" lit both r10s without a word.
+- **Cause:** a name inside a node matched a mark when the name was one of the keys on the mark's key path (`elementKeys(m).includes(name)`), so a name was a single key and nothing else.
+- **Fix** (`scene/src/parts.ts`):
+  - `elementEnd` and `inElement` read a name as a key, as before, or as a path of keys, "counter.r10", each inside the one before. It need not be just inside: made-up keys such as group0 are skipped, as `elementKeys` skips them. A key that itself holds a dot, as a Callouts label keyed "counter.r0" does, still matches whole first.
+  - `elementMarks` uses it, and so every place a part resolves through it takes paths: focus and pulse (`partMarks`), flash and shake, flow waypoints, `place` against a part, expressions' `@win.counter.r10`, a label's "to", remove, and the lint's leader and cutaway checks. Those last went through `elementKeys(m).includes(part)` directly and now use `inElement`.
+- **Ambiguity:** `ambiguousPath` names the error when a path fits more than one element. For example, "win.counter.r1" with a counter group inside both group "a" and group "b" gives:
+
+  > "win.counter.r1" fits 2 keyed elements, so it names none of them; name one by its whole path: "win.a.counter.r1", "win.b.counter.r1"
+
+  When keys alone cannot tell the elements apart (their groups are unkeyed), it says to key the groups. A path that is ambiguous never becomes a part, so `unresolved` reports it for place, names and reads, and `partMarks` reports it for emphasis.
+- **Unchanged:** a single key still names every element keyed so, as it always has. Stories that pulse "s.label" for every row keep working, so that case is not an error.
+- **A gap found on the way:** a flow's waypoint inside a node was never checked. A flow to "win.r7", which isn't there, passed and silently skipped the waypoint. Core's `validate.ts` now checks a flow's names as it checks a pulse's: a bare anchor is a waypoint, and a layout's item set is skipped.
+- **Wording:** the manual's line on naming parts gains "A key names every element keyed so; where groups repeat keys, a path of keys names one: "win.counter.r10"."
+- **Tests:** `host-local/test/part-paths.test.ts` covers each use of a path:
+  - focus, pulse, flow, a Text placed beside, a Callouts label and a remove, on a component whose groups repeat keys, with the drawing checked;
+  - a path no element fits, as an error in focus, pulse, flow and remove;
+  - the ambiguous path, and the whole path that resolves it.

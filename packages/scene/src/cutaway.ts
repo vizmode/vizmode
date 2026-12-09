@@ -14,7 +14,7 @@ import { multiply, scale, translate } from "./geometry.ts";
 import type { Clip, Mark } from "./mark.ts";
 import { pathBounds, pointAt, transformPath } from "./path.ts";
 import type { Path } from "./path.ts";
-import { AUTO_KEY, elementKeys } from "./parts.ts";
+import { AUTO_KEY, inElement } from "./parts.ts";
 
 /** A cutaway's window in scene space, and the key its marks share. */
 export interface Window {
@@ -42,14 +42,13 @@ export function windowOf(
       continue;
     }
     const prefix = m.key.slice(0, -"/window".length);
-    const own = elementKeys(m);
     const held =
-      own.includes(part) ||
+      inElement(m, part) ||
       marks.some(
         (x) =>
           x.node === node &&
           x.key.startsWith(`${prefix}/`) &&
-          elementKeys(x).includes(part),
+          inElement(x, part),
       );
     if (held) {
       return { prefix, path: transformPath(m.path, m.matrix) };
