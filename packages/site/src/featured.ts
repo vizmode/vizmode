@@ -1,8 +1,13 @@
 /**
  * The home page's "More stories": gallery stories chosen by hand, in
  * the order they show, or a series in the gallery, named by its page's
- * id, which shows as its card does there. The row is part of the prerendered page and
- * changes only with a deploy, never with the gallery's ranking.
+ * id, which shows as its card does there. Which stories, their cards
+ * and their posters change only with a deploy, never with the
+ * gallery's ranking. But the row is a server island (FeaturedRow), and
+ * shows only those still in the gallery as it is asked
+ * (FeaturedCheck): a story its author takes out of the gallery, or
+ * deletes with their account, leaves the home page at once, as it
+ * leaves the gallery, without waiting for a deploy.
  *
  * To change it, edit FEATURED, then run
  *
@@ -15,7 +20,12 @@
  * public/featured/. The build itself never asks the gallery.
  */
 
-import type { CompactSeries, CompactStory } from "./contract/contract.ts";
+import type {
+  CompactSeries,
+  CompactStory,
+  StoryService,
+} from "./contract/contract.ts";
+import type { SeriesService } from "./contract/series.ts";
 import cards from "./featured.json" with { type: "json" };
 
 /**
@@ -59,3 +69,52 @@ export function featuredStories(): readonly Featured[] {
     return { story, poster: featuredPoster(id) };
   });
 }
+
+/** What the check asks of the story service. */
+export type GalleryLookup = Pick<StoryService, "galleryStory"> &
+  Pick<SeriesService, "series">;
+
+/**
+ * Which featured stories are still in the gallery, asked of the story
+ * service at most once a minute in each Worker instance, so the home
+ * page costs it next to nothing. A story or series no longer there is
+ * left out; and if the service can't say, none is shown, rather than
+ * one that may be gone.
+ */
+export class FeaturedCheck {
+  readonly #every: number;
+  #kept: { readonly at: number; readonly row: readonly Featured[] } | null =
+    null;
+
+  constructor(every = 60_000) {
+    this.#every = every;
+  }
+
+  async row(
+    service: GalleryLookup,
+    now: number = Date.now(),
+  ): Promise<readonly Featured[]> {
+    if (this.#kept !== null && now - this.#kept.at < this.#every) {
+      return this.#kept.row;
+    }
+    const all = featuredStories();
+    let row: readonly Featured[];
+    try {
+      const still = await Promise.all(
+        all.map(async ({ story }) =>
+          "kind" in story && story.kind === "series"
+            ? (await service.series(story.id, null))?.access === "published"
+            : (await service.galleryStory(story.id)) !== null,
+        ),
+      );
+      row = all.filter((_, i) => still[i]);
+    } catch {
+      row = [];
+    }
+    this.#kept = { at: now, row };
+    return row;
+  }
+}
+
+/** The Worker instance's check, which the home page's row asks. */
+export const featuredCheck = new FeaturedCheck();

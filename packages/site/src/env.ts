@@ -113,6 +113,12 @@ export interface Env {
    * not a secret. Unset or empty, no page carries the beacon.
    */
   readonly VIZMODE_WEB_ANALYTICS_TOKEN?: string;
+  /**
+   * "1" on a local stack, whose gallery holds none of production's
+   * stories: the home page's featured row shows as committed, without
+   * asking the gallery (FeaturedRow). Never on an https origin.
+   */
+  readonly VIZMODE_FEATURED_UNCHECKED?: string;
   /** The static files (public/), as the adapter binds them. */
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
   /** Requests per address, at the edge (limits.ts). */

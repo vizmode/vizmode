@@ -238,7 +238,13 @@ void suite(
           },
           {
             configPath: siteConfig,
-            vars: { VIZMODE_STORIES: "service", VIZMODE_ORIGIN: SITE },
+            vars: {
+              VIZMODE_STORIES: "service",
+              VIZMODE_ORIGIN: SITE,
+              // This gallery holds none of production's featured stories:
+              // the home page shows them as committed (FeaturedRow).
+              VIZMODE_FEATURED_UNCHECKED: "1",
+            },
           },
         ],
       });
@@ -675,12 +681,15 @@ void suite(
               (name, frame) => look(tab, at(name), frame),
             );
             // Its "More stories": the featured stories, chosen by hand
-            // and built into the page, in order, each its compact
-            // gallery card linking to its story's page, its poster
-            // served by the site itself.
+            // and asked for as the page loads (a server island), in
+            // order, each its compact gallery card linking to its story's
+            // page, its poster served by the site itself.
             const more = tab.locator("section.more-section");
             await more.scrollIntoViewIfNeeded();
-            const cards = more.locator("ul.more-stories > li.card.compact");
+            const cards = more.locator(
+              "ul.more-stories > li.card.compact:not(.waiting)",
+            );
+            await cards.first().waitFor();
             const shown = await cards.evaluateAll((lis) =>
               lis.map((li) => ({
                 title: li.querySelector("a.title")?.textContent ?? "",
