@@ -1451,13 +1451,6 @@ function contextOf(domain: PublicDomain): Public.Context {
     while (HandleOps.backfill({ context }) > 0) {
       // A batch at a time, until everyone owed a handle has one.
     }
-    // The read model's first fill, after the deploy that adds it: its
-    // alarm writes it a batch at a time.
-    if (MirrorOps.startFill({ context })) {
-      context.storage
-        .setAlarm(Date.now() + 1000)
-        .catch((err: unknown) => console.error(err));
-    }
     domain.context = context;
   }
   return domain.context;

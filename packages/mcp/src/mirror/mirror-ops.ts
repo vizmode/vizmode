@@ -352,35 +352,6 @@ function failForTest(access: MirrorContextAccess): void {
   }
 }
 
-/**
- * Starts the read model's first fill, once: the first time the
- * PublicDomain wakes with the outbox in place, as after the deploy that
- * adds it, every entity it holds is marked, for its alarm to write a
- * batch at a time, and the lists are purged once written, in case the
- * edge kept one while the read model was empty. Answers whether it
- * started one now, for the caller to set the alarm. The maintainer's
- * backfill (backfillStep) does the same, and more, by hand.
- */
-export function startFill(access: MirrorContextAccess): boolean {
-  const { sql } = access.context;
-  const started = rows<{ value: number }>(
-    sql,
-    "SELECT value FROM MirrorState WHERE name = 'filled'",
-  )[0];
-  if (started !== undefined) {
-    return false;
-  }
-  access.context.storage.transactionSync(() => {
-    MirrorD1.markAll(sql);
-    MirrorSql.markPurges(sql, [LISTS]);
-    sql.exec(
-      "INSERT OR REPLACE INTO MirrorState (name, value) VALUES ('filled', ?)",
-      Date.now(),
-    );
-  });
-  return true;
-}
-
 /** What the backfill and the verification answer, a page at a time. */
 export interface Step {
   /** Keys marked, or compared, in this step. */

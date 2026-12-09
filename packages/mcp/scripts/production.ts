@@ -612,6 +612,11 @@ function siteProblems(s: Config, a: Config, m: Config): string[] {
       "vizmode-mcp's VIZMODE_APP_ORIGIN and vizmode's VIZMODE_ORIGIN differ",
     );
   }
+  if (varOf(s, "VIZMODE_EDGE_CACHE") !== "off") {
+    out.push(
+      'vizmode: VIZMODE_EDGE_CACHE must be "off" as committed; deploy.ts turns it on only where vizmode-mcp can purge (CLOUDFLARE_PURGE_TOKEN)',
+    );
+  }
   const stories = varOf(s, "VIZMODE_STORIES");
   if (stories !== "viewer" && stories !== "service") {
     out.push(

@@ -57,9 +57,9 @@ export interface Env {
   readonly reads: D1Database;
   /**
    * A secret: an API token with Cache Purge on the site's zone, which
-   * the PublicDomain purges the edge's caches with (purge/). Required
-   * in production, where the site caches at the edge; unset locally,
-   * where purges are only logged.
+   * the PublicDomain purges the edge's caches with (purge/). Optional:
+   * the site's deploy turns its edge cache on only where it is set;
+   * unset, nothing is kept at the edge and purges are only logged.
    */
   readonly CLOUDFLARE_PURGE_TOKEN?: string;
   /** The site's zone, by name, that purges reach: vizmode.ai. */
