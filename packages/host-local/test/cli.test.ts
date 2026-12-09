@@ -61,6 +61,29 @@ void suite("the vizmode command", () => {
     }
   });
 
+  void test("VizMode's home is its user's alone, even one made open before", async () => {
+    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
+    // As the default umask made ~/.vizmode: open to every user.
+    await fs.chmod(home, 0o755);
+    await run(
+      process.execPath,
+      [
+        cli,
+        "beat",
+        JSON.stringify({ script: [{ say: "A private line." }] }),
+        "-s",
+        "p",
+      ],
+      { env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" } },
+    );
+    assert.ok(
+      (await fs.stat(path.join(home, "sessions", "p", "session.json"))).size >
+        0,
+    );
+    assert.equal((await fs.stat(home)).mode & 0o777, 0o700);
+    await fs.rm(home, { recursive: true });
+  });
+
   void test("delete takes a session's folder, whole, only with --yes, and nothing else", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
     const beat = path.join(home, "beat.json");

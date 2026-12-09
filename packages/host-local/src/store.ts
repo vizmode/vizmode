@@ -22,6 +22,20 @@ export function sessionsDir(): string {
     : path.join(os.homedir(), ".vizmode", "sessions");
 }
 
+/**
+ * Makes VizMode's home (~/.vizmode, or $VIZMODE_HOME) this user's
+ * alone: it holds every story, its narration, the feedback Claude
+ * filed and the server's log, which a computer's other users have no
+ * business reading. One made before with the default umask, open to
+ * every user, is narrowed too.
+ */
+export async function keepHomePrivate(
+  home: string = path.dirname(sessionsDir()),
+): Promise<void> {
+  await fs.mkdir(home, { recursive: true, mode: 0o700 });
+  await fs.chmod(home, 0o700);
+}
+
 /** The last pending event append, by session directory. */
 const APPENDS = new Map<string, Promise<void>>();
 
