@@ -1156,7 +1156,7 @@ export function applyChange(
       checkVia(step, ids);
     }
     const nodes = scene.nodes.map((n) =>
-      targets.includes(n.id) ? setNode(n, step) : n,
+      targets.includes(n.id) ? setNode(n, step, library) : n,
     );
     return { scene: { ...scene, nodes }, nodes: [...targets] };
   }
@@ -1667,6 +1667,22 @@ function itemKey(item: unknown): string | undefined {
 }
 
 /**
+ * The keys of a list's items: as the node's component keys them, if it
+ * says (`itemKeys`), and otherwise each by `itemKey`.
+ */
+type ListKeys = (list: readonly PropValue[]) => (string | undefined)[];
+
+function listKeys(n: SceneNode, prop: string, library: Library): ListKeys {
+  const comp = library.get(n.use);
+  return (list) => {
+    const own = comp?.itemKeys?.({ ...(n.props ?? {}), [prop]: list }, prop);
+    return own === undefined || own.length !== list.length
+      ? list.map(itemKey)
+      : [...own];
+  };
+}
+
+/**
  * Applies a list edit: drops the items keyed as "drop" lists, then
  * adds each item of "add", in place of the item with its key if there
  * is one, so a label's text can change where it stands, and at the end
@@ -1677,6 +1693,7 @@ function editList(
   prop: string,
   current: PropValue | undefined,
   edit: ListEdit,
+  keysOf: ListKeys = (list) => list.map(itemKey),
 ): PropValue {
   const where = `node "${n.id}": prop "${prop}"`;
   if (current !== undefined && !Array.isArray(current)) {
@@ -1696,19 +1713,20 @@ function editList(
     );
   }
   let items = [...((current ?? []) as readonly PropValue[])];
-  const keys = () => items.map(itemKey);
+  const keys = () => keysOf(items);
   for (const name of edit.drop ?? []) {
     const at = keys().indexOf(name);
     if (at < 0) {
       const have = keys().filter((k): k is string => k !== undefined);
       throw new BeatError(
-        `${where}: "drop" names "${name}", but no item of "${prop}" is keyed so${suggest(name, have)}; ${have.length === 0 ? "it is empty" : `its keys are ${have.map((k) => `"${k}"`).join(", ")}`}`,
+        `${where}: "drop" names "${name}", but no item of "${prop}" is keyed so${suggest(name, have)}; ${have.length > 0 ? `its keys are ${have.map((k) => `"${k}"`).join(", ")}` : items.length === 0 ? "it is empty" : "none of its items has a key"}`,
       );
     }
     items = items.filter((_, i) => i !== at);
   }
   for (const item of edit.add ?? []) {
-    const key = itemKey(item);
+    // Its key as it would stand at the end of the list.
+    const key = keysOf([...items, item]).at(-1);
     if (key === undefined) {
       throw new BeatError(
         `${where}: an item to add needs "to", the part it names, or a "key", so it can be found again; got ${JSON.stringify(item)}`,
@@ -1724,13 +1742,13 @@ function editList(
   return items;
 }
 
-function setNode(n: SceneNode, step: SetStep): SceneNode {
+function setNode(n: SceneNode, step: SetStep, library: Library): SceneNode {
   let props: Record<string, PropValue> = { ...(n.props ?? {}) };
   for (const [k, v] of Object.entries(step.props ?? {})) {
     if (v === null) {
       delete props[k];
     } else if (isListEdit(v)) {
-      props[k] = editList(n, k, props[k], v);
+      props[k] = editList(n, k, props[k], v, listKeys(n, k, library));
     } else {
       props[k] = v;
     }

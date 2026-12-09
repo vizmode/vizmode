@@ -28,7 +28,13 @@ import { BeatError, component } from "@vizmode/scene/fold";
 import { SIGNATURE, signature } from "./signature.ts";
 
 /** The hooks a fold calls, each with the props as the beat writes them. */
-export const HOOKS = ["arrivals", "itemParts", "itemGroups", "addTo"] as const;
+export const HOOKS = [
+  "arrivals",
+  "itemParts",
+  "itemGroups",
+  "itemKeys",
+  "addTo",
+] as const;
 
 export type HookName = (typeof HOOKS)[number];
 
@@ -99,6 +105,7 @@ const PENDING: Readonly<Record<HookName, unknown>> = {
   arrivals: undefined,
   itemParts: undefined,
   itemGroups: undefined,
+  itemKeys: undefined,
   addTo: "(being checked)",
 };
 
