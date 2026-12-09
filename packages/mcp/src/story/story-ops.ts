@@ -206,10 +206,13 @@ export function hostOf(
     }),
     compiler: new IsolateCompiler(env.LOADER),
     rasterizer: new IsolateRasterizer(env.LOADER),
-    engine: new RemoteEngine(loaderTransport(env.LOADER), {
-      build: BUILDS.engine,
-      memo: sqlMemo(context.sql),
-    }),
+    engine: new RemoteEngine(
+      loaderTransport(env.LOADER, context.entity.studioId),
+      {
+        build: BUILDS.engine,
+        memo: sqlMemo(context.sql),
+      },
+    ),
     tts: ttsOf(env),
     // A person's voice is metered against their minutes (usage-ops.ts).
     ...(UsageOps.personOf(context) === null

@@ -424,6 +424,19 @@ function fromCheckNote(from: FromCheck | undefined): string {
 }
 
 /** How a check that passed is committed without sending it again. */
+/**
+ * The longest report scene_feedback keeps: pages of it, far past any
+ * report a session has sent, so that no call stores or logs megabytes.
+ */
+export const FEEDBACK_MAX = 20_000;
+
+/**
+ * The longest text a view's event or diagnostic keeps, each field cut
+ * to it: they are stored with the story and read back to Claude, and a
+ * view is anyone's to call.
+ */
+export const VIEW_TEXT_MAX = 2_000;
+
 const COMMIT_CHECKED = 'Commit it: scene_beat {"checked": true}.';
 
 /** How a check's beat is fixed without sending it again. */
@@ -1023,7 +1036,15 @@ export function registerTools(
       title: "VizMode: report a problem or a missing capability",
       description:
         "Tell VizMode's developers what got in your way: something the format could not express, an error that did not tell you how to fix it, a picture that came out wrong, or a capability you needed. Be specific. Use it when the user asks you to report on VizMode, or when something blocks you.",
-      inputSchema: z.object({ message: z.string().min(1) }),
+      inputSchema: z.object({
+        message: z
+          .string()
+          .min(1)
+          .max(
+            FEEDBACK_MAX,
+            `a report is at most ${FEEDBACK_MAX} characters; say the essentials, and send a second report for the rest`,
+          ),
+      }),
     },
     async ({ message }) => {
       const host = sessions.current.host;
@@ -1791,7 +1812,7 @@ export function registerViewTools(
         return { content: [text("ok")] };
       }
       await storeOf(id).appendEvent({
-        ...stripUndefined(event),
+        ...cutTexts(stripUndefined(event)),
         at: new Date().toISOString(),
       } as ViewerEvent);
       return { content: [text("ok")] };
@@ -1811,11 +1832,21 @@ export function registerViewTools(
     },
     ({ session: id, message }) => {
       sessions.current.host.log?.(
-        `view${id === undefined ? "" : ` ${id}`}: ${message}`,
+        `view${id === undefined ? "" : ` ${id.slice(0, 100)}`}: ${message.slice(0, VIEW_TEXT_MAX)}`,
       );
       return { content: [text("ok")] };
     },
   );
+}
+
+/** An event with each of its texts cut to VIEW_TEXT_MAX characters. */
+function cutTexts<T extends object>(o: T): T {
+  return Object.fromEntries(
+    Object.entries(o).map(([k, v]) => [
+      k,
+      typeof v === "string" ? v.slice(0, VIEW_TEXT_MAX) : v,
+    ]),
+  ) as T;
 }
 
 function stripUndefined<T extends object>(o: T): T {

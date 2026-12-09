@@ -125,7 +125,23 @@ export function codeSaid(text: string): Said[] {
     m.index,
     m.index + m[0].length,
   ]);
-  const inTicks = (i: number) => ticked.some(([a, b]) => i > a! && i < b!);
+  // The ticked stretches are in order and apart, so the one that may
+  // hold `i` is the last to start before it: found by halving, as a
+  // line of thousands of ticks once took seconds to scan for each word.
+  const inTicks = (i: number) => {
+    let lo = 0;
+    let hi = ticked.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (ticked[mid]![0]! < i) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    const t = ticked[lo - 1];
+    return t !== undefined && i < t[1]!;
+  };
   const out: Said[] = [];
   for (const chunk of text.matchAll(/\S+/g)) {
     const raw = chunk[0];
