@@ -489,6 +489,22 @@ function emptyIdleMs(env: Studio.Context["env"]): number {
 }
 
 /**
+ * How long a draft is kept after anything last reached it: an
+ * explainer that never showed a beat but holds something, a component
+ * checked and never committed, a library, a picture or a name. The
+ * person's list never shows one, so they could never delete it
+ * themselves; past this, its conversation is long over, and it is
+ * deleted as the person deleting a story would (story-ops.ts).
+ */
+export const DRAFT_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** The draft idle time, which only the tests shorten (cloudflare.ts). */
+function draftIdleMs(env: Studio.Context["env"]): number {
+  const given = Number(env.VIZMODE_DRAFT_IDLE_MS);
+  return Number.isFinite(given) && given > 0 ? given : DRAFT_IDLE_MS;
+}
+
+/**
  * Sets the clean-up's alarm for when a new explainer could first go,
  * unless it is set sooner: one set for later, by a longer idle time
  * before, is brought forward.
@@ -524,8 +540,10 @@ const SWEEP_AT = "sweep-at";
  * nominates those never listed: each explainer decides for itself, from
  * its own storage, and keeps anything holding a beat ever committed, a
  * component, a pending check, a picture, narration or a name
- * (story-ops.ts). One that committed a beat is listed, should its
- * listing not say so: it showed one before its studio kept when.
+ * (story-ops.ts), until such a draft, never shown, lies idle for
+ * DRAFT_IDLE_MS, when it is deleted whole. One that committed a beat is
+ * listed, should its listing not say so: it showed one before its
+ * studio kept when.
  *
  * The listing is read a batch at a time, longest idle first, and a run
  * asks about SWEEP_RUN at most: past that, it keeps its place and the
@@ -571,7 +589,10 @@ export async function sweep(access: StudioContextAccess): Promise<void> {
   }
 }
 
-/** Asks one idle, empty explainer whether it may go, and forgets it if so. */
+/**
+ * Asks one idle explainer never listed whether it may go, and forgets
+ * it if so, and its place in any series.
+ */
 async function sweepOne(
   access: StudioContextAccess,
   e: Studio.ExplainerVal,
@@ -585,9 +606,16 @@ async function sweepOne(
       e,
       { studioId },
       idle,
+      draftIdleMs(context.env),
     );
     if (verdict === "discarded") {
       StudioSql.deleteExplainer(context.storage, e);
+      const left = context.storage.transactionSync(() =>
+        SeriesOps.forgetStoryRows(context.sql, studioId, e.storyId, Date.now()),
+      );
+      if (left !== null) {
+        await SeriesOps.tell(access, [left], []);
+      }
       console.log(`vizmode studio ${studioId}: discarded ${e.storyId}`);
     } else if (verdict === "shown") {
       StudioSql.markListed(context.sql, e);

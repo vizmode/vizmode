@@ -491,14 +491,26 @@ export class StoryDomain extends DurableObject<Env> {
    * Discards the explainer if nothing was ever made in it and nothing
    * has reached it for `idleMs`, as its studio's clean-up asks: its
    * storage goes, and with nothing made in it, it has nothing in R2 of
-   * its own, and holds no asset but what a refused copy may have.
+   * its own, and holds no asset but what a refused copy may have. A
+   * draft that never showed a beat and lay idle for `draftIdleMs` is
+   * deleted whole, as the person deleting a story would (deleteStory).
    */
   async discardIfEmpty(
     caller: Story.Caller,
     idleMs: number,
-  ): Promise<"discarded" | Exclude<StoryOps.Emptiness, "empty">> {
+    draftIdleMs: number,
+  ): Promise<"discarded" | Exclude<StoryOps.Emptiness, "empty" | "abandoned">> {
     const context = this.#check(caller);
-    const verdict = StoryOps.emptiness({ context }, Date.now(), idleMs);
+    const verdict = StoryOps.emptiness(
+      { context },
+      Date.now(),
+      idleMs,
+      draftIdleMs,
+    );
+    if (verdict === "abandoned") {
+      await this.deleteStory(caller);
+      return "discarded";
+    }
     if (verdict !== "empty") {
       return verdict;
     }
