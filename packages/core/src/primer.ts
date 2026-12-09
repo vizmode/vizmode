@@ -10,6 +10,7 @@
 
 import type { Library } from "@vizmode/scene/fold";
 import { CATEGORY_IDS } from "./categories.ts";
+import { EXPRESSION_ONLY, sharedFunctions } from "./functions.ts";
 import { guideIndex, guidePageFor } from "./guides.ts";
 import { STORY_TITLE_LIMIT } from "./naming.ts";
 import { signature } from "./signature.ts";
@@ -90,7 +91,8 @@ One relation per axis. A node with no relation stays where its component draws i
 
 EXPRESSIONS
 {"$": "…"} computes a value. It is accepted by: any prop, at any depth (a point, a color, one entry of a list, or a whole list or object), except names of nodes; a node's "opacity" (0 to 1; a comparison gives 1 or 0) and "rotate"; a relation's numbers and points (origin, center, offset, gap, margin, pad, width, height, scale), so a label can follow a point; and a derived param, {"params": {"g": {"$": "max(0, day * (temp - 50))"}}}, which every expression then reads by name and nothing sets (guide: interaction). Nothing else takes one: ids (of a node, in a step, in a relation, or in a prop such as a label's "to" or a Row's items, and so the lists that hold them), "use", "z" and step keys are written out. To show a label only sometimes, compute its "show".
-It reads params by name ("lr * 10") and points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), with [x, y] vector maths, sin cos tan sqrt abs exp log min max clamp (to 0..1 unless given bounds) lerp len dist norm polar round str fixed, interp and dual (guide: math), mix(color, color, t), PI, comparisons (1 or 0 in arithmetic: "(x > 1) * (y < 2)"), a ? b : c, "text " + value, 'single-quoted strings', and lists and objects: "print ? [{lines: 5, style: 'squiggle'}] : []".
+It reads params by name ("lr * 10") and points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), with [x, y] vector maths and these functions, the same as a component's own (guide: components): {{SHARED}}; and in expressions alone {{EXPRESSION_ONLY}}.
+Operators: + - * / ^ (a power) and % (never negative: "-1 % 3" is 2); comparisons < <= > >= == !=, true or false alone and 1 or 0 in arithmetic ("(x > 1) * (y < 2)"), which flips a value at a moment: "ph > 0.5" is 0, then 1; && || ! (each && and || gives one of its sides: "n > 0 && n"); a ? b : c; "text " + value. Strings take 'single' or "double" quotes, and a backslash keeps the next character as written ('it\'s'), so a line break inside one is a real one, written "\n" in the JSON around it. Lists and objects: "print ? [{lines: 5, style: 'squiggle'}] : []", and .x, .y, [i] or .name read from them.
 Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its center, @eq.lr.top its top). Append .x or .y for one coordinate. @mem[pc] is item pc of a layout, from 0, and @code.line(pt) line pt of a Code node; between two whole numbers they read between the two. A node may not read itself.
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 
@@ -147,7 +149,9 @@ export function manual(library: Library): string {
     .replace("{{INDEX}}", index)
     .replace("{{GUIDES}}", guideIndex())
     .replace("{{CATEGORIES}}", CATEGORY_IDS.map((c) => `"${c}"`).join(", "))
-    .replace("{{TITLE_LIMIT}}", String(STORY_TITLE_LIMIT));
+    .replace("{{TITLE_LIMIT}}", String(STORY_TITLE_LIMIT))
+    .replace("{{SHARED}}", sharedFunctions())
+    .replace("{{EXPRESSION_ONLY}}", EXPRESSION_ONLY);
 }
 
 /**
