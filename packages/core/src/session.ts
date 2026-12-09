@@ -1008,7 +1008,7 @@ export class Session {
       const result = await this.#check(from.input, options, (beat) => {
         seen = beat;
       });
-      if (!result.ok && putBack !== undefined) {
+      if (!result.ok && putBack !== undefined && from.fromCheck !== undefined) {
         await putBack();
         return { ...result, basis, fromCheck: from.fromCheck };
       }
