@@ -81,8 +81,12 @@ interface DispositionRecord {
   readonly issue?: string;
   /** Why, for `dismissed` and `escalated`. */
   readonly reason?: string;
-  /** On a cleared record, the escalation that came before it. */
-  readonly escalated?: { readonly at: string; readonly reason: string };
+  /**
+   * On a cleared record, the escalation that came before it: its reason
+   * gone once the report was deleted with its account, since triage's
+   * words may quote it.
+   */
+  readonly escalated?: { readonly at: string; readonly reason?: string };
 }
 
 /** A report as triage reads it: where it stands, and its content while kept. */
@@ -275,7 +279,9 @@ function recordOf(
           : {
               escalated: {
                 at: iso(row.escalatedAt),
-                reason: row.escalatedReason ?? "",
+                ...(row.escalatedReason === null
+                  ? {}
+                  : { reason: row.escalatedReason }),
               },
             }),
       };
@@ -345,7 +351,11 @@ function cleared(
   };
 }
 
-/** A report cleared: its disposition kept, and whose it was forgotten. */
+/**
+ * A report cleared: its disposition kept, and whose it was forgotten.
+ * Deleted with its account, it keeps no word of triage's either: an
+ * escalation's reason may quote the report.
+ */
 function forgotten(
   row: FeedbackIndexed,
   now: number,
@@ -355,6 +365,7 @@ function forgotten(
   return {
     ...row,
     personId: null,
+    ...(disposition === "deleted" ? { escalatedReason: null } : {}),
     state: "cleared",
     clearedAt: now,
     disposition,
