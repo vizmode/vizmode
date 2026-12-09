@@ -26,7 +26,13 @@
  *       with the maintainer's decisions
  *   POST /review/agent                          {"mode"?, "ceilingDollars"?}
  *       sets them; assist and auto need ANTHROPIC_API_KEY set
- *   POST /review/submissions/:galleryId         {"decision", "reason"?, "target"?}
+ *   GET  /review/agent/disagreements
+ *       the maintainer's decisions of the last 90 days that differ from
+ *       the agent's verdict on the same revision: {"disagreements"}
+ *   POST /review/agent/withdrawn                {"galleryIds"}
+ *       marks the maintainer's declines of these as withdrawn, judging
+ *       nothing of their content, so agreement leaves them out: {"marked"}
+ *   POST /review/submissions/:galleryId         {"decision", "reason"?, "target"?, "withdrawn"?}
  *       a decision on what the GET answers, or on `target`; approving a
  *       change puts it in the gallery in place of the version there
  *   GET  /review/series[?state=], POST /review/series, GET|DELETE
@@ -109,6 +115,7 @@ import {
   issuersRoute,
   membersRoute,
 } from "./review-issuers.ts";
+import type { Reviewing } from "./review-ops.ts";
 import { importStory } from "./review-ops.ts";
 import { PROMO_PATH, promoRoute } from "./review-promo.ts";
 import { SERIES_PATH, decideSeries, seriesRoute } from "./review-series.ts";
@@ -210,6 +217,35 @@ async function agentRoute(env: Env, request: Request): Promise<Response> {
   return json(await pd.setReviewAgent(change));
 }
 
+/** The most submissions one `review agent withdrawn` marks. */
+const MAX_WITHDRAWN = 100;
+
+/**
+ * Marks the maintainer's declines of the submissions named as
+ * withdrawn, judging nothing of their content, so the agent's agreement
+ * leaves them out: for declines made before `decline --withdrawn` was.
+ */
+async function withdrawnRoute(env: Env, request: Request): Promise<Response> {
+  if (request.method !== "POST") {
+    throw new HttpError(405, "mark declines withdrawn with POST");
+  }
+  const body = (await request.json().catch(() => null)) as {
+    galleryIds?: unknown;
+  } | null;
+  const ids = body?.galleryIds;
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > MAX_WITHDRAWN ||
+    !ids.every((id) => typeof id === "string" && /^[\w-]{1,64}$/.test(id))
+  ) {
+    throw new HttpError(400, `galleryIds: 1 to ${MAX_WITHDRAWN} gallery ids`);
+  }
+  return json({
+    marked: await publicDomain(env).reviewWithdrawn(ids as string[]),
+  });
+}
+
 /** What `review list` shows of the agent's latest verdict on each. */
 function agentSummary(v: Verdict.Val) {
   return {
@@ -263,9 +299,13 @@ async function importRoute(env: Env, request: Request): Promise<Response> {
   if (!imported.ok) {
     throw new HttpError(imported.status, imported.error);
   }
+  // Who decides it, so the maintainer is told whether to approve it
+  // or to wait for the agent's verdict.
+  const agent = await publicDomain(env).reviewAgent();
+  const review: Reviewing = { mode: agent.mode, agent: agent.configured };
   return "plan" in imported
-    ? json(imported.plan)
-    : json(imported.submission, 201);
+    ? json({ ...imported.plan, review })
+    : json({ ...imported.submission, review }, 201);
 }
 
 const ASSETS_PREFIX = "/review/assets";
@@ -651,6 +691,17 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   if (url.pathname === AGENT_PATH) {
     return agentRoute(env, request);
   }
+  if (url.pathname === `${AGENT_PATH}/disagreements`) {
+    if (request.method !== "GET") {
+      throw new HttpError(405, "read disagreements with GET");
+    }
+    return json({
+      disagreements: await publicDomain(env).reviewDisagreements(),
+    });
+  }
+  if (url.pathname === `${AGENT_PATH}/withdrawn`) {
+    return withdrawnRoute(env, request);
+  }
   if (
     url.pathname === SERIES_PATH ||
     url.pathname.startsWith(`${SERIES_PATH}/`)
@@ -766,10 +817,16 @@ export async function serve(env: Env, request: Request): Promise<Response> {
       decision?: unknown;
       reason?: unknown;
       target?: unknown;
+      withdrawn?: unknown;
     } | null;
     const decision = body?.decision;
     if (!DECISIONS.includes(decision as Publication.Decision)) {
       throw new HttpError(400, `decision: one of ${DECISIONS.join(", ")}`);
+    }
+    // A decline that judges nothing of the content, as a duplicate's.
+    const withdrawn = body?.withdrawn === true;
+    if (withdrawn && decision !== "decline") {
+      throw new HttpError(400, "withdrawn: only a decline is withdrawn");
     }
     const reason = typeof body?.reason === "string" ? body.reason : null;
     // A series' page names no story: its decision is the series'
@@ -791,6 +848,7 @@ export async function serve(env: Env, request: Request): Promise<Response> {
       decision as Publication.Decision,
       reason,
       targetOf(body?.target),
+      withdrawn,
     )) as Decided;
     if (!decided.ok) {
       throw new HttpError(decided.status, decided.error);

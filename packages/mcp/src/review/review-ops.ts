@@ -26,13 +26,16 @@
  */
 
 import type { CategoryId } from "@vizmode/core/categories";
+import type { PublicStory } from "@vizmode/core/hosted";
 import type { LicenseId, StoryLicense } from "@vizmode/core/licenses";
 import { licenseOf } from "@vizmode/core/licenses";
 import type { Env } from "../cloudflare.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import { publicDomain } from "../public/public-client.ts";
 import type * as Publication from "../publication/publication.ts";
+import * as PublicationR2 from "../publication/publication-r2.ts";
 import type { Submission } from "../publication/publication-ops.ts";
+import type { Mode } from "../reviewer/reviewer.ts";
 import { weighOriginal } from "../site/site-ops.ts";
 import * as StoryClient from "../story/story-client.ts";
 import type * as Studio from "../studio/studio.ts";
@@ -66,6 +69,13 @@ export interface Plan {
   /** A change already waiting on it, which the import would replace; null for none. */
   readonly waiting: Publication.ChangeState | null;
   readonly beats: Change<number>;
+  /**
+   * What the beats say and do, weighed beat by beat against the version
+   * review last approved: beats whose content differs, beats added and
+   * removed, and lines new or rewritten. Null where that version's
+   * public form is not kept, so nothing could be compared.
+   */
+  readonly content: Content | null;
   /** Every line is voiced, as an import requires. */
   readonly lines: { readonly voiced: number; readonly total: number };
   readonly title: Change<string>;
@@ -77,6 +87,30 @@ export interface Plan {
    * gallery shows meanwhile, or the story's own submission anew.
    */
   readonly as: "change" | "submission";
+}
+
+/** How the beats differ from the approved version's, as a dry run counts them. */
+export interface Content {
+  /** Beats in both, by id, whose script or settings differ. */
+  readonly changed: number;
+  /** Beats the import has and the approved version doesn't. */
+  readonly added: number;
+  /** Beats the approved version has and the import doesn't. */
+  readonly removed: number;
+  /** Lines whose words no line of the same beat said before. */
+  readonly lines: number;
+}
+
+/**
+ * Who decides what an import sends to review, as the import's answer
+ * says it: the review agent's mode, and whether it has a key to run
+ * with. In auto it decides, approving only when every check passes; in
+ * assist it may hold or decline, and approving is the maintainer's; in
+ * shadow or off, or without a key, the decision is the maintainer's.
+ */
+export interface Reviewing {
+  readonly mode: Mode;
+  readonly agent: boolean;
 }
 
 /** An import's outcome: its submission, or why not, as a route answers it. */
@@ -233,7 +267,15 @@ async function importInto(
   };
   const category = upload.category ?? own.category;
   if (upload.dryRun) {
-    return { ok: true, plan: planOf(own, upload, category, license) };
+    const approved = await PublicationR2.getPublicStory(
+      env.media,
+      { storyId: own.storyId },
+      own.revision,
+    );
+    return {
+      ok: true,
+      plan: planOf(own, upload, category, license, approved),
+    };
   }
   const ref = { storyId: own.storyId };
   await StoryClient.holdAssets(env, ref, CURATED, [...upload.assets.keys()]);
@@ -280,6 +322,7 @@ function planOf(
   upload: Upload,
   category: CategoryId,
   license: StoryLicense,
+  approved: PublicStory | null,
 ): Plan {
   const lines = upload.form.beats.flatMap((b) => b.lines);
   return {
@@ -288,6 +331,7 @@ function planOf(
     state: own.state,
     waiting: own.change?.state ?? null,
     beats: { from: own.entry.beats, to: upload.form.beats.length },
+    content: approved === null ? null : contentOf(approved, upload.form),
     lines: {
       voiced: lines.filter((l) => l.audio !== undefined).length,
       total: lines.length,
@@ -301,6 +345,49 @@ function planOf(
     license: { from: own.license, to: license },
     as: own.state === "published" ? "change" : "submission",
   };
+}
+
+/**
+ * How `next`'s beats differ from `approved`'s, beat by beat by id: a
+ * beat counts as changed when its beat, as sent, differs in anything
+ * (compared with its keys in order, so the order a store kept them in
+ * never counts), and a line as new or rewritten when no line of the
+ * same beat before said its words.
+ */
+export function contentOf(approved: PublicStory, next: PublicStory): Content {
+  const before = new Map(approved.beats.map((b) => [b.id, b]));
+  const ids = new Set(next.beats.map((b) => b.id));
+  let changed = 0;
+  let added = 0;
+  let lines = 0;
+  for (const b of next.beats) {
+    const was = before.get(b.id);
+    if (was === undefined) {
+      added += 1;
+      lines += b.lines.length;
+      continue;
+    }
+    if (canonical(was.beat) !== canonical(b.beat)) {
+      changed += 1;
+    }
+    const said = new Set(was.lines.map((l) => l.text));
+    lines += b.lines.filter((l) => !said.has(l.text)).length;
+  }
+  const removed = approved.beats.filter((b) => !ids.has(b.id)).length;
+  return { changed, added, removed, lines };
+}
+
+/** JSON with every object's keys in order, so equal values read the same. */
+function canonical(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v !== null && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : v,
+  );
 }
 
 /**

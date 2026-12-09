@@ -288,6 +288,113 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("a decline that judges nothing of the content is left out of agreement, and disagreements are listed by id", async () => {
+      type Agreement = {
+        compared: number;
+        agreed: number;
+        falseApprovals: number;
+        falseHolds: number;
+      };
+      const agreement = async () =>
+        (
+          JSON.parse((await review("agent", "--json")).out) as {
+            agreement: Agreement;
+          }
+        ).agreement;
+      const before = await agreement();
+      // Another person, so these stay inside ada's hourly publishing.
+      const p = await person(s, "bea@example.com", true, "claude-ai");
+      const first = (await call(p.client, "scene_get")).text;
+      await viewPage(
+        p.browser,
+        `/s/${/^session: ([\w-]+)$/m.exec(first)![1]!}`,
+      );
+      const bea: Person = {
+        ...p,
+        id: (p.browser.cookie(MCP, "__Host-vizmode-viewer") ?? "").split(
+          ".",
+        )[0]!,
+      };
+      const state = async (id: string) =>
+        (await stories<MyStory>("myStory", bea.id, id)).publication?.state;
+
+      // A duplicate taken out for its replacement: the agent approved
+      // it, and the decline says it judged nothing of the content.
+      const twin = await publish("A lesson told twice", bea);
+      assert.equal(agentOf(await verdictOn(twin.gid)).decision, "approve");
+      const out = await review(
+        "decline",
+        twin.gid,
+        "--withdrawn",
+        "--reason",
+        "Replaced by the same story under another id.",
+        "--yes",
+      );
+      assert.equal(out.code, 0, out.err);
+      assert.equal(await state(twin.id), "declined");
+      const marked = (await verdictOn(twin.gid)).verdicts.find(
+        (v) => v.source === "maintainer",
+      );
+      assert.equal(marked?.withdrawn, true);
+      assert.deepEqual(await agreement(), before, "agreement leaves it out");
+
+      // One declined so before the flag counts against the agent until
+      // it is marked, and is listed meanwhile, by its id.
+      const older = await publish("A lesson told twice, before", bea);
+      await verdictOn(older.gid);
+      assert.equal(
+        (await review("decline", older.gid, "--reason", "Replaced.", "--yes"))
+          .code,
+        0,
+      );
+      const counted = await agreement();
+      assert.equal(counted.compared, before.compared + 1);
+      assert.equal(counted.falseApprovals, before.falseApprovals + 1);
+      const listed = await review("agent", "--disagreements");
+      assert.equal(listed.code, 0, listed.err);
+      assert.match(
+        listed.out,
+        new RegExp(
+          `^${older.gid} {2}\\S+ {2}agent approve, you decline: it would have approved what you kept out, at \\w{12} · Replaced\\.$`,
+          "m",
+        ),
+      );
+      // The hold the maintainer overrode is there too, the other way.
+      assert.match(
+        listed.out,
+        /agent hold, you approve: it would have kept out what you approved/,
+      );
+      assert.ok(!listed.out.includes(twin.gid), "the withdrawn one is not");
+
+      const mark = await review("agent", "withdrawn", older.gid, "--yes");
+      assert.equal(mark.code, 0, mark.err);
+      assert.match(mark.out, /^1 decline marked withdrawn/);
+      assert.deepEqual(await agreement(), before);
+      assert.ok(
+        !(await review("agent", "--disagreements")).out.includes(older.gid),
+      );
+      // Marking again marks nothing; --withdrawn is a decline's alone.
+      assert.match(
+        (await review("agent", "withdrawn", older.gid, "--yes")).out,
+        /^0 declines marked withdrawn/,
+      );
+      assert.equal(
+        (
+          await review(
+            "hold",
+            older.gid,
+            "--withdrawn",
+            "--reason",
+            "x",
+            "--yes",
+          )
+        ).code,
+        2,
+      );
+      assert.deepEqual(refused(s.server), []);
+      await bea.client.close();
+    });
+
     void test("with the ceiling spent, a story is held without asking, and a rerun decides it", async () => {
       assert.equal((await review("agent", "ceiling", "0", "--yes")).code, 0);
       const { id, gid } = await publish("Over the ceiling");
