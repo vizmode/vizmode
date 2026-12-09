@@ -760,7 +760,7 @@ export function registerTools(
     {
       title: "Reopen an earlier session",
       description:
-        'Reopen a VizMode session by name, with its turns and components, so this conversation continues its scene. A restarted server starts empty; if this conversation used VizMode before, its earlier results name the session ("session: ..." heads every scene readout; older results show it in a viewer link, /s/<name>). Reopen that one instead of starting over.',
+        'Reopen a session by name, with its turns and components, so this conversation continues its scene. A restarted server starts empty; if this conversation used VizMode before, its earlier results name the session ("session: ..." heads every scene readout; older results show it in a viewer link, /s/<name>). Reopen that one instead of starting over.',
       inputSchema: z.object({ session: z.string().min(1) }),
     },
     async ({ session: id }) => {
@@ -878,7 +878,7 @@ export function registerTools(
   server.registerTool(
     "scene_series",
     {
-      title: "The user's series",
+      title: "List or change the user's series",
       description: SERIES_PRIMER,
       inputSchema: z.object({
         series: z
@@ -941,7 +941,7 @@ export function registerTools(
   server.registerTool(
     "scene_frame",
     {
-      title: "Picture of a state",
+      title: "Draw a moment of the scene",
       description: FRAME_PRIMER,
       inputSchema: z.object({
         beat: z
@@ -1012,7 +1012,7 @@ export function registerTools(
   server.registerTool(
     "scene_film",
     {
-      title: "Contact sheet of a beat over time",
+      title: "Film a beat",
       description: FILM_PRIMER,
       inputSchema: z.object({
         beat: z
@@ -1079,7 +1079,7 @@ export function registerTools(
   server.registerTool(
     "scene_library",
     {
-      title: "Components",
+      title: "List the components",
       description: LIBRARY_PRIMER,
       inputSchema: z.object({
         name: z
@@ -1213,7 +1213,7 @@ export function registerTools(
   server.registerTool(
     "scene_guide",
     {
-      title: "Start here, the manual and guides",
+      title: "Read the manual and guides",
       description: GUIDE_PRIMER,
       inputSchema: z.object({
         topic: z
@@ -1245,7 +1245,7 @@ export function registerTools(
     {
       title: "Report a problem or a missing capability",
       description:
-        "Tell VizMode's developers what got in your way: something the format could not express, an error that did not tell you how to fix it, a picture that came out wrong, or a capability you needed. Be specific. Use it when the user asks you to report on VizMode, or when something blocks you.",
+        "Tell the developers what got in your way: something the format could not express, an error that did not tell you how to fix it, a picture that came out wrong, or a capability you needed. Be specific. Use it when the user asks you to report on VizMode, or when something blocks you.",
       inputSchema: z.object({
         message: z
           .string()
@@ -1847,7 +1847,7 @@ export function registerViewTools(
   server.registerTool(
     "scene_view_state",
     {
-      title: "Session state",
+      title: "Read the session",
       description:
         "A session's beats and components. Given the stamp of the state it has, only whether that is still current.",
       inputSchema: z.object({
@@ -1914,7 +1914,7 @@ export function registerViewTools(
   server.registerTool(
     "scene_view_asset",
     {
-      title: "Narration audio",
+      title: "Read narration audio",
       description: "A piece of a session asset, base64.",
       inputSchema: z.object({
         session: z.string(),
@@ -1951,7 +1951,7 @@ export function registerViewTools(
     server.registerTool(
       "scene_view_chunk",
       {
-        title: "Fonts and MathJax",
+        title: "Read fonts and MathJax",
         description: "A piece of the viewer's fonts or MathJax, base64.",
         inputSchema: z.object({
           file: z.string().regex(CHUNK_FILE),
@@ -2036,7 +2036,7 @@ export function registerViewTools(
   server.registerTool(
     "scene_view_report",
     {
-      title: "Diagnostics",
+      title: "Report diagnostics",
       description: "What the view could and could not do.",
       inputSchema: z.object({
         session: z.string().optional(),

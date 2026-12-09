@@ -137,7 +137,7 @@ export function registerShareTools(
   server.registerTool(
     SHARE_TOOLS.sharing,
     {
-      title: "Sharing",
+      title: "Read sharing",
       description: "The story's link and whether it is shared.",
       inputSchema: z.object({ session }),
       annotations: { readOnlyHint: true },
@@ -152,7 +152,7 @@ export function registerShareTools(
   server.registerTool(
     SHARE_TOOLS.setSharing,
     {
-      title: "Link sharing",
+      title: "Turn link sharing on or off",
       description: "Turns sharing by link on or off.",
       inputSchema: z.object({ session, shared: z.boolean() }),
       annotations: { idempotentHint: true },
@@ -180,7 +180,7 @@ export function registerShareTools(
   server.registerTool(
     SHARE_TOOLS.embed,
     {
-      title: "Embed code",
+      title: "Get the embed code",
       description: "The code that embeds the story in a web page.",
       inputSchema: z.object({ session }),
       annotations: { readOnlyHint: true },
