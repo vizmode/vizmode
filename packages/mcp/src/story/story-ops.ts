@@ -153,6 +153,9 @@ function ttsOf(env: Env): TTSProvider | null {
       apiKey,
       voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
       model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
+      // The key is the service's, so a person's readout doesn't repeat
+      // what ElevenLabs says of the account, its credits left.
+      echo: false,
     }),
     speechQueue,
   );

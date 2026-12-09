@@ -11,8 +11,15 @@ dist-chunks/
 packages/viewer/.build-id
 packages/viewer/src/fonts-subset/
 
-# Worker secrets for wrangler dev, such as ELEVENLABS_API_KEY.
+# Worker secrets for wrangler dev, such as ELEVENLABS_API_KEY, in every
+# file wrangler reads them from: .dev.vars, .dev.vars.<env>, and .env
+# and .env.<env> where there is no .dev.vars. Only the example, which
+# names the secrets and holds none, is committed.
 .dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
 
 # The configs scripts/deploy.ts deploys from, into which wrangler writes
 # the ids of resources it creates: account-specific, so never committed.
