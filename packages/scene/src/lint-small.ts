@@ -10,7 +10,7 @@ import type { Box, Vec } from "./geometry.ts";
 import { apply, boxHeight, boxWidth, intersects } from "./geometry.ts";
 import type { Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { elementKeys, elementMarks } from "./parts.ts";
-import { SKIM, runAlong } from "./outline.ts";
+import { SKIM, SKIM_RUN, runAlong } from "./outline.ts";
 import { markLines } from "./region.ts";
 import type { Scene } from "./scene.ts";
 import { splitPart } from "./scene.ts";
@@ -382,7 +382,7 @@ export function lintGroupRoutes(
 }
 
 /** How long two connectors' lines may run together before they read as one. */
-const CHANNEL = 0.5;
+const CHANNEL = SKIM_RUN;
 
 /**
  * Warns where two Connectors that share a node run along each other out

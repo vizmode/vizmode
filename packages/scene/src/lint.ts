@@ -584,15 +584,21 @@ function lintTextOverlap(
     }
     reported.add(pair);
     const [one, other] = order(ra, rb);
+    // One of them part way faded: a crossfade that shows both at once.
+    const fades =
+      (strength.get(ra.key) ?? 1) < 0.95 || (strength.get(rb.key) ?? 1) < 0.95
+        ? "; or, if one fades out as the other fades in, let their opacities add up to no more than 1 at every moment, as between() phases that share an end do"
+        : "";
     issues.push({
       severity: "warning",
       node: one.node,
       message:
-        one.node === other.node
+        (one.node === other.node
           ? `its ${name(one)} overlaps its ${name(other)}; ${callouts(one.node) ? 'give one of them another "side", or "around" a larger figure' : "move one of them in the drawing"}`
           : callouts(one.node)
             ? `its ${name(one)} overlaps the ${name(other)} of "${other.node}"; give the label another "side", or move "${other.node}" clear of it`
-            : `its ${name(one)} overlaps the ${name(other)} of "${other.node}"; place one beside the other`,
+            : `its ${name(one)} overlaps the ${name(other)} of "${other.node}"; place one beside the other`) +
+        fades,
     });
   };
   // What each text element reads, to name both sides of an overlap.
@@ -2805,7 +2811,7 @@ function lintCrossings(
                   ? `a line of it, ${round(m.width)} wide, runs through the text "${text}" of "${node}", wider than the ${round(halo)} its halo paints out; make the line thinner, or move one of them`
                   : dot
                     ? `dots it draws lie on the text of "${node}"; move one of them, or, if the dots are only texture, mark "${m.node}" "backdrop": true${beneath ? "" : ` and ${lower}`}`
-                    : `a line of it runs through the text of "${node}"; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : b.x1 - b.x0 <= MARKER && b.y1 - b.y0 <= MARKER ? `, or draw the words over it: ${lower}, and give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
+                    : `a line of it runs through the text "${text}" of "${node}"; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : b.x1 - b.x0 <= MARKER && b.y1 - b.y0 <= MARKER ? `, or draw the words over it: ${lower}, and give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
         });
       }
     }
@@ -2820,8 +2826,9 @@ function lintCrossings(
  * within one, a component's words over its own shapes went unsaid.
  * A shape the words sit in is their box, the overflow check's: one
  * that holds their middle or most of their letters, as a badge holds
- * its number; an arrowhead never is. Dots no larger than DOT are left alone, as a plot's
- * points among its labels are, and so are fills too faint to hide
+ * its number; an arrowhead never is. A dot no larger than DOT counts
+ * only where it lies on two letters, a tag set on a point, not a point
+ * grazing a label beside it. Fills too faint to hide
  * anything, a tint or a highlight, a fill that hardly shows on what it
  * is drawn on, a shape marked "container": false, haloed words over a
  * shape beneath them, and words faded back, or checked by their own
@@ -2842,14 +2849,12 @@ function lintOwnFills(
   const heads = arrowheads(marks);
   const fills = new Map<string, number[]>();
   marks.forEach((m, i) => {
-    const b = bounds[i]!;
     if (
       m.glyph === undefined &&
       m.container !== false &&
       m.fill !== null &&
       m.fill[3] * m.opacity >= COVER_ALPHA &&
-      m.path.length > 0 &&
-      (boxWidth(b) > DOT || boxHeight(b) > DOT)
+      m.path.length > 0
     ) {
       const list = fills.get(m.node);
       if (list === undefined) {
@@ -2901,6 +2906,17 @@ function lintOwnFills(
       ) {
         continue;
       }
+      // A dot is smaller than a letter, so one sample point of a letter
+      // in it counts; it lies on the words where its middle is among
+      // them, a tag set on a point, and grazes them where it is not.
+      const dot = boxWidth(b) <= DOT && boxHeight(b) <= DOT;
+      const em = run.size * 0.15;
+      const among =
+        dot &&
+        (b.x0 + b.x1) / 2 > run.box.x0 + em &&
+        (b.x0 + b.x1) / 2 < run.box.x1 - em &&
+        (b.y0 + b.y1) / 2 > run.box.y0 + em &&
+        (b.y0 + b.y1) / 2 < run.box.y1 - em;
       // The words' own box, or one they have outgrown.
       let held = 0;
       let touched = 0;
@@ -2912,17 +2928,19 @@ function lintOwnFills(
         const inside = glyphSamples(gb).filter(([x, y]) =>
           contains(region, x, y),
         ).length;
-        if (inside >= 2) {
+        if (inside >= (dot ? 1 : 2)) {
           touched++;
         }
       }
       if (
         !heads.has(m) &&
-        (2 * held > run.glyphs.length || contains(region, cx, cy))
+        boxWidth(b) > run.line &&
+        boxHeight(b) > run.line &&
+        (2 * held >= run.glyphs.length || contains(region, cx, cy))
       ) {
         continue;
       }
-      if (touched < (beneath ? 2 : 1)) {
+      if (touched < (dot ? (among ? 1 : 2) : beneath ? 2 : 1)) {
         continue;
       }
       const part = elementKeys(m).join(".");

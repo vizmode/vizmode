@@ -342,7 +342,7 @@ void suite("evaluateScene", () => {
       .join("\n");
     assert.match(
       w,
-      /node "through": a line of it runs through the text of "label"/,
+      /node "through": a line of it runs through the text "[^"]*" of "label"/,
     );
     assert.doesNotMatch(w, /node "at": a line of it runs through/);
   });
