@@ -1328,8 +1328,9 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 
 **2. A node set to a new place, passing over another on its way.**
 - **Cause:** `lintTravels` drew each quarter of a travel with `lint: false` and measured only the traveler's edges, by design ("what it passes over on the way is motion").
-- **Fix:** the travel's moments are drawn with the lint, as a param's are, straight or on an arc. Whatever the lint finds between a traveler and another node is gathered: words on words, a fill over words, a line through them (`obscured`). Moving words judged against a box (`overflow`) and other passing warnings are left out. It is said once per travel, not once per moment: `node "tok": on its way in step 12 (set "tok") it crosses "m1", "m0" and "abusLbl" where there are words, its own or theirs (at "data", "bus"), so they are hidden as it passes; give it a "via" that goes around, or set the "z"s so the words stay on top`.
-- **Tests:** `core/test/validate.test.ts`: straight through a label, below it (quiet), and on an arc over it.
+- **Fix:** the travel's moments are drawn with the lint, as a param's are, straight or on an arc. Whatever the lint finds between a traveler and another node is gathered: words on words, a fill over words, a line through them (`obscured`). Moving words judged against a box (`overflow`) and other passing warnings are left out. It is said once per travel, not once per moment: `node "tok": on its way in step 12 (set "tok") it crosses "m1", "m0" and "abusLbl" where there are words, its own or theirs (at "data", "bus"), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top`.
+- **Tests:** `core/test/validate.test.ts`: straight through a label, below it (quiet), on an arc over it, and a quick hop over a short word (quiet).
+- **Covered a while, not passed over** (the coordinator's call, after the corpus showed 73, mostly brief hops, a third of them the 6502 story's tokens crossing cells on purpose). A travel is caught at five moments of its way, a sixth apart (`TRAVEL_SAMPLES`), and a node it lies on is named only where that holds over a third of the way, at two of the five moments or more, or for longer than `PASSING`, 0.4 s at the narration's pace. Where it comes to rest on words, the state it rests in says so, as every state does. In the corpus this took the travel warnings from 73 to 46, and the 6502 story's from 15 to 5. Of what remains, most is a layout reflowing its items across each other, as a pitch clock's names cross on straight paths as it turns, and markers that travel over a map's names.
 
 **3. The caption margin.**
 - **Cause:** the readout gave each node's layout box (`info.box`) while the check measured its ink. A Table's layout box keeps room under its last row, so it read -3.5, past the captions' line at -3.4, while its words ended at -3.3 and the check rightly said nothing.
@@ -1378,8 +1379,9 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 
 **8. A repeated word as an anchor.**
 - **Cause:** `findAmong` binds a plain word to its first occurrence, silently.
-- **Fix:** the fold warns (`ambiguousWords`, in `Folded.warnings`, which lead the check's warnings) when a step's "at" word, or a list's first, is said more than once in its line without "#n". The warning names where it bound and how to name each other occurrence, with the words around each. "word#1" keeps the first and silences it. Steps on the same word in the same line share one warning.
-- **Test:** `validate.test.ts`.
+- **Fix:** the fold finds a step's "at" word, or a list's first, said more than once in its line without "#n" (`ambiguousWords`). It names where the step bound and how to name each other occurrence, with the words around each. "word#1" says the first outright. Steps on the same word in the same line share one line.
+- **A note, not a warning** (the coordinator's call, after the corpus showed 84 such lines, most binding where their author meant). They are `Folded.notes`, carried to the check's answer as `CheckResult.notes`, and the readout prints them as "note:" lines. Neither the warnings a check holds for item 7 nor a commit's answer counts them.
+- **Tests:** `validate.test.ts` (noted, never warned), `host-local/test/checked.test.ts` (an edit beside "checked" commits, the note no new warning), and `host-local/test/mcp.test.ts` (the readout's "note:" line, with no "warning:").
 
 **Then, from the coordinator, as the work went on:**
 - **Words hidden under their own node's opaque fill** collide with nothing (`ownHidden`). A text every letter of which, at every sample point, lies under an opaque fill of its own node drawn after it is left out of the text checks. Before, another node's words set over the panel were said to overlap the label beneath it. A text partly hidden is seen, and its own fill over it is `lintOwnFills`'. Another node's fill over words is still the covering check's warning.
@@ -1439,11 +1441,16 @@ The same thirteen sessions as the entry before this one reported gaps in the che
   - lit parts of no size.
 
   These checks are tested on cases built to show them.
+- **After the coordinator's two adjustments,** replayed again in process on the branch merged with main at 57aec4e. Against that main, which gives 206 warnings (140 local, 66 gallery):
+  - the branch gives 298 (194 local, 104 gallery): 98 new warnings, and the same 6 said in new words;
+  - the anchors said twice give no warning now, only notes in the check's readout;
+  - the travels are 46;
+  - the rest are as above: 28 lines through their node's own words, 10 flow tags, 6 fine dashes, 2 outgrown outlines, 1 wrapped Table cell, 1 label at its arrowhead, 1 legibility, and 3 crossings now quoting their text.
 - **The replay harness:** the copied sessions hung twice on the gallery's map story ("The Nightly") under load in the child engine, on main's code as well as this branch's. It took minutes a beat there. Main's and the branch's final runs read components in process.
 
 **Checks:**
 - pnpm build, check and lint are clean, with zero warnings.
-- **The unit suite**, after merging main at dc29d24: 2,996 of 2,997 tests passed, 1 skipped.
+- **The unit suite**, after merging main at 57aec4e: 3,054 of 3,055 tests passed, 1 skipped.
   - In earlier runs one test failed now and then: mcp's "drafts never shown … are deleted once idle long enough". It asserts a draft is still kept 1.5 s after a check and a page view, inside a 3 s idle window, so a slow check fails it.
   - Run alone, it failed 3 of 8 times on the branch and 0 of 5 on main at the time.
   - Timed back to back on this busy Mac, the check inside it took 324–737 ms on main and 398–734 ms on the branch, and a profile of local checks shows the lint a small share of a check's time. So no cause in this work was found.
@@ -1451,5 +1458,5 @@ The same thirteen sessions as the entry before this one reported gaps in the che
 - **The merge:** main's refusals that keep nothing (`#holdPending` on every beat) meet item 7 here: a beat held as checked is the one refusal that keeps what it changed, as a check does.
   - main's connectors that enter a part's facing side fan into a bar's segments side by side; `lintChannels` first counted those as one channel.
   - Connectors now run together only out of an end both name as written, and main's test of six connectors into six segments is quiet.
-- **Browser suites:** host-local's app and live e2e passed, 46 of 46 after the merge, in Playwright's Chromium through `host-local/e2e/launch.ts`.
+- **Browser suites:** host-local's app and live e2e passed, 46 of 46 after merging 57aec4e, in Playwright's Chromium through `host-local/e2e/launch.ts`.
 - No test reached ElevenLabs or Anthropic; the keys were stripped from every run.
