@@ -25,6 +25,7 @@ import {
 } from "../src/security.ts";
 import { sessionPlayer, storyPlayer, videoPlayer } from "../src/player.ts";
 import { contentVideo, ownVideo } from "../src/video.ts";
+import { asViewerData } from "../src/viewer.ts";
 import { playerBuild } from "../scripts/player-build.ts";
 
 const src = fileURLToPath(new URL("../src/", import.meta.url));
@@ -222,6 +223,55 @@ void suite("transport", () => {
     ] as const) {
       assert.equal(toHttps(origin, new URL(url)), undefined, url);
     }
+  });
+});
+
+void suite("the viewer API's answers", () => {
+  const answer = (type: string, cache: string | null) =>
+    new Response("x", {
+      headers: {
+        "content-type": type,
+        ...(cache === null ? {} : { "cache-control": cache }),
+      },
+    });
+
+  void test("leave as data no browser runs, never sniffed, never kept by a shared cache", () => {
+    for (const [p, type, cache] of [
+      ["/api/sessions/abc", "application/json", "no-store"],
+      [
+        "/api/sessions/abc/assets/image/0123",
+        "image/png",
+        "public, max-age=31536000, immutable",
+      ],
+      ["/api/sessions/abc/poster.png", "image/png", null],
+    ] as const) {
+      const h = asViewerData(p, answer(type, cache)).headers;
+      assert.equal(h.get("content-security-policy"), "default-src 'none'; sandbox", p);
+      assert.equal(h.get("x-content-type-options"), "nosniff", p);
+      assert.doesNotMatch(h.get("cache-control") ?? "", /public/, p);
+      assert.match(h.get("cache-control") ?? "", /private|no-store/, p);
+    }
+    assert.equal(
+      asViewerData(
+        "/api/sessions/abc/assets/image/0123",
+        answer("image/png", "public, max-age=31536000, immutable"),
+      ).headers.get("cache-control"),
+      "private, max-age=31536000, immutable",
+    );
+  });
+
+  void test("the page to download stays under the story's sandbox", () => {
+    const h = asViewerData(
+      "/api/sessions/abc/export.html",
+      answer("text/html; charset=utf-8", "no-store"),
+    ).headers;
+    assert.equal(h.get("content-security-policy"), STORY_CSP);
+    assert.equal(h.get("x-content-type-options"), "nosniff");
+  });
+
+  void test("every answer of the viewer API passes through it", () => {
+    const viewer = fs.readFileSync(path.join(src, "viewer.ts"), "utf8");
+    assert.match(viewer, /return asViewerData\(\s*new URL\(request\.url\)\.pathname,\s*await env\.VIEWER\.fetch\(inner\),/);
   });
 });
 
