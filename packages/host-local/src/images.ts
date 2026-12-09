@@ -150,6 +150,51 @@ function publicLookup(
   });
 }
 
+/**
+ * A response's body, whole, by the deadline and within a picture's
+ * size: a server that drips bytes slowly is cut off at the deadline, as
+ * one that answers slowly is, rather than holding the call for as long
+ * as it likes (the socket's own timeout counts only silence).
+ */
+export function readBounded(
+  body: NodeJS.ReadableStream & { destroy(): void },
+  deadline: number,
+  most: number = MAX_IMAGE_BYTES,
+): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let done = false;
+    const settle = (err: Error | null) => {
+      if (done) {
+        return;
+      }
+      done = true;
+      clearTimeout(timer);
+      if (err === null) {
+        resolve(new Uint8Array(Buffer.concat(chunks)));
+      } else {
+        body.destroy();
+        reject(err);
+      }
+    };
+    const timer = setTimeout(
+      () => settle(new Error("it took too long to arrive")),
+      Math.max(1, deadline - Date.now()),
+    );
+    body.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > most) {
+        settle(new Error(`it is more than the ${most} bytes a picture may be`));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    body.on("end", () => settle(null));
+    body.on("error", (err: Error) => settle(err));
+  });
+}
+
 /** Fetches pictures from public https addresses. */
 export class WebImages implements ImageFetcher {
   async fetch(url: string): Promise<Uint8Array> {
@@ -236,25 +281,13 @@ export class WebImages implements ImageFetcher {
             );
             return;
           }
-          const chunks: Buffer[] = [];
-          let total = 0;
-          res.on("data", (chunk: Buffer) => {
-            total += chunk.length;
-            if (total > MAX_IMAGE_BYTES) {
-              res.destroy();
-              reject(
-                new Error(
-                  `it is more than the ${MAX_IMAGE_BYTES} bytes a picture may be`,
-                ),
-              );
-              return;
-            }
-            chunks.push(chunk);
-          });
-          res.on("end", () =>
-            resolve({ bytes: new Uint8Array(Buffer.concat(chunks)) }),
+          readBounded(res, deadline).then(
+            (bytes) => resolve({ bytes }),
+            (err: unknown) => {
+              req.destroy();
+              reject(err instanceof Error ? err : new Error(String(err)));
+            },
           );
-          res.on("error", (err) => reject(err));
         },
       );
       req.on("timeout", () =>
