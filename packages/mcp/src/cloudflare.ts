@@ -103,6 +103,12 @@ export interface Env {
    */
   readonly VIZMODE_EMPTY_IDLE_MS?: string;
   /**
+   * Set only by the tests: how long, in ms, a draft that never showed a
+   * beat lies idle before it is deleted, 30 days otherwise
+   * (studio-ops.ts).
+   */
+  readonly VIZMODE_DRAFT_IDLE_MS?: string;
+  /**
    * Set only by the tests, and taken only with VIZMODE_NO_NETWORK: the
    * parts of a readout, and steps after a change is stored, to fail on
    * purpose, comma-separated (core's Host faults); and "prepare-waits",

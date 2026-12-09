@@ -537,3 +537,100 @@ void suite(
     });
   },
 );
+
+void suite(
+  "drafts never shown",
+  { skip: !built && "run pnpm build first" },
+  () => {
+    let s: Stack;
+
+    before(async () => {
+      // A second's idleness instead of a day's, and three seconds
+      // instead of thirty days' for a draft that never showed a beat.
+      s = await stack({
+        mcpVars: {
+          VIZMODE_EMPTY_IDLE_MS: "1000",
+          VIZMODE_DRAFT_IDLE_MS: "3000",
+        },
+      });
+    });
+
+    after(async () => {
+      await s?.server.close();
+    });
+
+    void test("are deleted once idle long enough, through the story's own deletion", async () => {
+      const bo = await person(s, "bo@example.com", true);
+      try {
+        const committed = sessionOf(
+          (
+            await call(bo.client, "scene_beat", {
+              script: [
+                { say: "One dot." },
+                { add: { id: "a", use: "Dot", props: {} } },
+              ],
+            })
+          ).text,
+        );
+        // A component checked and never committed: nobody can see it,
+        // so nobody can delete it.
+        const made = await call(bo.client, "scene_new", {});
+        assert.equal(made.isError, false, made.text);
+        const draft = sessionOf(made.text);
+        const checked = await call(bo.client, "scene_check", {
+          session: draft,
+          library: { Ring: RING },
+          script: [
+            { say: "Three rings." },
+            {
+              add: {
+                id: "r",
+                use: "Ring",
+                props: { names: ["x", "y", "z"] },
+              },
+            },
+          ],
+        });
+        assert.equal(checked.isError, false, checked.text);
+        await viewPage(bo.browser, `/s/${committed}`);
+        const personId = (
+          bo.browser.cookie(MCP, "__Host-vizmode-viewer") ?? ""
+        ).split(".")[0]!;
+        const studioKeeps = async () =>
+          (
+            await rowsOf(
+              s,
+              "StudioDomain",
+              personId,
+              "SELECT storyId FROM Explainer",
+            )
+          ).map((e) => String(e["storyId"]));
+        // Past the empty explainers' idle time, it is still kept.
+        await new Promise((r) => setTimeout(r, 1500));
+        assert.ok((await studioKeeps()).includes(draft), "kept a while");
+        let ids = await studioKeeps();
+        for (let i = 0; i < 300 && ids.includes(draft); i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          ids = await studioKeeps();
+        }
+        assert.ok(!ids.includes(draft), "the draft is gone");
+        assert.ok(ids.includes(committed), "what showed a beat stays");
+        assert.deepEqual(
+          await rowsOf(
+            s,
+            "StoryDomain",
+            draft,
+            "SELECT name FROM sqlite_master WHERE type = 'table'",
+          ),
+          [],
+          "its storage is gone",
+        );
+        const named = await call(bo.client, "scene_get", { session: draft });
+        assert.equal(named.isError, true);
+      } finally {
+        await bo.client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+  },
+);
