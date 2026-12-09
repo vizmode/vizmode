@@ -322,6 +322,13 @@ export interface StoryVideo {
   readonly description?: string;
   /** Frame `k` as an SVG document of the video's size. */
   frame(k: number): Promise<string>;
+  /**
+   * Readies `sound(rate)` where the story is drawn in another process
+   * (host-local's engine): awaited before it, once every frame is drawn.
+   */
+  prepareSound?(rate: number): Promise<void>;
+  /** Lets go of what drawing it holds, where that is another process. */
+  close?(): Promise<void>;
   /** Where frame `k` is, in words, for an error about it. */
   describe(k: number): string;
   /**
@@ -338,6 +345,12 @@ export interface StoryVideo {
  * viewer uses, and how far they dip under the narration.
  */
 export interface StorySound {
+  /**
+   * Readies the samples from `from` for the next render and levels,
+   * where the sound is made in another process: awaited before each
+   * block (host-local's child engine).
+   */
+  prepare?(from: number, n: number): Promise<void>;
   /**
    * Adds the sound's samples, mono, into `out` from sample `from`. Call
    * in order, block after block: a Tone keeps its phase across them.
@@ -368,6 +381,10 @@ export async function storyVideo(
     );
   }
   await session.narrate();
+  const elsewhere = await session.video(o);
+  if (elsewhere !== null) {
+    return elsewhere;
+  }
   return videoOf(
     {
       player: session.player(),

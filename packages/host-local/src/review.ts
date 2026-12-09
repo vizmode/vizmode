@@ -1,19 +1,14 @@
 /**
  * Review's pictures drawn on this computer (core's review.ts): the
- * engine in this process with the content's own libraries, resvg in its
- * child process, and assets from a session's folder. The hosted service
- * draws the same jobs in its isolates; the review eval draws them here.
+ * content's own components run in the engine's process (child-engine.ts),
+ * resvg in its child process, and assets come from a session's folder.
+ * The hosted service draws the same jobs in its isolates; the review
+ * eval draws them here. A submission is someone else's code, so it runs
+ * where it can reach nothing.
  */
 
-import type {
-  Libraries,
-  ReviewDrawing,
-  SessionStore,
-  StoryContent,
-} from "@vizmode/core";
-import { inProcessEngine } from "@vizmode/core";
-import type { Library, Shaper } from "@vizmode/scene";
-import { VmLoader } from "./loader.ts";
+import type { ReviewDrawing, SessionStore, StoryContent } from "@vizmode/core";
+import { localEngineProcess } from "./host.ts";
 import type { ResvgRasterizer } from "./rasterizer.ts";
 
 /**
@@ -22,29 +17,15 @@ import type { ResvgRasterizer } from "./rasterizer.ts";
  */
 export function localReviewDrawing(
   content: StoryContent,
-  shaper: Shaper,
   rasterizer: ResvgRasterizer,
   store: Pick<SessionStore, "getAsset">,
 ): ReviewDrawing {
-  const engine = inProcessEngine(shaper, new VmLoader());
-  const loaded = new Map<number, Library>();
-  const libraries: Libraries = {
-    library(version) {
-      let lib = loaded.get(version);
-      if (lib === undefined) {
-        lib = engine.libraryNow!(version, libraries);
-        loaded.set(version, lib);
-      }
-      return lib;
-    },
-    compiled(version) {
-      return (
-        content.libraries.find((v) => v.version === version)?.compiled ?? {}
-      );
-    },
-  };
+  const versions = Object.fromEntries(
+    content.libraries.map((v) => [v.version, v.compiled]),
+  );
+  const engine = localEngineProcess().transport();
   return {
-    draw: (job) => engine.draw(job, libraries),
+    draw: (job) => engine.call("draw", versions, job),
     png: (svg) => rasterizer.png(svg),
     asset: (key) => store.getAsset(key),
   };

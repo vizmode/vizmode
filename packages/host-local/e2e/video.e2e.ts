@@ -101,7 +101,14 @@ function wav(seconds: number): Uint8Array {
 async function story(root: string): Promise<Session> {
   const s = await Session.open(
     "video",
-    localHost({ session: "video", shaper: await loadShaper(), tts, root }),
+    // In this process: the test reads the player, to know the video.
+    localHost({
+      session: "video",
+      shaper: await loadShaper(),
+      tts,
+      root,
+      inProcess: true,
+    }),
   );
   for (const beat of [
     {

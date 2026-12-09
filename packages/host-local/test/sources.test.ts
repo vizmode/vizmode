@@ -30,6 +30,8 @@ async function session(): Promise<Session> {
       channel: new NullChannel(),
       tts: null,
       root,
+      // In this process: these tests read the player itself.
+      inProcess: true,
     }),
   );
 }
