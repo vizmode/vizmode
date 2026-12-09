@@ -740,6 +740,16 @@ export interface Film {
   readonly opens?: number;
 }
 
+/**
+ * How far the estimate of a line's length is off, measured over 935
+ * voiced lines of local stories (notebooks/authoring.md, 2026-12-08,
+ * night): the real line runs from 6% shorter to 30% longer, 1.07 times
+ * as long at the median, so a word late in a long line lands up to
+ * about 2 s later once voiced.
+ */
+export const ESTIMATE_ERROR =
+  "an estimated line runs from about a twentieth longer to about a quarter shorter than the voiced one, so a word late in a long line can come up to about 2 s early";
+
 /** The frames a film takes when not told. */
 const FILM_FRAMES = 8;
 
@@ -777,6 +787,11 @@ export class Session {
    * what the readout says of them, and whether they are tried again.
    */
   readonly #unvoiced = new Map<string, VoiceFailure>();
+  /**
+   * Beats whose lines were voiced since the last readout, so their words
+   * are timed by the audio now, not the estimate: said once (#snapshot).
+   */
+  readonly #retimed = new Set<string>();
   /**
    * Speech made but not stored, by its key, when storing it failed: the
    * next try stores it without asking for it again, so a line is never
@@ -4105,6 +4120,7 @@ export class Session {
             line.audio = key;
             line.alignment = captionAlignment(line.text, spoken, alignment);
             this.#unvoiced.delete(k);
+            this.#retimed.add(entry.id);
             this.host.channel.broadcast({
               type: "line",
               beat: entry.id,
@@ -4260,9 +4276,18 @@ export class Session {
     // and which lines are still being voiced, or never will be.
     const voice = line("voice", () => {
       const paused = this.host.meter?.note();
+      const retimed = this.record.beats
+        .map((b) => b.id)
+        .filter((id) => this.#retimed.has(id));
+      this.#retimed.clear();
       return [
         ...(paused === undefined ? [] : [`voice: ${paused}`]),
         ...this.#voiceLines(),
+        ...(retimed.length === 0
+          ? []
+          : [
+              `timing: ${retimed.join(", ")} ${retimed.length === 1 ? "has" : "have"} narration audio now, so ${retimed.length === 1 ? "its" : "their"} words are timed by it, not the estimate; ${ESTIMATE_ERROR}, so a picture or film taken before can show a change early`,
+            ]),
       ].join("\n");
     });
     const forked = line("forked from", () => {

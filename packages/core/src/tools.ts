@@ -36,6 +36,7 @@ import type {
   ViewerEvent,
 } from "./session.ts";
 import {
+  ESTIMATE_ERROR,
   beatsStamp,
   playbackTimes,
   playedBeats,
@@ -693,7 +694,7 @@ export function registerTools(
           : `As the voice is sent each line that it says otherwise than written (code read aloud, the story's "pronounce"), or that holds numbers it reads as it judges, which "pronounce" can settle ({"1956": "nineteen fifty-six"}); captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
       }${r.parts === undefined ? "" : `Parts where it ends:\n${r.parts}\n`}${
         r.moments !== undefined
-          ? `The beat at ${r.moments.join(", ")}, left to right and top to bottom, each labeled with its time, line and word, timed by an estimate of the narration:`
+          ? `The beat at ${r.moments.join(", ")}, left to right and top to bottom, each labeled with its time, line and word, timed by an estimate of the narration (${ESTIMATE_ERROR}):`
           : r.sweep === undefined
             ? "Its end:"
             : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
@@ -1049,7 +1050,7 @@ export function registerTools(
         });
         const timing = film.spoken
           ? "timed by its narration audio"
-          : "timed by an estimate, since some of its narration has no audio yet";
+          : `timed by an estimate, since some of its narration has no audio yet (${ESTIMATE_ERROR})`;
         return {
           content: [
             text(
