@@ -24,7 +24,7 @@ import type {
 import type { SpeechGrant, SpeechMeter } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
 import * as UsageSql from "./usage-sql.ts";
-import { voicePaused } from "./usage-text.ts";
+import { hourLeft, voiceLeft, voicePaused } from "./usage-text.ts";
 
 interface UsageContextAccess {
   readonly context: Story.Context;
@@ -71,6 +71,7 @@ export async function admit(
       granted: answer.granted,
       hold: answer.hold,
       refusal: answer.refusal === null ? null : { ...answer.refusal },
+      ...(answer.left === undefined ? {} : { left: { ...answer.left } }),
     };
   } finally {
     (answer as Partial<Disposable>)[Symbol.dispose]?.();
@@ -182,6 +183,8 @@ export function speechMeter(
   site: string,
 ): StoryMeter {
   let latest: Refusal | undefined;
+  // What the latest admission left, and when.
+  let left: { month: number; hour: number; at: number } | undefined;
   const standing = () =>
     latest !== undefined && latest.until > Date.now() ? latest : undefined;
   return {
@@ -191,6 +194,10 @@ export function speechMeter(
         amount: characters,
       });
       latest = admitted.refusal ?? undefined;
+      left =
+        admitted.left === undefined
+          ? undefined
+          : { ...admitted.left, at: Date.now() };
       const hold = admitted.hold;
       return {
         characters: admitted.granted,
@@ -204,9 +211,18 @@ export function speechMeter(
       };
     },
     note() {
+      const now = Date.now();
       const r = standing();
-      return r === undefined ? undefined : voicePaused(r, site, Date.now());
+      const budget =
+        left === undefined
+          ? undefined
+          : { month: left.month, hour: hourLeft(left.hour, now - left.at) };
+      if (r !== undefined) {
+        return voicePaused(r, site, now, budget?.month);
+      }
+      return budget === undefined ? undefined : voiceLeft(budget);
     },
+    paused: () => standing() !== undefined,
     refusal: standing,
   };
 }

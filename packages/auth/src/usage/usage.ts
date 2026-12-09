@@ -14,6 +14,7 @@
  */
 
 export { CHARS_PER_MINUTE } from "../credits/credits.ts";
+export { LIMITS } from "./usage-limit.ts";
 
 /** Work that is counted by the month. */
 export type MeteredKind = "voice" | "story" | "export" | "publish";
@@ -82,6 +83,12 @@ export interface Admission {
   readonly hold: string | null;
   /** Why less than was asked; null when all of it was admitted. */
   readonly refusal: Refusal | null;
+  /**
+   * For voice, the characters left once this is granted: of the month's
+   * minutes, free and bought, and of the hourly limit, which refills as
+   * the hour goes on.
+   */
+  readonly left?: { readonly month: number; readonly hour: number };
 }
 
 /**

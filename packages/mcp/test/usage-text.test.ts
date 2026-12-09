@@ -13,7 +13,9 @@ import {
   exportRefused,
   publishRefused,
   publishUnvoiced,
+  hourLeft,
   storyRefused,
+  voiceLeft,
   voicePaused,
 } from "../src/usage/usage-text.ts";
 
@@ -44,6 +46,10 @@ function all(): [string, string][] {
     }),
   ]) {
     out.push([`voice ${r.reason} ${r.buy}`, voicePaused(r, SITE, NOW)]);
+    out.push([
+      `voice ${r.reason} ${r.buy} with the month's`,
+      voicePaused(r, SITE, NOW, 123_456),
+    ]);
     out.push([`unvoiced ${r.reason}`, publishUnvoiced("3 lines have", r)]);
   }
   const rate = refusal({
@@ -52,6 +58,12 @@ function all(): [string, string][] {
     limit: 30,
     until: NOW + 120_000,
   });
+  for (const budget of [
+    { month: 1_000, hour: 20_000 },
+    { month: 50_000, hour: 900 },
+  ]) {
+    out.push([`low ${budget.month}`, voiceLeft(budget) ?? ""]);
+  }
   out.push(["story beat", storyRefused(rate, NOW, "scene_beat")]);
   out.push(["story copy", storyRefused(rate, NOW, "scene_new")]);
   out.push(["export", exportRefused({ ...rate, kind: "export" }, NOW)]);
@@ -100,6 +112,32 @@ void suite("refusals, as the model and the person read them", () => {
       ),
       "scene_beat: this first beat would start a new story, and 30 were started in the last hour, VizMode's limit. Try again in about a minute, or continue an earlier story with scene_open.",
     );
+  });
+
+  void test("with little voice left, one line gives the minutes, this month's or this hour's, whichever is fewer", () => {
+    assert.equal(voiceLeft({ month: 100_000, hour: 20_000 }), undefined);
+    assert.equal(
+      voiceLeft({ month: 2_600, hour: 20_000 }),
+      "low: about 3 minutes of voice left this month; lines past it play with captions, and are voiced on their own once minutes refill or are bought. Tell the user once, and keep building.",
+    );
+    assert.equal(
+      voiceLeft({ month: 100_000, hour: 500 }),
+      "low: less than a minute of voice left under VizMode's hourly limit, which refills as the hour goes on; lines past it play with captions meanwhile, and are then voiced on their own. Keep building.",
+    );
+    // Paused by the hour, the month's minutes are said in place of
+    // the reassurance about lines voiced already.
+    assert.match(
+      voicePaused(
+        refusal({ reason: "rate", until: NOW + 12 * 60_000 }),
+        SITE,
+        NOW,
+        43_000,
+      ),
+      /nothing needs sending again\. About 50 minutes of voice left this month\. Tell the user once/,
+    );
+    // The hourly limit refills over its hour: half an hour on, half.
+    assert.equal(hourLeft(0, 30 * 60_000), 12_000);
+    assert.equal(hourLeft(20_000, 60 * 60_000), 24_000);
   });
 
   void test("every text is short, within a description's budget, and names no subject", () => {

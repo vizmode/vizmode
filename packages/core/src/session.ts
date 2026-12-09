@@ -3743,7 +3743,24 @@ export class Session {
         const [beat = "", line = ""] = k.split("/");
         return { beat, line };
       });
-    return voiceLines(this.#failures(), slow);
+    const failures = this.#failures();
+    // While the meter holds voice back, the lines it left with captions
+    // are named too: no failure, and voiced on their own once it allows.
+    const told = new Set([
+      ...this.#inFlight.keys(),
+      ...failures.map((f) => `${f.beat}/${f.line}`),
+    ]);
+    const held =
+      this.host.meter?.paused?.() === true && this.host.tts !== null
+        ? this.record.beats.flatMap((b) =>
+            b.lines
+              .filter(
+                (l) => l.audio === undefined && !told.has(`${b.id}/${l.id}`),
+              )
+              .map((l) => ({ beat: b.id, line: l.id })),
+          )
+        : [];
+    return voiceLines(failures, slow, held);
   }
 
   /**
