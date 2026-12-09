@@ -23,9 +23,19 @@ after(async () => {
   await fs.rm(root, { recursive: true, force: true });
 });
 
-async function session(): Promise<Session> {
+/** A session; `inProcess` for a test that reads the drawing itself. */
+async function session(inProcess = false): Promise<Session> {
   const id = `p${++counter}`;
-  return Session.open(id, localHost({ session: id, shaper, tts: null, root }));
+  return Session.open(
+    id,
+    localHost({
+      session: id,
+      shaper,
+      tts: null,
+      root,
+      ...(inProcess ? { inProcess: true as const } : {}),
+    }),
+  );
 }
 
 /** Two rows of cells keyed r0…r2, in groups keyed "log" and "counter". */
@@ -55,7 +65,7 @@ const win = { add: { id: "win", use: "Window", place: { at: "center" } } };
 
 void suite("a part named by its path through nested groups", () => {
   void test("is focused, pulsed, flowed through, placed beside, labeled and removed", async () => {
-    const s = await session();
+    const s = await session(true);
     const r = await s.submit({
       library: { Window: WINDOW },
       script: [
