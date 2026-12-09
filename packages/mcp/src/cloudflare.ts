@@ -87,6 +87,12 @@ export interface Env {
    * before asking the model again, 30 seconds otherwise.
    */
   readonly VIZMODE_REVIEW_RETRY_MS?: string;
+  /**
+   * Set only by the tests: how long, in ms, a deleted account's studio
+   * waits before running its last sweep again, from a minute to six
+   * hours otherwise (studio-domain.ts).
+   */
+  readonly VIZMODE_CLOSE_RETRY_MS?: string;
   /** "off" silences speech, as VIZMODE_TTS does locally. */
   readonly VIZMODE_TTS?: string;
   readonly VIZMODE_VOICE?: string;

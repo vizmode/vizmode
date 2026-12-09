@@ -27,6 +27,7 @@ import { publicDomain } from "../public/public-client.ts";
 import type { Handles } from "../public/public-domain.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
+import { lastSweepFails } from "../util/test-faults.ts";
 import type { CloseHook } from "./account-hooks.ts";
 import { closeHooks } from "./account-hooks.ts";
 
@@ -176,10 +177,29 @@ export async function deleteMember(
       problem: "the sign-in was not deleted; run it again",
     };
   }
-  const after = await deleteAccount(env, personId);
+  const after = await finishDeletion(env, personId);
   return after.ok
     ? { deleted: true }
     : { deleted: false, status: 503, problem: after.problems.join(" ") };
+}
+
+/**
+ * The last sweep of an account whose sign-in is gone: deleteAccount
+ * once more, for whatever an assistant made in the moment between, and
+ * run again on the person's studio's alarm until it succeeds
+ * (StudioDomain's closeLater). Asked first, so a sweep that fails, or
+ * whose answer never arrives, is finished there: after the sign-in is
+ * gone, no one is left to ask again.
+ */
+export async function finishDeletion(
+  env: Env,
+  personId: string,
+): Promise<Deletion> {
+  await studio(env, { studioId: personId }).closeLater(personId);
+  if (lastSweepFails(env)) {
+    return { ok: false, problems: [UNFINISHED] };
+  }
+  return deleteAccount(env, personId);
 }
 
 /** One of an organization's accounts, with what it holds, for its proven admin. */
