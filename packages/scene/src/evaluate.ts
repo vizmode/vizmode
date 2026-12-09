@@ -177,6 +177,13 @@ export interface EvaluateOptions {
 export interface Move {
   /** The center of its box before the change, in scene space. */
   readonly from: Vec;
+  /**
+   * Its box before the change, in scene space. Given, a node that also
+   * changes size travels by the point of its box that holds still
+   * between the two, as a box pinned to the top edge keeps that edge
+   * on it while it grows, rather than by its center.
+   */
+  readonly box?: Box;
   /** Its scale before the change. */
   readonly scale: number;
   /** A layout's size before, in its own units, to grow or shrink from. */
@@ -185,6 +192,41 @@ export interface Move {
   readonly t: number;
   /** Where its center is now, given where it ends; straight by default. */
   at?(to: Vec): Vec;
+}
+
+/**
+ * Where the center of a node traveling from box `from` to box `to`
+ * stands at `t`, drawn `size` large: on each axis it travels by the
+ * point of its box that is the same point of both, the edge it is
+ * pinned by or a point between, so that point holds still while the
+ * box grows or shrinks about it, and moves by that point straight
+ * across when it moves too. A point outside the box is held to its
+ * nearer edge. When the size along an axis is the same at both ends,
+ * every point of it serves, and it travels by its middle. Drawn at
+ * the size a straight blend gives, this is where the center would be
+ * anyway; it differs where the size follows props blended, which the
+ * center alone did not follow.
+ */
+export function pivotTravel(
+  from: Box,
+  to: Box,
+  size: readonly [number, number],
+  t: number,
+): Vec {
+  const axis = (a0: number, a1: number, b0: number, b1: number, s: number) => {
+    const wa = a1 - a0;
+    const wb = b1 - b0;
+    const u = Math.abs(wa - wb) < 1e-6 ? 0.5 : clamp01((b0 - a0) / (wa - wb));
+    return lerp(a0 + u * wa, b0 + u * wb, t) + (0.5 - u) * s;
+  };
+  return [
+    axis(from.x0, from.x1, to.x0, to.x1, size[0]),
+    axis(from.y0, from.y1, to.y0, to.y1, size[1]),
+  ];
+}
+
+function clamp01(v: number): number {
+  return Math.min(1, Math.max(0, v));
 }
 
 export interface Blend {
@@ -1951,14 +1993,32 @@ function evaluatePass(
           t.tx + t.s * ((it.box.x0 + it.box.x1) / 2),
           t.ty + t.s * ((it.box.y0 + it.box.y1) / 2),
         ];
-        const at = move.at?.(to) ?? [
-          lerp(move.from[0], to[0], move.t),
-          lerp(move.from[1], to[1], move.t),
-        ];
-        pins.set(it.id, [
-          { center: at },
-          { scale: lerp(move.scale, t.s, move.t) },
-        ]);
+        const scale = lerp(move.scale, t.s, move.t);
+        const at =
+          move.at?.(to) ??
+          // A node whose props could not blend is drawn at its new size
+          // from the start and morphed from its old marks about its
+          // center, so it travels by its center, as it always has.
+          (move.box === undefined || unblended.has(it.id)
+            ? [
+                lerp(move.from[0], to[0], move.t),
+                lerp(move.from[1], to[1], move.t),
+              ]
+            : pivotTravel(
+                move.box,
+                {
+                  x0: t.tx + t.s * it.box.x0,
+                  y0: t.ty + t.s * it.box.y0,
+                  x1: t.tx + t.s * it.box.x1,
+                  y1: t.ty + t.s * it.box.y1,
+                },
+                [
+                  scale * (it.box.x1 - it.box.x0),
+                  scale * (it.box.y1 - it.box.y0),
+                ],
+                move.t,
+              ));
+        pins.set(it.id, [{ center: at }, { scale }]);
       }
       if (pins.size > 0) {
         transforms = solveLayout(

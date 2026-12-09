@@ -174,6 +174,8 @@ const TAIL = 0.25;
 const SELF_WIDTH = 0.42;
 const SELF_HEIGHT = 0.34;
 const SELF_LABEL_GAP = 0.12;
+/** The narrowest, in ems, a message to itself wraps its label to. */
+const SELF_WRAP = 12;
 /** A busy bar's width, and how far a bar inside another stands over. */
 const BAR = 0.16;
 const BAR_NEST = 0.09;
@@ -781,6 +783,8 @@ function arrange(
     ),
   );
   const needs: { lo: number; hi: number; need: number }[] = [];
+  // Messages to themselves short of the last lifeline, by row.
+  const selves: number[] = [];
   r.items.forEach((item, k) => {
     const s = sized[k]!;
     if (item.kind === "note") {
@@ -807,12 +811,9 @@ function arrange(
       return;
     }
     if (item.from === item.to) {
+      // Fitted once the other rows have set the gap it stands in.
       if (item.from < n - 1) {
-        needs.push({
-          lo: item.from,
-          hi: item.from + 1,
-          need: BAR + SELF_WIDTH + SELF_LABEL_GAP + s.width + LABEL_ROOM,
-        });
+        selves.push(k);
       }
       return;
     }
@@ -913,6 +914,21 @@ function arrange(
         }
       }
     }
+  }
+  // A message to itself sets its label beside its loop, in the gap to
+  // the next lifeline. A label longer than that gap wraps to it, or to
+  // SELF_WRAP ems if that is narrower, and the gap widens only by what
+  // the wrapped label still needs, rather than to the whole line.
+  for (const k of selves) {
+    const from = (r.items[k] as { from: number }).from;
+    const loop = BAR + SELF_WIDTH + SELF_LABEL_GAP + LABEL_ROOM;
+    let s = sized[k]!;
+    const room = Math.max(gaps[from]! - loop, p.size * SELF_WRAP);
+    if (s.width > room + 1e-6) {
+      s = rowText(p, r.items[k]!, ctx, Math.min(wrap, room));
+      sized[k] = s;
+    }
+    gaps[from] = Math.max(gaps[from]!, loop + s.width);
   }
   const xs = [0];
   for (const g of gaps) {
