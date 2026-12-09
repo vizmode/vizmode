@@ -684,13 +684,15 @@ void suite(
       };
       const snap = async (tab: Page, name: string) => {
         if (shots !== undefined) {
-          // Once a dialog has finished coming in.
+          // Once a dialog has finished coming in. An animation cut short,
+          // as a menu's when the dialog it opened takes its place, never
+          // finishes: its `finished` rejects, and that is an end too.
           await tab.evaluate(() =>
             Promise.all(
               document
                 .getAnimations()
                 .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-                .map((a) => a.finished),
+                .map((a) => a.finished.catch(() => undefined)),
             ),
           );
           await tab.screenshot({ path: path.join(shots, `${name}.png`) });
