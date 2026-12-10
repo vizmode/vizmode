@@ -120,7 +120,12 @@ export class StoryDomain extends DurableObject<Env> {
     StorySql.appendEvent(context.sql, context.entity, event);
   }
 
-  /** What a viewer page loads first, as the local server answers it. */
+  /**
+   * What a viewer page loads first, as the local server answers it, and
+   * the owner's voice state, which their player shows (Session.voice):
+   * the page is the owner's alone (viewer-api.ts), and opening it opens
+   * the story, which voices lines without voice where it can.
+   */
   async viewerState(caller: Story.Caller): Promise<Record<string, unknown>> {
     const context = this.#check(caller);
     StoryOps.touch({ context });
@@ -128,7 +133,9 @@ export class StoryDomain extends DurableObject<Env> {
     if (record === null) {
       throw new HttpError(404, "no such explainer");
     }
-    return StoryOps.viewerState(this.#hostOf(context), record);
+    const state = await StoryOps.viewerState(this.#hostOf(context), record);
+    const voice = await (await this.#sessionOf(context)).opened();
+    return voice === undefined ? state : { ...state, voice };
   }
 
   /**

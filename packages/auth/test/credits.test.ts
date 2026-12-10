@@ -100,6 +100,39 @@ void suite("the month's free minutes", () => {
   });
 });
 
+void suite("where the minutes stand, for what reminds the person", () => {
+  void test("ok, then low at 5 whole minutes, then out at none; with the refill, the free share and about how many stories", () => {
+    const { access, buy } = ledger({ free: 15 });
+    const m = () => CreditsOps.minutes(access, T0);
+    assert.deepEqual(m(), {
+      state: "ok",
+      left: 15 * MINUTE,
+      free: 15 * MINUTE,
+      allowance: 15 * MINUTE,
+      refillsAt: Date.UTC(2027, 0, 1),
+      buy: true,
+      stories: 6,
+    });
+    CreditsOps.spend(access, [{ chars: 9 * MINUTE, at: T0 }], T0);
+    assert.deepEqual([m().state, m().stories], ["ok", 2]);
+    CreditsOps.spend(access, [{ chars: 1, at: T0 }], T0);
+    assert.deepEqual([m().state, m().stories], ["low", 2]);
+    CreditsOps.spend(access, [{ chars: 6 * MINUTE - 1, at: T0 }], T0);
+    assert.equal(m().state, "out");
+    assert.equal(m().left, 0);
+    // Bought minutes count toward what is left; the free share is apart.
+    buy(70 * MINUTE);
+    assert.deepEqual([m().state, m().left, m().free], ["ok", 70 * MINUTE, 0]);
+  });
+
+  void test("what is being voiced is not left, and a work account can't buy", () => {
+    const { access } = ledger({ free: 15, canBuy: false });
+    UsageOps.admit(access, { kind: "voice", amount: 12 * MINUTE }, T0);
+    const m = CreditsOps.minutes(access, T0);
+    assert.deepEqual([m.state, m.left, m.buy], ["low", 3 * MINUTE, false]);
+  });
+});
+
 void suite("spends", () => {
   void test("take the free minutes first, then bought ones, as one entry per pot and month", () => {
     const { access, left, buy, entries } = ledger({ free: 1 });

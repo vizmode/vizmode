@@ -149,6 +149,59 @@ export interface SpeechMeter {
   note(): string | undefined;
   /** Whether new lines are held back now, so they play with captions. */
   paused?(): boolean;
+  /**
+   * Where the person's voice minutes stand, as last known, for the
+   * player of their own story; undefined until known.
+   */
+  minutes?(): VoiceMinutes | undefined;
+  /** Asks where they stand afresh, as a view of the story opening does. */
+  refresh?(): Promise<void>;
+  /**
+   * Asks again whether a pause for want of minutes still stands, as a
+   * play does: minutes bought or refilled since lift it.
+   */
+  recheck?(): Promise<void>;
+}
+
+/**
+ * The person's voice minutes, where a host meters them, as the player
+ * of their own story says them: how many are left, and whether that is
+ * low or none.
+ */
+export interface VoiceMinutes {
+  /** `low` at a few stories' worth or fewer; `out` at none. */
+  readonly state: "ok" | "low" | "out";
+  /** Characters left, of every kind of minute, less what is being voiced. */
+  readonly left: number;
+  /** Of them, the month's free characters left. */
+  readonly free: number;
+  /** The characters free this month. */
+  readonly allowance: number;
+  /** Characters a minute, as minutes are counted. */
+  readonly perMinute: number;
+  /** When the free minutes refill, as an ISO time. */
+  readonly refillsAt: string;
+  /** Whether the person may buy minutes. */
+  readonly buy: boolean;
+  /** About how many typical stories what is left narrates. */
+  readonly stories: number;
+  /** Where the person gets more: the site's Account page, at its minutes. */
+  readonly account: string;
+}
+
+/**
+ * The owner's voice minutes as their story's player shows them: where
+ * they stand, and what of this story waits on them. Given only to the
+ * owner's own views; a visitor's never carry it.
+ */
+export interface ViewerVoice extends VoiceMinutes {
+  /** Lines of this story with no voice yet, playing with captions. */
+  readonly held: number;
+  /**
+   * Lines of this story without voice when it was opened or played,
+   * being voiced now.
+   */
+  readonly voicing: number;
 }
 
 /** What a meter admitted for one beat's narration. */

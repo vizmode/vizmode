@@ -163,6 +163,20 @@ function pageShareOf(
 }
 
 /**
+ * The owner's minutes sheet and Account page, by the page around the
+ * frame: on a phone it opens the sheet itself, as it does Share's, and
+ * "Get more minutes" goes to Account in its own tab.
+ */
+function pageMinutesOf(
+  relay: RelaySource,
+): NonNullable<ViewerOptions["pageMinutes"]> {
+  return {
+    open: (at) => relay.minutes(at),
+    account: () => relay.account(),
+  };
+}
+
+/**
  * A player framed out of sight to make a video of the story the page
  * around it relays (`#relay&video`, video/client.ts), as an exported
  * page does of the story it carries.
@@ -356,6 +370,9 @@ function startRelayed(q: URLSearchParams): void {
     // by a page without one, it opens the story's page on the site,
     // which the page around this frame allows.
     pageShare: pageShareOf(relay),
+    // The owner's minutes: the page opens the sheet on a phone, and
+    // goes to Account.
+    pageMinutes: pageMinutesOf(relay),
     ...shareFor(siteOf(server), session),
   });
 }

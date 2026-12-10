@@ -2,7 +2,8 @@
  * What the Account page says of voice minutes (credit-words.ts): minutes
  * rounded down so none is promised that isn't there, packs as minutes
  * for a price, when buying is offered and when it is never mentioned,
- * auto top-up's line and notices, and the history's lines.
+ * what low and out say, the account menu's reminder, a whole-dollar
+ * limit, and the history's lines.
  */
 
 import assert from "node:assert/strict";
@@ -12,6 +13,10 @@ import type { CreditsView, HistoryItem } from "../src/contract/billing.ts";
 import type { AppliedCode } from "../src/credit-words.ts";
 import {
   appliedWords,
+  boughtWords,
+  creditsMenu,
+  freeHint,
+  menuMinutes,
   expiringWords,
   keptTitle,
   priceWith,
@@ -27,15 +32,12 @@ import {
   minutesIn,
   minutesLost,
   money,
-  noticeWords,
   offersBuying,
   outOfMinutes,
   outWords,
   packWords,
   sectionTitle,
   showsMinutes,
-  topUpSpent,
-  topUpWords,
   usageWords,
 } from "../src/credit-words.ts";
 
@@ -48,6 +50,8 @@ function credits(o: Partial<CreditsView> = {}): CreditsView {
     bought: 0,
     expiring: [],
     held: 0,
+    state: "ok",
+    stories: 4,
     billing: true,
     canBuy: true,
     packs: [
@@ -172,64 +176,93 @@ void suite("out of minutes", () => {
     assert.equal(charsLeft(credits({ bought: 1_000 })), 9_600);
   });
 
-  void test("says captions until the refill, and buying where it can", () => {
+  void test("says captions until the refill, calmly, and buying where it can", () => {
     const c = credits();
     assert.equal(
       outWords(c),
-      "You're out of minutes. New lines play with captions until January 1, when your free minutes refill, or until you buy more.",
+      "Until your free minutes refill or you buy minutes, new lines show captions. Then they’re voiced the next time you open or play their story.",
     );
     assert.equal(
       outWords(c, false),
-      "You're out of minutes. New lines play with captions until January 1, when your free minutes refill.",
+      "Until your free minutes refill, new lines show captions. Then they’re voiced the next time you open or play their story.",
     );
     // No free minutes at all: no refill to wait for.
     assert.equal(
       outWords(credits({ free: { allowance: 0, used: 0, left: 0 } })),
-      "You're out of minutes. New lines play with captions until you buy more.",
+      "Until you buy minutes, new lines show captions. Then they’re voiced the next time you open or play their story.",
     );
   });
 });
 
-void suite("auto top-up", () => {
-  void test("waits for a card saved by a first purchase", () => {
-    assert.match(topUpWords(credits()), /after your first purchase/);
-  });
-
-  void test("says its pack, threshold and limit, and what it charged", () => {
-    const c = credits({
-      autoTopUp: {
-        on: true,
-        pack: "75",
-        ceilingCents: 3000,
-        spentCents: 1000,
-        cardSaved: true,
-        belowMinutes: 5,
-      },
+void suite("low, bought, and the account menu", () => {
+  void test("low: about how many stories, then the refill", () => {
+    assert.equal(freeHint(credits()), "Refills on January 1.");
+    const low = credits({
+      state: "low",
+      stories: 2,
+      free: { allowance: 12_900, used: 8_600, left: 4_300 },
     });
     assert.equal(
-      topUpWords(c),
-      "Buys 75 minutes for $10 when fewer than 5 minutes are left, up to $30 a month.",
+      freeHint(low),
+      "About two stories’ worth. Refills on January 1.",
     );
-    assert.equal(topUpSpent(c), "$10 of $30 used this month.");
-    assert.equal(topUpSpent(credits()), null);
+    assert.equal(
+      freeHint({ ...low, stories: 1 }),
+      "About one story’s worth. Refills on January 1.",
+    );
+    assert.equal(
+      freeHint({ ...low, stories: 0 }),
+      "Less than a story’s worth. Refills on January 1.",
+    );
   });
 
-  void test("each notice says what happened and what to do", () => {
-    const c = credits();
-    assert.equal(noticeWords(null, c), null);
-    assert.match(
-      noticeWords("declined", c) ?? "",
-      /declined, so auto top-up was turned off/,
+  void test("bought minutes arrived: here, and when the captioned lines get their voice", () => {
+    assert.equal(
+      boughtWords(70),
+      "Thank you. Your 70 minutes are here. Lines that showed captions are voiced the next time you open or play their story.",
     );
-    assert.match(
-      noticeWords("authentication", c) ?? "",
-      /bank asked to confirm/,
+    assert.match(boughtWords(null), /^Thank you\. Your minutes are here\. /);
+  });
+
+  void test("the menu's reminder only while low or out", () => {
+    const at = Date.UTC(2027, 0, 1);
+    const m = {
+      state: "ok" as const,
+      left: 20_000,
+      free: 20_000,
+      allowance: 12_900,
+      refillsAt: at,
+      buy: true,
+      stories: 9,
+    };
+    assert.equal(menuMinutes(undefined), null);
+    assert.equal(menuMinutes(m), null);
+    assert.deepEqual(menuMinutes({ ...m, state: "low", left: 4_300 }), {
+      state: "low",
+      hint: "5 minutes left",
+    });
+    assert.deepEqual(menuMinutes({ ...m, state: "low", left: 100 }), {
+      state: "low",
+      hint: "Under a minute left",
+    });
+    assert.deepEqual(menuMinutes({ ...m, state: "out", left: 0 }), {
+      state: "out",
+      hint: "None left until January 1",
+    });
+    assert.deepEqual(
+      menuMinutes({ ...m, state: "out", left: 0, allowance: 0 }),
+      { state: "out", hint: "None left" },
     );
-    assert.match(
-      noticeWords("ceiling", c) ?? "",
-      /\$20 limit\. It buys again on January 1/,
+    assert.deepEqual(
+      creditsMenu(
+        credits({
+          state: "out",
+          free: { allowance: 8_600, used: 8_600, left: 0 },
+        }),
+      ),
+      { state: "out", hint: "None left until January 1" },
     );
-    assert.match(noticeWords("pack", c) ?? "", /isn't offered anymore/);
+    assert.equal(creditsMenu(credits()), null);
   });
 
   void test("a limit is whole dollars", () => {

@@ -136,11 +136,15 @@ export interface Running {
 
 /**
  * The three Workers, with `freeMinutes` free a month, billing on (test
- * keys) unless `billing` is false, and the maintainer's review routes.
+ * keys) unless `billing` is false, and the maintainer's review routes;
+ * `mcp`, vars of vizmode-mcp's own beside these, as the test voice.
  */
 export async function running(
   freeMinutes: number,
-  o: { readonly billing?: boolean } = {},
+  o: {
+    readonly billing?: boolean;
+    readonly mcp?: Readonly<Record<string, string>>;
+  } = {},
 ): Promise<Running> {
   const { server: port, origin: site } = await listening();
   const billing = o.billing !== false;
@@ -154,6 +158,7 @@ export async function running(
           VIZMODE_VOICE: VOICE,
           VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: REVIEW_TOKEN,
+          ...o.mcp,
         },
         secrets: {
           ELEVENLABS_API_KEY: "a-key-the-network-guard-never-lets-out",
@@ -258,6 +263,10 @@ export async function contextFor(
   setting: Setting,
   cookies: Iterable<[string, string]>,
 ): Promise<BrowserContext> {
+  const all = [...cookies];
+  // WebKit keeps a Secure (__Host-) cookie from plain-HTTP localhost,
+  // so there the cookies go with every request instead.
+  const webkit = chrome.browserType().name() === "webkit";
   const context = await chrome.newContext({
     viewport: setting.phone
       ? { width: 390, height: 844 }
@@ -265,9 +274,16 @@ export async function contextFor(
     deviceScaleFactor: 2,
     colorScheme: setting.scheme,
     ...(setting.phone ? { isMobile: true, hasTouch: true } : {}),
+    ...(webkit
+      ? {
+          extraHTTPHeaders: {
+            cookie: all.map(([name, value]) => `${name}=${value}`).join("; "),
+          },
+        }
+      : {}),
   });
   await context.addCookies(
-    [...cookies].map(([name, value]) => ({
+    all.map(([name, value]) => ({
       name,
       value,
       domain: "localhost",
@@ -324,4 +340,45 @@ export function idOf(cookie: string | undefined): string {
   const id = (cookie ?? "").split(".")[0] ?? "";
   assert.match(id, /^[0-9a-f]{32}$/);
   return id;
+}
+
+/**
+ * The 70-minute pack, paid through Checkout, its card saved: Stripe's
+ * two events, as it sends them, each applied. `intent` names the
+ * payment, a new one for each purchase.
+ */
+export async function paid(s: Stack, personId: string, intent: string) {
+  const meta = {
+    personId,
+    pack: "70",
+    chars: String(70 * PER_MINUTE),
+    kind: "checkout",
+  };
+  const completed = await deliver(s, "checkout.session.completed", {
+    id: `cs_test_${intent}`,
+    object: "checkout.session",
+    mode: "payment",
+    status: "complete",
+    payment_status: "paid",
+    amount_total: 1000,
+    currency: "usd",
+    customer: "cus_fixture",
+    client_reference_id: personId,
+    payment_intent: intent,
+    metadata: meta,
+  });
+  assert.equal(completed["applied"], "applied");
+  const succeeded = await deliver(s, "payment_intent.succeeded", {
+    id: intent,
+    object: "payment_intent",
+    amount: 1000,
+    amount_received: 1000,
+    currency: "usd",
+    status: "succeeded",
+    customer: "cus_fixture",
+    payment_method: "pm_fixture",
+    setup_future_usage: "off_session",
+    metadata: meta,
+  });
+  assert.equal(succeeded["applied"], "applied");
 }

@@ -28,7 +28,7 @@ import * as SessionOps from "../session/session-ops.ts";
 import type * as Session from "../session/session.ts";
 import { personOf } from "../session/session.ts";
 import * as SessionSql from "../session/session-sql.ts";
-import type { Admission, UsageReport, Work } from "../usage/usage.ts";
+import type { Admission, Minutes, UsageReport, Work } from "../usage/usage.ts";
 import * as UsageOps from "../usage/usage-ops.ts";
 import * as UsageSql from "../usage/usage-sql.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
@@ -66,6 +66,8 @@ export type SiteLinkView =
 export interface Visit {
   readonly person: Person.Val;
   readonly expiresAt: number;
+  /** Where their voice minutes stand, which the site's header shows. */
+  readonly minutes: Minutes;
 }
 
 export class PersonDomain extends DurableObject<Env> {
@@ -302,7 +304,11 @@ export class PersonDomain extends DurableObject<Env> {
     const session = await SessionOps.recognize({ context }, token, audience);
     return session === undefined
       ? null
-      : { person: context.entity, expiresAt: session.expiresAt };
+      : {
+          person: context.entity,
+          expiresAt: session.expiresAt,
+          minutes: this.minutesOf(context.entity.personId),
+        };
   }
 
   /**
@@ -442,6 +448,8 @@ export class PersonDomain extends DurableObject<Env> {
     );
     if (work.kind === "voice") {
       this.#topUpSoon(personId);
+      // Where the minutes then stand, which the story's player shows.
+      return { ...admitted, minutes: this.minutesOf(personId) };
     }
     return admitted;
   }
@@ -527,6 +535,14 @@ export class PersonDomain extends DurableObject<Env> {
     }
     const worked = UsageSql.lastWorkAt(this.ctx.storage.sql);
     return person.signedInAt >= since || (worked !== null && worked >= since);
+  }
+
+  /**
+   * Where the person's voice minutes stand, for what reminds them: the
+   * player of their own stories, and the site's account menu.
+   */
+  minutesOf(personId: string): Minutes {
+    return CreditsOps.minutes({ context: this.#usage(personId) }, Date.now());
   }
 
   /** The person's minutes, auto top-up and purchases, for their account. */
