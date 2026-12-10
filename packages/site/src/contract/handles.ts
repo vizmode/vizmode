@@ -62,6 +62,7 @@ export const RESERVED: ReadonlySet<string> = new Set([
   "auth",
   "authorize",
   "callback",
+  "changelog",
   "embed",
   "embeds",
   "explore",
