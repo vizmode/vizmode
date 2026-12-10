@@ -6,6 +6,10 @@
 // carries. Signed in, the account menu (islands/AccountMenu), named by
 // the person's handle; signed out, Sign in.
 //
+// While the person's voice minutes are low or out, the menu's button
+// wears a badge and the menu a Voice minutes row (credit-words.ts's
+// menuMinutes), from where vizmode-auth says they stand.
+//
 // The menu is mounted in the browser alone (client:only). Rendered
 // here, its React root would take its useId prefix from this island's
 // own render, which counts from r0 again, apart from the page's: its
@@ -16,6 +20,7 @@
 // hydrated island's ids take.
 import AccountMenu from "../islands/AccountMenu.tsx";
 import { siteEnv } from "../env.ts";
+import { menuMinutes } from "../credit-words.ts";
 import { signInUrl, signOut, visitorOf } from "../session.ts";
 import { storiesOf } from "../stories.ts";
 
@@ -43,6 +48,7 @@ if (visitor !== undefined) {
       handle={handle}
       signOut={signOut(env)}
       work={visitor.account === "work" ? { email: visitor.email } : null}
+      minutes={menuMinutes(visitor.minutes)}
     >
       <span slot="fallback" class="account-pending" aria-hidden="true"></span>
     </AccountMenu>

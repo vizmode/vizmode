@@ -4,7 +4,9 @@
  * outside it. The controller sets state; React subscribes.
  */
 
+import type { ViewerVoice } from "@vizmode/core";
 import type { Audience } from "@vizmode/scene";
+import type { MinutesPill } from "../minutes.ts";
 import type { Sharing } from "../share.ts";
 import type { Timeline } from "../timeline.ts";
 import type { Face, Prompt } from "../transport.ts";
@@ -128,6 +130,16 @@ export interface UiState {
   readonly title: string | null;
   /** Who the story is told to, when not a general audience: captions grow for a child. */
   readonly audience: Audience | null;
+  /**
+   * The pill in the bar beside volume, while the owner's voice minutes
+   * matter to the story (minutes.ts): low, out with lines showing
+   * captions for it, or its lines being voiced. Only in the owner's
+   * views, and in Claude only in the latest reply's.
+   */
+  readonly minutes: {
+    readonly pill: MinutesPill;
+    readonly voice: ViewerVoice;
+  } | null;
 }
 
 export const INITIAL: UiState = {
@@ -165,6 +177,7 @@ export const INITIAL: UiState = {
   upNextCard: false,
   title: null,
   audience: null,
+  minutes: null,
 };
 
 export class UiStore {
@@ -254,6 +267,15 @@ export interface UiActions {
   playNext(): void;
   /** Up next's Replay: the story again, from its start. */
   replay(): void;
+  /**
+   * The minutes pill was pressed: asks the site's page around the view
+   * to open the minutes sheet itself beside the pill, whose box in the
+   * view this is, as a phone's page does. True if it did; false where
+   * the view opens its own.
+   */
+  minutesSheet(button: DOMRect): Promise<boolean>;
+  /** The sheet's "Get more minutes": the Account page's voice minutes. */
+  getMinutes(href: string): void;
 }
 
 /**

@@ -7,17 +7,19 @@
  * user (transport.ts's prompt). Everything else lives in a player bar
  * below the scene, so nothing ever covers the picture or its captions:
  * a notice about the view itself, when it has one, as a strip above
- * the controls;
- * one play button (pause, play on, or replay the finished story), mute,
- * a scrubber over the whole story (Scrubber.tsx), captions, the
- * chapters, downloads in a browser window, Share for a story the site
- * holds (SharePopover.tsx in Claude; on the site, its page's own share
- * sheet), and fullscreen. A story that asks closes
- * on a card of its sources, over its last picture. A scene's own
- * controls are nodes of the scene, drawn with it (see controls.ts).
+ * the controls; one play button (pause, play on, or replay the
+ * finished story), mute, for the story's owner the quiet pill of their
+ * voice minutes while they matter (MinutesPill), a scrubber over the
+ * whole story (Scrubber.tsx), captions, the chapters, downloads in a
+ * browser window, Share for a story the site holds (SharePopover.tsx
+ * in Claude; on the site, its page's own share sheet), and fullscreen.
+ * A story that asks closes on a card of its sources, over its last
+ * picture. A scene's own controls are nodes of the scene, drawn with it
+ * (see controls.ts).
  */
 
 import {
+  AudioLines,
   BookOpen,
   Captions,
   Check,
@@ -41,7 +43,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import {
   useEffect,
   useLayoutEffect,
@@ -61,9 +63,14 @@ import {
   MenuLabel,
   MenuSeparator,
   Panel,
+  Popover,
   Progress,
+  Tip,
   TipProvider,
 } from "@vizmode/ui/react";
+import type { MinutesPill as Pill } from "../minutes.ts";
+import { pillLabel, pillName, sheetOf } from "../minutes.ts";
+import type { ViewerVoice } from "@vizmode/core";
 import { captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
@@ -535,9 +542,11 @@ export function PlayerBar({
   actions: UiActions;
 }): ReactNode {
   const s = useSyncExternalStore(store.subscribe, store.get);
+  const bar = useRef<HTMLDivElement>(null);
+  const narrow = useNarrow(bar);
   return (
     <TipProvider>
-      <div className="bar">
+      <div className="bar" ref={bar}>
         {s.notice === null ? null : (
           // A standing word about the view itself, as that it is too old
           // to show part of the story: a strip of the bar, above its
@@ -581,6 +590,14 @@ export function PlayerBar({
           >
             {s.muted ? <VolumeX /> : <Volume2 />}
           </IconToggle>
+          {s.minutes === null ? null : (
+            <MinutesPill
+              pill={s.minutes.pill}
+              voice={s.minutes.voice}
+              narrow={narrow}
+              actions={actions}
+            />
+          )}
           <Scrubber s={s} actions={actions} />
           {/* The length gives way first in a narrow bar (style.css). */}
           <span className="time">
@@ -649,6 +666,154 @@ export function PlayerBar({
         </div>
       </div>
     </TipProvider>
+  );
+}
+
+/** The bar's width at which it lays out as a phone's (style.css). */
+const NARROW_BAR = 480;
+
+/**
+ * Whether the bar is as narrow as a phone's, as its container query
+ * lays it out: there the minutes pill is an icon, named by its tip.
+ */
+function useNarrow(bar: { readonly current: HTMLElement | null }): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (el === null || typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+    const seen = () => setNarrow(el.clientWidth <= NARROW_BAR);
+    seen();
+    const watching = new ResizeObserver(seen);
+    watching.observe(el);
+    return () => watching.disconnect();
+  }, [bar]);
+  return narrow;
+}
+
+/**
+ * The owner's voice minutes, beside volume, while they matter to the
+ * story (packages/site/design/upgrade/DECISIONS.md): "5 minutes left"
+ * while low, "Captions only" while out and this story has lines showing
+ * captions for it, each a button that opens its sheet; and "Voicing this
+ * story", a status, while lines that had no voice are voiced. In the
+ * bar's dim ink, its one color a small dot. Narrow, it is an icon button
+ * like the others, the dot on its shoulder, its words its name and tip.
+ *
+ * Its sheet is the system's popover, which covers what is beneath it
+ * while open, as Chapters and Share do; the story plays on. On the
+ * site's page on a phone, the page opens it as its own sheet instead
+ * (actions.minutesSheet), as it does Share's.
+ */
+function MinutesPill({
+  pill,
+  voice,
+  narrow,
+  actions,
+}: {
+  pill: Pill;
+  voice: ViewerVoice;
+  narrow: boolean;
+  actions: UiActions;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const sheet = sheetOf(pill, voice);
+  const label = pillLabel(pill, voice);
+  const name = pillName(pill, voice);
+  const parts = (
+    <>
+      <AudioLines className="minutes-icon" aria-hidden />
+      {pill === "voicing" ? null : <span className="minutes-dot" aria-hidden />}
+      <span className="minutes-label">{label}</span>
+    </>
+  );
+  if (sheet === null) {
+    return (
+      <span className="minutes-pill" data-minutes={pill} role="status">
+        {parts}
+      </span>
+    );
+  }
+  return (
+    <Popover
+      label={sheet.title}
+      className="minutes-popover"
+      outsidePress="closes"
+      side="top"
+      align="start"
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          setOpen(false);
+          return;
+        }
+        // On the site's page on a phone, the page opens its own sheet.
+        const box = button.current?.getBoundingClientRect();
+        if (box === undefined) {
+          setOpen(true);
+          return;
+        }
+        actions.minutesSheet(box).then(
+          (byPage) => setOpen(!byPage),
+          () => setOpen(true),
+        );
+      }}
+      trigger={
+        <PillButton
+          ref={button}
+          tip={narrow ? name : null}
+          className="minutes-pill"
+          data-minutes={pill}
+          aria-label={name}
+        >
+          {parts}
+        </PillButton>
+      }
+    >
+      <div className="vm-surface-body minutes-sheet-body">
+        <h2 className="minutes-sheet-title">{sheet.title}</h2>
+        <p>{sheet.text}</p>
+        <a
+          className="vm-button"
+          {...(sheet.primary ? { "data-variant": "primary" } : {})}
+          data-size="sm"
+          href={sheet.href}
+          target="_blank"
+          rel="noopener"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(false);
+            actions.getMinutes(sheet.href);
+          }}
+        >
+          {sheet.button}
+        </a>
+      </div>
+    </Popover>
+  );
+}
+
+/**
+ * The pill as a button, with its tip where it is only its icon; what
+ * else it is given passes on to the button, so it can open a popover.
+ */
+function PillButton({
+  tip,
+  ...rest
+}: ComponentPropsWithRef<"button"> & {
+  readonly tip: string | null;
+  readonly "data-minutes": Pill;
+}): ReactNode {
+  const b = <button type="button" {...rest} />;
+  return tip === null ? (
+    b
+  ) : (
+    <Tip label={tip} side="top">
+      {b}
+    </Tip>
   );
 }
 

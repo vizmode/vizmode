@@ -124,18 +124,6 @@ async function until<T>(
   return last!;
 }
 
-/** "January 1": when this month's free minutes refill, as the readout says it. */
-function nextMonth(): string {
-  const d = new Date();
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1),
-  ).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 /** A Stripe event, signed as Stripe signs it, posted to the webhook. */
 async function deliver(
   s: Stack,
@@ -247,7 +235,7 @@ void suite(
       assert.equal(r.isError, false, r.text);
       assert.ok(
         r.text.includes(
-          `\nvoice: paused: the user is out of voice minutes, free and bought. New lines play with captions, then are voiced on their own when the story is next opened or played after the free 0 minutes refill on ${nextMonth()} or more are bought. Said once while it lasts; keep building.\n`,
+          "\nvoice: paused: the user's voice minutes are used up (none free, and none bought), so new lines show captions in the player. Once the user has minutes again, those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer; don't repeat it in later replies, and keep building.\n",
         ),
         r.text,
       );
@@ -405,7 +393,7 @@ void suite(
       const r = await call(ada.client, "scene_beat", BEAT);
       assert.ok(
         r.text.includes(
-          " at http://localhost:8787/account#minutes. Said once while it lasts; keep building.\n",
+          "Once the user gets more at http://localhost:8787/account#minutes, those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer, with the link; don't repeat it in later replies, and keep building.\n",
         ),
         r.text,
       );

@@ -11,6 +11,7 @@ import type {
   LibraryVersion,
   ViewerEvent,
   ViewerMessage,
+  ViewerVoice,
 } from "@vizmode/core";
 
 export interface SessionState {
@@ -67,6 +68,12 @@ export interface SessionState {
     readonly first: number;
     readonly opened?: string;
   }[];
+  /**
+   * The owner's voice minutes, and what of the story waits on them,
+   * where the server meters them: given only to the owner's own views
+   * (the site's page of their story, and Claude's), never to a visitor.
+   */
+  readonly voice?: ViewerVoice;
 }
 
 /** A picture's own bytes, and the type its source gives them. */

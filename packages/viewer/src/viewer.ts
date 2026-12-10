@@ -11,12 +11,18 @@
 
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
-import type { BeatEntry, LibraryVersion, ViewerMessage } from "@vizmode/core";
+import type {
+  BeatEntry,
+  LibraryVersion,
+  ViewerMessage,
+  ViewerVoice,
+} from "@vizmode/core";
 import type { TurnTimes } from "@vizmode/core/order";
 import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
 import type { Audience, PlayFrame } from "@vizmode/scene";
 import { LOAD_FAILED, Player, createShaper } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
+import { pillOf } from "./minutes.ts";
 import type { Prefs } from "./prefs.ts";
 import { loadPrefs, savePrefs } from "./prefs.ts";
 import { mayTypeset } from "./chunks/parts.ts";
@@ -188,6 +194,17 @@ export interface ViewerOptions {
     open(at: ShareAt): void;
   };
   /**
+   * The owner's minutes sheet and Account page, by the site's page
+   * around the view (relay.ts): `open` asks it to open the sheet beside
+   * the pill, true if it did, as a phone's page does; `account` goes to
+   * Account's voice minutes. Without it, the view opens its own sheet,
+   * and the link as any other.
+   */
+  readonly pageMinutes?: {
+    open(at: ShareAt): Promise<boolean>;
+    account(): void;
+  };
+  /**
    * The story's video, made in this browser by the page around the view
    * (relay.ts's VideoHost), which the Download menu then offers.
    */
@@ -224,6 +241,11 @@ export function startViewer(o: ViewerOptions): void {
   }
   /** The replies the session has opened, as of the last state read. */
   let replies: NonNullable<SessionState["replies"]> = [];
+  /**
+   * The owner's voice state, as the server last said it (state reads,
+   * and its "voice" messages), which the bar's pill shows (showVoice).
+   */
+  let voice: ViewerVoice | null = null;
   /**
    * Whether this reply's view has had turns of its own, so that once
    * they are all taken back it can say so (`showEmpty`).
@@ -641,6 +663,24 @@ export function startViewer(o: ViewerOptions): void {
       // Up next follows the sources card, once it is closed.
       if (playback !== undefined) {
         show(playback);
+      }
+    },
+    minutesSheet: async (button) =>
+      o.pageMinutes === undefined
+        ? false
+        : o.pageMinutes.open({
+            right: Math.max(0, innerWidth - button.right),
+            bottom: Math.max(0, innerHeight - button.bottom),
+            width: button.width,
+            height: button.height,
+          }),
+    getMinutes: (href) => {
+      if (o.pageMinutes !== undefined) {
+        o.pageMinutes.account();
+      } else if (openLink === undefined) {
+        window.open(href, "_blank", "noopener");
+      } else {
+        openLink(href);
       }
     },
     playNext: () => o.upNext?.go(),
@@ -1214,6 +1254,31 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /**
+   * The owner's voice minutes in the bar's pill, while they matter
+   * (minutes.ts's pillOf). In a conversation, only the latest view
+   * shows it, so it doesn't repeat down the conversation: the latest
+   * reply's, or the view pinned to the latest turn.
+   */
+  function showVoice(p: Playback | undefined): void {
+    const latest =
+      reply !== null
+        ? replyOpen()
+        : pinned === null || p === undefined || p.entries.at(-1)?.id === pinned;
+    const pill = latest ? pillOf(voice) : null;
+    const now = store.get().minutes;
+    if (pill === null || voice === null) {
+      if (now !== null) {
+        store.set({ minutes: null });
+      }
+    } else if (
+      now?.pill !== pill ||
+      JSON.stringify(now.voice) !== JSON.stringify(voice)
+    ) {
+      store.set({ minutes: { pill, voice } });
+    }
+  }
+
+  /**
    * A reply's view with no turns of its own, before Claude commits the
    * first or once they are taken back, says calmly why there is nothing
    * more: while the reply may still add to it, that more is coming,
@@ -1502,6 +1567,7 @@ export function startViewer(o: ViewerOptions): void {
    */
   function merge(p: Playback, state: SessionState): void {
     replies = state.replies ?? [];
+    voice = state.voice ?? null;
     for (const v of state.libraries) {
       libraries.set(v.version, v);
     }
@@ -1547,6 +1613,7 @@ export function startViewer(o: ViewerOptions): void {
     for (const entry of added) {
       p.add(copy(entry), libraries.get(entry.library));
     }
+    showVoice(p);
   }
 
   /**
@@ -1712,6 +1779,11 @@ export function startViewer(o: ViewerOptions): void {
       }
       case "prefs": {
         adoptPrefs(m);
+        break;
+      }
+      case "voice": {
+        voice = m.voice;
+        showVoice(p);
         break;
       }
       case "reset":

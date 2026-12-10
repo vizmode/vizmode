@@ -1245,6 +1245,11 @@ input.vm-copy-text::placeholder {
 .vm-menu-text .vm-hint {
   font-weight: 400;
 }
+/* On a line's highlight, its quieter line a step nearer the ink, so it
+   keeps its contrast there (the account menu's Voice minutes row). */
+.vm-menu-item[data-highlighted] .vm-hint:not([data-tone]) {
+  color: color-mix(in oklab, var(--vm-ink) 30%, var(--vm-dim-text));
+}
 .vm-menu-label {
   padding: var(--vm-space-1-5) var(--vm-space-2) var(--vm-space-1);
   color: var(--vm-dim-text);

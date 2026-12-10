@@ -18,6 +18,8 @@
  * request at a time, so it is exact when it is read.
  */
 
+import type { MinutesState } from "../usage/usage.ts";
+
 /**
  * Characters of narration in a minute: the voice speaks about 14.35 a
  * second, measured on 34 sessions (notebooks/costs.md). The unit
@@ -243,6 +245,10 @@ interface CreditsView {
   }[];
   /** Characters admitted and still being voiced, a moment from now. */
   readonly held: number;
+  /** Where the minutes left stand, less what is being voiced (usage.ts). */
+  readonly state: MinutesState;
+  /** About how many typical stories they narrate. */
+  readonly stories: number;
   /** Whether buying is open: Stripe is configured. */
   readonly billing: boolean;
   /** Whether this person may buy: billing is open and theirs isn't a work account. */

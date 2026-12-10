@@ -16,8 +16,13 @@
 
 import type { StripeApi } from "../billing/stripe.ts";
 import { StripeError } from "../billing/stripe.ts";
-import type { MonthUsage } from "../usage/usage.ts";
-import { monthOf, nextMonthStart } from "../usage/usage.ts";
+import type { Minutes, MonthUsage } from "../usage/usage.ts";
+import {
+  minutesState,
+  monthOf,
+  nextMonthStart,
+  storiesIn,
+} from "../usage/usage.ts";
 import * as UsageSql from "../usage/usage-sql.ts";
 import type * as Credits from "./credits.ts";
 import {
@@ -546,6 +551,26 @@ export function setAutoTopUp(
   return null;
 }
 
+/**
+ * Where the person's minutes stand now, as the surfaces that remind
+ * them say it: what is left of every pot less what is being voiced, and
+ * of it the month's free minutes.
+ */
+export function minutes(access: CreditsContextAccess, now: number): Minutes {
+  const { context } = access;
+  const { free } = left(access, now);
+  const all = Math.max(0, total(access, now) - heldNow(access, now));
+  return {
+    state: minutesState(all, CHARS_PER_MINUTE),
+    left: all,
+    free: Math.min(free, all),
+    allowance: CreditsSql.freeGrantedIn(context.sql, context, monthOf(now)),
+    refillsAt: nextMonthStart(now),
+    buy: context.canBuy,
+    stories: storiesIn(all, CHARS_PER_MINUTE),
+  };
+}
+
 /** Characters admitted and still being voiced, in any month. */
 function heldNow(access: CreditsContextAccess, now: number): number {
   const { context } = access;
@@ -777,6 +802,7 @@ export function view(
   const month = monthOf(now);
   const { free, bought } = left(access, now);
   const allowance = CreditsSql.freeGrantedIn(sql, context, month);
+  const all = Math.max(0, total(access, now) - heldNow(access, now));
   const account = CreditsSql.selectAccount(sql, context);
   const pack =
     packOf(pricing, account?.autoPack) ?? defaultPack(pricing) ?? null;
@@ -802,6 +828,8 @@ export function view(
       expiresAt: new Date(l.expiresAt).toISOString(),
     })),
     held: heldNow(access, now),
+    state: minutesState(all, CHARS_PER_MINUTE),
+    stories: storiesIn(all, CHARS_PER_MINUTE),
     billing: context.billing,
     canBuy: context.canBuy,
     packs: pricing.packs,
