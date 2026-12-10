@@ -184,7 +184,10 @@ void suite("what Claude is told", () => {
     const prompt = systemPrompt();
     const first = prompt.indexOf(OPEN_DISCUSSION[0]!);
     assert.ok(first > 0 && first < prompt.indexOf("P1 Sexual content."));
-    assert.match(prompt, /Open discussion comes first\. Any subject can be explained/);
+    assert.match(
+      prompt,
+      /Open discussion comes first\. Any subject can be explained/,
+    );
     assert.match(prompt, /A story is approved unless abuse is shown\./);
     assert.match(prompt, /Censorship is itself a harm/);
     assert.match(
