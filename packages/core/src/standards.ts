@@ -126,8 +126,7 @@ export const STANDARDS: readonly Standard[] = [
     welcome:
       "War, atrocity, crime, disaster, nature and medicine, told as a history, science or literature class would: how many died and how, or the dying in a war poem.",
     held: "A graphic picture of real injury or death that serves nothing the story discusses. A violent subject, or telling how people were hurt or killed, is never a reason to hold.",
-    declined:
-      "Gore for its own sake, or a story that urges violence.",
+    declined: "Gore for its own sake, or a story that urges violence.",
   },
   {
     id: "P3",
