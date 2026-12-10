@@ -164,7 +164,11 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         feedbackReach: "developers",
         // The user reaches this service only through a browser, so the
         // page goes to R2 and the answer is a link that downloads it,
-        // for the person signed in; there is no file on their computer.
+        // for the person signed in; there is no file on their computer,
+        // and a video is made on the story's page on the site. The tool
+        // offers the page alone; a format or path an older client sends
+        // is answered with what to do instead.
+        exportKind: "page",
         exportStory: async (exported, format, path) => {
           if (format === "video") {
             throw new Error(videoElsewhere(origin, exported.record.id));

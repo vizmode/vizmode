@@ -12,6 +12,7 @@ import {
   FILM_PRIMER,
   FRAME_PRIMER,
   FROM_PRIMER,
+  exportPrimer,
   feedbackPrimer,
   GET_PRIMER,
   GUIDE_PRIMER,
@@ -30,7 +31,7 @@ import {
   TRUST_PRIMER,
   manual,
 } from "./primer.ts";
-import type { FeedbackReach } from "./primer.ts";
+import type { ExportKind, FeedbackReach } from "./primer.ts";
 import type { FeedbackSink, SessionStore } from "./host.ts";
 import type {
   CheckBasis,
@@ -235,6 +236,12 @@ export interface ToolOptions {
    * where they stay until the user shares one.
    */
   feedbackReach?: FeedbackReach;
+  /**
+   * What scene_export makes, as `exportStory` can: "files", the
+   * default, a page or a video at a path; "page", the page alone, as a
+   * download, so the tool takes no format, path or video options.
+   */
+  exportKind?: ExportKind;
   /**
    * Writes the story as a file the user can keep and share, when the
    * host can: a standalone web page or a video, at `path` or a place of
@@ -572,6 +579,32 @@ const IN_CHAT =
 function image(png: Uint8Array): Content {
   return { type: "image", data: base64(png), mimeType: "image/png" };
 }
+
+/** scene_export's input where it writes files: a page or a video. */
+const FILE_EXPORT_INPUT = z.object({
+  format: z
+    .enum(["html", "video"])
+    .describe('"html" for a standalone web page, "video" for an MP4.'),
+  path: z
+    .string()
+    .optional()
+    .describe(
+      "Where to write it: an absolute path to a new file. Defaults to a new temporary folder.",
+    ),
+  width: z
+    .number()
+    .optional()
+    .describe(
+      "video: the width in pixels, 1920 by default; the height follows the 16:9 frame.",
+    ),
+  fps: z.number().optional().describe("video: frames a second, 30 by default."),
+  captions: z
+    .enum(["soft", "burn", "off"])
+    .optional()
+    .describe(
+      'video: "soft" (default) adds a captions track the player can turn on; "burn" draws them into the picture as the viewer does; "off" leaves them out.',
+    ),
+});
 
 export function registerTools(
   server: McpServer,
@@ -1428,35 +1461,14 @@ export function registerTools(
     "scene_export",
     {
       title: "Export the story",
-      description:
-        'Saves the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. "video" writes an MP4 of every turn played in sequence, as the viewer plays it, narrated and captioned; it takes about a minute for a few minutes of story. It is for when the user asks to export, save, download or share the story. Both take their title from the story, which a beat names ("story": {"title", "description"}).',
-      inputSchema: z.object({
-        format: z
-          .enum(["html", "video"])
-          .describe('"html" for a standalone web page, "video" for an MP4.'),
-        path: z
-          .string()
-          .optional()
-          .describe(
-            "Where to write it: an absolute path to a new file. Defaults to a new temporary folder.",
-          ),
-        width: z
-          .number()
-          .optional()
-          .describe(
-            "video: the width in pixels, 1920 by default; the height follows the 16:9 frame.",
-          ),
-        fps: z
-          .number()
-          .optional()
-          .describe("video: frames a second, 30 by default."),
-        captions: z
-          .enum(["soft", "burn", "off"])
-          .optional()
-          .describe(
-            'video: "soft" (default) adds a captions track the player can turn on; "burn" draws them into the picture as the viewer does; "off" leaves them out.',
-          ),
-      }),
+      description: exportPrimer(options.exportKind ?? "files"),
+      // Where only the page is made, the tool takes nothing. An older
+      // client's "format" or "path" still reaches exportStory, which
+      // says what the host does instead, where a schema would refuse
+      // them in words that say nothing of it.
+      inputSchema: (options.exportKind === "page"
+        ? z.object({}).loose()
+        : FILE_EXPORT_INPUT) as typeof FILE_EXPORT_INPUT,
       annotations: {
         title: "Export the story",
         readOnlyHint: true,
@@ -1464,7 +1476,12 @@ export function registerTools(
         openWorldHint: false,
       },
     },
-    async ({ format, path, width, fps, captions }, ctx) => {
+    async (asked, ctx) => {
+      // As the schema checked them where it takes them, or as an older
+      // client may still send them where it does not.
+      const format = (asked.format as unknown) === "video" ? "video" : "html";
+      const path = typeof asked.path === "string" ? asked.path : undefined;
+      const { width, fps, captions } = asked;
       const s = sessions.current;
       if (options.exportStory === undefined) {
         return {

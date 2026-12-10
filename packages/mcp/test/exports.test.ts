@@ -199,11 +199,17 @@ void suite(
         const state = await narrated(ada.browser, id);
         assert.equal(state.video, false, "the viewer offers no video here");
 
+        // The tool takes nothing here: it makes the page. An older
+        // client's "format": "html" makes the same.
         const exported = await call(ada.client, "scene_export", {
+          session: id,
+        });
+        assert.equal(exported.isError, false, exported.text);
+        const asBefore = await call(ada.client, "scene_export", {
           session: id,
           format: "html",
         });
-        assert.equal(exported.isError, false, exported.text);
+        assert.equal(asBefore.text, exported.text);
         const link = `${MCP}/api/sessions/${id}/export.html`;
         assert.match(
           exported.text,
@@ -271,7 +277,9 @@ void suite(
         );
 
         // A video is made in the person's browser, from the story's page
-        // on the site, and nothing here writes to the user's computer.
+        // on the site, and nothing here writes to the user's computer:
+        // the tool offers neither, and an older client that asks for
+        // one is told what to do instead.
         const video = await call(ada.client, "scene_export", {
           session: id,
           format: "video",
@@ -280,7 +288,7 @@ void suite(
         assert.match(
           video.text,
           new RegExp(
-            `in the user's own browser.*/mine/${id}, where Share, then Video`,
+            `in the user's own browser.*/mine/${id}, where Share, then Video.*For a file now, scene_export makes one web page`,
           ),
         );
         const mp4 = await ada.browser.request(
@@ -290,7 +298,6 @@ void suite(
         assert.match(await mp4.text(), /a video is made in the browser/);
         const pathed = await call(ada.client, "scene_export", {
           session: id,
-          format: "html",
           path: "/tmp/story.html",
         });
         assert.equal(pathed.isError, true);
