@@ -85,14 +85,24 @@ import {
 import { audienceAdvice } from "./audience.ts";
 import type { ForkOrigin } from "./fork.ts";
 import { originLabel } from "./fork.ts";
-import type { ImageEntry } from "./images.ts";
+import type { ImageEntry, ImageType } from "./images.ts";
 import {
   MAX_IMAGE_FETCHES,
   acceptImage,
+  addressKind,
+  dataImageName,
+  dataUrlBytes,
+  fileAddressProblem,
+  fileImageName,
+  imageContentBytes,
   imageKey,
+  imageNameProblem,
+  imageSrcs,
   imageTable,
   imageUrls,
   pictureError,
+  pictureHow,
+  renameSrcs,
 } from "./images.ts";
 import { UNREADABLE, readoutPart, unreadParts } from "./snapshot.ts";
 import { faultLine, recordFault, workLimitOf } from "./faults.ts";
@@ -565,6 +575,7 @@ export type CheckResult = (
       readonly parts?: string;
       /**
        * What it tells beside its warnings, and never counts with them:
+       * the pictures from files or data it stored under a name, and
        * where an anchor said twice in its line bound.
        */
       readonly notes?: readonly string[];
@@ -608,8 +619,9 @@ export type SubmitResult =
       /** Present when it was the latest check's beat (`"checked": true`). */
       readonly fromCheck?: FromCheck;
       /**
-       * What its "story": {"series"} did, for the model: a series made,
-       * joined or left (applySeries).
+       * What it did besides, for the model: the pictures from files or
+       * data it stored under a name, and what its "story": {"series"}
+       * did, a series made, joined or left (applySeries).
        */
       readonly notes?: readonly string[];
     }
@@ -620,6 +632,19 @@ export type SubmitResult =
       /** VizMode failed, not the beat: `errors` says so in words. */
       readonly fault?: true;
     };
+
+/** What scene_picture's store came to (Session.storePicture). */
+export type StoredPicture =
+  | {
+      readonly ok: true;
+      readonly name: string;
+      readonly entry: ImageEntry;
+      /** The story held this picture under this name already. */
+      readonly held: boolean;
+      /** The name held another picture, which no beat showed. */
+      readonly replaced: boolean;
+    }
+  | { readonly ok: false; readonly error: string };
 
 export type RemoveResult =
   | {
@@ -1452,10 +1477,11 @@ export class Session {
             ]
           : []),
       ];
-      const fetched = await this.#fetchImages(body);
-      if (fetched.length > 0) {
-        return rejected([...asked, ...fetched]);
+      const taken = await this.#takeImages(body);
+      if ("errors" in taken) {
+        return rejected([...asked, ...taken.errors]);
       }
+      body = taken.input;
       // What the check was asked to draw is told with what the beat
       // has wrong, in one answer, not one a call.
       const planned = await this.#plan(body);
@@ -1506,8 +1532,12 @@ export class Session {
       const images = this.images();
       const said = this.#spokenLines(v.folded.lines, body);
       const spoken = said.length === 0 ? {} : { spoken: said };
-      // Where an anchor said twice bound: told by the check alone.
-      const noted = (v.folded.notes ?? []).map((n) => n.message);
+      // Pictures taken in under a name, and where an anchor said twice
+      // bound, told beside the warnings.
+      const noted = [
+        ...taken.notes,
+        ...(v.folded.notes ?? []).map((n) => n.message),
+      ];
       const notes = noted.length === 0 ? {} : { notes: noted };
       const drawing = await this.#engine.draw(
         {
@@ -1855,7 +1885,7 @@ export class Session {
    */
   async #plan(input: unknown): Promise<Plan | Rejected> {
     const plan = await this.#planned(input);
-    return plan.ok || this.host.imageFiles !== true
+    return plan.ok || this.host.imageFiles === undefined
       ? plan
       : {
           ...plan,
@@ -2967,11 +2997,11 @@ export class Session {
     if ("errors" in patched) {
       return rejected(patched.errors);
     }
-    const input = patched.input;
-    const fetched = await this.#fetchImages(input);
-    if (fetched.length > 0) {
-      return rejected(fetched);
+    const taken = await this.#takeImages(patched.input);
+    if ("errors" in taken) {
+      return rejected([...taken.errors]);
     }
+    const input = taken.input;
     const plan = await this.#plan(input);
     if (!plan.ok) {
       return plan;
@@ -3115,7 +3145,7 @@ export class Session {
       ...series.warnings,
       ...(done?.warnings ?? []),
     ];
-    const notes = done?.notes ?? [];
+    const notes = [...taken.notes, ...(done?.notes ?? [])];
     return {
       ...result,
       warnings,
@@ -3759,24 +3789,28 @@ export class Session {
         `"${name}" cannot name a picture: use a word or two joined by dashes, such as "my-dog"`,
       );
     }
-    const accepted = acceptImage(bytes);
-    if ("error" in accepted) {
-      throw new Error(`${from}: ${accepted.error}`);
+    const checked = await checkedPicture(bytes);
+    if ("error" in checked) {
+      throw new Error(`${from}: ${checked.error}`);
     }
-    // A copy in an ArrayBuffer of its own, as digest takes.
-    const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
-    const hex = [...new Uint8Array(digest)]
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    const key = imageKey(hex, accepted.type);
-    if ((await this.host.store.getAsset(key)) === null) {
-      await this.host.store.putAsset(key, bytes, accepted.type);
+    return this.#storeImage(name, bytes, from, checked);
+  }
+
+  /** Stores a checked picture's bytes, if new, and records it by name. */
+  async #storeImage(
+    name: string,
+    bytes: Uint8Array,
+    from: string,
+    checked: CheckedPicture,
+  ): Promise<ImageEntry> {
+    if ((await this.host.store.getAsset(checked.key)) === null) {
+      await this.host.store.putAsset(checked.key, bytes, checked.type);
     }
     const entry: ImageEntry = {
-      key,
-      type: accepted.type,
-      width: accepted.width,
-      height: accepted.height,
+      key: checked.key,
+      type: checked.type,
+      width: checked.width,
+      height: checked.height,
       bytes: bytes.length,
       from,
       added: new Date().toISOString(),
@@ -3787,42 +3821,215 @@ export class Session {
   }
 
   /**
-   * Fetches the pictures a beat gives by URL that the session does not
-   * hold yet, before the beat is checked, so its Image nodes draw. Each
-   * failure is a line for Claude naming the address, what went wrong,
-   * and what this host takes instead. More than MAX_IMAGE_FETCHES new
-   * addresses in one call fetch none.
+   * Stores a picture given as data under a name, for scene_picture: an
+   * image another tool returned, as MCP's image content gives it, or a
+   * data: URL. It is checked as every picture is. A name the story holds
+   * is given the new picture only while no committed beat shows it,
+   * since a beat that shows it must go on showing what it showed. The
+   * same picture under the same name again changes nothing. Where
+   * pictures are metered, a new one is admitted first (Host.admitPicture).
    */
-  async #fetchImages(input: unknown): Promise<string[]> {
-    const wanted = imageUrls(input).filter(
-      (url) => this.record.images?.[url] === undefined,
+  storePicture(name: string, image: unknown): Promise<StoredPicture> {
+    const run = this.#queue.then(() => this.#storePicture(name, image));
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  async #storePicture(name: string, image: unknown): Promise<StoredPicture> {
+    const problem = imageNameProblem(name);
+    if (problem !== null) {
+      return { ok: false, error: `name: ${problem}` };
+    }
+    const bytes = imageContentBytes(image);
+    if ("error" in bytes) {
+      return { ok: false, error: `image: ${bytes.error}` };
+    }
+    const checked = await checkedPicture(bytes);
+    if ("error" in checked) {
+      return { ok: false, error: `image: ${checked.error}` };
+    }
+    const had = this.record.images?.[name];
+    if (had !== undefined && had.key === checked.key) {
+      return { ok: true, name, entry: had, held: true, replaced: false };
+    }
+    if (had !== undefined) {
+      const shown = this.#showing(name);
+      if (shown !== undefined) {
+        return {
+          ok: false,
+          error: `name: ${shown} shows the picture "${name}", so the name keeps that picture; give this one another name`,
+        };
+      }
+    }
+    const refused = (await this.host.admitPicture?.()) ?? null;
+    if (refused !== null) {
+      return { ok: false, error: refused };
+    }
+    const entry = await this.#storeImage(name, bytes, "data", checked);
+    return { ok: true, name, entry, held: false, replaced: had !== undefined };
+  }
+
+  /** The first committed beat whose steps show the picture by this name. */
+  #showing(name: string): string | undefined {
+    return this.record.beats.find(
+      (b) => imageSrcs(b.beat, (src) => src === name).length > 0,
+    )?.id;
+  }
+
+  /**
+   * Stores a picture read from a file or given as data, under `base` or,
+   * when another picture has that name, `base-2` and on: never in place
+   * of one. The same picture from the same place again is the name it
+   * has. Throws an Error in words for Claude when it is no picture, or,
+   * if `admit`, when the host does not admit another now.
+   */
+  async #keepImage(
+    base: (hex: string) => string,
+    bytes: Uint8Array,
+    from: string,
+    admit: boolean,
+  ): Promise<string> {
+    const checked = await checkedPicture(bytes);
+    if ("error" in checked) {
+      throw new Error(checked.error);
+    }
+    for (const [name, e] of Object.entries(this.record.images ?? {})) {
+      if (e.key === checked.key && e.from === from) {
+        return name;
+      }
+    }
+    const first = base(checked.hex);
+    let name = first;
+    for (let n = 2; this.record.images?.[name] !== undefined; n++) {
+      name = `${first}-${n}`;
+    }
+    if (admit) {
+      const refused = (await this.host.admitPicture?.()) ?? null;
+      if (refused !== null) {
+        throw new Error(refused);
+      }
+    }
+    await this.#storeImage(name, bytes, from, checked);
+    return name;
+  }
+
+  /**
+   * Takes in the pictures a beat gives by address, before the beat is
+   * checked, so its Image nodes draw: fetches the https ones the session
+   * does not hold yet, reads the file: ones from the person's computer
+   * where the host can (Host.imageFiles), and decodes the data: ones.
+   * A picture from a file or data is stored under a name, and the beat
+   * comes back naming it so, with a note for Claude of each. Each
+   * failure is a line for Claude naming the address, what went wrong,
+   * and what this host takes instead; a data: URL is never said back.
+   * More than MAX_IMAGE_FETCHES addresses to fetch or read in one call
+   * take none.
+   */
+  async #takeImages(
+    input: unknown,
+  ): Promise<
+    | { readonly input: unknown; readonly notes: readonly string[] }
+    | { readonly errors: readonly string[] }
+  > {
+    const given = imageUrls(input);
+    const files = this.host.imageFiles;
+    const how = pictureHow(files !== undefined);
+    const wanted = given.filter((src) =>
+      addressKind(src) === "web"
+        ? this.record.images?.[src] === undefined
+        : addressKind(src) === "file" && files !== undefined,
     );
     if (wanted.length > MAX_IMAGE_FETCHES) {
-      return [
-        `this call gives ${wanted.length} pictures by address that the story does not hold yet, and one call fetches at most ${MAX_IMAGE_FETCHES}, so none was fetched: show the first ${MAX_IMAGE_FETCHES} in this beat and the rest in the next (${wanted.slice(MAX_IMAGE_FETCHES).join(", ")})`,
-      ];
+      return {
+        errors: [
+          `this call gives ${wanted.length} pictures by address that the story does not hold yet, and one call fetches at most ${MAX_IMAGE_FETCHES}, so none was fetched: show the first ${MAX_IMAGE_FETCHES} in this beat and the rest in the next (${wanted.slice(MAX_IMAGE_FETCHES).join(", ")})`,
+        ],
+      };
     }
-    const files = this.host.imageFiles === true;
     const errors: string[] = [];
-    for (const url of wanted) {
-      const fetcher = this.host.images;
-      if (fetcher === undefined) {
-        errors.push(
-          files
-            ? `the picture ${url} cannot be fetched here: this server fetches no pictures; ask the person to add it with \`vizmode image <file> --name <name>\`, and give that name as "src"`
-            : `the picture ${url} cannot be fetched here: this server fetches no pictures`,
-        );
-        continue;
-      }
-      try {
-        await this.addImage(url, await fetcher.fetch(url), url);
-      } catch (err) {
-        errors.push(
-          `the picture ${url} could not be used: ${(err as Error).message.replace(`${url}: `, "")}. What works here: ${files ? "the https address of a PNG, JPEG, GIF or WebP that opens without signing in, or a file the person adds with `vizmode image <file> --name <name>`, given by that name" : "the https address of a PNG, JPEG, GIF or WebP that opens without signing in"}`,
-        );
+    const names = new Map<string, string>();
+    const notes: string[] = [];
+    for (const src of given) {
+      const kind = addressKind(src);
+      if (kind === "web") {
+        if (this.record.images?.[src] !== undefined) {
+          continue;
+        }
+        const fetcher = this.host.images;
+        if (fetcher === undefined) {
+          errors.push(
+            `the picture ${src} cannot be fetched here: this server fetches no pictures. What works here: ${how}`,
+          );
+          continue;
+        }
+        try {
+          await this.addImage(src, await fetcher.fetch(src), src);
+        } catch (err) {
+          errors.push(
+            `the picture ${src} could not be used: ${(err as Error).message.replace(`${src}: `, "")}. What works here: ${how}`,
+          );
+        }
+      } else if (kind === "file") {
+        if (files === undefined) {
+          errors.push(
+            `the picture ${src} cannot be used: this server can't read your computer; give the picture's https address, or its data with scene_picture`,
+          );
+          continue;
+        }
+        const problem = fileAddressProblem(src);
+        if (problem !== null) {
+          errors.push(
+            `the picture ${src} could not be used: ${problem}. What works here: ${how}`,
+          );
+          continue;
+        }
+        try {
+          const file = await files.read(src);
+          const name = await this.#keepImage(
+            () => fileImageName(src),
+            file.bytes,
+            file.path,
+            false,
+          );
+          names.set(src, name);
+          notes.push(
+            `the picture ${src} is stored as "${name}", and the beat names it so`,
+          );
+        } catch (err) {
+          errors.push(
+            `the picture ${src} could not be used: ${(err as Error).message}. What works here: ${how}`,
+          );
+        }
+      } else if (kind === "data") {
+        const label = `the picture given as ${dataLabel(src)}`;
+        const bytes = dataUrlBytes(src);
+        if ("error" in bytes) {
+          errors.push(
+            `${label} could not be used: ${bytes.error}. What works here: ${how}`,
+          );
+          continue;
+        }
+        try {
+          const name = await this.#keepImage(
+            dataImageName,
+            bytes,
+            "data",
+            true,
+          );
+          names.set(src, name);
+          notes.push(
+            `${label} is stored as "${name}", and the beat names it so`,
+          );
+        } catch (err) {
+          errors.push(
+            `${label} could not be used: ${(err as Error).message}. What works here: ${how}`,
+          );
+        }
       }
     }
-    return errors;
+    return errors.length > 0
+      ? { errors }
+      : { input: renameSrcs(input, names), notes };
   }
 
   /**
@@ -5598,6 +5805,38 @@ function escapeRegExp(name: string): string {
 
 function rejected(errors: string[]): Rejected {
   return { ok: false, errors, warnings: [] };
+}
+
+/** A picture's bytes as checked (images.ts), with the key they are stored under. */
+interface CheckedPicture {
+  readonly type: ImageType;
+  readonly width: number;
+  readonly height: number;
+  /** The SHA-256 of its bytes, in hex. */
+  readonly hex: string;
+  readonly key: string;
+}
+
+/** Checks a picture's bytes, and the key they would be stored under. */
+async function checkedPicture(
+  bytes: Uint8Array,
+): Promise<CheckedPicture | { error: string }> {
+  const accepted = acceptImage(bytes);
+  if ("error" in accepted) {
+    return accepted;
+  }
+  // A copy in an ArrayBuffer of its own, as digest takes.
+  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+  const hex = [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return { ...accepted, hex, key: imageKey(hex, accepted.type) };
+}
+
+/** A data: URL as an error names it: its type, never its data. */
+function dataLabel(src: string): string {
+  const head = /^data:[^,;]{0,40}/i.exec(src)?.[0] ?? "data:";
+  return head === "data:" ? "a data: URL" : head;
 }
 
 /**

@@ -360,7 +360,7 @@ The review's two recommendations, made the same day on the same branch.
 
 - **Within the caps, a beat is linear but can be heavy.** A beat near 256 KB may take some seconds to check, and the engine's limit ends anything past 30 s. A component's own code gets a loop budget per call (`LOOP_BUDGET`, 5,000,000). Its regexes and array methods are not counted, but a component runs only in its own person's isolate, and under the engine's limit.
 - **The shared standard engine** (an option, recorded and not taken). A person's slow check of the standard components alone can still stall others on the machine, now for at most the engine's 30 s. Keying every engine isolate by person would end that, at the cost of a cold start per person.
-- **Limits are per account.** Every limit (voice: 24,000 characters an hour and the monthly allowance; stories: 30 an hour; exports: 30 an hour; pictures fetched by address: 60 an hour; agent reviews: 5 a day; `MCP_LIMIT`: 300 a minute) is per person, and accounts are free. Spend scales with the accounts someone makes. The interim production allowance of 1,000,000 voice characters a month per person is the largest exposure.
+- **Limits are per account.** Every limit (voice: 24,000 characters an hour and the monthly allowance; stories: 30 an hour; exports: 30 an hour; pictures fetched by address or given as data: 60 an hour; agent reviews: 5 a day; `MCP_LIMIT`: 300 a minute) is per person, and accounts are free. Spend scales with the accounts someone makes. The interim production allowance of 1,000,000 voice characters a month per person is the largest exposure.
 - **Unmetered small work.**
   - A tool call with no `session` makes a new, empty explainer each time. Only `MCP_LIMIT` bounds it, and the sweep discards it after a day.
   - Conversations are never pruned.
@@ -1022,6 +1022,7 @@ The socket timeout counts only silence, so a server dripping a byte at a time co
   - Size and pixel counts are capped.
   - The local fetcher is https-only and refuses non-public addresses on every connection and redirect.
   - The hosted fetcher (2026-12-10, `mcp/src/picture/`) keeps the same contract from a story's object. It fetches only https on the standard port, with no name or password in the address. Before anything is fetched, and again at each of at most 3 redirects, it refuses IP literals, single-label names, reserved and private-use names (`.local`, `.internal`, `.home.arpa`, `.test` and the like), and `vizmode.ai` with every host under it and this service's own origins. A Worker's fetch already has no route into a private network and refuses Cloudflare's addresses, but a same-zone fetch to a Custom Domain skips the zone's WAF, hence the zone refused by name. One 10 s deadline covers the redirects and the body. The body stops at 8 MB, and the server must call it `image/*`; the session then sniffs the bytes and checks the pixels (`images.ts`). One call fetches at most 8 new pictures (`MAX_IMAGE_FETCHES`, every host), or none. Each person may fetch 60 an hour (`picture` in auth's `LIMITS`, a failed fetch included), about 480 MB an hour at most. A picture is stored as any asset is: held in the registry, then put in R2. Tested in workerd by `mcp/test/pictures.test.ts`, against a web made in the Worker, with the network guard on.
+  - Pictures from files and from data (2026-12-10): a `file:` src is read by the local server alone, only a regular file of at most 8 MB whose first bytes begin a picture, and never said back in an error; hosted, it is refused. A `data:` URL and scene_picture are checked the same way and metered with fetches. See "Pictures from the person's files and from data" below.
 
 ### After the merge: three flakes the gate seemed to cause, and a dead Play
 
@@ -1059,3 +1060,24 @@ The gate's merge held the deploy on a share-view flake. Chasing it found three s
   - `transport.test.ts`.
   - The app e2e "at the end of the conversation's last reply, the button is Replay at once, and Play when a beat comes", local and hosted.
   - The live e2e's windows, which used to expect Play at the end.
+
+## Pictures from the person's files and from data (2026-12-10)
+
+The change is in `hosting.md`, "Pictures from files, from data, and scene_picture". What it opens, and why it holds:
+
+**A model on the local server can read `file:` paths.** A prompt-injected beat could name any file the person can read.
+- **The server already runs as the person.** It can already read their files, and the model already reaches it. What's new is that the model chooses a path.
+- **Only a verified raster picture is ever read whole.** `FileImages` asks of the path first: a regular file (not a folder, pipe or device), at most 8 MB. It then reads 12 bytes and stops unless they begin a PNG, JPEG, GIF or WebP. Past that, the session sniffs the bytes and checks the pixels, as for every picture.
+  - `~/.ssh/id_rsa`, a `.env`, a text file named `.png`, an SVG or a web page are refused after their first 12 bytes. The test counts the bytes read.
+- **Never shown in errors.** Every refusal names the address and what is wrong ("it is not a PNG, JPEG, GIF or WebP", "there is no file there", "it is a folder, not a picture"), never what the file holds. A data: URL is named by its declared type alone. The tests feed secrets in and check that no error holds them.
+- **What a picture can reveal.** A model can still put a photograph the person has into a story, and it then shows in their own viewer. The story stays on their computer unless they export or share it. On the hosted service, publishing lists every picture from outside VizMode, those given as data included (`from` "data"), and refuses without the author's word that they may publish them.
+- **The path stays out of the story.** The beat names the picture by its stored name, not its path. `from` keeps the path in the local record only, and the public form, the export and the share carry the name (`publicStory` writes `from: name`).
+- **The engine sandbox is unchanged.** The server reads the file (`Session`'s `#takeImages`, through `Host.imageFiles`). The engine child gets only the picture table (key, width, height), and rasterizing puts the bytes in on the server's side (`#png`). Its `--permission` grants are as they were. Only `src` values of the beat's own steps are read (`imageUrls` skips `library`). A component can name a picture only by what the session holds, so code in the engine can't make the server read a file.
+- **Hosted, there is no reader.** The hosted Host has no `imageFiles`, so a `file:` src is refused in words and nothing is read.
+
+**Data, and scene_picture's larger cap.**
+- **Within the 256 KB argument cap.** A data: URL in a beat counts against the cap, which stays 256 KB for every tool but scene_picture.
+- **scene_picture's own cap**, about 10.9 MB, is sized to one 8 MB picture in base64. It is decoded with `atob` once, its length checked first, and the bytes go through `acceptImage` before they are stored.
+- **The Worker's body cap.** The Worker reads up to `MAX_PICTURE_BODY` (about 11.9 MB) only to see whether the request is a single scene_picture call; anything else over 1 MB is refused as before. `MCP_LIMIT` bounds how often a person can send one.
+- **Per person.** Every new picture from outside, fetched or given as data, counts against `picture`, 60 an hour. That bounds the bytes one account can make the service store this way to about 480 MB an hour. A picture held already, or refused before it is stored, costs nothing.
+- **Identity is kept.** A name a committed beat shows is never given another picture. A file that changed, or data stored under a taken digest name, goes under a new name.

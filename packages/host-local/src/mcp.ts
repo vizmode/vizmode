@@ -19,6 +19,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
   APP_URI,
   CHUNK_FILE,
+  MAX_ARGUMENTS,
+  MAX_PICTURE_ARGUMENTS,
   SERVER_INFO,
   SERVER_INSTRUCTIONS,
   Session,
@@ -288,7 +290,14 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       );
     }
   };
-  await mcp.connect(new StdioServerTransport());
+  // A scene_picture call carries a picture's data whole, past the
+  // SDK's 10 MB a message; the tool itself refuses past its own cap
+  // (boundArguments), in words.
+  await mcp.connect(
+    new StdioServerTransport(process.stdin, process.stdout, {
+      maxBufferSize: MAX_PICTURE_ARGUMENTS + 4 * MAX_ARGUMENTS,
+    }),
+  );
 }
 
 /**

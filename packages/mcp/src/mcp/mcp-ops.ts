@@ -21,6 +21,8 @@ import type { Session, SessionStore, Sessions } from "@vizmode/core/hosted";
 import {
   APP_URI,
   CHUNK_FILE,
+  MAX_ARGUMENTS,
+  MAX_PICTURE_ARGUMENTS,
   SERVER_INFO,
   SERVER_INSTRUCTIONS,
   boundArguments,
@@ -42,6 +44,24 @@ import {
   ORIGIN_HEADER,
   VIEWS_HEADER,
 } from "../story/story-client.ts";
+
+/**
+ * The most a request's body may be, in bytes: four times the arguments
+ * a tool call may carry (core's MAX_ARGUMENTS), which a tool refuses in
+ * words for the model; past this, the Worker refuses the request before
+ * it is parsed, as nothing a client sends comes near it (service.ts). A
+ * request of one scene_picture call alone may be larger, up to
+ * MAX_PICTURE_BODY.
+ */
+export const MAX_BODY = 4 * MAX_ARGUMENTS;
+
+/**
+ * The most a request of one scene_picture call may be: the most its
+ * arguments may be (core's MAX_PICTURE_ARGUMENTS, which the tool
+ * refuses past in words), and MAX_BODY besides, for the envelope. The
+ * story's handler reads a body as large, past the SDK's 4 MB.
+ */
+export const MAX_PICTURE_BODY = MAX_PICTURE_ARGUMENTS + MAX_BODY;
 
 /** What the handler needs of the story serving it. */
 export interface McpStory {
@@ -213,6 +233,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
     },
     {
       legacy: "stateless",
+      maxRequestBodySize: MAX_PICTURE_BODY,
       onerror: (err) => console.error(err),
     },
   );

@@ -79,6 +79,7 @@ import {
   CATEGORY_IDS,
   Session,
   imageName,
+  imageNameProblem,
   isCategoryId,
   nameProblems,
   regionProblem,
@@ -370,8 +371,12 @@ async function runCommand(): Promise<void> {
       } catch (err) {
         fail(`could not read ${arg}: ${(err as Error).message}`);
       }
-      const session = await open();
       const name = values.name ?? imageName(arg);
+      const problem = imageNameProblem(name);
+      if (problem !== null) {
+        fail(problem);
+      }
+      const session = await open();
       try {
         const e = await session.addImage(name, bytes, path.basename(arg));
         console.log(
