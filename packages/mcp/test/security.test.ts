@@ -179,7 +179,9 @@ void suite(
       // Ada's story is as she left it.
       const mine = await call(ada.client, "scene_get", { session: ada.story });
       assert.match(mine.text, /Two dots/);
-      assert.doesNotMatch(mine.text, /b2/);
+      // No second beat: "b2" as a beat's id, never as letters inside the
+      // random session id the readout also names.
+      assert.doesNotMatch(mine.text, /\bb2\b/);
       assert.deepEqual(refused(s.server), []);
     });
 
