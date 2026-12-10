@@ -77,7 +77,7 @@ Sign-in through the stand-in works from Chrome, except that vizmode-auth's pages
 
 **The fixtures** are the six stories whose frames are already public, in the README and the brand's mocks, and the owl pellet the user chose for the gallery: their metadata and narration are committed in `src/fixtures/stories.json`, their content, narration and exported pages are not (each is megabytes). `pnpm --filter @vizmode/site fixtures` writes them all from the sessions in `~/.vizmode/sessions`, and `pnpm dev` serves them; a computer without the sessions shows a note in the player instead.
 
-`scripts/assets.ts` gathers `public/` before every build: the favicons and social card from `brand/kit`, the MCP server icons at `/icons/`, story frames from `docs/images`, the featured stories' posters from `featured/`, Inter and JetBrains Mono cut to WOFF2 under `/type/`, and the site's player, at `/viewer/<digest>/frame` (`scripts/player-build.ts`). `public/` is generated and ignored by git.
+`scripts/assets.ts` gathers `public/` before every build: the favicons and social card from `brand/kit`, the MCP server icons at `/icons/`, story frames from `docs/images`, the featured stories' posters from `featured/`, Inter and JetBrains Mono cut to WOFF2 in `type/` (ignored by git), which Vite fingerprints into `/_astro/`, and the site's player, at `/viewer/<digest>/frame` (`scripts/player-build.ts`). `public/` is generated and ignored by git.
 
 `astro check` runs with this package's own TypeScript 6, since `@astrojs/check` needs TypeScript 5 or 6 and the workspace is on 7; `pnpm check` runs it. Unit tests are in `test/` and run with the workspace's `pnpm test`.
 
