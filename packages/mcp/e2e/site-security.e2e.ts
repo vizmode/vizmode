@@ -703,6 +703,7 @@ void suite(
         "/terms",
         "/standards",
         "/changelog",
+        "/docs",
         "/gallery",
         `/story/${story.page}`,
         "/mine",

@@ -1,0 +1,625 @@
+---
+// The hosted service's documentation, for a person or an organization's
+// admin deciding whether to connect VizMode: what it does, how it signs
+// in, every tool the endpoint lists, what it keeps and sends, sharing,
+// voice minutes, troubleshooting and contact. Prerendered. Each fact is
+// drawn from the code: the tools from core's tools.ts and primer.ts and
+// mcp's share-tools.ts, as mcp-ops.ts registers them (names, titles and
+// annotations as core/test/annotations.ts holds them); sign-in from
+// packages/auth (oauth/oauth.ts, authorize/consent.ts, page/problems.ts);
+// voice minutes from auth's credits/ and mcp's usage-text.ts. What the
+// service keeps is the privacy policy's to say, and this page links it
+// rather than restating it.
+import Layout from "../layouts/Layout.astro";
+import { GITHUB_URL, MCP_ENDPOINT } from "../install/clients.ts";
+
+export const prerender = true;
+
+/** Where questions, problems and security reports go. */
+const CONTACT_EMAIL = "vizmodeai@gmail.com";
+const UPDATED = "December 10, 2026";
+
+interface Tool {
+  readonly name: string;
+  readonly title: string;
+  readonly does: string;
+  /** destructiveHint: true. */
+  readonly destructive?: boolean;
+  /** openWorldHint: true. */
+  readonly openWorld?: boolean;
+  /** Listed only to a client that shows the scene in the chat. */
+  readonly views?: boolean;
+}
+
+/** The AI's tools that read and store nothing (readOnlyHint: true). */
+const READING: readonly Tool[] = [
+  {
+    name: "scene_guide",
+    title: "Read the manual and guides",
+    does: "Returns the manual for writing a scene, or one guide to a kind of visual.",
+  },
+  {
+    name: "scene_get",
+    title: "Read the scene",
+    does: "Reads the open scene, and what you did in the player since it was last read, such as moving a slider. Or one beat as it was committed.",
+  },
+  {
+    name: "scene_check",
+    title: "Check a beat without committing",
+    does: "Checks a beat as scene_beat would and draws where it would end. Nothing is stored or shown to you.",
+    openWorld: true,
+  },
+  {
+    name: "scene_frame",
+    title: "Draw a moment of the scene",
+    does: "Draws a picture of a committed moment, so the AI can see what it made.",
+  },
+  {
+    name: "scene_film",
+    title: "Film a beat",
+    does: "Draws a sheet of frames spread over a committed beat, to see its motion.",
+  },
+  {
+    name: "scene_library",
+    title: "List the components",
+    does: "Lists the components a story can use, and their props or source.",
+  },
+  {
+    name: "scene_series",
+    title: "List the user's series",
+    does: "Lists your series, or one series' stories in order.",
+  },
+  {
+    name: "scene_show",
+    title: "Show the scene in this reply",
+    does: "Opens one view of the scene in the reply, which plays the beats the reply commits.",
+    views: true,
+  },
+  {
+    name: "scene_beat",
+    title: "Commit a beat",
+    does: "Adds a beat to the story, or replaces one: its narration and the changes to the picture.",
+    openWorld: true,
+  },
+  {
+    name: "scene_picture",
+    title: "Add a picture",
+    does: "Stores a picture in the story under a name, for a beat to show.",
+  },
+  {
+    name: "scene_new",
+    title: "Start a new story",
+    does: "Starts a new story, empty or copied from a shared one, and keeps the one it leaves.",
+  },
+  {
+    name: "scene_open",
+    title: "Reopen an earlier session",
+    does: "Moves the conversation back onto one of your stories, by its session name.",
+  },
+  {
+    name: "scene_export",
+    title: "Export the story",
+    does: "Makes the story as one web page, and answers with a link you download it from while signed in.",
+  },
+];
+
+/** The AI's tools that change something you already have (readOnlyHint: false). */
+const CHANGING: readonly Tool[] = [
+  {
+    name: "scene_series_change",
+    title: "Change a series",
+    does: "Renames, describes or reorders one of your series, or adds or removes this story.",
+  },
+  {
+    name: "scene_feedback",
+    title: "Report a problem or a missing capability",
+    does: "Sends VizMode's developers a report, when you ask the AI to report something.",
+  },
+  {
+    name: "scene_remove_beat",
+    title: "Take back the latest beat",
+    does: "Removes the story's latest beat. No tool brings it back as it was.",
+    destructive: true,
+  },
+  {
+    name: "scene_reset",
+    title: "Start over",
+    does: "Empties the story: its scene, its components and the record of what you did in the player.",
+    destructive: true,
+  },
+];
+
+/**
+ * The view's own tools: a client lists them to the scene's view in the
+ * chat and never to the AI (`visibility: ["app"]`).
+ */
+const VIEW: readonly Tool[] = [
+  {
+    name: "scene_view_state",
+    title: "Read the session",
+    does: "Reads the story's beats and components, to play them.",
+  },
+  {
+    name: "scene_view_asset",
+    title: "Read narration audio",
+    does: "Reads the story's narration audio and pictures.",
+  },
+  {
+    name: "scene_view_chunk",
+    title: "Read fonts and MathJax",
+    does: "Reads the player's fonts and math typesetting.",
+  },
+  {
+    name: "scene_view_event",
+    title: "Report an interaction",
+    does: "Records what you did in the player, for the AI's next turn.",
+  },
+  {
+    name: "scene_view_report",
+    title: "Report diagnostics",
+    does: "Records what the player could and could not do.",
+  },
+  {
+    name: "scene_view_sharing",
+    title: "Read sharing",
+    does: "Reads the story's link and whether it is shared.",
+  },
+  {
+    name: "scene_view_set_sharing",
+    title: "Turn link sharing on or off",
+    does: "Turns sharing by link on or off, when you choose it in Share. Turning it off stops every link and embed of the story at once.",
+    destructive: true,
+  },
+  {
+    name: "scene_view_embed",
+    title: "Get the embed code",
+    does: "Gets the code that embeds a shared story in a web page.",
+  },
+  {
+    name: "scene_view_site_link",
+    title: "Open on the site",
+    does: "Gets the address that opens the story's page on vizmode.ai.",
+  },
+];
+---
+
+<Layout
+  title="Docs"
+  description="How VizMode's hosted service works: what it does, how it signs in, the tools it lists, what it keeps and sends, sharing, voice minutes and troubleshooting."
+>
+  <article class="prose docs">
+    <h1>VizMode docs</h1>
+    <p class="updated">Last updated {UPDATED}</p>
+
+    <p class="summary">
+      VizMode is an MCP app. Connect it to your AI, ask for an explanation,
+      and the AI builds a narrated, animated scene, beat by beat, that plays
+      in the conversation. This page covers the hosted service at{" "}
+      {MCP_ENDPOINT}: how it works, what it can do, what it keeps, and what to
+      do when something goes wrong.
+    </p>
+
+    <h2 id="what">What VizMode does</h2>
+    <p>
+      VizMode gives an AI a visual medium. The AI writes a story in beats.
+      Each beat is a chapter of spoken narration and the changes to a picture
+      that go with it: shapes, diagrams, plots, formulas, code and controls
+      you can move. The scene keeps its state across turns, so a follow-up
+      question continues the same picture.
+    </p>
+    <p>
+      In clients that show MCP Apps, such as Claude on the web, desktop and
+      mobile, the story plays in the chat, in a player you can pause, scrub,
+      replay and caption. In clients that don't, the AI gives you a link to
+      the story's page on vizmode.ai, where it plays as the AI makes it.
+    </p>
+    <p>
+      Each story is kept in your VizMode account. It is private to you until
+      you share or publish it.
+    </p>
+
+    <h2 id="connecting">Connecting</h2>
+    <p>
+      The server is <code>{MCP_ENDPOINT}</code>, over Streamable HTTP, with
+      OAuth sign-in. <a href="/mcp">Add to AI</a> has the steps for each
+      client: Claude, Claude Code, ChatGPT, Grok Build, VS Code, Codex,
+      Gemini CLI and any other MCP client.
+    </p>
+    <p>
+      On a Claude Team or Enterprise plan, an Owner can add VizMode for the
+      whole organization, from the same page.
+    </p>
+
+    <h2 id="sign-in">Sign-in and access</h2>
+    <p>
+      VizMode runs its own OAuth 2.0 authorization server at vizmode.ai. When
+      you connect, your client opens a browser, you sign in with Google or
+      GitHub, and you approve the connection. VizMode never sees your Google
+      or GitHub password. Signing in with Google and with GitHub makes two
+      separate accounts, even with the same email.
+    </p>
+    <p>The approval page names the app asking, and what it will be able to do:</p>
+    <ul>
+      <li>
+        <strong>Make and edit your stories</strong> (scope{" "}
+        <code>explainers</code>): create stories in your VizMode account,
+        change them turn by turn, and see what you do while they play. This
+        one scope covers every tool, since each acts only on your own stories.
+      </li>
+      <li>
+        <strong>Stay connected</strong> (scope <code>offline_access</code>,
+        when the app asks for it): keep working without asking you again,
+        until the connection goes 30 days unused, and for a year at most.
+      </li>
+    </ul>
+    <p>
+      Access tokens last an hour and are tied to {MCP_ENDPOINT} alone.
+      Refresh tokens change on every use. Clients identify themselves by a
+      metadata document on their own website, or by registering; the
+      approval page marks an app it cannot verify as "Unverified app". Public
+      clients must use PKCE.
+    </p>
+    <p>The connection can't:</p>
+    <ul>
+      <li>read or change anyone else's stories;</li>
+      <li>share, publish or delete a story, or delete your account. Only you do those, on vizmode.ai or in the player's Share;</li>
+      <li>get anything from your Google or GitHub account beyond your profile and email.</li>
+    </ul>
+    <p>
+      To disconnect, remove VizMode from your client. To end a browser's
+      session on vizmode.ai, sign out there.
+    </p>
+
+    <h3 id="work-accounts">Work accounts</h3>
+    <p>
+      An organization that uses Claude can turn on auto-connect for VizMode.
+      Its members then use VizMode in Claude without signing in: Anthropic
+      tells VizMode who each member is, in a message VizMode checks Anthropic
+      signed. VizMode keeps a work account for each member, separate from any
+      account they made with Google or GitHub. Work accounts don't publish to
+      the gallery. A member opens their account on vizmode.ai from Claude: in
+      a story, choose Share, then Open on vizmode.ai.
+    </p>
+    <p>
+      An organization's admin can ask VizMode for a list of its members'
+      accounts, or to delete them, after proving they administer the
+      connection. The <a href="/privacy#organizations">privacy policy</a> says
+      what is kept and for how long.
+    </p>
+
+    <h2 id="tools">The tools</h2>
+    <p>
+      The server lists 16 tools to the AI. A client that shows the scene in
+      the chat also gets <code>scene_show</code>, and nine tools that only
+      the scene's player calls. Every tool declares its annotations: whether
+      it only reads, whether it can lose something you can't get back with
+      the same tools (destructive), and whether it reaches outside VizMode.
+      Depending on your settings, Claude can ask you before a destructive tool runs.
+    </p>
+
+    <h3 id="reading-tools">Tools that make and read the story</h3>
+    <p>These draw and read the explanation you asked for. They change nothing you already have.</p>
+    <dl class="tools">
+      {
+        READING.map((t) => (
+          <div class="tool">
+            <dt>
+              <code>{t.name}</code>
+              <span class="tool-title">{t.title}</span>
+            </dt>
+            <dd>
+              {t.does}
+              {t.openWorld === true && " It fetches pictures a beat names by https address."}
+              {t.views === true && " Only for clients that show the scene in the chat."}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <h3 id="changing-tools">Tools that change what you have</h3>
+    <p>
+      These change something you already have. Only the two marked
+      destructive lose anything.
+    </p>
+    <dl class="tools">
+      {
+        CHANGING.map((t) => (
+          <div class="tool">
+            <dt>
+              <code>{t.name}</code>
+              <span class="tool-title">{t.title}</span>
+              {t.destructive === true && <span class="vm-badge" data-tone="attention">Destructive</span>}
+            </dt>
+            <dd>
+              {t.does}
+              {t.openWorld === true && " It fetches pictures a beat names by https address, and stores them with the story."}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <h3 id="player-tools">The player's tools</h3>
+    <p>
+      The player in the chat calls these through your client. Clients list
+      them only to the player, never to the AI, so the AI can't call them.
+      Sharing changes only when you choose it in the player's Share.
+    </p>
+    <dl class="tools">
+      {
+        VIEW.map((t) => (
+          <div class="tool">
+            <dt>
+              <code>{t.name}</code>
+              <span class="tool-title">{t.title}</span>
+              {t.destructive === true && <span class="vm-badge" data-tone="attention">Destructive</span>}
+            </dt>
+            <dd>{t.does}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p>
+      Every tool takes a <code>session</code> argument: the name of the story
+      the conversation is working on, which heads every answer.
+    </p>
+
+    <h2 id="data">Your data</h2>
+    <p>
+      VizMode keeps what it needs to sign you in and to keep your stories.
+      The whole service, and everything it stores, runs on Cloudflare's
+      network. A story holds its beats and their history, its title and
+      description, the pictures added to it, its narration audio, and what
+      you did in the player, so the AI can answer it.
+    </p>
+    <p>Other services get only what their job needs:</p>
+    <ul>
+      <li>
+        <strong>ElevenLabs</strong> voices the narration. It receives the
+        words of each narration line, and nothing else about you or the story.
+      </li>
+      <li><strong>Google and GitHub</strong> sign you in.</li>
+      <li>
+        <strong>Anthropic</strong> reviews stories published to the gallery,
+        with Claude. It receives what the gallery would show: the story's
+        words, pictures of it, and the name it credits. For work accounts,
+        Anthropic also tells VizMode who each member is.
+      </li>
+      <li>
+        <strong>The AI you use</strong> sends VizMode what it writes for the
+        story, and receives VizMode's answers. Its provider's policy covers
+        your conversation.
+      </li>
+      <li>
+        <strong>The websites of pictures</strong> a beat names by https
+        address are asked for those pictures by VizMode's server.
+      </li>
+    </ul>
+    <p>
+      VizMode doesn't sell your data or share it for advertising. You can
+      download any story, and delete a story or your whole account yourself,
+      on vizmode.ai. The <a href="/privacy">privacy policy</a> is the full
+      account: what is kept, <a href="/privacy#retention">how long</a>, and{" "}
+      <a href="/privacy#rights">your rights</a>.
+    </p>
+
+    <h2 id="sharing">Sharing and publishing</h2>
+    <p>Each is a separate choice, made by you, never by the AI.</p>
+    <ul>
+      <li>
+        <strong>Sharing by link.</strong> Anyone with the link can watch the
+        story and make a copy of it. The link isn't listed anywhere. Stopping
+        sharing stops the link and every embed at once.
+      </li>
+      <li>
+        <strong>Embedding.</strong> A shared story can be embedded in another
+        web page, with code from Share.
+      </li>
+      <li>
+        <strong>Downloading.</strong> Any story can be downloaded as one web
+        page that plays with its voice, captions and controls, with no
+        server. A video is made on the story's page on vizmode.ai: choose
+        Share, then Video.
+      </li>
+      <li>
+        <strong>Publishing.</strong> Publishing puts a story in the public
+        gallery, after a review against the{" "}
+        <a href="/standards">gallery standards</a>. Claude reviews it first,
+        code makes the decision, and a person can change any decision. A
+        held or declined story says why in its Share sheet. Gallery stories
+        are always voiced. You can take a story out of the gallery at any
+        time.
+      </li>
+    </ul>
+
+    <h2 id="voice">Voice minutes</h2>
+    <p>
+      Narration is voiced from voice minutes. Every account gets free minutes
+      each month. They refill on the first of the month (in UTC) and don't
+      carry over. Your <a href="/account">Account page</a> shows how many are
+      left and when they refill. Narration already voiced plays again at no
+      cost.
+    </p>
+    <p>
+      Past your minutes, the story keeps going: new lines play with captions
+      and no voice. They are voiced on their own once the minutes refill,
+      when the story is next opened or played, with nothing to send again.
+      An hourly limit on voice works the same way, and refills within the
+      hour. Buying minutes isn't open yet.
+    </p>
+
+    <h2 id="troubleshooting">Troubleshooting</h2>
+
+    <h3 id="trouble-sign-in">Sign-in doesn't finish</h3>
+    <ul>
+      <li>
+        <strong>"Finish signing in where you started."</strong> A sign-in
+        finishes only in the browser that began it. If your client opened a
+        different browser from the one you finished in, start again from the
+        client and stay in the browser it opens.
+      </li>
+      <li>
+        <strong>"This sign-in expired"</strong> or{" "}
+        <strong>"This approval page no longer works."</strong> A sign-in has
+        10 minutes to finish, and an approval page works once. Go back to the
+        client and connect again.
+      </li>
+      <li>
+        <strong>"Your email address is not verified."</strong> VizMode needs
+        a verified email from Google or GitHub. Verify it there, or sign in
+        the other way.
+      </li>
+      <li>
+        <strong>"Too many attempts."</strong> One network may try to sign in
+        30 times a minute. Wait a minute, then reload.
+      </li>
+      <li>
+        <strong>Your stories are missing.</strong> You may have signed in
+        with the other provider, which is a separate account. Sign out on
+        vizmode.ai and sign in the way you first did.
+      </li>
+    </ul>
+
+    <h3 id="trouble-connector">VizMode doesn't appear in the AI</h3>
+    <ul>
+      <li>
+        Check that the server address is exactly <code>{MCP_ENDPOINT}</code>,
+        and that the client shows VizMode as connected. If it asks you to
+        connect or sign in, do that first.
+      </li>
+      <li>
+        In Claude, check that VizMode is turned on in the conversation's
+        connectors.
+      </li>
+      <li>
+        A connection unused for 30 days lapses, and none lasts past a year.
+        Connect again from the client's settings.
+      </li>
+      <li>
+        For a work account, auto-connect is your organization's setting.
+        Your organization's Claude admin can tell you whether it is on.
+      </li>
+    </ul>
+
+    <h3 id="trouble-chat">The scene doesn't show in the chat</h3>
+    <ul>
+      <li>
+        A scene plays in the chat only in clients that show MCP Apps. Others,
+        such as Claude Code, Codex and Gemini CLI, get a link to the story's
+        page instead, which opens for you after sign-in and plays as the AI
+        makes it.
+      </li>
+      <li>
+        In a client that shows them, the AI opens the player by calling{" "}
+        <code>scene_show</code> once, before the reply's first beat. A reply
+        that committed beats without it shows nothing in the chat. Ask the AI
+        to show the scene, or open the story from{" "}
+        <a href="/mine">My stories</a>.
+      </li>
+    </ul>
+
+    <h3 id="trouble-silent">The narration is silent</h3>
+    <ul>
+      <li>Check the player's mute button and your device's volume.</li>
+      <li>
+        Browsers play sound only after you interact with the page. If the
+        player shows Play, press it.
+      </li>
+      <li>
+        If captions show and no voice plays, your voice minutes or the hourly
+        limit may be used up (<a href="#voice">voice minutes</a>). Those lines
+        are voiced on their own later.
+      </li>
+    </ul>
+
+    <h3 id="trouble-beat">A beat is rejected</h3>
+    <p>
+      VizMode never shows a broken scene. A beat that doesn't check is
+      rejected whole, and nothing of it is kept. The error names the node,
+      the property and the line of narration at fault, written for the AI,
+      which usually fixes it and sends the beat again. If it can't, ask it
+      to try another approach. A committed beat that came out wrong is fixed
+      by replacing it, and the latest can be taken back.
+    </p>
+
+    <h3 id="trouble-export">Downloads and video</h3>
+    <ul>
+      <li>
+        The link the AI gives after exporting downloads the page only while
+        you are signed in to vizmode.ai as the story's owner.
+      </li>
+      <li>
+        The hosted service makes no video from the chat. Open the story's
+        page on vizmode.ai, choose Share, then Video.
+      </li>
+      <li>
+        Links and embeds play only while the story is shared or in the
+        gallery. If one stopped working, check its Share sheet.
+      </li>
+    </ul>
+
+    <h3 id="trouble-other">Anything else</h3>
+    <p>
+      Ask the AI to report the problem to VizMode, which it does with{" "}
+      <code>scene_feedback</code>, or write to us.
+    </p>
+
+    <h2 id="contact">Contact and security</h2>
+    <p>
+      Questions and problems go to{" "}
+      <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Bugs can also be
+      filed at <a href={`${GITHUB_URL}/issues`}>VizMode's GitHub issues</a>.
+      To report a security problem, see{" "}
+      <a href="/.well-known/security.txt">security.txt</a>.
+    </p>
+    <p>
+      Using the service means agreeing to the <a href="/terms">terms</a>.
+    </p>
+
+    <h2 id="open-source">Open source</h2>
+    <p>
+      VizMode is open source, under the MIT license, at{" "}
+      <a href={GITHUB_URL}>github.com/vizmode/vizmode</a>. The hosted service
+      runs the same core as VizMode on your own computer, which keeps
+      everything on that computer and needs no account. <a href="/mcp#run">Add to AI</a>{" "}
+      says how to run it.
+    </p>
+  </article>
+</Layout>
+
+<style>
+  .docs code {
+    font-family: var(--vm-mono);
+    font-size: var(--vm-size-code);
+  }
+  .tools {
+    display: grid;
+    gap: var(--vm-space-3);
+    margin: var(--vm-space-4) 0 var(--vm-space-6);
+  }
+  .tool {
+    padding: var(--vm-space-4) var(--vm-space-5);
+    border-radius: var(--vm-radius-lg);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+  }
+  .tool dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--vm-space-1-5) var(--vm-space-3);
+  }
+  .tool dt code {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .tool-title {
+    color: var(--vm-dim-text);
+    font-size: var(--vm-size-sm);
+  }
+  .tool dd {
+    margin: var(--vm-space-2) 0 0;
+    color: var(--vm-ink);
+  }
+</style>
