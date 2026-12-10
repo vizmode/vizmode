@@ -9,9 +9,11 @@
 
 import { retrying } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
+import type { Look } from "./poster-look.ts";
+import { SUBSTITUTED } from "./poster-look.ts";
 
-/** Which of the two: the scene as authored, or as a light page shows it. */
-export type Look = "dark" | "light";
+export type { Look } from "./poster-look.ts";
+export { SUBSTITUTED } from "./poster-look.ts";
 
 function objectKey(ref: Story.Ref, look: Look = "dark"): string {
   return `posters/${ref.storyId}${look === "light" ? "-light" : ""}.png`;
@@ -43,7 +45,7 @@ async function deletePoster(media: R2Bucket, ref: Story.Ref): Promise<void> {
  * drawn again, so a browser asks each time, and its stamp answers
  * whether what it has is still current. A light poster not drawn yet
  * (a story last drawn before there were any) is answered with the dark
- * one, so a light page never shows a broken image.
+ * one, marked SUBSTITUTED.
  */
 async function servePoster(
   media: R2Bucket,
@@ -51,14 +53,14 @@ async function servePoster(
   ifNoneMatch: string | null,
   look: Look = "dark",
 ): Promise<Response> {
-  const key =
-    look === "light" && (await media.head(objectKey(ref, "light"))) === null
-      ? objectKey(ref, "dark")
-      : objectKey(ref, look);
+  const substituted =
+    look === "light" && (await media.head(objectKey(ref, "light"))) === null;
+  const key = objectKey(ref, substituted ? "dark" : look);
   const headers = (object: R2Object) => ({
     "content-type": "image/png",
     "cache-control": "private, no-cache",
     etag: etagOf(object, key),
+    ...(substituted ? { [SUBSTITUTED]: "dark" } : {}),
   });
   if (ifNoneMatch !== null) {
     const head = await media.head(key);
