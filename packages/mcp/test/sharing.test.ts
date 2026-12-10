@@ -553,6 +553,8 @@ void suite(
         "license",
         "page",
         "publishedAt",
+        // The approved revision, whose posters its card shows.
+        "revision",
         "sources",
         "title",
         // Views are public on a gallery story; its votes never are.

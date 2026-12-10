@@ -9,14 +9,21 @@
  */
 
 import { storyFileName } from "@vizmode/core/story";
-import type { MediaOf, MediaPart, RevisionPart } from "./contract/contract.ts";
+import type {
+  GalleryStory,
+  MediaOf,
+  MediaPart,
+  RevisionPart,
+} from "./contract/contract.ts";
 import { REVISION_SECONDS, markEdge } from "./edge-cache.ts";
 import type { Env } from "./env.ts";
 import { SITE_CARD } from "./social.ts";
 import type { PageLicense } from "./license.ts";
 import { licensedPage } from "./licensed-page.ts";
+import { lightPoster } from "./poster.ts";
 import { STORY_CSP } from "./security.ts";
 import { ServiceUnavailable, storiesOf } from "./stories.ts";
+import { posterPath } from "./story-paths.ts";
 
 function text(status: number, body: string): Response {
   return new Response(body, {
@@ -97,12 +104,60 @@ export async function serveMedia(
 }
 
 /**
+ * How long a browser keeps an older gallery poster's redirect: as long
+ * as the gallery itself, so a change review approved, or a story taken
+ * out of the gallery, shows as soon as there.
+ */
+const MOVED_POSTER_CACHE = "public, max-age=60";
+
+/**
+ * A published story's poster by its gallery id
+ * (/gallery/<id>/poster.png), an older address that links and pages
+ * saved before may name: a redirect to the poster of the revision the
+ * story's page plays, which browsers keep for good and the edge keeps
+ * too (edge-cache.ts), so the picture is seldom read again.
+ */
+export async function serveGalleryPoster(
+  env: Env,
+  galleryId: string,
+  part: "poster" | "poster-light",
+): Promise<Response> {
+  let story: GalleryStory | null;
+  try {
+    story = /^[\w-]{1,64}$/.test(galleryId)
+      ? await storiesOf(env).galleryStory(galleryId)
+      : null;
+  } catch (error) {
+    if (error instanceof ServiceUnavailable) {
+      return text(
+        503,
+        "VizMode's story service did not answer. Try again in a minute.",
+      );
+    }
+    throw error;
+  }
+  if (story === null) {
+    return text(404, "There is no such story here.");
+  }
+  const dark = posterPath(story.page, story.revision);
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: part === "poster" ? dark : lightPoster(dark),
+      "cache-control": MOVED_POSTER_CACHE,
+    },
+  });
+}
+
+/**
  * A part of a story's revision, by its page and revision
  * (/story/<page>/r/<revision>/...), the same for anyone: what is kept
  * under a revision never changes, so it leaves with the service's
  * long-lived Cache-Control (public for a published story's, private for
- * one shared by link alone), and the edge keeps it until the story
- * leaves view (edge-cache.ts), tagged with its page. A share card that
+ * one shared by link alone). The edge keeps a public one, tagged with
+ * its page: until a purge empties it as the story leaves view, a day
+ * at most; or, where no purge reaches it, ten minutes (edge-cache.ts).
+ * A private one it never keeps. A share card that
  * can't be drawn falls back to the revision's poster, and that to the
  * site's own card.
  */

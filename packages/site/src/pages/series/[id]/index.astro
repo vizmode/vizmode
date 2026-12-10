@@ -25,7 +25,7 @@ import { day, duration } from "../../../present.ts";
 import { seriesCardAlt, seriesCardPath, seriesLength, seriesOf, seriesPath, seriesUrl, storiesCount } from "../../../series.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { ServiceUnavailable } from "../../../stories.ts";
-import { storyPath } from "../../../story-paths.ts";
+import { posterPath, storyPath } from "../../../story-paths.ts";
 import { PAGE_SECONDS, markEdge } from "../../../edge-cache.ts";
 
 export const prerender = false;
@@ -135,7 +135,7 @@ const description = view?.description ?? null;
               <div class="poster">
                 {cover === null ? null : (
                   <PosterImage
-                    src={`${storyPath(cover.page)}/poster.png`}
+                    src={posterPath(cover.page, cover.revision)}
                     width={1040}
                     height={585}
                     eager
@@ -199,7 +199,7 @@ const description = view?.description ?? null;
                         {i + 1}
                       </span>
                       <div class="poster">
-                        <PosterImage src={`${storyPath(s.page)}/poster.png`} width={384} height={216} eager={i < 3} />
+                        <PosterImage src={posterPath(s.page, s.revision)} width={384} height={216} eager={i < 3} />
                         {s.durationSeconds !== null && (
                           <span class="length">
                             <span class="vm-visually-hidden">Length </span>

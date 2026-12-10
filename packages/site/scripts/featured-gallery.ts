@@ -55,7 +55,7 @@ export async function inGallery(
                 id: s.id,
                 title: s.title,
                 stories: s.stories,
-                cover: s.cover,
+                cover: { id: s.cover.id, page: s.cover.page },
               },
               posterId: s.cover.id,
             }
