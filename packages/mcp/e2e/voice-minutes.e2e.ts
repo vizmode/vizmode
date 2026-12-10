@@ -690,11 +690,29 @@ void suite(
         body: JSON.stringify({ grant: 70, note: "the e2e's purchase" }),
       });
       assert.equal(granted.status, 200, await granted.text());
-      // The story opened, in every browser and setting at once: its lines
-      // without voice are voiced, and every player says so while they
-      // are. (This stack's port carries no WebSocket, so a page here
-      // learns it as it opens, not live; Claude's view, which looks for
-      // changes, learns it live.)
+      // The story opened: its lines without voice are voiced. Once the
+      // server says they are being made, every player opened says so
+      // while they are, in every browser and setting at once. (This
+      // stack's port carries no WebSocket, so a page here learns it as it
+      // opens, not live; Claude's view, which looks for changes, learns
+      // it live.)
+      const opener = await signedIn(browsers[0]!, SETTINGS[0]);
+      await storyPage(opener);
+      for (let tries = 0; ; tries++) {
+        const viewState = await call(sam.client, "scene_view_state", {
+          session: story,
+          known: "",
+        });
+        const v = viewState.structured?.["voice"] as
+          | { voicing?: number }
+          | undefined;
+        if ((v?.voicing ?? 0) > 0) {
+          break;
+        }
+        assert.ok(tries < 40, `never voicing: ${JSON.stringify(v)}`);
+        await new Promise((done) => setTimeout(done, 250));
+      }
+      await opener.close();
       const open = await Promise.all(
         browsers.flatMap((b) =>
           SETTINGS.map(async (setting) => {
