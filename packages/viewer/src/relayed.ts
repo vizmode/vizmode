@@ -373,6 +373,7 @@ function withPageKeptPrefs(source: Source): Source {
     state: () => source.state(),
     audio: (key) => source.audio(key),
     image: (key) => source.image(key),
+    picture: (key) => source.picture(key),
     listen: (onMessage, onOpen) => {
       heard = onMessage;
       source.listen(onMessage, onOpen);

@@ -1616,3 +1616,28 @@ Built on branch `edge-cache-public-assets` from origin/main (`8fa6548`), not mer
   - `scene/test/image.test.ts` and `mcp/test/model-text.test.ts` still expected the old picture words.
   - `host-local`'s `cli.test.ts` delete and video export were cancelled at their timeout under the full run's load, the flake noted above. The file passes alone.
 - The changed and flaky files rerun alone: 73 of 73 pass in node, 41 of 41 in workerd, and model-text 5 of 5. The e2e `host-local` app (27) and `mcp` share-view (5) pass.
+
+## Pictures are stored with the story, by name, never by reference (2026-12-10)
+
+**The user's rule:** "Images must NEVER be by reference. They must always be resolved and stored with the story."
+
+**Before:** a picture given by https address was fetched, checked and stored, but under its address as its name, and the beat kept the address as its `src`. A picture from a file or from data was already stored under a name, and the beat was rewritten to give it (`renameSrcs`). So a story read as if it pointed at the web, and the readout's "pictures" line listed addresses.
+
+**Built** (core's `session.ts`, `#takeImages`):
+- **An https picture is stored as a file's or data's is.** It is fetched, checked and stored under a name from its address's last segment (`fileImageName`: `.../Red%20Dot.png?size=large` is `red-dot`), with `from` the address (`#keepImage`). The beat is rewritten to give the name, with the note "the picture <url> is stored as "red-dot", and the beat names it so". `#keepImage` is not asked to admit it, since the hosted fetcher already counts each fetch against the hourly `picture` limit.
+- **The same address again is the same picture, never fetched again.** Before fetching, a picture the story holds whose `from` is the address is that name (`#heldFrom`), and the beat is given it with the same note. A changed picture at the same address is not seen; to show it, the model names another address, or gives the data.
+- **Stories that hold a picture under its address keep it as it is.** Their stored beats and entries are never rewritten, and draw as before. A new beat that gives such an address is given a name for the same bytes, from the same address, read from the story's store rather than fetched. The readout lists the name and leaves out the old entry once a name holds its picture. `#keepImage` never answers with a name that is an address.
+- **Words.** The figures guide's PHOTOGRAPHS AND PICTURES and the Image description say it: however a picture is given, by address, by file (locally) or as data, the story stores the picture itself and names it; the beat comes back giving the name, a note says which, and the readout's "pictures" line lists the names. The guide adds that the same address again is never fetched again.
+- **What publishing and review see** changes only in the name. The outside pictures' consent lists the picture as `to-dot` with `from` its address, where it listed the address twice.
+
+**Why a name and not the address.** An address in a beat reads as a reference to somewhere else, and invites the model, a reader of the beat, or a later change to treat it as one. The bytes were already the story's own; now every part of the story says so.
+
+**Verified** (local; nothing deployed):
+- `host-local/test/images.test.ts`:
+  - an https picture checked, then committed, is fetched once and stored as `red-dot` with `from` the address, its bytes in the store; the beat holds no address, and the readout lists `red-dot`; a later beat giving the address is given `red-dot` and fetches nothing;
+  - a story holding a picture under its address (made with `addImage(url, …, url)`, as the old code did) keeps that entry unchanged; a beat giving the address is given `red`, with the same key and `from`, and nothing is fetched; the readout lists `red` alone.
+- `mcp/test/pictures.test.ts`, in workerd:
+  - the redirecting address is stored as `to-dot`; b1 gives `to-dot` and no address; a second beat giving the address is given the name and fetches nothing; the share snapshot, the export, the consent and review find it under `to-dot`;
+  - a story's picture renamed in its storage to its address, with its beat giving the address, as stories once stored them, then evicted: its next beat giving the address is given `dot`, nothing is fetched, the old row is byte for byte as it was, the new one has the same key and `from`, the readout lists `dot`, and `scene_frame` still draws the old beat.
+- `mcp/e2e/pictures.e2e.ts` (notebooks/viewer.md): the readout of a story with a picture from data and one by address lists `dot` and `picture-<digest>`, and its beat holds neither an address nor data.
+- `pnpm build`, `check` and `lint` exit 0, with no warnings. `pnpm test`: 3,122 tests, 3,121 pass and 1 skipped, none failed. The e2e `mcp` pictures, share-view, sharing and publish pass, 11 of 11.

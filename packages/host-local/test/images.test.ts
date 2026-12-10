@@ -236,7 +236,54 @@ void suite("Image", () => {
     assert.equal(s.record.beats.length, 0);
   });
 
-  void test("a picture given by URL is fetched once, checked, and kept", async () => {
+  void test("a picture given by URL is fetched once, stored under a name, and the beat names it so", async () => {
+    const asked: string[] = [];
+    const s = await session({
+      fetch: (url) => {
+        asked.push(url);
+        return Promise.resolve(RED);
+      },
+    });
+    const url = "https://example.com/pictures/Red%20Dot.png?size=large";
+    const stored = `the picture ${url} is stored as "red-dot", and the beat names it so`;
+    const checked = await s.check(showing(url));
+    assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
+    assert.deepEqual(checked.notes, [stored]);
+    const r = await s.submit(showing(url));
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(r.notes, [stored]);
+    // Stored with the story under its name, from the address; the beat
+    // gives the name, never the address.
+    assert.deepEqual(Object.keys(s.record.images ?? {}), ["red-dot"]);
+    const entry = s.record.images!["red-dot"]!;
+    assert.equal(entry.from, url);
+    assert.equal(entry.width, 40);
+    assert.equal(
+      (await s.host.store.getAsset(entry.key))?.bytes.length,
+      RED.length,
+    );
+    assert.ok(!JSON.stringify(s.record.beats).includes("example.com"));
+    assert.match(
+      await s.snapshot(),
+      /^pictures \(Image "src"\): red-dot \(40×20\)$/m,
+    );
+    // The same address again is the same picture, never fetched again.
+    const again = await s.submit({
+      script: [
+        { say: "Again." },
+        { set: "pic", props: { src: url, height: 3 } },
+      ],
+    });
+    assert.ok(again.ok);
+    assert.deepEqual(again.notes, [stored]);
+    assert.deepEqual(asked, [url]);
+    assert.deepEqual(Object.keys(s.record.images ?? {}), ["red-dot"]);
+    // An exported page carries the picture's bytes.
+    const bundle = await storyBundle(s);
+    assert.deepEqual(Object.keys(bundle.images ?? {}), [entry.key]);
+  });
+
+  void test("a picture an older story holds under its URL is kept, and a new beat giving the URL is given a name for it, unfetched", async () => {
     const asked: string[] = [];
     const s = await session({
       fetch: (url) => {
@@ -245,21 +292,35 @@ void suite("Image", () => {
       },
     });
     const url = "https://example.com/red.png";
+    // As a story stored a fetched picture before: under its address.
+    const legacy = await s.addImage(url, RED, url);
     const r = await s.submit(showing(url));
-    assert.deepEqual(r.ok ? [] : r.errors, []);
-    assert.equal(s.record.images?.[url]?.from, url);
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(r.notes, [
+      `the picture ${url} is stored as "red", and the beat names it so`,
+    ]);
+    assert.deepEqual(asked, []);
+    // The old entry is kept as it was, beside the name for its bytes.
+    assert.deepEqual(s.record.images?.[url], legacy);
+    assert.equal(s.record.images?.["red"]?.key, legacy.key);
+    assert.equal(s.record.images?.["red"]?.from, url);
+    // The beat gives the name; its table of pictures still holds the old
+    // entry, for the beats that show it by its address.
+    assert.ok(
+      !JSON.stringify(s.record.beats.map((b) => b.beat)).includes("example"),
+    );
+    // The readout names the picture once, by its name.
+    assert.match(
+      await s.snapshot(),
+      /^pictures \(Image "src"\): red \(40×20\)$/m,
+    );
+    // And the next beat giving the address is that name again.
     const again = await s.submit({
-      script: [
-        { say: "Again." },
-        { set: "pic", props: { src: url, height: 3 } },
-      ],
+      script: [{ say: "Again." }, { set: "pic", props: { src: url } }],
     });
-    assert.equal(again.ok, true);
-    assert.deepEqual(asked, [url]);
-    // An exported page carries the picture's bytes.
-    const bundle = await storyBundle(s);
-    const key = s.record.images?.[url]?.key;
-    assert.deepEqual(Object.keys(bundle.images ?? {}), [key]);
+    assert.ok(again.ok);
+    assert.deepEqual(asked, []);
+    assert.deepEqual(Object.keys(s.record.images ?? {}).sort(), [url, "red"]);
   });
 
   void test("a URL that fails, or is no picture, rejects the beat in words for Claude", async () => {

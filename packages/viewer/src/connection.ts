@@ -5,7 +5,7 @@
  */
 
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
-import type { SessionState, Source } from "./source.ts";
+import type { Picture, SessionState, Source } from "./source.ts";
 
 export class Connection implements Source {
   readonly session: string;
@@ -33,9 +33,26 @@ export class Connection implements Source {
     return `${this.base}/api/sessions/${encodeURIComponent(this.session)}/assets/${key}`;
   }
 
-  /** The server serves pictures as it serves narration; the page loads them itself. */
+  /**
+   * The server's address of the picture, which the local browser
+   * window, the server's own page, loads itself. Where this source is
+   * held by the page around a sandboxed player (the site's owner's
+   * page, relay.ts), the frame is handed the bytes instead (picture).
+   */
   image(key: string): Promise<string> {
     return Promise.resolve(this.asset(key));
+  }
+
+  /** A picture's bytes, as narration's are fetched. */
+  async picture(key: string): Promise<Picture> {
+    const res = await fetch(this.asset(key));
+    if (!res.ok) {
+      throw new Error(`picture ${key}: ${res.status}`);
+    }
+    return {
+      bytes: await res.arrayBuffer(),
+      type: res.headers.get("content-type") ?? "",
+    };
   }
 
   async audio(key: string): Promise<ArrayBuffer> {
