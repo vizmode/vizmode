@@ -41,7 +41,7 @@ function all(): [string, string][] {
     refusal({ limit: 1_032_000 }),
     refusal({
       reason: "rate",
-      limit: 24_000,
+      limit: 60_000,
       until: NOW + 12 * 60_000,
       buy: false,
     }),
@@ -137,8 +137,8 @@ void suite("refusals, as the model and the person read them", () => {
       /nothing needs sending again\. About 50 minutes of voice left this month\. Said once while it lasts/,
     );
     // The hourly limit refills over its hour: half an hour on, half.
-    assert.equal(hourLeft(0, 30 * 60_000), 12_000);
-    assert.equal(hourLeft(20_000, 60 * 60_000), 24_000);
+    assert.equal(hourLeft(0, 30 * 60_000), 30_000);
+    assert.equal(hourLeft(20_000, 60 * 60_000), 60_000);
   });
 
   void test("the voice line is said once a pause, and once a stretch of little left", () => {

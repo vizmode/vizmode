@@ -21,6 +21,7 @@
 
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import { LIMITS } from "@vizmode/auth/usage";
 import type {
   GalleryPage,
   MyStory,
@@ -229,10 +230,11 @@ void suite(
       const shelfless = await lesson(ada, "four", { category: false });
       assert.equal((await mine(ada, shelfless)).category, null);
 
-      // Publishing has its limit of ten an hour. One went on the story
-      // published; eight more on its changes, each submitted as its
-      // name changes: one is left, for the series and all its stories.
-      for (let i = 0; i < 8; i++) {
+      // Publishing has its limit an hour. One went on the story
+      // published, and all but one of the rest on its changes, each
+      // submitted as its name changes: one is left, for the series and
+      // all its stories.
+      for (let i = 0; i < LIMITS.publish.capacity - 2; i++) {
         const renamed = await stories<RenameOutcome>(
           "rename",
           ada.id,
@@ -289,7 +291,7 @@ void suite(
       );
       assert.equal(sent.own?.publication?.state, "in-review");
       assert.deepEqual(narrowers(sent), [
-        ["Lesson one, take 7", null],
+        [`Lesson one, take ${LIMITS.publish.capacity - 3}`, null],
         ["Lesson two", "in-review"],
         ["Lesson copied", "in-review"],
         ["Lesson three", "private"],

@@ -317,7 +317,7 @@ void suite("pictures given as data", () => {
         asked++;
         return Promise.resolve(
           asked > 1
-            ? "60 pictures were added from outside VizMode in the last hour"
+            ? "600 pictures were added from outside VizMode in the last hour"
             : null,
         );
       },
@@ -328,7 +328,7 @@ void suite("pictures given as data", () => {
     assert.equal(asked, 1);
     assert.match(
       errorsOf(await s.submit(setting(dataUrl(BLUE)))),
-      /^the picture given as data:image\/png could not be used: 60 pictures were added from outside VizMode in the last hour\. What works here: /,
+      /^the picture given as data:image\/png could not be used: 600 pictures were added from outside VizMode in the last hour\. What works here: /,
     );
     assert.equal(asked, 2);
   });
@@ -562,7 +562,7 @@ void suite("scene_picture", () => {
         asked++;
         return Promise.resolve(
           asked > 1
-            ? "60 pictures were added from outside VizMode in the last hour, VizMode's limit, so this one was not taken"
+            ? "600 pictures were added from outside VizMode in the last hour, VizMode's limit, so this one was not taken"
             : null,
         );
       },
@@ -586,7 +586,7 @@ void suite("scene_picture", () => {
     assert.equal(r.isError, true);
     assert.match(
       r.text,
-      /^error: 60 pictures were added from outside VizMode in the last hour/,
+      /^error: 600 pictures were added from outside VizMode in the last hour/,
     );
     assert.equal(s.record.images?.["b"], undefined);
   });

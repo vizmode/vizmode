@@ -76,7 +76,7 @@ void suite("voice against the person's minutes", () => {
     assert.equal(a.refusal, null);
     assert.ok(a.hold !== null);
     // What is left once it is granted, of the month and of the hour.
-    assert.deepEqual(a.left, { month: 8_600 - 2_000, hour: 24_000 - 2_000 });
+    assert.deepEqual(a.left, { month: 8_600 - 2_000, hour: 60_000 - 2_000 });
     assert.equal(voiced(access), 0);
     assert.equal(held(access), 2_000);
     // 1,500 spoken of the 2,000 (the rest was found made before).
@@ -402,8 +402,8 @@ void suite("limits on costly work", () => {
 
   void test("voice faster than its hourly limit is admitted up to the bucket, and given back unspoken", () => {
     const { access, entry } = ledger({ free: 1_000 });
-    const a = UsageOps.admit(access, { kind: "voice", amount: 24_000 }, T0);
-    assert.equal(a.granted, 24_000);
+    const a = UsageOps.admit(access, { kind: "voice", amount: 60_000 }, T0);
+    assert.equal(a.granted, 60_000);
     const b = UsageOps.admit(access, { kind: "voice", amount: 500 }, T0);
     assert.equal(b.granted, 0);
     assert.equal(b.refusal?.reason, "rate");
