@@ -113,10 +113,11 @@ export default defineConfig({
   site: "https://vizmode.ai",
   output: "server",
   adapter: cloudflare({
-    // Story pictures come from the service already drawn to size, and
-    // the site's own are a handful of frames: nothing to transform, so
-    // no Images binding.
-    imageService: "passthrough",
+    // Story pictures come from the service already drawn to size. The
+    // site's own (the changelog's screenshots) are drawn to size and as
+    // WebP by the build, with sharp, for the prerendered pages that
+    // show them; nothing is transformed on demand, so no Images binding.
+    imageService: "compile",
   }),
   integrations: [react()],
   // No Astro sessions: sign-in is vizmode-auth's, so the adapter's KV
@@ -136,6 +137,11 @@ export default defineConfig({
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },
   },
+  // The changelog's Markdown keeps its quotes and apostrophes as they
+  // are written, straight, as the site's own copy has them. Its entries
+  // are plain prose: no code to highlight, so no highlighter's inline
+  // styles for the CSP to weigh.
+  markdown: { smartypants: false, syntaxHighlight: false },
   server: { port: 4321 },
   // Nothing on a page is prefetched: story pages carry the player.
   prefetch: false,
