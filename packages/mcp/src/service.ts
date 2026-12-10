@@ -6,8 +6,12 @@
  * (viewer/viewer-rpc.ts); this host serves no page of its own.
  *
  *   POST /                            MCP, with a bearer token for this origin
+ *   POST /unvoiced                    MCP that voices nothing, with a bearer
+ *                                     token for that resource (UNVOICED_PATH)
  *   GET  /.well-known/oauth-protected-resource   RFC 9728 metadata
- *   GET  /                            a browser: 302 to the app's /mcp page
+ *   GET  /.well-known/oauth-protected-resource/unvoiced   and the unvoiced
+ *                                     endpoint's
+ *   GET  /, /unvoiced                 a browser: 302 to the app's /mcp page
  *   *    /mcp                         308 to /, where MCP was until it moved
  *   *    /s/*, /api/*, /auth/*        308 to the same path on the app, where
  *                                     the viewer moved
@@ -60,6 +64,7 @@ import {
   CLIENT_HEADER,
   NEW_HEADER,
   ORIGIN_HEADER,
+  UNVOICED_HEADER,
   VIEWS_HEADER,
   carriedHeader,
   story,
@@ -78,44 +83,81 @@ const SCOPE = "explainers";
 
 const SESSION_HEADER = "mcp-session-id";
 
-let resource:
-  | { key: string; server: OAuthResourceServer<Env, GrantProps> }
-  | undefined;
+/**
+ * The unvoiced endpoint's path: MCP as the root serves it, asking for
+ * no speech (story-unvoiced.ts), for the Connectors Directory, whose
+ * policy lists no server that makes audio (notebooks/hosting.md,
+ * 2026-12-10). It is a protected resource of its own,
+ * `${VIZMODE_ORIGIN}/unvoiced`, as vizmode-auth's oauth-resource.ts
+ * names it: a token for one endpoint is refused at the other.
+ */
+export const UNVOICED_PATH = "/unvoiced";
+
+/** The two endpoints, each a protected resource: the root, and UNVOICED_PATH. */
+type Endpoint = "voiced" | "unvoiced";
+
+const resources = new Map<
+  Endpoint,
+  { key: string; server: OAuthResourceServer<Env, GrantProps> }
+>();
 
 /**
- * The origin as a protected resource, MCP being served at its root:
- * its RFC 9728 metadata, at the well-known path with no suffix since
- * the resource has no path, the 401 that points a client at it, and
- * every token checked by vizmode-auth for this resource, and no other,
- * before the handler sees the request. The resource is written as the
- * origin, without a trailing slash, as vizmode-auth binds tokens to it.
+ * An endpoint as a protected resource: its RFC 9728 metadata, at the
+ * well-known path with the resource's path as its suffix (none for the
+ * root, `/unvoiced` for the unvoiced endpoint), the 401 that points a
+ * client at it, and every token checked by vizmode-auth for this
+ * resource, and no other, before the handler sees the request. The
+ * root's resource is written as the origin, without a trailing slash,
+ * as vizmode-auth binds tokens to it.
  */
-function resourceServer(env: Env): OAuthResourceServer<Env, GrantProps> {
+function resourceServer(
+  env: Env,
+  endpoint: Endpoint,
+): OAuthResourceServer<Env, GrantProps> {
   const key = `${env.VIZMODE_ORIGIN} ${env.VIZMODE_ISSUER}`;
-  if (resource?.key !== key) {
-    resource = {
-      key,
-      server: new OAuthResourceServer<Env, GrantProps>({
-        resourceMetadata: {
-          resource: env.VIZMODE_ORIGIN,
-          authorization_servers: [env.VIZMODE_ISSUER],
-          bearer_methods_supported: ["header"],
-          resource_name: "VizMode",
-        },
-        requiredScopes: [SCOPE],
-        validateToken: (e) => async (resourceId, token) => {
-          const checked: unknown = await e.AUTH.validateToken(
-            resourceId,
-            token,
-          );
-          return checked as OAuthResourceTokenValidation<GrantProps> | null;
-        },
-        handler: { fetch: mcp },
-      }),
-    };
+  const had = resources.get(endpoint);
+  if (had?.key === key) {
+    return had.server;
   }
-  return resource.server;
+  const unvoiced = endpoint === "unvoiced";
+  const server = new OAuthResourceServer<Env, GrantProps>({
+    resourceMetadata: {
+      resource: unvoiced
+        ? `${env.VIZMODE_ORIGIN}${UNVOICED_PATH}`
+        : env.VIZMODE_ORIGIN,
+      authorization_servers: [env.VIZMODE_ISSUER],
+      bearer_methods_supported: ["header"],
+      resource_name: "VizMode",
+    },
+    requiredScopes: [SCOPE],
+    validateToken: (e) => async (resourceId, token) => {
+      const checked: unknown = await e.AUTH.validateToken(resourceId, token);
+      return checked as OAuthResourceTokenValidation<GrantProps> | null;
+    },
+    handler: {
+      fetch: (request, e, ctx) => mcp(request, e, ctx, unvoiced),
+    },
+  });
+  resources.set(endpoint, { key, server });
+  return server;
 }
+
+/**
+ * Which endpoint a request to this path is for, as MCP or its metadata,
+ * or null for a path of neither.
+ */
+function endpointOf(p: string): Endpoint | null {
+  if (p === "/" || p === WELL_KNOWN) {
+    return "voiced";
+  }
+  if (p === UNVOICED_PATH || p === `${WELL_KNOWN}${UNVOICED_PATH}`) {
+    return "unvoiced";
+  }
+  return p.startsWith(WELL_KNOWN) ? "voiced" : null;
+}
+
+/** RFC 9728's well-known path, before a resource's own. */
+const WELL_KNOWN = "/.well-known/oauth-protected-resource";
 
 export class VizModeService extends WorkerEntrypoint<Env> {
   override async fetch(request: Request): Promise<Response> {
@@ -129,9 +171,10 @@ export class VizModeService extends WorkerEntrypoint<Env> {
       if (p.startsWith(Review.REVIEW_PREFIX)) {
         return await Review.serve(this.env, request);
       }
+      const endpoint = endpointOf(p);
       if (
-        (p === "/" && speaksMcp(request)) ||
-        p.startsWith("/.well-known/oauth-protected-resource")
+        endpoint !== null &&
+        (p.startsWith(WELL_KNOWN) || speaksMcp(request))
       ) {
         // A browser's request carries its page's origin; refuse any but
         // this one's, so no web page can drive MCP with a token it came
@@ -140,7 +183,7 @@ export class VizModeService extends WorkerEntrypoint<Env> {
         if (origin !== null && origin !== this.env.VIZMODE_ORIGIN) {
           return new Response("Forbidden origin.", { status: 403 });
         }
-        return await resourceServer(this.env).fetch(
+        return await resourceServer(this.env, endpoint).fetch(
           request,
           this.env,
           this.ctx,
@@ -241,7 +284,7 @@ function toApp(
   url: URL,
 ): Response | Promise<Response> {
   const p = url.pathname;
-  if (p === "/") {
+  if (p === "/" || p === UNVOICED_PATH) {
     return Response.redirect(
       new URL("/mcp", env.VIZMODE_APP_ORIGIN).toString(),
       302,
@@ -346,16 +389,21 @@ function moved(url: URL): Response {
  * conversation whose story they deleted, is told so (deletedStory),
  * and goes nowhere; the conversation keeps the name until scene_new or
  * scene_open moves it on.
+ *
+ * At the unvoiced endpoint (`unvoiced`), the story is told so, and runs
+ * the request asking for no speech (story-unvoiced.ts); everything else
+ * is as at the root.
  */
 async function mcp(
   request: Request,
   env: Env,
   ctx: OAuthResourceContext<GrantProps>,
+  unvoiced: boolean,
 ): Promise<Response> {
   if (!ctx.auth.scope.includes(SCOPE)) {
     return insufficientScope(ctx.auth, [SCOPE]);
   }
-  if (new URL(request.url).pathname !== "/") {
+  if (new URL(request.url).pathname !== (unvoiced ? UNVOICED_PATH : "/")) {
     return new Response("Not found.", { status: 404 });
   }
   if (request.method !== "POST") {
@@ -456,7 +504,13 @@ async function mcp(
               : ((await s.conversationStory(given)) ?? undefined)),
         };
       }
-      const made = await ForkOps.startStory(env, ref, fresh.from, carry);
+      const made = await ForkOps.startStory(
+        env,
+        ref,
+        fresh.from,
+        carry,
+        unvoiced,
+      );
       if ("error" in made) {
         return toolError(message, made.error);
       }
@@ -534,6 +588,8 @@ async function mcp(
   // Viewer and export links in its answers point at the app.
   inner.headers.set(ORIGIN_HEADER, env.VIZMODE_APP_ORIGIN);
   inner.headers.set(VIEWS_HEADER, rendersViews ? "1" : "0");
+  // Only this Worker says a request came to the unvoiced endpoint.
+  inner.headers.set(UNVOICED_HEADER, unvoiced ? "1" : "0");
   // Only this Worker names the client to a story, never the request,
   // and only it says the story is one it made for this scene_new.
   inner.headers.delete(CLIENT_HEADER);

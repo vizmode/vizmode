@@ -238,7 +238,11 @@ void suite("vizmode-auth in workerd", () => {
     assert.deepEqual(m["code_challenge_methods_supported"], ["S256"]);
     assert.equal(m["client_id_metadata_document_supported"], true);
     assert.equal(m["authorization_response_iss_parameter_supported"], true);
-    assert.deepEqual(m["protected_resources"], [RESOURCE]);
+    // The root, and the unvoiced endpoint, a resource of its own.
+    assert.deepEqual(m["protected_resources"], [
+      RESOURCE,
+      `${RESOURCE}/unvoiced`,
+    ]);
     assert.deepEqual(m["scopes_supported"], ["explainers", "offline_access"]);
     assert.deepEqual(refused(h.server), []);
   });

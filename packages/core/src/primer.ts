@@ -197,6 +197,13 @@ export const BEAT_PRIMER =
   'Commits one beat of the scene: a chapter of spoken narration and the changes to the picture it shows. The scene persists across turns. A scene draws the thing itself, its parts and what they do; labels, charts and equations support the drawing and never stand in for it. What no standard component draws, a component of the beat\'s own draws, in TypeScript in its "library" (scene_guide topic "components"). The beat format, the components and how to draw are in the manual, scene_guide with no topic, which a first beat in a conversation is written from, and each kind of visual has its own guide. Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". {"checked": true} commits the beat scene_check last checked without sending it again, for a beat that adds or moves several things and was checked first.';
 
 /**
+ * BEAT_PRIMER where the host voices nothing (`ToolOptions.unvoiced`):
+ * its narration is shown as captions, never spoken.
+ */
+export const BEAT_PRIMER_UNVOICED =
+  'Commits one beat of the scene: a chapter of narration, shown as captions, and the changes to the picture it shows. The scene persists across turns. A scene draws the thing itself, its parts and what they do; labels, charts and equations support the drawing and never stand in for it. What no standard component draws, a component of the beat\'s own draws, in TypeScript in its "library" (scene_guide topic "components"). The beat format, the components and how to draw are in the manual, scene_guide with no topic, which a first beat in a conversation is written from, and each kind of visual has its own guide. Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". {"checked": true} commits the beat scene_check last checked without sending it again, for a beat that adds or moves several things and was checked first.';
+
+/**
  * The scene_guide description: what a first beat is written from. A
  * client that shows a model only tool names until it searches shows it
  * this when it searches for VizMode's tools, so it opens with what the
@@ -204,6 +211,10 @@ export const BEAT_PRIMER =
  */
 export const GUIDE_PRIMER =
   'Returns the manual and its guides, how to write a VizMode scene: what a first beat in a conversation is written from. scene_guide with no topic returns the manual, which says how to draw what is being explained as a live, narrated, animated scene, and gives the beat format, every component and the guides. A topic returns one guide, for a kind of visual not used yet in the conversation: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
+
+/** GUIDE_PRIMER where the host voices nothing. */
+export const GUIDE_PRIMER_UNVOICED =
+  'Returns the manual and its guides, how to write a VizMode scene: what a first beat in a conversation is written from. scene_guide with no topic returns the manual, which says how to draw what is being explained as a live, animated scene with captions, and gives the beat format, every component and the guides. A topic returns one guide, for a kind of visual not used yet in the conversation: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
 
 /** What scene_guide's topic says. */
 export const TOPIC_PRIMER =
@@ -220,6 +231,10 @@ export const FRAME_PRIMER =
 
 export const FILM_PRIMER =
   'Films a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word being spoken, and with any notes sounding and each Tone\'s pitch. It shows motion that one frame cannot: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';
+
+/** FILM_PRIMER where the host voices nothing. */
+export const FILM_PRIMER_UNVOICED =
+  'Films a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word under way, and with any notes sounding and each Tone\'s pitch. It shows motion that one frame cannot: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';
 
 export const CHECK_PRIMER =
   'Checks a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored or shown. It is for a beat that adds or moves several things, to see and fix it before scene_beat commits it. With "replace": "b6" it checks the beat in place of b6, and every beat after it against it. Then scene_beat {"checked": true} commits the beat it checked without sending it again; "edits" beside "checked" change it first, here or there. Components it sends stay pending for the next check or beat ("Gear": null drops one). "sweep": {"st": [3.5, 3.56, 3.8]} draws the end at each value of a param instead, as one contact sheet, to see a mechanism in several positions. "at": ["opens", "cut"] draws it as those words begin instead, then its end, to see its middle. "parts": "gear" lists every keyed part a node draws, and where.';
@@ -274,8 +289,15 @@ export const SERIES_FIELD_PRIMER =
  */
 export type ExportKind = "files" | "page";
 
-/** scene_export's description, as a host exports. */
-export function exportPrimer(kind: ExportKind): string {
+/**
+ * scene_export's description, as a host exports, and whether it voices
+ * the story: one that voices nothing (`ToolOptions.unvoiced`) promises
+ * the page no voice.
+ */
+export function exportPrimer(kind: ExportKind, unvoiced = false): string {
+  if (kind === "page" && unvoiced) {
+    return 'Makes the whole story as one standalone web page the user can keep and share: it plays with its captions, chapters and interactive controls, and needs no server, so it opens from disk or from any static host. The answer is a link the user downloads it from while signed in to VizMode. A video of the story is made on the story\'s own page on VizMode\'s site, where Share, then Video, makes and downloads the MP4. It is for when the user asks to export, save, download or share the story. The page takes its title from the story, which a beat names ("story": {"title", "description"}).';
+  }
   return kind === "page"
     ? 'Makes the whole story as one standalone web page the user can keep and share: it plays with its voice, captions, chapters and interactive controls, and needs no server, so it opens from disk or from any static host. The answer is a link the user downloads it from while signed in to VizMode. A video of the story is made on the story\'s own page on VizMode\'s site, where Share, then Video, makes and downloads the MP4 with its voice, sound and captions. It is for when the user asks to export, save, download or share the story. The page takes its title from the story, which a beat names ("story": {"title", "description"}).'
     : 'Saves the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. "video" writes an MP4 of every turn played in sequence, as the viewer plays it, narrated and captioned; it takes about a minute for a few minutes of story. It is for when the user asks to export, save, download or share the story. Both take their title from the story, which a beat names ("story": {"title", "description"}).';

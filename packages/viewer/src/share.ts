@@ -245,3 +245,9 @@ export const SHARE_TOOLS = {
  * site's own in production, another in local development.
  */
 export const SIGNIN_META = "vizmode-signin";
+
+/**
+ * The meta tag through which the hosted service's unvoiced endpoint
+ * says its view plays with captions only (shell.ts).
+ */
+export const UNVOICED_META = "vizmode-unvoiced";

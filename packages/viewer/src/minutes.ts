@@ -3,7 +3,9 @@
  * ViewerVoice), as the design for running out of them has it
  * (packages/site/design/upgrade/DECISIONS.md): a quiet pill in the bar
  * while it matters, and its sheet. Plain functions the player's chrome
- * and the site's page, which opens the sheet on a phone, share.
+ * and the site's page, which opens the sheet on a phone, share. The
+ * same pill says, in a view the unvoiced endpoint sent, that it plays
+ * with captions only (BarPill's "unvoiced").
  *
  * Nothing here guesses: every word is from the state the server sends.
  * Minutes are said whole and rounded down, so nothing promises a minute
@@ -18,6 +20,47 @@ import type { ViewerVoice } from "@vizmode/core";
  * that had no voice being voiced now. Null while none of these holds.
  */
 export type MinutesPill = "low" | "out" | "voicing";
+
+/**
+ * What the bar's pill shows: the owner's voice minutes, or, in a view
+ * the unvoiced endpoint sent, that this version of VizMode plays with
+ * captions only, and where its sheet's button leads.
+ */
+export type BarPill =
+  | { readonly pill: MinutesPill; readonly voice: ViewerVoice }
+  | { readonly pill: "unvoiced"; readonly href: string };
+
+/**
+ * Where a view the unvoiced endpoint sent says narration comes from:
+ * the site's page about adding VizMode, at its section on narration.
+ */
+export const NARRATION_PATH = "/mcp#narration";
+
+/** The pill's words, its name and its sheet, whichever it is. */
+export function barParts(b: BarPill): {
+  readonly label: string;
+  readonly name: string;
+  readonly sheet: MinutesSheet | null;
+} {
+  if (b.pill === "unvoiced") {
+    return {
+      label: "Captions only",
+      name: "Captions only: this version of VizMode plays stories with captions",
+      sheet: {
+        title: "Captions only",
+        text: "This version of VizMode plays stories with captions. To hear them narrated, add VizMode as a custom connector instead: it takes a minute.",
+        primary: true,
+        button: "Add narration",
+        href: b.href,
+      },
+    };
+  }
+  return {
+    label: pillLabel(b.pill, b.voice),
+    name: pillName(b.pill, b.voice),
+    sheet: sheetOf(b.pill, b.voice),
+  };
+}
 
 /** The pill the voice state calls for, or null for none. */
 export function pillOf(v: ViewerVoice | null | undefined): MinutesPill | null {
@@ -124,7 +167,10 @@ export interface MinutesSheet {
   /** Primary once the minutes are out; secondary while only low. */
   readonly primary: boolean;
   readonly button: string;
-  /** The Account page's voice minutes, where the button leads. */
+  /**
+   * Where the button leads: the Account page's voice minutes, or, for
+   * captions only, the site's section on narration.
+   */
   readonly href: string;
 }
 

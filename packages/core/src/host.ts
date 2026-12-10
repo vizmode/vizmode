@@ -281,8 +281,11 @@ export interface Host {
   readonly shaper?: Shaper;
   /** Null when no speech service is configured: viewers show captions. */
   readonly tts: TTSProvider | null;
-  /** What new speech is admitted against, where voice is metered. */
-  readonly meter?: SpeechMeter;
+  /**
+   * What new speech is admitted against, where voice is metered; undefined
+   * where it is not, or not for the request at hand.
+   */
+  readonly meter?: SpeechMeter | undefined;
   /**
    * Wakes the session later to voice again lines whose speech failed
    * for a reason that may pass, for a host that can wake a session no

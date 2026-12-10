@@ -217,15 +217,17 @@ export interface OwnLibrary {
 
 /**
  * Takes components and modules into this new explainer as pending
- * (core's Session.carry), from another of the caller's.
+ * (core's Session.carry), from another of the caller's, for a request
+ * to the unvoiced endpoint or not.
  */
 export async function carry(
   env: Pick<Env, "StoryDomain">,
   ref: Story.Ref,
   caller: Story.Caller,
   sources: Readonly<Record<string, string>>,
+  unvoiced = false,
 ): Promise<void> {
-  await story(env, ref).carry(caller, sources);
+  await story(env, ref).carry(caller, sources, unvoiced);
 }
 
 /** How many beats the story has committed. */
@@ -393,6 +395,11 @@ export const VIEWS_HEADER = "x-vizmode-views";
 export const CLIENT_HEADER = "x-vizmode-client";
 /** The story's own name, when the Worker made it for this scene_new. */
 export const NEW_HEADER = "x-vizmode-new";
+/**
+ * "1" when the request came to the unvoiced endpoint, `/unvoiced`,
+ * which asks for no speech (story-unvoiced.ts).
+ */
+export const UNVOICED_HEADER = "x-vizmode-unvoiced";
 /**
  * What scene_new's `library` carried into the story the Worker made for
  * it, without the sources, as JSON, URI-encoded, since a title may hold

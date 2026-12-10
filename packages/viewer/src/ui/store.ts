@@ -4,9 +4,8 @@
  * outside it. The controller sets state; React subscribes.
  */
 
-import type { ViewerVoice } from "@vizmode/core";
 import type { Audience } from "@vizmode/scene";
-import type { MinutesPill } from "../minutes.ts";
+import type { BarPill } from "../minutes.ts";
 import type { Sharing } from "../share.ts";
 import type { Timeline } from "../timeline.ts";
 import type { Face, Prompt } from "../transport.ts";
@@ -133,13 +132,11 @@ export interface UiState {
   /**
    * The pill in the bar beside volume, while the owner's voice minutes
    * matter to the story (minutes.ts): low, out with lines showing
-   * captions for it, or its lines being voiced. Only in the owner's
-   * views, and in Claude only in the latest reply's.
+   * captions for it, or its lines being voiced; or, in a view the
+   * unvoiced endpoint sent, captions only. Only in the owner's views,
+   * and in Claude only in the latest reply's.
    */
-  readonly minutes: {
-    readonly pill: MinutesPill;
-    readonly voice: ViewerVoice;
-  } | null;
+  readonly minutes: BarPill | null;
 }
 
 export const INITIAL: UiState = {

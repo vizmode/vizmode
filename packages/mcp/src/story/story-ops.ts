@@ -73,6 +73,7 @@ import * as TestFaults from "../util/test-faults.ts";
 import { SocketChannel } from "../viewer/viewer-ops.ts";
 import { voiceGate } from "../voice/voice-client.ts";
 import type * as Story from "./story.ts";
+import { unvoicedNow } from "./story-unvoiced.ts";
 import * as StorySql from "./story-sql.ts";
 
 interface StoryContextAccess {
@@ -247,6 +248,11 @@ export function hostOf(
 ): Host {
   const { context } = access;
   const env = context.env;
+  const tts = ttsOf(env);
+  const meter =
+    UsageOps.personOf(context) === null
+      ? undefined
+      : UsageOps.speechMeter(access, env.VIZMODE_APP_ORIGIN);
   return {
     store: storeOf(context),
     channel: new SocketChannel(context.state, (message) => {
@@ -277,11 +283,20 @@ export function hostOf(
         memo: sqlMemo(context.sql),
       },
     ),
-    tts: ttsOf(env),
+    // An unvoiced request, and everything it sets off, sees no speech
+    // service and no meter (story-unvoiced.ts): it asks for no speech,
+    // counts nothing against voice minutes, and says nothing of either.
+    get tts() {
+      return unvoicedNow() ? null : tts;
+    },
     // A person's voice is metered against their minutes (usage-ops.ts).
-    ...(UsageOps.personOf(context) === null
+    ...(meter === undefined
       ? {}
-      : { meter: UsageOps.speechMeter(access, env.VIZMODE_APP_ORIGIN) }),
+      : {
+          get meter() {
+            return unvoicedNow() ? undefined : meter;
+          },
+        }),
     // Lines a passing failure left silent are voiced again from the
     // story's alarm, even after it was evicted (narration-ops.ts).
     voiceLater: () => {

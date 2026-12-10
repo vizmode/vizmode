@@ -10,12 +10,14 @@ import { isModuleName } from "@vizmode/scene/fold";
 import {
   CHECK_PRIMER,
   FILM_PRIMER,
+  FILM_PRIMER_UNVOICED,
   FRAME_PRIMER,
   FROM_PRIMER,
   exportPrimer,
   feedbackPrimer,
   GET_PRIMER,
   GUIDE_PRIMER,
+  GUIDE_PRIMER_UNVOICED,
   LIBRARY_PRIMER,
   NEW_PRIMER,
   PICTURE_PRIMER,
@@ -26,6 +28,7 @@ import {
   SERIES_PRIMER,
   SHOW_PRIMER,
   BEAT_PRIMER,
+  BEAT_PRIMER_UNVOICED,
   CARRY_PRIMER,
   TOPIC_PRIMER,
   TRUST_PRIMER,
@@ -55,6 +58,7 @@ import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
 import { GUIDE_PAGES, guidePage, guidePageFor, localGuide } from "./guides.ts";
+import { unvoicedText } from "./unvoiced.ts";
 import { MAX_ARGUMENTS, MAX_PICTURE_ARGUMENTS } from "./arguments.ts";
 import { MAX_IMAGE_BYTES, PICTURE_TOOL } from "./images.ts";
 import { signature } from "./signature.ts";
@@ -79,6 +83,13 @@ export const BEAT_META = "vizmode.ai/beat";
  */
 export const SERVER_INSTRUCTIONS =
   "VizMode explains by drawing: a live, narrated, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support. It suits an explanation that a picture would carry better than text, or a request to see something. The manual, scene_guide with no topic, gives the beat format and the components, and is what a first beat in a conversation is written from; each kind of visual has its own guide. scene_beat commits a beat, and scene_check checks a larger one first without committing it. Where scene_show is available, it opens the view in which one reply's beats play, once per reply that commits beats. While a scene is open, scene_get reports what the user did in the viewer since it was last read.";
+
+/**
+ * The server's instructions where it voices nothing (`ToolOptions.unvoiced`):
+ * the narration is shown as captions, and nothing promises a voice.
+ */
+export const SERVER_INSTRUCTIONS_UNVOICED =
+  "VizMode explains by drawing: a live, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support, and its narration shown as captions. It suits an explanation that a picture would carry better than text, or a request to see something. The manual, scene_guide with no topic, gives the beat format and the components, and is what a first beat in a conversation is written from; each kind of visual has its own guide. scene_beat commits a beat, and scene_check checks a larger one first without committing it. Where scene_show is available, it opens the view in which one reply's beats play, once per reply that commits beats. While a scene is open, scene_get reports what the user did in the viewer since it was last read.";
 
 /**
  * The most characters a text the model reads before calling a tool may
@@ -143,6 +154,13 @@ export const SERVER_INFO = {
     "An MCP app that gives AI a visual medium: explanations as live, narrated, animated scenes.",
   websiteUrl: "https://vizmode.ai",
   icons: SERVER_ICONS,
+};
+
+/** SERVER_INFO where the server voices nothing (`ToolOptions.unvoiced`). */
+export const SERVER_INFO_UNVOICED = {
+  ...SERVER_INFO,
+  description:
+    "An MCP app that gives AI a visual medium: explanations as live, animated scenes with captions.",
 };
 
 /** The MCP App resource scene_show opens, one view for each reply. */
@@ -243,6 +261,15 @@ export interface ToolOptions {
    */
   exportKind?: ExportKind;
   /**
+   * Whether this host voices nothing: no line's speech is asked for,
+   * every line plays with its caption, and only narration a story
+   * already has is heard. Its descriptions, manual and guides then
+   * promise no voice (unvoiced.ts), and its readouts say nothing of
+   * one. The hosted service's `/unvoiced` endpoint is such a host
+   * (notebooks/hosting.md, 2026-12-10).
+   */
+  unvoiced?: boolean;
+  /**
    * Writes the story as a file the user can keep and share, when the
    * host can: a standalone web page or a video, at `path` or a place of
    * the host's choosing, or, on a host with no file system the user
@@ -282,93 +309,106 @@ const EDIT = z.object({
   all: z.boolean().optional(),
 });
 
-/** A beat as Claude sends it. The shape is checked in full by the session. */
-const BEAT_INPUT = z
-  .object({
-    // Optional only so that a patch can leave it out: a beat with
-    // neither is refused by the session's own check, which says what
-    // to send.
-    script: z
-      .array(z.record(z.string(), z.unknown()))
-      .optional()
-      .describe("The steps, in the order they happen."),
-    library: z
-      .record(
-        z.string(),
-        z.union([z.string(), z.object({ edits: z.array(EDIT) }), z.null()]),
-      )
-      .optional()
-      .describe(
-        'New or changed components: name to TypeScript source, or to {"edits": [{"old", "new"}]} to change a committed one, or one a check left pending, in place. Components a check sent stay pending: leave them out to commit them as checked, or give null to drop one.',
-      ),
-    params: z.record(z.string(), z.unknown()).optional(),
-    scene: z
-      .record(z.string(), z.unknown())
-      .optional()
-      .describe("Present only to open a new scene."),
-    story: z
-      .object({
-        title: z
-          .string()
-          .optional()
-          .describe(
-            `A short name for the whole story, up to ${STORY_TITLE_LIMIT} characters; it titles the story's page.`,
-          ),
-        description: z
-          .string()
-          .optional()
-          .describe(
-            `A sentence on what it explains, up to ${STORY_DESCRIPTION_LIMIT} characters.`,
-          ),
-        category: z
-          .string()
-          .optional()
-          .describe(
-            `The shelf the story belongs on, set on the first beat as the title is, whether or not it is ever shared: ${CATEGORY_IDS.join(", ")}.`,
-          ),
-        poster: z
-          .object({ beat: z.string().optional(), at: z.string().optional() })
-          .loose()
-          .optional(),
-        pronounce: z
-          .record(z.string(), z.string().nullable())
-          .optional()
-          .describe(
-            'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "ver-sin-jet-or-ix", "π": "pi", "-p": "dash p"}. The voice reads what you give it as written, and capitals as letters. Captions show the words as written; null drops an entry. Code needs no entry to be read aloud: write --model, /fast, scene_beat or src/tools.ts as code.',
-          ),
-        // A title, {"title", "description"} or null, as its description
-        // says; any other value goes through to the beat's own check,
-        // which says what it takes, where a schema could only say
-        // "invalid".
-        series: z.unknown().optional().describe(SERIES_FIELD_PRIMER),
-      })
-      .loose()
-      .optional()
-      .describe(
-        "The story's name, a sentence on what it explains, its category, and its poster: the one moment that shows it best. The name titles its page.",
-      ),
-    replace: z
-      .string()
-      .optional()
-      .describe(
-        'A committed beat to put this one in place of, such as "b6", to fix it: the whole beat, or "edits" to it. Leave out to add a beat after the latest.',
-      ),
-    edits: z
-      .array(EDIT)
-      .optional()
-      .describe(
-        'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings is ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. With "checked": true instead, changes to the beat the last scene_check sent.',
-      ),
-    checked: z
-      .boolean()
-      .optional()
-      .describe(
-        'true for the beat the last scene_check sent, instead of sending it again: scene_beat commits it, scene_check checks it again. "edits" change it first; "library" and "story" may come too. Refused, saying why, if anything was committed since that check.',
-      ),
-  })
-  // Unknown keys go through to the beat's own check, which names them
-  // and says what a beat has. Stripped here, they would vanish silently.
-  .loose();
+/** What a beat's "story": {"pronounce"} says, where the host voices. */
+const PRONOUNCE_PRIMER =
+  'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "ver-sin-jet-or-ix", "π": "pi", "-p": "dash p"}. The voice reads what you give it as written, and capitals as letters. Captions show the words as written; null drops an entry. Code needs no entry to be read aloud: write --model, /fast, scene_beat or src/tools.ts as code.';
+
+/** What it says where the host voices nothing: no voice reads it. */
+const PRONOUNCE_PRIMER_UNVOICED =
+  'How names, symbols and acronyms are said, kept with the story: {"π": "pi"}. Captions show the words as written, so it can be left out; null drops an entry.';
+
+/**
+ * A beat as Claude sends it, with what "pronounce" says as the host
+ * voices. The shape is checked in full by the session.
+ */
+const beatInput = (pronounce: string) =>
+  z
+    .object({
+      // Optional only so that a patch can leave it out: a beat with
+      // neither is refused by the session's own check, which says what
+      // to send.
+      script: z
+        .array(z.record(z.string(), z.unknown()))
+        .optional()
+        .describe("The steps, in the order they happen."),
+      library: z
+        .record(
+          z.string(),
+          z.union([z.string(), z.object({ edits: z.array(EDIT) }), z.null()]),
+        )
+        .optional()
+        .describe(
+          'New or changed components: name to TypeScript source, or to {"edits": [{"old", "new"}]} to change a committed one, or one a check left pending, in place. Components a check sent stay pending: leave them out to commit them as checked, or give null to drop one.',
+        ),
+      params: z.record(z.string(), z.unknown()).optional(),
+      scene: z
+        .record(z.string(), z.unknown())
+        .optional()
+        .describe("Present only to open a new scene."),
+      story: z
+        .object({
+          title: z
+            .string()
+            .optional()
+            .describe(
+              `A short name for the whole story, up to ${STORY_TITLE_LIMIT} characters; it titles the story's page.`,
+            ),
+          description: z
+            .string()
+            .optional()
+            .describe(
+              `A sentence on what it explains, up to ${STORY_DESCRIPTION_LIMIT} characters.`,
+            ),
+          category: z
+            .string()
+            .optional()
+            .describe(
+              `The shelf the story belongs on, set on the first beat as the title is, whether or not it is ever shared: ${CATEGORY_IDS.join(", ")}.`,
+            ),
+          poster: z
+            .object({ beat: z.string().optional(), at: z.string().optional() })
+            .loose()
+            .optional(),
+          pronounce: z
+            .record(z.string(), z.string().nullable())
+            .optional()
+            .describe(pronounce),
+          // A title, {"title", "description"} or null, as its description
+          // says; any other value goes through to the beat's own check,
+          // which says what it takes, where a schema could only say
+          // "invalid".
+          series: z.unknown().optional().describe(SERIES_FIELD_PRIMER),
+        })
+        .loose()
+        .optional()
+        .describe(
+          "The story's name, a sentence on what it explains, its category, and its poster: the one moment that shows it best. The name titles its page.",
+        ),
+      replace: z
+        .string()
+        .optional()
+        .describe(
+          'A committed beat to put this one in place of, such as "b6", to fix it: the whole beat, or "edits" to it. Leave out to add a beat after the latest.',
+        ),
+      edits: z
+        .array(EDIT)
+        .optional()
+        .describe(
+          'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings is ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. With "checked": true instead, changes to the beat the last scene_check sent.',
+        ),
+      checked: z
+        .boolean()
+        .optional()
+        .describe(
+          'true for the beat the last scene_check sent, instead of sending it again: scene_beat commits it, scene_check checks it again. "edits" change it first; "library" and "story" may come too. Refused, saying why, if anything was committed since that check.',
+        ),
+    })
+    // Unknown keys go through to the beat's own check, which names them
+    // and says what a beat has. Stripped here, they would vanish silently.
+    .loose();
+
+const BEAT_INPUT = beatInput(PRONOUNCE_PRIMER);
+const BEAT_INPUT_UNVOICED = beatInput(PRONOUNCE_PRIMER_UNVOICED);
 
 /** Param values to draw at, every combination: {"st": [3.5, 3.8]}. */
 const SWEEP = z
@@ -415,22 +455,26 @@ function pictures(
   };
 }
 
-const CHECK_INPUT = BEAT_INPUT.extend({
-  large: LARGE,
-  region: REGION,
-  sweep: SWEEP.describe(
-    'Draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
-  ),
-  at: z
-    .union([z.string(), z.array(z.string()).min(1)])
-    .optional()
-    .describe(
-      'Draw the beat as each of these words of its narration begins, then its end, as one contact sheet, to see its middle before committing: ["opens", "l2:cut"]. Words as a step\'s "at" names them; up to 11. Timed by an estimate of the narration. Not with "sweep".',
+const checkInput = (beat: typeof BEAT_INPUT) =>
+  beat.extend({
+    large: LARGE,
+    region: REGION,
+    sweep: SWEEP.describe(
+      'Draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
     ),
-  parts: PARTS.describe(
-    'List every keyed element these nodes draw where the beat ends, each with the middle and size of what it draws (and depth, for 3D), and their anchors: "helix" or ["helix", "cell"]. For finding what to name, label and point at in a component.',
-  ),
-});
+    at: z
+      .union([z.string(), z.array(z.string()).min(1)])
+      .optional()
+      .describe(
+        'Draw the beat as each of these words of its narration begins, then its end, as one contact sheet, to see its middle before committing: ["opens", "l2:cut"]. Words as a step\'s "at" names them; up to 11. Timed by an estimate of the narration. Not with "sweep".',
+      ),
+    parts: PARTS.describe(
+      'List every keyed element these nodes draw where the beat ends, each with the middle and size of what it draws (and depth, for 3D), and their anchors: "helix" or ["helix", "cell"]. For finding what to name, label and point at in a component.',
+    ),
+  });
+
+const CHECK_INPUT = checkInput(BEAT_INPUT);
+const CHECK_INPUT_UNVOICED = checkInput(BEAT_INPUT_UNVOICED);
 
 /** A word anchor, in the grammar a step's "at" uses. Never seconds. */
 const WORD = z.string().min(1);
@@ -611,12 +655,13 @@ export function registerTools(
   sessions: Sessions,
   options: ToolOptions,
 ): void {
+  const unvoiced = options.unvoiced === true;
   server.registerTool(
     "scene_beat",
     {
       title: "Commit a beat",
-      description: BEAT_PRIMER,
-      inputSchema: BEAT_INPUT,
+      description: unvoiced ? BEAT_PRIMER_UNVOICED : BEAT_PRIMER,
+      inputSchema: unvoiced ? BEAT_INPUT_UNVOICED : BEAT_INPUT,
       annotations: {
         title: "Commit a beat",
         readOnlyHint: true,
@@ -697,7 +742,7 @@ export function registerTools(
     {
       title: "Check a beat without committing",
       description: CHECK_PRIMER,
-      inputSchema: CHECK_INPUT,
+      inputSchema: unvoiced ? CHECK_INPUT_UNVOICED : CHECK_INPUT,
       annotations: {
         title: "Check a beat without committing",
         readOnlyHint: true,
@@ -757,8 +802,9 @@ export function registerTools(
           ? `ok: the beat would commit with no warnings${against}.`
           : `ok: the beat would replace ${replacing} with no warnings, and the beats after it still work with it${against}.`
       } ${COMMIT_CHECKED}${pending}`;
+      // How the voice says a line is nothing to a host that voices none.
       const end = `${
-        r.spoken === undefined
+        r.spoken === undefined || unvoiced
           ? ""
           : `As the voice is sent each line that it says otherwise than written (code read aloud, the story's "pronounce"), or that holds numbers it reads as it judges, which "pronounce" can settle ({"1956": "nineteen fifty-six"}); captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
       }${r.parts === undefined ? "" : `Parts where it ends:\n${r.parts}\n`}${
@@ -769,7 +815,7 @@ export function registerTools(
             : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
       }`;
       const plain =
-        r.spoken === undefined &&
+        (r.spoken === undefined || unvoiced) &&
         r.parts === undefined &&
         r.notes === undefined;
       // Told, not warned: they never stop a beat or count as warnings.
@@ -1142,7 +1188,7 @@ export function registerTools(
     "scene_film",
     {
       title: "Film a beat",
-      description: FILM_PRIMER,
+      description: unvoiced ? FILM_PRIMER_UNVOICED : FILM_PRIMER,
       inputSchema: z.object({
         beat: z
           .string()
@@ -1187,9 +1233,13 @@ export function registerTools(
           ...(to === undefined ? {} : { to }),
           ...(params === undefined ? {} : { params }),
         });
+        // Where nothing is voiced, a line plays its caption by the
+        // estimate, and no audio is to come.
         const timing = film.spoken
           ? "timed by its narration audio"
-          : `timed by an estimate, since some of its narration has no audio yet (${ESTIMATE_ERROR})`;
+          : unvoiced
+            ? "timed as its captions play"
+            : `timed by an estimate, since some of its narration has no audio yet (${ESTIMATE_ERROR})`;
         return {
           content: [
             text(
@@ -1351,7 +1401,7 @@ export function registerTools(
     "scene_guide",
     {
       title: "Read the manual and guides",
-      description: GUIDE_PRIMER,
+      description: unvoiced ? GUIDE_PRIMER_UNVOICED : GUIDE_PRIMER,
       inputSchema: z.object({
         topic: z
           .enum(GUIDE_PAGES as [string, ...string[]])
@@ -1369,18 +1419,13 @@ export function registerTools(
       s.host.log?.(`guide ${s.record.id}: ${topic ?? "manual"}`);
       // The manual is the same for every session: the standard
       // components, version 0, and no session's own.
-      return {
-        content: [
-          text(
-            localGuide(
-              topic === undefined
-                ? manual(s.library(0), options.feedbackReach ?? "computer")
-                : guidePage(topic, s.library()),
-              s.host.imageFiles !== undefined,
-            ),
-          ),
-        ],
-      };
+      const page = localGuide(
+        topic === undefined
+          ? manual(s.library(0), options.feedbackReach ?? "computer")
+          : guidePage(topic, s.library()),
+        s.host.imageFiles !== undefined,
+      );
+      return { content: [text(unvoiced ? unvoicedText(page) : page)] };
     },
   );
 
@@ -1461,7 +1506,7 @@ export function registerTools(
     "scene_export",
     {
       title: "Export the story",
-      description: exportPrimer(options.exportKind ?? "files"),
+      description: exportPrimer(options.exportKind ?? "files", unvoiced),
       // Where only the page is made, the tool takes nothing. An older
       // client's "format" or "path" still reaches exportStory, which
       // says what the host does instead, where a schema would refuse
@@ -2147,7 +2192,7 @@ export function registerViewTools(
   server.registerTool(
     "scene_view_asset",
     {
-      title: "Read narration audio",
+      title: "Read stored audio",
       description: "A piece of a session asset, base64.",
       inputSchema: z.object({
         session: z.string(),
@@ -2155,7 +2200,7 @@ export function registerViewTools(
         offset: z.number().int().nonnegative().default(0),
       }),
       annotations: {
-        title: "Read narration audio",
+        title: "Read stored audio",
         readOnlyHint: true,
         openWorldHint: false,
       },

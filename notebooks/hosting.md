@@ -1937,7 +1937,7 @@ The featured row's posters were fetched again (`pnpm --filter @vizmode/site feat
 | scene_reset                                                    | false    | true        |                | The scene, its components and the record of what the user did are gone.                                                                                               |
 | Read sharing, Get the embed code, Open on the site             | true     |             |                | They read the story's sharing, and the site link is made at the person's click.                                                                                       |
 | Turn link sharing on or off                                    | false    | true        | idempotent     | Stopping breaks every link and embed of the story at once, and turning it on again does not mend those already given out.                                             |
-| Read the session, Read narration audio, Read fonts and MathJax | true     |             |                | The view reads.                                                                                                                                                       |
+| Read the session, Read stored audio, Read fonts and MathJax | true     |             |                | The view reads.                                                                                                                                                       |
 | Report an interaction, Report diagnostics                      | false    | false       |                | The view adds an event or a log line.                                                                                                                                 |
 
 Every other `openWorldHint` is false: only a beat's and a check's pictures reach outside VizMode.
@@ -1975,3 +1975,54 @@ Not changed: scene_export's description, for the portal's suggestion to "referen
 - No manual or guide line mentions exporting, so none changed.
 
 **Verified:** `mcp/test/model-text.test.ts` checks each host's description and schema: hosted, `session` alone and no video, html or path; locally, the five options. It also checks that the two hosts' tools differ only there, in scene_feedback and in `session`. `mcp/test/exports.test.ts` exports with no arguments, gets the same answer for an older client's `"format": "html"`, and gets each refusal for `"format": "video"` and for a `path`.
+
+## The unvoiced endpoint, `/unvoiced`, for the Connectors Directory (2026-12-10)
+
+**Why:** the Connectors Directory's policy 4(B)(b) excludes text-to-speech, and its compliance step asks the submitter to confirm "My MCP server does not use AI models to generate images, video, or audio." VizMode narrates with ElevenLabs. The user's decision: the directory lists a version with narration off. People who want narration add the full server as a custom connector, and the directory version's player says so, as ElevenLabs' own listing does.
+
+**Built:** a second MCP endpoint on the same Worker, `https://mcp.vizmode.ai/unvoiced`. It has the same core, accounts, sign-in and stories. It is a host option, not a copy.
+- **No speech is asked for, from anything it does.** A story is one Durable Object whichever endpoint reaches it, and its session is one in memory, so whether speech may be asked for belongs to the request, not to the story. The Worker marks a request to `/unvoiced` (`UNVOICED_HEADER`). The story runs it inside an AsyncLocalStorage (`story/story-unvoiced.ts`, workerd's `nodejs_als` flag). There, the story's host has `tts` null and no `meter` (`story-ops.ts`'s `hostOf`, as getters). Everything the request sets off sees the same, whether at once or later in its promises and timers:
+  - a beat it commits or replaces asks for no speech;
+  - a view it opens or plays voices nothing;
+  - its readouts carry no voice line, and nothing is counted against voice minutes.
+  - scene_new's `library` opens the new story through RPC (`carry`), which takes the mark too.
+  - A request to the root, and the story's alarm, run outside the mark and voice as before. So a story begun here and opened later at the root, or on the site, is voiced there.
+- **Narration a story already has still plays.** Lines keep their audio, and the view plays any line that has it (`hasVoice`). Playing existing audio makes none.
+- **Core changes:**
+  - `Session.#voiceLines` says nothing where `tts` is null.
+  - `#tellVoice` tells nothing where there is no meter. A view of this endpoint never sends a full-endpoint view `voice: null`.
+  - `Host.meter` may be undefined explicitly.
+- **What the model reads** is chosen by the host, as `feedbackReach` and `exportKind` are: `ToolOptions.unvoiced`.
+  - The instructions and `serverInfo` description drop "narrated" and say the narration is shown as captions (`SERVER_INSTRUCTIONS_UNVOICED`, `SERVER_INFO_UNVOICED`).
+  - The descriptions of scene_beat, scene_guide and scene_film change (`*_PRIMER_UNVOICED`), and so does scene_export's (`exportPrimer("page", true)`, with no voice in the page or the video).
+  - scene_beat's and scene_check's `story.pronounce` no longer speaks of a voice.
+  - scene_check drops its "as the voice is sent" block, and scene_film's timing reads "timed as its captions play".
+  - The manual and every guide are the root's, with each passage that promises a voice swapped by `unvoicedText` (core's `unvoiced.ts`), as `localGuide` swaps how a picture gets in. The swapped passages: "live, narrated, animated", "spoken aloud", "never spoken", `pronounce` and how code is read aloud, the paused-minutes line, the code guide's SAYING CODE, two sound-guide lines on dipping under speech, and the sources guide's "no hedge is spoken".
+  - Captions stay. Nothing the model reads mentions the full version: no promotion through the model.
+- **The indicator:** the endpoint serves its view's page with `<meta name="vizmode-unvoiced" content="1">` (mcp-ops.ts's `withSite`). The view reads it (shell.ts), and the player always shows the "Captions only" pill from the out-of-minutes design (`minutes.ts`'s `BarPill`, `barParts`), in the latest reply's view only, as the minutes pill is.
+  - **The sheet:** its title is "Captions only". It says: "This version of VizMode plays stories with captions. To hear them narrated, add VizMode as a custom connector instead: it takes a minute." Its one button, "Add narration", asks the host (`ui/open-link`) to open `/mcp#narration` on the site, which the gate lets through as the site's own page.
+  - **The dot:** it is the cue's color, as low's, not out's attention tone, since nothing has run out.
+- **The site's /mcp page** gains `#narration`. It says the full VizMode with narration is the custom connector at `https://mcp.vizmode.ai`, gives the three steps in Claude, the first of which removes the directory version so the tools don't appear twice, and says it is the same account and stories either way.
+
+**The OAuth resource:** `/unvoiced` is a protected resource of its own, `https://mcp.vizmode.ai/unvoiced`.
+- **Its metadata** is served at `/.well-known/oauth-protected-resource/unvoiced` (RFC 9728, the resource's path after the well-known path). A request with no token is answered 401, with `resource_metadata` pointing there.
+- **The Worker** has one `OAuthResourceServer` per endpoint (service.ts's `resourceServer(env, endpoint)`), and each checks tokens with vizmode-auth for its own resource.
+- **vizmode-auth** declares both resources (`mcpResources`), with the root as `defaultResource` and `legacyGrantResource`, so a client that names none, and every grant from before, stays the root's. `canonicalResource` takes the origin, with or without its slash, or the origin and `/unvoiced` exactly.
+- **Audiences:** a token's audience is the resource it was asked for, and the library compares audiences exactly, so each endpoint refuses the other's tokens.
+
+**Verified:**
+- **`mcp/test/unvoiced.test.ts`**, in workerd, with a speech service whose every use the network guard refuses and logs: a TTS that fails the test if called.
+  - The metadata, the challenge, and both resources in the authorization server's metadata.
+  - Tokens from each endpoint, accepted at their own and refused with `invalid_token` at the other.
+  - A beat and its replacement at `/unvoiced`, the view's state (`speech: false`, no `voice`), a play, scene_get and scene_export there: no speech request, and no voice or minutes in the readout.
+  - A story voiced at the root, from the recording, opened at `/unvoiced`, still has its narration to play.
+  - The same beat at the root does reach ElevenLabs. Disabling the mark made the no-speech test fail.
+- **`mcp/test/model-text.test.ts`** reads `/unvoiced` as claude.ai and checks:
+  - its instructions and `serverInfo`;
+  - every tool equal to the root's but for the descriptions above and `pronounce`;
+  - every answer, manual and guides equal to `unvoicedText` of the root's;
+  - nothing that matches narrated, spoken, aloud, ElevenLabs, voice minutes, voiced, the voice, said as or be said.
+- **`core/test/unvoiced.test.ts`** holds every swapped passage to text the manual or a guide says, so a reword fails there.
+- **`mcp/test/annotations.test.ts`** lists both endpoints' tools to Claude Code and to claude.ai.
+- **`mcp/e2e/unvoiced.e2e.ts`** drives `/unvoiced` as claude.ai and mounts its view in Claude's host harness, in Chromium and WebKit, desktop and phone, light and dark. It checks the pill, the sheet, the one button opening `/mcp#narration`, and the root's view showing no pill, with axe clean.
+- **The whole run** (local; nothing deployed): `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,197 tests, 3,196 pass and 1 skipped. The unvoiced, interface, voice-minutes and share-view e2e suites: 27 of 27. The production deploy's dry run bundles vizmode-mcp with `nodejs_als`.

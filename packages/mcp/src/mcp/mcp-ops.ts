@@ -24,7 +24,9 @@ import {
   MAX_ARGUMENTS,
   MAX_PICTURE_ARGUMENTS,
   SERVER_INFO,
+  SERVER_INFO_UNVOICED,
   SERVER_INSTRUCTIONS,
+  SERVER_INSTRUCTIONS_UNVOICED,
   boundArguments,
   guardTools,
   registerShowTool,
@@ -42,6 +44,7 @@ import {
   CARRIED_HEADER,
   NEW_HEADER,
   ORIGIN_HEADER,
+  UNVOICED_HEADER,
   VIEWS_HEADER,
 } from "../story/story-client.ts";
 
@@ -93,6 +96,10 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       const origin =
         requestInfo?.headers.get(ORIGIN_HEADER) ?? "http://localhost";
       const views = requestInfo?.headers.get(VIEWS_HEADER) === "1";
+      // A request to the unvoiced endpoint, which the story runs asking
+      // for no speech (story-unvoiced.ts): its tools, instructions and
+      // view promise no voice.
+      const unvoiced = requestInfo?.headers.get(UNVOICED_HEADER) === "1";
       const made = requestInfo?.headers.get(NEW_HEADER) === session.record.id;
       // What the Worker carried into it from the story the conversation
       // was on (fork-ops.ts), said only of a story it made for this call.
@@ -123,13 +130,18 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       };
       // The lists never change while a client is connected, so no client
       // is invited to hold a stream open to hear that they did.
-      const server = new McpServer(SERVER_INFO, {
-        instructions: SERVER_INSTRUCTIONS,
-        capabilities: {
-          tools: { listChanged: false },
-          resources: { listChanged: false },
+      const server = new McpServer(
+        unvoiced ? SERVER_INFO_UNVOICED : SERVER_INFO,
+        {
+          instructions: unvoiced
+            ? SERVER_INSTRUCTIONS_UNVOICED
+            : SERVER_INSTRUCTIONS,
+          capabilities: {
+            tools: { listChanged: false },
+            resources: { listChanged: false },
+          },
         },
-      });
+      );
       namingExplainers(server, session.record.id);
       // A failure that escapes a tool, or the wrappers below, is answered
       // in words, with the explainer it reached, never with the error's
@@ -169,6 +181,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         // offers the page alone; a format or path an older client sends
         // is answered with what to do instead.
         exportKind: "page",
+        ...(unvoiced ? { unvoiced: true } : {}),
         exportStory: async (exported, format, path) => {
           if (format === "video") {
             throw new Error(videoElsewhere(origin, exported.record.id));
@@ -202,7 +215,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
               {
                 uri: APP_URI,
                 mimeType: RESOURCE_MIME_TYPE,
-                text: await shell(s.env),
+                text: await shell(s.env, unvoiced),
                 _meta: {
                   ui: {
                     // Asks the host to let the view's Share copy a link
@@ -467,10 +480,11 @@ function admittingStories(server: McpServer, s: McpStory): void {
 /**
  * The MCP App's page, a static asset (scripts/build.ts), naming the site
  * that holds this service's stories, whose pages the view's Share links
- * to and opens (packages/viewer's share.ts). The view takes the site
- * from here, never from anything a story wrote.
+ * to and opens (packages/viewer's share.ts), and, from the unvoiced
+ * endpoint, saying that it plays with captions only. The view takes the
+ * site from here, never from anything a story wrote.
  */
-async function shell(env: Env): Promise<string> {
+async function shell(env: Env, unvoiced: boolean): Promise<string> {
   // A static asset of this Worker's, whatever origin links point at.
   const res = await env.ASSETS.fetch(
     new URL("/viewer/shell.html", env.VIZMODE_ORIGIN).toString(),
@@ -478,7 +492,12 @@ async function shell(env: Env): Promise<string> {
   if (!res.ok) {
     throw new Error(`the viewer's shell is not built (${res.status})`);
   }
-  return withSite(await res.text(), env.VIZMODE_APP_ORIGIN, env.VIZMODE_ISSUER);
+  return withSite(
+    await res.text(),
+    env.VIZMODE_APP_ORIGIN,
+    env.VIZMODE_ISSUER,
+    unvoiced,
+  );
 }
 
 /**
@@ -511,14 +530,27 @@ const SITE_META = "vizmode-site";
 const SIGNIN_META = "vizmode-signin";
 
 /**
- * The page with the site's origin in its head, and the issuer's, where
- * a work account's sign-in links lead, for the view to read.
+ * The meta tag that tells the view the unvoiced endpoint sent it, its
+ * UNVOICED_META: its player then says it plays with captions only.
  */
-function withSite(html: string, site: string, issuer: string): string {
+const UNVOICED_META = "vizmode-unvoiced";
+
+/**
+ * The page with the site's origin in its head, and the issuer's, where
+ * a work account's sign-in links lead, and, from the unvoiced endpoint,
+ * that it plays with captions only, for the view to read.
+ */
+function withSite(
+  html: string,
+  site: string,
+  issuer: string,
+  unvoiced: boolean,
+): string {
   const origin = new URL(site).origin;
+  const captions = unvoiced ? `<meta name="${UNVOICED_META}" content="1">` : "";
   return html.replace(
     "<head>",
-    `<head><meta name="${SITE_META}" content="${origin}"><meta name="${SIGNIN_META}" content="${new URL(issuer).origin}">`,
+    `<head><meta name="${SITE_META}" content="${origin}"><meta name="${SIGNIN_META}" content="${new URL(issuer).origin}">${captions}`,
   );
 }
 

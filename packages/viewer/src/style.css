@@ -1214,7 +1214,8 @@ span.minutes-pill {
   height: 14px;
   flex: none;
 }
-/* Out: the attention tone's dot; low: the cue's. */
+/* Out: the attention tone's dot; low, and captions only in a view the
+   unvoiced endpoint sent, where nothing has run out: the cue's. */
 .minutes-dot {
   width: 6px;
   height: 6px;
@@ -1222,7 +1223,8 @@ span.minutes-pill {
   border-radius: var(--vm-radius-pill);
   background: var(--vm-attention);
 }
-.minutes-pill[data-minutes="low"] .minutes-dot {
+.minutes-pill[data-minutes="low"] .minutes-dot,
+.minutes-pill[data-minutes="unvoiced"] .minutes-dot {
   background: var(--vm-cue);
 }
 /* Wide, the pill is its words (out leads with its dot); being voiced,

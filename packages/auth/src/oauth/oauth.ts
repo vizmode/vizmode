@@ -2,8 +2,9 @@
  * The authorization server, on workers-oauth-provider 1.x, as MCP's
  * 2026-07-28 authorization asks: Client ID Metadata Documents first,
  * dynamic registration as the fallback, PKCE with S256 for public
- * clients, every grant and token bound to one resource (RFC 8707),
- * refresh tokens that rotate, and RFC 8414 metadata.
+ * clients, every grant and token bound to one resource (RFC 8707) of
+ * vizmode-mcp's two (oauth-resource.ts), refresh tokens that rotate,
+ * and RFC 8414 metadata.
  *
  * The library serves discovery, the token endpoint (with revocation)
  * and registration; /authorize is ours (authorize/).
@@ -16,7 +17,11 @@ import type { Env } from "../cloudflare.ts";
 import { CLOCK_SKEW_SECONDS, MAX_ASSERTION_SECONDS } from "../ema/ema.ts";
 import * as Ema from "../ema/ema-ops.ts";
 import * as OAuthGrants from "./oauth-grants.ts";
-import { canonicalResource, mcpResource } from "./oauth-resource.ts";
+import {
+  canonicalResource,
+  mcpResource,
+  mcpResources,
+} from "./oauth-resource.ts";
 
 /**
  * Everything this server grants. One scope covers all of VizMode's
@@ -42,7 +47,11 @@ export function authorizationServer(env: Env): OAuthAuthorizationServer<Env> {
       key,
       server: new OAuthAuthorizationServer<Env>({
         issuer: env.VIZMODE_ISSUER,
-        resources: [mcpResource(env)],
+        // The root and the unvoiced endpoint. A client that names none,
+        // and a grant from before there were two, is the root's.
+        resources: [...mcpResources(env)],
+        defaultResource: mcpResource(env),
+        legacyGrantResource: mcpResource(env),
         scopesSupported: SCOPES,
         clientIdMetadataDocumentEnabled: true,
         // Deprecated by MCP for new clients, kept for those without CIMD.
@@ -94,11 +103,12 @@ export function authorizationServer(env: Env): OAuthAuthorizationServer<Env> {
 }
 
 /**
- * A token presented to vizmode-mcp, checked for the one resource this
- * server issues for: the library's check of the token itself, and then
- * the person's object's, that the grant still stands (oauth-grants.ts).
- * A token bound to any other resource, such as the `/mcp` of before the
- * endpoint moved, is no token here. A token whose grant outlived its
+ * A token presented to vizmode-mcp, checked for the resource it was
+ * presented at, one of the two this server issues for: the library's
+ * check of the token itself, its audience included, and then the
+ * person's object's, that the grant still stands (oauth-grants.ts). A
+ * token bound to any other resource, the other endpoint's or the
+ * `/mcp` of before the endpoint moved, is no token here. A token whose grant outlived its
  * person is refused, and the grant revoked then, as the deletion that
  * missed it would have.
  */

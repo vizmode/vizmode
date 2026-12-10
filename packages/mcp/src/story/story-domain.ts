@@ -58,7 +58,12 @@ import { guardNetwork } from "../util/net.ts";
 import * as ViewerOps from "../viewer/viewer-ops.ts";
 import type * as Story from "./story.ts";
 import type { OwnLibrary } from "./story-client.ts";
-import { CALLER_HEADER, CLIENT_HEADER } from "./story-client.ts";
+import {
+  CALLER_HEADER,
+  CLIENT_HEADER,
+  UNVOICED_HEADER,
+} from "./story-client.ts";
+import { asRequest } from "./story-unvoiced.ts";
 import * as UsageOps from "../usage/usage-ops.ts";
 import * as UsageSql from "../usage/usage-sql.ts";
 import { storyRefused } from "../usage/usage-text.ts";
@@ -335,10 +340,15 @@ export class StoryDomain extends DurableObject<Env> {
   async carry(
     caller: Story.Caller,
     sources: Readonly<Record<string, string>>,
+    unvoiced = false,
   ): Promise<void> {
     const context = this.#check(caller);
-    const session = await this.#sessionOf(context);
-    await session.carry(sources);
+    // Opening the session may voice what it can, which a scene_new to
+    // the unvoiced endpoint asks for none of (story-unvoiced.ts).
+    await asRequest(unvoiced, async () => {
+      const session = await this.#sessionOf(context);
+      await session.carry(sources);
+    });
   }
 
   /** How many beats the story has committed. */
@@ -660,7 +670,14 @@ export class StoryDomain extends DurableObject<Env> {
             }
           },
         });
-        return await this.#mcp.fetch(request);
+        // Everything the request sets off runs as it came, unvoiced or
+        // not, so a request to /unvoiced asks for no speech
+        // (story-unvoiced.ts).
+        const mcp = this.#mcp;
+        return await asRequest(
+          request.headers.get(UNVOICED_HEADER) === "1",
+          () => mcp.fetch(request),
+        );
       }
       throw new HttpError(404, "not found");
     } catch (error) {

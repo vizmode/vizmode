@@ -4540,8 +4540,15 @@ export class Session {
     return this.voice();
   }
 
-  /** Tells the views watching the voice state, when it has changed. */
+  /**
+   * Tells the views watching the voice state, when it has changed. A
+   * host that meters nothing, or not for this request, has none to
+   * tell, and leaves what the views were told as it was.
+   */
   #tellVoice(): void {
+    if (this.host.meter === undefined) {
+      return;
+    }
     const voice = this.voice() ?? null;
     const said = JSON.stringify(voice);
     if (said === this.#voiceTold) {
@@ -4596,9 +4603,14 @@ export class Session {
   /**
    * The readout's lines on narration: lines whose speech has taken
    * longer than usual and is still being made (waiting its turn, or
-   * being retried), and lines whose speech failed (voicing.ts).
+   * being retried), and lines whose speech failed (voicing.ts). None
+   * where the host voices nothing, or not for this request: no line
+   * waits on a voice there.
    */
   #voiceLines(): string[] {
+    if (this.host.tts === null) {
+      return [];
+    }
     const now = Date.now();
     const slow = [...this.#inFlight]
       .filter(([, since]) => now - since >= SLOW_SPEECH_MS)
