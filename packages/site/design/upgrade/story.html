@@ -1,0 +1,336 @@
+<!doctype html>
+<!--
+  The owner's own story on vizmode.ai (/mine/<id>): the site's header
+  with the account menu, and the player framed in the page, as
+  StoryView lays it out. The real stylesheets (the design system's
+  tokens and components, the site's own) and StoryView's scoped rules,
+  restated below. What is new: the badge on the avatar, the menu's
+  Voice minutes row, the player's pill (player.html), and on a phone
+  the minutes sheet, which the page opens over the frame, as it opens
+  Share for the framed player.
+
+  ?state=healthy | low | low-sheet | out | sheet | voicing
+  ?theme=light | dark
+  ?menu=1   the account menu open
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How a cell makes a protein · VizMode</title>
+    <link rel="stylesheet" href="../../../ui/src/tokens.css" />
+    <link rel="stylesheet" href="../../../ui/src/components.css" />
+    <link rel="stylesheet" href="../../src/styles/site.css" />
+    <link rel="stylesheet" href="mock.css" />
+    <style>
+      /* StoryView.astro's scoped rules, as they apply here. */
+      .story {
+        padding-top: var(--vm-space-6);
+      }
+      .about {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+        gap: var(--vm-space-9);
+        margin-top: var(--vm-space-8);
+      }
+      @media (max-width: 900px) {
+        .about {
+          grid-template-columns: 1fr;
+          gap: var(--vm-space-8);
+        }
+      }
+      .about h1 {
+        margin-bottom: var(--vm-space-4);
+      }
+      .about .lede {
+        margin-bottom: var(--vm-space-4);
+      }
+      .meta {
+        margin-bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <a class="home" href="index.html" aria-label="VizMode, home">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 -28 230 28"
+            width="181"
+            height="22"
+            role="img"
+            aria-label="VizMode"
+          >
+            <g transform="translate(0 -24)">
+              <rect
+                x="0"
+                y="17"
+                width="23.5"
+                height="7"
+                rx="3.5"
+                class="mark-word"
+              />
+              <rect
+                x="27"
+                y="5"
+                width="11"
+                height="19"
+                rx="5.5"
+                class="mark-between"
+              />
+              <circle cx="53" cy="12" r="12" class="mark-cue" />
+            </g>
+            <path
+              transform="translate(78 0)"
+              class="mark-word"
+              d="M10.25 0L0.24 -28.01L5.62 -28.01L10.68 -13.29Q11.24 -11.52 11.91 -9.35Q12.58 -7.18 13.38 -4.51Q14.17 -7.18 14.83 -9.35Q15.49 -11.52 16.04 -13.29L20.92 -28.01L26.24 -28.01L16.43 0ZM28.13 0L28.13 -19.85L32.87 -19.85L32.87 0ZM30.5 -22.8Q29.28 -22.8 28.47 -23.58Q27.66 -24.36 27.66 -25.51Q27.66 -26.66 28.47 -27.43Q29.28 -28.2 30.5 -28.2Q31.7 -28.2 32.51 -27.43Q33.32 -26.66 33.32 -25.51Q33.32 -24.36 32.51 -23.58Q31.7 -22.8 30.5 -22.8ZM36.3 0L36.3 -3.29L46.49 -15.9L46.49 -15.96L36.3 -15.96L36.3 -19.85L52.16 -19.85L52.16 -16.37L42.14 -3.93L42.14 -3.87L52.28 -3.87L52.28 0ZM55.93 0L55.93 -28.01L63.08 -28.01L68.53 -13.29Q68.92 -12.13 69.52 -10.25Q70.12 -8.38 70.61 -6.75Q71.1 -8.38 71.69 -10.25Q72.29 -12.13 72.68 -13.29L78.04 -28.01L85.22 -28.01L85.22 0L80.33 0L80.33 -14.29Q80.33 -15.77 80.39 -17.93Q80.45 -20.1 80.5 -22.24Q79.75 -19.87 79.07 -17.72Q78.4 -15.57 77.95 -14.29L72.61 0L68.55 0L63.17 -14.29Q62.74 -15.51 62.07 -17.55Q61.4 -19.59 60.67 -21.84Q60.73 -19.78 60.77 -17.74Q60.82 -15.7 60.82 -14.29L60.82 0ZM98.07 0.45Q95.14 0.45 92.94 -0.86Q90.74 -2.16 89.5 -4.49Q88.27 -6.82 88.27 -9.91Q88.27 -12.99 89.5 -15.33Q90.74 -17.67 92.94 -18.99Q95.14 -20.3 98.07 -20.3Q100.98 -20.3 103.19 -18.99Q105.4 -17.67 106.63 -15.33Q107.86 -12.99 107.86 -9.91Q107.86 -6.82 106.63 -4.49Q105.4 -2.16 103.19 -0.86Q100.98 0.45 98.07 0.45ZM98.07 -3.52Q100.34 -3.52 101.7 -5.23Q103.05 -6.94 103.05 -9.91Q103.05 -12.88 101.7 -14.61Q100.34 -16.34 98.07 -16.34Q95.77 -16.34 94.42 -14.62Q93.07 -12.9 93.07 -9.91Q93.07 -6.94 94.42 -5.23Q95.77 -3.52 98.07 -3.52ZM118.34 0.39Q115.75 0.39 113.81 -0.9Q111.87 -2.2 110.81 -4.52Q109.75 -6.84 109.75 -9.94Q109.75 -12.99 110.82 -15.31Q111.89 -17.63 113.83 -18.94Q115.77 -20.25 118.3 -20.25Q120.24 -20.25 121.78 -19.46Q123.32 -18.67 124.28 -17.03L124.32 -17.03L124.32 -28.01L129.06 -28.01L129.06 0L124.39 0L124.39 -3.03L124.36 -3.03Q123.42 -1.3 121.85 -0.45Q120.28 0.39 118.34 0.39ZM119.45 -3.57Q121.78 -3.57 123.18 -5.31Q124.58 -7.05 124.58 -9.94Q124.58 -12.84 123.18 -14.58Q121.78 -16.32 119.45 -16.32Q117.25 -16.32 115.9 -14.66Q114.54 -13.01 114.54 -9.94Q114.54 -6.86 115.9 -5.22Q117.25 -3.57 119.45 -3.57ZM141.57 0.45Q138.6 0.45 136.41 -0.88Q134.23 -2.22 133.06 -4.56Q131.88 -6.9 131.88 -9.91Q131.88 -12.93 133.1 -15.27Q134.31 -17.61 136.45 -18.96Q138.6 -20.3 141.38 -20.3Q144.23 -20.3 146.38 -18.99Q148.52 -17.67 149.71 -15.35Q150.89 -13.03 150.89 -9.98L150.89 -8.69L136.53 -8.69Q136.62 -6.26 137.96 -4.77Q139.29 -3.29 141.68 -3.29Q143.46 -3.29 144.63 -4.07Q145.8 -4.85 146.21 -6.13L150.65 -6.13Q150.27 -4.19 149 -2.71Q147.73 -1.22 145.81 -0.39Q143.9 0.45 141.57 0.45ZM136.56 -11.96L146.34 -11.96Q146.11 -14.08 144.81 -15.31Q143.5 -16.54 141.45 -16.54Q139.38 -16.54 138.1 -15.31Q136.81 -14.08 136.56 -11.96Z"
+            />
+          </svg>
+        </a>
+        <nav aria-label="Site">
+          <a href="#">Gallery</a>
+          <a class="wide-only" href="#">Add to AI</a>
+          <a class="github" href="#" aria-label="VizMode on GitHub">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              ></path>
+            </svg>
+            <span class="wide-only">GitHub</span>
+          </a>
+          <span class="account-menu">
+            <button
+              type="button"
+              class="vm-avatar-button"
+              id="avatar"
+              aria-haspopup="menu"
+              aria-label="Account, @sam"
+            >
+              <span class="vm-avatar" aria-hidden="true">s</span>
+            </button>
+          </span>
+        </nav>
+      </header>
+
+      <!-- New: the account menu's Voice minutes row, while minutes are low or out. -->
+      <div class="vm-menu vm-menu-whose mock-menu" id="menu" role="menu" hidden>
+        <div class="vm-menu-label">@sam</div>
+        <a
+          class="vm-menu-item"
+          data-icon=""
+          href="account.html"
+          id="minutes-row"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 10v3"></path>
+            <path d="M6 6v11"></path>
+            <path d="M10 3v18"></path>
+            <path d="M14 8v7"></path>
+            <path d="M18 5v13"></path>
+            <path d="M22 10v3"></path>
+          </svg>
+          <span class="vm-menu-text">
+            <span>Voice minutes</span>
+            <span class="vm-hint" data-when="low low-sheet"
+              >5 minutes left</span
+            >
+            <span class="vm-hint" data-when="out sheet"
+              >None left until January 1</span
+            >
+          </span>
+        </a>
+        <div class="vm-menu-separator" data-minutes-row></div>
+        <a class="vm-menu-item" data-icon="" href="#">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="7" height="7" x="3" y="3" rx="1"></rect>
+            <rect width="7" height="7" x="3" y="14" rx="1"></rect>
+            <path d="M14 4h7"></path>
+            <path d="M14 9h7"></path>
+            <path d="M14 15h7"></path>
+            <path d="M14 20h7"></path>
+          </svg>
+          <span class="vm-menu-text"><span>My stories</span></span>
+        </a>
+        <a class="vm-menu-item" data-icon="" href="account.html">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="8" r="5"></circle>
+            <path d="M20 21a8 8 0 0 0-16 0"></path>
+          </svg>
+          <span class="vm-menu-text"><span>Account</span></span>
+        </a>
+        <div class="vm-menu-separator"></div>
+        <div class="vm-menu-item" data-icon="">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m16 17 5-5-5-5"></path>
+            <path d="M21 12H9"></path>
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          </svg>
+          <span class="vm-menu-text"><span>Sign out</span></span>
+        </div>
+      </div>
+
+      <main id="main">
+        <article class="story">
+          <div class="player framed loaded">
+            <iframe data-player title="How a cell makes a protein"></iframe>
+          </div>
+          <div class="about">
+            <div class="head">
+              <h1 class="h2">How a cell makes a protein</h1>
+              <p class="lede">
+                From a gene in the nucleus to a chain of amino acids, and what
+                one wrong letter does.
+              </p>
+              <p class="meta"><span>Only you</span><span>1 min</span></p>
+            </div>
+          </div>
+        </article>
+      </main>
+    </div>
+
+    <!-- New, on a phone: the minutes sheet, opened by the page over the frame. -->
+    <div class="mock-phone-sheet" hidden>
+      <div class="vm-scrim"></div>
+      <div class="vm-sheet" role="dialog" aria-labelledby="sheet-title">
+        <div class="vm-sheet-handle" aria-hidden="true"></div>
+        <div class="vm-surface-head" data-back="false">
+          <h2 id="sheet-title" class="vm-surface-title" data-when="sheet">
+            Captions only, for now
+          </h2>
+          <h2 class="vm-surface-title" data-when="low-sheet">
+            Your voice minutes
+          </h2>
+          <button class="vm-icon-button" aria-label="Close">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="vm-surface-section minutes-sheet-body" data-when="sheet">
+          <p>
+            Your voice minutes for December are used up, so new lines show
+            captions. Once your free minutes refill on January 1, or once you
+            get more, they’re voiced the next time you open or play this story.
+          </p>
+          <a
+            class="vm-button"
+            data-variant="primary"
+            href="account.html?state=out"
+            >Get more minutes</a
+          >
+        </div>
+        <div
+          class="vm-surface-section minutes-sheet-body"
+          data-when="low-sheet"
+        >
+          <p>
+            5 of your 15 free minutes are left for December, about two stories.
+            When they run out, new lines show captions until they refill on
+            January 1.
+          </p>
+          <a class="vm-button" href="account.html?state=low"
+            >Get more minutes</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // On a phone the page opens the sheet; the frame shows none.
+      const phone = matchMedia("(max-width: 640px)").matches;
+      if (phone)
+        document.querySelector("iframe[data-player]").dataset.player = "0";
+    </script>
+    <script src="mock.js"></script>
+    <script>
+      const s = document.documentElement.dataset.state;
+      const minutes =
+        s === "low" || s === "low-sheet"
+          ? "low"
+          : s === "out" || s === "sheet"
+            ? "out"
+            : null;
+      const avatar = document.getElementById("avatar");
+      if (minutes !== null) {
+        avatar.dataset.minutes = minutes;
+        avatar.setAttribute(
+          "aria-label",
+          `Account, @sam, ${minutes === "out" ? "out of voice minutes" : "voice minutes low"}`,
+        );
+      }
+      // The menu's Voice minutes row is there only while low or out.
+      if (minutes === null) {
+        document.getElementById("minutes-row").remove();
+        document.querySelector("[data-minutes-row]").remove();
+      }
+      if (phone && (s === "sheet" || s === "low-sheet")) {
+        document.querySelector(".mock-phone-sheet").hidden = false;
+      }
+      if (new URLSearchParams(location.search).get("menu") === "1") {
+        const menu = document.getElementById("menu");
+        menu.hidden = false;
+        avatar.dataset.state = "open";
+        const r = avatar.getBoundingClientRect();
+        menu.style.top = `${r.bottom + 6 + scrollY}px`;
+        menu.style.right = `${document.documentElement.clientWidth - r.right}px`;
+      }
+    </script>
+  </body>
+</html>

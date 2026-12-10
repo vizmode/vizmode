@@ -1,0 +1,190 @@
+/* The new parts these mockups propose, in the design system's tokens
+   only, loaded after the real stylesheets (tokens.css, components.css,
+   and the site's or the player's own), so everything else on the page
+   is the product as it is. */
+
+/* The faces: the site's are subset at build (scripts/assets.ts), so the
+   mockups take the scene's full Inter instead. */
+@font-face {
+  font-family: "Inter";
+  src: url("../../../scene/fonts/Inter-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../../../scene/fonts/Inter-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Inter Display";
+  src: url("../../../scene/fonts/Inter-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---- The player's minutes indicator ----------------------------------
+   A quiet pill in the bar, beside volume: the state of the owner's voice
+   minutes while it matters to the story being watched. A button: it
+   opens the minutes sheet. */
+.minutes-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vm-space-1-5);
+  flex: none;
+  height: 24px;
+  margin: 0 var(--vm-space-1);
+  padding: 0 var(--vm-space-2-5) 0 var(--vm-space-2);
+  border: 1px solid var(--vm-line-strong);
+  border-radius: var(--vm-radius-pill);
+  background: transparent;
+  color: var(--vm-dim-text);
+  font: 600 var(--vm-size-xs) / 1 var(--vm-text);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--vm-fast) var(--vm-ease),
+    color var(--vm-fast) var(--vm-ease);
+}
+.minutes-pill:hover,
+.minutes-pill[data-state="open"] {
+  background: var(--vm-fill-strong);
+  color: var(--vm-ink);
+}
+.minutes-pill svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+/* Out: the one touch of color, a small dot in the attention tone. */
+.minutes-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-attention);
+}
+.minutes-pill[data-minutes="low"] .minutes-dot {
+  background: var(--vm-cue);
+}
+/* Wide, the pill is its words (out and low lead with their dot);
+   being voiced, after buying, it leads with the voice's icon, in the
+   success tone, until it is done. */
+.minutes-pill .minutes-icon {
+  display: none;
+}
+.minutes-pill[data-minutes="low"] .minutes-dot {
+  display: none;
+}
+.minutes-pill[data-minutes="voicing"] .minutes-icon {
+  display: block;
+  color: var(--vm-success);
+}
+/* Narrow, as on a phone, where the bar's buttons must never wrap: the
+   pill is a button like the others, the voice's icon, with the dot on
+   its shoulder as the avatar's is; its words are its tip and its name. */
+@container (max-width: 480px) {
+  .minutes-pill {
+    position: relative;
+    justify-content: center;
+    width: var(--vm-icon-button);
+    height: var(--vm-icon-button);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--vm-icon-ink);
+  }
+  .minutes-pill .minutes-label {
+    display: none;
+  }
+  .minutes-pill .minutes-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+  }
+  .minutes-pill .minutes-dot,
+  .minutes-pill[data-minutes="low"] .minutes-dot {
+    display: block;
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 7px;
+    height: 7px;
+    box-shadow: 0 0 0 2px var(--vm-surface);
+  }
+}
+
+/* Narrower still, as in a reply in Claude on a phone, the pill's button
+   leaves the time too little room, and it was cut mid-figure ("0:3"):
+   there the time gives its place up whole, and the scrubber says where
+   the story is. */
+@container (max-width: 340px) {
+  .transport:has(.minutes-pill:not([hidden])) .time {
+    display: none;
+  }
+}
+
+/* ---- The minutes sheet ------------------------------------------------
+   The system's popover (a sheet on a phone), opened from the pill. The
+   player keeps playing under it. */
+.minutes-popover {
+  position: fixed;
+}
+.minutes-sheet-title {
+  margin: 0;
+  font: 600 var(--vm-size-body) / var(--vm-leading-snug) var(--vm-text);
+}
+.minutes-sheet-body p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.minutes-sheet-body .vm-hint {
+  font-size: var(--vm-size-xs);
+}
+.minutes-sheet-body .vm-button {
+  justify-self: start;
+}
+
+/* ---- The account menu's badge ----------------------------------------
+   A dot on the avatar's shoulder, ringed in the page's color so it reads
+   as its own mark, only while minutes are low or out. */
+.vm-avatar-button[data-minutes] {
+  position: relative;
+}
+.vm-avatar-button[data-minutes]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--vm-radius-pill);
+  box-shadow: 0 0 0 2px var(--vm-page);
+}
+.vm-avatar-button[data-minutes="low"]::after {
+  background: var(--vm-cue);
+}
+.vm-avatar-button[data-minutes="out"]::after {
+  background: var(--vm-attention);
+}
+/* The menu row's figure, after its name. */
+.vm-menu-item .minutes-row-figure {
+  margin-left: auto;
+  color: var(--vm-dim-text);
+  font-size: var(--vm-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Mockup scaffolding: not proposed, only to stage the states ------- */
+/* Only one of a sheet's two bodies shows at a time (out, or low): the
+   hidden one is not a section before it. */
+.vm-surface-section.minutes-sheet-body {
+  border-top: 0;
+  padding-bottom: var(--vm-space-5);
+}
+.mock-menu {
+  position: absolute;
+  z-index: var(--vm-layer-overlay);
+}

@@ -1,0 +1,437 @@
+<!doctype html>
+<!--
+  The player, as the site frames it (viewer.framed) and as Claude shows
+  it in a reply: the real stylesheets (the player's tokens, the design
+  system's components, the player's own), the bar's real markup, and a
+  real frame of "How a cell makes a protein" (vizmode frame, both themes)
+  where the scene draws. What is new is the minutes pill beside volume
+  and its sheet (mock.css).
+
+  ?state=healthy | low | low-sheet | out | sheet | voicing
+  ?theme=light | dark
+  ?popover=0   the page around the frame opens the sheet (a phone)
+  ?inline=1    in a reply in Claude (viewer.inline)
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Player · voice minutes</title>
+    <link rel="stylesheet" href="../../../viewer/src/ui/tokens.css" />
+    <link rel="stylesheet" href="../../../ui/src/components.css" />
+    <link rel="stylesheet" href="../../../viewer/src/style.css" />
+    <link rel="stylesheet" href="mock.css" />
+  </head>
+  <body>
+    <main class="viewer framed">
+      <div class="frame">
+        <div class="stage-host">
+          <picture>
+            <source
+              srcset="frames/protein-light.png"
+              media="(prefers-color-scheme: light)"
+              id="frame-light"
+            />
+            <img
+              class="stage"
+              id="stage"
+              src="frames/protein-dark.png"
+              alt=""
+              style="width: 100%; height: 100%; object-fit: contain"
+            />
+          </picture>
+        </div>
+        <div class="overlay-host">
+          <div class="overlay">
+            <div class="caption">
+              <span class="said">Each</span>
+              <span class="said">three-letter</span>
+              <span class="said">word</span> <span class="said">calls</span>
+              <span class="said">for</span> <span class="said">one</span>
+              <span class="said">amino</span> <span class="said">acid,</span>
+              <span>and</span> <span>the</span> <span>ribosome</span>
+              <span>adds</span> <span>it</span> <span>to</span> <span>the</span>
+              <span>last.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="strip-host">
+        <div class="bar">
+          <div class="transport" role="toolbar" aria-label="Playback">
+            <button
+              type="button"
+              class="vm-icon-button"
+              aria-label="Pause (space)"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="14" y="3" width="5" height="18" rx="1"></rect>
+                <rect x="5" y="3" width="5" height="18" rx="1"></rect>
+              </svg>
+            </button>
+            <button
+              type="button"
+              aria-pressed="false"
+              class="vm-icon-button"
+              aria-label="Mute"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+                ></path>
+                <path d="M16 9a5 5 0 0 1 0 6"></path>
+                <path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path>
+              </svg>
+            </button>
+
+            <!-- New: the minutes pill, beside volume. -->
+            <button
+              type="button"
+              class="minutes-pill"
+              data-minutes="out"
+              data-when="out sheet"
+              aria-haspopup="dialog"
+              aria-label="Captions only: out of voice minutes"
+            >
+              <svg
+                class="minutes-icon"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 10v3"></path>
+                <path d="M6 6v11"></path>
+                <path d="M10 3v18"></path>
+                <path d="M14 8v7"></path>
+                <path d="M18 5v13"></path>
+                <path d="M22 10v3"></path>
+              </svg>
+              <span class="minutes-dot" aria-hidden="true"></span>
+              <span class="minutes-label">Captions only</span>
+            </button>
+            <button
+              type="button"
+              class="minutes-pill"
+              data-minutes="low"
+              data-when="low low-sheet"
+              aria-haspopup="dialog"
+              aria-label="5 voice minutes left this month"
+            >
+              <svg
+                class="minutes-icon"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 10v3"></path>
+                <path d="M6 6v11"></path>
+                <path d="M10 3v18"></path>
+                <path d="M14 8v7"></path>
+                <path d="M18 5v13"></path>
+                <path d="M22 10v3"></path>
+              </svg>
+              <span class="minutes-dot" aria-hidden="true"></span>
+              <span class="minutes-label">5 minutes left</span>
+            </button>
+            <span
+              class="minutes-pill"
+              data-minutes="voicing"
+              data-when="voicing"
+              role="status"
+            >
+              <svg
+                class="minutes-icon"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 10v3"></path>
+                <path d="M6 6v11"></path>
+                <path d="M10 3v18"></path>
+                <path d="M14 8v7"></path>
+                <path d="M18 5v13"></path>
+                <path d="M22 10v3"></path>
+              </svg>
+              <span class="minutes-label">Voicing this story</span>
+            </span>
+
+            <span dir="ltr" data-orientation="horizontal" class="scrubber">
+              <span data-orientation="horizontal" class="slider-track">
+                <span
+                  data-orientation="horizontal"
+                  class="slider-range"
+                  style="left: 0%; right: 44%"
+                ></span>
+                <span class="tick scene" style="left: 31.3961%"></span>
+                <span class="tick" style="left: 68.8636%"></span>
+              </span>
+              <span
+                style="
+                  transform: translateX(-50%);
+                  position: absolute;
+                  left: 56%;
+                "
+              >
+                <span
+                  role="slider"
+                  aria-label="Position in the story"
+                  class="slider-thumb"
+                  tabindex="0"
+                ></span>
+              </span>
+            </span>
+            <span class="time"
+              ><span>0:34</span><span class="time-total"> / 1:01</span></span
+            >
+            <button
+              type="button"
+              aria-pressed="true"
+              class="vm-icon-button"
+              aria-label="Captions"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="18" height="14" x="3" y="5" rx="2" ry="2"></rect>
+                <path d="M7 15h4m4 0h2M7 11h2m4 0h4"></path>
+              </svg>
+            </button>
+            <button type="button" class="vm-icon-button" aria-label="Chapters">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 5H3"></path>
+                <path d="M10 12H3"></path>
+                <path d="M10 19H3"></path>
+                <path
+                  d="M15 12.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z"
+                ></path>
+              </svg>
+            </button>
+            <button type="button" class="vm-icon-button" aria-label="Download">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 15V3"></path>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <path d="m7 10 5 5 5-5"></path>
+              </svg>
+            </button>
+            <button type="button" class="vm-icon-button" aria-label="Share">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line>
+                <line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="vm-icon-button"
+              aria-label="Fullscreen"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 3h6v6"></path>
+                <path d="m21 3-7 7"></path>
+                <path d="m3 21 7-7"></path>
+                <path d="M9 21H3v-6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- New: the minutes sheet, the system's popover, opened from the pill. -->
+    <div
+      class="vm-popover minutes-popover"
+      data-size="sheet"
+      role="dialog"
+      aria-labelledby="out-title"
+      data-when="sheet"
+    >
+      <div class="vm-surface-body minutes-sheet-body">
+        <h2 id="out-title" class="minutes-sheet-title">
+          Captions only, for now
+        </h2>
+        <p>
+          Your voice minutes for December are used up, so new lines show
+          captions. Once your free minutes refill on January 1, or once you get
+          more, they’re voiced the next time you open or play this story.
+        </p>
+        <a
+          class="vm-button"
+          data-variant="primary"
+          data-size="sm"
+          href="account.html?state=out"
+          target="_top"
+          >Get more minutes</a
+        >
+      </div>
+    </div>
+    <div
+      class="vm-popover minutes-popover"
+      data-size="sheet"
+      role="dialog"
+      aria-labelledby="low-title"
+      data-when="low-sheet"
+    >
+      <div class="vm-surface-body minutes-sheet-body">
+        <h2 id="low-title" class="minutes-sheet-title">Your voice minutes</h2>
+        <p>
+          5 of your 15 free minutes are left for December, about two stories.
+          When they run out, new lines show captions until they refill on
+          January 1.
+        </p>
+        <a
+          class="vm-button"
+          data-size="sm"
+          href="account.html?state=low"
+          target="_top"
+          >Get more minutes</a
+        >
+      </div>
+    </div>
+
+    <script src="mock.js"></script>
+    <script>
+      // The theme's own frame of the scene, as the renderer draws each.
+      const light = document.documentElement.dataset.theme === "light";
+      document.getElementById("frame-light").remove();
+      document.getElementById("stage").src = light
+        ? "frames/protein-light.png"
+        : "frames/protein-dark.png";
+      const q = new URLSearchParams(location.search);
+      if (q.get("inline") === "1") {
+        document.querySelector(".viewer").className = "viewer inline";
+      }
+      // In Claude, only the latest reply's view shows the pill.
+      if (q.get("pill") === "0") {
+        for (const p of document.querySelectorAll(
+          ".minutes-pill, .minutes-popover",
+        ))
+          p.hidden = true;
+      }
+      // Where the page around the frame opens the sheet, the frame shows none.
+      if (q.get("popover") === "0") {
+        for (const p of document.querySelectorAll(".minutes-popover"))
+          p.hidden = true;
+      }
+      // The popover opens above its pill, lined up with its start, as
+      // Radix places it (side top, align start, 8px off, kept 8px in).
+      const place = () => {
+        const pill = [...document.querySelectorAll(".minutes-pill")].find(
+          (p) => !p.hidden,
+        );
+        const pop = [...document.querySelectorAll(".minutes-popover")].find(
+          (p) => !p.hidden,
+        );
+        if (pill === undefined || pop === undefined) return;
+        pill.dataset.state = "open";
+        const r = pill.getBoundingClientRect();
+        const left = Math.min(
+          Math.max(8, r.left),
+          innerWidth - pop.offsetWidth - 8,
+        );
+        pop.style.left = `${left}px`;
+        const top = Math.max(8, r.top - 8 - pop.offsetHeight);
+        pop.style.top = `${top}px`;
+      };
+      addEventListener("load", place);
+      addEventListener("resize", place);
+    </script>
+  </body>
+</html>
