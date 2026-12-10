@@ -94,11 +94,12 @@ Videos are made in the person's own browser and cost the service nothing, so the
 
 | Work                              | Burst, and per hour |
 | --------------------------------- | ------------------- |
-| Voice                             | 24,000 characters   |
+| Voice                             | 60,000 characters   |
 | New stories                       | 30                  |
 | Pages exported afresh             | 30                  |
-| Publications                      | 10                  |
+| Publications                      | 30                  |
 | Checkouts and auto top-up changes | 10                  |
+| Pictures from outside VizMode     | 600                 |
 
 **Voice minutes** (`src/credits/`) are a ledger: every change to a person's minutes is an entry appended to `CreditEntry`, never one edited, and what is left is their sum, so it is exact by construction. Minutes are what a person reads; underneath they are characters actually voiced, re-voicing included, at 860 a minute (`CHARS_PER_MINUTE`, the measured ~14.35 a second).
 

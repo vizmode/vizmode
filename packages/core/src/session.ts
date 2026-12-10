@@ -3896,7 +3896,7 @@ export class Session {
     }
     for (const [name, e] of Object.entries(this.record.images ?? {})) {
       // Never a name that is an address, as a story stored a fetched
-      // picture under once (#heldFrom).
+      // picture under once (#heldUnder).
       if (e.key === checked.key && e.from === from && !isImageUrl(name)) {
         return name;
       }
@@ -3917,42 +3917,34 @@ export class Session {
   }
 
   /**
-   * The picture the story already holds from the address `src`: under
-   * a name (`name`), or only under the address itself (`legacy`), as a
-   * story stored a fetched picture before pictures were always named.
-   * A story keeps such a picture as it is, for the beats that show it
-   * by its address; a new beat that gives the address is given a name
-   * for the same bytes instead, read from the store, never fetched.
+   * The picture the story holds under the address `src` itself, as a
+   * story stored a fetched picture before pictures were always named. A
+   * story keeps such a picture as it is, for the beats that show it by
+   * its address; when the address no longer answers, its bytes stand in
+   * for a beat that gives that address again.
    */
-  #heldFrom(
-    src: string,
-  ): { name: string } | { legacy: ImageEntry } | undefined {
-    let legacy: ImageEntry | undefined;
+  #heldUnder(src: string): ImageEntry | undefined {
     for (const [name, e] of Object.entries(this.record.images ?? {})) {
-      if (e.from !== src) {
-        continue;
+      if (e.from === src && isImageUrl(name)) {
+        return e;
       }
-      if (!isImageUrl(name)) {
-        return { name };
-      }
-      legacy ??= e;
     }
-    return legacy === undefined ? undefined : { legacy };
+    return undefined;
   }
 
   /**
    * Takes in the pictures a beat gives by address, before the beat is
-   * checked, so its Image nodes draw: fetches the https ones the session
-   * does not hold yet, reads the file: ones from the person's computer
-   * where the host can (Host.imageFiles), and decodes the data: ones.
-   * Every picture is stored with the story under a name, never kept as
-   * a reference to where it came from, and the beat comes back naming
-   * it so, with a note for Claude of each. A picture the story already
-   * holds from the same https address is that name again, unfetched.
-   * Each failure is a line for Claude naming the address, what went
-   * wrong, and what this host takes instead; a data: URL is never said
-   * back. More than MAX_IMAGE_FETCHES addresses to fetch or read in one
-   * call take none.
+   * checked, so its Image nodes draw: fetches the https ones, reads the
+   * file: ones from the person's computer where the host can
+   * (Host.imageFiles), and decodes the data: ones. Every submission
+   * resolves its sources then, and every picture is stored with the
+   * story under a name, never kept as a reference to where it came
+   * from: the same bytes from the same place keep the name they have,
+   * and changed ones are a new picture. The beat comes back naming
+   * each, with a note for Claude of each. Each failure is a line for
+   * Claude naming the address, what went wrong, and what this host
+   * takes instead; a data: URL is never said back. More than
+   * MAX_IMAGE_FETCHES addresses to fetch or read in one call take none.
    */
   async #takeImages(
     input: unknown,
@@ -3963,15 +3955,15 @@ export class Session {
     const given = imageUrls(input);
     const files = this.host.imageFiles;
     const how = pictureHow(files !== undefined);
-    const wanted = given.filter((src) =>
-      addressKind(src) === "web"
-        ? this.#heldFrom(src) === undefined
-        : addressKind(src) === "file" && files !== undefined,
+    const wanted = given.filter(
+      (src) =>
+        addressKind(src) === "web" ||
+        (addressKind(src) === "file" && files !== undefined),
     );
     if (wanted.length > MAX_IMAGE_FETCHES) {
       return {
         errors: [
-          `this call gives ${wanted.length} pictures by address that the story does not hold yet, and one call fetches at most ${MAX_IMAGE_FETCHES}, so none was fetched: show the first ${MAX_IMAGE_FETCHES} in this beat and the rest in the next (${wanted.slice(MAX_IMAGE_FETCHES).join(", ")})`,
+          `this call gives ${wanted.length} pictures by address to fetch or read, and one call takes at most ${MAX_IMAGE_FETCHES}, so none was taken: show the first ${MAX_IMAGE_FETCHES} in this beat and the rest in the next (${wanted.slice(MAX_IMAGE_FETCHES).join(", ")})`,
         ],
       };
     }
@@ -3981,28 +3973,38 @@ export class Session {
     for (const src of given) {
       const kind = addressKind(src);
       if (kind === "web") {
-        const stored = `the picture ${src} is stored as`;
-        const held = this.#heldFrom(src);
-        if (held !== undefined && "name" in held) {
-          names.set(src, held.name);
-          notes.push(`${stored} "${held.name}", and the beat names it so`);
+        // Resolved now, as every source a submission gives is: fetched
+        // and stored, and the beat names what was stored. The same bytes
+        // from the same address keep the name they have; changed ones
+        // are a new picture, and the beats committed before keep theirs.
+        const fetcher = this.host.images;
+        let bytes: Uint8Array | undefined;
+        let failure: string | undefined;
+        if (fetcher === undefined) {
+          failure = "this server fetches no pictures";
+        } else {
+          try {
+            bytes = await fetcher.fetch(src);
+          } catch (err) {
+            failure = (err as Error).message.replace(`${src}: `, "");
+          }
+        }
+        // A beat stored before pictures were named gives its address
+        // again when committed again: what the story holds under that
+        // address stands in if the address no longer answers.
+        const held = this.#heldUnder(src);
+        if (bytes === undefined && held !== undefined) {
+          bytes = (await this.host.store.getAsset(held.key))?.bytes;
+        }
+        if (bytes === undefined) {
+          errors.push(
+            fetcher === undefined
+              ? `the picture ${src} cannot be fetched here: this server fetches no pictures. What works here: ${how}`
+              : `the picture ${src} could not be used: ${failure ?? "it was not found"}. What works here: ${how}`,
+          );
           continue;
         }
-        // A picture the story holds under its address alone: its bytes,
-        // from the store. Otherwise fetched, which the fetcher counts
-        // against the host's limit.
-        const kept =
-          held === undefined
-            ? null
-            : await this.host.store.getAsset(held.legacy.key);
         try {
-          const bytes = kept?.bytes ?? (await this.host.images?.fetch(src));
-          if (bytes === undefined) {
-            errors.push(
-              `the picture ${src} cannot be fetched here: this server fetches no pictures. What works here: ${how}`,
-            );
-            continue;
-          }
           const name = await this.#keepImage(
             () => fileImageName(src),
             bytes,
@@ -4010,10 +4012,12 @@ export class Session {
             false,
           );
           names.set(src, name);
-          notes.push(`${stored} "${name}", and the beat names it so`);
+          notes.push(
+            `the picture ${src} is stored as "${name}", and the beat names it so`,
+          );
         } catch (err) {
           errors.push(
-            `the picture ${src} could not be used: ${(err as Error).message.replace(`${src}: `, "")}. What works here: ${how}`,
+            `the picture ${src} could not be used: ${(err as Error).message}. What works here: ${how}`,
           );
         }
       } else if (kind === "file") {

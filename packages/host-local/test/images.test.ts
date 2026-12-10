@@ -229,14 +229,14 @@ void suite("Image", () => {
     assert.match(
       errorsOf(await s.submit(beat)),
       new RegExp(
-        `^this call gives ${MAX_IMAGE_FETCHES + 1} pictures by address that the story does not hold yet, and one call fetches at most ${MAX_IMAGE_FETCHES}, so none was fetched: .*\\(https://example\\.com/${MAX_IMAGE_FETCHES}\\.png\\)$`,
+        `^this call gives ${MAX_IMAGE_FETCHES + 1} pictures by address to fetch or read, and one call takes at most ${MAX_IMAGE_FETCHES}, so none was taken: .*\\(https://example\\.com/${MAX_IMAGE_FETCHES}\\.png\\)$`,
       ),
     );
     assert.deepEqual(asked, []);
     assert.equal(s.record.beats.length, 0);
   });
 
-  void test("a picture given by URL is fetched once, stored under a name, and the beat names it so", async () => {
+  void test("a picture given by URL is fetched on each check and submission, stored under a name, and the beat names it so", async () => {
     const asked: string[] = [];
     const s = await session({
       fetch: (url) => {
@@ -267,7 +267,8 @@ void suite("Image", () => {
       await s.snapshot(),
       /^pictures \(Image "src"\): red-dot \(40×20\)$/m,
     );
-    // The same address again is the same picture, never fetched again.
+    // The same address again is fetched again, as every submission
+    // resolves its sources; the same bytes keep their name.
     const again = await s.submit({
       script: [
         { say: "Again." },
@@ -276,14 +277,14 @@ void suite("Image", () => {
     });
     assert.ok(again.ok);
     assert.deepEqual(again.notes, [stored]);
-    assert.deepEqual(asked, [url]);
+    assert.deepEqual(asked, [url, url, url]);
     assert.deepEqual(Object.keys(s.record.images ?? {}), ["red-dot"]);
     // An exported page carries the picture's bytes.
     const bundle = await storyBundle(s);
     assert.deepEqual(Object.keys(bundle.images ?? {}), [entry.key]);
   });
 
-  void test("a picture an older story holds under its URL is kept, and a new beat giving the URL is given a name for it, unfetched", async () => {
+  void test("a picture an older story holds under its URL is kept, and a new beat giving the URL is fetched and named, the same bytes taking one name", async () => {
     const asked: string[] = [];
     const s = await session({
       fetch: (url) => {
@@ -299,7 +300,7 @@ void suite("Image", () => {
     assert.deepEqual(r.notes, [
       `the picture ${url} is stored as "red", and the beat names it so`,
     ]);
-    assert.deepEqual(asked, []);
+    assert.deepEqual(asked, [url]);
     // The old entry is kept as it was, beside the name for its bytes.
     assert.deepEqual(s.record.images?.[url], legacy);
     assert.equal(s.record.images?.["red"]?.key, legacy.key);
@@ -319,8 +320,70 @@ void suite("Image", () => {
       script: [{ say: "Again." }, { set: "pic", props: { src: url } }],
     });
     assert.ok(again.ok);
-    assert.deepEqual(asked, []);
+    assert.deepEqual(asked, [url, url]);
     assert.deepEqual(Object.keys(s.record.images ?? {}).sort(), [url, "red"]);
+  });
+
+  void test("a picture changed at its URL is a new picture, and the beats before keep theirs", async () => {
+    let bytes = RED;
+    const s = await session({ fetch: () => Promise.resolve(bytes) });
+    const url = "https://example.com/dot.png";
+    const r = await s.submit(showing(url));
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    const red = s.record.images!["dot"]!;
+    bytes = picture(30, 30, "#0000ff");
+    const again = await s.submit({
+      script: [{ say: "Changed." }, { set: "pic", props: { src: url } }],
+    });
+    assert.ok(again.ok, again.ok ? "" : again.errors.join("\n"));
+    assert.deepEqual(again.notes, [
+      `the picture ${url} is stored as "dot-2", and the beat names it so`,
+    ]);
+    assert.deepEqual(s.record.images!["dot"], red);
+    assert.equal(s.record.images!["dot-2"]!.width, 30);
+    assert.equal(s.record.images!["dot-2"]!.from, url);
+    const shows = (i: number) => JSON.stringify(s.record.beats[i]!.beat);
+    assert.match(shows(0), /"src":"dot"/);
+    assert.match(shows(1), /"src":"dot-2"/);
+  });
+
+  void test("a picture an older story holds under its URL stands in only when the URL no longer answers", async () => {
+    let answers = true;
+    const asked: string[] = [];
+    const s = await session({
+      fetch: (url) => {
+        asked.push(url);
+        return answers
+          ? Promise.resolve(picture(10, 10, "#00ff00"))
+          : Promise.reject(new Error(`${url}: the server answered 404`));
+      },
+    });
+    const url = "https://example.com/old.png";
+    const legacy = await s.addImage(url, RED, url);
+    // Answering, the address's bytes now are what the beat shows.
+    const fresh = await s.check(showing(url));
+    assert.ok(fresh.ok, fresh.ok ? "" : fresh.errors.join("\n"));
+    assert.match(
+      await s.snapshot(),
+      /^pictures \(Image "src"\): old \(10×10\)$/m,
+    );
+    // Gone, the bytes the story holds under the address stand in.
+    answers = false;
+    const gone = await s.submit(showing(url));
+    assert.ok(gone.ok, gone.ok ? "" : gone.errors.join("\n"));
+    const name = JSON.stringify(s.record.beats.at(-1)!.beat).match(
+      /"src":"([^"]+)"/,
+    )![1]!;
+    assert.equal(s.record.images![name]!.key, legacy.key);
+    assert.deepEqual(asked, [url, url]);
+    // A story that never held it has nothing to stand in.
+    const bare = await session({
+      fetch: (u) => Promise.reject(new Error(`${u}: the server answered 404`)),
+    });
+    assert.match(
+      errorsOf(await bare.submit(showing(url))),
+      /could not be used: the server answered 404/,
+    );
   });
 
   void test("a URL that fails, or is no picture, rejects the beat in words for Claude", async () => {
