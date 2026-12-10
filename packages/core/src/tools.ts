@@ -12,6 +12,7 @@ import {
   FILM_PRIMER,
   FRAME_PRIMER,
   FROM_PRIMER,
+  feedbackPrimer,
   GET_PRIMER,
   GUIDE_PRIMER,
   LIBRARY_PRIMER,
@@ -29,6 +30,7 @@ import {
   TRUST_PRIMER,
   manual,
 } from "./primer.ts";
+import type { FeedbackReach } from "./primer.ts";
 import type { FeedbackSink, SessionStore } from "./host.ts";
 import type {
   CheckBasis,
@@ -226,6 +228,13 @@ export interface ToolOptions {
    * `viewsRender` is; absent, or undefined, where the story shows itself.
    */
   storyLink?(session: string): string | undefined;
+  /**
+   * Where scene_feedback's reports go: "developers" where they leave the
+   * user's computer, as the hosted service's do, so the tool and the
+   * manual offer one only when the user asks; "computer", the default,
+   * where they stay until the user shares one.
+   */
+  feedbackReach?: FeedbackReach;
   /**
    * Writes the story as a file the user can keep and share, when the
    * host can: a standalone web page or a video, at `path` or a place of
@@ -1332,7 +1341,7 @@ export function registerTools(
           text(
             localGuide(
               topic === undefined
-                ? manual(s.library(0))
+                ? manual(s.library(0), options.feedbackReach ?? "computer")
                 : guidePage(topic, s.library()),
               s.host.imageFiles !== undefined,
             ),
@@ -1346,8 +1355,7 @@ export function registerTools(
     "scene_feedback",
     {
       title: "Report a problem or a missing capability",
-      description:
-        "Sends VizMode's developers a report of what got in the way: something the format could not express, an error that did not say how to fix it, a picture that came out wrong, or a capability that was needed. A specific report is the useful one. It is for when the user asks to report on VizMode, or when something in VizMode blocks the work.",
+      description: feedbackPrimer(options.feedbackReach ?? "computer"),
       inputSchema: z.object({
         message: z
           .string()

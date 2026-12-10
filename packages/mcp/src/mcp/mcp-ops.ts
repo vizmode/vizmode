@@ -159,6 +159,9 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         // /s/[id].astro). Never the page's own address, which is the
         // public one once the owner shares it.
         storyLink: (id) => (views ? undefined : `${origin}/s/${id}`),
+        // A report reaches VizMode's developers from here (FeedbackSink),
+        // so the model is offered one only when the person asks.
+        feedbackReach: "developers",
         // The user reaches this service only through a browser, so the
         // page goes to R2 and the answer is a link that downloads it,
         // for the person signed in; there is no file on their computer.
