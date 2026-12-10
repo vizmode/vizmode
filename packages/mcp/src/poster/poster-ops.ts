@@ -111,4 +111,20 @@ export async function refresh(
   );
 }
 
+/**
+ * One look of the poster, drawn now from the session as `refresh` draws
+ * it, for a snapshot whose story had none to copy (freeze-ops.ts,
+ * shared-ops.ts).
+ */
+export async function drawLook(
+  session: Session,
+  look: PosterR2.Look,
+): Promise<Uint8Array> {
+  const still = await session.posterFrame(
+    POSTER_WIDTH,
+    look === "light" ? { light: true } : {},
+  );
+  return still.png;
+}
+
 export type { PosterContextAccess as ContextAccess };
