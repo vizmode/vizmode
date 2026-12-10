@@ -11,7 +11,10 @@
  * with the spacing outside its strings ignored, on both sides, since a
  * model writes `"gap": 0.4` where the beat is stored as `"gap":0.4`,
  * and that spacing means nothing in JSON; inside a string every
- * character counts. A match never splits a number at either end.
+ * character counts. A match never splits a number at either end. Keys
+ * match in the order the text holds them: an edit that says the same
+ * with its keys in another order does not apply, and its failure says
+ * where the text says it, to copy.
  */
 
 /** One edit, as `isTextEdit` knows it. */
@@ -38,6 +41,11 @@ export type EditFailure =
       readonly nearest?: { readonly start: number; readonly end: number };
       /** Whether `old` is there with only its whitespace different. */
       readonly loose: boolean;
+      /**
+       * Where what `old` says is in `text` with the keys of its objects
+       * in another order, when one stretch says it so: JSON only.
+       */
+      readonly reordered?: { readonly start: number; readonly end: number };
     }
   | {
       readonly kind: "many";
@@ -151,6 +159,8 @@ export function applyEdits(
         near === undefined || matching === "exact"
           ? near
           : wholeTokens(text, near);
+      const reordered =
+        matching === "json" ? reorderedIn(text, edit.old) : undefined;
       return {
         ok: false,
         index,
@@ -160,6 +170,7 @@ export function applyEdits(
           ...(changedBy === undefined ? {} : { changedBy }),
           ...(nearest === undefined ? {} : { nearest }),
           loose: squash(text).includes(squash(edit.old)),
+          ...(reordered === undefined ? {} : { reordered }),
         },
       };
     }
@@ -334,6 +345,126 @@ const ATOM = /[\w.+-]/;
 
 function isSpace(ch: string): boolean {
   return ch === " " || ch === "\n" || ch === "\t" || ch === "\r";
+}
+
+/**
+ * Where JSON text says what `old` says with the keys of its objects in
+ * another order: `"text":"Curve","side":"left"` where the text holds
+ * `"side":"left","text":"Curve"`. `old` is read as an object, or as
+ * members of one. The text's objects that have each of those members,
+ * equal by value whatever the order of their own keys, are candidates.
+ * Each gives the members as it holds them, where they stand together,
+ * or else itself whole. Found only when that comes to one stretch of
+ * the text, so a refusal can quote what to copy instead.
+ */
+function reorderedIn(
+  text: string,
+  old: string,
+): { start: number; end: number } | undefined {
+  const wanted = jsonOf(old);
+  const held = jsonOf(text);
+  if (
+    wanted === undefined ||
+    held === undefined ||
+    Object.keys(wanted.members).length === 0
+  ) {
+    return undefined;
+  }
+  const keys = Object.keys(wanted.members);
+  const found = new Set<string>();
+  const visit = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      v.forEach(visit);
+      return;
+    }
+    if (typeof v !== "object" || v === null) {
+      return;
+    }
+    const o = v as Record<string, unknown>;
+    const own = Object.keys(o);
+    if (
+      (!wanted.whole || own.length === keys.length) &&
+      keys.every(
+        (k) => Object.hasOwn(o, k) && sameJson(o[k], wanted.members[k]),
+      )
+    ) {
+      // The members as the object orders them, where nothing else
+      // stands between them; else the object whole.
+      const at = own.flatMap((k, i) => (keys.includes(k) ? [i] : []));
+      const together = at.at(-1)! - at[0]! === at.length - 1;
+      found.add(
+        wanted.whole || !together
+          ? JSON.stringify(o)
+          : at
+              .map(
+                (i) =>
+                  `${JSON.stringify(own[i])}:${JSON.stringify(o[own[i]!])}`,
+              )
+              .join(","),
+      );
+    }
+    Object.values(o).forEach(visit);
+  };
+  visit(held.members);
+  if (found.size !== 1) {
+    return undefined;
+  }
+  const spans = findAll(text, [...found][0]!, "json");
+  return spans.length === 1
+    ? { start: spans[0]![0], end: spans[0]![1] }
+    : undefined;
+}
+
+/**
+ * JSON text read as an object, `{…}`, or as the members of one, `"a":
+ * 1, "b": 2`, a comma at either end ignored; undefined for anything
+ * else, a lone value or a fragment.
+ */
+function jsonOf(
+  text: string,
+): { members: Record<string, unknown>; whole: boolean } | undefined {
+  const t = text.trim();
+  const read = (s: string): Record<string, unknown> | undefined => {
+    try {
+      const v: unknown = JSON.parse(s);
+      return typeof v === "object" && v !== null && !Array.isArray(v)
+        ? (v as Record<string, unknown>)
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const whole = t.startsWith("{") ? read(t) : undefined;
+  if (whole !== undefined) {
+    return { members: whole, whole: true };
+  }
+  const members = read(`{${t.replace(/^,|,$/g, "")}}`);
+  return members === undefined ? undefined : { members, whole: false };
+}
+
+/** Whether two JSON values are equal, whatever the order of their keys. */
+function sameJson(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((x, i) => sameJson(x, b[i]))
+    );
+  }
+  if (typeof a !== "object" || a === null) {
+    return a === b;
+  }
+  if (typeof b !== "object" || b === null) {
+    return false;
+  }
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  const kx = Object.keys(x);
+  return (
+    kx.length === Object.keys(y).length &&
+    kx.every((k) => Object.hasOwn(y, k) && sameJson(x[k], y[k]))
+  );
 }
 
 /** Text with every run of whitespace taken out, to spot a near miss. */
@@ -589,6 +720,11 @@ export function editError(
     failure.changedBy === undefined
       ? ""
       : `; edit ${failure.changedBy} changed it`;
+  const moved = failure.reordered;
+  if (moved !== undefined) {
+    const place = words.locate?.(failure.text, moved.start);
+    return `${where}: "old" is not in ${words.what}${after} as written, but what it says is there with its keys in another order${place === undefined ? "" : `, in ${place}`}: ${quoted(failure.text.slice(moved.start, moved.end))}. The JSON keeps each object's keys in the order the beat came with them, and an edit matches that text as it stands: copy "old" from the text quoted here, and write "new" in that order. ${words.read}`;
+  }
   const near = failure.nearest;
   let hint = "";
   if (near !== undefined) {

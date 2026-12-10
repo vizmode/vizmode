@@ -98,6 +98,77 @@ void suite("Checking a beat at chosen words", () => {
     }
   });
 
+  void test("draws each word where scene_frame's at and scene_film's from and to find it once committed, in a replacement after setup steps too", async () => {
+    const lines = [
+      "A leader takes every write and appends it to its log.",
+      "Followers copy that log, entry by entry, in the same order.",
+      "When a majority has it, the entry is committed for good.",
+      "If the leader drops, its log has a tail no follower holds yet.",
+      "Once a follower wins, it sends its own log out.",
+    ];
+    const beat = {
+      script: [
+        // Setup before the first line, as the reports' beats had.
+        { add: { id: "a", use: "Dot", props: { at: [-2, 0] } } },
+        { add: { id: "b", use: "Dot", props: { at: [2, 0] } } },
+        { set: "a", props: { at: [-3, 0] } },
+        ...lines.flatMap((say, i) => [
+          { say },
+          {
+            add: {
+              id: `t${i}`,
+              use: "Text",
+              props: { text: `step ${i + 1}`, at: [0, 3 - i] },
+            },
+          },
+        ]),
+      ],
+    };
+    const asked = ["l3:majority", "l4:drops", "l4:tail", "l5:Once"];
+    for (const audience of [undefined, "expert", "child"] as const) {
+      const s = await session();
+      const first = {
+        ...(audience === undefined ? {} : { story: { audience } }),
+        script: [{ say: "First, a dot." }, { add: { id: "z", use: "Dot" } }],
+      };
+      assert.ok((await s.submit(first)).ok);
+      // b2 is committed once, then checked again in its own place.
+      assert.ok((await s.submit({ script: [{ say: "Hold." }] })).ok);
+      assert.ok((await s.submit({ script: [{ say: "Then." }] })).ok);
+      const r = await s.check({ ...beat, replace: "b2", at: asked });
+      assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+      const checked = r.labels!.slice(0, asked.length).map((l) => {
+        const [t, line, word] = l.split(" · ");
+        return { t: t!.replace(/ s$/, ""), line, word };
+      });
+      assert.deepEqual(
+        checked.map((c) => `${c.line}:${c.word}`),
+        asked,
+        `audience ${audience ?? "unset"}`,
+      );
+      assert.ok((await s.submit({ ...beat, replace: "b2" })).ok);
+      for (const [i, word] of asked.entries()) {
+        const still = await s.frame({ beat: "b2", at: word, width: 160 });
+        assert.match(
+          still.label,
+          new RegExp(`^b2 at "${word}" \\(${checked[i]!.t} s of `),
+          `audience ${audience ?? "unset"}`,
+        );
+      }
+      const film = await s.film({
+        beat: "b2",
+        from: asked[0]!,
+        to: asked[3]!,
+        frames: 2,
+        width: 320,
+      });
+      assert.deepEqual(
+        film.times.map((t) => t.toFixed(2)),
+        [checked[0]!.t, checked[3]!.t],
+      );
+    }
+  });
+
   void test("a word the narration lacks is an error naming it and the words there are", async () => {
     const s = await session();
     const r = await s.check({ ...BEAT, at: ["stretched"] });

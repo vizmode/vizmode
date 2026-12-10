@@ -1196,7 +1196,7 @@ export default component({
     }
   });
 
-  void test("a beat's unknown keys are named, not dropped on the way in", async () => {
+  void test("a beat's keys arrive as sent: unknown ones named, not dropped, and ones that differ only in case kept apart", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
     const t = new StdioClientTransport({
       command: process.execPath,
@@ -1213,6 +1213,23 @@ export default component({
       });
       assert.equal(r.isError, true);
       assert.match(textOf(r), /beat: unknown key "storry"/);
+      // Keys that differ only in case are two keys, on the way in and
+      // in the lexicon: "pronounce" takes both, each matching the line
+      // that writes it so.
+      const both = await c.callTool({
+        name: "scene_beat",
+        arguments: {
+          story: {
+            pronounce: { scoliosis: "skoh-lee", Scoliosis: "Skoh-lee" },
+          },
+          script: [{ say: "Scoliosis bends; scoliosis curves." }],
+        },
+      });
+      assert.notEqual(both.isError, true, textOf(both));
+      assert.match(
+        textOf(both),
+        /^pronounced: scoliosis as "skoh-lee" · Scoliosis as "Skoh-lee"$/m,
+      );
     } finally {
       await c.close();
     }

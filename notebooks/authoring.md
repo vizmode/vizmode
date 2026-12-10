@@ -1589,3 +1589,57 @@ A peer session built a seven-story series on the hosted service and reported fiv
 **Declined: "over" in seconds.** Beats never hold seconds. The existing refusals were left as they are: a number as "over" is told `a word of the line, as a string`, "2s" is told it is not a word of the line with the line's words, and a "duration" key is told beats have no seconds and to use "at" and "over". None is misleading. A rule that guessed a word "reads as a time" was written and taken out again: VizMode says plainly what happened and does not second-guess what the agent wrote.
 
 **Tests:** `host-local/test/refresh.test.ts` (1, 2), `host-local/test/session.test.ts` (the warning's new words), `scene/test/outline.test.ts` (3), `host-local/test/pictures.test.ts` (4), `scene/test/lint.test.ts` (5). The guides say the new behavior: the primer on bare replaces and "story", the diagrams guide and Connector's description on unseen parts, and the code guide on versions.
+
+## The hosted reports of 2026-12-09, checked against main (2026-12-10)
+
+Eleven hosted reports filed on 2026-12-09 were still marked new. Each was reproduced first through `vizmode check`/`beat` or a Session test, in a scratch `VIZMODE_HOME` with `VIZMODE_TTS=off`, against main at `55575ad`. The two voice-limit reports (fcbacd6d, 98942214) are handled separately. Branch `authoring-feedback-fixes`.
+
+**Most were fixed already.** The reports were filed between 03:59 and 06:07 UTC. The work recorded above under "Thirteen hosted stories' defects" and "One current source per component" landed between 04:14 and 06:55 UTC, so the reports describe main before it. Each was reproduced on main and passes; where a test did not yet pin the reported case, one does now.
+
+**1. The Sequence list edit that crashed the checker** (ee2a3145, 564e753d). Fixed by `76b2695`: the cause was a manifest hook call filed by reference while `editList` grew the list it had asked about, so a fold hosted (and now locally, through the child engine) asked again until it gave up with a fault.
+- **New test** (`host-local/test/remote.test.ts`): both reports' beats, checked with `"at"` through an engine elsewhere. One adds a Sequence of four messages and then adds two by a list edit; the other adds notes. Each list edit is on words with `"style": "draw"`. Each must answer as the session whose engine is here does.
+- **Verified:** with the bug put back for a moment (the call's arguments filed by reference, and a list grown after it was asked about), this test answers "VizMode failed while checking this beat", as the reports quote.
+
+**2. scene_check's "at" drew the wrong moments** (7a6a7c69, 86fe0836). Fixed by `5ef9784`: the check's chapter on the session's timeline had no audience while the draw job's had the story's, so an expert or child story was paced differently on the two sides. Setup steps before the first line were not the cause: the new test has three, and the check, scene_frame and scene_film agree over them.
+- **New test** (`host-local/test/check-moments.test.ts`): a check of a replacement for b2, with three setup steps before its first line, at four words, for no audience, expert and child. Each picture's label names the word asked for. After the commit, scene_frame's `"at"` gives the same second for each word, and scene_film's `from`/`to` start and end on the same seconds as the check's first and last pictures.
+- **Verified:** without the audience on the check's chapter, it fails as 86fe0836 reports: "l3:majority" is drawn at "l3:has", and "l5:Once" at "l5:wins".
+
+**3. A refused check with "checked": true kept its edits** (bc3d782c, and item 2 of 86fe0836). Fixed by `f1dbd36` and `3030af9`: every scene_check and scene_beat is all or nothing.
+- **Reproduced on main** with the report's own failure, an expression error in an edit beside a library edit. The refusal keeps nothing, the same edits with the failing one fixed then apply, and the component is edited once.
+- **New test:** `checked.test.ts`'s refusal test now also fails on an expression that cannot be computed, beside the prop out of range it had.
+
+**4. clamp(k) in an expression** (35547bb6). Fixed in the evening's work: a missing bound is 0 or 1.
+- **Now one definition:** the expression's `clamp`, in `FUNCTIONS` and in the compiled `NUMERIC` table, calls the kit's `clamp` (kit.ts) rather than a copy of it. A bound left out goes to it as `undefined`, which takes the kit's default.
+- **Tests:** `scene/test/expr.test.ts` (one, two and three arguments) and `core/test/functions.test.ts` (the kit and the expression agree) were already there.
+- **The rest of that report** was the voice limit, handled separately. Its other point in bc3d782c, booleans in `*`, was fixed in the evening's work (comparisons count 1 or 0).
+
+**5. pronounce keys that differ only in case** (54cbfa06, item 2). Not reproduced. VizMode takes both, by design: an entry matches its word in any case, and where two differ only in case the one written as the line writes it wins (`spokenForm`). `scoliosis` and `Scoliosis` went through `vizmode serve` over MCP, through `scene_check` and `scene_beat`, and the readout listed both. No code in core, the local server or the hosted service (the story's record, its SQL, the MCP SDK 2.4) refuses keys that differ only in case. The "duplicate key" message came from before VizMode, so VizMode cannot word it.
+- **What changed:** the manual's "pronounce" sentence now says one entry is enough: "An entry matches its word in any case, so "scoliosis" covers "Scoliosis": give a word once (an acronym in capitals matches only as written)." The agent gave both because it thought it had to.
+- **Not merged:** two entries that differ only in case stay two entries, each used where the line writes its word so.
+- **New test** (`host-local/test/mcp.test.ts`): both entries over MCP, both kept and listed.
+
+**6. Edits match the beat's JSON as it is held, with its keys in the order it came** (54cbfa06, item 1).
+- **What happens:** a checked beat's JSON (and a committed beat's, for a patch) is written from the beat as it arrived, so its objects keep their keys in the order they came. Locally that is the order the agent wrote: a test over `vizmode serve` matched an edit in the agent's own order. The scoliosis session saw sorted keys hosted. Nothing found in VizMode's path sorts them (the tools' schema takes each step as a record, which keeps its order, and the hosted service stores the checked beat with JSON.stringify), so the order most likely changed before the call reached VizMode.
+- **The choice:** VizMode never sees the order the agent wrote, so matching "the agent's sent form" is not possible. Matching with keys in any order would loosen what an edit is: exact text, found once. So the refusal shows the exact text to copy, as the scoliosis agent asked.
+- **How:** when an `"old"` that reads as JSON (an object, or members of one) is not in the text, but an object there has each of its members, equal in value with keys in another order, and that comes to one stretch of the text, the refusal quotes that stretch: the members as they stand there, or the object whole where other keys stand between them. It does not apply it: "edits[0]: "old" is not in the checked beat's JSON as written, but what it says is there with its keys in another order, in step 3 (node "c", props.labels[0].side): "\"side\":\"left\",\"text\":\"Dot\"". The JSON keeps each object's keys in the order the beat came with them, and an edit matches that text as it stands: copy "old" from the text quoted here, and write "new" in that order." (`reorderedIn` in edits.ts.)
+- **Tests:** `core/test/edits.test.ts` covers members, a whole object, a nested value, members with others between them, and the cases it must not find. `host-local/test/checked.test.ts` covers the refusal, then the quoted text applying.
+
+**Item 4 of that report: the refusal that holds an edited beat** now says what the next edits apply to: "The changed beat, this call's edits applied, is held now as the checked beat, in place of the one checked before: further "edits" beside "checked" change it as it now stands, so never send these edits again." Test: `checked.test.ts`. Sending the same edits again misses, as the refusal says.
+
+**7. Component versions across replaces** (df750a04, cd6bab41). Both reproduced on main, each as its report describes, and both work.
+- **df750a04:** after a check of b3 left a component pending, `{"replace": "b2", "edits": []}` commits b2 with it, and `{"replace": "b1"}` alone carries it on.
+- **cd6bab41:**
+  - A narration-only replacement of b1 takes the pending component. b2's own older copy gives way, with the warning that says so.
+  - Edits resent with the next replacement miss, and the error names the source they went to: "Edits go to the committed source, as b2 has it".
+  - The readout's `versions:` line names any beat on an older source.
+
+  `refresh.test.ts` and `current-source.test.ts` cover both. Nothing remains.
+
+**Recommended, not built** (54cbfa06):
+- **Item 3:** a Callouts `"at"` that names a line's end. A part that is a line or path would take "start"/"end" as its anchor, so `"to": "back.shoulderLine", "at": "end"` points the leader at that end instead of the middle.
+- **Item 5:** no anatomy starter. A spine is one story's need, and the custom component it wrote is the right tool. The components guide could show a short "a figure of keyed parts" example instead.
+- **Item 6:** say in the manual's poster sentence that the poster is the beat's end as it rests, so a focus still on at the end dims the rest of the poster too; end on `{"focus": null}`, or name an earlier "at".
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,128 tests: 3,127 passed and 1 was skipped. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e passed, 27 of 27, in Playwright's browsers through `host-local/e2e/launch.ts`.
+
+**Triage:** each report is acknowledged with `review feedback ack`, which takes no note; what was done with each is this entry.
