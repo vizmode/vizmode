@@ -3037,7 +3037,7 @@ export class Session {
         const result: Rejected = {
           ok: false,
           errors: [
-            `checked: what this call changed brings ${fresh.length === 1 ? "a warning" : `${fresh.length} warnings`} the last scene_check did not give, so nothing was committed: ${fresh.map((w) => `"${w}"`).join("; ")}. The changed beat is held now as the checked beat: send {"checked": true} alone to commit it as it is, or fix it with "edits" beside "checked"`,
+            `checked: what this call changed brings ${fresh.length === 1 ? "a warning" : `${fresh.length} warnings`} the last scene_check did not give, so nothing was committed: ${fresh.map((w) => `"${w}"`).join("; ")}. The changed beat, this call's edits applied, is held now as the checked beat, in place of the one checked before: further "edits" beside "checked" change it as it now stands, so never send these edits again. Send {"checked": true} alone to commit it as it is, or fix it with "edits" beside "checked"`,
           ],
           warnings: now,
         };

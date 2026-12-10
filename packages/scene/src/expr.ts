@@ -322,11 +322,13 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
   pow: (a, b) => num(a, "pow") ** num(b, "pow"),
   min: (...a) => Math.min(...a.map((v) => num(v, "min"))),
   max: (...a) => Math.max(...a.map((v) => num(v, "max"))),
-  // Between 0 and 1 unless told otherwise, as the component kit's.
+  // The component kit's (kit.ts), 0..1 unless given bounds: a bound
+  // left out goes to it as undefined, which takes its default.
   clamp: (x, lo, hi) =>
-    Math.min(
-      hi === undefined ? 1 : num(hi, "clamp"),
-      Math.max(lo === undefined ? 0 : num(lo, "clamp"), num(x, "clamp")),
+    Kit.clamp(
+      num(x, "clamp"),
+      lo === undefined ? undefined : num(lo, "clamp"),
+      hi === undefined ? undefined : num(hi, "clamp"),
     ),
   lerp: (a, b, t) => {
     const tt = num(t, "lerp");
@@ -1281,7 +1283,7 @@ const NUMERIC: Readonly<Record<string, (...a: number[]) => number>> = {
   pow: (a, b) => a ** b,
   min: (...a) => Math.min(...a),
   max: (...a) => Math.max(...a),
-  clamp: (x, lo, hi) => Math.min(hi, Math.max(lo, x)),
+  clamp: (x, lo, hi) => Kit.clamp(x, lo, hi),
 };
 
 const ARITHMETIC: Readonly<Record<string, (p: number, q: number) => number>> = {
