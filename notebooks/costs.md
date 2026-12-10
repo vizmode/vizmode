@@ -469,3 +469,54 @@ Stripe is the source of truth for whether a payment succeeded, was refunded or d
 - **For the user:** merchant of record (Managed Payments, without auto top-up as built) or Stripe Tax with our own registrations, decided with a tax advisor. The tax code, and inclusive or exclusive pricing, follow from that.
 - **For the lawyer (week of 2026-12-07):** the payment and auto top-up terms, the withdrawal consent wording, and the refund-within-14-days policy.
 - **Not verified:** whether Checkout shows its own save-card disclosure for `setup_future_usage`; whether `setup_credential_usage` can be set through Checkout; Stripe Tax's fee; the current US dispute fee.
+
+## Running out of voice minutes, built (2026-12-10)
+
+By an agent, on branch `upgrade-voice-minutes`, from the design the user approved (branch `design/upgrade-mockups`, `packages/site/design/upgrade/DECISIONS.md`, commit `42c941ae`). Every surface shows what the server says, and nothing runs on a timer.
+
+### Where the state comes from
+
+- **The person's minutes:** vizmode-auth's `Minutes` (`usage/usage.ts`): `ok`, `low` at `LOW_VOICE_MINUTES` (5) whole minutes or fewer, or `out` at none. It also carries what is left of every pot less what is being voiced, the month's free share and allowance, when they refill, whether the person may buy, and about how many typical stories are left (`STORY_MINUTES`, 2.5). `LOW_VOICE_MINUTES` moved here from vizmode-mcp's `usage-text.ts`, which re-exports it, so the player, the menu, Account and the readout share one threshold.
+  - **To the site:** `siteVisitor` answers it. The person's object is already asked once per page for who is signed in, so the header's badge costs no new round trip.
+  - **To a story:** every voice admission answers it, and `minutesOf` asks for it when a view opens (at most every 5 s, one read at a time). A grant or purchase found there lifts a pause for want of minutes.
+  - **To Account:** `CreditsView` gains `state` and `stories`.
+- **The story's lines:** core's `Session.voice()`.
+  - **Held:** lines with no voice that aren't being made and didn't fail.
+  - **Voicing:** lines without voice when the story was opened or played (`revoice`) whose speech is being made now.
+  - **How it travels:** the owner's views get it as `voice` in their state: the site's owner page (`viewerState`) and Claude's view (`scene_view_state`, its stamp included). A live socket also gets a `voice` message when it changes. A shared, published or exported story never carries it.
+
+### What changed on the way
+
+- **Revoicing:** `Session.revoice` was guarded by `meter.note()`. That is the readout's said-once line, so calling it both skipped a revoice while a low line was unsaid and used the line up. It now checks `meter.paused()`.
+  - **On a play:** the meter asks again first (`recheck`), so minutes bought since a pause began voice at the next play rather than after the 5-minute recheck.
+  - **On opening:** a view opening (`Session.opened`) asks where the minutes stand and voices what it can, as `content()` already did for the site's player.
+- **Auto top-up:** gone from Account (#182 drops it), with its words and tests. Its backend and `setAutoTopUp` stay until #182 removes them.
+- **The readout:** its out and low lines are the design's drafts, with variants where the user can't buy (no link) or has no free minutes. The text test's ceiling went from 320 to 480 characters, since the paused line now says what to tell the user and how often.
+- **The guide sentence:** the design put it "under narration", but `scene_guide` has no narration topic. It is in the manual's WORKFLOW, beside the line on what to write in chat.
+- **"Get more minutes":**
+  - **In Claude:** it opens Account through the host.
+  - **On the site:** the frame asks the page (relay op `account`), which goes to `/account#minutes` in the same tab. The story can't name the address, as links.ts requires.
+- **On a phone:** the page opens the sheet (relay op `minutes`) from the voice state it relayed itself, never from what the frame says.
+- **The working number:** the e2e runs with the design's 15 free minutes. `DEFAULT_PRICING` still gives 10, the user's to change.
+- **Words not drafted in the design**, for cases the mockups don't show:
+  - minutes left from bought ones ("4 minutes are left, …");
+  - no free allowance;
+  - under a minute ("Under a minute left");
+  - billing off, where Account's out line drops "or you buy minutes".
+
+### Verified
+
+
+- **The suite:** `packages/mcp/e2e/voice-minutes.e2e.ts` drives every state through the hosted test stack, in Chromium and WebKit, at a desktop's width and a phone's, light and dark. It uses the test voice slowed by a new test fault (`voice-ms`), so a story being voiced stays so long enough to see. axe finds nothing in any state, in the page or in the player's frame.
+  - **Healthy:** nothing in the player, no badge, no menu row.
+  - **Low:** a long beat spends all but 5½ minutes. The pill says "5 minutes left", with its sheet (the frame's popover on a desktop, the page's sheet on a phone), the blue badge and the menu's row, and Account says "About two stories' worth."
+  - **Out:** a beat in a second reply spends exactly what is left, and three lines show captions. The player shows "Captions only" and its sheet, and its button goes to `/account#minutes`. The badge turns orange, the row says "None left until January 1", and Account's line is calm. In Claude, the earlier reply's view shows no pill and the latest shows it, its sheet and its link.
+  - **Visitors:** the story shared by link shows none of it.
+  - **A maintainer's grant:** the opened story shows "Voicing this story" in every player and in Claude's view, then no pill.
+  - **Bought through Checkout:** Account says "Thank you. Your 70 minutes are here. …".
+- **The live socket:** the stack's port carries no WebSocket, so the site's pages there learn the voice state as they open. The `voice` messages are checked in host-local's `meter.test.ts`, and Claude's view, which polls, follows them live in the e2e.
+- **Side by side with the mockups** (`design/upgrade-mockups`): the bar, the pill, both sheets, the badge, the row and Account match. The differences come from the test data (a different story, long captions, "Bought and given 139" after the grant and a purchase) or from the player's existing behavior: WebKit's Play overlay, no Fullscreen on a WebKit phone, and a keyboard press's focus ring.
+- **Fixed on the way:**
+  - **The low pill's name:** it was "5 voice minutes left this month", which axe refused because a name must hold what the button shows. It is now "Voice minutes: 5 minutes left".
+  - **The menu's line on a highlight:** its quieter line failed contrast on the highlight (4.4:1), so on a highlighted menu line it moves a step toward the ink (components.css).
+- **Also run:** the credits, sharing, account, interface and share-view e2e suites. The credits suite lost its auto top-up steps. share-view now takes its host harness from `e2e/claude-view.ts`.

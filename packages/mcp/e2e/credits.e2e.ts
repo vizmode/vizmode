@@ -4,15 +4,14 @@
  * faked by the network guard) and the site as `pnpm build` built them,
  * the site behind a real port for Chromium.
  *
- * Ada signs in and opens her account: ten free minutes left, the packs
- * as minutes for a price, and auto top-up waiting for a card. She buys
- * 70 minutes; Chromium is sent to Checkout's address (answered here, so
- * nothing leaves the computer); she comes back, Stripe's signed events
- * are delivered, and the page shows the minutes as they arrive, with
- * the purchase in the history. She turns auto top-up on and raises its
- * limit, and the page keeps it. A top-up's declined charge turns it off
- * and says so. Then, with no free minutes configured, Bob is out of
- * minutes, and told what that means. axe finds nothing at a desktop's
+ * Ada signs in and opens her account: ten free minutes left, and the
+ * packs as minutes for a price. She buys 70 minutes; Chromium is sent
+ * to Checkout's address (answered here, so nothing leaves the
+ * computer); she comes back, Stripe's signed events are delivered, and
+ * the page says the minutes are here as they arrive, with the purchase
+ * in the history. Nothing renews: there is no auto top-up (#182). Then,
+ * with no free minutes configured, Bob is out of minutes, and told
+ * calmly what that means. axe finds nothing at a desktop's
  * width and a phone's, light and dark.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
@@ -27,55 +26,16 @@ import { AUTH, person, refused } from "../test/stack.ts";
 import type { Running } from "./minutes-stack.ts";
 import {
   CHECKOUT,
-  PER_MINUTE,
   SETTINGS,
   account,
   clean,
   contextFor,
-  deliver,
   idOf,
+  paid,
   running,
   shoot,
   siteBuilt,
 } from "./minutes-stack.ts";
-import type { Stack } from "../test/stack.ts";
-
-/** The 70-minute pack, paid through Checkout, its card saved. */
-async function paid(s: Stack, personId: string, intent: string) {
-  const meta = {
-    personId,
-    pack: "70",
-    chars: String(70 * PER_MINUTE),
-    kind: "checkout",
-  };
-  const completed = await deliver(s, "checkout.session.completed", {
-    id: `cs_test_${intent}`,
-    object: "checkout.session",
-    mode: "payment",
-    status: "complete",
-    payment_status: "paid",
-    amount_total: 1000,
-    currency: "usd",
-    customer: "cus_fixture",
-    client_reference_id: personId,
-    payment_intent: intent,
-    metadata: meta,
-  });
-  assert.equal(completed["applied"], "applied");
-  const succeeded = await deliver(s, "payment_intent.succeeded", {
-    id: intent,
-    object: "payment_intent",
-    amount: 1000,
-    amount_received: 1000,
-    currency: "usd",
-    status: "succeeded",
-    customer: "cus_fixture",
-    payment_method: "pm_fixture",
-    setup_future_usage: "off_session",
-    metadata: meta,
-  });
-  assert.equal(succeeded["applied"], "applied");
-}
 
 void suite(
   "voice minutes on the account page",
@@ -95,13 +55,13 @@ void suite(
       await r?.harness.close();
     });
 
-    void test("free minutes, a pack bought, auto top-up on, then a declined top-up", async () => {
+    void test("free minutes, then a pack bought, and no auto top-up", async () => {
       const { s, site } = r;
       const ada = await person(s, "ada@example.com", true, "claude-ai");
       const cookies = ada.browser.cookies(AUTH);
       const adaId = idOf(ada.browser.cookie(AUTH, "__Host-vizmode-session"));
 
-      // Fresh: ten free minutes, the packs, auto top-up waiting.
+      // Fresh: ten free minutes, and the packs.
       for (const setting of SETTINGS) {
         const context = await contextFor(chrome, setting, cookies);
         const page = await context.newPage();
@@ -128,9 +88,10 @@ void suite(
             .waitFor();
         }
         await page.getByText("helps keep VizMode free for everyone").waitFor();
-        const auto = page.getByRole("switch", { name: /^Auto top-up/ });
-        assert.equal(await auto.isDisabled(), true);
-        await page.getByText("Available after your first purchase").waitFor();
+        assert.equal(
+          await page.getByRole("switch", { name: /^Auto top-up/ }).count(),
+          0,
+        );
         assert.equal(await page.getByText(/markup|per minute/i).count(), 0);
         await clean(page, `fresh, ${setting.name}`);
         await shoot(page, setting.name, "fresh");
@@ -165,7 +126,9 @@ void suite(
         .waitFor();
       await paid(s, adaId, "pi_e2e_1");
       await page
-        .getByText("Your minutes are here.")
+        .getByText(
+          "Thank you. Your 70 minutes are here. Lines that showed captions are voiced the next time you open or play their story.",
+        )
         .waitFor({ timeout: 40_000 });
       assert.match(
         (await page.locator("[data-bought]").textContent()) ?? "",
@@ -178,26 +141,10 @@ void suite(
       );
       await page.waitForFunction(() => location.search === "");
 
-      // Auto top-up, now that a card is saved: on, then a higher limit.
-      const auto = page.getByRole("switch", { name: /^Auto top-up/ });
-      assert.equal(await auto.isDisabled(), false);
-      await auto.click();
-      await page.getByLabel("Monthly limit").waitFor();
-      assert.equal(await auto.getAttribute("aria-checked"), "true");
-      await page.getByLabel("Monthly limit").fill("30");
-      await page.getByRole("button", { name: "Save" }).click();
-      await page
-        .getByText(
-          "Buys 70 minutes for $10 when fewer than 5 minutes are left, up to $30 a month.",
-        )
-        .waitFor();
-      await page.reload();
-      await page.getByText("up to $30 a month.").waitFor();
+      // Nothing renews: there is no auto top-up (#182).
       assert.equal(
-        await page
-          .getByRole("switch", { name: /^Auto top-up/ })
-          .getAttribute("aria-checked"),
-        "true",
+        await page.getByRole("switch", { name: /^Auto top-up/ }).count(),
+        0,
       );
       await context.close();
 
@@ -205,45 +152,9 @@ void suite(
         const ctx = await contextFor(chrome, setting, cookies);
         const p = await ctx.newPage();
         await account(p, site);
-        await p.getByLabel("Monthly limit").waitFor();
+        await p.locator("[data-bought]").waitFor();
         await clean(p, `bought, ${setting.name}`);
         await shoot(p, setting.name, "bought");
-        await ctx.close();
-      }
-
-      // A top-up's charge declined: auto top-up off, and said.
-      const failed = await deliver(s, "payment_intent.payment_failed", {
-        id: "pi_auto_declined",
-        object: "payment_intent",
-        amount: 1000,
-        currency: "usd",
-        status: "requires_payment_method",
-        customer: "cus_fixture",
-        last_payment_error: { code: "card_declined", type: "card_error" },
-        metadata: {
-          personId: adaId,
-          pack: "70",
-          chars: String(70 * PER_MINUTE),
-          kind: "auto",
-          attempt: "1",
-        },
-      });
-      assert.equal(failed["applied"], "applied");
-      for (const setting of SETTINGS) {
-        const ctx = await contextFor(chrome, setting, cookies);
-        const p = await ctx.newPage();
-        await account(p, site);
-        await p
-          .getByText("Your card was declined, so auto top-up was turned off.")
-          .waitFor();
-        assert.equal(
-          await p
-            .getByRole("switch", { name: /^Auto top-up/ })
-            .getAttribute("aria-checked"),
-          "false",
-        );
-        await clean(p, `declined, ${setting.name}`);
-        await shoot(p, setting.name, "declined");
         await ctx.close();
       }
       assert.deepEqual(refused(s.server), []);
@@ -282,7 +193,7 @@ void suite(
         await account(page, r.site);
         await page
           .getByText(
-            "You're out of minutes. New lines play with captions until you buy more.",
+            "Until you buy minutes, new lines show captions. Then they’re voiced the next time you open or play their story.",
           )
           .waitFor();
         await page
