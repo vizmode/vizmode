@@ -29,6 +29,8 @@ import {
   PICTURE_SRC_LOCAL,
   PICTURE_WAYS,
   PICTURE_WAYS_LOCAL,
+  feedbackLine,
+  feedbackPrimer,
 } from "@vizmode/core";
 import { PICTURE_SRC } from "@vizmode/scene/fold";
 import type { Stack } from "./stack.ts";
@@ -248,13 +250,19 @@ void suite(
       assert.equal(hosted.instructions, local.instructions);
     });
 
-    void test("the same tools, in the same words, but for the session argument", () => {
+    void test("the same tools, in the same words, but for the session argument and where a report goes", () => {
       assert.deepEqual(
         hosted.tools.map((t) => t["name"]),
         local.tools.map((t) => t["name"]),
       );
       for (const [i, tool] of hosted.tools.entries()) {
-        const mine = comparable(local.tools[i]!);
+        const listed = comparable(local.tools[i]!);
+        // A report leaves the person's computer from here, so it is
+        // offered only when they ask (feedbackReach).
+        const mine =
+          tool["name"] === "scene_feedback"
+            ? { ...listed, description: feedbackPrimer("developers") }
+            : listed;
         assert.deepEqual(
           withoutSession(tool, mine),
           mine,
@@ -270,7 +278,8 @@ void suite(
       const asHosted = (text: string) =>
         text
           .replaceAll(PICTURE_SRC_LOCAL, PICTURE_SRC)
-          .replace(PICTURE_WAYS_LOCAL, PICTURE_WAYS);
+          .replace(PICTURE_WAYS_LOCAL, PICTURE_WAYS)
+          .replace(feedbackLine("computer"), feedbackLine("developers"));
       for (const [i, [what, text]] of hosted.calls.entries()) {
         assert.equal(text, asHosted(local.calls[i]![1]), what);
       }
@@ -280,6 +289,38 @@ void suite(
         "each says how a picture gets in as it takes one",
       );
       assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("scene_feedback is offered for when the person asks, hosted, and when something blocks too, locally", () => {
+      const described = (read: Read) =>
+        String(
+          read.tools.find((t) => t["name"] === "scene_feedback")?.[
+            "description"
+          ],
+        );
+      assert.equal(described(hosted), feedbackPrimer("developers"));
+      assert.match(
+        described(hosted),
+        /It is for when the user asks to report something about VizMode\.$/,
+      );
+      assert.doesNotMatch(described(hosted), /blocks/);
+      assert.equal(described(local), feedbackPrimer("computer"));
+      assert.match(
+        described(local),
+        /stays on the user's computer[\s\S]*or when something in VizMode blocks the work\.$/,
+      );
+      // The manual says what the tool says, and no guide asks for a
+      // report.
+      for (const [what, text] of hosted.calls) {
+        if (what.startsWith("scene_guide")) {
+          assert.deepEqual(
+            text.split("\n").filter((l) => l.includes("scene_feedback")),
+            what === hosted.calls[0]![0] ? [feedbackLine("developers")] : [],
+            what,
+          );
+        }
+      }
+      assert.ok(local.calls[0]![1].includes(feedbackLine("computer")));
     });
 
     void test("every hosted text read before a call fits the budget, the session argument's too", () => {

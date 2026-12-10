@@ -44,6 +44,7 @@ export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
   scene_film: READS,
   scene_library: READS,
   scene_guide: READS,
+  // It stores where the reply's beats begin.
   scene_show: READS,
   scene_series: READS,
   scene_series_change: WRITES,
