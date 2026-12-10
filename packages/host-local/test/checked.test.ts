@@ -172,7 +172,7 @@ void suite('scene_beat with "checked": true', () => {
     });
     assert.match(
       errorsOf(held),
-      /^checked: what this call changed brings a warning the last scene_check did not give, so nothing was committed: "Disc changes in b2: b1 keeps the Disc it was committed with.*The changed beat is held now as the checked beat: send \{"checked": true\} alone to commit it as it is/,
+      /^checked: what this call changed brings a warning the last scene_check did not give, so nothing was committed: "Disc changes in b2: b1 keeps the Disc it was committed with.*The changed beat, this call's edits applied, is held now as the checked beat, in place of the one checked before: further "edits" beside "checked" change it as it now stands, so never send these edits again\. Send \{"checked": true\} alone to commit it as it is/,
     );
     assert.equal(s.record.beats.length, 1);
     const again = ok(await s.submit({ checked: true }));
@@ -211,9 +211,21 @@ void suite('scene_beat with "checked": true', () => {
       errorsOf(held),
       /^checked: what this call changed brings a warning the last scene_check did not give, so nothing was committed: "node "(a|b)": its text "(Alpha|Beta)" overlaps/,
     );
-    assert.match(errorsOf(held), /send \{"checked": true\} alone to commit it/);
+    assert.match(
+      errorsOf(held),
+      /send \{"checked": true\} alone to commit it/i,
+    );
+    assert.match(
+      errorsOf(held),
+      /further "edits" beside "checked" change it as it now stands, so never send these edits again/,
+    );
     assert.equal(s.record.beats.length, 0);
-    // Sent again, the same edits would miss: the held beat has them.
+    // Sent again, the same edits miss, as the refusal says: the held
+    // beat has them.
+    assert.match(
+      errorsOf(await s.check({ checked: true, edits })),
+      /^edits\[0\]: "old" is not in the checked beat's JSON/,
+    );
     const r = ok(await s.submit({ checked: true }));
     assert.equal(r.beat, "b1");
     assert.match(r.warnings.join("\n"), /overlaps/);
@@ -421,14 +433,23 @@ void suite('scene_beat with "checked": true', () => {
       Disc: { edits: [{ old: 'fill: "teal"', new: 'fill: "gold"' }] },
     };
     const said = { old: "A disc.", new: "A gold disc." };
-    // Every edit applies and the component compiles, but the beat fails.
+    // Every edit applies and the component compiles, but the beat fails:
+    // a prop out of range, or an expression that cannot be computed.
     for (const call of [s.check.bind(s), s.submit.bind(s)]) {
-      const r = await call({
-        checked: true,
-        library: gold,
-        edits: [said, { old: '"r":0.5', new: '"r":-1' }],
-      });
-      assert.match(errorsOf(r), /prop "r"/);
+      for (const [failing, error] of [
+        [{ old: '"r":0.5', new: '"r":-1' }, /prop "r"/],
+        [
+          { old: '"r":0.5', new: '"r":{"$":"\'a\' * 2"}' },
+          /expression "'a' \* 2": "\*" cannot combine "a" and 2/,
+        ],
+      ] as const) {
+        const r = await call({
+          checked: true,
+          library: gold,
+          edits: [said, failing],
+        });
+        assert.match(errorsOf(r), error);
+      }
     }
     // So the same edits, the failing one fixed, apply as they would have.
     const fixed = {
@@ -470,6 +491,57 @@ void suite('scene_beat with "checked": true', () => {
     ok(await s.submit({ checked: true }));
     // false is the same as leaving it out.
     ok(await s.submit({ checked: false, script: [{ say: "On." }] }));
+  });
+
+  void test("an edit whose keys the beat holds in another order is refused with the text to copy, which then applies", async () => {
+    const s = await session();
+    // The beat as it arrived: the label's keys "side", "text", "to", as
+    // a client that sorts the keys of what it sends would send them.
+    assert.ok(
+      (
+        await s.check({
+          script: [
+            { say: "A dot, labeled." },
+            dot("a", 0),
+            {
+              add: {
+                id: "c",
+                use: "Callouts",
+                props: { labels: [{ side: "left", text: "Dot", to: "a" }] },
+              },
+            },
+          ],
+        })
+      ).ok,
+    );
+    const refused = errorsOf(
+      await s.check({
+        checked: true,
+        edits: [
+          {
+            old: '"text": "Dot", "side": "left"',
+            new: '"text": "Point", "side": "left"',
+          },
+        ],
+      }),
+    );
+    assert.match(
+      refused,
+      /^edits\[0\]: "old" is not in the checked beat's JSON as written, but what it says is there with its keys in another order, in step 3 \(node "c", props\.labels\[0\]\.side\): "\\"side\\":\\"left\\",\\"text\\":\\"Dot\\"". The JSON keeps each object's keys in the order the beat came with them, and an edit matches that text as it stands: copy "old" from the text quoted here, and write "new" in that order\./,
+    );
+    // Nothing was kept, and the text quoted applies as it stands.
+    const fixed = await s.check({
+      checked: true,
+      edits: [
+        {
+          old: '"side":"left","text":"Dot"',
+          new: '"side":"left","text":"Point"',
+        },
+      ],
+    });
+    assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
+    ok(await s.submit({ checked: true }));
+    assert.match(JSON.stringify(s.record.beats[0]!.beat), /"text":"Point"/);
   });
 });
 

@@ -132,6 +132,51 @@ void suite("text edits", () => {
     assert.equal(text.slice(num.start, num.end), '"to":0.75');
   });
 
+  void test("find what an old JSON text says with its keys in another order, and never apply it", () => {
+    const text =
+      '{"script": [\n  {"say":"A curve."},\n  {"add":{"id":"c","props":{"labels":[{"side":"left","text":"Curve","to":"d"},{"side":"right","text":"Disc","to":"e"}]}}}\n ]}';
+    const moved = (old: string): string | undefined => {
+      const r = applyEdits(text, [{ old, new: "X" }], "json");
+      assert.ok(!r.ok && r.failure.kind === "missing", old);
+      const at = r.failure.reordered;
+      return at === undefined ? undefined : text.slice(at.start, at.end);
+    };
+    // Members that stand together, in the order the text holds them.
+    assert.equal(
+      moved('"text": "Curve", "side": "left"'),
+      '"side":"left","text":"Curve"',
+    );
+    // A whole object, and a value that is itself reordered.
+    assert.equal(
+      moved('{"to": "d", "text": "Curve", "side": "left"}'),
+      '{"side":"left","text":"Curve","to":"d"}',
+    );
+    assert.equal(
+      moved(
+        '"labels":[{"text":"Curve","side":"left","to":"d"},{"to":"e","side":"right","text":"Disc"}]',
+      ),
+      '"labels":[{"side":"left","text":"Curve","to":"d"},{"side":"right","text":"Disc","to":"e"}]',
+    );
+    // Members with another between them: the object whole.
+    assert.equal(
+      moved('"to":"d","side":"left"'),
+      '{"side":"left","text":"Curve","to":"d"}',
+    );
+    // Nothing found: values that differ, members two objects have, a
+    // fragment, and an object with fewer keys than the text's.
+    assert.equal(moved('"text":"Curve","side":"right"'), undefined);
+    assert.equal(moved('"to":"d","side":"lft"'), undefined);
+    const twice = applyEdits(
+      '{"a":[{"x":1,"y":2},{"x":1,"y":2}]}',
+      [{ old: '"y":2,"x":1', new: "" }],
+      "json",
+    );
+    assert.ok(!twice.ok && twice.failure.kind === "missing");
+    assert.equal(twice.failure.reordered, undefined);
+    assert.equal(moved('"text":"Curve","side'), undefined);
+    assert.equal(moved('{"text":"Curve","side":"left"}'), undefined);
+  });
+
   void test("find nothing near when nothing is close", () => {
     assert.equal(nearestTo("const a = 1;", "PURPLE"), undefined);
     assert.deepEqual(nearestTo("const a = 1;", "a =  1"), {

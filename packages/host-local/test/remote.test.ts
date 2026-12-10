@@ -329,6 +329,95 @@ void suite("a session whose engine is elsewhere", () => {
     }
   });
 
+  void test("checks a beat that adds a Sequence and then rows to it, drawn at the words that bring them, as a session whose engine is here", async () => {
+    // The two hosted reports' beats: rows added by a list edit in the
+    // beat that adds the Sequence, messages in one and notes in the
+    // other, each on a word and drawn out, checked at those words.
+    const beats = [
+      {
+        script: [
+          { say: "A read misses the cache and goes to the database." },
+          {
+            add: {
+              id: "seq",
+              use: "Sequence",
+              props: {
+                lifelines: ["app", "cache", "db"],
+                rows: 8,
+                messages: [
+                  { from: "app", to: "cache", label: "get" },
+                  { from: "cache", to: "app", label: "miss", kind: "reply" },
+                  { from: "app", to: "db", label: "read" },
+                  { from: "db", to: "app", label: "row", kind: "reply" },
+                ],
+              },
+            },
+            at: ["read", "misses", "cache", "goes", "database"],
+            style: "draw",
+          },
+          { say: "A write commits, then deletes the cached copy." },
+          {
+            set: "seq",
+            props: {
+              messages: {
+                add: [
+                  { from: "app", to: "db", label: "commit" },
+                  { from: "app", to: "cache", label: "delete", kind: "async" },
+                ],
+              },
+            },
+            at: ["commits", "deletes"],
+            style: "draw",
+          },
+        ],
+        at: ["l1:misses", "l2:commits", "l2:deletes"],
+      },
+      {
+        script: [
+          { say: "A client takes a lock, and is granted it." },
+          {
+            add: {
+              id: "fence",
+              use: "Sequence",
+              props: {
+                lifelines: ["c1", "lock"],
+                messages: [
+                  { from: "c1", to: "lock", label: "acquire" },
+                  { from: "lock", to: "c1", label: "granted", kind: "reply" },
+                ],
+              },
+            },
+            at: ["client", "takes", "granted"],
+            style: "draw",
+          },
+          { say: "Then it stalls, and the lease will expire." },
+          {
+            set: "fence",
+            props: {
+              messages: {
+                add: [
+                  { note: "GC pause", over: "c1" },
+                  { note: "lease expires", over: "lock" },
+                ],
+              },
+            },
+            at: ["stalls", "expire"],
+            style: "draw",
+          },
+        ],
+        at: ["l2:stalls", "l2:expire"],
+      },
+    ];
+    for (const beat of beats) {
+      const p = await pair();
+      const a = await p.here.check(beat, { width: 320 });
+      const b = await p.there.check(beat, { width: 320 });
+      assert.ok(b.ok, b.ok ? "" : b.errors.join("\n"));
+      assert.deepEqual(b, a);
+      assert.equal(p.svgThere.last, p.svgHere.last);
+    }
+  });
+
   void test("edits a Sequence's rows item by item, notes and keyed rows too, as a session whose engine is here", async () => {
     const p = await pair();
     assert.ok(
