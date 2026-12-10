@@ -35,6 +35,29 @@ export interface FullscreenHost {
   onChange(callback: () => void): void;
 }
 
+/** The Fullscreen button as the host stands: null where it offers none. */
+export function fullscreenButton(
+  host: FullscreenHost | undefined,
+): { readonly active: boolean } | null {
+  return host === undefined || host.available?.() === false
+    ? null
+    : { active: host.active() };
+}
+
+/**
+ * Fullscreen for the in-chat view (shell.ts): the browser's own wherever
+ * the host's frame grants it, whatever the host says of its display
+ * modes, so the button never goes where it works; where it doesn't, the
+ * host's own fullscreen (`ui/request-display-mode`), which `host` shows
+ * only while the host offers it; and where neither is, no button.
+ */
+export function inChatFullscreen(
+  host: FullscreenHost,
+  doc: Document = document,
+): FullscreenHost {
+  return pageFullscreen(doc) ?? host;
+}
+
 export function pageFullscreen(
   doc: Document = document,
 ): FullscreenHost | undefined {
@@ -61,8 +84,41 @@ export function pageFullscreen(
  * `onChange`, whether it does; and asking it to fill or to leave.
  */
 export interface PageFill {
-  able(onChange: (filling: boolean) => void): Promise<boolean>;
+  able(
+    onChange: (filling: boolean, insets: SafeInsets) => void,
+  ): Promise<boolean>;
   fill(on: boolean): void;
+}
+
+/**
+ * The device's safe area, in CSS pixels from each edge of the screen:
+ * what the notch, the rounded corners and the home bar cover.
+ */
+export interface SafeInsets {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+export const NO_INSETS: SafeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** SafeInsets from what a page sent, each side 0 to 200 pixels; else none. */
+export function safeInsetsOf(value: unknown): SafeInsets {
+  if (value === null || typeof value !== "object") {
+    return NO_INSETS;
+  }
+  const side = (n: unknown) =>
+    typeof n === "number" && Number.isFinite(n)
+      ? Math.min(200, Math.max(0, n))
+      : 0;
+  const { top, right, bottom, left } = value as Record<string, unknown>;
+  return {
+    top: side(top),
+    right: side(right),
+    bottom: side(bottom),
+    left: side(left),
+  };
 }
 
 /**
@@ -71,8 +127,20 @@ export interface PageFill {
  * says it can, and active as the page says it is, never as asked.
  * Escape leaves it, as it leaves the browser's own, unless something in
  * the player took the key first, as an open menu does to close.
+ *
+ * Filled, the frame covers the whole screen, and the player keeps its
+ * scene and its controls clear of the device's safe area inside itself,
+ * as a native fullscreen player does: its ground and its bar run to the
+ * edges, under the notch and the home bar. A frame can't read the safe
+ * area (iOS gives a frame every `env(safe-area-inset-*)` as 0), so the
+ * page measures it and says it, and the player sets it as `--vm-safe-*`
+ * on its root (style.css), and back to nothing when it leaves.
  */
-export function pageFill(page: PageFill, win: Window = window): FullscreenHost {
+export function pageFill(
+  page: PageFill,
+  win: Window = window,
+  root: HTMLElement | null = win.document?.documentElement ?? null,
+): FullscreenHost {
   let able = false;
   let filling = false;
   const changed: (() => void)[] = [];
@@ -81,9 +149,20 @@ export function pageFill(page: PageFill, win: Window = window): FullscreenHost {
       callback();
     }
   };
+  const place = (insets: SafeInsets) => {
+    root?.toggleAttribute("data-filled", filling);
+    for (const [side, px] of Object.entries(insets)) {
+      if (filling) {
+        root?.style.setProperty(`--vm-safe-${side}`, `${px}px`);
+      } else {
+        root?.style.removeProperty(`--vm-safe-${side}`);
+      }
+    }
+  };
   page
-    .able((now) => {
+    .able((now, insets) => {
       filling = now;
+      place(insets);
       tell();
     })
     .then(

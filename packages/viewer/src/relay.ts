@@ -33,9 +33,13 @@
  */
 
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
+import type { SafeInsets } from "./fullscreen.ts";
+import { safeInsetsOf } from "./fullscreen.ts";
 import { PictureUrls } from "./pictures.ts";
 import type { Picture, SessionState, Source } from "./source.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
+
+export type { SafeInsets };
 
 const CALL = "vizmode-relay";
 const LIVE = "vizmode-relay-live";
@@ -106,6 +110,7 @@ type Live =
       readonly kind: typeof LIVE;
       readonly event: "fill";
       readonly filling: boolean;
+      readonly insets: SafeInsets;
     };
 
 /**
@@ -124,12 +129,13 @@ export interface VideoHost {
 /**
  * The page's side of filling its window with the frame, the player's
  * fullscreen where the browser has none of an element (fullscreen.ts's
- * pageFill): filling and leaving, and whether it fills.
+ * pageFill): filling and leaving, and whether it fills, with the
+ * device's safe area the player keeps its scene and controls clear of.
  */
 export interface FillHost {
   set(on: boolean): void;
-  /** Calls `onChange` with whether it fills now and on every change. */
-  watch(onChange: (filling: boolean) => void): () => void;
+  /** Calls `onChange` with whether it fills, and the safe area, now and on every change. */
+  watch(onChange: (filling: boolean, insets: SafeInsets) => void): () => void;
 }
 
 /**
@@ -274,7 +280,7 @@ export class RelaySource implements Source {
   #onMessage: ((m: ViewerMessage) => void) | null = null;
   #onOpen: (() => void) | null = null;
   #onVideo: ((video: PlayerVideo) => void) | null = null;
-  #onFill: ((filling: boolean) => void) | null = null;
+  #onFill: ((filling: boolean, insets: SafeInsets) => void) | null = null;
   /** The pictures' blob: URLs, kept while the frame may draw them. */
   readonly #pictures = new PictureUrls();
 
@@ -304,7 +310,7 @@ export class RelaySource implements Source {
           } else if (data.event === "video") {
             this.#onVideo?.(data.video);
           } else if (data.event === "fill") {
-            this.#onFill?.(data.filling);
+            this.#onFill?.(data.filling, safeInsetsOf(data.insets));
           } else {
             this.#onMessage?.(data.message);
           }
@@ -463,7 +469,9 @@ export class RelaySource implements Source {
    * Whether the page around the frame can fill its window with it; from
    * then on `onChange` hears whether it does.
    */
-  async fillAble(onChange: (filling: boolean) => void): Promise<boolean> {
+  async fillAble(
+    onChange: (filling: boolean, insets: SafeInsets) => void,
+  ): Promise<boolean> {
     this.#onFill = onChange;
     return (await this.#call<unknown>("fill-able")) === true;
   }
@@ -740,8 +748,8 @@ export function serveRelay(
             value: o.fill !== undefined,
           });
           if (o.fill !== undefined && unwatchFill === null) {
-            unwatchFill = o.fill.watch((filling) =>
-              post({ kind: LIVE, event: "fill", filling }),
+            unwatchFill = o.fill.watch((filling, insets) =>
+              post({ kind: LIVE, event: "fill", filling, insets }),
             );
           }
           return;

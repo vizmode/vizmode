@@ -41,7 +41,8 @@ import { hostInsets } from "./insets.ts";
 import { SIGNIN_META, SITE_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
-import type { FullscreenHost } from "./viewer.ts";
+import type { FullscreenHost } from "./fullscreen.ts";
+import { inChatFullscreen } from "./fullscreen.ts";
 import {
   paramsOf,
   parts,
@@ -107,8 +108,9 @@ function displayMode(): McpUiDisplayMode | undefined {
 }
 
 /**
- * The view's fullscreen, as the host's display modes: offered only where
- * the host says it has one (`availableDisplayModes`), and as the host
+ * The host's fullscreen, as its display modes, for a frame with none of
+ * its own (fullscreen.ts's inChatFullscreen): offered only where the
+ * host says it has one (`availableDisplayModes`), and as the host
  * answers, never as asked.
  */
 const hostFullscreen: FullscreenHost = {
@@ -241,7 +243,8 @@ app.ontoolresult = (result) => {
       session,
       (site) => new McpSharing(app, session, site, SIGNIN ?? site),
     ),
-    fullscreen: hostFullscreen,
+    // The browser's own where the frame has it; else the host's, where offered.
+    fullscreen: inChatFullscreen(hostFullscreen),
     // Claude's own theme, from the host; the system's when it gives none.
     theme: {
       current: () => app.getHostContext()?.theme ?? systemTheme(),
