@@ -7,6 +7,7 @@
  */
 
 import type { PeopleCensus } from "@vizmode/auth/census";
+import type * as Gate from "../gate/gate.ts";
 
 /**
  * The names a studio's counts go by: its stories by the day each was
@@ -51,9 +52,16 @@ export interface StoriesCensus {
   readonly backfilledAt: number | null;
 }
 
+/** The VoiceDomain's (voice/): the gate. */
+export interface VoiceStats {
+  readonly gate: Gate.Status;
+}
+
 /** What `GET /review/stats` answers: both Workers' totals, and when. */
 export interface Stats {
   readonly at: string;
   readonly people: PeopleCensus;
   readonly stories: StoriesCensus;
+  /** Absent from a Worker deployed before the VoiceDomain. */
+  readonly voice?: VoiceStats;
 }

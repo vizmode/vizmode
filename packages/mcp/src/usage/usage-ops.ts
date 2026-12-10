@@ -22,6 +22,7 @@ import type {
   Work,
 } from "@vizmode/auth/usage";
 import type { SpeechGrant, SpeechMeter } from "@vizmode/core/hosted";
+import * as NarrationOps from "../narration/narration-ops.ts";
 import type * as Story from "../story/story.ts";
 import * as UsageSql from "./usage-sql.ts";
 import { voiceNote } from "./usage-text.ts";
@@ -173,29 +174,69 @@ export interface StoryMeter extends SpeechMeter {
 }
 
 /**
+ * How long a refusal until next month holds voice back in the story
+ * before it asks again, as opening or playing it does: minutes bought
+ * may let it voice before then.
+ */
+export const RECHECK_MS = 5 * 60 * 1000;
+
+/**
+ * A pause that ends within this is waited out by the story's alarm,
+ * which then voices the lines it left with captions (narration-ops.ts);
+ * a longer one, by opening or playing the story after it.
+ */
+export const HEAL_WITHIN_MS = 60 * 60 * 1000;
+
+/**
  * The meter core's session admits a beat's new speech through: one
  * admission per beat, the characters of each line voiced kept as they
  * are, and the hold released once the beat's speech is over, when the
  * whole is reported. `site` is where the user can buy minutes.
+ *
+ * A refusal holds new lines back with captions while it stands: until
+ * the hour's limit has room, when the story's alarm voices them; or,
+ * for minutes, until it is asked again, after RECHECK_MS, as the story
+ * is opened or played (core's revoice).
  */
 export function speechMeter(
   access: UsageContextAccess,
   site: string,
 ): StoryMeter {
-  let latest: Refusal | undefined;
+  let latest: { refusal: Refusal; at: number } | undefined;
   // What the latest admission left, and when.
   let left: { month: number; hour: number; at: number } | undefined;
   // What the readout last said of voice, so it is said once.
   let told: string | undefined;
-  const standing = () =>
-    latest !== undefined && latest.until > Date.now() ? latest : undefined;
+  const standing = (): Refusal | undefined => {
+    if (latest === undefined) {
+      return undefined;
+    }
+    const now = Date.now();
+    const r = latest.refusal;
+    const until =
+      r.reason === "rate" ? r.until : Math.min(r.until, latest.at + RECHECK_MS);
+    return until > now ? r : undefined;
+  };
   return {
     async admit(characters: number): Promise<SpeechGrant> {
       const admitted = await admit(access, {
         kind: "voice",
         amount: characters,
       });
-      latest = admitted.refusal ?? undefined;
+      const now = Date.now();
+      latest =
+        admitted.refusal === null
+          ? undefined
+          : { refusal: admitted.refusal, at: now };
+      const until = admitted.refusal?.until;
+      if (until !== undefined && until - now <= HEAL_WITHIN_MS) {
+        // The lines it leaves with captions are voiced once it ends.
+        NarrationOps.later(
+          { context: access.context },
+          now,
+          Math.max(0, until - now) + 1000,
+        ).catch((err: unknown) => console.error(err));
+      }
       left =
         admitted.left === undefined
           ? undefined

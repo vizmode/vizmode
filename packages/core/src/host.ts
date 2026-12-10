@@ -11,6 +11,7 @@ import type { Library } from "@vizmode/scene/fold";
 import type { Shaper } from "@vizmode/scene";
 import type { Engine } from "./jobs.ts";
 import type { SeriesKeeper } from "./series.ts";
+import type { Concurrency } from "./speech.ts";
 import type {
   CheckedBeat,
   SessionRecord,
@@ -104,6 +105,8 @@ export interface Speech {
   readonly audio: Uint8Array;
   readonly type: string;
   readonly alignment: Alignment;
+  /** The account's requests open as the service answered, if it said. */
+  readonly concurrency?: Concurrency;
 }
 
 /** Speaks a line. Context lines shape the prosody across the join. */

@@ -5,7 +5,8 @@
  *   GET  /review/stats
  *       both Workers' totals (census/census.ts's Stats): accounts and
  *       usage from vizmode-auth, stories, series and the queues from
- *       the PublicDomain; bare numbers, never whose
+ *       the PublicDomain, and the gate from the VoiceDomain; bare
+ *       numbers, never whose
  *   POST /review/stats/backfill                {"family", "objects"}
  *       one batch of the backfill: each object of the family's ("people",
  *       PersonDomain ids; "studios", StudioDomain ids; at most 100, as
@@ -31,6 +32,7 @@ import { VISIT_BATCH, isObjects, visitStudios } from "../census/census-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import { publicDomain } from "../public/public-client.ts";
 import { HttpError, json } from "../util/http.ts";
+import { voiceDomain } from "../voice/voice-client.ts";
 
 export const STATS_PATH = "/review/stats";
 
@@ -79,11 +81,17 @@ export async function statsRoute(
       throw new HttpError(405, "read the totals with GET");
     }
     const now = Date.now();
-    const [people, stories] = await Promise.all([
+    const [people, stories, gate] = await Promise.all([
       env.AUTH.census(),
       publicDomain(env).storiesCensus(now),
+      voiceDomain(env).gateStatus(),
     ]);
-    const stats: Stats = { at: new Date(now).toISOString(), people, stories };
+    const stats: Stats = {
+      at: new Date(now).toISOString(),
+      people,
+      stories,
+      voice: { gate },
+    };
     return json(stats);
   }
   if (request.method !== "POST") {

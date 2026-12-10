@@ -148,7 +148,7 @@ void suite("metered speech", () => {
     // It names the lines waiting for voice, as scene_get reads it.
     assert.ok(
       readout.includes(
-        "\nvoice: not voiced yet: b1 l1, l2, l3; b2 l1 (voice is paused). They play with captions until then, and are voiced on their own once voice resumes. Nothing needs to be sent again.\n",
+        "\nvoice: not voiced yet: b1 l1, l2, l3; b2 l1 (voice is paused). They play with captions until then, and are voiced on their own once voice resumes, when the pause's own voice line says. Nothing needs to be sent or committed again.\n",
       ),
       readout,
     );

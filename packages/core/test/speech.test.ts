@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Speech, TTSProvider } from "../src/host.ts";
 import { ElevenLabs } from "../src/elevenlabs.ts";
-import { SpeechError, SpeechQueue, queuedSpeech } from "../src/speech.ts";
+import type { SpeechGate, SpeechOutcome } from "../src/speech.ts";
+import {
+  SpeechError,
+  SpeechQueue,
+  concurrencyOf,
+  queuedSpeech,
+} from "../src/speech.ts";
 
 const speech: Speech = {
   audio: new Uint8Array([1]),
@@ -204,5 +210,93 @@ void suite("speech requests", () => {
   void test("a concurrency that is not a count is refused", () => {
     assert.throws(() => new SpeechQueue(0), /1 or more/);
     assert.throws(() => new SpeechQueue(2.5), /1 or more/);
+  });
+
+  void test("ElevenLabs' answers and refusals say the account's requests open, and its most", async () => {
+    const answering = (status: number, headers: Record<string, string>) =>
+      new ElevenLabs({
+        apiKey: "k",
+        voice: "v",
+        model: "m",
+        fetch: () =>
+          Promise.resolve(
+            new Response(
+              status === 200
+                ? `${JSON.stringify({ audio_base64: "AAAA" })}\n`
+                : '{"detail":{"status":"concurrent_limit_exceeded"}}',
+              { status, headers },
+            ),
+          ),
+      });
+    const said = await answering(200, {
+      "current-concurrent-requests": "3",
+      "maximum-concurrent-requests": "10",
+    }).speak("x", {});
+    assert.deepEqual(said.concurrency, { current: 3, maximum: 10 });
+    const err = await answering(429, {
+      "current-concurrent-requests": "10",
+      "maximum-concurrent-requests": "10",
+    })
+      .speak("x", {})
+      .catch((e: unknown) => e);
+    assert.ok(err instanceof SpeechError);
+    assert.deepEqual(err.concurrency, { current: 10, maximum: 10 });
+    // Without the headers, or with ones that are not counts, nothing.
+    assert.equal(
+      (await answering(200, {}).speak("x", {})).concurrency,
+      undefined,
+    );
+    assert.equal(
+      concurrencyOf(
+        new Headers({
+          "current-concurrent-requests": "1",
+          "maximum-concurrent-requests": "0",
+        }),
+      ),
+      undefined,
+    );
+  });
+
+  void test("the queue runs no more at once than the service says the account allows", async () => {
+    let open = 0;
+    let most = 0;
+    const tts: TTSProvider = {
+      voiceKey: "fake",
+      async speak() {
+        open++;
+        most = Math.max(most, open);
+        await new Promise((r) => setTimeout(r, 5));
+        open--;
+        return { ...speech, concurrency: { current: open + 1, maximum: 2 } };
+      },
+    };
+    const queue = new SpeechQueue(5);
+    const queued = queuedSpeech(tts, queue, noWait);
+    await queued.speak("first", {});
+    assert.equal(queue.allowed, 2);
+    await Promise.all(
+      Array.from({ length: 10 }, (_, i) => queued.speak(`line ${i}`, {})),
+    );
+    assert.equal(most, 2);
+    // Told it allows more, the queue goes back up to its own bound.
+    queue.learn(20);
+    assert.equal(queue.allowed, 5);
+  });
+
+  void test("with a gate, each try holds a slot, returned with what the service said, and a retry keeps its place", async () => {
+    const asked: number[] = [];
+    const returned: SpeechOutcome[] = [];
+    const gate: SpeechGate = {
+      acquire(since) {
+        asked.push(since);
+        return Promise.resolve({ release: (o) => returned.push(o) });
+      },
+    };
+    const { tts } = service(5, 1);
+    const queued = queuedSpeech(tts, new SpeechQueue(3), { ...noWait, gate });
+    await queued.speak("x", {});
+    assert.equal(asked.length, 2, "the refused try and the one after");
+    assert.equal(asked[0], asked[1], "asked again in its place");
+    assert.deepEqual(returned, [{ refused: true }, { refused: false }]);
   });
 });

@@ -617,7 +617,6 @@ StoryDomain keeps a numbered usage outbox and reports in batches after the work,
 **Also from the agent:** an undisposed RPC result returned to a Durable Object blocked eviction; `usage-ops.admit` now copies and disposes it.
 
 **Open:**
-- the global monthly budget on free voice, which costs.md calls the key guardrail (it needs a global counter);
 - the privacy page naming Stripe;
 - ElevenLabs' resale terms;
 - a story deleted mid-speech undercounts that beat.
@@ -1656,3 +1655,38 @@ Built on branch `edge-cache-public-assets` from origin/main (`8fa6548`), not mer
 - `mcp/test/pictures.test.ts`, in workerd: the redirecting address is fetched on both submissions, and its share, export, consent and review are as before. The old URL-named story's next beat fetches `dot` again and takes the name `dot`, with the same key, and the old row stays unchanged. 17 pictures in one call take none. The two hourly-limit tests pre-fill the person's `picture` bucket (`LimitBucket`) to a few left, rather than making 600 calls.
 - `series-publish` and `series-service` count to `LIMITS.publish.capacity` rather than ten.
 - `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,124 tests, 3,121 pass and 1 skipped, none failed. Two were cancelled at their timeout under the full run's load: `host-local`'s `cli.test.ts` delete and video export, the flake noted above. The file passes alone, 6 of 6. The e2e `mcp` pictures passes in Chromium and WebKit.
+
+## One gate on ElevenLabs for every story (2026-12-10, #176)
+
+**Before:** each hosted story's isolate queued its own speech requests, at most `SPEECH_CONCURRENCY` (5) at once, and nothing held the stories together. Ten stories voicing at once could ask for 50 requests from an account allowed 10, and only ElevenLabs' 429s and our retries held them back.
+
+**Built:** a `VoiceDomain`, one Durable Object for the whole service by name (`src/voice/`), holding one aspect, the gate (`src/gate/`).
+- **Every try of every line takes a slot** before its ElevenLabs request and returns it after (core's `queuedSpeech` with a `SpeechGate`; `voice-client.ts`'s `voiceGate`). The per-story `SPEECH_CONCURRENCY` stays as a bound beneath it.
+- **The limit is ElevenLabs' own.** The gate starts at `VIZMODE_VOICE_CONCURRENCY` (10, Pro's) and takes `maximum-concurrent-requests` from every answer and refusal. Requests ElevenLabs counts (`current-concurrent-requests`) beyond the most the gate had open meanwhile are someone else's on the same account, and are left room for for 30 s after they last show.
+- **First come, first served.** A request waits in line by when its line first asked, kept across retries, so one refused and tried again keeps its place. A returned slot goes to the head of the line at once. One call waits up to 20 s and then asks again, so waiting never fails.
+- **A 429 pauses every grant** for the Retry-After, or for half a second doubling to 8 s while refusals go on; an answer resets it. The refused request asks again in its place.
+- **A slot not returned within a minute is taken back**, so a story evicted mid-request holds none.
+- **In memory.** The gate needs nothing to outlive the requests it coordinates. A restarted object (a deploy) forgets its slots; their requests end within seconds and ElevenLabs' refusals cover the moment. It is off every read path.
+- **A gate that can't be reached lets the request through ungated**, logged, rather than silencing the line: the story's own bound and ElevenLabs' 429s still hold.
+- **The tests' voice passes the gate too**, so every hosted narration test exercises it.
+- **Locally** there is one process and no gate. Its queue now honors the same headers: once ElevenLabs says the account's most, `SpeechQueue` runs no more than that at once (`learn`), whatever `VIZMODE_TTS_CONCURRENCY` asked. `current-concurrent-requests` isn't used locally: another process on the same key is still met by 429 and retry.
+
+**Measured, local workerd** (`mcp/test/voice-gate.test.ts`, 500 uncontended slots through the stories' own client): an acquire, which a line waits on, takes **1.7 ms** on average (the first, which wakes the object, 50 ms); an acquire and a release, each awaited, 1.3 ms. The release isn't awaited on a line's path. In production the object lives in one place, so a story far from it adds a network round trip; not measured, since nothing was deployed.
+
+**Verified** (local; nothing deployed): `mcp/test/voice-gate.test.ts`, in workerd, through a Worker bound to the VoiceDomain as stories are, with a fake ElevenLabs that answers with its concurrency headers:
+- the configured 10 until an answer says 3; then five asking at once get three slots; an answer counting one more than the gate let through leaves room for it (allowed 2);
+- first come, first served, a retried request ahead of two later ones, equal times in arrival order;
+- a 429's Retry-After of 1 s waited out, then pauses doubling while refusals go on, and none after an answer;
+- a slot never returned taken back after its time (400 ms here), and returning it late changes nothing;
+- 12 stories of 5 lines against an account allowing 4: every line spoken, never more than 4 open; once learned, 20 stories of 5 lines with no refusal and exactly 4 open at most;
+- `core/test/speech.test.ts`: ElevenLabs' answers and refusals carry the headers; the queue learns the account's most; each try holds and returns a slot, a retry asking with the same `since`.
+- `mcp/test/census-counts.test.ts`: `review stats` shows the gate's row, "Voice gate  3 of 9 open (the account allows 10) · 2 waiting", and says when grants are paused after a refusal.
+- **Deploy order** is unchanged, vizmode-auth then vizmode-mcp: only vizmode-mcp's own StoryDomains call the VoiceDomain, and vizmode-mcp's v4 migration makes it.
+- `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,137 tests, 3,136 passed and 1 skipped, none failed or cancelled. The e2e `mcp` pictures (voiced by the tests' voice, through the gate) and credits pass, 3 of 3.
+
+**Pause readouts, from feedback.** Two hosted reports (`review feedback`, 2026-12-09T04:05:27.784Z-fcbacd6d and 04:07:06.218Z-98942214) said "voice: paused … hourly limit" didn't tell the agent whether lines left with captions are voiced later. Every pause line now says what happens to them and when:
+- the hourly limit's: "then are voiced on their own once it has room, in about 12 minutes; nothing needs sending again". That is true, since the story's alarm now voices them when a pause within the hour ends (usage-ops.ts's `HEAL_WITHIN_MS`, through narration-ops.ts), with nothing sent again;
+- the person's own minutes: "then are voiced on their own when the story is next opened or played after the free 10 minutes refill on January 1 or more are bought". A story asks again 5 minutes after such a refusal (`RECHECK_MS`) rather than waiting for the month, so minutes bought voice the held lines on the next opening or play (core's `revoice`);
+- the held lines' line: "once voice resumes, when the pause's own voice line says. Nothing needs to be sent or committed again."
+
+Both reports were acknowledged (`review feedback ack`, which takes no note; this entry is the note). Their other points, nested keys and rebinding a component, are not taken up here. `mcp/test/usage-text.test.ts` holds the new lines, each within 320 characters.

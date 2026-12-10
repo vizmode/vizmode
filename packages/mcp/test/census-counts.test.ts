@@ -466,6 +466,24 @@ void suite("review stats's table", () => {
     assert.doesNotMatch(both, /≥/);
     assert.match(both, /^Narration +December 12,900 characters \(15 min\)/m);
     assert.match(both, /^Active +2 of 4 people in the last 7 days$/m);
+    // The VoiceDomain's gate, from a Worker that has one.
+    const gate = (pausedUntil: number) => ({
+      allowed: 9,
+      limit: 10,
+      external: 1,
+      held: 3,
+      waiting: 2,
+      pausedUntil,
+      most: 7,
+    });
+    assert.match(
+      statsText({ ...statsOf(), voice: { gate: gate(0) } }),
+      /^Narration .*\nVoice gate +3 of 9 open \(the account allows 10\) · 2 waiting\nExports /m,
+    );
+    assert.match(
+      statsText({ ...statsOf(), voice: { gate: gate(T0) } }),
+      /^Voice gate +3 of 9 open \(the account allows 10\) · 2 waiting · paused after a refusal$/m,
+    );
   });
 
   void test("its help says what every number counts, and how the backfill makes them exact", async () => {

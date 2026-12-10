@@ -71,6 +71,7 @@ import * as NarrationOps from "../narration/narration-ops.ts";
 import { HttpError } from "../util/http.ts";
 import * as TestFaults from "../util/test-faults.ts";
 import { SocketChannel } from "../viewer/viewer-ops.ts";
+import { voiceGate } from "../voice/voice-client.ts";
 import type * as Story from "./story.ts";
 import * as StorySql from "./story-sql.ts";
 
@@ -188,28 +189,35 @@ function prefsOf(context: Story.Context): PrefsStore {
  * holds as a secret; it never reaches a viewer, which fetches only the
  * audio from R2. Null without a key, or with VIZMODE_TTS=off: viewers
  * then show captions, and nothing speaks in a browser's voice.
+ *
+ * Each request waits its turn twice: in the isolate's queue, at most
+ * SPEECH_CONCURRENCY at once, and at the service's one gate, which
+ * holds every story's requests under the account's limit (gate/). The
+ * tests' voice passes both, as ElevenLabs' does.
  */
 let speechQueue: SpeechQueue | undefined;
 function ttsOf(env: Env): TTSProvider | null {
-  if (TestFaults.testFault(env, "test-voice") !== undefined) {
-    return TestFaults.testVoice;
-  }
-  const apiKey = env.ELEVENLABS_API_KEY;
-  if (apiKey === undefined || apiKey === "" || env.VIZMODE_TTS === "off") {
+  const voice: TTSProvider | null =
+    TestFaults.testFault(env, "test-voice") !== undefined
+      ? TestFaults.testVoice
+      : env.ELEVENLABS_API_KEY === undefined ||
+          env.ELEVENLABS_API_KEY === "" ||
+          env.VIZMODE_TTS === "off"
+        ? null
+        : new ElevenLabs({
+            apiKey: env.ELEVENLABS_API_KEY,
+            voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
+            model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
+            // The key is the service's, so a person's readout doesn't
+            // repeat what ElevenLabs says of the account, its credits
+            // left.
+            echo: false,
+          });
+  if (voice === null) {
     return null;
   }
   speechQueue ??= new SpeechQueue(SPEECH_CONCURRENCY);
-  return queuedSpeech(
-    new ElevenLabs({
-      apiKey,
-      voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
-      model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
-      // The key is the service's, so a person's readout doesn't repeat
-      // what ElevenLabs says of the account, its credits left.
-      echo: false,
-    }),
-    speechQueue,
-  );
+  return queuedSpeech(voice, speechQueue, { gate: voiceGate(env) });
 }
 
 /**

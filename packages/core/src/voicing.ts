@@ -85,7 +85,7 @@ export function voiceLines(
     held.length === 0
       ? []
       : [
-          `voice: not voiced yet: ${which(held)} (voice is paused). ${held.length === 1 ? "It plays" : "They play"} with captions until then, and ${held.length === 1 ? "is" : "are"} voiced on ${held.length === 1 ? "its" : "their"} own once voice resumes. Nothing needs to be sent again.`,
+          `voice: not voiced yet: ${which(held)} (voice is paused). ${held.length === 1 ? "It plays" : "They play"} with captions until then, and ${held.length === 1 ? "is" : "are"} voiced on ${held.length === 1 ? "its" : "their"} own once voice resumes, when the pause's own voice line says. Nothing needs to be sent or committed again.`,
         ];
   const making =
     slow.length === 0
