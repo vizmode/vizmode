@@ -77,11 +77,16 @@ export interface SeriesStory {
   readonly description: string | null;
   /** How long it plays, where the service can say. */
   readonly durationSeconds: number | null;
-  /**
-   * Its gallery id while it is published, whose poster is
-   * /gallery/<id>/poster.png; null otherwise.
-   */
+  /** Its gallery id while it is published; null otherwise. */
   readonly galleryId: string | null;
+  /**
+   * The revision its page plays for anyone but its owner, whose poster
+   * is /story/<page>/r/<revision>/poster.png, kept for good: the one
+   * review approved while it is published, else the snapshot kept while
+   * it is shared. Absent in its owner's view, which follows the story
+   * live at /story/<page>/poster.png.
+   */
+  readonly revision?: string;
   /** Its owner's view alone: where it is narrower than the series. */
   readonly narrower?: Narrower | null;
   /**

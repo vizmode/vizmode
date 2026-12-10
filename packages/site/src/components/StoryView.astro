@@ -14,6 +14,7 @@ import SeriesPanel from "./SeriesPanel.astro";
 import type { UpNextStory } from "../islands/StoryPlayer.tsx";
 import { duration } from "../present.ts";
 import { seriesPath } from "../series-paths.ts";
+import { posterPath } from "../story-paths.ts";
 import type { VideoRights } from "../license.ts";
 import StoryPlayer from "../islands/StoryPlayer.tsx";
 import { sessionPlayer, storyPlayer } from "../player.ts";
@@ -102,7 +103,7 @@ const upNext: UpNextStory | undefined =
         title: following.title,
         label: `Up next · ${series.position + 1} of ${series.count}`,
         length: following.durationSeconds === null ? null : duration(following.durationSeconds),
-        poster: `/story/${encodeURIComponent(following.page)}/poster.png`,
+        poster: posterPath(following.page, following.revision),
       };
 ---
 

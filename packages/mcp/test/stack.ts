@@ -26,6 +26,14 @@ export const siteFixture = new URL("./fixtures/site.ts", import.meta.url);
 export const built = fs.existsSync(
   new URL("../dist/builds.txt", import.meta.url),
 );
+/** The site as `pnpm build` built it, which `stack({ web: true })` runs. */
+export const webConfig = new URL(
+  "../../site/dist/server/wrangler.json",
+  import.meta.url,
+);
+export const webBuilt = built && fs.existsSync(webConfig);
+/** The built site's origin, as its local config names it. */
+export const WEB = "http://localhost:4321";
 
 /**
  * A deploy builds the site for production into the same folder the
@@ -73,6 +81,8 @@ export interface Stack {
   readonly url: URL;
   /** Reaches the web app's stand-in (fixtures/site.ts). */
   readonly site: Fetch;
+  /** Reaches the site as `pnpm build` built it, at WEB, where asked for. */
+  readonly web?: Fetch;
 }
 
 export async function stack(
@@ -81,6 +91,8 @@ export async function stack(
     readonly authVars?: Record<string, string>;
     /** An ElevenLabs key; the network guard refuses any use of it. */
     readonly speechKey?: string;
+    /** Runs the built site too (webConfig), with these vars. */
+    readonly web?: Record<string, string>;
   } = {},
 ): Promise<Stack> {
   const server = createTestHarness({
@@ -149,12 +161,21 @@ export async function stack(
           ],
         },
       },
+      ...(o.web === undefined
+        ? []
+        : [
+            {
+              configPath: webConfig,
+              vars: { VIZMODE_STORIES: "service", ...o.web },
+            },
+          ]),
     ],
   });
   const { url } = await server.listen();
   const mcp = server.getWorker("vizmode-mcp");
   const auth = server.getWorker("vizmode-auth");
   const site = server.getWorker("site");
+  const web = o.web === undefined ? undefined : server.getWorker("vizmode");
   const fetch: Fetch = (input, init) => {
     const u = new URL(input);
     // The harness's fetch is undici's, typed as Workers' own; the same
@@ -176,6 +197,15 @@ export async function stack(
         new URL(input, "http://site"),
         init as never,
       ) as unknown as Promise<Response>,
+    ...(web === undefined
+      ? {}
+      : {
+          web: (input: string | URL, init?: RequestInit) =>
+            web.fetch(new URL(input, WEB), {
+              redirect: "manual",
+              ...init,
+            } as never) as unknown as Promise<Response>,
+        }),
   };
 }
 

@@ -9,6 +9,8 @@ import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 export interface PosterImageProps {
   /** The dark picture; the light one sits beside it. */
   readonly src: string;
+  /** The light picture, where it is not beside the dark one. */
+  readonly light?: string;
   readonly width: number;
   readonly height: number;
   readonly eager?: boolean;
@@ -17,6 +19,7 @@ export interface PosterImageProps {
 
 export default function PosterImage({
   src,
+  light,
   width,
   height,
   eager = false,
@@ -24,7 +27,7 @@ export default function PosterImage({
 }: PosterImageProps) {
   return (
     <picture>
-      <source srcSet={lightPoster(src)} media={LIGHT_MEDIA} />
+      <source srcSet={light ?? lightPoster(src)} media={LIGHT_MEDIA} />
       <img
         {...(className === undefined ? {} : { className })}
         src={src}

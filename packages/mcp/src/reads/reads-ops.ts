@@ -1006,16 +1006,19 @@ async function seenAt(
       storyId: m.storyId,
       page: m.page!,
       card: cards.get(m.storyId) ?? null,
-      about: abouts.get(m.storyId) ?? null,
+      about: abouts.get(m.storyId)?.about ?? null,
+      revision: abouts.get(m.storyId)?.revision ?? null,
     })),
   };
 }
 
-/** The snapshot's words of each story shared by link, those with one. */
+/** The snapshot of each story shared by link, its words and revision, those with one. */
 async function aboutsOf(
   db: Db,
   storyIds: readonly string[],
-): Promise<Map<string, Share.About>> {
+): Promise<
+  Map<string, { readonly about: Share.About; readonly revision: string }>
+> {
   if (storyIds.length === 0) {
     return new Map();
   }
@@ -1033,7 +1036,9 @@ async function aboutsOf(
     found
       .map((r) => ShareSql.fromRow(r))
       .flatMap((s) =>
-        s.about === null ? [] : [[s.storyId, s.about] as const],
+        s.about === null || s.revision === null
+          ? []
+          : [[s.storyId, { about: s.about, revision: s.revision }] as const],
       ),
   );
 }
@@ -1102,7 +1107,11 @@ export async function gallerySeries(
     category: s.category ?? cover.card.category,
     stories: shown.length,
     durationSeconds: shown.reduce((t, m) => t + m.card.durationSeconds, 0),
-    cover: { id: cover.card.id, page: cover.page },
+    cover: {
+      id: cover.card.id,
+      page: cover.page,
+      revision: cover.card.revision,
+    },
     updatedAt: shown
       .map((m) => m.card.publishedAt)
       .reduce((a, b) => (a > b ? a : b)),

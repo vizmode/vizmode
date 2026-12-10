@@ -362,6 +362,7 @@ function entryOf(
 ): Omit<GalleryEntry, "page" | "views"> {
   return {
     id: val.galleryId,
+    revision: val.revision,
     title: val.entry.title,
     description: val.entry.description,
     category: val.category,
@@ -384,6 +385,7 @@ export function cardOf(row: PublicationSql.CardRow): Card {
   const card = JSON.parse(row.card) as Omit<Publication.Entry, "narration">;
   return {
     id: row.galleryId,
+    revision: row.revision,
     title: card.title,
     description: card.description,
     category: row.category as CategoryId,

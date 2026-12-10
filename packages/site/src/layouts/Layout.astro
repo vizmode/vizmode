@@ -12,6 +12,10 @@ import { GITHUB_URL } from "../install/clients.ts";
 import "@vizmode/ui/tokens.css";
 import "@vizmode/ui/components.css";
 import "../styles/site.css";
+// The faces the page needs first, at the addresses the styles name them
+// by: their digests, kept for good (scripts/assets.ts).
+import interRegular from "../../type/Inter-Regular.woff2?url";
+import interDisplay from "../../type/InterDisplay-SemiBold.woff2?url";
 
 interface Props {
   /** The page's own title; the site's name follows it. Absent on home. */
@@ -64,8 +68,8 @@ const current = (prefix: string) =>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preload" href="/type/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/type/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={interRegular} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={interDisplay} as="font" type="font/woff2" crossorigin />
     {social.map((tag) => <meta {...tag} />)}
     <slot name="head" />
     <Analytics />

@@ -12,7 +12,10 @@ import type { EdgeStore, Through } from "../src/edge-cache.ts";
 import {
   CACHE_STATUS,
   EDGE_HEADER,
+  REVISION_SECONDS,
+  UNPURGED_SECONDS,
   cacheKey,
+  keptForGood,
   markEdge,
   readEdge,
   sameForEveryone,
@@ -170,7 +173,77 @@ void suite("the edge cache", () => {
     );
   });
 
-  void test("keeps only a 200 with no Set-Cookie, of a GET, and nothing at all while off", async () => {
+  /** A revision's part as the service serves it, with this Cache-Control. */
+  const revisionPart = (cacheControl: string, served: { n: number }) => () => {
+    served.n++;
+    const headers = new Headers({
+      "content-type": "image/png",
+      "cache-control": cacheControl,
+    });
+    markEdge(headers, { seconds: REVISION_SECONDS, tags: ["p:abc"] });
+    return Promise.resolve(new Response("png", { headers }));
+  };
+
+  void test("keeps a published revision's part while off, where no purge reaches it, for UNPURGED_SECONDS", async () => {
+    const store = memoryStore();
+    const served = { n: 0 };
+    const part = revisionPart("public, max-age=31536000, immutable", served);
+    const path = "/story/abc/r/rev1/poster.png";
+    const first = await through(store, path, part, { enabled: false });
+    assert.equal(first.response.headers.get(CACHE_STATUS), "miss");
+    assert.equal(
+      store.kept.get(`${ORIGIN}${path}`)!.headers.get("cache-control"),
+      `public, max-age=${UNPURGED_SECONDS}`,
+    );
+    const again = await through(store, path, part, {
+      enabled: false,
+      signedIn: true,
+    });
+    assert.equal(served.n, 1, "answered by the edge");
+    assert.equal(again.response.headers.get(CACHE_STATUS), "hit");
+    assert.equal(
+      again.response.headers.get("cache-control"),
+      "public, max-age=31536000, immutable",
+    );
+    // Where a purge reaches it, until one does: a day at most.
+    const purged = memoryStore();
+    await through(purged, path, part);
+    assert.equal(
+      purged.kept.get(`${ORIGIN}${path}`)!.headers.get("cache-control"),
+      `public, max-age=${REVISION_SECONDS}`,
+    );
+    // A page is kept only where a purge reaches it.
+    await through(store, "/story/abc", page("a published story"), {
+      enabled: false,
+    });
+    assert.equal(store.kept.has(`${ORIGIN}/story/abc`), false);
+  });
+
+  void test("never keeps a revision's private part, a story shared by link alone, in either mode", async () => {
+    for (const enabled of [true, false]) {
+      const store = memoryStore();
+      const served = { n: 0 };
+      const part = revisionPart("private, max-age=31536000, immutable", served);
+      const path = "/story/abc/r/rev1/story.json";
+      await through(store, path, part, { enabled });
+      const again = await through(store, path, part, { enabled });
+      assert.equal(store.kept.size, 0, `nothing kept, enabled ${enabled}`);
+      assert.equal(served.n, 2, "the service asked each time");
+      assert.equal(again.response.headers.get(CACHE_STATUS), "miss");
+      assert.equal(
+        again.response.headers.get("cache-control"),
+        "private, max-age=31536000, immutable",
+      );
+    }
+    assert.ok(keptForGood("public, max-age=31536000, immutable, no-transform"));
+    assert.ok(!keptForGood("public, max-age=31536000"));
+    assert.ok(!keptForGood("private, max-age=31536000, immutable"));
+    assert.ok(!keptForGood("public, immutable, no-store"));
+    assert.ok(!keptForGood("no-cache"));
+    assert.ok(!keptForGood(null));
+  });
+
+  void test("keeps only a 200 with no Set-Cookie, of a GET, and no page at all while off", async () => {
     const store = memoryStore();
     const missing = () => {
       const headers = new Headers();

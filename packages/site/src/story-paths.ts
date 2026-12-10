@@ -26,3 +26,15 @@ export function storyUrl(origin: string, page: string): string {
 export function revisionPath(page: string, revision: string): string {
   return `${storyPath(page)}/r/${encodeURIComponent(revision)}`;
 }
+
+/**
+ * A story's dark poster, its light one beside it (poster.ts): at the
+ * revision anyone sees, kept for good by browsers and the edge, where
+ * it is known; else at the story's own address, which follows it live
+ * for its owner and is asked again each time.
+ */
+export function posterPath(page: string, revision?: string | null): string {
+  return revision == null
+    ? `${storyPath(page)}/poster.png`
+    : `${revisionPath(page, revision)}/poster.png`;
+}

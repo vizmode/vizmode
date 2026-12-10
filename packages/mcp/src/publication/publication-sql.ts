@@ -459,6 +459,8 @@ interface CardRow {
   readonly credit: string | null;
   /** For a fork, the original as it was submitted (Publication.Origin), JSON. */
   readonly origin: string | null;
+  /** The revision review approved, whose posters the card shows. */
+  readonly revision: string;
   /** How well it matched, lower first (scoreSql); null without terms. */
   readonly score: number | null;
   /**
@@ -497,7 +499,7 @@ const CARD =
   "json_remove(p.entry, '$.narration') AS card, p.forkedFrom AS forkedFrom, " +
   "json_extract(o.entry, '$.title') AS forkedTitle, " +
   "p.license AS license, p.licenseVersion AS licenseVersion, " +
-  "p.credit AS credit, p.origin AS origin";
+  "p.credit AS credit, p.origin AS origin, p.revision AS revision";
 
 /** The original a card credits, joined while it is still published. */
 const CREDIT =
@@ -658,7 +660,7 @@ function galleryPageQuery(ask: GalleryAsk): Query {
       " WHERE " +
       where.join(" AND ") +
       ") SELECT galleryId, category, publishedAt, publishedSeq, card, " +
-      "forkedFrom, forkedTitle, license, licenseVersion, credit, origin, " +
+      "forkedFrom, forkedTitle, license, licenseVersion, credit, origin, revision, " +
       "score, at FROM scored" +
       after +
       " ORDER BY score, at " +

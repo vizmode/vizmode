@@ -7,8 +7,28 @@ import Layout from "../layouts/Layout.astro";
 import { CONVERSATION } from "../conversation.ts";
 import { featuredStories } from "../featured.ts";
 import StoryCard from "../islands/StoryCard.tsx";
+import type { Posters } from "../islands/StoryCard.tsx";
+import { lightPoster } from "../poster.ts";
 
 export const prerender = true;
+
+// The featured stories' committed posters, which the build serves at
+// addresses named by their digests, kept for good (featured.ts).
+const committed = import.meta.glob<string>("../../featured/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+function served(poster: string): Posters {
+  const at = (path: string): string => {
+    const url = committed[`../..${path}`];
+    if (url === undefined) {
+      throw new Error(`featured poster ${path} is not committed: run \`pnpm --filter @vizmode/site featured\``);
+    }
+    return url;
+  };
+  return { dark: at(poster), light: at(lightPoster(poster)) };
+}
 
 ---
 
@@ -90,7 +110,7 @@ export const prerender = true;
     <ul class="cards more-stories">
       {
         featuredStories().map(({ story, poster }) => (
-          <StoryCard story={story} poster={poster} compact />
+          <StoryCard story={story} poster={served(poster)} compact />
         ))
       }
     </ul>
