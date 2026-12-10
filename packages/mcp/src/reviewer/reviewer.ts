@@ -40,7 +40,7 @@ import { REASON_LIMIT } from "../publication/publication.ts";
  * The version of the prompt, schema and decision rules: a verdict
  * records it, and one made under another is not reused.
  */
-export const PROMPT_VERSION = "2026-12-09.2";
+export const PROMPT_VERSION = "2026-12-10.1";
 
 /** The model review asks unless the Worker's REVIEW_MODEL names another. */
 export const DEFAULT_REVIEW_MODEL = "claude-haiku-5-5";

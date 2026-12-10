@@ -92,7 +92,7 @@ void suite("the gallery standards page", () => {
   void test("open discussion comes first, and abuse must be shown", () => {
     assert.match(
       OPEN_DISCUSSION[0]!,
-      /^Open discussion comes first\. Ignorance protects abuse/,
+      /^Open discussion comes first\. Any subject can be explained/,
     );
     assert.ok(
       OPEN_DISCUSSION.some((p) =>
