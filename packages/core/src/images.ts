@@ -32,11 +32,10 @@ export const MAX_IMAGE_PIXELS = 40_000_000;
 
 /**
  * The most pictures one call fetches or reads: a beat or a check that
- * gives more https or file addresses the session does not hold is
- * refused before any is taken, so one call holds the session for a
- * bounded time.
+ * gives more https or file addresses is refused before any is taken, so
+ * one call holds the session for a bounded time.
  */
-export const MAX_IMAGE_FETCHES = 8;
+export const MAX_IMAGE_FETCHES = 16;
 
 /** The tool that stores a picture from its data under a name. */
 export const PICTURE_TOOL = "scene_picture";
