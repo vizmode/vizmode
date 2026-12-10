@@ -48,6 +48,8 @@ import type {
 } from "playwright-core";
 import {
   GALLERY_AUDIENCE,
+  OPEN_DISCUSSION,
+  SECOND_CHECK,
   STANDARDS,
   STANDARDS_NOTES,
   STANDARDS_PRINCIPLE,
@@ -695,6 +697,8 @@ void suite(
               }
               for (const words of [
                 GALLERY_AUDIENCE,
+                ...OPEN_DISCUSSION,
+                SECOND_CHECK,
                 STANDARDS_SCOPE,
                 ...STANDARDS_PRINCIPLE,
                 ...STANDARDS_NOTES,

@@ -7,6 +7,8 @@
 import type { Standard } from "@vizmode/core/standards";
 import {
   GALLERY_AUDIENCE,
+  OPEN_DISCUSSION,
+  SECOND_CHECK,
   STANDARDS,
   STANDARDS_NOTES,
   STANDARDS_PRINCIPLE,
@@ -56,6 +58,8 @@ export function updatedOf(version: string = STANDARDS_VERSION): string {
 
 export {
   GALLERY_AUDIENCE,
+  OPEN_DISCUSSION,
+  SECOND_CHECK,
   STANDARDS,
   STANDARDS_NOTES,
   STANDARDS_PRINCIPLE,
