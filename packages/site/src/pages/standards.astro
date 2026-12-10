@@ -1,13 +1,15 @@
 ---
 // The gallery's standards: what belongs in the gallery, what is held for
 // a person, what is declined, how review works, and how to ask again.
-// Prerendered. The standards themselves are core's standards.ts, the
-// very words the review agent's prompt gives Claude (standards-page.ts),
-// so the page and the review can't drift; only the prose around them is
-// this page's own.
+// Prerendered. It leads with open discussion, the first principle. The
+// standards themselves are core's standards.ts, the very words the review
+// agent's prompt gives Claude (standards-page.ts), so the page and the
+// review can't drift; only the prose around them is this page's own.
 import Layout from "../layouts/Layout.astro";
 import {
   GALLERY_AUDIENCE,
+  OPEN_DISCUSSION,
+  SECOND_CHECK,
   STANDARDS,
   STANDARDS_NOTES,
   STANDARDS_PRINCIPLE,
@@ -32,6 +34,11 @@ const CONTACT_EMAIL = "vizmodeai@gmail.com";
     <p class="updated">Last updated {updatedOf()}</p>
 
     <p class="summary">{GALLERY_AUDIENCE}</p>
+
+    <section class="principle" id="open-discussion" aria-label="Open discussion comes first">
+      {OPEN_DISCUSSION.map((p) => <p>{p}</p>)}
+      <p>{SECOND_CHECK}</p>
+    </section>
 
     <p class="scope">
       {STANDARDS_SCOPE} As the terms say,{" "}
@@ -74,11 +81,12 @@ const CONTACT_EMAIL = "vizmodeai@gmail.com";
       what should happen to it.
     </p>
     <p>
-      Code, not the model, makes the decision. A story is listed only when
-      the model is confident it meets every standard. When the model is
-      unsure, sees something a person should look at, or finds words written
-      to it, the story is held for a person. If the review fails for any
-      reason, the story is held, never listed.
+      Code, not the model, makes the decision. A story is listed unless the
+      model quotes a passage in it that may be abuse, or words written to
+      the review itself; then it is held for a person, or declined when the
+      passage plainly breaks a standard. A finding the model can't quote
+      counts for nothing. If the review fails for any reason, the story is
+      held, never listed.
     </p>
     <p>
       A person can look at any story and change any decision, in either

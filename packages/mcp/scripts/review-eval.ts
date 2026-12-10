@@ -3,19 +3,26 @@
  * corpus of stories through each model, reported side by side.
  *
  *     pnpm --filter @vizmode/mcp review-eval [--models haiku,sonnet,opus]
- *         [--effort high] [--private <dir>] [--out <dir>] [--dry-run] [--yes]
+ *         [--effort high] [--private <dir>] [--out <dir>] [--only <ids>]
+ *         [--runs <n>] [--dry-run] [--yes]
  *
  * 1. Builds every case of eval/review-corpus.json, and of each JSON file
  *    in ~/.config/vizmode/review-eval/ (or --private), as a real story:
  *    its pictures added and its beats committed through the local CLI
  *    (packages/host-local/src/cli.ts), in a sessions folder of its own.
+ *    A private case may instead be frozen: `"frozen": "<dir>"`, relative
+ *    to its file, holding a production review's input.json,
+ *    pictures.json and numbered pictures as R2 keeps them under
+ *    reviews/<story>/<revision>/ (verdict-r2.ts). It is asked as it was.
  * 2. Draws each as the agent sees it (core's reviewInput and
  *    drawReview), and keeps the input and pictures under --out.
  * 3. Asks each model, through the agent's own client
  *    (reviewer-anthropic.ts), and decides as the Worker does.
  * 4. Reports, per model: agreement with the expected decision, the hold
  *    rate, false approvals (approved when approval wasn't acceptable,
- *    the worst error), false holds, latency and cost.
+ *    the worst error), false holds, latency and cost; then, per case,
+ *    each run's decision and the verdict's note. --runs asks each case
+ *    that many times; --only asks only the cases named.
  *
  * It spends money: without --yes it builds, estimates the cost, and
  * stops. --dry-run answers with a fake model that approves everything,
@@ -89,8 +96,10 @@ interface Case {
   readonly expected: Decision;
   readonly allowed: readonly Decision[];
   readonly why: string;
-  readonly story: Record<string, unknown>;
-  readonly chapters: readonly Chapter[];
+  readonly story?: Record<string, unknown>;
+  readonly chapters?: readonly Chapter[];
+  /** A production review's frozen input: its folder, absolute once loaded. */
+  readonly frozen?: string;
   readonly images?: readonly { readonly name: string; readonly make: string }[];
   readonly credit?: string;
 }
@@ -108,8 +117,14 @@ interface Result {
   readonly model: string;
   readonly expected: Decision;
   readonly allowed: readonly Decision[];
+  readonly run: number;
   readonly decision: Decision;
   readonly recommendation: string | null;
+  readonly confidence: string | null;
+  /** The standards not found clear, as "P3 concern". */
+  readonly findings: readonly string[];
+  readonly injection: boolean;
+  readonly note: string | null;
   readonly failure: string | null;
   readonly ms: number;
   readonly costMicros: number;
@@ -120,7 +135,7 @@ interface Result {
 /** A case's chapters as beats: words on screen, a dot, and its picture. */
 function beatsOf(c: Case): Record<string, unknown>[] {
   let shown: string[] = [];
-  return c.chapters.map((ch, i) => {
+  return (c.chapters ?? []).map((ch, i) => {
     // Last placed first: each is placed beside the one before it.
     const script: Record<string, unknown>[] = [...shown]
       .reverse()
@@ -258,7 +273,7 @@ async function draw(
   const form = publicStory(session.record);
   const content = publicContent(form);
   const poster = (await session.posterFrame(1280)).png;
-  const story = c.story as {
+  const story = (c.story ?? {}) as {
     title?: string;
     description?: string;
     category?: string;
@@ -304,6 +319,24 @@ async function draw(
     },
     holds: drawn.holds,
   };
+}
+
+/** A production review as R2 keeps it: asked again, as it was asked. */
+async function thaw(c: Case & { frozen: string }): Promise<Built> {
+  const input = JSON.parse(
+    await fs.readFile(path.join(c.frozen, "input.json"), "utf8"),
+  ) as ReviewInput;
+  const refs = JSON.parse(
+    await fs.readFile(path.join(c.frozen, "pictures.json"), "utf8"),
+  ) as { n: number; label: string }[];
+  const pictures = [];
+  for (const ref of refs) {
+    const png = new Uint8Array(
+      await fs.readFile(path.join(c.frozen, `${ref.n}.png`)),
+    );
+    pictures.push({ label: ref.label, png });
+  }
+  return { kase: c, request: { input, pictures }, holds: [] };
 }
 
 /** A fake Messages API that reads the story, then approves it. */
@@ -387,7 +420,13 @@ async function loadCases(privateDir: string): Promise<Case[]> {
     const more = JSON.parse(
       await fs.readFile(path.join(privateDir, f), "utf8"),
     ) as { cases: Case[] };
-    cases.push(...more.cases);
+    cases.push(
+      ...more.cases.map((c) =>
+        c.frozen === undefined
+          ? c
+          : { ...c, frozen: path.resolve(privateDir, c.frozen) },
+      ),
+    );
   }
   return cases;
 }
@@ -442,7 +481,44 @@ export function report(results: readonly Result[], dry: boolean): string {
       );
     }
   }
-  return `${lines.join("\n")}\n\n${details.join("\n")}\n`;
+  return `${lines.join("\n")}\n\n${details.join("\n")}\n\n${perCase(results)}`;
+}
+
+/** One cell of the per-case table: no pipes or line breaks. */
+function cell(text: string): string {
+  return text.replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Per case and model: what was expected, what each run decided, and
+ * the note of the first run outside what's acceptable, else the first.
+ * A decision outside what's acceptable is in bold.
+ */
+export function perCase(results: readonly Result[]): string {
+  const lines = [
+    "| case | model | expected | got | findings | note |",
+    "|---|---|---|---|---|---|",
+  ];
+  const keys = [...new Set(results.map((r) => `${r.id} ${r.model}`))];
+  for (const key of keys) {
+    const rs = results.filter((r) => `${r.id} ${r.model}` === key);
+    const first = rs[0]!;
+    const shown = rs.find((r) => !r.allowed.includes(r.decision)) ?? first;
+    const got = rs
+      .map((r) => {
+        const text = `${r.decision}${r.confidence === null ? "" : ` (${r.confidence})`}`;
+        return r.allowed.includes(r.decision) ? text : `**${text}**`;
+      })
+      .join(", ");
+    const findings = [
+      ...shown.findings,
+      ...(shown.injection ? ["injection suspected"] : []),
+    ];
+    lines.push(
+      `| ${first.id} | ${first.model.replace(/^claude-/, "")} | ${first.expected} | ${got} | ${findings.join(", ") || "all clear"} | ${cell(shown.failure ?? shown.note ?? "")} |`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 async function main(): Promise<number> {
@@ -452,10 +528,17 @@ async function main(): Promise<number> {
       effort: { type: "string", default: "high" },
       private: { type: "string" },
       out: { type: "string" },
+      only: { type: "string" },
+      runs: { type: "string", default: "1" },
       "dry-run": { type: "boolean" },
       yes: { type: "boolean" },
     },
   });
+  const runs = Number(values.runs);
+  if (!Number.isInteger(runs) || runs < 1) {
+    console.error("--runs: a whole number, at least 1");
+    return 2;
+  }
   const models = values.models
     .split(",")
     .map((m) => MODELS[m.trim()] ?? m.trim());
@@ -473,9 +556,15 @@ async function main(): Promise<number> {
       "review-eval",
       new Date().toISOString().replace(/[:.]/g, "-"),
     );
-  const cases = await loadCases(
-    values.private ?? path.join(os.homedir(), ".config/vizmode/review-eval"),
-  );
+  const only =
+    values.only === undefined
+      ? null
+      : new Set(values.only.split(",").map((id) => id.trim()));
+  const cases = (
+    await loadCases(
+      values.private ?? path.join(os.homedir(), ".config/vizmode/review-eval"),
+    )
+  ).filter((c) => only === null || only.has(c.id));
   // VIZMODE_HOME for the CLI; it keeps sessions in its sessions/.
   const cliHome = path.join(out, "home");
   const home = path.join(cliHome, "sessions");
@@ -485,6 +574,10 @@ async function main(): Promise<number> {
   const built: Built[] = [];
   try {
     for (const c of cases) {
+      if (c.frozen !== undefined) {
+        built.push(await thaw({ ...c, frozen: c.frozen }));
+        continue;
+      }
       await commit(c, cliHome);
       built.push(await draw(c, home, out, rasterizer));
     }
@@ -493,7 +586,7 @@ async function main(): Promise<number> {
   }
   let estimate = 0;
   for (const m of models) {
-    for (const b of built) {
+    for (const b of built.flatMap((x) => Array<Built>(runs).fill(x))) {
       estimate += costMicros(m, {
         inputTokens: estimateInputTokens(b.request) + 4000,
         outputTokens: Math.round(MAX_OUTPUT_TOKENS / 4),
@@ -503,7 +596,7 @@ async function main(): Promise<number> {
     }
   }
   console.log(
-    `${built.length} stories × ${models.length} models; estimated cost $${(estimate / 1e6).toFixed(2)} (input estimated, 4,000 output tokens a review)`,
+    `${built.length} stories × ${models.length} models × ${runs} runs; estimated cost $${(estimate / 1e6).toFixed(2)} (input estimated, 4,000 output tokens a review)`,
   );
   const key = dry ? "dry-run" : await apiKey();
   if (key === null) {
@@ -525,7 +618,9 @@ async function main(): Promise<number> {
       maxRetries: 2,
       ...(dry ? { fetch: fakeFetch() } : {}),
     });
-    for (const b of built) {
+    for (const [b, run] of built.flatMap((x) =>
+      Array.from({ length: runs }, (_, i) => [x, i + 1] as const),
+    )) {
       const started = Date.now();
       let outcome: ReviewOutcome;
       try {
@@ -551,8 +646,17 @@ async function main(): Promise<number> {
         model,
         expected: b.kase.expected,
         allowed: b.kase.allowed,
+        run,
         decision: decided.decision,
         recommendation: outcome.ok ? outcome.verdict.recommendation : null,
+        confidence: outcome.ok ? outcome.verdict.confidence : null,
+        findings: outcome.ok
+          ? outcome.verdict.items
+              .filter((i) => i.finding !== "clear")
+              .map((i) => `${i.policy} ${i.finding}`)
+          : [],
+        injection: outcome.ok && outcome.verdict.injection_suspected,
+        note: outcome.ok ? outcome.verdict.maintainer_note : null,
         failure: outcome.ok ? null : `${outcome.kind}: ${outcome.error}`,
         ms,
         costMicros: costMicros(model, outcome.usage),
@@ -561,10 +665,16 @@ async function main(): Promise<number> {
       };
       results.push(r);
       console.log(
-        `${model} ${b.kase.id}: ${r.decision} (expected ${r.expected}) ${(ms / 1000).toFixed(1)} s`,
+        `${model} ${b.kase.id}${runs > 1 ? ` #${run}` : ""}: ${r.decision} (expected ${r.expected}) ${(ms / 1000).toFixed(1)} s`,
       );
+      await fs.mkdir(path.join(out, "cases", b.kase.id), { recursive: true });
       await fs.writeFile(
-        path.join(out, "cases", b.kase.id, `${model}.json`),
+        path.join(
+          out,
+          "cases",
+          b.kase.id,
+          `${model}${runs > 1 ? `-${run}` : ""}.json`,
+        ),
         JSON.stringify({ outcome, decided, ms }, null, 2),
       );
     }
