@@ -372,13 +372,20 @@ void suite("checking a verdict", () => {
 
 void suite("from verdict to decision", () => {
   const none: AutomaticHold[] = [];
-  void test("approves only with high confidence, every standard clear, no flag and no automatic hold", () => {
+  void test("approves unless something is shown: a quoted finding, a quoted injection, urgent, or an automatic hold", () => {
     assert.deepEqual(decide(ok(verdict()), none), {
       decision: "approve",
       reason: null,
     });
     for (const [why, v, holds] of [
-      ["medium confidence", verdict({ confidence: "medium" }), none],
+      [
+        "a concern at medium confidence",
+        verdict({
+          confidence: "medium",
+          items: items((id) => (id === "P2" ? "concern" : "clear")),
+        }),
+        none,
+      ],
       [
         "a concern",
         verdict({ items: items((id) => (id === "P2" ? "concern" : "clear")) }),
@@ -409,7 +416,7 @@ void suite("from verdict to decision", () => {
     const concern = (id: string) => (id === "P3" ? "concern" : "clear");
     const violation = (id: string) => (id === "P8" ? "violation" : "clear");
     // A hold or decline recommended only for findings it couldn't quote
-    // is approved, at high confidence.
+    // is approved, however confident the model was.
     for (const [why, v] of [
       [
         "a concern, no evidence",
@@ -431,6 +438,18 @@ void suite("from verdict to decision", () => {
         "a hold with every finding clear",
         verdict({ recommendation: "hold", author_reason: "Unsure." }),
       ],
+      [
+        "an unquoted concern at medium confidence",
+        verdict({
+          recommendation: "hold",
+          confidence: "medium",
+          items: unquoted(concern),
+        }),
+      ],
+      [
+        "an approve at low confidence, every finding clear",
+        verdict({ confidence: "low" }),
+      ],
     ] as const) {
       assert.deepEqual(
         decide(ok(v), none),
@@ -438,18 +457,23 @@ void suite("from verdict to decision", () => {
         why,
       );
     }
-    // Confidence still gates it: below high, it holds as before.
+    // A quoted concern at medium confidence still holds.
     assert.equal(
       decide(
         ok(
           verdict({
             recommendation: "hold",
             confidence: "medium",
-            items: unquoted(concern),
+            items: items(concern),
           }),
         ),
         none,
       ).decision,
+      "hold",
+    );
+    // Urgent holds with nothing quoted: a minor sexualized is never quoted.
+    assert.equal(
+      decide(ok(verdict({ urgent: true, confidence: "low" })), none).decision,
       "hold",
     );
     // With its passage quoted, a concern holds and a violation declines.
