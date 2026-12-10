@@ -269,6 +269,13 @@ export interface Host {
    */
   readonly images?: ImageFetcher;
   /**
+   * Whether the person can add a picture here from a file
+   * (`vizmode image`): on their own computer, not on the hosted
+   * service. An error about a picture names the file command only
+   * where it works.
+   */
+  readonly imageFiles?: boolean;
+  /**
    * Parts of the readout, and steps after a change is stored, to fail
    * on purpose, by name (snapshot.ts's READOUT_PARTS, session.ts's
    * AFTER_COMMIT and its readout's "fold", "engine" and "events"): for

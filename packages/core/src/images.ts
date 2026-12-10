@@ -2,8 +2,9 @@
  * Pictures in a session: what is accepted, how it is recognized, and
  * where a beat names one to fetch.
  *
- * A picture comes from a file the person names (`vizmode image`) or an
- * https URL a beat gives as an Image's `src`. Either way its bytes are
+ * A picture comes from an https URL a beat gives as an Image's `src`,
+ * on any host, or, on the person's own computer, from a file they name
+ * (`vizmode image`). Either way its bytes are
  * recognized by their own signature, not by a name or a server's word,
  * and only the raster formats every renderer here draws are taken:
  * PNG, JPEG, GIF and WebP. SVG is refused: it can carry scripts and
@@ -16,6 +17,7 @@
  */
 
 import type { ImageInfo, ImageTable } from "@vizmode/scene/fold";
+import { PICTURE_BY_URL } from "@vizmode/scene/fold";
 
 /** The most bytes a picture may have. */
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -23,6 +25,35 @@ export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 /** The most pixels along either side, and in all. */
 export const MAX_IMAGE_SIDE = 8192;
 export const MAX_IMAGE_PIXELS = 40_000_000;
+
+/**
+ * The most pictures one call fetches: a beat or a check that gives more
+ * addresses the session does not hold is refused before any is fetched,
+ * so one call holds the session for a bounded time.
+ */
+export const MAX_IMAGE_FETCHES = 8;
+
+/**
+ * What a picture's "src" may be here, for an error to end with: an https
+ * address anywhere, and a file where the person can add one
+ * (Host.imageFiles).
+ */
+export function pictureHow(files: boolean): string {
+  return files
+    ? `${PICTURE_BY_URL}, or have the person add a file with \`vizmode image <file> --name <name>\` and give that name`
+    : PICTURE_BY_URL;
+}
+
+/**
+ * An error a beat's check gave, with what a picture's "src" may be
+ * said as this host has it: the evaluator knows only what every host
+ * takes.
+ */
+export function pictureError(error: string, files: boolean): string {
+  return files && error.includes("there is no picture")
+    ? error.replace(PICTURE_BY_URL, pictureHow(true))
+    : error;
+}
 
 export type ImageType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
 

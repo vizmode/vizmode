@@ -3,11 +3,12 @@
  * animated like any node, with a caption under it.
  *
  * A picture comes into a session in one of two ways, and the evaluator
- * sees neither: the person names a file (`vizmode image dog.jpg`), or a
- * beat gives an https URL as `src`, which the server fetches before it
- * checks the beat. Either way the session stores the bytes as an asset,
- * as it stores narration, and records the picture's size, so this
- * component can keep its proportions without reading a byte. The
+ * sees neither: a beat gives an https URL as `src`, which the server
+ * fetches before it checks the beat, on any host; or, on the person's
+ * own computer, they name a file (`vizmode image dog.jpg`). Either way
+ * the session stores the bytes as an asset, as it stores narration,
+ * and records the picture's size, so this component can keep its
+ * proportions without reading a byte. The
  * picture keeps its own colors in a light theme; its caption follows
  * the theme.
  */
@@ -19,6 +20,7 @@ import { group, rect, text } from "./draw.ts";
 import type { ImageElement } from "./element.ts";
 import { madeBy } from "./element.ts";
 import { RenderError } from "./flatten.ts";
+import { PICTURE_BY_URL } from "./picture-src.ts";
 import { suggest } from "./suggest.ts";
 
 const props = z.object({
@@ -65,8 +67,7 @@ function lookup(p: Props, ctx: RenderContext): ImageInfo {
     return info;
   }
   const names = ctx.imageNames();
-  const how =
-    'add a file with `vizmode image <file> --name <name>`, or give an https URL as "src"';
+  const how = PICTURE_BY_URL;
   throw new RenderError(
     names.length === 0
       ? `there is no picture "${p.src}": the session holds none yet; ${how}`
@@ -77,7 +78,7 @@ function lookup(p: Props, ctx: RenderContext): ImageInfo {
 
 export const Image = component({
   describe:
-    "A photograph or illustration the session holds, keeping its proportions. src: the name it was added under (the person runs `vizmode image dog.jpg`), or an https URL of a PNG, JPEG, GIF or WebP, which is fetched when the beat is checked. height (3 by default) or width sizes it; given both, it is cropped to fill them. caption puts a line under it; radius rounds its corners; border frames it. Keyed parts: picture, caption.",
+    "A photograph or illustration, keeping its proportions. src: the https address of a PNG, JPEG, GIF or WebP, fetched when the beat is checked, or, where VizMode runs on the person's computer, the name a file was added under (`vizmode image dog.jpg`). height (3 by default) or width sizes it; given both, it is cropped to fill them. caption puts a line under it; radius rounds its corners; border frames it. Keyed parts: picture, caption.",
   props,
   render: (p: Props, ctx) => {
     const info = lookup(p, ctx);
