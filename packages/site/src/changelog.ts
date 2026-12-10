@@ -1,8 +1,7 @@
 /**
  * What the changelog's pages say about the collection: each change's
- * day and time in Pacific time, each day's number and whole count, the
- * pages ten changes long with the days a page boundary splits, and the
- * lede's totals. Everything here is derived from the entries, so the
+ * day and time in Pacific time, each day's number, the pages ten
+ * changes long, and the lede's totals. Everything here is derived from the entries, so the
  * page never states a number of its own (src/pages/changelog/).
  */
 
@@ -93,13 +92,12 @@ export function counted(n: number, thing: string): string {
   return `${n} ${n === 1 ? thing : `${thing}s`}`;
 }
 
-/** A day's tally, "Day 3 · 5 changes"; the start's day may have none. */
-export function tallyOf(day: string, count: number): string {
-  const n = `Day ${dayNumber(day)}`;
-  return count === 0 ? n : `${n} · ${counted(count, "change")}`;
+/** A day's place in the project, "Day 3". */
+export function dayLabel(day: string): string {
+  return `Day ${dayNumber(day)}`;
 }
 
-/** A day's heading's id, which split-day links go to. */
+/** A day's heading's id, which its section is labeled by. */
 export function dayId(day: string): string {
   return `d-${day}`;
 }
@@ -149,64 +147,27 @@ export function pageHref(page: number): string {
 export interface DayRun<T> {
   /** YYYY-MM-DD, Pacific. */
   readonly day: string;
-  /** This page's part of the day, newest first. */
+  /** The day's changes on this page, newest first. */
   readonly entries: readonly T[];
-  /** The whole day's count, across every page. */
-  readonly count: number;
-  /** The page the day began on, where it began on an earlier one. */
-  readonly from?: number;
-  /** The page the day goes on to, where it goes on to a later one. */
-  readonly to?: number;
-  /** Whether the start of the project closes this day. */
-  readonly start: boolean;
 }
 
-/**
- * The days of one page (1-based) of `all`, newest first: each with the
- * page's part of it, the whole day's count, the pages a split day runs
- * on from and to, and on the last page the start of the project.
- */
+/** The days of one page (1-based) of `all`, newest first. */
 export function daysOnPage<T extends Dated>(
   all: readonly T[],
   page: number,
 ): DayRun<T>[] {
-  const counts = new Map<string, number>();
-  for (const e of all) {
-    const d = dayOf(e.date);
-    counts.set(d, (counts.get(d) ?? 0) + 1);
-  }
-  const at = (i: number) => {
-    const e = all[i];
-    return e === undefined ? undefined : dayOf(e.date);
-  };
   const first = (page - 1) * PAGE_SIZE;
-  const shown = all.slice(first, first + PAGE_SIZE);
-  const before = at(first - 1);
-  const after = at(first + PAGE_SIZE);
-
-  const groups: { day: string; entries: T[] }[] = [];
-  for (const e of shown) {
+  const days: { day: string; entries: T[] }[] = [];
+  for (const e of all.slice(first, first + PAGE_SIZE)) {
     const day = dayOf(e.date);
-    const last = groups.at(-1);
+    const last = days.at(-1);
     if (last?.day === day) {
       last.entries.push(e);
     } else {
-      groups.push({ day, entries: [e] });
+      days.push({ day, entries: [e] });
     }
   }
-  const last = page === pageCount(all.length);
-  const startDay = dayOf(START);
-  if (last && groups.at(-1)?.day !== startDay) {
-    groups.push({ day: startDay, entries: [] });
-  }
-  return groups.map(({ day, entries }, i) => ({
-    day,
-    entries,
-    count: counts.get(day) ?? 0,
-    ...(i === 0 && before === day ? { from: page - 1 } : {}),
-    ...(i === groups.length - 1 && after === day ? { to: page + 1 } : {}),
-    start: last && i === groups.length - 1,
-  }));
+  return days;
 }
 
 /** A span of days, "December 6–7", "November 30 – December 2". */

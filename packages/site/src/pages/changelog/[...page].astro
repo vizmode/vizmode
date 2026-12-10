@@ -22,12 +22,12 @@ import {
   anchorOf,
   dateOf,
   dayId,
+  dayLabel,
   daysOnPage,
   ledeOf,
   newestFirst,
   pageCount,
   pageHref,
-  tallyOf,
   timeOf,
   weekdayOf,
 } from "../../changelog.ts";
@@ -115,25 +115,12 @@ const description =
         days.map((run) => (
           <section class="day" aria-labelledby={dayId(run.day)}>
             <header class="day-head">
+              <span class="dot" aria-hidden="true" />
               <h2 id={dayId(run.day)}>
                 <span class="weekday">{weekdayOf(run.day)}</span>{" "}
                 <span class="date">{dateOf(run.day)}</span>
               </h2>
-              <p class="tally">{tallyOf(run.day, run.count)}</p>
-              {run.from !== undefined && (
-                <p class="split">
-                  <a href={`${pageHref(run.from)}#${dayId(run.day)}`}>
-                    Continued from page {run.from}
-                  </a>
-                </p>
-              )}
-              {run.to !== undefined && (
-                <p class="split">
-                  <a href={`${pageHref(run.to)}#${dayId(run.day)}`}>
-                    Continues on page {run.to}
-                  </a>
-                </p>
-              )}
+              <p class="number">{dayLabel(run.day)}</p>
             </header>
             <ol class="entries">
               {run.entries.map(({ entry, anchor, Content, shots }) => (
@@ -189,18 +176,22 @@ const description =
                   </div>
                 </li>
               ))}
-              {run.start && (
-                <li class="origin">
-                  <p class="when">
-                    <time datetime={START.toISOString()}>{timeOf(START)}</time>
-                  </p>
-                  <p class="origin-line">{START_LINE}</p>
-                  <p class="origin-note">{START_NOTE}</p>
-                </li>
-              )}
             </ol>
           </section>
         ))
+      }
+      {
+        n === pages && (
+          <div class="start">
+            <div class="origin">
+              <p class="when">
+                <time datetime={START.toISOString()}>{timeOf(START)}</time>
+              </p>
+              <p class="origin-line">{START_LINE}</p>
+              <p class="origin-note">{START_NOTE}</p>
+            </div>
+          </div>
+        )
       }
     </div>
     <nav class="pager" aria-label="Changelog pages">
@@ -235,14 +226,16 @@ const description =
     --rail-gap: 64px;
     --column: 760px;
     --dot: 9px;
+    /* The middle of the date's line, under its weekday: where the
+       day's dot sits, and where the line begins. */
+    --date-mid: calc(
+      var(--vm-size-sm) * var(--vm-leading-snug) + var(--vm-size-h3) * 0.6
+    );
   }
   @media (max-width: 1100px) {
     .changelog {
       --rail: 148px;
       --rail-gap: 48px;
-    }
-    .day-head .split {
-      font-size: var(--vm-size-xs);
     }
   }
 
@@ -253,17 +246,21 @@ const description =
   }
 
   /* The timeline: one row per day, the day in the rail and its entries
-     beside it. The line runs down the gap, unbroken from day to day. */
+     beside it, and on the last page the start of the project. The line
+     runs down the gap, unbroken from day to day, from the first day's
+     dot to the start's. */
   .timeline {
     position: relative;
   }
-  .day {
+  .day,
+  .start {
     position: relative;
     display: grid;
     grid-template-columns: var(--rail) minmax(0, var(--column));
     column-gap: var(--rail-gap);
   }
-  .day::before {
+  .day::before,
+  .start::before {
     content: "";
     position: absolute;
     top: 0;
@@ -273,17 +270,30 @@ const description =
     background: var(--vm-line);
   }
   .day:first-child::before {
-    top: 10px;
+    top: var(--date-mid);
   }
 
-  /* The day: pinned at the top of the window while its entries scroll,
-     and carried off by the next day's. */
+  /* The day: its date and its dot on the line, pinned together at the
+     top of the window while its entries scroll, and carried off
+     together by the next day's, or by the start of the project. */
   .day-head {
     position: sticky;
     top: var(--vm-space-6);
     align-self: start;
     display: grid;
     gap: var(--vm-space-1);
+  }
+  /* The dot is centered on the line, and its ring in the page's color
+     lets the line pass behind it. */
+  .day-head .dot {
+    position: absolute;
+    top: calc(var(--date-mid) - var(--dot) / 2);
+    left: calc(var(--rail) + var(--rail-gap) / 2 - var(--dot) / 2 + 0.5px);
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
+    background: var(--vm-dim);
+    box-shadow: 0 0 0 4px var(--vm-page);
   }
   .day-head h2 {
     display: grid;
@@ -295,27 +305,11 @@ const description =
     letter-spacing: 0;
     color: var(--vm-dim-text);
   }
-  .day-head .tally {
+  .day-head .number {
     margin: 0;
     font-size: var(--vm-size-sm);
     color: var(--vm-dim-text);
     font-variant-numeric: tabular-nums;
-  }
-  /* Where a page boundary splits the day, a link to its other part. */
-  .day-head .split {
-    margin: var(--vm-space-2) 0 0;
-    font-size: var(--vm-size-sm);
-    color: var(--vm-dim-text);
-  }
-  .day-head .split a {
-    white-space: nowrap;
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--vm-line-strong);
-    text-underline-offset: 3px;
-  }
-  .day-head .split a:hover {
-    color: var(--vm-ink);
   }
 
   .entries {
@@ -327,23 +321,7 @@ const description =
   }
 
   .entry {
-    position: relative;
     scroll-margin-top: var(--vm-space-6);
-  }
-  /* Each entry's dot, on its time. */
-  .entry::before {
-    content: "";
-    position: absolute;
-    top: 7px;
-    left: calc(var(--rail-gap) / -2 - var(--dot) / 2 + 0.5px);
-    width: var(--dot);
-    height: var(--dot);
-    border-radius: 50%;
-    background: var(--vm-line-strong);
-    box-shadow: 0 0 0 4px var(--vm-page);
-  }
-  .entry:first-child::before {
-    background: var(--vm-dim);
   }
 
   .entry .when {
@@ -423,12 +401,15 @@ const description =
   }
 
   /* The start of the project: the last thing on the last page, where the
-     line ends in a solid dot. */
-  .entries:has(.origin) {
-    padding-bottom: 0;
+     line ends in a solid dot. It follows the last day as one more of its
+     entries would, but outside the day's section, so the day's pinned
+     date and dot are carried off before they reach it. */
+  .day:has(+ .start) .entries {
+    padding-bottom: var(--vm-space-10);
   }
   .origin {
     position: relative;
+    grid-column: 2;
   }
   .origin::before {
     content: "";
@@ -468,6 +449,12 @@ const description =
     color: var(--vm-dim-text);
   }
 
+  /* The last day needs no room of its own below it: the pager's margin
+     is the gap, as between two entries. */
+  .day:last-child .entries {
+    padding-bottom: 0;
+  }
+
   /* The pager, under the entries' column: newer on the left, older on
      the right, as the page reads. */
   .pager {
@@ -499,32 +486,29 @@ const description =
     .changelog .intro {
       padding: var(--vm-space-6) 0 var(--vm-space-7);
     }
-    .day {
+    .day,
+    .start {
       display: block;
     }
     .day::before,
-    .entry::before,
+    .start::before,
+    .day-head .dot,
     .origin::before,
     .origin::after {
       display: none;
     }
+    /* One row, as on a wide screen: Newer, the page, Older. */
     .pager {
-      margin-left: 0;
-      grid-template-columns: 1fr 1fr;
-    }
-    .pager .where {
-      grid-row: 1;
-      grid-column: 1 / -1;
-      text-align: center;
+      margin: var(--vm-space-9) 0 0;
+      gap: var(--vm-space-3);
     }
     .day-head {
       top: 0;
       z-index: 1;
       display: flex;
-      flex-wrap: wrap;
       align-items: baseline;
       justify-content: space-between;
-      gap: 0 var(--vm-space-3);
+      gap: var(--vm-space-3);
       margin: 0 calc(-1 * var(--gutter)) var(--vm-space-6);
       padding: var(--vm-space-3) var(--gutter);
       background: var(--vm-page);
@@ -542,16 +526,12 @@ const description =
     .day-head .weekday::after {
       content: ",";
     }
-    .day-head .tally {
+    .day-head .number {
       font-size: var(--vm-size-xs);
       white-space: nowrap;
     }
-    .day-head .split {
-      flex-basis: 100%;
-      margin: 0;
-      font-size: var(--vm-size-xs);
-    }
-    .entries {
+    .entries,
+    .day:has(+ .start) .entries {
       gap: var(--vm-space-9);
       padding-bottom: var(--vm-space-9);
     }

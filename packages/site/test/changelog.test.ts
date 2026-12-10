@@ -1,8 +1,7 @@
 /**
  * The changelog counts everything it says from its entries: each day's
- * number and whole count, in Pacific time; ten changes to a page, with
- * the days a page boundary splits linked both ways; the start of the
- * project closing the last page; and the lede's totals.
+ * number, in Pacific time; ten changes to a page, newest first; and the
+ * lede's totals.
  */
 
 import assert from "node:assert/strict";
@@ -13,6 +12,7 @@ import {
   START,
   anchorOf,
   dateOf,
+  dayLabel,
   dayNumber,
   dayOf,
   daysOnPage,
@@ -20,7 +20,6 @@ import {
   newestFirst,
   pageCount,
   pageHref,
-  tallyOf,
   timeOf,
   weekdayOf,
 } from "../src/changelog.ts";
@@ -47,8 +46,8 @@ void suite("the changelog", () => {
     assert.equal(dayNumber("2026-12-07"), 3);
     assert.equal(weekdayOf("2026-12-07"), "Monday");
     assert.equal(dateOf("2026-12-07"), "December 7");
-    assert.equal(tallyOf("2026-12-07", 5), "Day 3 · 5 changes");
-    assert.equal(tallyOf("2026-12-10", 1), "Day 6 · 1 change");
+    assert.equal(dayLabel("2026-12-07"), "Day 3");
+    assert.equal(dayLabel("2026-12-10"), "Day 6");
   });
 
   void test("anchors each entry by its day and title, and refuses two alike", () => {
@@ -84,8 +83,9 @@ void suite("the changelog", () => {
     );
   });
 
-  void test("splits a day across pages, linked both ways, with the whole day's count", () => {
-    // 1 + 2 + 2 + 5 on page 1, then 9 and 6 split across pages 2 and 3.
+  void test("pages ten changes at a time, grouped by day as they fall", () => {
+    // 1 + 2 + 2 + 5 on page 1, 9 and 1 on page 2, and 5 on page 3: a page
+    // boundary may fall inside a day.
     const all = newestFirst([
       ...day("2026-12-10", 1),
       ...day("2026-12-09", 2),
@@ -96,58 +96,24 @@ void suite("the changelog", () => {
     ]);
     assert.equal(PAGE_SIZE, 10);
     assert.equal(pageCount(all.length), 3);
-
-    const one = daysOnPage(all, 1);
+    const shape = (page: number) =>
+      daysOnPage(all, page).map((d) => [d.day, d.entries.length]);
+    assert.deepEqual(shape(1), [
+      ["2026-12-10", 1],
+      ["2026-12-09", 2],
+      ["2026-12-08", 2],
+      ["2026-12-07", 5],
+    ]);
+    assert.deepEqual(shape(2), [
+      ["2026-12-06", 9],
+      ["2026-12-05", 1],
+    ]);
+    assert.deepEqual(shape(3), [["2026-12-05", 5]]);
     assert.deepEqual(
-      one.map((d) => [d.day, d.entries.length, d.count, d.from, d.to, d.start]),
-      [
-        ["2026-12-10", 1, 1, undefined, undefined, false],
-        ["2026-12-09", 2, 2, undefined, undefined, false],
-        ["2026-12-08", 2, 2, undefined, undefined, false],
-        ["2026-12-07", 5, 5, undefined, undefined, false],
-      ],
+      [1, 2, 3].flatMap((n) => daysOnPage(all, n).flatMap((d) => d.entries)),
+      all,
+      "every change once, in order",
     );
-    const two = daysOnPage(all, 2);
-    assert.deepEqual(
-      two.map((d) => [d.day, d.entries.length, d.count, d.from, d.to, d.start]),
-      [
-        ["2026-12-06", 9, 9, undefined, undefined, false],
-        ["2026-12-05", 1, 6, undefined, 3, false],
-      ],
-    );
-    const three = daysOnPage(all, 3);
-    assert.deepEqual(
-      three.map((d) => [
-        d.day,
-        d.entries.length,
-        d.count,
-        d.from,
-        d.to,
-        d.start,
-      ]),
-      [["2026-12-05", 5, 6, 2, undefined, true]],
-    );
-  });
-
-  void test("links a day that runs over three pages from each to the next", () => {
-    const all = newestFirst(day("2026-12-06", 23));
-    const middle = daysOnPage(all, 2);
-    assert.deepEqual(
-      middle.map((d) => [d.entries.length, d.count, d.from, d.to]),
-      [[10, 23, 1, 3]],
-    );
-  });
-
-  void test("gives the start of the project its own day where none of its changes are listed", () => {
-    const last = daysOnPage(newestFirst(day("2026-12-06", 3)), 1);
-    assert.deepEqual(
-      last.map((d) => [d.day, d.entries.length, d.count, d.start]),
-      [
-        ["2026-12-06", 3, 3, false],
-        ["2026-12-05", 0, 0, true],
-      ],
-    );
-    assert.equal(tallyOf("2026-12-05", 0), "Day 1");
   });
 
   void test("states the totals on page 1 and the span on the others", () => {
@@ -191,7 +157,7 @@ void suite("the changelog", () => {
       new URL("../src/pages/changelog/[...page].astro", import.meta.url),
       "utf8",
     );
-    for (const used of ["ledeOf(", "tallyOf(", "daysOnPage(", "paginate("]) {
+    for (const used of ["ledeOf(", "dayLabel(", "daysOnPage(", "paginate("]) {
       assert.ok(page.includes(used), used);
     }
     assert.doesNotMatch(page, /Day \d|\d+ changes?|December \d/);
