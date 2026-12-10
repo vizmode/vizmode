@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { ViewerVoice } from "@vizmode/core";
 import {
+  barParts,
   leftWords,
   monthOf,
   pillLabel,
@@ -126,5 +127,27 @@ void suite("the minutes sheet", () => {
     assert.equal(storiesWords(0), "less than a story");
     assert.equal(storiesWords(1), "about one story");
     assert.equal(storiesWords(12), "about 12 stories");
+  });
+
+  void test("captions only, in a view the unvoiced endpoint sent: its words, and one button to the site's section on narration", () => {
+    const href = "https://vizmode.ai/mcp#narration";
+    const parts = barParts({ pill: "unvoiced", href });
+    assert.equal(parts.label, "Captions only");
+    // A name holds what the pill shows.
+    assert.ok(parts.name.startsWith(parts.label));
+    assert.deepEqual(parts.sheet, {
+      title: "Captions only",
+      text: "This version of VizMode plays stories with captions. To hear them narrated, add VizMode as a custom connector instead: it takes a minute.",
+      primary: true,
+      button: "Add narration",
+      href,
+    });
+    // The minutes' own pill is as it was.
+    const out = voice({ state: "out", left: 0, free: 0, held: 3 });
+    assert.deepEqual(barParts({ pill: "out", voice: out }), {
+      label: pillLabel("out", out),
+      name: pillName("out", out),
+      sheet: sheetOf("out", out),
+    });
   });
 });

@@ -66,6 +66,8 @@ export const MCP = "http://localhost:8787";
 export const AUTH = "http://localhost:8788";
 /** MCP's endpoint: the origin's root. */
 export const MCP_URL = new URL("/", MCP);
+/** The unvoiced endpoint, a protected resource of its own (service.ts). */
+export const UNVOICED_URL = new URL("/unvoiced", MCP);
 
 export interface Content {
   readonly type: string;
@@ -224,9 +226,11 @@ export async function person(
   modern = false,
   /** The client it connects as (CLIENTS); Claude Code by default. */
   as?: ClientName,
+  /** The endpoint it adds: the root by default, or UNVOICED_URL. */
+  endpoint: URL = MCP_URL,
 ): Promise<{ client: Client; browser: Browser }> {
   const browser = new Browser(s.fetch);
-  const { client } = await connectSignedIn(MCP_URL, {
+  const { client } = await connectSignedIn(endpoint, {
     browser,
     email,
     fetch: s.fetch,

@@ -8,9 +8,15 @@
  * answer), and the two must match exactly, but for the `session`
  * argument the hosted service adds to every tool, the explainer's name
  * and the viewer's address, and how a picture gets in, which says what
- * works on each (the local server also reads the person's files). Tools only the view may call are no text
- * the model reads: a host lists them to the view alone, and the hosted
- * view has some the local one lacks (share-tools.ts).
+ * works on each (the local server also reads the person's files).
+ * Tools only the view may call are no text the model reads: a host
+ * lists them to the view alone, and the hosted view has some the local
+ * one lacks (share-tools.ts).
+ *
+ * The unvoiced endpoint, `/unvoiced`, is read the same way, and says
+ * what the root does, but where a voice is promised: its descriptions
+ * and instructions are their unvoiced versions, and its manual and
+ * guides the root's as unvoicedText says them, with no voice in them.
  *
  * Needs `pnpm build` (the viewer, then this package's isolates).
  */
@@ -25,17 +31,23 @@ import { Client } from "@modelcontextprotocol/client";
 import { isToolVisibilityAppOnly } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import {
+  BEAT_PRIMER_UNVOICED,
   DESCRIPTION_BUDGET,
+  FILM_PRIMER_UNVOICED,
+  GUIDE_PRIMER_UNVOICED,
   PICTURE_SRC_LOCAL,
   PICTURE_WAYS,
   PICTURE_WAYS_LOCAL,
+  SERVER_INFO_UNVOICED,
+  SERVER_INSTRUCTIONS_UNVOICED,
   exportPrimer,
   feedbackLine,
   feedbackPrimer,
+  unvoicedText,
 } from "@vizmode/core";
 import { PICTURE_SRC } from "@vizmode/scene/fold";
 import type { Stack } from "./stack.ts";
-import { BEAT, built, person, refused, stack } from "./stack.ts";
+import { BEAT, UNVOICED_URL, built, person, refused, stack } from "./stack.ts";
 
 const cli = fileURLToPath(
   new URL("../../host-local/src/cli.ts", import.meta.url),
@@ -73,6 +85,8 @@ const WARN = {
 
 interface Read {
   readonly instructions: string | undefined;
+  /** What the server says of itself (its serverInfo). */
+  readonly description: string | undefined;
   readonly tools: readonly Record<string, unknown>[];
   /** Each call's name and its answer, in order. */
   readonly calls: readonly [string, string][];
@@ -141,6 +155,8 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
   await call("scene_new", { from: "not a link" });
   return {
     instructions: client.getInstructions(),
+    description: (client.getServerVersion() as { description?: string })
+      .description,
     tools: tools.map((t) => ({ ...t })),
     calls: calls.map(([k, v]) => [k, normalized(v, session)]),
   };
@@ -204,6 +220,7 @@ void suite(
   () => {
     let s: Stack;
     let hosted: Read;
+    let unvoiced: Read;
     let local: Read;
 
     before(async () => {
@@ -218,6 +235,18 @@ void suite(
         hosted = await readAll(client, true);
       } finally {
         await client.close();
+      }
+      const other = await person(
+        s,
+        "captions@example.com",
+        true,
+        "claude-ai",
+        UNVOICED_URL,
+      );
+      try {
+        unvoiced = await readAll(other.client, true);
+      } finally {
+        await other.client.close();
       }
       const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-text-"));
       const transport = new StdioClientTransport({
@@ -369,6 +398,74 @@ void suite(
       assert.ok(local.calls[0]![1].includes(feedbackLine("computer")));
     });
 
+    void test("the unvoiced endpoint says what the root does, but where a voice is promised", () => {
+      assert.equal(unvoiced.instructions, SERVER_INSTRUCTIONS_UNVOICED);
+      assert.equal(unvoiced.description, SERVER_INFO_UNVOICED.description);
+      assert.deepEqual(
+        unvoiced.tools.map((t) => t["name"]),
+        hosted.tools.map((t) => t["name"]),
+      );
+      // Each tool's words are the root's, but these, chosen by the host.
+      const described: Record<string, string> = {
+        scene_beat: BEAT_PRIMER_UNVOICED,
+        scene_guide: GUIDE_PRIMER_UNVOICED,
+        scene_film: FILM_PRIMER_UNVOICED,
+        scene_export: exportPrimer("page", true),
+      };
+      const pronounce = (tool: Record<string, unknown>) => {
+        const story = (tool["inputSchema"] as Schema).properties?.["story"] as
+          | { properties?: Record<string, { description?: string }> }
+          | undefined;
+        return story?.properties?.["pronounce"]?.description;
+      };
+      for (const [i, tool] of unvoiced.tools.entries()) {
+        const root = hosted.tools[i]!;
+        const name = String(tool["name"]);
+        if (name === "scene_beat" || name === "scene_check") {
+          assert.doesNotMatch(String(pronounce(tool)), /voice|aloud/, name);
+          assert.match(String(pronounce(root)), /The voice reads/, name);
+        }
+        const { description, inputSchema, ...rest } = tool;
+        const { description: was, inputSchema: wasSchema, ...wasRest } = root;
+        assert.deepEqual(rest, wasRest, name);
+        assert.equal(description, described[name] ?? was, name);
+        if (name !== "scene_beat" && name !== "scene_check") {
+          assert.deepEqual(inputSchema, wasSchema, name);
+        }
+      }
+      // The manual, the guides and every answer: the root's, as a host
+      // that voices nothing says them.
+      assert.equal(unvoiced.calls.length, hosted.calls.length);
+      for (const [i, [what, text]] of unvoiced.calls.entries()) {
+        assert.equal(text, unvoicedText(hosted.calls[i]![1]), what);
+      }
+      assert.notEqual(unvoiced.calls[0]![1], hosted.calls[0]![1]);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("nothing the unvoiced endpoint says promises a voice", () => {
+      const promises =
+        /narrated|spoken|aloud|ElevenLabs|voice minutes|\bvoiced\b|\bthe voice\b|said as|be said/i;
+      const texts: [string, string][] = [
+        ["instructions", unvoiced.instructions ?? ""],
+        ["serverInfo", unvoiced.description ?? ""],
+        ...unvoiced.tools.map((t): [string, string] => [
+          String(t["name"]),
+          JSON.stringify({
+            description: t["description"],
+            inputSchema: t["inputSchema"],
+          }),
+        ]),
+        ...unvoiced.calls,
+      ];
+      for (const [where, text] of texts) {
+        assert.doesNotMatch(text, promises, where);
+      }
+      // The root still says them, so the check would see one.
+      assert.match(hosted.instructions ?? "", promises);
+      assert.match(hosted.calls[0]![1], promises);
+    });
+
     void test("every hosted text read before a call fits the budget, the session argument's too", () => {
       const walk = (schema: unknown, at: string): [string, string][] =>
         schema === null || typeof schema !== "object"
@@ -380,13 +477,16 @@ void suite(
             );
       const texts: [string, string][] = [
         ["instructions", hosted.instructions ?? ""],
-        ...hosted.tools.flatMap((t): [string, string][] => [
-          [
-            String(t["name"]),
-            typeof t["description"] === "string" ? t["description"] : "",
+        ["unvoiced instructions", unvoiced.instructions ?? ""],
+        ...[...hosted.tools, ...unvoiced.tools].flatMap(
+          (t): [string, string][] => [
+            [
+              String(t["name"]),
+              typeof t["description"] === "string" ? t["description"] : "",
+            ],
+            ...walk(t["inputSchema"], String(t["name"])),
           ],
-          ...walk(t["inputSchema"], String(t["name"])),
-        ]),
+        ),
       ];
       for (const [where, text] of texts) {
         assert.ok(

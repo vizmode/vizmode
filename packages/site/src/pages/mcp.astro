@@ -1,11 +1,14 @@
 ---
 // The page about the MCP server, where a browser that opens
-// mcp.vizmode.ai is sent: how to add it to each client, and how to run
-// it locally. The same for everyone: prerendered at build.
+// mcp.vizmode.ai is sent: how to add it to each client, how to get
+// narration where VizMode was added with captions only (#narration, the
+// unvoiced endpoint's view links there), and how to run it locally. The
+// same for everyone: prerendered at build.
 import InstallGuide from "../components/InstallGuide.astro";
 import RunLocally from "../components/RunLocally.astro";
+import CopyText from "../islands/CopyText.tsx";
 import Layout from "../layouts/Layout.astro";
-import { MCP_ENDPOINT } from "../install/clients.ts";
+import { MCP_ENDPOINT, claudeConnectorLink } from "../install/clients.ts";
 
 export const prerender = true;
 ---
@@ -25,6 +28,40 @@ export const prerender = true;
 
   <section aria-label="Ways to add VizMode">
     <InstallGuide level={2} />
+  </section>
+
+  <section id="narration" aria-labelledby="narration-heading">
+    <h2 id="narration-heading">Narration</h2>
+    <div class="narration">
+      <div class="lede-col">
+        <p>
+          VizMode from Claude’s connector directory plays stories with
+          captions. To hear them narrated, add the full VizMode as a custom
+          connector, at this endpoint:
+        </p>
+        <CopyText client:visible text={MCP_ENDPOINT} label="the endpoint" />
+        <p class="dim">
+          It’s the same account either way, with the same stories.
+        </p>
+      </div>
+      <div class="surface">
+        <p class="name">In Claude</p>
+        <ol>
+          <li>
+            Open Customize, then Connectors. If VizMode is there from the
+            directory, open it and remove it, so its tools don’t appear twice.
+          </li>
+          <li>
+            Press Add, then Add custom connector. Give it the endpoint, press
+            Continue, then Add.{" "}
+            <a class="vm-link" href={claudeConnectorLink()}>Add to Claude</a>
+          </li>
+          <li>
+            Press Connect, and sign in with the same Google or GitHub account.
+          </li>
+        </ol>
+      </div>
+    </div>
   </section>
 
   <section class="what" aria-labelledby="what-heading">
@@ -91,5 +128,68 @@ export const prerender = true;
   }
   #run h2 {
     margin-bottom: var(--vm-space-7);
+  }
+
+  /* Narration: what it is beside the steps to add it; one column on a
+     phone. The steps are a surface, as the install guide's are. */
+  #narration {
+    padding-top: var(--vm-space-9);
+    scroll-margin-top: 24px;
+  }
+  .narration {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--vm-space-7);
+    align-items: start;
+    margin-top: var(--vm-space-7);
+  }
+  .lede-col {
+    display: grid;
+    gap: var(--vm-space-4);
+    min-width: 0;
+  }
+  .lede-col p {
+    margin: 0;
+    font-size: var(--vm-size-body);
+  }
+  .lede-col :global(.vm-copy) {
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+  }
+  .lede-col :global(.vm-copy-text) {
+    font-size: var(--vm-size-ui);
+  }
+  .narration .surface {
+    display: grid;
+    gap: var(--vm-space-3);
+    padding: var(--vm-space-5);
+    border-radius: var(--vm-radius-lg);
+    background: var(--vm-surface);
+    box-shadow: var(--vm-shadow-surface);
+  }
+  .narration .name {
+    margin: 0;
+    font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+  }
+  .narration ol {
+    display: grid;
+    gap: var(--vm-space-2);
+    margin: 0;
+    padding-left: 1.25em;
+    font-size: var(--vm-size-ui);
+  }
+  .narration ol > li::marker {
+    color: var(--vm-dim-text);
+  }
+  @media (max-width: 900px) {
+    .narration {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--vm-space-6);
+    }
+  }
+  @media (max-width: 560px) {
+    .narration .surface {
+      padding: var(--vm-space-4);
+    }
   }
 </style>

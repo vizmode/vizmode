@@ -10,6 +10,10 @@
   "name": "vizmode-mcp",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-20",
+  // AsyncLocalStorage, which carries a request to the unvoiced endpoint
+  // through all it sets off in a story (src/story/story-unvoiced.ts).
+  // Inherited by env.production, as the date is.
+  "compatibility_flags": ["nodejs_als"],
   "dev": { "port": 8787 },
   "vars": {
     // This Worker's origin, the protected resource, whose root is the

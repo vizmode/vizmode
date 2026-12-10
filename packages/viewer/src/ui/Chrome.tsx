@@ -68,9 +68,8 @@ import {
   Tip,
   TipProvider,
 } from "@vizmode/ui/react";
-import type { MinutesPill as Pill } from "../minutes.ts";
-import { pillLabel, pillName, sheetOf } from "../minutes.ts";
-import type { ViewerVoice } from "@vizmode/core";
+import type { BarPill } from "../minutes.ts";
+import { barParts } from "../minutes.ts";
 import { captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
@@ -591,12 +590,7 @@ export function PlayerBar({
             {s.muted ? <VolumeX /> : <Volume2 />}
           </IconToggle>
           {s.minutes === null ? null : (
-            <MinutesPill
-              pill={s.minutes.pill}
-              voice={s.minutes.voice}
-              narrow={narrow}
-              actions={actions}
-            />
+            <MinutesPill state={s.minutes} narrow={narrow} actions={actions} />
           )}
           <Scrubber s={s} actions={actions} />
           {/* The length gives way first in a narrow bar (style.css). */}
@@ -697,8 +691,10 @@ function useNarrow(bar: { readonly current: HTMLElement | null }): boolean {
  * story (packages/site/design/upgrade/DECISIONS.md): "5 minutes left"
  * while low, "Captions only" while out and this story has lines showing
  * captions for it, each a button that opens its sheet; and "Voicing this
- * story", a status, while lines that had no voice are voiced. In the
- * bar's dim ink, its one color a small dot. Narrow, it is an icon button
+ * story", a status, while lines that had no voice are voiced. In a view
+ * the unvoiced endpoint sent, "Captions only" always, a button whose
+ * sheet says where narration comes from. In the bar's dim ink, its one
+ * color a small dot. Narrow, it is an icon button
  * like the others, the dot on its shoulder, its words its name and tip.
  *
  * Its sheet is the system's popover, which covers what is beneath it
@@ -707,21 +703,18 @@ function useNarrow(bar: { readonly current: HTMLElement | null }): boolean {
  * (actions.minutesSheet), as it does Share's.
  */
 function MinutesPill({
-  pill,
-  voice,
+  state,
   narrow,
   actions,
 }: {
-  pill: Pill;
-  voice: ViewerVoice;
+  state: BarPill;
   narrow: boolean;
   actions: UiActions;
 }): ReactNode {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const sheet = sheetOf(pill, voice);
-  const label = pillLabel(pill, voice);
-  const name = pillName(pill, voice);
+  const pill = state.pill;
+  const { sheet, label, name } = barParts(state);
   const parts = (
     <>
       <AudioLines className="minutes-icon" aria-hidden />
@@ -805,7 +798,7 @@ function PillButton({
   ...rest
 }: ComponentPropsWithRef<"button"> & {
   readonly tip: string | null;
-  readonly "data-minutes": Pill;
+  readonly "data-minutes": BarPill["pill"];
 }): ReactNode {
   const b = <button type="button" {...rest} />;
   return tip === null ? (

@@ -201,6 +201,12 @@ export interface ViewerOptions {
     account(): void;
   };
   /**
+   * Set in a view the unvoiced endpoint sent (shell.ts), which voices
+   * nothing: the bar's pill then says it plays with captions only, and
+   * its sheet's button opens `href`, the site's section on narration.
+   */
+  readonly captionsOnly?: { readonly href: string };
+  /**
    * The story's video, made in this browser by the page around the view
    * (relay.ts's VideoHost), which the Download menu then offers.
    */
@@ -1250,23 +1256,37 @@ export function startViewer(o: ViewerOptions): void {
 
   /**
    * The owner's voice minutes in the bar's pill, while they matter
-   * (minutes.ts's pillOf). In a conversation, only the latest view
-   * shows it, so it doesn't repeat down the conversation: the latest
-   * reply's, or the view pinned to the latest turn.
+   * (minutes.ts's pillOf); in a view the unvoiced endpoint sent, that it
+   * plays with captions only, always (`captionsOnly`). In a
+   * conversation, only the latest view shows it, so it doesn't repeat
+   * down the conversation: the latest reply's, or the view pinned to the
+   * latest turn.
    */
   function showVoice(p: Playback | undefined): void {
     const latest =
       reply !== null
         ? replyOpen()
         : pinned === null || p === undefined || p.entries.at(-1)?.id === pinned;
-    const pill = latest ? pillOf(voice) : null;
     const now = store.get().minutes;
+    if (o.captionsOnly !== undefined) {
+      const href = o.captionsOnly.href;
+      if (!latest) {
+        if (now !== null) {
+          store.set({ minutes: null });
+        }
+      } else if (now?.pill !== "unvoiced" || now.href !== href) {
+        store.set({ minutes: { pill: "unvoiced", href } });
+      }
+      return;
+    }
+    const pill = latest ? pillOf(voice) : null;
     if (pill === null || voice === null) {
       if (now !== null) {
         store.set({ minutes: null });
       }
     } else if (
-      now?.pill !== pill ||
+      now === null ||
+      now.pill !== pill ||
       JSON.stringify(now.voice) !== JSON.stringify(voice)
     ) {
       store.set({ minutes: { pill, voice } });
