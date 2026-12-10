@@ -23,7 +23,7 @@ import { WEBHOOK_PATH, handleStripeWebhook } from "./billing/billing-routes.ts";
 import type { Env } from "./cloudflare.ts";
 import type * as Credits from "./credits/credits.ts";
 import { MAX_GRANT_MINUTES } from "./credits/credits-ops.ts";
-import type { Admission, UsageReport, Work } from "./usage/usage.ts";
+import type { Admission, Minutes, UsageReport, Work } from "./usage/usage.ts";
 import { isPersonId } from "./usage/usage.ts";
 import { authorizationServer, validateToken } from "./oauth/oauth.ts";
 import * as Refresh from "./oauth/oauth-refresh.ts";
@@ -203,6 +203,11 @@ export interface SiteVisitor {
    * assertions name no organization, and for a personal account.
    */
   readonly organization: string | null;
+  /**
+   * Where their voice minutes stand, for the account menu's badge and
+   * row while they are low or out.
+   */
+  readonly minutes: Minutes;
 }
 
 /** What vizmode-mcp's scene_view_site_link opens, as vizmode-auth answers. */
@@ -270,6 +275,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
       provider: who.provider,
       account: isWork(who) ? "work" : "personal",
       sessionEndsAt: found.expiresAt,
+      minutes: found.minutes,
       organization:
         iss === null
           ? null
@@ -434,6 +440,15 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
   async reportUsage(personId: string, report: UsageReport): Promise<number> {
     this.#caller("vizmode-mcp");
     return this.#ledger(personId).reportUsage(personId, report);
+  }
+
+  /**
+   * Where the person's voice minutes stand, for the player of their own
+   * stories, which says so while they are low or out.
+   */
+  async minutesOf(personId: string): Promise<Minutes> {
+    this.#caller("vizmode-mcp");
+    return this.#ledger(personId).minutesOf(personId);
   }
 
   /** The person's voice minutes, auto top-up and purchases, for their account. */
@@ -838,6 +853,7 @@ export type {
   Admission,
   LimitedKind,
   MeteredKind,
+  Minutes,
   MonthUsage,
   Refusal,
   UsageEntry,

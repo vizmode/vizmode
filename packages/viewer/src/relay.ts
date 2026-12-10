@@ -25,12 +25,15 @@
  * events and reports; and one of its player's own: a chunk of the
  * player by its file name, which the page fetches from its own origin
  * (fetchChunk). A page with a share sheet of its own opens it when the
- * player's Share asks (ShareAt). The same relay plays a finished story,
- * a shared or published one, from a ContentSource (content-source.ts),
- * so every player on the site is one static page.
+ * player's Share asks (ShareAt); one that opens the owner's minutes
+ * sheet itself, on a phone, opens it when the player's minutes pill
+ * asks, worded from the voice state it relayed, never from what the
+ * frame says. The same relay plays a finished story, a shared or
+ * published one, from a ContentSource (content-source.ts), so every
+ * player on the site is one static page.
  */
 
-import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
+import type { ViewerEvent, ViewerMessage, ViewerVoice } from "@vizmode/core";
 import { PictureUrls } from "./pictures.ts";
 import type { Picture, SessionState, Source } from "./source.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
@@ -61,6 +64,8 @@ type Op =
   | "video-stop"
   | "share-able"
   | "share"
+  | "minutes"
+  | "account"
   | "up-next"
   | "next"
   | "chunk";
@@ -437,6 +442,20 @@ export class RelaySource implements Source {
   }
 
   /**
+   * Asks the page around the frame to open the owner's minutes sheet
+   * beside the pill at `at`, as a phone's page does: true if it did,
+   * false where the player opens its own.
+   */
+  async minutes(at: ShareAt): Promise<boolean> {
+    return (await this.#call<unknown>("minutes", at)) === true;
+  }
+
+  /** Asks the page around the frame to go to the Account page's minutes. */
+  account(): void {
+    this.#tell("account", []);
+  }
+
+  /**
    * One of the player's chunks (chunks.ts), by its file name, which the
    * page around the frame fetches from the site, where the frame can
    * fetch nothing.
@@ -624,6 +643,20 @@ export function serveRelay(
      */
     readonly share?: (at: ShareAt) => void;
     /**
+     * Opens the page's own minutes sheet beside the pill where the frame
+     * says it is, from the owner's voice state as the page last relayed
+     * it, if the page takes it now (a phone's): true if it did. Without
+     * it, the player opens its own.
+     */
+    readonly minutes?: (at: ShareAt, voice: ViewerVoice | null) => boolean;
+    /** The owner's voice state, each time the page relays a new one. */
+    readonly onVoice?: (voice: ViewerVoice | null) => void;
+    /**
+     * Goes to the Account page's voice minutes, for the sheet's "Get
+     * more minutes". Without it, the player opens the link as any other.
+     */
+    readonly account?: () => void;
+    /**
      * Where the player's chunks are served, on this page's own origin:
      * by default the site's own place for them.
      */
@@ -639,6 +672,12 @@ export function serveRelay(
 ): () => void {
   let listening = false;
   let unwatch: (() => void) | null = null;
+  /** The owner's voice state, as last relayed from the real source. */
+  let voice: ViewerVoice | null = null;
+  const heard = (next: ViewerVoice | null) => {
+    voice = next;
+    o.onVoice?.(next);
+  };
   /** The port given to the frame's first hello; nothing else is answered. */
   let port: MessagePort | null = null;
   const post = (m: Answer | Live, transfer: Transferable[] = []) =>
@@ -688,14 +727,25 @@ export function serveRelay(
           }
           return;
         }
-        case "state":
+        case "minutes": {
+          const at = shareAtOf(call.args[0]);
           post({
             kind: CALL,
             id: call.id,
             ok: true,
-            value: await source.state(),
+            value: at !== null && o.minutes?.(at, voice) === true,
           });
           return;
+        }
+        case "account":
+          o.account?.();
+          return;
+        case "state": {
+          const state = await source.state();
+          heard(state.voice ?? null);
+          post({ kind: CALL, id: call.id, ok: true, value: state });
+          return;
+        }
         case "audio": {
           const key = assetKey(call.args[0]);
           await chunksArrived();
@@ -726,7 +776,12 @@ export function serveRelay(
           if (!listening) {
             listening = true;
             source.listen(
-              (message) => post({ kind: LIVE, event: "message", message }),
+              (message) => {
+                if (message.type === "voice") {
+                  heard(message.voice);
+                }
+                post({ kind: LIVE, event: "message", message });
+              },
               () => post({ kind: LIVE, event: "open" }),
             );
           }

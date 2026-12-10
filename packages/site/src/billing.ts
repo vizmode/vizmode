@@ -64,6 +64,8 @@ class FixtureBilling implements BillingService {
       bought: 21_500 + (this.#welcomed === null ? 0 : 30 * PER_MINUTE),
       expiring: [],
       held: 0,
+      state: "ok",
+      stories: 12,
       billing: true,
       canBuy: true,
       packs: [

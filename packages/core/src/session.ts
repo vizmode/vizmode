@@ -62,7 +62,13 @@ import { ASSET_HREF, sheetColumns } from "./jobs.ts";
 import type { Region } from "./region.ts";
 import { cropSvg } from "./region.ts";
 import type { TurnTimes } from "./order.ts";
-import type { Alignment, Host, Speech, SpeechGrant } from "./host.ts";
+import type {
+  Alignment,
+  Host,
+  Speech,
+  SpeechGrant,
+  ViewerVoice,
+} from "./host.ts";
 import { voiceRetryDelay } from "./retry.ts";
 import { speechCharacters } from "./speech.ts";
 import type { VoiceFailure, VoiceStep } from "./voicing.ts";
@@ -503,6 +509,14 @@ export type ViewerMessage =
       readonly type: "story";
       readonly title?: string;
       readonly description?: string;
+    }
+  | {
+      /**
+       * The owner's voice minutes, and what of the story waits on them,
+       * changed (Session.voice); null where nothing is to be said.
+       */
+      readonly type: "voice";
+      readonly voice: ViewerVoice | null;
     };
 
 /**
@@ -851,6 +865,17 @@ export class Session {
   #voiceTimer: ReturnType<typeof setTimeout> | undefined;
   /** When lines were last voiced again because they were needed. */
   #revoicedAt = 0;
+  /**
+   * Lines without voice when the story was last opened or played, by
+   * `beat/line`, until they are voiced or held back again: while their
+   * speech is made, the player says the story is being voiced.
+   */
+  readonly #revoicing = new Set<string>();
+  /**
+   * The voice state viewers were last told, as JSON (#tellVoice): none
+   * to begin with, so a host that meters nothing never says any.
+   */
+  #voiceTold = "null";
   /** Lines whose speech is being made now, by `beat/line`, and since when. */
   readonly #inFlight = new Map<string, number>();
   /** Where checks and pictures are evaluated; see engine.ts. */
@@ -4356,9 +4381,10 @@ export class Session {
     this.#landed = beat;
     this.#speech.delete(beat);
     const faults: string[] = [];
-    this.#after(faults, "broadcast", () =>
-      this.host.channel.broadcast({ type: "remove", beat }),
-    );
+    this.#after(faults, "broadcast", () => {
+      this.host.channel.broadcast({ type: "remove", beat });
+      this.#tellVoice();
+    });
     return { ok: true, beat, ...(await this.#answer(faults)) };
   }
 
@@ -4440,23 +4466,89 @@ export class Session {
    * lines known never to be voiced, and at most every half minute.
    */
   revoice(): void {
-    if (this.host.tts === null || this.host.meter?.note() !== undefined) {
+    if (this.host.tts === null || this.host.meter?.paused?.() === true) {
       return;
     }
-    const owed = this.record.beats.some((b) =>
-      b.lines.some((l) => {
-        const failed = this.#unvoiced.get(`${b.id}/${l.id}`);
-        return (
-          l.audio === undefined &&
+    const owed = this.record.beats.flatMap((b) =>
+      b.lines.flatMap((l) => {
+        const k = `${b.id}/${l.id}`;
+        const failed = this.#unvoiced.get(k);
+        return l.audio === undefined &&
+          !this.#inFlight.has(k) &&
           (failed === undefined ||
             failed.committed !== b.committed ||
             failed.passing)
-        );
+          ? [k]
+          : [];
       }),
     );
-    if (owed) {
-      this.#narrateSoon();
+    if (owed.length > 0 && this.#narrateSoon()) {
+      for (const k of owed) {
+        this.#revoicing.add(k);
+      }
     }
+  }
+
+  /**
+   * The owner's voice minutes, where the host meters them, and what of
+   * the story waits on them: lines without voice, playing with captions,
+   * and lines without voice when it was opened or played, being voiced
+   * now. Undefined where nothing is metered, or the minutes are not yet
+   * known.
+   */
+  voice(): ViewerVoice | undefined {
+    const minutes = this.host.meter?.minutes?.();
+    if (minutes === undefined || this.host.tts === null) {
+      return undefined;
+    }
+    let held = 0;
+    let voicing = 0;
+    for (const b of this.record.beats) {
+      for (const l of b.lines) {
+        const k = `${b.id}/${l.id}`;
+        if (l.audio !== undefined) {
+          continue;
+        }
+        if (this.#inFlight.has(k)) {
+          voicing += this.#revoicing.has(k) ? 1 : 0;
+        } else if (!this.#unvoiced.has(k)) {
+          held++;
+        }
+      }
+    }
+    return { ...minutes, held, voicing };
+  }
+
+  /**
+   * A view of the story opened: asks the host where the owner's minutes
+   * stand afresh, voices lines without voice where it now can (minutes
+   * refilled or bought since lift a pause), tells the views watching if
+   * that changed anything, and answers the voice state. Only where the
+   * host meters voice; elsewhere there is no voice state to answer.
+   */
+  async opened(): Promise<ViewerVoice | undefined> {
+    if (this.host.meter === undefined) {
+      return undefined;
+    }
+    try {
+      await this.host.meter?.refresh?.();
+    } catch (err) {
+      this.#fault("reading the voice minutes", err);
+    }
+    this.revoice();
+    this.#tellVoice();
+    return this.voice();
+  }
+
+  /** Tells the views watching the voice state, when it has changed. */
+  #tellVoice(): void {
+    const voice = this.voice() ?? null;
+    const said = JSON.stringify(voice);
+    if (said === this.#voiceTold) {
+      return;
+    }
+    this.#voiceTold = said;
+    this.host.channel.broadcast({ type: "voice", voice });
   }
 
   /** Voices again lines whose speech failed for a reason that may pass. */
@@ -4466,14 +4558,18 @@ export class Session {
     }
   }
 
-  /** Narrates in the background, at most every REVOICE_MS. */
-  #narrateSoon(): void {
+  /**
+   * Narrates in the background, at most every REVOICE_MS; says whether
+   * it did.
+   */
+  #narrateSoon(): boolean {
     const now = Date.now();
     if (now - this.#revoicedAt < REVOICE_MS) {
-      return;
+      return false;
     }
     this.#revoicedAt = now;
     this.narrate().catch((err: unknown) => this.#fault("narration", err));
+    return true;
   }
 
   /**
@@ -4727,9 +4823,11 @@ export class Session {
               if (!unchecked) {
                 this.#unvoiced.delete(k);
               }
+              this.#revoicing.delete(k);
               return;
             } else {
               this.#inFlight.set(k, Date.now());
+              this.#tellVoice();
               let speech = this.#made.get(key);
               if (speech === undefined) {
                 step = "making the speech";
@@ -4779,6 +4877,8 @@ export class Session {
             failed(line, step, err);
           } finally {
             this.#inFlight.delete(k);
+            this.#revoicing.delete(k);
+            this.#tellVoice();
           }
         }),
       );
@@ -4787,6 +4887,8 @@ export class Session {
       admissionIn?.();
       grant?.done();
       this.#voiceLater();
+      // The minutes as the admission left them, and the lines it held.
+      this.#tellVoice();
     }
     if (current()) {
       await this.host.store.save(this.record);
@@ -5349,9 +5451,16 @@ export class Session {
       return;
     }
     await this.host.store.appendEvent(event);
-    // A play is when lines without voice are needed.
+    // A play is when lines without voice are needed, minutes bought or
+    // refilled since a pause began among them.
     if (event.kind === "play" || event.kind === "replay") {
+      try {
+        await this.host.meter?.recheck?.();
+      } catch (err) {
+        this.#fault("reading the voice minutes", err);
+      }
       this.revoice();
+      this.#tellVoice();
     }
   }
 
@@ -5407,9 +5516,10 @@ export class Session {
         this.#fault("clear events", err);
         faults.push(AFTER_COMMIT["clear events"]);
       }
-      this.#after(faults, "broadcast", () =>
-        this.host.channel.broadcast({ type: "reset" }),
-      );
+      this.#after(faults, "broadcast", () => {
+        this.host.channel.broadcast({ type: "reset" });
+        this.#tellVoice();
+      });
       return { faults };
     });
     this.#queue = run.catch(() => undefined);

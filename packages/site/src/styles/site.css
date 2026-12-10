@@ -231,6 +231,37 @@ h3,
   align-items: center;
   gap: var(--vm-space-2);
 }
+/* While the voice minutes are low or out (islands/AccountMenu): a dot
+   on the avatar's shoulder, ringed in the page's color so it reads as
+   its own mark, blue while low, orange while out. */
+.vm-avatar-button[data-minutes] {
+  position: relative;
+}
+.vm-avatar-button[data-minutes]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--vm-radius-pill);
+  box-shadow: 0 0 0 2px var(--vm-page);
+}
+.vm-avatar-button[data-minutes="low"]::after {
+  background: var(--vm-cue);
+}
+.vm-avatar-button[data-minutes="out"]::after {
+  background: var(--vm-attention);
+}
+/* The owner's minutes sheet, the page's own on a phone, over the
+   player's frame (islands/StoryPlayer): two sentences and one button. */
+.minutes-sheet-body p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.minutes-sheet-body .vm-button {
+  justify-self: start;
+}
 @media (max-width: 760px) {
   .site-header {
     height: 60px;

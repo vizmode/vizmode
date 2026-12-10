@@ -76,14 +76,15 @@ function all(): [string, string][] {
 }
 
 void suite("refusals, as the model and the person read them", () => {
-  void test("out of minutes, the line says why, until when, and where to buy more", () => {
+  void test("out of minutes, the line says why, until when, where to buy more, and to tell the user once", () => {
     assert.equal(
       voicePaused(refusal({}), SITE, NOW),
-      "paused: the user is out of voice minutes, free and bought. New lines play with captions, then are voiced on their own when the story is next opened or played after the free 10 minutes refill on January 1 or more are bought at https://vizmode.ai/account#minutes. Said once while it lasts; keep building.",
+      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions in the player. Once the free minutes refill on January 1, or the user gets more at https://vizmode.ai/account#minutes, those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer, with the date and the link; don't repeat it in later replies, and keep building.",
     );
+    // Where the user can't buy, no link, and nothing said of buying.
     assert.equal(
       voicePaused(refusal({ buy: false }), SITE, NOW),
-      "paused: the user is out of voice minutes, free and bought. New lines play with captions, then are voiced on their own when the story is next opened or played after the free 10 minutes refill on January 1 or more are bought. Said once while it lasts; keep building.",
+      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions in the player. Once the free minutes refill on January 1, those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer, with the date; don't repeat it in later replies, and keep building.",
     );
     assert.equal(
       publishUnvoiced("3 lines have", refusal({})),
@@ -117,9 +118,21 @@ void suite("refusals, as the model and the person read them", () => {
 
   void test("with little voice left, one line gives the minutes, this month's or this hour's, whichever is fewer", () => {
     assert.equal(voiceLeft({ month: 100_000, hour: 20_000 }), undefined);
+    // Low at LOW_VOICE_MINUTES whole minutes, as the player's pill is.
+    assert.equal(voiceLeft({ month: 6 * 860, hour: 20_000 }), undefined);
     assert.equal(
-      voiceLeft({ month: 2_600, hour: 20_000 }),
-      "low: about 3 minutes of voice left this month; lines past it play with captions, and are voiced on their own once minutes refill or are bought. Said once; keep building.",
+      voiceLeft(
+        { month: 5 * 860 + 100, hour: 20_000 },
+        { refillsAt: Date.UTC(2027, 0, 1), buy: true, allowance: 12_900 },
+      ),
+      "low: about 5 minutes of voice left this month (about two stories); past that, new lines show captions until the free minutes refill on January 1 or more are bought. The player shows this; mention it only if the user is about to make something long, once, and keep building.",
+    );
+    assert.equal(
+      voiceLeft(
+        { month: 2_600, hour: 20_000 },
+        { refillsAt: Date.UTC(2027, 0, 1), buy: false, allowance: 12_900 },
+      ),
+      "low: about 3 minutes of voice left this month (about one story); past that, new lines show captions until the free minutes refill on January 1. The player shows this; mention it only if the user is about to make something long, once, and keep building.",
     );
     assert.equal(
       voiceLeft({ month: 100_000, hour: 500 }),
@@ -175,7 +188,8 @@ void suite("refusals, as the model and the person read them", () => {
   void test("every text is short, within a description's budget, and names no subject", () => {
     for (const [what, text] of all()) {
       assert.ok(text.length <= DESCRIPTION_BUDGET, `${what}: ${text.length}`);
-      assert.ok(text.length <= 320, `${what} is ${text.length} characters`);
+      // The paused line also says what to tell the user, and how often.
+      assert.ok(text.length <= 480, `${what} is ${text.length} characters`);
       for (const id of CATEGORY_IDS) {
         assert.doesNotMatch(
           text,

@@ -39,6 +39,27 @@ export interface Visitor {
   readonly sessionEndsAt: number;
   /** A work account's organization, where VizMode knows its name; else null. */
   readonly organization: string | null;
+  /**
+   * Where their voice minutes stand (vizmode-auth's Minutes), for the
+   * account menu's badge and row while low or out; absent from a
+   * vizmode-auth that doesn't say.
+   */
+  readonly minutes?: VisitorMinutes;
+}
+
+/** A person's voice minutes, as vizmode-auth's usage.ts's Minutes. */
+export interface VisitorMinutes {
+  /** `low` at a few stories' worth or fewer; `out` at none. */
+  readonly state: "ok" | "low" | "out";
+  /** Characters left, of every kind of minute, less what is being voiced. */
+  readonly left: number;
+  readonly free: number;
+  /** The characters free this month. */
+  readonly allowance: number;
+  /** When the free minutes refill, in ms. */
+  readonly refillsAt: number;
+  readonly buy: boolean;
+  readonly stories: number;
 }
 
 /** vizmode-auth's AuthRpc, as a binding whose props name this Worker. */

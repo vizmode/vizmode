@@ -4,7 +4,9 @@
  * on, which no deployed Worker has:
  *
  * - `test-voice`: a voice made in the Worker, keyed as ElevenLabs' is,
- *   since the guard lets no request reach ElevenLabs;
+ *   since the guard lets no request reach ElevenLabs; with
+ *   `voice-ms:N`, each line takes N ms to say, so a story being voiced
+ *   stays so long enough to be seen;
  * - `put-audio:N`: the first N puts of narration audio fail as R2 fails
  *   when it is unavailable for a moment (10043);
  * - `voice-retry-ms:N`: the story voices failed lines again N ms after
@@ -60,6 +62,17 @@ export const testVoice: TTSProvider = {
     });
   },
 };
+
+/** The test voice, each line taking `ms` to say (`voice-ms:N`). */
+export function slowTestVoice(ms: number): TTSProvider {
+  return {
+    voiceKey: TEST_VOICE,
+    speak: async (text, context) => {
+      await new Promise((r) => setTimeout(r, ms));
+      return testVoice.speak(text, context);
+    },
+  };
+}
 
 /** Last sweeps failed so far, in this isolate. */
 let failedSweeps = 0;

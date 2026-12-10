@@ -199,7 +199,9 @@ let speechQueue: SpeechQueue | undefined;
 function ttsOf(env: Env): TTSProvider | null {
   const voice: TTSProvider | null =
     TestFaults.testFault(env, "test-voice") !== undefined
-      ? TestFaults.testVoice
+      ? TestFaults.testCount(env, "voice-ms") === undefined
+        ? TestFaults.testVoice
+        : TestFaults.slowTestVoice(TestFaults.testCount(env, "voice-ms")!)
       : env.ELEVENLABS_API_KEY === undefined ||
           env.ELEVENLABS_API_KEY === "" ||
           env.VIZMODE_TTS === "off"
