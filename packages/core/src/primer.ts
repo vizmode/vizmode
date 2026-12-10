@@ -38,7 +38,7 @@ WORKFLOW
 - scene_frame shows any committed state: after a given step, or at a word of the narration. scene_film shows a beat's motion as a contact sheet over time. To judge small text, give these and scene_check "large": true, or "region": [x0, y0, x1, y1] of the frame to enlarge, in each picture of a sheet too.
 - If the scene comes back empty in a conversation that already used VizMode, the server was restarted: reopen the earlier session with scene_open rather than rebuilding it.
 - Before using a kind of visual for the first time in a conversation, read its guide with scene_guide (GUIDES below): each carries the full props, the patterns that work and the pitfalls.
-- If VizMode cannot express what you need, or behaves wrongly, say so with scene_feedback, briefly and specifically.
+{{FEEDBACK}}
 - The scene and its narration are the answer. After a beat, write at most one short sentence in chat, or nothing. Never recap what the scene showed, report the checks you ran, say where to find the viewer (unless a readout gives you a link to give the user), or list what you could do next.
 
 BEAT
@@ -130,11 +130,40 @@ A first beat: the thing drawn, its parts named as they appear, what it does, and
 export const CORE = ["Text", "Box", "Dot", "Line", "Arrow"];
 
 /**
+ * Where a host's scene_feedback reports go: kept on the user's computer,
+ * reaching no one unless they share one, or sent to VizMode's
+ * developers, as the hosted service's are. A report that leaves the
+ * user's computer is made only when they ask for one: the directory's
+ * policy (notebooks/hosting.md, 2026-12-10).
+ */
+export type FeedbackReach = "computer" | "developers";
+
+/** The manual's line on scene_feedback, as a host's reports go. */
+export function feedbackLine(reach: FeedbackReach): string {
+  return reach === "developers"
+    ? "- When the user asks to report something about VizMode, scene_feedback sends it to VizMode's developers, briefly and specifically."
+    : "- If VizMode cannot express what you need, or behaves wrongly, say so with scene_feedback, briefly and specifically.";
+}
+
+/** scene_feedback's description, as a host's reports go. */
+export function feedbackPrimer(reach: FeedbackReach): string {
+  const what =
+    "something the format could not express, an error that did not say how to fix it, a picture that came out wrong, or a capability that was needed. A specific report is the useful one.";
+  return reach === "developers"
+    ? `Sends VizMode's developers a report of something about VizMode: ${what} It is for when the user asks to report something about VizMode.`
+    : `Records a report for VizMode's developers of what got in the way: ${what} It stays on the user's computer and reaches the developers only if the user shares it. It is for when the user asks to report on VizMode, or when something in VizMode blocks the work.`;
+}
+
+/**
  * The manual, scene_guide's answer with no topic: the core, the common
  * components' full props, one line for every other component naming
- * its guide, and the guides' index.
+ * its guide, and the guides' index. Its line on scene_feedback says
+ * where the host's reports go.
  */
-export function manual(library: Library): string {
+export function manual(
+  library: Library,
+  reach: FeedbackReach = "computer",
+): string {
   const sigs = CORE.filter((n) => library.has(n))
     .map((n) => `  ${signature(n, library.get(n)!)}`)
     .join("\n");
@@ -152,7 +181,8 @@ export function manual(library: Library): string {
     .replace("{{CATEGORIES}}", CATEGORY_IDS.map((c) => `"${c}"`).join(", "))
     .replace("{{TITLE_LIMIT}}", String(STORY_TITLE_LIMIT))
     .replace("{{SHARED}}", sharedFunctions())
-    .replace("{{EXPRESSION_ONLY}}", EXPRESSION_ONLY);
+    .replace("{{EXPRESSION_ONLY}}", EXPRESSION_ONLY)
+    .replace("{{FEEDBACK}}", feedbackLine(reach));
 }
 
 /**

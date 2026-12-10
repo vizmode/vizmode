@@ -11,6 +11,7 @@
 
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import { feedbackPrimer } from "@vizmode/core/hosted";
 import { annotationProblems } from "../../core/test/annotations.ts";
 import type { Stack } from "./stack.ts";
 import { built, person, refused, stack } from "./stack.ts";
@@ -58,6 +59,12 @@ void suite(
             assert.equal(names.includes(name), views, name);
           }
           assert.deepEqual(annotationProblems(tools), []);
+          // A report reaches the developers from here, so it is offered
+          // only when the person asks.
+          assert.equal(
+            tools.find((t) => t.name === "scene_feedback")?.description,
+            feedbackPrimer("developers"),
+          );
         } finally {
           await p.client.close();
         }

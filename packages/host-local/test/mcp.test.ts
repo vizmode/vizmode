@@ -13,6 +13,7 @@ import {
   DESCRIPTION_BUDGET,
   GUIDE_ANSWER_BUDGET,
   STORY_TITLE_LIMIT,
+  feedbackPrimer,
 } from "@vizmode/core";
 import { annotationProblems } from "../../core/test/annotations.ts";
 
@@ -163,6 +164,12 @@ void suite("vizmode serve over MCP", () => {
           assert.equal(names.includes(shown), views, `${name}: ${shown}`);
         }
         assert.deepEqual(annotationProblems(tools), [], name);
+        // A report stays on this computer, so it is offered when
+        // something blocks the work too.
+        assert.equal(
+          tools.find((t) => t.name === "scene_feedback")?.description,
+          feedbackPrimer("computer"),
+        );
       } finally {
         await client.close();
       }
