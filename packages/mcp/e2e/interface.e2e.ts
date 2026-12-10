@@ -82,6 +82,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { readChangelog } from "./changelog.ts";
 import { openStoryShare } from "./story-share.ts";
 import { awake } from "./island.ts";
 import { holdVideos } from "./videos.ts";
@@ -596,6 +597,23 @@ void suite(
       }
     });
 
+    // The changelog, paged from first to last at a desktop's width, a
+    // tablet's and a phone's: each day pinned while its changes scroll
+    // by and pushed out by the next, each split day's parts linked both
+    // ways, and every count the whole day's (changelog.ts).
+    void test("the changelog pins each day as it scrolls, hands it to the next, and links a split day's parts, in Chromium and WebKit", async () => {
+      const webkit = await launchWebkit();
+      try {
+        for (const browser of [chrome, webkit]) {
+          for (const width of [1440, 1024, 390]) {
+            await readChangelog(browser, SITE, width);
+          }
+        }
+      } finally {
+        await webkit.close();
+      }
+    });
+
     /**
      * What an audit at one width in one theme works with: what axe found
      * wrong, `look` to audit and picture a surface, `at` to name one, and
@@ -678,6 +696,8 @@ void suite(
             ["gallery", "/gallery"],
             ["mcp", "/mcp"],
             ["standards", "/standards"],
+            ["changelog", "/changelog"],
+            ["changelog-2", "/changelog/2"],
             ["privacy", "/privacy"],
             ["terms", "/terms"],
             ["not-found", "/no-such-page"],

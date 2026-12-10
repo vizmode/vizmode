@@ -1,0 +1,571 @@
+---
+// The changelog: every change to VizMode, newest first, ten to a page
+// at /changelog, /changelog/2 and on, all prerendered. On a wide
+// screen each day is pinned in a rail beside its changes while they
+// scroll by, with CSS alone; on a phone it is a bar pinned to the top.
+// Every number the page shows is counted from the collection
+// (changelog.ts), and each picture is drawn to size by the build, in
+// the reader's theme, as the site's posters are (poster.ts).
+import type {
+  GetStaticPaths,
+  ImageMetadata,
+  InferGetStaticPropsType,
+} from "astro";
+import { getImage } from "astro:assets";
+import { getCollection, render } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import {
+  PAGE_SIZE,
+  START,
+  START_LINE,
+  START_NOTE,
+  anchorOf,
+  dateOf,
+  dayId,
+  daysOnPage,
+  ledeOf,
+  newestFirst,
+  pageCount,
+  pageHref,
+  tallyOf,
+  timeOf,
+  weekdayOf,
+} from "../../changelog.ts";
+import { LIGHT_MEDIA } from "../../poster.ts";
+
+export const prerender = true;
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const entries = newestFirst(
+    (await getCollection("changelog")).map((entry) => ({
+      entry,
+      date: entry.data.date,
+      title: entry.data.title,
+    })),
+  );
+  return paginate(entries, { pageSize: PAGE_SIZE, props: { all: entries } });
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { page, all } = Astro.props as Props;
+const n = page.currentPage;
+const pages = pageCount(all.length);
+
+const days = await Promise.all(
+  daysOnPage(all, n).map(async (run) => ({
+    ...run,
+    entries: await Promise.all(
+      run.entries.map(async ({ entry }) => ({
+        entry,
+        anchor: anchorOf(entry.data),
+        Content: (await render(entry)).Content,
+        shots: await Promise.all(
+          entry.data.shots.map(async (shot) => {
+            const count = entry.data.shots.length;
+            const dark = await drawn(shot.src, count);
+            const light =
+              shot.light === undefined || shot.fixed === true
+                ? null
+                : await drawn(shot.light, count);
+            return { ...shot, dark, light };
+          }),
+        ),
+      })),
+    ),
+  })),
+);
+
+/**
+ * A picture as WebP at the widths the column shows it at, once and
+ * twice over, never wider than it was taken.
+ */
+async function drawn(src: ImageMetadata, count: number) {
+  // The column is 760 px; two or three pictures share it with 16 px
+  // gaps. A phone shows each one at the screen's width.
+  const shown = Math.round((760 - 16 * (count - 1)) / count);
+  const sizes = `(max-width: 760px) 100vw, ${shown}px`;
+  const widths = [380, shown, 760, shown * 2, 1520]
+    .filter((w) => w < src.width)
+    .concat(src.width < 1520 ? [src.width] : []);
+  const image = await getImage({
+    src,
+    format: "webp",
+    widths: [...new Set(widths)].sort((a, b) => a - b),
+    sizes,
+  });
+  return { src: image.src, srcset: image.srcSet.attribute, sizes };
+}
+
+const eager = days.find((d) => d.entries.length > 0)?.entries[0]?.anchor;
+const title = n === 1 ? "Changelog" : `Changelog, page ${n}`;
+const description =
+  n === 1
+    ? "What's new in VizMode, newest first: every change, with the day and time it landed."
+    : `What's new in VizMode, page ${n} of ${pages}.`;
+---
+
+<Layout title={title} description={description}>
+  <div class="changelog">
+    <header class="intro">
+      <h1>Changelog</h1>
+      <p class="lede dim">{ledeOf(all, n)}</p>
+    </header>
+    <div class="timeline">
+      {
+        days.map((run) => (
+          <section class="day" aria-labelledby={dayId(run.day)}>
+            <header class="day-head">
+              <h2 id={dayId(run.day)}>
+                <span class="weekday">{weekdayOf(run.day)}</span>{" "}
+                <span class="date">{dateOf(run.day)}</span>
+              </h2>
+              <p class="tally">{tallyOf(run.day, run.count)}</p>
+              {run.from !== undefined && (
+                <p class="split">
+                  <a href={`${pageHref(run.from)}#${dayId(run.day)}`}>
+                    Continued from page {run.from}
+                  </a>
+                </p>
+              )}
+              {run.to !== undefined && (
+                <p class="split">
+                  <a href={`${pageHref(run.to)}#${dayId(run.day)}`}>
+                    Continues on page {run.to}
+                  </a>
+                </p>
+              )}
+            </header>
+            <ol class="entries">
+              {run.entries.map(({ entry, anchor, Content, shots }) => (
+                <li class="entry" id={anchor}>
+                  <p class="when">
+                    <a href={`#${anchor}`}>
+                      <time datetime={entry.data.date.toISOString()}>
+                        {timeOf(entry.data.date)}
+                      </time>
+                    </a>
+                  </p>
+                  <h3>{entry.data.title}</h3>
+                  <div class="body">
+                    <Content />
+                  </div>
+                  {entry.data.link !== undefined && (
+                    <p class="go">
+                      <a class="vm-link" href={entry.data.link.href}>
+                        {entry.data.link.label}
+                      </a>
+                    </p>
+                  )}
+                  <div class="shots" data-count={shots.length}>
+                    {shots.map((shot) => (
+                      <figure class="shot">
+                        <div class="frame">
+                          <picture>
+                            {shot.light !== null && (
+                              <source
+                                srcset={shot.light.srcset}
+                                sizes={shot.light.sizes}
+                                media={LIGHT_MEDIA}
+                              />
+                            )}
+                            <img
+                              src={shot.dark.src}
+                              srcset={shot.dark.srcset}
+                              sizes={shot.dark.sizes}
+                              width={shot.src.width}
+                              height={shot.src.height}
+                              style={`aspect-ratio: ${shot.src.width} / ${shot.src.height}`}
+                              alt={shot.alt}
+                              loading={anchor === eager ? "eager" : "lazy"}
+                              decoding="async"
+                            />
+                          </picture>
+                        </div>
+                        {shot.caption !== undefined && (
+                          <figcaption>{shot.caption}</figcaption>
+                        )}
+                      </figure>
+                    ))}
+                  </div>
+                </li>
+              ))}
+              {run.start && (
+                <li class="origin">
+                  <p class="when">
+                    <time datetime={START.toISOString()}>{timeOf(START)}</time>
+                  </p>
+                  <p class="origin-line">{START_LINE}</p>
+                  <p class="origin-note">{START_NOTE}</p>
+                </li>
+              )}
+            </ol>
+          </section>
+        ))
+      }
+    </div>
+    <nav class="pager" aria-label="Changelog pages">
+      {
+        page.url.prev === undefined ? (
+          <span />
+        ) : (
+          <a class="vm-button newer" href={pageHref(n - 1)} rel="prev">
+            <span aria-hidden="true">←</span> Newer
+          </a>
+        )
+      }
+      <p class="where">Page {n} of {pages}</p>
+      {
+        page.url.next === undefined ? (
+          <span />
+        ) : (
+          <a class="vm-button older" href={pageHref(n + 1)} rel="next">
+            Older <span aria-hidden="true">→</span>
+          </a>
+        )
+      }
+    </nav>
+  </div>
+</Layout>
+
+<style>
+  .changelog {
+    /* The rail that holds the day, the gap the line runs down, and the
+       entries' measure. */
+    --rail: 184px;
+    --rail-gap: 64px;
+    --column: 760px;
+    --dot: 9px;
+  }
+  @media (max-width: 1100px) {
+    .changelog {
+      --rail: 148px;
+      --rail-gap: 48px;
+    }
+    .day-head .split {
+      font-size: var(--vm-size-xs);
+    }
+  }
+
+  .changelog .intro {
+    display: grid;
+    gap: var(--vm-space-4);
+    padding: var(--vm-space-8) 0 var(--vm-space-9);
+  }
+
+  /* The timeline: one row per day, the day in the rail and its entries
+     beside it. The line runs down the gap, unbroken from day to day. */
+  .timeline {
+    position: relative;
+  }
+  .day {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, var(--column));
+    column-gap: var(--rail-gap);
+  }
+  .day::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--rail) + var(--rail-gap) / 2);
+    width: 1px;
+    background: var(--vm-line);
+  }
+  .day:first-child::before {
+    top: 10px;
+  }
+
+  /* The day: pinned at the top of the window while its entries scroll,
+     and carried off by the next day's. */
+  .day-head {
+    position: sticky;
+    top: var(--vm-space-6);
+    align-self: start;
+    display: grid;
+    gap: var(--vm-space-1);
+  }
+  .day-head h2 {
+    display: grid;
+    font: 600 var(--vm-size-h3) / 1.2 var(--vm-display);
+    letter-spacing: -0.01em;
+  }
+  .day-head .weekday {
+    font: 400 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+    letter-spacing: 0;
+    color: var(--vm-dim-text);
+  }
+  .day-head .tally {
+    margin: 0;
+    font-size: var(--vm-size-sm);
+    color: var(--vm-dim-text);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Where a page boundary splits the day, a link to its other part. */
+  .day-head .split {
+    margin: var(--vm-space-2) 0 0;
+    font-size: var(--vm-size-sm);
+    color: var(--vm-dim-text);
+  }
+  .day-head .split a {
+    white-space: nowrap;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--vm-line-strong);
+    text-underline-offset: 3px;
+  }
+  .day-head .split a:hover {
+    color: var(--vm-ink);
+  }
+
+  .entries {
+    margin: 0;
+    padding: 0 0 var(--vm-space-11);
+    list-style: none;
+    display: grid;
+    gap: var(--vm-space-10);
+  }
+
+  .entry {
+    position: relative;
+    scroll-margin-top: var(--vm-space-6);
+  }
+  /* Each entry's dot, on its time. */
+  .entry::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: calc(var(--rail-gap) / -2 - var(--dot) / 2 + 0.5px);
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
+    background: var(--vm-line-strong);
+    box-shadow: 0 0 0 4px var(--vm-page);
+  }
+  .entry:first-child::before {
+    background: var(--vm-dim);
+  }
+
+  .entry .when {
+    margin: 0 0 var(--vm-space-1-5);
+    font-size: var(--vm-size-sm);
+    line-height: 22px;
+    color: var(--vm-dim-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .entry .when a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .entry .when a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .entry h3 {
+    font: 600 var(--vm-size-h3) / 1.25 var(--vm-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  /* The body is the entry's Markdown: a paragraph or two. */
+  .entry .body {
+    margin: var(--vm-space-3) 0 0;
+    max-width: 36em;
+    text-wrap: pretty;
+  }
+  .entry .body > :global(*) {
+    margin: 0;
+  }
+  .entry .body > :global(* + *) {
+    margin-top: var(--vm-space-3);
+  }
+  .entry .go {
+    margin: var(--vm-space-3) 0 0;
+    font-size: var(--vm-size-ui);
+  }
+
+  /* Screenshots: one at the column's width, two or three side by side. */
+  .shots {
+    display: grid;
+    gap: var(--vm-space-4);
+    margin-top: var(--vm-space-6);
+    align-items: start;
+  }
+  .shots[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shots[data-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .shot {
+    margin: 0;
+  }
+  .shot .frame {
+    border-radius: var(--vm-radius-lg);
+    overflow: hidden;
+    background: var(--vm-scene-ground);
+    box-shadow: var(--vm-shadow-surface);
+  }
+  .shots:not([data-count="1"]) .frame {
+    border-radius: var(--vm-radius-md);
+  }
+  /* Each picture keeps its own shape, which the img states: a browser
+     rounds a resized copy's size to whole pixels, which would otherwise
+     make its frame a fraction of a pixel off. */
+  .shot img {
+    width: 100%;
+    height: auto;
+  }
+  .shot figcaption {
+    margin-top: var(--vm-space-2-5);
+    font-size: var(--vm-size-sm);
+    line-height: var(--vm-leading-snug);
+    color: var(--vm-dim-text);
+  }
+
+  /* The start of the project: the last thing on the last page, where the
+     line ends in a solid dot. */
+  .entries:has(.origin) {
+    padding-bottom: 0;
+  }
+  .origin {
+    position: relative;
+  }
+  .origin::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: calc(var(--rail-gap) / -2 - 5.5px + 0.5px);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--vm-ink);
+    box-shadow: 0 0 0 4px var(--vm-page);
+  }
+  /* The line stops at the dot. */
+  .origin::after {
+    content: "";
+    position: absolute;
+    top: 18px;
+    bottom: 0;
+    left: calc(var(--rail-gap) / -2 - 1px);
+    width: 3px;
+    background: var(--vm-page);
+  }
+  .origin .when {
+    margin: 0 0 var(--vm-space-1-5);
+    font-size: var(--vm-size-sm);
+    line-height: 22px;
+    color: var(--vm-dim-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .origin-line {
+    margin: 0;
+    font: 600 var(--vm-size-h3) / 1.25 var(--vm-display);
+    letter-spacing: -0.01em;
+  }
+  .origin-note {
+    margin: var(--vm-space-2) 0 0;
+    color: var(--vm-dim-text);
+  }
+
+  /* The pager, under the entries' column: newer on the left, older on
+     the right, as the page reads. */
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--vm-space-4);
+    max-width: var(--column);
+    margin: var(--vm-space-10) 0 0 calc(var(--rail) + var(--rail-gap));
+    padding-top: var(--vm-space-7);
+    border-top: 1px solid var(--vm-line);
+  }
+  .pager .older {
+    justify-self: end;
+  }
+  .pager .newer {
+    justify-self: start;
+  }
+  .pager .where {
+    margin: 0;
+    font-size: var(--vm-size-sm);
+    color: var(--vm-dim-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A phone: one column. The day heads its entries, pinned to the top
+     of the window as a bar while they scroll; no line, no dots. */
+  @media (max-width: 760px) {
+    .changelog .intro {
+      padding: var(--vm-space-6) 0 var(--vm-space-7);
+    }
+    .day {
+      display: block;
+    }
+    .day::before,
+    .entry::before,
+    .origin::before,
+    .origin::after {
+      display: none;
+    }
+    .pager {
+      margin-left: 0;
+      grid-template-columns: 1fr 1fr;
+    }
+    .pager .where {
+      grid-row: 1;
+      grid-column: 1 / -1;
+      text-align: center;
+    }
+    .day-head {
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0 var(--vm-space-3);
+      margin: 0 calc(-1 * var(--gutter)) var(--vm-space-6);
+      padding: var(--vm-space-3) var(--gutter);
+      background: var(--vm-page);
+      border-bottom: 1px solid var(--vm-line);
+    }
+    .day-head h2 {
+      display: block;
+      font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+      letter-spacing: 0;
+    }
+    .day-head .weekday {
+      font: inherit;
+      color: inherit;
+    }
+    .day-head .weekday::after {
+      content: ",";
+    }
+    .day-head .tally {
+      font-size: var(--vm-size-xs);
+      white-space: nowrap;
+    }
+    .day-head .split {
+      flex-basis: 100%;
+      margin: 0;
+      font-size: var(--vm-size-xs);
+    }
+    .entries {
+      gap: var(--vm-space-9);
+      padding-bottom: var(--vm-space-9);
+    }
+    /* An entry's title is --vm-size-h3, 21 px on a phone. */
+    .entry .body {
+      font-size: var(--vm-size-ui);
+      line-height: 1.55;
+    }
+    .shots[data-count] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--vm-space-5);
+    }
+    .shot .frame {
+      border-radius: var(--vm-radius-md);
+    }
+  }
+</style>
