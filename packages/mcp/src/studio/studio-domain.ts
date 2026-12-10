@@ -81,13 +81,24 @@ export class StudioDomain extends DurableObject<Env> {
     return answer;
   }
 
-  /** The name publishing offers to credit the person by; null for their handle. */
-  credit(): string | null {
-    return required(this).entity.credit;
-  }
-
+  /** Sets the name publishing offers to credit the person by; null for their handle. */
   setCredit(credit: string | null): string | null {
     return StudioOps.setCredit({ context: required(this) }, credit).credit;
+  }
+
+  /**
+   * The credit name, kept following the person's `handle` (studio-
+   * ops.ts's followCredit); `held`, the handles they gave up and still
+   * hold.
+   */
+  followCredit(handle: string, held: readonly string[]): string | null {
+    return StudioOps.followCredit({ context: required(this) }, handle, held)
+      .credit;
+  }
+
+  /** Follows the person's handle as they change it (followHandle). */
+  followHandle(from: string, to: string): string | null {
+    return StudioOps.followHandle({ context: required(this) }, from, to).credit;
   }
 
   /**

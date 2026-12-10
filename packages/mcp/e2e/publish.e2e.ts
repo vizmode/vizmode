@@ -15,7 +15,8 @@
  * Saved, the person is back on the step with the item ticked and the
  * focus on Submit, and submits it; the model's description is refused
  * from then on. On a wide screen and a phone, light and dark, with axe
- * finding nothing.
+ * finding nothing. A new account's person who changed the handle they
+ * were given finds the sheet crediting the new one.
  *
  * The Worker's "prepare-waits" fault (cloudflare.ts) leaves each
  * snapshot to the story's alarm's next run for another reason, as a
@@ -694,6 +695,69 @@ void suite(
         await chrome.close();
       }
       await pat.client.close();
+      assert.deepEqual(refused(harness), []);
+    });
+
+    void test("the sheet credits the handle a new account was given as its person changed it", async () => {
+      const kim = await person(s, "kim@example.com", true, "claude-ai");
+      const made = await call(kim.client, "scene_new");
+      const id = await replay(kim.client, [
+        { ...UNDESCRIBED, session: sessionOf(made.text) },
+      ]);
+      await viewPage(kim.browser, `/s/${id}`);
+      await narrated(kim.browser, id);
+      // She changes the handle she was given, as her Account page does.
+      const changed = await kim.browser.request(`${SITE}/account`, {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/x-www-form-urlencoded",
+          origin: SITE,
+        },
+        body: "action=handle&handle=kim-draws",
+      });
+      assert.equal(changed.status, 200, await changed.clone().text());
+
+      const chrome = await launchChromium({ scale: 2 });
+      try {
+        const context = await chrome.newContext({
+          viewport: { width: 1280, height: 900 },
+          deviceScaleFactor: 2,
+        });
+        await context.addCookies(
+          [...kim.browser.cookies(AUTH)].map(([name, value]) => ({
+            name,
+            value,
+            domain: "localhost",
+            path: "/",
+            secure: true,
+            httpOnly: true,
+            sameSite: "Lax" as const,
+          })),
+        );
+        const tab = await context.newPage();
+        const errors: string[] = [];
+        tab.on("pageerror", (e) => errors.push(e.message));
+        await tab.goto(`${SITE}/mine/${id}`);
+        await tab.waitForURL(/\/story\//);
+        const sheet = tab.locator(".vm-sheet, .vm-popover[data-size=sheet]");
+        await openStoryShare(tab, sheet);
+        await sheet
+          .getByRole("button", { name: /^Publish to the gallery/ })
+          .click();
+        const credit = sheet.getByLabel("Credit as");
+        await credit.waitFor();
+        assert.equal(await credit.inputValue(), "kim-draws");
+        if (shots !== undefined) {
+          await tab.screenshot({
+            path: path.join(shots, "publish-credit-after-handle.png"),
+          });
+        }
+        assert.deepEqual(errors, []);
+      } finally {
+        await chrome.close();
+      }
+      await kim.client.close();
       assert.deepEqual(refused(harness), []);
     });
   },

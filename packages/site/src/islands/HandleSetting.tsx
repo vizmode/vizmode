@@ -32,6 +32,8 @@ import {
 
 export interface HandleSettingProps {
   readonly account: Pick<Account, "handle" | "previous" | "profile">;
+  /** The account as a change answers with it, for every row to show. */
+  readonly onAccount: (account: Account) => void;
   /** A work account's, which has no page in the gallery. */
   readonly work?: boolean;
 }
@@ -40,7 +42,7 @@ export interface HandleSettingProps {
 const ASK_AFTER_MS = 300;
 
 export default function HandleSetting(props: HandleSettingProps) {
-  const [account, setAccount] = useState(props.account);
+  const account = props.account;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(account.handle);
   const [status, setStatus] = useState<FieldStatus | null>(null);
@@ -109,7 +111,7 @@ export default function HandleSetting(props: HandleSettingProps) {
     postAccount<AccountOutcome>({ action: "handle", handle: value })
       .then((outcome) => {
         if (outcome.ok) {
-          setAccount(outcome.account);
+          props.onAccount(outcome.account);
           setEditing(false);
           setSaved(true);
           // The header's account menu names the person by it too.
