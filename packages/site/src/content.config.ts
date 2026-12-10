@@ -3,7 +3,7 @@
  * a Markdown file in src/content/changelog/ named
  * `<yyyy-mm-dd>-<slug>.md`, its pictures in img/ beside it so Astro's
  * image() knows their sizes and serves them as WebP. The page's design
- * is packages/site/design/changelog/DECISIONS.md.
+ * and its reasons are notebooks/changelog.md.
  */
 
 import { defineCollection } from "astro:content";
