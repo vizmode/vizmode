@@ -23,6 +23,12 @@ interface StudioVal extends StudioRef {
    * on their Account page; null for their handle.
    */
   readonly credit: string | null;
+  /**
+   * False for a credit stored before the Account page followed a
+   * changed handle, until it is checked against the person's handles
+   * (migration 0008).
+   */
+  readonly creditChecked: boolean;
 }
 
 interface StudioRow {
@@ -31,6 +37,7 @@ interface StudioRow {
   readonly captionsOn: number | null;
   readonly muted: number | null;
   readonly credit: string | null;
+  readonly creditChecked: number;
 }
 
 function fromStudioRow(row: StudioRow): StudioVal {
@@ -38,6 +45,7 @@ function fromStudioRow(row: StudioRow): StudioVal {
     ...row,
     captionsOn: row.captionsOn === null ? null : row.captionsOn !== 0,
     muted: row.muted === null ? null : row.muted !== 0,
+    creditChecked: row.creditChecked !== 0,
   };
 }
 

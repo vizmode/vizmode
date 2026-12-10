@@ -7,6 +7,7 @@
 import type { ViewerPrefs } from "@vizmode/core/hosted";
 import { publicDomain } from "../public/public-client.ts";
 import * as SeriesOps from "../series/series-ops.ts";
+import * as QueueSql from "../series-queue/series-queue-sql.ts";
 import * as StoryClient from "../story/story-client.ts";
 import {
   decodeKeyset,
@@ -262,6 +263,51 @@ export function setCredit(
     credit,
   });
   return access.context.entity;
+}
+
+/**
+ * The name publishing offers to credit the person by, null for their
+ * handle, kept following it: a credit that is exactly the handle they
+ * hold is the default, as setCredit keeps it. So is, the first time it
+ * is read, a credit stored before the Account page followed a changed
+ * handle (migration 0008) that is exactly one they held: that page
+ * still showed their old handle, and saving it kept that. Any other
+ * credit is theirs, and stays.
+ */
+export function followCredit(
+  access: StudioContextAccess,
+  handle: string,
+  held: readonly string[],
+): Studio.Val {
+  const { context } = access;
+  const { credit, creditChecked } = context.entity;
+  if (
+    credit !== null &&
+    (credit === handle || (!creditChecked && held.includes(credit)))
+  ) {
+    return setCredit(access, null);
+  }
+  if (!creditChecked) {
+    context.entity = StudioSql.updateCreditChecked(context.sql, context.entity);
+  }
+  return context.entity;
+}
+
+/**
+ * Follows the person's handle from `from` to `to`, as they change it:
+ * their stories waiting in a series' queue credited by `from` exactly
+ * are credited by `to`, as the PublicDomain credits those submitted
+ * already (PublicationSql's renameCredit), and their credit name keeps
+ * following it (followCredit).
+ */
+export function followHandle(
+  access: StudioContextAccess,
+  from: string,
+  to: string,
+): Studio.Val {
+  const { context } = access;
+  QueueSql.renameCredit(context.sql, context.entity.studioId, from, to);
+  return followCredit(access, to, [from]);
 }
 
 /**
