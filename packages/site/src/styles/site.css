@@ -725,6 +725,53 @@ a.cover::after {
     animation: none;
   }
 }
+
+/* A player filling the window (fill.ts): its fullscreen where the
+   browser has none of an element, as on an iPhone. Its frame covers the
+   whole screen, edge to edge, and the player inside keeps its scene and
+   its controls clear of the device's safe area, which this page
+   measures through the probe below and tells it. The player's own box
+   stays where it was, so the page beneath holds still, unseen, laid out
+   and scrolled as it was, and comes back exactly. */
+:root[data-filling],
+:root[data-filling] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+:root[data-filling] {
+  /* The safe area, real only with viewport-fit=cover (fill.ts); a test
+     sets these to an iPhone's, as Playwright's WebKit has no notch. */
+  --fill-safe-top: env(safe-area-inset-top, 0px);
+  --fill-safe-right: env(safe-area-inset-right, 0px);
+  --fill-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --fill-safe-left: env(safe-area-inset-left, 0px);
+  background: var(--vm-scene-ground);
+}
+:root[data-filling] body {
+  visibility: hidden;
+}
+.player[data-filling] iframe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  visibility: visible;
+}
+.fill-safe-probe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: var(--fill-safe-top) var(--fill-safe-right) var(--fill-safe-bottom)
+    var(--fill-safe-left);
+  pointer-events: none;
+}
+
 /* Until the player shows, the poster is what takes a press (StoryPlayer). */
 .player-press {
   position: absolute;
