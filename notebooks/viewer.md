@@ -1050,5 +1050,8 @@ What it says:
   - it sets the insets the page says on the player's root and clears them when it leaves, and `safeInsetsOf` takes only numbers from 0 to 200;
   - in the in-chat view, the browser's own fullscreen is used with the button shown whether or not the host offers its own; without it, the host's, where offered; with neither, no button.
 - The existing desktop fullscreen tests pass: sharing's Share out of fullscreen in Chromium, export's WebKit menus inline and fullscreen, and the in-chat app and share-view fullscreen tests.
+- Build, check, lint (exit 0), the viewer's 251 unit tests, and the e2e files mcp interface (14), sharing (4), share-view (5), host-local export (6) and app (27), none failing.
+
+**A cost of the in-chat rule.** To know whether its frame has fullscreen of its own, the in-chat view reads `document.fullscreenEnabled`. In WebKit, a frame not granted fullscreen then logs "Permission policy 'Fullscreen' check failed" to the console. It is harmless, but share-view's WebKit test asserts a clean console, so it now allows that one line, as it allows WebKit's sval lines. Safari and the iPad's app will log it too wherever Claude's frame grants no fullscreen.
 
 **Not verified:** a real iPhone (Playwright has no notch, so the insets are simulated, and `viewport-fit` changes nothing there), whether claude.ai's frame grants fullscreen or sends `availableDisplayModes`, a real swipe on the held page (Playwright's mobile WebKit takes no wheel or touch scroll), and the bar's menus as sheets from the bottom while filled, which may still reach under the home bar.

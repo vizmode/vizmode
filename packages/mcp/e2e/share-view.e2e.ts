@@ -745,9 +745,16 @@ void suite(
         assert.equal(await pasted(host), url);
         // WebKit reports each property of the host's window the
         // interpreter (sval) tries as it copies the globals, though the
-        // view catches it: nothing of sharing's.
+        // view catches it; and its permission policy's answer when the
+        // view asks whether its frame may go fullscreen of its own
+        // (fullscreen.ts's inChatFullscreen), which this host's frame
+        // may not: nothing of sharing's.
         assert.deepEqual(
-          errors.filter((e) => !/^Blocked a frame at "null"/.test(e)),
+          errors.filter(
+            (e) =>
+              !/^Blocked a frame at "null"/.test(e) &&
+              !/^Permission policy 'Fullscreen' check failed/.test(e),
+          ),
           [],
         );
       } finally {
