@@ -131,6 +131,25 @@ function deleteOfSeries(
   );
 }
 
+/**
+ * Credits the studio's waiting stories by a new name where they credit
+ * it by `from` exactly: its person's old handle, as they change it, as
+ * the PublicDomain's renameCredit does for those submitted already.
+ */
+function renameCredit(
+  sql: SqlStorage,
+  studioId: string,
+  from: string,
+  to: string,
+): void {
+  sql.exec(
+    "UPDATE SeriesQueue SET credit = ? WHERE studioId = ? AND credit = ?",
+    to,
+    studioId,
+    from,
+  );
+}
+
 export {
   queueMigrations as migrations,
   putQueued,
@@ -141,4 +160,5 @@ export {
   countQueued,
   deleteQueued,
   deleteOfSeries,
+  renameCredit,
 };

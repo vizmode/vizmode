@@ -7,6 +7,7 @@ import migration0004 from "../../migrations/studio/0004-deleted.sql";
 import migration0005 from "../../migrations/studio/0005-pages.sql";
 import migration0006 from "../../migrations/studio/0006-credit.sql";
 import migration0007 from "../../migrations/studio/0007-listed.sql";
+import migration0008 from "../../migrations/studio/0008-credit-checked.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import * as Studio from "./studio.ts";
@@ -19,9 +20,16 @@ const studioMigrations: readonly Migration[] = [
   { aspect: "studio", version: 5, name: "pages", sql: migration0005 },
   { aspect: "studio", version: 6, name: "credit", sql: migration0006 },
   { aspect: "studio", version: 7, name: "listed", sql: migration0007 },
+  {
+    aspect: "studio",
+    version: 8,
+    name: "credit-checked",
+    sql: migration0008,
+  },
 ];
 
-const STUDIO_COLUMNS = "studioId, createdAt, captionsOn, muted, credit";
+const STUDIO_COLUMNS =
+  "studioId, createdAt, captionsOn, muted, credit, creditChecked";
 const EXPLAINER_COLUMNS =
   "studioId, storyId, title, beats, description, audience, category, " +
   "categoryChosen, voiced, opening, createdAt, updatedAt, listedAt";
@@ -71,17 +79,32 @@ function updatePrefs(
   return Studio.fromRow(row);
 }
 
-/** Sets the name publishing offers to credit the person by; null for their handle. */
+/**
+ * Sets the name publishing offers to credit the person by, null for
+ * their handle, as checked (migration 0008): the person's own choice.
+ */
 function updateCredit(
   sql: SqlStorage,
   studio: Studio.Ref & { credit: string | null },
 ): Studio.Val {
   const row = one<Studio.Row>(
     sql,
-    "UPDATE Studio SET credit = ? WHERE studioId = ? RETURNING " +
+    "UPDATE Studio SET credit = ?, creditChecked = 1 WHERE studioId = ? " +
+      "RETURNING " +
       STUDIO_COLUMNS,
     studio.credit,
     studio.studioId,
+  );
+  return Studio.fromRow(row);
+}
+
+/** Notes the credit checked (migration 0008), as it stands. */
+function updateCreditChecked(sql: SqlStorage, ref: Studio.Ref): Studio.Val {
+  const row = one<Studio.Row>(
+    sql,
+    "UPDATE Studio SET creditChecked = 1 WHERE studioId = ? RETURNING " +
+      STUDIO_COLUMNS,
+    ref.studioId,
   );
   return Studio.fromRow(row);
 }
@@ -441,6 +464,7 @@ export {
   insertStudio as insert,
   updatePrefs,
   updateCredit,
+  updateCreditChecked,
   selectExplainer,
   selectNewest,
   selectListedPage,
