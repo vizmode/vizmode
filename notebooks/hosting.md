@@ -1725,3 +1725,21 @@ The home page's featured row had the same defect in two of its four. `packages/s
   - The same for a shared snapshot: `private, no-cache` while the dark one stands in, `private, max-age=31536000, immutable` after.
   - With the story's own light poster deleted after it was drawn, publishing keeps a bright light poster under the revision, and the freeze's log line says it drew it.
 - `edge-cache.test.ts` and the site's `contract.test.ts` expect `?v=2` on a revision's light address.
+
+**Run in production** (the coordinator deployed `c98b296a`, 2026-12-10). `review posters` found 80 kept revisions in R2 (published, declined and superseded submissions, and shared snapshots). 73 had both posters. The 7 without a light poster were exactly the seven above, and no revision lacked a dark one. The dry run would draw all 7, and `--yes` drew them (46 to 186 KB each). Afterward: 80 have both, 0 lack one.
+
+The edge still answered the dark stand-in for several minutes, `cf-cache-status: HIT`, immutable, with ages of 385 and 466 s. Those copies were stored between about 20:23 and 20:28 UTC, while the deploy rolled out, by a Worker still running the old code. They lapsed at `UNPURGED_SECONDS`, and the new code stores no stand-in. A deploy that changes how something is cached should expect ten minutes of the old answers at the edge without the purge token.
+
+**Measured in production after**, at 20:41 UTC, the same way, with each light address as the gallery names it (`?v=2`): all 69 revisions in the read model are right. Dark posters measure 27 to 46 and light ones 220 to 252, and none is marked as a stand-in.
+
+| Story | Dark | Light before | Light after |
+|---|---|---|---|
+| Folding a paper crane | 27 | 27 | 250 |
+| How games make a sword slash | 30 | 30 | 250 |
+| How a sewing machine works | 31 | 31 | 247 |
+| Soft scrambled eggs | 32 | 32 | 247 |
+| How the 6502 works | 35 | 35 | 243 |
+| How an owl makes a pellet | 39 | 39 | 239 |
+| Anatomy of a cell | 39 | 39 | 231 |
+
+The featured row's posters were fetched again (`pnpm --filter @vizmode/site featured`). Only the two stand-ins changed: `RXqzvWv0ydUm-light.png` went from 31 to 247 and `aORUaN8z22wx-light.png` from 32 to 248. Featured light posters now measure 242 to 248 and dark ones 30 to 36. `site/test/featured.test.ts` now fails if a committed light poster is its dark one's bytes.
