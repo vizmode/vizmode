@@ -6,7 +6,7 @@ The page's design, decided in HTML mockups before it was built (2026-12-10). The
 
 People should be able to see from the page that VizMode is alive and moving fast, and what it can now do that it couldn't before. Three things carry that:
 
-- Every day shows its number and its count, as in "Day 3 · 5 changes".
+- Every day shows its number, as in "Day 3".
 - Every entry shows its time of day.
 - Page 1's lede states the totals, as in "25 changes in the 6 days since work began on December 5, 2026."
 
@@ -22,27 +22,27 @@ The build computes all three from the collection, so they never go stale. Nothin
 
 Each day is a `<section>` with a two-column grid. Its head sits in the rail with `position: sticky; top: 24px`. It stays pinned while that day's entries scroll past, and the next day's section pushes it out. This needs CSS only, with no script.
 
+**The day's dot (2026-12-10, after launch).** The head also holds the day's dot, on the line beside its date, so the date and the dot are one unit: pinned together while the day's entries scroll, and pushed out together by the next day. The user asked for it, and a pinned dot marks where the reader is on the timeline. It is the familiar changelog effect, and it still needs CSS only. Entries have no dots of their own, since the pinned dot would pass over them. The start of the project follows the last day as a row of its own, outside the day's section, so the last day's date and dot are carried off before they reach the start's marker.
+
 **Medium, 761 to 1100 px (mocked at 1024).** Same layout with a 148 px rail and a 48 px gap. The column fills what is left, about 680 px at 1024.
 
 **Phone, 760 px and below (mocked at 390).** One column, with no line and no dots:
 
-- Each day heads its entries as a bar that runs the full width of the screen: "Thursday, December 10" in 15 px semibold on the left, "Day 6 · 1 change" in 13 px dim on the right.
+- Each day heads its entries as a bar that runs the full width of the screen, on one line: "Thursday, December 10" in 15 px semibold on the left, "Day 6" in 13 px dim on the right.
 - The bar has the page's own ground and a hairline under it. It is sticky at `top: 0`, so the current day stays visible while scrolling, as on the wide layout.
-- Where a page boundary splits the day, its "Continued from page 1" or "Continues on page 2" link wraps to a second line of the bar.
 
 ## A day in the rail
 
-| Part                                                | Style                                                                                                                              |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Weekday                                             | 14 px, `--vm-dim-text`                                                                                                             |
-| Date, "December 7"                                  | 24 px Inter Display 600, line height 1.2 (`--vm-size-h3`)                                                                          |
-| Tally, "Day 3 · 5 changes"                          | 14 px, dim, tabular numbers                                                                                                        |
-| Split link, only where a page boundary cuts the day | 14 px, or 13 px at medium widths, on one line; dim, underlined in `--vm-line-strong`; it goes to `#d-YYYY-MM-DD` on the other page |
+| Part                | Style                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| Weekday             | 14 px, `--vm-dim-text`                                                                            |
+| Date, "December 7"  | 24 px Inter Display 600, line height 1.2 (`--vm-size-h3`)                                         |
+| Day number, "Day 3" | 14 px, dim, tabular numbers                                                                       |
+| Dot, on the line    | 9 px, `--vm-dim`, centered on the line and on the date's line, with a 4 px ring in the page color |
 
 - **Day number.** "Day N" counts calendar days in Pacific time from the first commit's day, which is Day 1.
-- **Count.** The count covers the whole day across the collection, not just the entries on this page.
 - **Headings.** Each day's heading is an `h2` with id `d-YYYY-MM-DD`.
-- **Day markers.** Each entry already has a dot on the line, so a second marker for the day would mean two markers on one row, and the rail already shows the day. I tried one and removed it.
+- **The dot.** It is part of the pinned head, so it pins and hands over exactly as the date does. Its ring lets the line appear to pass behind it. The line begins at the first day's dot.
 
 ## An entry
 
@@ -58,8 +58,8 @@ Spacing and markers:
 
 - Entries are 72 px apart, or 56 px on a phone.
 - A day ends with 112 px below its last entry, or 56 px on a phone.
-- Each entry has a 9 px dot on the line, centered on its time's line: `--vm-line-strong`, or `--vm-dim` for the first entry of a day.
-- Each dot has a 4 px ring in the page color, so the line appears to pass behind it.
+- The last day on a page ends at its last entry. The pager's margin is the gap, 72 px or 56 px on a phone, as between two entries, since the space a day leaves before the next one has nothing to separate there.
+- Entries have no dots; the day's dot marks the day.
 
 ### Screenshots
 
@@ -136,7 +136,7 @@ const changelog = defineCollection({
 ```
 
 - **Times.** Times are shown in Pacific time with `Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles" })`, in the form "2:50 PM". Page 1's lede says "Times are Pacific." once, instead of adding "PT" to every entry.
-- **The start of the project** is not an entry. It is a constant, the time of the first commit (December 5, 2026, 2:08 PM Pacific), and the page draws it as the last item of the last page:
+- **The start of the project** is not an entry. It is a constant, the time of the first commit (December 5, 2026, 2:08 PM Pacific), and the page draws it as the last row of the last page, after the last day, 72 px below its last entry:
   - its time;
   - "Work on VizMode began." in 24 px display type;
   - one dim line under it: "The first commit: a brief, a plan, and the foundations."
@@ -148,14 +148,14 @@ const changelog = defineCollection({
 - **Page size.** 10 entries a page, newest first, with entries newest first within a day too.
 - **Addresses.** The pages are prerendered as `/changelog`, `/changelog/2`, `/changelog/3`. Use Astro's `paginate(entries, { pageSize: 10 })` in `src/pages/changelog/[...page].astro`.
 - **No limit grows.** Every page holds at most 10 entries, and the pager is three parts at any length.
-- **Days may split across pages.** A fixed page size keeps every page bounded and easy to explain, and with 25 to 40 entries and up to 9 a day, keeping whole days together would make pages anywhere from 5 to 14 entries long. Where a day does split, the rail says so with a link to its other part on both pages: "Continues on page 2" at the end of a page, and "Continued from page 1" at the start of the next. The day's count is always the whole day's.
+- **Days may split across pages.** A fixed page size keeps every page bounded and easy to explain, and with 25 to 40 entries and up to 9 a day, keeping whole days together would make pages anywhere from 5 to 14 entries long. A day a page boundary splits shows its weekday, date and number on both pages, and nothing more: the pager is how a reader moves between pages.
 - **Head on later pages.** Page 2 and later show the same `h1` "Changelog" and a one-line lede, "Page 2 of 3: December 6–7." Their titles are "Changelog, page 2 · VizMode", and every page has its own canonical link.
 - **The pager** sits under the entries column, 72 px below the last entry, above a hairline:
   - on the left, `vm-button` "← Newer" with `rel="prev"`;
   - in the center, "Page 2 of 3" in 14 px dim;
   - on the right, `vm-button` "Older →" with `rel="next"`.
   - A missing direction leaves its cell empty, so the layout doesn't shift.
-  - On a phone, the page count sits on its own line above the buttons.
+  - On a phone too, Newer, the page count and Older share one row.
   - This matches the site's other pagers, which are a single `vm-button` ("More stories"), with two directions because these pages are numbered and prerendered.
 
 ## Navigation
@@ -166,22 +166,25 @@ const changelog = defineCollection({
 
 ## States, and where to see them
 
-| State                                     | Where                                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| First page                                | `page-1.html`: lede with totals; Thursday, December 10, with one change                     |
-| A day with one change and a day with five | page 1: December 10 (1) and Monday, December 7 (5, all on the page)                         |
-| A day pinned while its entries scroll     | `page-1-*-pinned.png` (December 7 at every width)                                           |
-| Middle page; a split day                  | `page-2.html`: December 6 whole (9 changes); December 5 begins and "Continues on page 3"    |
-| Last page; the start                      | `page-3.html`: "Continued from page 2", then the start marker, then a pager with Newer only |
-| One picture, two, three                   | most entries; "Flat figures" (2); "Teaching in stages" (3)                                  |
-| A picture with no theme                   | "Every link unfurls as its story" (the link card)                                           |
-| A light/dark pair shown as is             | "Stories follow your light or dark setting"                                                 |
+| State                                     | Where                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| First page                                | `page-1.html`: lede with totals; Thursday, December 10, with one change                    |
+| A day with one change and a day with five | page 1: December 10 (1) and Monday, December 7 (5, all on the page)                        |
+| A day pinned while its entries scroll     | `page-1-*-pinned.png` (December 7 at every width)                                          |
+| A day and its dot handed over             | `page-1-*-handover.png`: December 8 being pushed out by December 7                         |
+| Middle page; a split day                  | `page-2.html`: December 6 whole; December 5 begins                                         |
+| Last page; the start                      | `page-3.html`: the rest of December 5, then the start marker, then a pager with Newer only |
+| One picture, two, three                   | most entries; "Flat figures" (2); "Teaching in stages" (3)                                 |
+| A picture with no theme                   | "Every link unfurls as its story" (the link card)                                          |
+| A light/dark pair shown as is             | "Stories follow your light or dark setting"                                                |
 
 ## Cut, and why
 
 - **Tags or categories on entries.** They added a row of chips to every entry, and the titles already say what changed.
 - **A list of the day's entries in the rail, with the current one highlighted.** It needs scroll-tracking script, and nine titles don't fit in 184 px. The pinned day and the times already carry the sense of place.
-- **A separate dot for the day on the line.** It duplicated the first entry's dot.
+- **A dot on every entry.** Once the user asked for the day's dot to pin with its date (see the layout), the pinned dot would pass over the entries' own, and the times already mark each entry. The mockups had them, and no dot for the day.
+- **The per-day count, "Day 3 · 5 changes".** Its one job of its own was to say that a day has more entries than its page shows, and the user judged that the least important thing on the page. Page 1's lede keeps the totals. With it went the code that counted each day across every page.
+- **"Continues on page 2" and "Continued from page 1".** Removed after launch at the user's word: the pager is how a reader moves between pages, and the links repeated it, in the rail and in the phone's day bar alike.
 - **Times in the reader's own zone.** The page is static, so local times would need a script, and a script that changes the times after load would make the page shift. The lede says "Times are Pacific." once.
 - **Zoom and lightbox for screenshots.** Each entry links to the real page instead.
 - **Several site screenshots side by side.** They were unreadable at that size.
