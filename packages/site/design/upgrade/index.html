@@ -1,0 +1,214 @@
+<!doctype html>
+<!-- Every state of the voice minutes mockups, in both themes. DECISIONS.md says why each is as it is. -->
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Running out of voice minutes · mockups</title>
+    <link rel="stylesheet" href="../../../ui/src/tokens.css" />
+    <link rel="stylesheet" href="../../../ui/src/components.css" />
+    <link rel="stylesheet" href="../../src/styles/site.css" />
+    <link rel="stylesheet" href="mock.css" />
+    <style>
+      main {
+        max-width: 760px;
+        padding: var(--vm-space-8) 0 var(--vm-space-10);
+      }
+      main > p {
+        margin: var(--vm-space-3) 0 0;
+        color: var(--vm-dim-text);
+      }
+      section {
+        margin-top: var(--vm-space-7);
+      }
+      table {
+        width: 100%;
+        margin-top: var(--vm-space-3);
+        border-collapse: collapse;
+        font-size: var(--vm-size-ui);
+      }
+      th,
+      td {
+        padding: var(--vm-space-2) 0;
+        border-top: 1px solid var(--vm-line);
+        text-align: left;
+      }
+      th {
+        width: 40%;
+        font-weight: 400;
+      }
+      td a {
+        margin-right: var(--vm-space-4);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <main>
+        <h1 class="h2">Running out of voice minutes</h1>
+        <p>
+          Static mockups in the real stylesheets, for review before anything
+          ships. Open a phone width in the browser's device view for the phone
+          layouts. Why each surface is as it is: DECISIONS.md, beside this page.
+        </p>
+
+        <section>
+          <h2 class="h3">
+            The owner's story, with the player and the account menu
+          </h2>
+          <table>
+            <tr>
+              <th>Healthy</th>
+              <td>
+                <a href="story.html?state=healthy&amp;theme=light">Light</a
+                ><a href="story.html?state=healthy&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>Low, 5 minutes left</th>
+              <td>
+                <a href="story.html?state=low&amp;theme=light">Light</a
+                ><a href="story.html?state=low&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>Low, its sheet open</th>
+              <td>
+                <a href="story.html?state=low-sheet&amp;theme=light">Light</a
+                ><a href="story.html?state=low-sheet&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>Out, captions only</th>
+              <td>
+                <a href="story.html?state=out&amp;theme=light">Light</a
+                ><a href="story.html?state=out&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>Out, its sheet open</th>
+              <td>
+                <a href="story.html?state=sheet&amp;theme=light">Light</a
+                ><a href="story.html?state=sheet&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>After buying, being voiced</th>
+              <td>
+                <a href="story.html?state=voicing&amp;theme=light">Light</a
+                ><a href="story.html?state=voicing&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+          </table>
+        </section>
+
+        <section>
+          <h2 class="h3">The account menu</h2>
+          <table>
+            <tr>
+              <th>Low</th>
+              <td>
+                <a href="story.html?state=low&amp;theme=light&amp;menu=1"
+                  >Light</a
+                ><a href="story.html?state=low&amp;theme=dark&amp;menu=1"
+                  >Dark</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <th>Out</th>
+              <td>
+                <a href="story.html?state=out&amp;theme=light&amp;menu=1"
+                  >Light</a
+                ><a href="story.html?state=out&amp;theme=dark&amp;menu=1"
+                  >Dark</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <th>Healthy, unchanged</th>
+              <td>
+                <a href="story.html?state=healthy&amp;theme=light&amp;menu=1"
+                  >Light</a
+                ><a href="story.html?state=healthy&amp;theme=dark&amp;menu=1"
+                  >Dark</a
+                >
+              </td>
+            </tr>
+          </table>
+        </section>
+
+        <section>
+          <h2 class="h3">The Account page's Voice minutes</h2>
+          <table>
+            <tr>
+              <th>Healthy</th>
+              <td>
+                <a href="account.html?state=healthy&amp;theme=light">Light</a
+                ><a href="account.html?state=healthy&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>Low</th>
+              <td>
+                <a href="account.html?state=low&amp;theme=light">Light</a
+                ><a href="account.html?state=low&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>Out</th>
+              <td>
+                <a href="account.html?state=out&amp;theme=light">Light</a
+                ><a href="account.html?state=out&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>Minutes bought</th>
+              <td>
+                <a href="account.html?state=bought&amp;theme=light">Light</a
+                ><a href="account.html?state=bought&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+          </table>
+        </section>
+
+        <section>
+          <h2 class="h3">In Claude</h2>
+          <table>
+            <tr>
+              <th>Out, Claude says so once</th>
+              <td>
+                <a href="chat.html?state=out&amp;theme=light">Light</a
+                ><a href="chat.html?state=out&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+            <tr>
+              <th>Out, the sheet open</th>
+              <td>
+                <a href="chat.html?state=sheet&amp;theme=light">Light</a
+                ><a href="chat.html?state=sheet&amp;theme=dark">Dark</a>
+              </td>
+            </tr>
+          </table>
+        </section>
+
+        <section>
+          <h2 class="h3">The player alone</h2>
+          <table>
+            <tr>
+              <th>Every state</th>
+              <td>
+                <a href="player.html?state=healthy">Healthy</a
+                ><a href="player.html?state=low">Low</a
+                ><a href="player.html?state=low-sheet">Low, sheet</a
+                ><a href="player.html?state=out">Out</a
+                ><a href="player.html?state=sheet">Out, sheet</a
+                ><a href="player.html?state=voicing">Being voiced</a>
+              </td>
+            </tr>
+          </table>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

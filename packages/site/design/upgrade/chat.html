@@ -1,0 +1,189 @@
+<!doctype html>
+<!--
+  The in-chat view: VizMode's player in a reply in Claude (viewer.inline),
+  laid out as the site's own Conversation component draws a chat app
+  (its scoped rules restated below). Two turns after the minutes ran
+  out: Claude says so once, in a sentence, in the first reply after the
+  readout says voice paused, and keeps building in the next without
+  saying it again. Only the latest reply's view shows the pill, while it
+  is true.
+
+  ?state=out | sheet
+  ?theme=light | dark
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>In Claude · voice minutes</title>
+    <link rel="stylesheet" href="../../../ui/src/tokens.css" />
+    <link rel="stylesheet" href="../../../ui/src/components.css" />
+    <link rel="stylesheet" href="../../src/styles/site.css" />
+    <link rel="stylesheet" href="mock.css" />
+    <style>
+      body {
+        background: var(--vm-page);
+      }
+      .stage {
+        max-width: 800px;
+        margin: var(--vm-space-7) auto;
+        padding: 0 var(--vm-space-4);
+      }
+      /* Conversation.astro's scoped rules. */
+      .chat {
+        margin: 0;
+        padding: 0 var(--vm-space-7) var(--vm-space-6);
+        border-radius: var(--vm-radius-xl);
+        background: var(--vm-surface);
+        box-shadow: var(--vm-shadow-surface);
+      }
+      .chat-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--vm-space-3);
+        margin: 0 calc(-1 * var(--vm-space-7)) var(--vm-space-6);
+        padding: var(--vm-space-3) var(--vm-space-7);
+        border-bottom: 1px solid var(--vm-line);
+      }
+      .chat-title {
+        font: 600 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+      }
+      .chat-app {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--vm-space-2);
+        font-size: var(--vm-size-xs);
+        color: var(--vm-dim-text);
+        white-space: nowrap;
+      }
+      .chat ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: var(--vm-space-8);
+      }
+      .ask {
+        margin: 0 0 var(--vm-space-6) auto;
+        width: fit-content;
+        max-width: 80%;
+        padding: var(--vm-space-3) var(--vm-space-4);
+        border-radius: var(--vm-radius-lg);
+        background: color-mix(in oklab, var(--vm-ink) 7%, transparent);
+        font-size: var(--vm-size-ui);
+        line-height: 1.45;
+      }
+      .tool {
+        margin: 0 0 var(--vm-space-3);
+        font-size: var(--vm-size-xs);
+        color: var(--vm-dim-text);
+      }
+      .tool::after {
+        content: " ›";
+      }
+      .view iframe {
+        display: block;
+        width: 100%;
+        border: 0;
+        border-radius: var(--vm-radius-lg);
+      }
+      .after {
+        margin: var(--vm-space-4) 0 0;
+        font: 400 var(--vm-size-body) / 1.6 var(--chat-serif);
+        color: var(--vm-ink);
+      }
+      @media (max-width: 760px) {
+        .chat {
+          padding: 0 var(--vm-space-4) var(--vm-space-4);
+        }
+        .chat-head {
+          margin: 0 calc(-1 * var(--vm-space-4)) var(--vm-space-5);
+          padding: var(--vm-space-3) var(--vm-space-4);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <figure class="chat" aria-label="A conversation in Claude">
+        <header class="chat-head">
+          <span class="chat-title">How a cell makes a protein</span>
+          <span class="chat-app">
+            <svg viewBox="0 0 65 24" width="27" height="10" aria-hidden="true">
+              <rect
+                x="0"
+                y="17"
+                width="23.5"
+                height="7"
+                rx="3.5"
+                class="mark-word"
+              />
+              <rect
+                x="27"
+                y="5"
+                width="11"
+                height="19"
+                rx="5.5"
+                class="mark-between"
+              />
+              <circle cx="53" cy="12" r="12" class="mark-cue" />
+            </svg>
+            with VizMode
+          </span>
+        </header>
+        <ol>
+          <li class="exchange">
+            <p class="ask">
+              How does the ribosome know which amino acid comes next?
+            </p>
+            <div class="reply">
+              <p class="tool">Used VizMode</p>
+              <div class="view">
+                <iframe data-player="" data-inline title="VizMode"></iframe>
+              </div>
+              <p class="after">
+                It reads the copy three letters at a time, and each three-letter
+                word matches one amino acid. One note: your free voice minutes
+                for December are used up, so these new lines show as captions.
+                Once the minutes refill on January 1, or once you get more at
+                vizmode.ai/account, they’re voiced the next time you open or
+                play the story.
+              </p>
+            </div>
+          </li>
+          <li class="exchange">
+            <p class="ask">And what happens when one letter is wrong?</p>
+            <div class="reply">
+              <p class="tool">Used VizMode</p>
+              <div class="view">
+                <iframe data-player="" data-inline title="VizMode"></iframe>
+              </div>
+              <p class="after">
+                One changed letter changes one word, so the ribosome brings a
+                different amino acid. In hemoglobin, valine in place of
+                glutamate is enough to make the proteins clump.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </figure>
+    </div>
+    <script src="mock.js"></script>
+    <script>
+      // The reply's view: 16:9 and its bar, as Claude sizes it. Only the
+      // latest reply's view shows the pill, and opens its sheet.
+      const frames = [...document.querySelectorAll("iframe[data-inline]")];
+      frames.forEach((f, i) => {
+        const u = new URL(f.src);
+        u.searchParams.set("inline", "1");
+        if (i < frames.length - 1) u.searchParams.set("pill", "0");
+        f.src = u.href;
+        const size = () =>
+          (f.style.height = `${Math.round(f.clientWidth * 0.5625) + (f.clientWidth <= 480 ? 65 : 44)}px`);
+        size();
+        addEventListener("resize", size);
+      });
+    </script>
+  </body>
+</html>
