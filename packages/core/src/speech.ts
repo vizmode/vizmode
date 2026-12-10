@@ -2,16 +2,17 @@
  * Speech requests, queued and retried, so a line is late rather than
  * lost.
  *
- * A speech service limits how many requests an account may have open
- * at once: ElevenLabs answers a sixth concurrent request with 429
- * "concurrent_limit_exceeded (max 5 concurrent)". A beat's lines are
- * spoken in parallel, and several sessions, or Claude Desktop's two
- * server processes, may speak at the same time, so without a limit
- * lines were refused and played silent. Requests now wait their turn in
- * a queue shared by the process, first come first served, so a beat's
- * first line is asked for first. A request refused for being one too
- * many, by this process or another, or failing for any other reason
- * that may pass, is tried again after a growing pause (retry.ts).
+ * A speech service limits how many requests an account may have open at
+ * once, by its plan: ElevenLabs answers one past the limit with 429, as
+ * "concurrent_limit_exceeded (max 5 concurrent)" on the Creator plan. A
+ * beat's lines are spoken in parallel, and several sessions, or Claude
+ * Desktop's two server processes, may speak at the same time, so
+ * without a limit lines were refused and played silent. Requests now
+ * wait their turn in a queue shared by the process, first come first
+ * served, so a beat's first line is asked for first. A request refused
+ * for being one too many, by this process or another, or failing for
+ * any other reason that may pass, is tried again after a growing pause
+ * (retry.ts).
  */
 
 import type { Speech, TTSProvider } from "./host.ts";
@@ -46,11 +47,15 @@ export class SpeechError extends Error {
 }
 
 /**
- * How many speech requests one process has open at once, by default:
- * under ElevenLabs' five, so a second process, or the user's own use of
- * the account, still has room.
+ * How many speech requests one process has open at once, by default: a
+ * local server's, across its sessions (VIZMODE_TTS_CONCURRENCY sets
+ * another), or a hosted story's, in its isolate. ElevenLabs' Pro plan,
+ * the hosted service's, allows 10 at once on Multilingual v2 and 20 on
+ * Flash and Turbo (its models page), so 5 leaves room for another story
+ * speaking at the same time. Nothing yet holds all the hosted service's
+ * stories together under the account's limit: issue #176.
  */
-export const SPEECH_CONCURRENCY = 3;
+export const SPEECH_CONCURRENCY = 5;
 
 /** Runs tasks at most `limit` at a time, in the order they come. */
 export class SpeechQueue {
