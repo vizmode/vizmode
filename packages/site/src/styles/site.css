@@ -76,6 +76,10 @@ a {
 :focus-visible {
   outline: 2px solid var(--vm-cue);
   outline-offset: 2px;
+}
+/* A ring follows its control's own shape, a pill's or a field's; only
+   what has none, such as a link, gets one to be rounded by. */
+:where(:focus-visible) {
   border-radius: var(--vm-radius-sm);
 }
 
@@ -193,15 +197,22 @@ h3,
   gap: var(--vm-space-6);
   font-size: var(--vm-size-ui);
 }
-.site-header nav a {
+.site-header nav a:not(.vm-button) {
   color: var(--vm-dim-text);
   text-decoration: none;
   white-space: nowrap;
   transition: color var(--vm-fast) var(--vm-ease);
 }
-.site-header nav a:hover,
-.site-header nav a[aria-current="page"] {
+.site-header nav a:not(.vm-button):hover,
+.site-header nav a:not(.vm-button)[aria-current="page"] {
   color: var(--vm-ink);
+}
+/* Adding VizMode is the header's one act, so it is a button, the
+   design system's default, in ink; the links beside it are places. On
+   its own page it is on, as a pressed button is: inked and filled. */
+.site-header nav .vm-button[aria-current="page"] {
+  border-color: var(--vm-ink);
+  background: var(--vm-fill-strong);
 }
 .github {
   display: inline-flex;
@@ -213,16 +224,17 @@ h3,
   height: 17px;
 }
 /* The account's place while the header asks who is signed in: as wide
-   as its menu's button, so nothing moves when it comes. */
+   as its menu's disc, so nothing moves when it comes. */
 .account-pending {
   display: inline-block;
-  width: var(--vm-control-md);
+  width: var(--vm-control-sm);
   height: var(--vm-control-md);
 }
-/* The account menu's button sits at the header's edge: its disc, not
-   its hit area, lines up with the page's margin. */
+/* The account menu's button takes the room of its disc, not of its hit
+   area: the disc lines up with the page's margin, and stands as far
+   from what is beside it as the nav's other items stand apart. */
 .site-header nav .vm-avatar-button {
-  margin-right: calc(-1 * var(--vm-space-1));
+  margin-inline: calc(-1 * var(--vm-space-1));
 }
 /* A work account's badge sits close beside the menu's button, as one
    thing: which account this browser is in. */

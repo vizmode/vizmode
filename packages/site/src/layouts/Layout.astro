@@ -80,15 +80,22 @@ const current = (prefix: string) =>
       <header class="site-header">
         <a class="home" href="/" aria-label="VizMode, home"><Lockup /></a>
         <nav aria-label="Site">
+          {/* The places first, then the one thing to do, as a button,
+              then the account at the edge. */}
           <a href="/gallery" aria-current={current("/gallery")}>Gallery</a>
-          <a class="wide-only" href="/mcp" aria-current={current("/mcp")}>
-            Add to AI
-          </a>
           <a class="wide-only" href="/changelog" aria-current={current("/changelog")}>
             Changelog
           </a>
           <a class="github" href={GITHUB_URL} aria-label="VizMode on GitHub">
             <GitHubMark /><span class="wide-only">GitHub</span>
+          </a>
+          <a
+            class="vm-button wide-only"
+            data-size="sm"
+            href="/mcp"
+            aria-current={current("/mcp")}
+          >
+            Add to AI
           </a>
           <Account server:defer>
             <span slot="fallback" class="account-pending" aria-hidden="true"></span>
@@ -101,10 +108,10 @@ const current = (prefix: string) =>
       <footer class="site-footer">
         <span>VizMode is open source, under the MIT license.</span>
         <span class="spacer"></span>
-        <a href={GITHUB_URL}>GitHub</a>
         <a href="/gallery">Gallery</a>
-        <a href="/mcp">Add to AI</a>
         <a href="/changelog">Changelog</a>
+        <a href={GITHUB_URL}>GitHub</a>
+        <a href="/mcp">Add to AI</a>
         <a href="/standards">Standards</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
