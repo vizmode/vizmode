@@ -307,7 +307,8 @@ void suite(
         over.text,
         /^scene_check: this call's arguments are 29\d KB, past the 256 KB one call may carry, so nothing was done/,
       );
-      // Past the request's own limit, nothing is even read.
+      // Past the request's own limit, and no scene_picture call, nothing
+      // is done; past a picture's, nothing is even read.
       const huge = await raw(
         fy,
         tool(fy, "scene_check", {

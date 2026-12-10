@@ -3,8 +3,15 @@ import { suite, test } from "node:test";
 import {
   MAX_IMAGE_BYTES,
   acceptImage,
+  dataUrlBytes,
+  fileAddressProblem,
+  fileImageName,
+  imageContentBytes,
   imageName,
+  imageNameProblem,
+  imageSignature,
   imageUrls,
+  renameSrcs,
   sniffImage,
 } from "../src/images.ts";
 
@@ -166,5 +173,108 @@ void suite("pictures", () => {
     assert.equal(imageName("/photos/My Dog.JPG"), "my-dog");
     assert.equal(imageName("rex_2024-05.png"), "rex-2024-05");
     assert.equal(imageName("....png"), "image");
+  });
+
+  void test("given by file or data are told from names, and renamed in the beat alone", () => {
+    const beat = {
+      script: [
+        {
+          add: {
+            id: "a",
+            use: "Image",
+            props: { src: "file:///p/Rex%20Photo.png" },
+          },
+        },
+        {
+          add: {
+            id: "b",
+            use: "Image",
+            props: { src: "data:image/png;base64,AA==" },
+          },
+        },
+        { set: "a", props: { src: "dog", height: 2 } },
+      ],
+      library: { Odd: "props: { src: 'file:///p/Rex%20Photo.png' }" },
+    };
+    assert.deepEqual(imageUrls(beat), [
+      "file:///p/Rex%20Photo.png",
+      "data:image/png;base64,AA==",
+    ]);
+    const renamed = renameSrcs(
+      beat,
+      new Map([
+        ["file:///p/Rex%20Photo.png", "rex-photo"],
+        ["data:image/png;base64,AA==", "picture-0123456789"],
+      ]),
+    );
+    assert.deepEqual(renamed, {
+      script: [
+        { add: { id: "a", use: "Image", props: { src: "rex-photo" } } },
+        {
+          add: { id: "b", use: "Image", props: { src: "picture-0123456789" } },
+        },
+        { set: "a", props: { src: "dog", height: 2 } },
+      ],
+      library: beat.library,
+    });
+    assert.equal(fileImageName("file:///p/Rex%20Photo.png"), "rex-photo");
+    assert.equal(fileAddressProblem("file:///p/rex.png"), null);
+    assert.equal(fileAddressProblem("file://localhost/p/rex.png"), null);
+    assert.match(
+      fileAddressProblem("file:rex.png") ?? "",
+      /not a whole file address/,
+    );
+    assert.match(
+      fileAddressProblem("file://host/rex.png") ?? "",
+      /not a whole file address/,
+    );
+  });
+
+  void test("given as data are decoded by their type, and never said back", () => {
+    const head = png(5, 4);
+    const url = `data:image/png;base64,${Buffer.from(head).toString("base64")}`;
+    assert.deepEqual(dataUrlBytes(url), head);
+    assert.deepEqual(
+      imageContentBytes({
+        type: "image",
+        data: Buffer.from(head).toString("base64"),
+        mimeType: "image/png",
+      }),
+      head,
+    );
+    for (const [given, why] of [
+      ["data:text/plain;base64,U0VDUkVU", /its type is "text\/plain"/],
+      ["data:image/png,SECRET", /data:image\/png;base64, then its bytes/],
+      ["data:image/png;base64,SEC*RET", /not base64/],
+    ] as const) {
+      const r = dataUrlBytes(given);
+      assert.ok("error" in r);
+      assert.match(r.error, why);
+      assert.doesNotMatch(r.error, /SECRET|U0VDUkVU/);
+    }
+    const huge = dataUrlBytes(
+      `data:image/png;base64,${"A".repeat(Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 4)}`,
+    );
+    assert.ok("error" in huge);
+    assert.match(huge.error, /more than the 8\.0 MB a picture may be/);
+    assert.ok(imageSignature(head));
+    assert.ok(!imageSignature(new TextEncoder().encode("<svg xmlns=")));
+  });
+
+  void test("are named by a word or a few, never an address", () => {
+    for (const name of ["rex", "rex-2", "My_Dog.v2"]) {
+      assert.equal(imageNameProblem(name), null, name);
+    }
+    for (const name of [
+      "",
+      "two words",
+      "https://x.org/a.png",
+      "data:image/png",
+      "-x",
+      "a".repeat(65),
+    ]) {
+      assert.match(imageNameProblem(name) ?? "", /cannot name a picture/, name);
+    }
+    assert.equal(imageName(`${"a".repeat(70)}.png`).length, 64);
   });
 });

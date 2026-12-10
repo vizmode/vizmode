@@ -39,6 +39,12 @@ function errorsOf(r: Awaited<ReturnType<Session["submit"]>>): string {
   return r.ok ? "" : r.errors.join("\n");
 }
 
+/** A host as the hosted service has it: no files on the person's computer. */
+function hostedLike(host: Host): Host {
+  const { imageFiles: _, ...rest } = host;
+  return rest;
+}
+
 const showing = (src: string, props: Record<string, unknown> = {}) => ({
   script: [
     { say: "A picture." },
@@ -167,7 +173,7 @@ void suite("Image", () => {
     await s.addImage("red", RED, "red.png");
     assert.match(
       errorsOf(await s.submit(showing("rde"))),
-      /node "pic": prop "src": there is no picture "rde" \(did you mean "red"\?\); the session holds "red"; give the https address of a PNG, JPEG, GIF or WebP as "src", or have the person add a file with `vizmode image <file> --name <name>` and give that name/,
+      /node "pic": prop "src": there is no picture "rde" \(did you mean "red"\?\); the session holds "red"; give as "src" a PNG, JPEG, GIF or WebP by its https address \(one that opens without signing in\), by its file's absolute file:\/\/\/ address on this computer, as a data: URL if it is small, or by the name scene_picture or `vizmode image <file> --name <name>` stored it under/,
     );
   });
 
@@ -175,29 +181,29 @@ void suite("Image", () => {
     const local = await session({
       fetch: () => Promise.reject(new Error("the server answered 404")),
     });
-    const hosted = await Session.open(`hosted${++counter}`, {
-      ...local.host,
-      imageFiles: false,
-    });
+    const hosted = await Session.open(
+      `hosted${++counter}`,
+      hostedLike(local.host),
+    );
     const gone = showing("https://example.com/gone.png");
     assert.match(
       errorsOf(await local.submit(gone)),
-      /^the picture https:\/\/example\.com\/gone\.png could not be used: the server answered 404\. What works here: the https address of a PNG, JPEG, GIF or WebP that opens without signing in, or a file the person adds with `vizmode image <file> --name <name>`, given by that name$/m,
+      /^the picture https:\/\/example\.com\/gone\.png could not be used: the server answered 404\. What works here: a PNG, JPEG, GIF or WebP by its https address \(one that opens without signing in\), by its file's absolute file:\/\/\/ address on this computer, as a data: URL if it is small, or by the name scene_picture or `vizmode image <file> --name <name>` stored it under$/m,
     );
     assert.match(
       errorsOf(await hosted.submit(gone)),
-      /^the picture https:\/\/example\.com\/gone\.png could not be used: the server answered 404\. What works here: the https address of a PNG, JPEG, GIF or WebP that opens without signing in$/m,
+      /^the picture https:\/\/example\.com\/gone\.png could not be used: the server answered 404\. What works here: a PNG, JPEG, GIF or WebP by its https address \(one that opens without signing in\), as a data: URL if it is small, or by the name scene_picture stored it under$/m,
     );
     assert.match(
       errorsOf(await local.submit(showing("cat"))),
-      /there is no picture "cat": the session holds none yet; give the https address of a PNG, JPEG, GIF or WebP as "src", or have the person add a file with `vizmode image <file> --name <name>` and give that name$/m,
+      /there is no picture "cat": the session holds none yet; give as "src" a PNG, JPEG, GIF or WebP by its https address \(one that opens without signing in\), by its file's absolute file:\/\/\/ address on this computer, as a data: URL if it is small, or by the name scene_picture or `vizmode image <file> --name <name>` stored it under$/m,
     );
     const unknown = errorsOf(await hosted.submit(showing("cat")));
     assert.match(
       unknown,
-      /there is no picture "cat": the session holds none yet; give the https address of a PNG, JPEG, GIF or WebP as "src"$/m,
+      /there is no picture "cat": the session holds none yet; give as "src" a PNG, JPEG, GIF or WebP by its https address \(one that opens without signing in\), as a data: URL if it is small, or by the name scene_picture stored it under$/m,
     );
-    assert.doesNotMatch(unknown, /vizmode image/);
+    assert.doesNotMatch(unknown, /vizmode image|file:/);
   });
 
   void test("one call fetches at most a few pictures, and more fetch none", async () => {

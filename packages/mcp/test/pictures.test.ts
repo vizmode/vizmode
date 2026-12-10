@@ -1,11 +1,14 @@
 /**
- * Pictures by https address on the hosted service, in workerd: fetched
+ * Pictures on the hosted service, in workerd: by https address, fetched
  * by the story's object (picture/), checked and stored as any asset is,
  * held in the registry first, and carried by the story's export, its
  * share snapshot and its review, and asked of its author when it is
  * published (the outside pictures' consent). What must not be fetched
  * is refused, in words for the model that name the address and what
- * works here, which on the hosted service is never the file command.
+ * works here, which on the hosted service is never a file. Pictures
+ * given as data, in a beat's data: URL or by scene_picture, are stored
+ * the same way and count against the same hourly limit; scene_picture
+ * alone may carry a picture's whole data, past what any other call may.
  *
  * The web here is the Worker's test web (util/test-faults.ts's
  * testWeb), which logs every address it is asked for, so a test sees
@@ -16,7 +19,9 @@
  */
 
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { after, before, suite, test } from "node:test";
+import { crc32, deflateSync } from "node:zlib";
 import type { StoryContent } from "@vizmode/core/story";
 import { LIMITS } from "@vizmode/auth/usage";
 import type { Outcome, StoryView } from "@vizmode/site/contract";
@@ -43,9 +48,56 @@ const TOKEN = "review-token-for-the-tests-0123456789abcdef";
 const WEB = "https://images.example.com";
 const DOT = `${WEB}/dot.png`;
 
-/** What every hosted failure to fetch ends with. */
+/** What every hosted failure to take a picture in ends with. */
 const WORKS =
-  "What works here: the https address of a PNG, JPEG, GIF or WebP that opens without signing in";
+  "What works here: a PNG, JPEG, GIF or WebP by its https address (one that opens without signing in), as a data: URL if it is small, or by the name scene_picture stored it under";
+
+/**
+ * A PNG of `w` by `h` pixels, RGB, each row `row(y)`'s bytes: one
+ * color, or noise, which does not compress, for a picture of a size.
+ */
+function png(w: number, h: number, row: (y: number) => Uint8Array): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+    const out = Buffer.alloc(12 + data.length);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc32(body), 8 + data.length);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  const raw = Buffer.concat(
+    Array.from({ length: h }, (_, y) =>
+      Buffer.concat([Buffer.from([0]), row(y)]),
+    ),
+  );
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw, { level: 1 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** A PNG of one color. */
+const solid = (w: number, h: number, rgb: readonly number[]) =>
+  png(w, h, () => Uint8Array.from({ length: w * 3 }, (_, i) => rgb[i % 3]!));
+
+/** A PNG of noise, about `w * h * 3` bytes. */
+const noise = (w: number, h: number) =>
+  png(w, h, () => new Uint8Array(randomBytes(w * 3)));
+
+const image = (bytes: Uint8Array) => ({
+  type: "image",
+  data: Buffer.from(bytes).toString("base64"),
+  mimeType: "image/png",
+});
+
+const dataUrl = (bytes: Uint8Array) =>
+  `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`;
 
 const showing = (...srcs: string[]) => ({
   script: [
@@ -101,7 +153,7 @@ void suite("which addresses a picture is fetched from", () => {
 });
 
 void suite(
-  "pictures by address, hosted",
+  "pictures on the hosted service",
   { skip: !built && "run pnpm build first" },
   () => {
     let s: Stack;
@@ -152,6 +204,16 @@ void suite(
         .split("\n")
         .flatMap((l) => (l.startsWith("error: ") ? [l.slice(7)] : []))
         .join("\n");
+    };
+
+    /** A check's errors, as `checked`, for another person's story. */
+    const checked2 = async (p: Person, session: string, ...srcs: string[]) => {
+      const r = await call(p.client, "scene_check", {
+        session,
+        ...showing(...srcs),
+      });
+      assert.equal(r.isError, true, r.text);
+      return r.text;
     };
 
     before(async () => {
@@ -406,10 +468,10 @@ void suite(
       const unknown = await checked(id, "dog");
       assert.match(
         unknown,
-        /node "p0": prop "src": there is no picture "dog": the session holds none yet; give the https address of a PNG, JPEG, GIF or WebP as "src"$/m,
+        /node "p0": prop "src": there is no picture "dog": the session holds none yet; give as "src" a PNG, JPEG, GIF or WebP by its https address \(one that opens without signing in\), as a data: URL if it is small, or by the name scene_picture stored it under$/m,
       );
       for (const text of [fetched, refusedHere, unknown]) {
-        assert.doesNotMatch(text, /vizmode image/);
+        assert.doesNotMatch(text, /vizmode image|file:/);
       }
 
       // Nothing was kept of any of it.
@@ -445,7 +507,7 @@ void suite(
         assert.match(
           last,
           new RegExp(
-            `^error: the picture ${WEB}/gone-${limit}\\.png could not be used: ${limit} pictures were fetched by address in the last hour, VizMode's limit, so it was not fetched\\. Try again in about a minute; pictures the story holds already show at once\\. ${WORKS}$`,
+            `^error: the picture ${WEB}/gone-${limit}\\.png could not be used: ${limit} pictures were added from outside VizMode in the last hour, VizMode's limit, so this one was not taken\\. Try again in about a minute; pictures the story holds already show at once\\. ${WORKS.replace(/[()]/g, "\\$&")}$`,
             "m",
           ),
         );
@@ -461,6 +523,209 @@ void suite(
         );
       } finally {
         await bob.client.close();
+      }
+    });
+
+    void test("a picture given as data, in a beat or by scene_picture, is stored, shown and asked of its author as a fetched one is", async () => {
+      const red = solid(6, 4, [255, 0, 0]);
+      const blue = solid(5, 5, [0, 0, 255]);
+      const stored = await call(ada.client, "scene_picture", {
+        name: "rex",
+        image: image(red),
+      });
+      assert.equal(stored.isError, false, stored.text);
+      const id = sessionOf(stored.text);
+      assert.match(
+        stored.text,
+        /^ok: stored "rex" \(6 by 4 pixels, PNG, \d+ KB\)\. Show it with \{"use": "Image", "props": \{"src": "rex"\}\}\.$/m,
+      );
+      const r = await call(ada.client, "scene_beat", {
+        session: id,
+        story: {
+          title: "Two pictures",
+          description: "Pictures given as data.",
+          category: "math",
+        },
+        ...showing("rex", dataUrl(blue)),
+      });
+      assert.equal(r.isError, false, r.text);
+      const named =
+        /is stored as "(picture-[0-9a-f]{10})", and the beat names it so/.exec(
+          r.text,
+        )?.[1];
+      assert.ok(named !== undefined, r.text);
+      assert.match(
+        r.text,
+        new RegExp(
+          `^pictures \\(Image "src"\\): rex \\(6×4\\) · ${named} \\(5×5\\)$`,
+          "m",
+        ),
+      );
+      const beat = await call(ada.client, "scene_get", {
+        session: id,
+        beat: "b1",
+      });
+      assert.match(beat.text, new RegExp(`"src": ?"${named}"`), beat.text);
+      assert.ok(!beat.text.includes("base64"), "the beat keeps no data");
+
+      // A name a committed beat shows keeps its picture.
+      const replaced = await call(ada.client, "scene_picture", {
+        session: id,
+        name: "rex",
+        image: image(blue),
+      });
+      assert.equal(replaced.isError, true);
+      assert.match(
+        replaced.text,
+        /^error: name: b1 shows the picture "rex", so the name keeps that picture; give this one another name$/m,
+      );
+
+      // Shared and published as a fetched picture is: held, served,
+      // and listed for the author's word, by where it came from.
+      const shared = await stories<Outcome>("share", ada.id, id);
+      assert.ok(shared.ok, JSON.stringify(shared));
+      const page = shared.story.share!.shareId;
+      const view = await stories<StoryView>("story", page, null);
+      assert.ok(view.access === "shared" && view.revision !== null);
+      const content = (await (
+        await raw("revision", page, view.revision, "story")
+      ).json()) as StoryContent;
+      const key = content.beats.at(-1)!.images!["rex"]!.key;
+      const served = await raw("revisionAsset", page, view.revision, key);
+      assert.equal(served.status, 200);
+      assert.deepEqual(
+        new Uint8Array(await served.arrayBuffer()),
+        new Uint8Array(red),
+      );
+      const owner = await stories<StoryView>("story", page, ada.id);
+      assert.ok(owner.access === "owner");
+      assert.deepEqual(
+        [...owner.publishing.pictures].sort((a, b) =>
+          a.name.localeCompare(b.name),
+        ),
+        [
+          { name: named, from: "data" },
+          { name: "rex", from: "data" },
+        ].sort((a, b) => a.name.localeCompare(b.name)),
+      );
+      const unsaid = await stories<Outcome>("publish", ada.id, id, LICENSED);
+      assert.ok(!unsaid.ok);
+      assert.match(
+        JSON.stringify(unsaid),
+        /Say that you have the right to publish the pictures it shows from outside VizMode\./,
+      );
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a file: address is refused here, and a data: URL past a call's cap is told to scene_picture", async () => {
+      const first = await call(ada.client, "scene_beat", {
+        script: [{ say: "A story for pictures given otherwise." }],
+      });
+      const id = sessionOf(first.text);
+      assert.equal(
+        await checked(id, "file:///Users/ada/rex.png"),
+        "the picture file:///Users/ada/rex.png cannot be used: this server can't read your computer; give the picture's https address, or its data with scene_picture",
+      );
+      // Its data URL is past 256 KB, and the request within 1 MB.
+      const large = noise(300, 300);
+      assert.ok(large.length > (256 * 1024 * 3) / 4);
+      const over = await call(ada.client, "scene_check", {
+        session: id,
+        ...showing(dataUrl(large)),
+      });
+      assert.equal(over.isError, true);
+      assert.match(
+        over.text,
+        /^scene_check: this call's arguments are \d+ KB, past the 256 KB one call may carry, so nothing was done\. A picture's data goes in with scene_picture, which takes one up to 8 MB under a name; then give that name as the Image's "src"\.$/m,
+      );
+      // The same picture by scene_picture is stored, and shows.
+      const stored = await call(ada.client, "scene_picture", {
+        session: id,
+        name: "noise",
+        image: image(large),
+      });
+      assert.equal(stored.isError, false, stored.text);
+      const shown = await call(ada.client, "scene_check", {
+        session: id,
+        ...showing("noise"),
+      });
+      assert.equal(shown.isError, false, shown.text);
+    });
+
+    void test("scene_picture alone carries a picture past the request's cap and the SDK's, and no other call does", async () => {
+      // About 5.8 MB of base64: past the 1 MB a request may be, and the
+      // 4 MB the MCP handler reads by default.
+      const big = noise(1200, 1200);
+      assert.ok((big.length * 4) / 3 > 5 * 1024 * 1024);
+      const stored = await call(ada.client, "scene_picture", {
+        name: "big",
+        image: image(big),
+      });
+      assert.equal(stored.isError, false, stored.text);
+      assert.match(
+        stored.text,
+        /ok: stored "big" \(1200 by 1200 pixels, PNG, 4\.\d MB\)/,
+      );
+      const id = sessionOf(stored.text);
+      const got = await call(ada.client, "scene_get", { session: id });
+      assert.match(got.text, /^pictures \(Image "src"\): big \(1200×1200\)$/m);
+      // Any other call that large is refused before it is read (its
+      // words are security.test.ts's), and nothing changes.
+      await assert.rejects(
+        call(ada.client, "scene_check", {
+          session: id,
+          script: [{ say: "word ".repeat(300_000).trim() }],
+        }),
+      );
+      const after = await call(ada.client, "scene_get", { session: id });
+      assert.match(
+        after.text,
+        /^pictures \(Image "src"\): big \(1200×1200\)$/m,
+      );
+    });
+
+    void test("each picture given as data counts against the hourly limit, with fetches", async () => {
+      const cy = await signedIn("cy.pictures@example.com");
+      try {
+        const limit = LIMITS.picture.capacity;
+        let id: string | undefined;
+        for (let n = 0; n < limit; n++) {
+          const r = await call(cy.client, "scene_picture", {
+            ...(id === undefined ? {} : { session: id }),
+            name: `p${n}`,
+            image: image(solid(1, 1, [n, 1, 2])),
+          });
+          assert.equal(r.isError, false, r.text);
+          id ??= sessionOf(r.text);
+        }
+        const over = await call(cy.client, "scene_picture", {
+          session: id!,
+          name: "one-more",
+          image: image(solid(1, 1, [9, 9, 9])),
+        });
+        assert.equal(over.isError, true);
+        assert.match(
+          over.text,
+          new RegExp(
+            `^error: ${limit} pictures were added from outside VizMode in the last hour, VizMode's limit, so this one was not taken\\. Try again in about a minute; pictures the story holds already show at once$`,
+            "m",
+          ),
+        );
+        // A fetch is refused too, never reached, and a picture held
+        // already still shows.
+        const fetched = await checked2(cy, id!, `${WEB}/after-limit.png`);
+        assert.match(
+          fetched,
+          /pictures were added from outside VizMode in the last hour/,
+        );
+        assert.ok(!asked().includes(`${WEB}/after-limit.png`));
+        const held = await call(cy.client, "scene_check", {
+          session: id!,
+          ...showing("p0"),
+        });
+        assert.equal(held.isError, false, held.text);
+      } finally {
+        await cy.client.close();
       }
     });
 

@@ -57,7 +57,7 @@ void suite("Image", () => {
   void test("a picture the session lacks is an error naming those it holds", () => {
     assert.match(
       run({ src: "cat" }).issues.map(formatIssue).join("\n"),
-      /node "pic": prop "src": there is no picture "cat"; the session holds "dog"; give the https address of a PNG, JPEG, GIF or WebP as "src"$/m,
+      /node "pic": prop "src": there is no picture "cat"; the session holds "dog"; give as "src" a PNG, JPEG, GIF or WebP by its https address \(one that opens without signing in\), as a data: URL if it is small, or by the name scene_picture stored it under$/m,
     );
     assert.match(
       run({ src: "cat" }, {}).issues.map(formatIssue).join("\n"),

@@ -127,11 +127,12 @@ export function exportRefused(r: Refusal, now: number): string {
 }
 
 /**
- * Why a picture was not fetched, for the model, after "could not be
- * used: ": the hourly limit, and what still works.
+ * Why a picture was not taken in, fetched or given as data, for the
+ * model, after "could not be used: " or "error: ": the hourly limit,
+ * and what still works.
  */
 export function pictureRefused(r: Refusal, now: number): string {
-  return `${count(r.limit)} pictures were fetched by address in the last hour, VizMode's limit, so it was not fetched. Try again in ${wait(r.until, now)}; pictures the story holds already show at once`;
+  return `${count(r.limit)} pictures were added from outside VizMode in the last hour, VizMode's limit, so this one was not taken. Try again in ${wait(r.until, now)}; pictures the story holds already show at once`;
 }
 
 /** Why a vote was not taken, for the person who cast it. */
