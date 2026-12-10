@@ -9,11 +9,13 @@
  * the story, and sees it play, and stop playing once unshared.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
+ * VIZMODE_SHOTS=<dir> keeps the iPhone's screenshots there.
  */
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
+import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { after, before, suite, test } from "node:test";
 import type { StoryContent } from "@vizmode/core/story";
@@ -45,7 +47,7 @@ import {
   refused,
   viewPage,
 } from "../test/stack.ts";
-import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { openStoryShare, playerShare } from "./story-share.ts";
 import { holdVideos } from "./videos.ts";
 
@@ -54,6 +56,8 @@ const siteConfig = new URL(
   import.meta.url,
 );
 const siteBuilt = built && fs.existsSync(siteConfig);
+/** Where to keep the iPhone's screenshots, if anywhere. */
+const shots = process.env["VIZMODE_SHOTS"];
 
 const TOKEN = "review-token-for-the-e2e-0123456789abcdef";
 
@@ -842,6 +846,192 @@ void suite(
         /^attachment; filename="three-dots-in-a-row\.html"$/,
       );
       assert.match(await download.text(), /Three dots in a row/);
+    });
+
+    void test("on an iPhone, with no fullscreen of an element, the player's Fullscreen fills the window, and leaving puts the page back", async () => {
+      assert.ok(published !== undefined, "the first test publishes a story");
+      const { page } = published;
+      const webkit = await launchWebkit();
+      try {
+        const context = await webkit.newContext({
+          viewport: { width: 390, height: 844 },
+          deviceScaleFactor: 3,
+          isMobile: true,
+          hasTouch: true,
+        });
+        // iPhone Safari has fullscreen only for a <video>. Playwright's
+        // WebKit may say a page has it, so the test takes it away, as
+        // the iPhone does; in the player's sandboxed frame, where no
+        // init script runs, mobile WebKit has no fullscreen API at all.
+        // The test checks both below.
+        await context.addInitScript(() =>
+          Object.defineProperty(Document.prototype, "fullscreenEnabled", {
+            configurable: true,
+            get: () => false,
+          }),
+        );
+        const tab = await context.newPage();
+        const shoot = async (name: string) => {
+          if (shots !== undefined) {
+            fs.mkdirSync(shots, { recursive: true });
+            await tab.screenshot({ path: path.join(shots, `${name}.png`) });
+          }
+        };
+        await tab.goto(`${SITE}/story/${page}`);
+        await tab.locator(".player.loaded").waitFor({ timeout: 30_000 });
+        const inner = tab.frames().find((f) => f.url().includes(player!.path));
+        assert.ok(inner !== undefined, "the player");
+        await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+        for (const frame of [tab.mainFrame(), inner]) {
+          assert.notEqual(
+            await frame.evaluate(() => document.fullscreenEnabled),
+            true,
+            `no fullscreen of an element in ${frame.url()}`,
+          );
+        }
+
+        // The page scrolled a little, the player still in view.
+        const scrolled = await tab.evaluate(() => {
+          scrollTo(0, 60);
+          return {
+            y: scrollY,
+            room: document.documentElement.scrollHeight - innerHeight,
+          };
+        });
+        assert.ok(scrolled.room > 60, `the page scrolls: ${scrolled.room}`);
+        assert.equal(scrolled.y, 60);
+        await shoot("portrait-out");
+
+        // The button shows, and fills the window.
+        const button = (label: string) =>
+          inner.locator(`.transport button[aria-label="${label}"]`);
+        await button("Fullscreen").waitFor({ timeout: 10_000 });
+        await button("Fullscreen").tap();
+        await button("Exit fullscreen").waitFor();
+        const fills = async (width: number, height: number) => {
+          const filled = await tab.evaluate(() => {
+            const box = document
+              .querySelector(".player[data-filling] iframe")
+              ?.getBoundingClientRect();
+            const header = document.querySelector("header");
+            const still = (el: Element) => {
+              const style = getComputedStyle(el);
+              return `${style.overflow} ${style.overscrollBehavior}`;
+            };
+            return {
+              box:
+                box === undefined
+                  ? null
+                  : [box.left, box.top, box.width, box.height],
+              header:
+                header === null ? null : getComputedStyle(header).visibility,
+              still: [still(document.documentElement), still(document.body)],
+              y: scrollY,
+            };
+          });
+          assert.deepEqual(
+            filled.box,
+            [0, 0, width, height],
+            "fills the window",
+          );
+          assert.equal(filled.header, "hidden", "the header is hidden");
+          // Mobile WebKit in Playwright takes no swipe or wheel, so the
+          // test reads that neither the page nor its body scrolls.
+          assert.deepEqual(
+            filled.still,
+            ["hidden none", "hidden none"],
+            "the page holds still",
+          );
+          // The scene at 16:9, as large as the frame allows above its
+          // bar, once the player has laid itself out again.
+          const measure = () =>
+            inner.evaluate(() => {
+              const f = document
+                .querySelector(".viewer .frame")
+                ?.getBoundingClientRect();
+              const s = document
+                .querySelector("svg.stage")
+                ?.getBoundingClientRect();
+              return f === undefined || s === undefined
+                ? null
+                : { frame: [f.width, f.height], stage: [s.width, s.height] };
+            });
+          const fits = (m: Awaited<ReturnType<typeof measure>>) => {
+            if (m === null) {
+              return false;
+            }
+            const [fw, fh] = m.frame as [number, number];
+            const [sw, sh] = m.stage as [number, number];
+            return (
+              Math.abs(sw / sh - 16 / 9) < 0.02 &&
+              Math.abs(sw - Math.min(fw, (fh * 16) / 9)) <= 1.5
+            );
+          };
+          let fit = await measure();
+          for (let i = 0; i < 50 && !fits(fit); i++) {
+            await tab.waitForTimeout(100);
+            fit = await measure();
+          }
+          assert.ok(
+            fits(fit),
+            `16:9, as large as it fits: ${JSON.stringify(fit)}`,
+          );
+          return filled.y;
+        };
+        // The page beneath is laid out as it was: still scrolled there.
+        assert.equal(await fills(390, 844), 60);
+        await shoot("portrait-in");
+
+        // Turned on its side, the story as large as the screen allows.
+        await tab.setViewportSize({ width: 844, height: 390 });
+        await fills(844, 390);
+        await shoot("landscape-in");
+
+        // Leaving puts the page back as it was, scrolled where it was.
+        await button("Exit fullscreen").tap();
+        await button("Fullscreen").waitFor();
+        const back = await tab.evaluate(() => ({
+          filling: document.querySelector("[data-filling]") !== null,
+          header: getComputedStyle(document.querySelector("header")!)
+            .visibility,
+          y: scrollY,
+        }));
+        assert.deepEqual(back, { filling: false, header: "visible", y: 60 });
+        await shoot("landscape-out");
+
+        // Escape leaves it too, as it leaves the browser's own, the page
+        // scrolled where it was, with the button in view.
+        await button("Fullscreen").scrollIntoViewIfNeeded();
+        const y = await tab.evaluate(() => scrollY);
+        await button("Fullscreen").tap();
+        await button("Exit fullscreen").waitFor();
+        await tab.keyboard.press("Escape");
+        await button("Fullscreen").waitFor();
+        assert.equal(await tab.evaluate(() => scrollY), y);
+
+        // An embed on another site's page has no window of its own to
+        // fill: no Fullscreen, where the browser grants none.
+        await tab.goto(`${SITE}/embed/${page}`);
+        await tab.locator(".playing").waitFor({ timeout: 30_000 });
+        const embedded = tab
+          .frames()
+          .find((f) => f.url().includes(player!.path));
+        assert.ok(embedded !== undefined, "the embed's player");
+        await embedded
+          .locator(".transport button")
+          .first()
+          .waitFor({ timeout: 15_000 });
+        await tab.waitForTimeout(500);
+        assert.equal(
+          await embedded
+            .locator('.transport button[aria-label="Fullscreen"]')
+            .count(),
+          0,
+        );
+        await context.close();
+      } finally {
+        await webkit.close();
+      }
     });
 
     void test("a private story is no one else's, by any address, old or new", async () => {
