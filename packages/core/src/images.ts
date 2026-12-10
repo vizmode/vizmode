@@ -1,23 +1,27 @@
 /**
  * Pictures in a session: what is accepted, how it is recognized, and
- * where a beat names one to fetch.
+ * where a beat names one to take in.
  *
- * A picture comes from an https URL a beat gives as an Image's `src`,
- * on any host, or, on the person's own computer, from a file they name
- * (`vizmode image`). Either way its bytes are
- * recognized by their own signature, not by a name or a server's word,
- * and only the raster formats every renderer here draws are taken:
- * PNG, JPEG, GIF and WebP. SVG is refused: it can carry scripts and
- * reach for other files, and it is not a photograph. The size is read
- * from the format's header, so a picture is placed at its proportions
- * without decoding it, and both its bytes and its pixels are capped,
- * since every view and every exported page carries the whole file.
+ * A picture comes from an address a beat gives as an Image's `src`:
+ * an https URL, fetched, or a data: URL, decoded, on any host; and, on
+ * the person's own computer, a file: URL, read from their disk. Or it
+ * is stored under a name: by scene_picture, from data, on any host, or
+ * by `vizmode image <file>` on the person's computer. Every way, its
+ * bytes are recognized by their own signature, not by a name or a
+ * server's word, and only the raster formats every renderer here draws
+ * are taken: PNG, JPEG, GIF and WebP. SVG is refused: it can carry
+ * scripts and reach for other files, and it is not a photograph. The
+ * size is read from the format's header, so a picture is placed at its
+ * proportions without decoding it, and both its bytes and its pixels
+ * are capped, since every view and every exported page carries the
+ * whole file.
  *
- * Pure: no Node or DOM APIs. Fetching is the host's (see Host.images).
+ * Pure: no Node or DOM APIs. Fetching and reading files are the host's
+ * (see Host.images and Host.imageFiles).
  */
 
 import type { ImageInfo, ImageTable } from "@vizmode/scene/fold";
-import { PICTURE_BY_URL } from "@vizmode/scene/fold";
+import { PICTURE_SRC } from "@vizmode/scene/fold";
 
 /** The most bytes a picture may have. */
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -27,32 +31,37 @@ export const MAX_IMAGE_SIDE = 8192;
 export const MAX_IMAGE_PIXELS = 40_000_000;
 
 /**
- * The most pictures one call fetches: a beat or a check that gives more
- * addresses the session does not hold is refused before any is fetched,
- * so one call holds the session for a bounded time.
+ * The most pictures one call fetches or reads: a beat or a check that
+ * gives more https or file addresses the session does not hold is
+ * refused before any is taken, so one call holds the session for a
+ * bounded time.
  */
 export const MAX_IMAGE_FETCHES = 8;
 
+/** The tool that stores a picture from its data under a name. */
+export const PICTURE_TOOL = "scene_picture";
+
 /**
- * What a picture's "src" may be here, for an error to end with: an https
- * address anywhere, and a file where the person can add one
- * (Host.imageFiles).
+ * What a picture's "src" may be where the server also reads the
+ * person's files (Host.imageFiles), in place of scene's PICTURE_SRC,
+ * which says what works on every host.
  */
+export const PICTURE_SRC_LOCAL =
+  "a PNG, JPEG, GIF or WebP by its https address (one that opens without signing in), by its file's absolute file:/// address on this computer, as a data: URL if it is small, or by the name scene_picture or `vizmode image <file> --name <name>` stored it under";
+
+/** What a picture's "src" may be on a host, for an error to end with. */
 export function pictureHow(files: boolean): string {
-  return files
-    ? `${PICTURE_BY_URL}, or have the person add a file with \`vizmode image <file> --name <name>\` and give that name`
-    : PICTURE_BY_URL;
+  return files ? PICTURE_SRC_LOCAL : PICTURE_SRC;
 }
 
 /**
- * An error a beat's check gave, with what a picture's "src" may be
- * said as this host has it: the evaluator knows only what every host
+ * Text written for every host (an error the evaluator gave, the Image
+ * description), with what a picture's "src" may be said as this host
+ * takes it: the evaluator and the guides know only what every host
  * takes.
  */
 export function pictureError(error: string, files: boolean): string {
-  return files && error.includes("there is no picture")
-    ? error.replace(PICTURE_BY_URL, pictureHow(true))
-    : error;
+  return files ? error.replaceAll(PICTURE_SRC, PICTURE_SRC_LOCAL) : error;
 }
 
 export type ImageType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
@@ -68,7 +77,10 @@ const EXTENSIONS: Readonly<Record<ImageType, string>> = {
 export interface ImageEntry extends ImageInfo {
   readonly type: ImageType;
   readonly bytes: number;
-  /** Where it came from: a file's name, or the URL. */
+  /**
+   * Where it came from: a file's name or path, the URL it was fetched
+   * from, or "data" for one given as data.
+   */
   readonly from: string;
   readonly added: string;
 }
@@ -124,6 +136,23 @@ export function sniffImage(
   return { error: "it is not a PNG, JPEG, GIF or WebP" };
 }
 
+/** How many of a file's first bytes `imageSignature` reads. */
+export const SIGNATURE_BYTES = 12;
+
+/**
+ * Whether a file's first bytes begin a PNG, JPEG, GIF or WebP, by
+ * their signature alone: read before the rest of a file is, so a file
+ * that is no picture is never read past its first bytes.
+ */
+export function imageSignature(head: Uint8Array): boolean {
+  return (
+    starts(head, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ||
+    starts(head, [0xff, 0xd8, 0xff]) ||
+    starts(head, [0x47, 0x49, 0x46, 0x38]) ||
+    (starts(head, [0x52, 0x49, 0x46, 0x46]) && ascii(head, 8, 4) === "WEBP")
+  );
+}
+
 /** Checks a picture's bytes against what is taken, in words for the person or Claude. */
 export function acceptImage(
   bytes: Uint8Array,
@@ -161,17 +190,37 @@ export function imageKey(digest: string, type: ImageType): string {
   return `image-${digest.slice(0, 20)}.${EXTENSIONS[type]}`;
 }
 
-/** Whether an Image's src is an address to fetch rather than a name. */
+/** How a picture given by address comes in: fetched, read, or decoded. */
+export type PictureAddress = "web" | "file" | "data";
+
+/** Which kind of address an Image's src is, or undefined for a name. */
+export function addressKind(src: string): PictureAddress | undefined {
+  if (/^https?:\/\//i.test(src)) {
+    return "web";
+  }
+  if (/^file:/i.test(src)) {
+    return "file";
+  }
+  if (/^data:/i.test(src)) {
+    return "data";
+  }
+  return undefined;
+}
+
+/** Whether an Image's src is an address to take in rather than a name. */
 export function isImageUrl(src: string): boolean {
-  return /^https?:\/\//i.test(src);
+  return addressKind(src) !== undefined;
 }
 
 /**
- * The URLs a beat gives as pictures, in the order it gives them: every
- * "src" of the props of a step's node, added or set, that is an address.
- * Read before the beat is checked, so the pictures are to hand by then.
+ * Every "src" of the props of a step's node, added or set, in a beat,
+ * in the order it gives them, that `keep` keeps, once each. A
+ * component's own source ("library") is not a step.
  */
-export function imageUrls(beat: unknown): string[] {
+export function imageSrcs(
+  beat: unknown,
+  keep: (src: string) => boolean = () => true,
+): string[] {
   const found: string[] = [];
   const visit = (v: unknown): void => {
     if (Array.isArray(v)) {
@@ -185,7 +234,7 @@ export function imageUrls(beat: unknown): string[] {
     const props = o.props;
     if (typeof props === "object" && props !== null && !Array.isArray(props)) {
       const src = (props as Record<string, unknown>).src;
-      if (typeof src === "string" && isImageUrl(src) && !found.includes(src)) {
+      if (typeof src === "string" && keep(src) && !found.includes(src)) {
         found.push(src);
       }
     }
@@ -197,6 +246,181 @@ export function imageUrls(beat: unknown): string[] {
   };
   visit(beat);
   return found;
+}
+
+/**
+ * The addresses a beat gives as pictures, in the order it gives them:
+ * every "src" that is an https, file: or data: URL. Read before the
+ * beat is checked, so the pictures are to hand by then.
+ */
+export function imageUrls(beat: unknown): string[] {
+  return imageSrcs(beat, isImageUrl);
+}
+
+/**
+ * A beat with each "src" that `names` maps given as what it maps to,
+ * and everything else as it was: a picture taken in from a file or
+ * from data is named in the beat by the name it is stored under, so
+ * the story's beats keep neither a path on the person's computer nor
+ * the picture's data.
+ */
+export function renameSrcs(
+  beat: unknown,
+  names: ReadonlyMap<string, string>,
+): unknown {
+  if (names.size === 0) {
+    return beat;
+  }
+  const visit = (v: unknown): unknown => {
+    if (Array.isArray(v)) {
+      return v.map(visit);
+    }
+    if (typeof v !== "object" || v === null) {
+      return v;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      out[k] = k === "library" ? x : visit(x);
+    }
+    const props = out.props;
+    if (typeof props === "object" && props !== null && !Array.isArray(props)) {
+      const src = (props as Record<string, unknown>).src;
+      const name = typeof src === "string" ? names.get(src) : undefined;
+      if (name !== undefined) {
+        out.props = { ...props, src: name };
+      }
+    }
+    return out;
+  };
+  return visit(beat);
+}
+
+/**
+ * Why a file: address is not one the server reads, or null: only an
+ * absolute one, file:///Users/ada/rex.jpg, on no other host.
+ */
+export function fileAddressProblem(src: string): string | null {
+  return /^file:\/\/(localhost)?\//i.test(src)
+    ? null
+    : "it is not a whole file address; give the file's absolute path, as file:///Users/ada/rex.jpg";
+}
+
+/** The name a picture read from a file: address is stored under. */
+export function fileImageName(src: string): string {
+  const last = src.split(/[?#]/)[0]!.split("/").pop() ?? "";
+  let file = last;
+  try {
+    file = decodeURIComponent(last);
+  } catch {
+    // Not percent-encoded as a URL is: named as written.
+  }
+  return imageName(file);
+}
+
+/** The types a picture given as data may say it is. */
+const DATA_TYPES: ReadonlySet<string> = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/gif",
+  "image/webp",
+]);
+
+/**
+ * A picture's bytes from its data as MCP's image content gives it:
+ * base64, and a type that says it is one of the four taken. Whether the
+ * bytes are a picture is checked after, as every picture's are.
+ */
+export function pictureData(
+  mimeType: string,
+  data: string,
+): Uint8Array | { error: string } {
+  if (!DATA_TYPES.has(mimeType.trim().toLowerCase())) {
+    return {
+      error: `its type is "${mimeType.slice(0, 40)}"; a picture is image/png, image/jpeg, image/gif or image/webp`,
+    };
+  }
+  const clean = data.replace(/\s+/g, "");
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || clean.length % 4 === 1) {
+    return { error: "its data is not base64" };
+  }
+  if (clean.length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4) {
+    return {
+      error: `it is ${mb((clean.length * 3) / 4)}, more than the ${mb(MAX_IMAGE_BYTES)} a picture may be; make it smaller`,
+    };
+  }
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * A picture's bytes from a data: URL, data:image/png;base64,…, or why
+ * it is not one. Never says the data back.
+ */
+export function dataUrlBytes(src: string): Uint8Array | { error: string } {
+  const m = /^data:([^,;]*)((?:;[^,;]*)*),/i.exec(src);
+  if (m === null || !/;base64$/i.test(m[2]!)) {
+    return {
+      error:
+        "a picture's data: URL is data:image/png;base64, then its bytes in base64 (or image/jpeg, image/gif or image/webp)",
+    };
+  }
+  return pictureData(m[1]!, src.slice(m[0].length));
+}
+
+/**
+ * A picture's bytes from what scene_picture is given: an image another
+ * tool returned, {"type": "image", "data", "mimeType"}, as MCP's image
+ * content is, or a data: URL. Never says the data back.
+ */
+export function imageContentBytes(
+  image: unknown,
+): Uint8Array | { error: string } {
+  if (typeof image === "string") {
+    return addressKind(image) === "data"
+      ? dataUrlBytes(image)
+      : {
+          error: `a string is a data: URL, data:image/png;base64,…; ${addressKind(image) === undefined ? "a name is a picture the story holds already" : 'an address goes straight in an Image\'s "src"'}`,
+        };
+  }
+  if (typeof image === "object" && image !== null && !Array.isArray(image)) {
+    const o = image as Record<string, unknown>;
+    if (
+      o.type === "image" &&
+      typeof o.data === "string" &&
+      typeof o.mimeType === "string"
+    ) {
+      return pictureData(o.mimeType, o.data);
+    }
+  }
+  return {
+    error:
+      'give an image another tool returned, {"type": "image", "data": "<base64>", "mimeType": "image/png"}, as it is, or a data: URL',
+  };
+}
+
+/** The name a picture given as data is stored under: a short digest. */
+export function dataImageName(hex: string): string {
+  return `picture-${hex.slice(0, 10)}`;
+}
+
+/** The most characters a picture's name may have. */
+export const IMAGE_NAME_MAX = 64;
+
+/**
+ * Why a name cannot be given to a picture by scene_picture or
+ * `vizmode image --name`, or null: a word or a few, joined by dashes,
+ * that cannot be taken for an address.
+ */
+export function imageNameProblem(name: string): string | null {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) &&
+    name.length <= IMAGE_NAME_MAX
+    ? null
+    : `"${name.slice(0, IMAGE_NAME_MAX)}" cannot name a picture: use a word or two joined by dashes, such as "my-dog": letters, digits, dashes, dots and underscores, up to ${IMAGE_NAME_MAX} characters`;
 }
 
 /** The table the evaluator reads: each picture's key and size by its name or URL. */
@@ -217,6 +441,7 @@ export function imageName(file: string): string {
   const name = stem
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, IMAGE_NAME_MAX)
     .replace(/^-+|-+$/g, "");
   return name === "" ? "image" : name;
 }

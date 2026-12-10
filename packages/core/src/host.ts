@@ -269,12 +269,20 @@ export interface Host {
    */
   readonly images?: ImageFetcher;
   /**
-   * Whether the person can add a picture here from a file
-   * (`vizmode image`): on their own computer, not on the hosted
-   * service. An error about a picture names the file command only
-   * where it works.
+   * Reads pictures from the person's own computer, where the server
+   * runs on it: a beat's file: addresses, and the person's
+   * `vizmode image`. Absent on the hosted service, which refuses a
+   * file: address. An error about a picture names files only where
+   * this is.
    */
-  readonly imageFiles?: boolean;
+  readonly imageFiles?: ImageFileReader;
+  /**
+   * Admits one picture that comes in from outside VizMode as data (a
+   * beat's data: URL, or scene_picture), where pictures are metered:
+   * null, or why not, in words for the model. Without it, every one is
+   * admitted. A fetch is admitted by the fetcher itself.
+   */
+  admitPicture?(): Promise<string | null>;
   /**
    * Parts of the readout, and steps after a change is stored, to fail
    * on purpose, by name (snapshot.ts's READOUT_PARTS, session.ts's
@@ -294,4 +302,20 @@ export interface Host {
  */
 export interface ImageFetcher {
   fetch(url: string): Promise<Uint8Array>;
+}
+
+/**
+ * Reads a picture a beat gives by an absolute file: address, from the
+ * computer the server runs on. It must read only a regular file no
+ * larger than a picture may be (images.ts), and, before the rest of
+ * it, check that its first bytes begin a picture (imageSignature), so
+ * that nothing else is read; and throw an Error whose message says
+ * what went wrong in words for Claude, never with the file's contents.
+ * The session checks the bytes after, the same for every picture.
+ */
+export interface ImageFileReader {
+  /** The file's bytes, and its path as this computer writes it. */
+  read(
+    url: string,
+  ): Promise<{ readonly bytes: Uint8Array; readonly path: string }>;
 }

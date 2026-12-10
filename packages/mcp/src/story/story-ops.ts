@@ -133,9 +133,28 @@ function storeOf(context: Story.Context): SessionStore {
 }
 
 /**
+ * Admits one picture from outside VizMode, fetched or given as data,
+ * against the story's person's hourly limit (usage-ops.ts): null, or
+ * why not, for the model.
+ */
+function admitPicture(
+  access: StoryContextAccess,
+): () => Promise<string | null> {
+  return async () => {
+    const admitted = await UsageOps.admit(access, {
+      kind: "picture",
+      amount: 1,
+    });
+    return admitted.refusal === null
+      ? null
+      : pictureRefused(admitted.refusal, Date.now());
+  };
+}
+
+/**
  * The story's picture fetcher: the Worker's own fetch, or the tests'
  * web where the network guard is on, each fetch admitted against the
- * story's person's hourly limit (usage-ops.ts).
+ * story's person's hourly limit.
  */
 function pictureFetcher(access: StoryContextAccess): HostedImages {
   const env = access.context.env;
@@ -150,15 +169,7 @@ function pictureFetcher(access: StoryContextAccess): HostedImages {
       env.VIZMODE_APP_ORIGIN,
       env.VIZMODE_ISSUER,
     ]),
-    admit: async () => {
-      const admitted = await UsageOps.admit(access, {
-        kind: "picture",
-        amount: 1,
-      });
-      return admitted.refusal === null
-        ? null
-        : pictureRefused(admitted.refusal, Date.now());
-    },
+    admit: admitPicture(access),
     ...(ms === undefined ? {} : { timeoutMs: ms }),
   });
 }
@@ -275,8 +286,13 @@ export function hostOf(
     // The person's series, in their studio (series-keeper.ts).
     series: seriesKeeper(env, context.entity.studioId),
     // Pictures by https address, from the edge (picture-ops.ts), stored
-    // as any asset is, through storeOf's putAsset.
+    // as any asset is, through storeOf's putAsset. A picture given as
+    // data (a beat's data: URL, or scene_picture) is stored the same
+    // way, and counts against the same hourly limit. No file: address
+    // is read here (no imageFiles): this server is not the person's
+    // computer.
     images: pictureFetcher(access),
+    admitPicture: admitPicture(access),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
     fault: (line) =>
       console.error(`vizmode ${context.entity.storyId}: ${line}`),

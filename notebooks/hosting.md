@@ -1561,3 +1561,58 @@ Built on branch `edge-cache-public-assets` from origin/main (`8fa6548`), not mer
   - The 61st fetch in an hour is refused for that person and not reached, and another person's allowance is untouched. Nine new pictures in one call fetch none.
 - `host-local/test/images.test.ts`: the local words name the file command, the hosted words don't (the same session with `imageFiles: false`), and the per-call cap.
 - `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,091 tests, 3,088 pass, 1 skipped, none failed. Two were cancelled at their timeout under the full run's load: `host-local`'s `cli.test.ts` delete and video export, the same flake as above, and the file passes alone (6 of 6). The e2e `share-view` (5) and `publish` (2) pass.
+
+## Pictures from files, from data, and scene_picture (2026-12-10)
+
+**Before:** an Image's `src` was a picture's name (`vizmode image <file>`, local only) or an https address. A picture another tool returned as image data, or a file on the person's computer that wasn't added by hand, couldn't get into a story.
+
+**Asked.** The user asked for file URLs locally and for base64 data. They were thinking ahead to code mode, where Claude's code passes image data from one tool to another without it entering the model's context.
+
+**Built:**
+- **`file:` addresses, local only.** `src: "file:///abs/path.png"` is read by the local server (`host-local/src/image-files.ts`, `FileImages`), never by the engine.
+  - Only an absolute address is taken. `file:rex.png` and `file://rex.png` are refused before anything is read (core's `fileAddressProblem`), and the reader checks `path.isAbsolute` again after `fileURLToPath`.
+  - It must be a regular file of at most 8 MB, asked of the path before it is opened, so a pipe or device is never opened. Its first 12 bytes must begin a PNG, JPEG, GIF or WebP (`imageSignature`) before the rest is read. The read stops at 8 MB whatever the file grew to. The session then checks it as it checks every picture.
+  - It is stored under the file's name (`imageName`: "Rex Photo.png" is `rex-photo`), with `from` the path. The same file again is the same name. Changed, it is stored as `rex-photo-2`, so a beat that showed the first keeps showing it.
+  - On the hosted service, which has no `Host.imageFiles`, a `file:` src is refused: "this server can't read your computer; give the picture's https address, or its data with scene_picture".
+- **`data:` URLs, every host.** `data:image/png;base64,…` (also jpeg, gif, webp) is decoded and checked the same way, and stored as `picture-<10 hex of its SHA-256>` with `from` "data". Errors name it by its type, `data:image/png`, never its data. It is held to a call's 256 KB. Past that, the error says the data goes in with scene_picture.
+- **The beat names the picture.** A `file:` or `data:` src is given in the beat as the name it is stored under (`renameSrcs`), before the beat is checked, and a note says so ("the picture … is stored as "rex-photo", and the beat names it so"). So no beat keeps a path on the person's computer or a picture's data. A check renames as a commit does, so `"checked": true` commits what the check showed.
+- **`scene_picture`, every host.** Titled "Add a picture". Its input is `{name, image}`, where `image` is an MCP ImageContent object as another tool's result carries it (extra fields such as `annotations` are taken), or a `data:` URL. Its description says that in code mode a tool's image result goes straight in.
+  - The name follows the same rule as `vizmode image --name`, now one function (`imageNameProblem`): letters, digits, dashes, dots and underscores, up to 64 characters. So no name can be taken for an address.
+  - It answers with the name, the size and the type, and how to show it.
+  - The same picture under its name again changes nothing. A different picture under a name no committed beat shows replaces it. Under a name a committed beat shows, it is refused: "b1 shows the picture "rex", so the name keeps that picture; give this one another name".
+- **Larger arguments for scene_picture alone.** `MAX_PICTURE_ARGUMENTS` (core's `arguments.ts`) is the 8 MB picture limit in base64 plus 256 KB, about 10.9 MB. `boundArguments` gives it to scene_picture only. Every other tool keeps `MAX_ARGUMENTS`, 256 KB. Past it, scene_picture says a picture may be at most 8 MB.
+  - Hosted, the Worker reads a request up to `MAX_PICTURE_BODY` (that plus 1 MB). It refuses anything over 1 MB that isn't a single scene_picture call, as before. The story's MCP handler is given the same `maxRequestBodySize`, past the SDK's 4 MB default.
+  - Locally, the stdio transport's buffer is raised past the SDK's 10 MB.
+- **Hosted bounds.** A new picture from data, in a beat or by scene_picture, is admitted against the same `picture` bucket as a fetch (`Host.admitPicture`, `story-ops.ts`'s `admitPicture`), 60 an hour per person. One already held costs nothing, nor does one refused before it is stored. The refusal now reads "60 pictures were added from outside VizMode in the last hour…". A picture from data is stored through `putAsset`, held in the asset registry first, as a fetched one is. So the share, the export, review and the outside pictures' consent take it unchanged; the consent lists it with `from` "data".
+- **Words by host.** What works, in errors and guides:
+  - locally: an https address, a `file:///` address, a small `data:` URL, or a name from scene_picture or `vizmode image`;
+  - hosted: an https address, a small `data:` URL, or a name from scene_picture.
+  - scene's `PICTURE_SRC` says the hosted list. It is the Image description's `src` and the end of the evaluator's "there is no picture" error. Core's `PICTURE_SRC_LOCAL` replaces it where `Host.imageFiles` is set (`pictureError`).
+  - The figures guide's PHOTOGRAPHS AND PICTURES is `PICTURE_WAYS`, and `PICTURE_WAYS_LOCAL` adds the file line. `scene_guide` puts in the local form on the local server (`localGuide`).
+- `Host.imageFiles` changed from a boolean to the reader (`ImageFileReader`); its presence is what "local" means to the words.
+
+**Verified** (no network; nothing deployed):
+- `host-local/test/picture-sources.test.ts`, with real PNGs:
+  - A file URL is read, named `rex-photo`, `from` the path, and the beat and the exported bundle hold no path. The same file again is one picture; changed, it is `rex-photo-2`, and b1 still shows the first. A check takes the file as a commit does.
+  - A text file, a text file named `.png`, an SVG and a web page are each refused with "it is not a PNG, JPEG, GIF or WebP", and no error holds their words. A 4 MB file that is no picture is read 12 bytes, and no further.
+  - Refused in words: a missing file, a folder, `file:rex.png`, `file://rex.png`, and a file over 8 MB. On a host without files, a `file:` address is refused as the hosted service says it.
+  - A data URL commits locally and hosted-like, is named by its digest with `from` "data", and leaves no data in the beat. Bad data is refused without being said back: a text type, text called PNG, no base64, and bad base64. A metered host admits each new one once.
+  - scene_picture, over MCP in this process with `boundArguments`:
+    - It takes an ImageContent object with `annotations`, and a data URL.
+    - The same picture again is held, a shown name is refused, and an unshown one is replaced.
+    - Bad names, a non-picture, a wrong type and an address are refused in words.
+    - It carries 400 KB and a full 8 MB picture. A beat carrying the same 400 KB data is refused with the scene_picture pointer, and past its own cap scene_picture is refused.
+    - On a metered host it is admitted once per new picture.
+    - The figures guide and the Image signature list the local ways locally and the hosted ways hosted.
+- `mcp/test/pictures.test.ts`, in workerd behind the network guard:
+  - A scene_picture of an ImageContent and a beat's data URL commit, and the beat names the digest. A shown name is refused. Shared, the revision serves the bytes. The owner's Share sheet lists both with `from` "data", and publishing without the pictures' word is refused.
+  - A `file:` src is refused with the hosted words. A 270 KB data URL in a check is refused with the scene_picture pointer, and the same picture by scene_picture stores and shows.
+  - A 4.3 MB PNG, about 5.8 MB of base64, goes through scene_picture past the Worker's 1 MB and the SDK's 4 MB. A 1.5 MB scene_check is still refused unread.
+  - 60 scene_picture calls in an hour are admitted, the 61st is refused, a fetch after it is refused and never reached, and a held picture still shows.
+  - The earlier tests pass with the new words.
+- `mcp/test/model-text.test.ts`: hosted and local still teach in the same words, except how a picture gets in. That one difference is now allowed and checked: each host says its own list. Both list `scene_picture`, and its texts fit the description budget.
+- `core/test/images.test.ts`: data and file addresses are told from names, renamed in the beat alone (not in `library`), decoded by their type without being said back, and names follow the rule.
+- `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,110 tests, 3,105 pass and 1 skipped. Three failures were fixed after the run and their files pass again:
+  - `scene/test/image.test.ts` and `mcp/test/model-text.test.ts` still expected the old picture words.
+  - `host-local`'s `cli.test.ts` delete and video export were cancelled at their timeout under the full run's load, the flake noted above. The file passes alone.
+- The changed and flaky files rerun alone: 73 of 73 pass in node, 41 of 41 in workerd, and model-text 5 of 5. The e2e `host-local` app (27) and `mcp` share-view (5) pass.

@@ -40,10 +40,20 @@ import {
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Carried } from "@vizmode/core/hosted";
 import type { GrantProps } from "@vizmode/auth/service";
-import { MAX_ARGUMENTS, clientViews } from "@vizmode/core/hosted";
+import {
+  MAX_ARGUMENTS,
+  MAX_IMAGE_BYTES,
+  PICTURE_TOOL,
+  clientViews,
+} from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
 import * as ForkOps from "./fork/fork-ops.ts";
-import { EXPLAINER_FREE_TOOLS, NEW_STORY_TOOL } from "./mcp/mcp-ops.ts";
+import {
+  EXPLAINER_FREE_TOOLS,
+  MAX_BODY,
+  MAX_PICTURE_BODY,
+  NEW_STORY_TOOL,
+} from "./mcp/mcp-ops.ts";
 import {
   CALLER_HEADER,
   CARRIED_HEADER,
@@ -361,7 +371,7 @@ async function mcp(
     return rpcError(
       undefined,
       -32600,
-      `this request is larger than the ${MAX_BODY / 1024} KB a request may be, and a tool call's arguments may be at most ${MAX_ARGUMENTS / 1024} KB; nothing was done: split the work over several beats`,
+      `this request is larger than the ${MAX_BODY / 1024} KB a request may be, and a tool call's arguments may be at most ${MAX_ARGUMENTS / 1024} KB; nothing was done: split the work over several beats. A picture's data goes in with ${PICTURE_TOOL} alone, one picture a call, up to ${MAX_IMAGE_BYTES / (1024 * 1024)} MB`,
     );
   }
   if (count > MAX_BATCH) {
@@ -567,23 +577,18 @@ const MAX_BATCH = 10;
 const MINTED_SESSION =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/**
- * The most a request's body may be, in bytes: four times the arguments
- * a tool call may carry (core's MAX_ARGUMENTS), which a tool refuses in
- * words for the model; past this, the request is refused before it is
- * parsed, as nothing a client sends comes near it.
- */
-const MAX_BODY = 4 * MAX_ARGUMENTS;
-
 /** A body as text, or null once it runs past `max` bytes. */
-async function capped(request: Request, max: number): Promise<string | null> {
+async function capped(
+  request: Request,
+  max: number,
+): Promise<{ readonly text: string; readonly bytes: number } | null> {
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > max) {
     await request.body?.cancel();
     return null;
   }
   if (request.body === null) {
-    return "";
+    return { text: "", bytes: 0 };
   }
   const reader = (request.body as ReadableStream<Uint8Array>).getReader();
   const parts: Uint8Array[] = [];
@@ -606,7 +611,7 @@ async function capped(request: Request, max: number): Promise<string | null> {
     all.set(p, at);
     at += p.byteLength;
   }
-  return new TextDecoder().decode(all);
+  return { text: new TextDecoder().decode(all), bytes: size };
 }
 
 /**
@@ -616,28 +621,52 @@ async function capped(request: Request, max: number): Promise<string | null> {
 async function messagesOf(request: Request): Promise<{
   readonly message: RpcMessage | undefined;
   readonly count: number;
-  /** Past MAX_BODY: nothing of it was parsed. */
+  /**
+   * Past MAX_BODY, and not one scene_picture call alone within
+   * MAX_PICTURE_BODY: nothing of it was parsed, or nothing done.
+   */
   readonly tooLarge?: true;
   /** Every message is a call of a view's read (VIEW_READS). */
   readonly viewReads: boolean;
 }> {
-  const text = await capped(request.clone(), MAX_BODY);
-  if (text === null) {
-    return { message: undefined, count: 1, tooLarge: true, viewReads: false };
+  const tooLarge = {
+    message: undefined,
+    count: 1,
+    tooLarge: true,
+    viewReads: false,
+  } as const;
+  const read = await capped(request.clone(), MAX_PICTURE_BODY);
+  if (read === null) {
+    return tooLarge;
   }
   try {
-    const body: unknown = JSON.parse(text);
+    const body: unknown = JSON.parse(read.text);
     const all: unknown[] = Array.isArray(body) ? body : [body];
     const first: unknown = all[0];
+    if (read.bytes > MAX_BODY && !(all.length === 1 && isPictureCall(first))) {
+      return tooLarge;
+    }
     return {
       message: typeof first === "object" && first !== null ? first : undefined,
       count: all.length,
       viewReads: all.length > 0 && all.every(isViewRead),
     };
   } catch {
-    // Not JSON: the SDK answers it as it answers any malformed request.
-    return { message: undefined, count: 1, viewReads: false };
+    // Not JSON: the SDK answers it as it answers any malformed request,
+    // unless it is past what any request but a picture's may be.
+    return read.bytes > MAX_BODY
+      ? tooLarge
+      : { message: undefined, count: 1, viewReads: false };
   }
+}
+
+/** Whether a message calls scene_picture, which alone may be large. */
+function isPictureCall(m: unknown): boolean {
+  const message = m as RpcMessage | null;
+  return (
+    message?.method === "tools/call" &&
+    (message.params as { name?: unknown } | undefined)?.name === PICTURE_TOOL
+  );
 }
 
 /**

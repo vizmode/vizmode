@@ -7,7 +7,8 @@
  * component list, a readout, a rejection, warnings and scene_show's
  * answer), and the two must match exactly, but for the `session`
  * argument the hosted service adds to every tool, the explainer's name
- * and the viewer's address. Tools only the view may call are no text
+ * and the viewer's address, and how a picture gets in, which says what
+ * works on each (the local server also reads the person's files). Tools only the view may call are no text
  * the model reads: a host lists them to the view alone, and the hosted
  * view has some the local one lacks (share-tools.ts).
  *
@@ -23,7 +24,13 @@ import { after, before, suite, test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { isToolVisibilityAppOnly } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { DESCRIPTION_BUDGET } from "@vizmode/core";
+import {
+  DESCRIPTION_BUDGET,
+  PICTURE_SRC_LOCAL,
+  PICTURE_WAYS,
+  PICTURE_WAYS_LOCAL,
+} from "@vizmode/core";
+import { PICTURE_SRC } from "@vizmode/scene/fold";
 import type { Stack } from "./stack.ts";
 import { BEAT, built, person, refused, stack } from "./stack.ts";
 
@@ -258,9 +265,20 @@ void suite(
 
     void test("the same manual, guides, components, readouts, rejections and warnings", () => {
       assert.equal(hosted.calls.length, local.calls.length);
+      // The one difference meant: what a picture's "src" may be, which
+      // the local server says with its files.
+      const asHosted = (text: string) =>
+        text
+          .replaceAll(PICTURE_SRC_LOCAL, PICTURE_SRC)
+          .replace(PICTURE_WAYS_LOCAL, PICTURE_WAYS);
       for (const [i, [what, text]] of hosted.calls.entries()) {
-        assert.equal(text, local.calls[i]![1], what);
+        assert.equal(text, asHosted(local.calls[i]![1]), what);
       }
+      assert.ok(
+        local.calls.some(([, text]) => text.includes(PICTURE_WAYS_LOCAL)) &&
+          hosted.calls.some(([, text]) => text.includes(PICTURE_WAYS)),
+        "each says how a picture gets in as it takes one",
+      );
       assert.deepEqual(refused(s.server), []);
     });
 
