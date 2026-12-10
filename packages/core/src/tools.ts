@@ -16,6 +16,7 @@ import {
   GUIDE_PRIMER,
   LIBRARY_PRIMER,
   NEW_PRIMER,
+  PICTURE_PRIMER,
   REMOVE_PRIMER,
   RESET_PRIMER,
   SERIES_FIELD_PRIMER,
@@ -49,7 +50,9 @@ import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
 import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
-import { GUIDE_PAGES, guidePage, guidePageFor } from "./guides.ts";
+import { GUIDE_PAGES, guidePage, guidePageFor, localGuide } from "./guides.ts";
+import { MAX_ARGUMENTS, MAX_PICTURE_ARGUMENTS } from "./arguments.ts";
+import { MAX_IMAGE_BYTES, PICTURE_TOOL } from "./images.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import { faultLine, recordFault, toModel } from "./faults.ts";
@@ -476,20 +479,15 @@ export const FEEDBACK_MAX = 20_000;
  */
 export const VIEW_TEXT_MAX = 2_000;
 
-/**
- * The most one tool call's arguments may be, as JSON, in bytes: 256 KB,
- * about fourteen times the largest beat any session had committed by
- * 2026-12-08 (18 KB, components and all; notebooks/security.md). Work
- * on a beat grows with its size, and a hosted check of megabytes took
- * minutes of CPU.
- */
-export const MAX_ARGUMENTS = 256 * 1024;
+export { MAX_ARGUMENTS, MAX_PICTURE_ARGUMENTS } from "./arguments.ts";
 
 /**
  * Makes every tool registered on `server` from now on refuse a call
- * whose arguments are past MAX_ARGUMENTS, before it does anything, in
- * words for the model that name the limit. Register it before the
- * tools, after guardTools.
+ * whose arguments are past MAX_ARGUMENTS, or scene_picture's past
+ * MAX_PICTURE_ARGUMENTS, before it does anything, in words for the
+ * model that name the limit, and, for a picture's data sent where it
+ * does not fit, the tool that takes it. Register it before the tools,
+ * after guardTools.
  */
 export function boundArguments(server: McpServer): void {
   type Handler = (...args: unknown[]) => unknown;
@@ -504,14 +502,22 @@ export function boundArguments(server: McpServer): void {
       // Called with no arguments to measure.
       return register(name, config, handler);
     }
+    const picture = name === PICTURE_TOOL;
+    const most = picture ? MAX_PICTURE_ARGUMENTS : MAX_ARGUMENTS;
     return register(name, config, (args: unknown, ...rest: unknown[]) => {
-      const bytes = new TextEncoder().encode(JSON.stringify(args) ?? "").length;
-      if (bytes > MAX_ARGUMENTS) {
+      const json = JSON.stringify(args) ?? "";
+      const bytes = new TextEncoder().encode(json).length;
+      if (bytes > most) {
+        const past = `${name}: this call's arguments are ${kb(bytes)}, past the ${kb(most)} one call may carry, so nothing was done.`;
         return {
           isError: true,
           content: [
             text(
-              `${name}: this call's arguments are ${Math.ceil(bytes / 1024)} KB, past the ${MAX_ARGUMENTS / 1024} KB one call may carry, so nothing was done. The largest beats made so far are under 20 KB: split the work over several beats, and keep each one's text, code and components short.`,
+              picture
+                ? `${past} A picture may be at most ${MAX_IMAGE_BYTES / (1024 * 1024)} MB: make it smaller.`
+                : /"data:image\//i.test(json)
+                  ? `${past} A picture's data goes in with scene_picture, which takes one up to ${MAX_IMAGE_BYTES / (1024 * 1024)} MB under a name; then give that name as the Image's "src".`
+                  : `${past} The largest beats made so far are under 20 KB: split the work over several beats, and keep each one's text, code and components short.`,
             ),
           ],
         };
@@ -520,6 +526,13 @@ export function boundArguments(server: McpServer): void {
     });
   };
   server.registerTool = patched as unknown as typeof server.registerTool;
+}
+
+/** A size in bytes as KB, or as MB past one. */
+function kb(bytes: number): string {
+  return bytes < 1024 * 1024
+    ? `${Math.ceil(bytes / 1024)} KB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 const COMMIT_CHECKED = 'Commit it: scene_beat {"checked": true}.';
@@ -1231,9 +1244,12 @@ export function registerTools(
       return {
         content: [
           text(
-            topic === undefined
-              ? manual(s.library(0))
-              : guidePage(topic, s.library()),
+            localGuide(
+              topic === undefined
+                ? manual(s.library(0))
+                : guidePage(topic, s.library()),
+              s.host.imageFiles !== undefined,
+            ),
           ),
         ],
       };
@@ -1459,6 +1475,56 @@ export function registerTools(
       } catch (err) {
         return afterCommit(sessions.current, r.beat, "removed", err);
       }
+    },
+  );
+
+  server.registerTool(
+    PICTURE_TOOL,
+    {
+      title: "Add a picture",
+      description: PICTURE_PRIMER,
+      inputSchema: z.object({
+        name: z
+          .string()
+          .describe(
+            'What to call it, as an Image\'s "src" then names it: a word or two joined by dashes, such as "rex".',
+          ),
+        image: z
+          .union([
+            z
+              .object({
+                type: z.string(),
+                data: z.string(),
+                mimeType: z.string(),
+              })
+              .loose(),
+            z.string(),
+          ])
+          .describe(
+            'The picture: an image another tool returned, {"type": "image", "data": "<base64>", "mimeType": "image/png"}, as it is, or a data: URL, "data:image/png;base64,…". PNG, JPEG, GIF or WebP.',
+          ),
+      }),
+    },
+    async ({ name, image }) => {
+      const s = sessions.current;
+      const r = await s.storePicture(name, image);
+      if (!r.ok) {
+        return { isError: true, content: [text(`error: ${r.error}`)] };
+      }
+      const e = r.entry;
+      const what = `${e.width} by ${e.height} pixels, ${e.type.replace("image/", "").toUpperCase()}, ${kb(e.bytes)}`;
+      const done = r.held
+        ? `ok: the story holds this picture as "${r.name}" already (${what})`
+        : r.replaced
+          ? `ok: "${r.name}" now holds this picture (${what}), in place of one no beat showed`
+          : `ok: stored "${r.name}" (${what})`;
+      return {
+        content: [
+          text(
+            `session: ${s.record.id}\n${done}. Show it with {"use": "Image", "props": {"src": "${r.name}"}}.`,
+          ),
+        ],
+      };
     },
   );
 

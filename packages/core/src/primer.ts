@@ -206,6 +206,10 @@ export const RESET_PRIMER =
 export const NEW_PRIMER =
   'Start a new story in this conversation and keep the current one as it is: scene_open reopens it by its session name. Use it when the user moves on to a new subject. A follow-up on the same subject, even a big turn, continues the current story instead, in a new scene if the picture changes. With "from", the new story begins as a copy of a shared or published one, from the link the user pasted: its beats, components, narration and sources, the user\'s own to change (scene_beat with "replace") or add to; the original never changes. Every readout after this names the new story\'s session.';
 
+/** The scene_picture description. */
+export const PICTURE_PRIMER =
+  'Store a picture in the story under a name, to show with an Image whose "src" is that name. Give an image another tool returned, {"type": "image", "data": "<base64>", "mimeType": "image/png"}, as it is, or a data: URL: a PNG, JPEG, GIF or WebP, up to 8 MB. In code mode, pass another tool\'s image result straight in (its result.content[0]), so its data never enters your context. A picture with an https address needs no call: give the address as "src". A name a committed beat shows keeps its picture: give a new one another name.';
+
 /** What scene_new's "from" says. */
 export const FROM_PRIMER =
   "The link to a VizMode story the user pasted, its page (…/story/…) or an older shared (…/shared/…) or gallery (…/gallery/…) link, to start from a copy of it. Leave it out for an empty story.";

@@ -10,7 +10,45 @@
 import { ICON_KINDS, VIZMODE_MODULE } from "@vizmode/scene";
 import type { Library } from "@vizmode/scene/fold";
 import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
+import { MAX_IMAGE_BYTES, pictureError } from "./images.ts";
 import { signature } from "./signature.ts";
+import { MAX_ARGUMENTS } from "./arguments.ts";
+
+/**
+ * How a picture gets into a story, as the figures guide says it on
+ * every host; a host that reads the person's files says
+ * PICTURE_WAYS_LOCAL in its place (localGuide).
+ */
+export const PICTURE_WAYS = pictureWays(false);
+
+/** PICTURE_WAYS where the server reads the person's own files too. */
+export const PICTURE_WAYS_LOCAL = pictureWays(true);
+
+function pictureWays(files: boolean): string {
+  return [
+    'Image shows a PNG, JPEG, GIF or WebP; SVG is not taken. Its "src" is one of:',
+    "- The picture's https address, fetched when the beat is checked and kept with the story. This is how a picture from the web, or from a tool that gives addresses, comes in: give the image's own address, not the page it sits on. It must open without signing in.",
+    ...(files
+      ? [
+          '- Its file on this computer, by its absolute file: address, "file:///Users/ada/rex.jpg", read when the beat is checked and kept with the story.',
+        ]
+      : []),
+    `- A data: URL, "data:image/png;base64,…", for a small picture: one call's arguments are at most ${MAX_ARGUMENTS / 1024} KB.`,
+    `- A name ${files ? "scene_picture, or vizmode image rex.jpg run by the person or a coding agent," : "scene_picture"} stored it under. scene_picture takes a picture's data, up to ${MAX_IMAGE_BYTES / (1024 * 1024)} MB: an image another tool returned, {"type": "image", "data": "…", "mimeType": "image/png"}, as it is, or a data: URL. In code mode, pass a tool's image result straight in, and its data never enters your context.`,
+    `A picture given ${files ? "by file or as data" : "as data"} is named in the beat by the name it is stored under, and the readout's "pictures" line lists what the story holds. A picture you were only shown, such as one pasted into the chat, cannot be passed on: ask for its address${files ? " or its file" : ""}.`,
+  ].join("\n");
+}
+
+/**
+ * Text written for every host, a guide or the manual, with how a
+ * picture gets in said as this host takes it: what an Image's "src"
+ * may be (images.ts's pictureError) and the figures guide's ways.
+ */
+export function localGuide(text: string, files: boolean): string {
+  return files
+    ? pictureError(text, true).replace(PICTURE_WAYS, PICTURE_WAYS_LOCAL)
+    : text;
+}
 
 export const TOPICS = [
   "components",
@@ -1116,12 +1154,9 @@ Sun is a light that glows; Planet is a sphere lit from one side, its day side tu
 As t runs from 0 to 1 the Earth goes once round, its night side always away from the sun, and spin turns its continents into the dark. "shine" from 1 to 0 puts a Sun out to a cold ember that still shows; a Planet's "lit" from 1 to 0 lets night fall on its day side too, as when that light goes out. The moon's phases are a moon lit from beside and behind or in front: {"kind": "moon", "light": 0, "elevation": -50} is a crescent, 50 a gibbous moon, 90 a full one. Orbit's "from" and "to" (degrees) draw part of one; a rider sets off at "from" and goes the way it goes.
 
 PHOTOGRAPHS AND PICTURES
-Image shows a picture. A picture gets in one of two ways:
-- An https address of a PNG, JPEG, GIF or WebP as "src", fetched when the beat is checked and kept with the story. This works everywhere, and it is how a picture from another tool (a screenshot, a chart, a search result) or from the web comes in: give the image's own address, not the page it sits on. It must open without signing in. SVG is not taken.
-- Where VizMode runs on the person's computer, a file the person or a coding agent adds with vizmode image dog.jpg, then named by its name as "src".
-Either way the readout's "pictures" line lists what the story holds. You cannot pass a picture you were only shown, such as one the person pasted into the chat or one another tool returned as image data: use its URL, or, locally, its file.
+${PICTURE_WAYS}
   {"add": {"id": "rex", "use": "Image", "props": {"src": "https://example.com/rex.jpg", "height": 3, "caption": "Rex, at two"}}}
-It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for its address, or, on their computer, for them to add the file.
+It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for it.
 
 COLORS
 Rig, Person, Quadruped and Avian are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.
