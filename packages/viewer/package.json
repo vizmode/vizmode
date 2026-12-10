@@ -12,6 +12,7 @@
     "./prefs": "./src/prefs.ts",
     "./content-source": "./src/content-source.ts",
     "./share": "./src/share.ts",
+    "./minutes": "./src/minutes.ts",
     "./video": "./src/video/client.ts",
     "./video/rights": "./src/video/rights.ts"
   },

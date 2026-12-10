@@ -5,8 +5,15 @@
  * budget (core's DESCRIPTION_BUDGET), as test/usage.test.ts holds.
  */
 
-import type { Refusal } from "@vizmode/auth/usage";
-import { CHARS_PER_MINUTE, LIMITS } from "@vizmode/auth/usage";
+import type { Minutes, Refusal } from "@vizmode/auth/usage";
+import {
+  CHARS_PER_MINUTE,
+  LIMITS,
+  LOW_VOICE_MINUTES,
+  storiesIn,
+} from "@vizmode/auth/usage";
+
+export { LOW_VOICE_MINUTES };
 
 /** "8,600". */
 function count(n: number): string {
@@ -28,15 +35,35 @@ function wait(ms: number, now: number): string {
   return minutes === 1 ? "about a minute" : `about ${minutes} minutes`;
 }
 
-/** "10 minutes": a month's free minutes, from their characters. */
-function minutes(chars: number): string {
-  const m = Math.round(chars / CHARS_PER_MINUTE);
-  return m === 1 ? "1 minute" : `${m} minutes`;
-}
-
 /** Where the person's voice minutes are, on the site. */
 export function accountUrl(site: string): string {
   return `${new URL(site).origin}/account#minutes`;
+}
+
+/** "two", for a few; the figure past nine. */
+function few(n: number): string {
+  return (
+    [
+      "no",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+    ][n] ?? count(n)
+  );
+}
+
+/** "about two stories", for the characters left. */
+function storiesWords(chars: number): string {
+  const n = storiesIn(chars, CHARS_PER_MINUTE);
+  return n === 0
+    ? "less than a story"
+    : `about ${few(n)} ${n === 1 ? "story" : "stories"}`;
 }
 
 /**
@@ -44,10 +71,13 @@ export function accountUrl(site: string): string {
  * voiced: why, until when, what becomes of the lines left with captions
  * and when (feedback 2026-12-09T04:05:27.784Z-fcbacd6d and
  * 04:07:06.218Z-98942214: the model couldn't tell whether they would
- * ever be voiced), and what to tell the user. A pause within the hour
+ * ever be voiced), and what to tell the user: once in the conversation,
+ * in a sentence, since the player says it too
+ * (packages/site/design/upgrade/DECISIONS.md). A pause within the hour
  * ends with the story's alarm voicing them (usage-ops.ts's speechMeter);
  * a longer one, with the story's next opening or play after it
- * (Session.revoice).
+ * (Session.revoice). Where to get more is said only where the user can
+ * buy.
  */
 export function voicePaused(
   r: Refusal,
@@ -55,21 +85,35 @@ export function voicePaused(
   now: number,
   month?: number,
 ): string {
-  const then =
-    "New lines play with captions, then are voiced on their own when the story is next opened or played after";
   switch (r.reason) {
-    case "minutes":
-      return `paused: the user is out of voice minutes, free and bought. ${then} the free ${minutes(r.limit)} refill on ${day(r.until)} or more are bought${r.buy ? ` at ${accountUrl(site)}` : ""}. Said once while it lasts; keep building.`;
+    case "minutes": {
+      const free = Math.round(r.limit / CHARS_PER_MINUTE);
+      const used =
+        free > 0
+          ? `this month's free ${count(free)}, and none bought`
+          : "none free, and none bought";
+      const once =
+        free > 0 && r.buy
+          ? `Once the free minutes refill on ${day(r.until)}, or the user gets more at ${accountUrl(site)}, `
+          : free > 0
+            ? `Once the free minutes refill on ${day(r.until)}, `
+            : r.buy
+              ? `Once the user gets more at ${accountUrl(site)}, `
+              : "Once the user has minutes again, ";
+      const told =
+        free > 0 && r.buy
+          ? "with the date and the link"
+          : free > 0
+            ? "with the date"
+            : r.buy
+              ? "with the link"
+              : "";
+      return `paused: the user's voice minutes are used up (${used}), so new lines show captions in the player. ${once}those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer${told === "" ? "" : `, ${told}`}; don't repeat it in later replies, and keep building.`;
+    }
     case "rate":
       return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit. New lines play with captions meanwhile, then are voiced on their own once it has room, in ${wait(r.until, now)}; nothing needs sending again.${month === undefined ? " Lines voiced already keep their voice." : ` ${capitalized(left(month))} left this month.`} Said once while it lasts; keep building.`;
   }
 }
-
-/**
- * Fewer minutes of voice than this left, this month or this hour, and
- * the readout says how many: a few beats' narration.
- */
-export const LOW_VOICE_MINUTES = 5;
 
 /** "about 3 minutes of voice", from characters, rounded down. */
 function left(chars: number): string {
@@ -98,19 +142,35 @@ export function hourLeft(chars: number, elapsed: number): number {
 /**
  * The readout's voice line (after "voice: ") while voice is not paused
  * but little is left, this month or this hour; undefined while there is
- * room for a good many beats.
+ * room for a good many beats. This month's is low at LOW_VOICE_MINUTES
+ * whole minutes or fewer, as the player's pill is; the hour's under
+ * them. The player says the month's too, so the model mentions it only
+ * before something long. `minutes`, where known, say when the free
+ * minutes refill and whether the user can buy more.
  */
-export function voiceLeft(budget: {
-  readonly month: number;
-  readonly hour: number;
-}): string | undefined {
-  const low = LOW_VOICE_MINUTES * CHARS_PER_MINUTE;
-  if (budget.month >= low && budget.hour >= low) {
+export function voiceLeft(
+  budget: { readonly month: number; readonly hour: number },
+  minutes?: Pick<Minutes, "refillsAt" | "buy" | "allowance">,
+): string | undefined {
+  const monthLow =
+    Math.floor(budget.month / CHARS_PER_MINUTE) <= LOW_VOICE_MINUTES;
+  const hourLow = budget.hour < LOW_VOICE_MINUTES * CHARS_PER_MINUTE;
+  if (!monthLow && !hourLow) {
     return undefined;
   }
-  return budget.month <= budget.hour
-    ? `low: ${left(budget.month)} left this month; lines past it play with captions, and are voiced on their own once minutes refill or are bought. Said once; keep building.`
-    : `low: ${left(budget.hour)} left under VizMode's hourly limit, which refills as the hour goes on; lines past it play with captions meanwhile, and are then voiced on their own. Said once; keep building.`;
+  if (monthLow && budget.month <= budget.hour) {
+    const refill =
+      minutes === undefined
+        ? "the free minutes refill"
+        : minutes.allowance > 0
+          ? `the free minutes refill on ${day(minutes.refillsAt)}`
+          : "";
+    const until = [refill, minutes?.buy !== false ? "more are bought" : ""]
+      .filter((p) => p !== "")
+      .join(" or ");
+    return `low: ${left(budget.month)} left this month (${storiesWords(budget.month)}); past that, new lines show captions${until === "" ? "" : ` until ${until}`}. The player shows this; mention it only if the user is about to make something long, once, and keep building.`;
+  }
+  return `low: ${left(budget.hour)} left under VizMode's hourly limit, which refills as the hour goes on; lines past it play with captions meanwhile, and are then voiced on their own. Said once; keep building.`;
 }
 
 /**
@@ -185,6 +245,7 @@ export function voiceNote(
   left: { month: number; hour: number; at: number } | undefined,
   site: string,
   now: number,
+  minutes?: Pick<Minutes, "refillsAt" | "buy" | "allowance">,
 ): { text: string | undefined; told: string | undefined } {
   const budget =
     left === undefined
@@ -196,7 +257,7 @@ export function voiceNote(
       ? { text: undefined, told }
       : { text: voicePaused(refusal, site, now, budget?.month), told: key };
   }
-  const low = budget === undefined ? undefined : voiceLeft(budget);
+  const low = budget === undefined ? undefined : voiceLeft(budget, minutes);
   if (low === undefined) {
     return { text: undefined, told: undefined };
   }

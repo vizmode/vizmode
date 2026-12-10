@@ -9,16 +9,25 @@
  * Signing out is a form posted to vizmode-auth's /signout, which only
  * a post from this site can do: the menu submits the form beside it.
  *
+ * While the person's voice minutes are low or out, a dot on the
+ * avatar's shoulder, blue or orange, and a Voice minutes row first in
+ * the menu, saying how many are left or until when there are none,
+ * which leads to Account's minutes: the reminder that lasts, on every
+ * page, for someone who passed on buying and comes back days later
+ * (packages/site/design/upgrade/DECISIONS.md). It follows the Account
+ * page's own changes at once (MINUTES_CHANGED).
+ *
  * A work account, signed in by a link from Claude, shows a Work badge
  * beside the button, and its menu opens on the email Claude vouched
  * for, since a browser is in one account at a time and should always
  * say which.
  */
 
-import { LayoutList, LogOut, UserRound } from "lucide-react";
+import { AudioLines, LayoutList, LogOut, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Menu, MenuAction, MenuLabel, MenuSeparator } from "@vizmode/ui/react";
-import { HANDLE_CHANGED } from "./account-post.ts";
+import type { MenuMinutes } from "../credit-words.ts";
+import { HANDLE_CHANGED, MINUTES_CHANGED } from "./account-post.ts";
 
 export interface AccountMenuProps {
   /** The signed-in person's handle (the contract's handles.ts); null if the service didn't say. */
@@ -32,6 +41,8 @@ export interface AccountMenuProps {
    * in. Null for a personal account.
    */
   readonly work: { readonly email: string } | null;
+  /** The voice minutes' badge and row, while low or out; else null. */
+  readonly minutes?: MenuMinutes | null;
 }
 
 export default function AccountMenu(props: AccountMenuProps) {
@@ -48,8 +59,28 @@ export default function AccountMenu(props: AccountMenuProps) {
     window.addEventListener(HANDLE_CHANGED, changed);
     return () => window.removeEventListener(HANDLE_CHANGED, changed);
   }, []);
+  const [minutes, setMinutes] = useState(props.minutes ?? null);
+  // Bought or redeemed on the Account page, the badge follows at once.
+  useEffect(() => {
+    const changed = (e: Event) => {
+      const next = (e as CustomEvent<MenuMinutes | null>).detail;
+      setMinutes(next ?? null);
+    };
+    window.addEventListener(MINUTES_CHANGED, changed);
+    return () => window.removeEventListener(MINUTES_CHANGED, changed);
+  }, []);
   const work = props.work;
-  const named = handle === null ? "Account" : `Account, @${handle}`;
+  const named = [
+    handle === null ? "Account" : `Account, @${handle}`,
+    work === null ? null : "work account",
+    minutes === null
+      ? null
+      : minutes.state === "out"
+        ? "out of voice minutes"
+        : "voice minutes low",
+  ]
+    .filter((p) => p !== null)
+    .join(", ");
   return (
     <span className="account-menu">
       {work !== null && (
@@ -64,7 +95,8 @@ export default function AccountMenu(props: AccountMenuProps) {
           <button
             type="button"
             className="vm-avatar-button"
-            aria-label={work === null ? named : `${named}, work account`}
+            aria-label={named}
+            {...(minutes === null ? {} : { "data-minutes": minutes.state })}
           >
             <span className="vm-avatar" aria-hidden>
               {handle === null ? <UserRound /> : handle.slice(0, 1)}
@@ -81,6 +113,18 @@ export default function AccountMenu(props: AccountMenuProps) {
           </>
         ) : (
           handle !== null && <MenuLabel>@{handle}</MenuLabel>
+        )}
+        {minutes !== null && (
+          <>
+            <MenuAction
+              icon={<AudioLines aria-hidden />}
+              href="/account#minutes"
+              hint={minutes.hint}
+            >
+              Voice minutes
+            </MenuAction>
+            <MenuSeparator />
+          </>
         )}
         <MenuAction icon={<LayoutList aria-hidden />} href="/mine">
           My stories

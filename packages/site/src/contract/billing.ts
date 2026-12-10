@@ -91,6 +91,14 @@ export interface CreditsView {
   }[];
   /** Characters admitted and still being voiced, a moment from now. */
   readonly held: number;
+  /**
+   * Where the minutes left stand, less what is being voiced: `low` at
+   * a few stories' worth or fewer, `out` at none (vizmode-auth's
+   * usage.ts).
+   */
+  readonly state: "ok" | "low" | "out";
+  /** About how many typical stories they narrate. */
+  readonly stories: number;
   /** Whether buying is open: false until Stripe is configured. */
   readonly billing: boolean;
   /** Whether this person may buy: billing is open, and not a work account. */

@@ -18,6 +18,13 @@
  * Their captions and sound, which the frame can't keep, this page keeps
  * for a finished story (prefs.ts); the owner's session keeps its own.
  *
+ * The owner's player shows their voice minutes while they matter (the
+ * viewer's minutes.ts). On a phone its pill's sheet is this page's
+ * own, over the frame, scrim and all, as Share's is, since a frame a
+ * few hundred pixels tall can't hold one; it is worded from the voice
+ * state this page relayed, never from what the frame says. Its "Get
+ * more minutes", here or in the frame, goes to Account's minutes.
+ *
  * The frame's sandbox matches the CSP the player is served with
  * (security.ts): the story runs in an opaque origin of its own, never
  * as vizmode.ai, reaches nothing, and opens no window itself. A link it
@@ -30,7 +37,10 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import type { ViewerVoice } from "@vizmode/core";
+import { Popsheet, SHEET_QUERY } from "@vizmode/ui/react";
 import { Connection } from "@vizmode/viewer/connection";
+import { pillOf, sheetOf } from "@vizmode/viewer/minutes";
 import { ContentSource } from "@vizmode/viewer/content-source";
 import type { ShareAt, UpNext } from "@vizmode/viewer/relay";
 import { serveRelay } from "@vizmode/viewer/relay";
@@ -42,7 +52,7 @@ import { announceName } from "../named.ts";
 import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 import { keepPrefs } from "../prefs.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
-import { askToShare } from "../share-asked.ts";
+import { askToShare, backToPlayer, besideShare } from "../share-asked.ts";
 import type { VideoDownload } from "../video.ts";
 import { relayVideo } from "../video.ts";
 import { viewCounter } from "../views.ts";
@@ -185,6 +195,9 @@ const QUIET_PAGE_MS = 2500;
 /** The build a live player last reloaded the page for, once. */
 const RELOADED = "vizmode-reloaded-for";
 
+/** The Account page's voice minutes, where "Get more minutes" goes. */
+const MINUTES = "/account#minutes";
+
 export default function StoryPlayer({
   story,
   player,
@@ -200,6 +213,10 @@ export default function StoryPlayer({
   const [loaded, setLoaded] = useState(false);
   const [painted, setPainted] = useState(false);
   const [pressed, setPressed] = useState(false);
+  /** The owner's voice state, as this page relayed it to the player. */
+  const [voice, setVoice] = useState<ViewerVoice | null>(null);
+  /** Where the pill is whose sheet this page has open, on a phone. */
+  const [minutesAt, setMinutesAt] = useState<ShareAt | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   /**
@@ -274,6 +291,27 @@ export default function StoryPlayer({
         // change from the name the player first loaded. That first name
         // is the page's own, or older, if the owner renamed the story
         // while the player was loading, so it is never told.
+        // The owner's minutes: on a phone, the pill's sheet is this
+        // page's, over the frame; "Get more minutes" goes to Account.
+        ...(live === undefined
+          ? {}
+          : {
+              onVoice: setVoice,
+              minutes: (at: ShareAt, now: ViewerVoice | null) => {
+                const pill = pillOf(now);
+                if (
+                  !matchMedia(SHEET_QUERY).matches ||
+                  pill === null ||
+                  pill === "voicing"
+                ) {
+                  return false;
+                }
+                setVoice(now);
+                setMinutesAt(at);
+                return true;
+              },
+              account: () => location.assign(MINUTES),
+            }),
         ...(live === undefined
           ? {}
           : {
@@ -348,12 +386,43 @@ export default function StoryPlayer({
       seen.disconnect();
     };
   }, [loaded, painted]);
+  const pill = pillOf(voice);
+  const sheet =
+    minutesAt === null || pill === null || voice === null
+      ? null
+      : sheetOf(pill, voice);
   return (
     <div
       ref={root}
       className={`player${loaded ? " framed" : ""}${painted ? " loaded" : ""}`}
       {...(shares ? { "data-shares": "" } : {})}
     >
+      {sheet === null ? null : (
+        <Popsheet
+          title={sheet.title}
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setMinutesAt(null);
+            }
+          }}
+          anchor={besideShare(minutesAt)}
+          side="top"
+          align="start"
+          returnFocus={backToPlayer}
+        >
+          <div className="vm-surface-section minutes-sheet-body">
+            <p>{sheet.text}</p>
+            <a
+              className="vm-button"
+              {...(sheet.primary ? { "data-variant": "primary" } : {})}
+              href={MINUTES}
+            >
+              {sheet.button}
+            </a>
+          </div>
+        </Popsheet>
+      )}
       <picture>
         <source srcSet={lightPoster(poster)} media={LIGHT_MEDIA} />
         <img

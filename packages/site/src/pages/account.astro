@@ -184,9 +184,11 @@ if (billing !== null) {
   }
 }
 // Back from Stripe's Checkout (the contract's buyMinutes): said once,
-// quietly; the minutes arrive only when Stripe's webhook says so, and
-// the island asks again until they have.
-const returned = Astro.url.searchParams.get("billing");
+// quietly, by the island over its card; the minutes arrive only when
+// Stripe's webhook says so, and the island asks again until they have,
+// then says they are here.
+const billingParam = Astro.url.searchParams.get("billing");
+const returned = billingParam === "done" || billingParam === "cancelled" ? billingParam : null;
 // A work account: auto-connect made it for an organization's member, and
 // a link from their Claude signed this browser in, until `sessionEndsAt`.
 // It buys no minutes, credits no one, and neither publishes nor votes.
@@ -277,25 +279,12 @@ const endsUtc = new Intl.DateTimeFormat("en-US", {
       (credits !== null || creditsUnavailable) && (
         <section class="vm-settings-section" id="minutes" aria-labelledby="minutes-title">
           <h2 class="vm-settings-title" id="minutes-title">{minutesTitle}</h2>
-          {returned === "done" && (
-            <p class="vm-note" role="status" data-billing-returned>
-              Thank you. Your minutes appear here as soon as Stripe confirms
-              the payment, usually within a minute.
-            </p>
-          )}
-          {returned === "cancelled" && (
-            <p class="vm-note" role="status" data-billing-returned>
-              Checkout was cancelled, and nothing was charged.
-            </p>
-          )}
           {credits === null ? (
             <div class="vm-note" data-tone="attention">
               <p>VizMode's billing did not answer. Try again in a minute.</p>
             </div>
           ) : (
-            <div class="vm-settings-card">
-              <VoiceMinutes client:load credits={credits} paying={!work} awaiting={returned === "done"} />
-            </div>
+            <VoiceMinutes client:load credits={credits} paying={!work} returned={returned} />
           )}
         </section>
       )

@@ -10,12 +10,12 @@
 
 import type {
   CodeOutcome,
-  CreditsNotice,
   CreditsView,
   HistoryItem,
   Pack,
   PackPrice,
 } from "./contract/billing.ts";
+import type { VisitorMinutes } from "./env.ts";
 
 /** A whole number as people read it: "1,000". */
 export function count(n: number): string {
@@ -231,66 +231,132 @@ export function sectionTitle(c: CreditsView, paying = true): string {
 }
 
 /**
- * What happens when the minutes are out, said where it matters: new
- * lines play with captions until the free minutes refill, or until the
- * person buys more, where they can.
+ * What happens when the minutes are out, said calmly beneath the stat
+ * that already gives the refill date and an empty bar
+ * (packages/site/design/upgrade/DECISIONS.md): new lines show captions
+ * until the free minutes refill, or the person buys more, where they
+ * can; then those lines are voiced when their story is next opened or
+ * played (vizmode-mcp's Session.revoice), never all at once.
  */
 export function outWords(c: CreditsView, paying = true): string {
-  const until = day(c.refillsAt);
-  if (c.free.allowance <= 0) {
-    return offersBuying(c, paying)
-      ? "You're out of minutes. New lines play with captions until you buy more."
-      : "You're out of minutes. New lines play with captions.";
+  const then =
+    "Then they’re voiced the next time you open or play their story.";
+  const free = c.free.allowance > 0;
+  const buy = offersBuying(c, paying);
+  if (free && buy) {
+    return `Until your free minutes refill or you buy minutes, new lines show captions. ${then}`;
   }
-  return offersBuying(c, paying)
-    ? `You're out of minutes. New lines play with captions until ${until}, when your free minutes refill, or until you buy more.`
-    : `You're out of minutes. New lines play with captions until ${until}, when your free minutes refill.`;
-}
-
-/** The pack auto top-up buys, if it is offered. */
-export function topUpPack(c: CreditsView): Pack | undefined {
-  return c.packs.find((p) => p.id === c.autoTopUp.pack) ?? c.packs[0];
-}
-
-/** What auto top-up does, as its switch's line says it. */
-export function topUpWords(c: CreditsView): string {
-  const a = c.autoTopUp;
-  if (!a.cardSaved) {
-    return "Available after your first purchase, which saves your card with Stripe.";
+  if (free) {
+    return `Until your free minutes refill, new lines show captions. ${then}`;
   }
-  const pack = topUpPack(c);
-  const what =
-    pack === undefined
-      ? "a pack"
-      : `${minutesWord(pack.minutes)} for ${money(pack.cents)}`;
-  return `Buys ${what} when fewer than ${minutesWord(a.belowMinutes)} are left, up to ${money(a.ceilingCents)} a month.`;
+  return buy
+    ? `Until you buy minutes, new lines show captions. ${then}`
+    : "New lines show captions.";
 }
 
-/** What auto top-up charged this month, said once it charged anything. */
-export function topUpSpent(c: CreditsView): string | null {
-  const a = c.autoTopUp;
-  return a.spentCents > 0
-    ? `${money(a.spentCents)} of ${money(a.ceilingCents)} used this month.`
-    : null;
+/** "two", for a few; the figure past nine. */
+function few(n: number): string {
+  return (
+    [
+      "no",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+    ][n] ?? count(n)
+  );
 }
 
-/** What the person should know of auto top-up, in the attention tone. */
-export function noticeWords(
-  notice: CreditsNotice | null,
-  c: CreditsView,
-): string | null {
-  switch (notice) {
-    case null:
-      return null;
-    case "declined":
-      return "Your card was declined, so auto top-up was turned off. Buy a pack to use another card, then turn it on again.";
-    case "authentication":
-      return "Your bank asked to confirm a charge while you were away, so auto top-up was turned off. Buy a pack to confirm your card, then turn it on again.";
-    case "ceiling":
-      return `Auto top-up reached this month's ${money(c.autoTopUp.ceilingCents)} limit. It buys again on ${day(c.refillsAt)}, or raise the limit.`;
-    case "pack":
-      return "The pack auto top-up bought isn't offered anymore, so it was turned off. Choose a pack and turn it on again.";
+/**
+ * The free minutes stat's hint: when they refill, and while the
+ * minutes are low, about how many typical stories are left first.
+ */
+export function freeHint(c: CreditsView): string {
+  const refill = `Refills on ${day(c.refillsAt)}.`;
+  if (c.state !== "low") {
+    return refill;
   }
+  const worth =
+    c.stories <= 0
+      ? "Less than a story’s worth."
+      : c.stories === 1
+        ? "About one story’s worth."
+        : `About ${few(c.stories)} stories’ worth.`;
+  return `${worth} ${refill}`;
+}
+
+/**
+ * What the Account page says once minutes bought have arrived, back
+ * from Checkout: that they are here, and when the lines that showed
+ * captions get their voice.
+ */
+export function boughtWords(minutes: number | null): string {
+  const here =
+    minutes === null || minutes <= 0
+      ? "Your minutes are here."
+      : `Your ${minutesWord(minutes)} are here.`;
+  return `Thank you. ${here} Lines that showed captions are voiced the next time you open or play their story.`;
+}
+
+/**
+ * The account menu's reminder while minutes are low or out: the badge
+ * on the avatar, and the Voice minutes row's line.
+ */
+export interface MenuMinutes {
+  readonly state: "low" | "out";
+  /** "5 minutes left", or "None left until January 1". */
+  readonly hint: string;
+}
+
+/** Characters a minute, as vizmode-auth counts them (its credits.ts). */
+const PER_MINUTE = 860;
+
+/**
+ * The account menu's reminder from where vizmode-auth says the minutes
+ * stand; null while they are fine, or it didn't say.
+ */
+export function menuMinutes(
+  m: VisitorMinutes | undefined,
+  perMinute = PER_MINUTE,
+): MenuMinutes | null {
+  if (m === undefined || m.state === "ok") {
+    return null;
+  }
+  if (m.state === "out") {
+    return {
+      state: "out",
+      hint:
+        m.allowance > 0
+          ? `None left until ${day(new Date(m.refillsAt).toISOString())}`
+          : "None left",
+    };
+  }
+  const left = minutesIn(m.left, perMinute);
+  return {
+    state: "low",
+    hint: left === 0 ? "Under a minute left" : `${minutesWord(left)} left`,
+  };
+}
+
+/** The account menu's reminder from the Account page's minutes. */
+export function creditsMenu(c: CreditsView): MenuMinutes | null {
+  return menuMinutes(
+    {
+      state: c.state,
+      left: Math.max(0, charsLeft(c)),
+      free: c.free.left,
+      allowance: c.free.allowance,
+      refillsAt: Date.parse(c.refillsAt),
+      buy: c.canBuy,
+      stories: c.stories,
+    },
+    c.charsPerMinute,
+  );
 }
 
 /** A history line: what it was, its minutes, and what was paid. */

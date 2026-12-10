@@ -46,3 +46,11 @@ export function dayOf(iso: string): string {
     timeZone: "UTC",
   });
 }
+
+/**
+ * The window event the Account page sends as the person's voice minutes
+ * change, a purchase arriving or a code redeemed, with the menu's
+ * minutes (credit-words.ts's MenuMinutes, null once neither low nor
+ * out) as its detail, so the header's badge follows at once.
+ */
+export const MINUTES_CHANGED = "vizmode:minutes";

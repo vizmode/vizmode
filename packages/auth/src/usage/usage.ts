@@ -96,6 +96,64 @@ export interface Admission {
    * the hour goes on.
    */
   readonly left?: { readonly month: number; readonly hour: number };
+  /** For voice, the person's minutes once this is granted. */
+  readonly minutes?: Minutes;
+}
+
+/**
+ * Minutes left, a few typical stories' narration, at or under which the
+ * person's minutes are low: the player, the account menu and the
+ * Account page say so, and the readout tells the model.
+ */
+export const LOW_VOICE_MINUTES = 5;
+
+/**
+ * A typical story's narration, in minutes, by which minutes left are
+ * said as stories ("about two stories").
+ */
+export const STORY_MINUTES = 2.5;
+
+/**
+ * Where a person's voice minutes stand: `ok`; `low`, with
+ * LOW_VOICE_MINUTES or fewer whole minutes left; or `out`, with none,
+ * when new lines show captions.
+ */
+export type MinutesState = "ok" | "low" | "out";
+
+/**
+ * A person's voice minutes as the surfaces that remind them say them:
+ * the player's pill, the account menu's badge and row.
+ */
+export interface Minutes {
+  readonly state: MinutesState;
+  /**
+   * Characters left now, of every pot (free, from codes, bought), less
+   * what is being voiced.
+   */
+  readonly left: number;
+  /** Of them, this month's free characters left. */
+  readonly free: number;
+  /** The characters free this month. */
+  readonly allowance: number;
+  /** When the free minutes refill, the next month's start, in ms. */
+  readonly refillsAt: number;
+  /** Whether the person may buy minutes: billing is open, and not a work account. */
+  readonly buy: boolean;
+  /** About how many typical stories what is left narrates, rounded. */
+  readonly stories: number;
+}
+
+/** Where minutes stand with `left` characters left. */
+export function minutesState(left: number, perMinute: number): MinutesState {
+  if (left <= 0) {
+    return "out";
+  }
+  return Math.floor(left / perMinute) <= LOW_VOICE_MINUTES ? "low" : "ok";
+}
+
+/** About how many typical stories `left` characters narrate. */
+export function storiesIn(left: number, perMinute: number): number {
+  return Math.round(Math.max(0, left) / perMinute / STORY_MINUTES);
 }
 
 /**

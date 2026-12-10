@@ -32,7 +32,7 @@ import {
   manual,
 } from "./primer.ts";
 import type { ExportKind, FeedbackReach } from "./primer.ts";
-import type { FeedbackSink, SessionStore } from "./host.ts";
+import type { FeedbackSink, SessionStore, ViewerVoice } from "./host.ts";
 import type {
   CheckBasis,
   FromCheck,
@@ -2033,6 +2033,14 @@ async function chunkBytes(
 }
 
 /**
+ * The owner's voice state, short, for a view's stamp: what the player
+ * shows of it, so a view looks again when that changes.
+ */
+function voiceStamp(v: ViewerVoice): string {
+  return `${v.state[0]}${Math.floor(v.left / v.perMinute)}h${v.held}w${v.voicing}${v.buy ? "b" : ""}`;
+}
+
+/**
  * Tools only the in-chat view calls, hidden from the model. Through them
  * the view gets everything it plays without any network of its own:
  * hosts like Claude Desktop let a view reach its server only this way.
@@ -2084,14 +2092,25 @@ export function registerViewTools(
       // settings are in the stamp, so a change in one view reaches the
       // others on their next look. So is the count of replies, so the
       // view of a reply learns its reply is over when the next begins,
-      // before any beat of it.
+      // before any beat of it. So is the owner's voice state, where it
+      // is metered, so a view says so when their minutes run low or out,
+      // or when the story is being voiced: asked of the host afresh as
+      // a view opens, which voices what it can (Session.opened), and as
+      // it was last known while it looks.
       const prefs = (await sessions.current.host.prefs?.load()) ?? undefined;
+      const own = id === sessions.current.record.id;
+      const voice = !own
+        ? undefined
+        : known === undefined
+          ? await sessions.current.opened()
+          : sessions.current.voice();
       const stamp =
         beatsStamp(record.beats) +
         ` r${record.replies?.length ?? 0}` +
         (prefs === undefined
           ? ""
-          : ` c${prefs.captionsOn ? 1 : 0}m${prefs.muted ? 1 : 0}`);
+          : ` c${prefs.captionsOn ? 1 : 0}m${prefs.muted ? 1 : 0}`) +
+        (voice === undefined ? "" : ` v${voiceStamp(voice)}`);
       if (known === stamp) {
         return {
           content: [text("ok")],
@@ -2120,6 +2139,7 @@ export function registerViewTools(
         // a conversation is the page from when it was first shown.
         ...(build === undefined ? {} : { viewerBuild: build }),
         ...(prefs === undefined ? {} : { prefs }),
+        ...(voice === undefined ? {} : { voice }),
       };
       return { content: [text("ok")], structuredContent: state };
     },
