@@ -598,10 +598,10 @@ void suite(
     });
 
     // The changelog, paged from first to last at a desktop's width, a
-    // tablet's and a phone's: each day pinned while its changes scroll
-    // by and pushed out by the next, each split day's parts linked both
-    // ways, and every count the whole day's (changelog.ts).
-    void test("the changelog pins each day as it scrolls, hands it to the next, and links a split day's parts, in Chromium and WebKit", async () => {
+    // tablet's and a phone's: each day's date and its dot on the line
+    // pinned together while its changes scroll by, and pushed out
+    // together by the next day's (changelog.ts).
+    void test("the changelog pins each day and its dot as it scrolls, and hands them to the next, in Chromium and WebKit", async () => {
       const webkit = await launchWebkit();
       try {
         for (const browser of [chrome, webkit]) {
