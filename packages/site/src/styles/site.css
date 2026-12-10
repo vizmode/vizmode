@@ -203,6 +203,15 @@ h3,
 .site-header nav a[aria-current="page"] {
   color: var(--vm-ink);
 }
+/* Adding VizMode is the header's one act, so it is a button, outlined
+   like the design system's default; the links beside it are places. */
+.site-header nav a.add-to-ai {
+  color: var(--vm-ink);
+}
+.site-header nav a.add-to-ai:hover,
+.site-header nav a.add-to-ai[aria-current="page"] {
+  background: var(--vm-fill);
+}
 .github {
   display: inline-flex;
   align-items: center;
