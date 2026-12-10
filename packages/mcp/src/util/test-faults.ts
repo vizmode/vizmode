@@ -11,7 +11,9 @@
  *   each failure, rather than after core's voiceRetryDelay;
  * - `last-sweep:N`: the first N last sweeps of a deleted account
  *   (account-ops.ts's finishDeletion) fail before they begin, as when
- *   the service is unavailable for a moment.
+ *   the service is unavailable for a moment;
+ * - `test-web`, with `picture-ms:N`: pictures are fetched from a web
+ *   made in the Worker (testWeb), within N ms.
  */
 
 import type { Speech, TTSProvider } from "@vizmode/core/hosted";
