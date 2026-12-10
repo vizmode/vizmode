@@ -19,6 +19,7 @@
 
 import type { PublicStory, StoryContent } from "@vizmode/core/hosted";
 import { retrying } from "@vizmode/core/hosted";
+import type { Look } from "../poster/poster-look.ts";
 import type * as Story from "../story/story.ts";
 
 /** A part of a snapshot, as its key ends. */
@@ -67,8 +68,9 @@ async function copy(
 
 /**
  * Keeps a snapshot: the posters copied from the story's own (dark and
- * light, poster-r2.ts's keys), then its form, then its content, last,
- * so a snapshot whose content is kept is whole (has).
+ * light, poster-r2.ts's keys), or drawn by `draw` where the story has
+ * none of a look, then its form, then its content, last, so a snapshot
+ * whose content is kept is whole (has), posters and all.
  */
 export async function put(
   media: R2Bucket,
@@ -80,16 +82,19 @@ export async function put(
     readonly poster: string | null;
     readonly posterLight: string | null;
   },
+  draw: (look: Look) => Promise<Uint8Array>,
 ): Promise<void> {
-  if (snapshot.poster !== null) {
-    await copy(media, snapshot.poster, snapshotKey(ref, revision, "poster"));
-  }
-  if (snapshot.posterLight !== null) {
-    await copy(
-      media,
-      snapshot.posterLight,
-      snapshotKey(ref, revision, "poster-light"),
-    );
+  for (const [look, from] of [
+    ["dark", snapshot.poster],
+    ["light", snapshot.posterLight],
+  ] as const) {
+    const to = snapshotKey(ref, revision, posterPart(look));
+    if (from === null || !(await copy(media, from, to))) {
+      console.error(
+        `${ref.storyId} at ${revision}: the story has no ${look} poster to keep; drawn for the snapshot`,
+      );
+      await putPoster(media, ref, revision, look, await draw(look));
+    }
   }
   const json = { httpMetadata: { contentType: "application/json" } };
   await retrying(() =>
@@ -106,6 +111,43 @@ export async function put(
       json,
     ),
   );
+}
+
+function posterPart(look: Look): Part {
+  return look === "light" ? "poster-light" : "poster";
+}
+
+/**
+ * Keeps a poster of the snapshot drawn apart from its story's: by its
+ * keeping, of a look the story lacked, or by the maintainer's backfill,
+ * of one kept before posters were drawn light.
+ */
+export async function putPoster(
+  media: R2Bucket,
+  ref: Story.Ref,
+  revision: string,
+  look: Look,
+  png: Uint8Array,
+): Promise<void> {
+  await retrying(() =>
+    media.put(snapshotKey(ref, revision, posterPart(look)), png, {
+      httpMetadata: { contentType: "image/png" },
+    }),
+  );
+}
+
+/** Which looks of poster a kept snapshot has. */
+export async function postersKept(
+  media: R2Bucket,
+  ref: Story.Ref,
+  revision: string,
+): Promise<Record<Look, boolean>> {
+  const [dark, light] = await Promise.all(
+    (["dark", "light"] as const).map((look) =>
+      retrying(() => media.head(snapshotKey(ref, revision, posterPart(look)))),
+    ),
+  );
+  return { dark: dark !== null, light: light !== null };
 }
 
 /** Whether a whole snapshot is kept under the revision. */

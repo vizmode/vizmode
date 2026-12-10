@@ -146,6 +146,14 @@
   --vm-mark: #bdbdbd;
   --vm-mark-verified: var(--vm-success);
   --vm-mark-contested: var(--vm-attention);
+
+  /* The device's safe-area insets while the player fills the window
+     (fullscreen on an iPhone): the page measures them and sets these;
+     none otherwise. */
+  --vm-safe-top: 0px;
+  --vm-safe-right: 0px;
+  --vm-safe-bottom: 0px;
+  --vm-safe-left: 0px;
 }
 
 /* Claude's light theme: a white page. The scene's colors are restated

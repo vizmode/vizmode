@@ -51,14 +51,10 @@ import { UiStore } from "./ui/store.ts";
 import type { StorySources } from "./ui/sources.ts";
 import { captionCite, citedLink, storySources } from "./ui/sources.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
+import type { FullscreenHost } from "./fullscreen.ts";
+import { fullscreenButton } from "./fullscreen.ts";
 
-/** A host that can show the player fullscreen, such as Claude Desktop. */
-export interface FullscreenHost {
-  active(): boolean;
-  toggle(): void;
-  /** Calls back when the host's display mode changes. */
-  onChange(callback: () => void): void;
-}
+export type { FullscreenHost };
 
 /** The color scheme the viewer sits in, and its changes. */
 export interface ThemeHost {
@@ -282,8 +278,7 @@ export function startViewer(o: ViewerOptions): void {
         };
   store.set({
     windowUrl: o.windowUrl ?? null,
-    fullscreen:
-      o.fullscreen === undefined ? null : { active: o.fullscreen.active() },
+    fullscreen: fullscreenButton(o.fullscreen),
     downloads: o.downloads ?? null,
     share: o.pageShare === undefined ? ownShare : null,
   });
@@ -309,7 +304,7 @@ export function startViewer(o: ViewerOptions): void {
     })
     .catch(() => undefined);
   o.fullscreen?.onChange(() =>
-    store.set({ fullscreen: { active: o.fullscreen!.active() } }),
+    store.set({ fullscreen: fullscreenButton(o.fullscreen) }),
   );
 
   const renderer = new Renderer(stageHost);

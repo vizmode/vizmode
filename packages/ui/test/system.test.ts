@@ -110,6 +110,12 @@ const ALLOWED: readonly Allowed[] = [
     why: "Each turn's tick sits where the turn begins in the story, a fact of the story, not a style.",
   },
   {
+    file: "packages/site/src/pages/changelog/[...page].astro",
+    rule: "inline-style",
+    match: "aspect-ratio: ${shot.src.width} / ${shot.src.height}",
+    why: "A screenshot's shape is the picture's own, known from its file: the browser rounds a resized copy's size to whole pixels, so without it each frame is a fraction of a pixel off.",
+  },
+  {
     file: "packages/site/src/islands/SeriesOwner.tsx",
     rule: "inline-style",
     match: "style={shift(i, id)}",

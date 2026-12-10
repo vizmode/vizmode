@@ -4,6 +4,11 @@
  * unless they give another, so nothing of who they are goes public
  * unless they choose it: a pen name, or their own. A story already
  * published keeps the name it was published under, which the row says.
+ *
+ * The row shows the account ProfileSettings keeps, never a copy taken
+ * as the page loaded, so a credit that is the handle follows the handle
+ * the row above changes. Only a name being typed is the row's own, and
+ * opening the field starts it from the name shown then.
  */
 
 import { useState } from "react";
@@ -14,12 +19,14 @@ import { UNAVAILABLE, postAccount } from "./account-post.ts";
 
 export interface CreditSettingProps {
   readonly account: Pick<Account, "handle" | "credit">;
+  /** The account as a change answers with it, for every row to show. */
+  readonly onAccount: (account: Account) => void;
 }
 
 export default function CreditSetting(props: CreditSettingProps) {
-  const [account, setAccount] = useState(props.account);
+  const account = props.account;
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(account.credit ?? account.handle);
+  const [value, setValue] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,7 +40,7 @@ export default function CreditSetting(props: CreditSettingProps) {
     )
       .then((outcome) => {
         if (outcome.ok) {
-          setAccount(outcome.account);
+          props.onAccount(outcome.account);
           setEditing(false);
         } else {
           setProblem(outcome.problems.join(" "));

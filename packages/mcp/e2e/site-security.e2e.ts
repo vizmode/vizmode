@@ -702,6 +702,7 @@ void suite(
         "/privacy",
         "/terms",
         "/standards",
+        "/changelog",
         "/gallery",
         `/story/${story.page}`,
         "/mine",

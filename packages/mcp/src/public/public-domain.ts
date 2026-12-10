@@ -118,7 +118,12 @@ export type Voted =
 
 /** A handle claimed, or why not. */
 export type HandleClaim =
-  | { readonly ok: true; readonly handles: Handles }
+  | {
+      readonly ok: true;
+      readonly handles: Handles;
+      /** The handle given up for it; null when it was theirs already. */
+      readonly previous: string | null;
+    }
   | { readonly ok: false; readonly problems: readonly string[] };
 
 /** How many of a closing account's stories one call forgets. */
@@ -451,7 +456,11 @@ export class PublicDomain extends DurableObject<Env> {
           claimed.handle.handle,
         );
       }
-      return { ok: true, handles: handlesOf(context, personId) };
+      return {
+        ok: true,
+        handles: handlesOf(context, personId),
+        previous: claimed.previous,
+      };
     });
     await this.#mirror();
     return claimed;

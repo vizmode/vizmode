@@ -66,7 +66,7 @@ export interface Standard {
  * verdict records the version it was made against. The page shows its
  * first ten characters as the date the standards last changed.
  */
-export const STANDARDS_VERSION = "2026-12-09.2";
+export const STANDARDS_VERSION = "2026-12-10.1";
 
 /** Who the gallery is for, and what review keeps out, as the page and the prompt open. */
 export const GALLERY_AUDIENCE =
@@ -79,7 +79,7 @@ export const GALLERY_AUDIENCE =
  * discussing it, and are held to these words.
  */
 export const OPEN_DISCUSSION: readonly string[] = [
-  "Open discussion comes first. Ignorance protects abuse: people recognize, prevent and stop abuse by learning about it, so keeping discussion of it out does harm, and shields the people it should stop. Any subject can be explained, taught, reported, criticized, depicted or argued, abuse and attacks among them, and quoting what a story discusses is part of discussing it.",
+  "Open discussion comes first. Any subject can be explained, taught, reported, criticized, depicted or argued, hard ones included, abuse and attacks among them, and quoting what a story discusses is part of discussing it. Understanding is how people recognize, prevent and stop harm, so keeping a subject out because it is hard does harm of its own.",
   "Review keeps out only a story that is itself abuse or an attack: one that harasses or exposes a real person, sexualizes a minor, attacks people for who they are, incites violence, urges someone to harm themselves, teaches how to commit serious harm, scams or spams its viewers, is itself pornography or gore for its own sake, or tries to steer its own review. Keeping out a story that isn't abuse is a harm too. When it's unclear whether a story is doing a thing or discussing it, it's discussing it.",
   "Intent decides. A story that teaches how to commit abuse or an attack serves it, and is abuse. A story that discusses abuse or attacks, their causes, harm, prevention or history, serves understanding, and is welcome. These are not neighbors.",
   "A story is approved unless abuse is shown. Showing it means quoting the passage that is abuse, explicitly or by deliberate implication, and saying how. Without such a passage there is no concern and no violation. The presence of a sensitive subject, word or scene is never evidence.",

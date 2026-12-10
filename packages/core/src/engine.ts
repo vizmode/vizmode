@@ -341,9 +341,11 @@ export async function runDraw(
       const t =
         "share" in tile
           ? tile.share * p.duration(tile.chapter, tile.mode)
-          : tile.t;
-      const params = "share" in tile ? undefined : tile.params;
-      const readings = "share" in tile ? undefined : tile.readings;
+          : "at" in tile
+            ? momentOrEnd(p, tile.chapter, tile.at)
+            : tile.t;
+      const params = "t" in tile ? tile.params : undefined;
+      const readings = "t" in tile ? tile.readings : undefined;
       const played = await drawn(() =>
         p.frame(tile.chapter, t, tile.mode, params, undefined, readings),
       );
@@ -389,6 +391,19 @@ export async function runDraw(
     ...(parts === undefined ? {} : { parts }),
     ...(job.sides === true ? { sides } : {}),
   };
+}
+
+/**
+ * When a poster's moment comes in its beat: the word's time, or the
+ * beat's end where the beat no longer says the word, as the player
+ * shows such a poster (viewer.ts's atPoster).
+ */
+function momentOrEnd(p: Player, chapter: number, at: string): number {
+  try {
+    return p.moment(chapter, at);
+  } catch {
+    return p.moment(chapter, "end");
+  }
 }
 
 /**

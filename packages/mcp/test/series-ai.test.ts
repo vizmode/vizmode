@@ -1,7 +1,7 @@
 /**
  * Series as Claude makes and arranges them on the hosted service
- * (#173), end to end in workerd: a beat's "story": {"series"} and
- * scene_series, on the same studio aspect the site's pages change
+ * (#173), end to end in workerd: a beat's "story": {"series"},
+ * scene_series and scene_series_change, on the same studio aspect the site's pages change
  * (series/), so what the person does on the site and what the model
  * does meet in one place. The readout names the story's series and
  * who may see it; a series is named to the model by its page's id;
@@ -141,7 +141,7 @@ void suite(
       );
 
       // Reordered by the model, as the site then shows it.
-      const ordered = await call(ada.client, "scene_series", {
+      const ordered = await call(ada.client, "scene_series_change", {
         session: one.id,
         series: "A short course",
         order: [two.id, one.id],
@@ -205,7 +205,7 @@ void suite(
         /^warning: story\.series: the user put this story in "Ada's course", so it stays there; leave "series" out from now on$/m,
       );
       assert.match(kept.text, /^series: "Ada's course" · 4 of 4, shared$/m);
-      const title = await call(ada.client, "scene_series", {
+      const title = await call(ada.client, "scene_series_change", {
         session: four.id,
         series: page,
         title: "The model's title",

@@ -13,9 +13,10 @@
  *   with null, takes the story out. What is asked is weighed before the
  *   beat commits (planSeries), so a beat that asks for what cannot be
  *   is rejected whole, and done once the beat is stored (applySeries).
- * - scene_series lists the person's series and one's stories, renames,
+ * - scene_series lists the person's series and one's stories, and
+ *   changes nothing (seriesRead); scene_series_change renames,
  *   describes and reorders one, and adds or removes the current story
- *   (seriesTool). It never shares, publishes or changes a cover.
+ *   (seriesChange). Neither shares, publishes or changes a cover.
  * - What the person chose stays theirs: a series' title or description
  *   they wrote, or a story they placed, is never changed by the model;
  *   the model is warned and told to leave it.
@@ -453,8 +454,13 @@ export function seriesLine(place: SeriesPlace): string {
   return `series: "${place.series.title}" · ${place.position} of ${place.series.count}, ${place.series.reach}`;
 }
 
-/** What scene_series is asked. */
-export interface SeriesToolAsk {
+/** What scene_series is asked: a series to list, or none for all. */
+export interface SeriesReadAsk {
+  readonly series?: string | undefined;
+}
+
+/** What scene_series_change is asked. */
+export interface SeriesChangeAsk {
   readonly series?: string | undefined;
   readonly title?: string | undefined;
   readonly description?: string | undefined;
@@ -463,7 +469,10 @@ export interface SeriesToolAsk {
   readonly remove?: boolean | undefined;
 }
 
-/** The story scene_series works on: the one the conversation is on. */
+/**
+ * The story scene_series and scene_series_change work on: the one the
+ * conversation is on.
+ */
 export interface SeriesToolStory {
   /** Its session name. */
   readonly id: string;
@@ -473,7 +482,7 @@ export interface SeriesToolStory {
   readonly title?: string | undefined;
 }
 
-/** scene_series' answer: its text, and whether it was refused. */
+/** A series tool's answer: its text, and whether it was refused. */
 export interface SeriesToolAnswer {
   readonly text: string;
   readonly error?: true;
@@ -507,17 +516,47 @@ function listing(held: SeriesHeld, current: SeriesToolStory): string {
 }
 
 /**
- * scene_series, on every host: with nothing, the person's series; with
- * `series`, its stories in order, each with the name scene_open takes;
- * beside it, `title` and `description` rename and describe it, `order`
- * reorders it, `add` puts the current story at its end (making it, if
- * no series has that title), and `remove` takes the current story out.
- * Each change is weighed whole before any is made.
+ * scene_series, on every host, which changes nothing: with nothing, the
+ * person's series; with `series`, its stories in order, each with the
+ * name scene_open takes.
  */
-export async function seriesTool(
+export async function seriesRead(
   keeper: SeriesKeeper | undefined,
   current: SeriesToolStory,
-  ask: SeriesToolAsk,
+  ask: SeriesReadAsk,
+): Promise<SeriesToolAnswer> {
+  if (keeper === undefined) {
+    return refusal("this VizMode host keeps no series");
+  }
+  const name =
+    ask.series === undefined ? undefined : withoutControls(ask.series).trim();
+  if (name === undefined) {
+    return listAll(keeper, current.id);
+  }
+  if (name === "") {
+    return refusal("series: a series' title or id; this one is empty");
+  }
+  const held = await findNamed(keeper, name);
+  if (held === null) {
+    return refusal(
+      `series: the user has no series ${idIn(name) === undefined ? `called "${name}"` : `with the id "${idIn(name)}"`}; scene_series with nothing lists theirs, and scene_series_change with "add": true and a new title makes one with this story`,
+    );
+  }
+  return { text: listing(held, current) };
+}
+
+/**
+ * scene_series_change, on every host: with `series`, `title` and
+ * `description` rename and describe it, `order` reorders it, `add` puts
+ * the current story at its end (making it, if no series has that
+ * title), and `remove` takes the current story out; `remove` alone
+ * takes it out of whatever series it is in. Each change is weighed
+ * whole before any is made.
+ */
+export async function seriesChange(
+  keeper: SeriesKeeper | undefined,
+  current: SeriesToolStory,
+  ask: SeriesChangeAsk,
 ): Promise<SeriesToolAnswer> {
   if (keeper === undefined) {
     return refusal("this VizMode host keeps no series");
@@ -535,19 +574,21 @@ export async function seriesTool(
     ask.description !== undefined ||
     ask.order !== undefined ||
     ask.add === true;
+  if (!changes && ask.remove !== true) {
+    return refusal(
+      'nothing to change: give "title", "description", "order", "add": true or "remove": true; scene_series lists the user\'s series and their stories',
+    );
+  }
   if (name === undefined || name === "") {
     if (name === "") {
       return refusal("series: a series' title or id; this one is empty");
     }
     if (changes) {
       return refusal(
-        '"series": name the series to change, by its title or id; scene_series with nothing lists them',
+        '"series": name the series to change, by its title or id; scene_series lists them',
       );
     }
-    if (ask.remove === true) {
-      return leaveAny(keeper, story);
-    }
-    return listAll(keeper, story);
+    return leaveAny(keeper, story);
   }
   if (ask.add === true && ask.remove === true) {
     return refusal('"add" and "remove": give one of them');
@@ -565,7 +606,7 @@ export async function seriesTool(
   if (held === null) {
     if (ask.add !== true || idIn(name) !== undefined) {
       return refusal(
-        `series: the user has no series ${idIn(name) === undefined ? `called "${name}"` : `with the id "${idIn(name)}"`}; scene_series with nothing lists theirs${ask.add === true ? "" : ', and "add": true with a new title makes one with this story'}`,
+        `series: the user has no series ${idIn(name) === undefined ? `called "${name}"` : `with the id "${idIn(name)}"`}; scene_series lists theirs${ask.add === true ? "" : ', and "add": true with a new title makes one with this story'}`,
       );
     }
     if (ask.title !== undefined || ask.order !== undefined) {
@@ -715,7 +756,10 @@ export async function seriesTool(
   );
 }
 
-/** A warning of applySeries, as scene_series says it, with no beat. */
+/**
+ * A warning of applySeries, as scene_series_change says it, with no
+ * beat.
+ */
 function scrub(warning: string): string {
   return warning
     .replace("story.series: the beat is committed, but ", "")
@@ -723,7 +767,7 @@ function scrub(warning: string): string {
 }
 
 /**
- * The text of scene_series' answer: "ok:" and what it did, its
+ * The text of scene_series_change's answer: "ok:" and what it did, its
  * warnings, and the series as it stands; with nothing done or warned
  * of, the series alone.
  */

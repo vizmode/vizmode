@@ -32,6 +32,7 @@
 
 import "./frame.css";
 import { App, PostMessageTransport } from "@modelcontextprotocol/ext-apps";
+import type { McpUiDisplayMode } from "@modelcontextprotocol/ext-apps";
 import { chatChunks } from "./chat-chunks.ts";
 import { chunksFrom, shellParts } from "./chunks/loader.ts";
 import { McpSharing, McpSource } from "./mcp-source.ts";
@@ -40,6 +41,8 @@ import { hostInsets } from "./insets.ts";
 import { SIGNIN_META, SITE_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
+import type { FullscreenHost } from "./fullscreen.ts";
+import { inChatFullscreen } from "./fullscreen.ts";
 import {
   paramsOf,
   parts,
@@ -80,12 +83,54 @@ const app = new App(
 // The host has one context-change handler; fullscreen, theme and the
 // room the host's chrome takes share it.
 const contextChanged: (() => void)[] = [];
-app.onhostcontextchanged = () => {
+const changed = () => {
   for (const f of contextChanged) {
     f();
   }
 };
+/**
+ * The display mode the host last answered a request for, until its
+ * context next says one: the view follows the answer even from a host
+ * that does not also say the change.
+ */
+let answered: McpUiDisplayMode | undefined;
+app.onhostcontextchanged = (context) => {
+  if (context.displayMode !== undefined) {
+    answered = undefined;
+  }
+  changed();
+};
 let started = false;
+
+/** How the host shows the view now. */
+function displayMode(): McpUiDisplayMode | undefined {
+  return answered ?? app.getHostContext()?.displayMode;
+}
+
+/**
+ * The host's fullscreen, as its display modes, which the view prefers
+ * to the browser's own (fullscreen.ts's inChatFullscreen): offered only
+ * where the host says it has one (`availableDisplayModes`), and as the
+ * host answers, never as asked.
+ */
+const hostFullscreen: FullscreenHost = {
+  active: () => displayMode() === "fullscreen",
+  available: () =>
+    displayMode() === "fullscreen" ||
+    app.getHostContext()?.availableDisplayModes?.includes("fullscreen") ===
+      true,
+  toggle: () => {
+    const mode = displayMode() === "fullscreen" ? "inline" : "fullscreen";
+    app.requestDisplayMode({ mode }).then(
+      (result) => {
+        answered = result.mode;
+        changed();
+      },
+      () => undefined,
+    );
+  },
+  onChange: (callback) => contextChanged.push(callback),
+};
 
 /**
  * How the view's chunks came, and how long each took, for the server's
@@ -106,12 +151,18 @@ function noteChunk(line: string): void {
  * (insets.ts), as padding around the player, and nothing inline.
  */
 function fitHost(): void {
-  const context = app.getHostContext();
-  const insets = hostInsets(context, app.getHostVersion()?.name);
+  const mode = displayMode();
+  const insets = hostInsets(
+    {
+      ...app.getHostContext(),
+      ...(mode === undefined ? {} : { displayMode: mode }),
+    },
+    app.getHostVersion()?.name,
+  );
   // Fullscreen, the player fills the room the host gives it, less what
   // covers it, rather than sizing itself from its width (style.css).
   document.documentElement.dataset.display =
-    context?.displayMode === "fullscreen" ? "fullscreen" : "inline";
+    mode === "fullscreen" ? "fullscreen" : "inline";
   const style = document.documentElement.style;
   for (const [side, px] of Object.entries(insets)) {
     style.setProperty(`--host-inset-${side}`, `${px}px`);
@@ -121,9 +172,11 @@ contextChanged.push(fitHost);
 
 /**
  * Tells the server log, once when the view starts and once when it
- * first goes fullscreen, which host this is and what room it said its
- * own chrome takes, so the Claude fallback in insets.ts can be checked
- * against what claude.ai really sends.
+ * first goes fullscreen, which host this is, what room it said its own
+ * chrome takes and which display modes it offers, so the Claude
+ * fallback in insets.ts, and the Fullscreen button shown only where a
+ * host offers fullscreen, can be checked against what claude.ai really
+ * sends.
  */
 function reportHost(source: Source): void {
   const describe = (when: string) => {
@@ -131,7 +184,7 @@ function reportHost(source: Source): void {
     const context = app.getHostContext();
     const insets = hostInsets(context, host?.name);
     source.report(
-      `host ${when}: ${host?.name ?? "unnamed"} ${host?.version ?? ""}; platform ${context?.platform ?? "unsaid"}; display ${context?.displayMode ?? "unsaid"}; safeAreaInsets ${JSON.stringify(context?.safeAreaInsets ?? null)}; kept clear ${JSON.stringify(insets)}`,
+      `host ${when}: ${host?.name ?? "unnamed"} ${host?.version ?? ""}; platform ${context?.platform ?? "unsaid"}; display ${context?.displayMode ?? "unsaid"}; safeAreaInsets ${JSON.stringify(context?.safeAreaInsets ?? null)}; kept clear ${JSON.stringify(insets)}; modes ${JSON.stringify(context?.availableDisplayModes ?? null)}`,
     );
   };
   describe("at start");
@@ -190,17 +243,8 @@ app.ontoolresult = (result) => {
       session,
       (site) => new McpSharing(app, session, site, SIGNIN ?? site),
     ),
-    fullscreen: {
-      active: () => app.getHostContext()?.displayMode === "fullscreen",
-      toggle: () => {
-        const mode =
-          app.getHostContext()?.displayMode === "fullscreen"
-            ? "inline"
-            : "fullscreen";
-        void app.requestDisplayMode({ mode });
-      },
-      onChange: (callback) => contextChanged.push(callback),
-    },
+    // The host's, where it offers one; else the browser's own, if granted.
+    fullscreen: inChatFullscreen(hostFullscreen),
     // Claude's own theme, from the host; the system's when it gives none.
     theme: {
       current: () => app.getHostContext()?.theme ?? systemTheme(),
