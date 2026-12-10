@@ -614,6 +614,70 @@ async function scaled(
   return { kind, chapter, label, png, width: s.width, height: s.height };
 }
 
+/**
+ * The draw job of a story's poster, from its frozen content, as a
+ * session draws its own (Session.posterFrame): the moment the content
+ * names, or the end of its last beat where it names none or a beat it
+ * lacks, `width` wide, dark or `light`. Null for content with no beats.
+ */
+export function posterJob(
+  content: StoryContent,
+  width: number,
+  light: boolean,
+): DrawJob | null {
+  const chapters = reviewChapters(content);
+  if (chapters.length === 0) {
+    return null;
+  }
+  const named = content.poster;
+  const found =
+    named === undefined ? -1 : chapters.findIndex((c) => c.id === named.beat);
+  const index = found < 0 ? chapters.length - 1 : found;
+  const at = found < 0 ? "end" : named!.at;
+  const images = reviewImages(content);
+  return {
+    chapters: chapters.slice(0, index + 1),
+    tiles: [{ chapter: index, at, mode: "alone" }],
+    width,
+    ...(light ? { light: true } : {}),
+    ...(Object.keys(images).length === 0 ? {} : { images }),
+  };
+}
+
+/**
+ * A story's poster drawn from its frozen content (posterJob), its
+ * pictures put in from their assets before it is rasterized. Null for
+ * content with no beats.
+ */
+export async function drawPoster(
+  content: StoryContent,
+  width: number,
+  light: boolean,
+  on: ReviewDrawing,
+): Promise<Uint8Array | null> {
+  const job = posterJob(content, width, light);
+  if (job === null) {
+    return null;
+  }
+  const drawing = await on.draw(job);
+  const pattern = new RegExp(`${ASSET_HREF}([\\w.-]+)`, "g");
+  const hrefs = new Map<string, string>();
+  for (const [, key] of drawing.svg.matchAll(pattern)) {
+    if (!hrefs.has(key!)) {
+      const asset = await on.asset(key!);
+      if (asset !== null) {
+        hrefs.set(key!, `data:${asset.type};base64,${base64(asset.bytes)}`);
+      }
+    }
+  }
+  return on.png(
+    drawing.svg.replace(
+      pattern,
+      (whole, key: string) => hrefs.get(key) ?? whole,
+    ),
+  );
+}
+
 /** A PNG's size from its header, or null for bytes that aren't one. */
 export function pngSize(
   png: Uint8Array,

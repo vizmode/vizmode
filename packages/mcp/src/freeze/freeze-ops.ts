@@ -5,8 +5,9 @@
  * revision asked for twice is kept once. Each try makes the story's
  * page and poster current, checks the story still shows what was
  * submitted, and copies them, with its content and public form, under
- * the revision (publication-r2.ts); PublicDomain is then told, and
- * review may read it.
+ * the revision (publication-r2.ts), drawing either look of poster the
+ * story lacks rather than keeping the revision without it; PublicDomain
+ * is then told, and review may read it.
  *
  * A try that fails is tried again later, for about two hours in all
  * (RETRY_MS); a story that no longer shows what was submitted is
@@ -25,6 +26,7 @@ import {
 import type { StoredPage } from "../export/export-r2.ts";
 import * as ExportOps from "../export/export-ops.ts";
 import * as ExportR2 from "../export/export-r2.ts";
+import * as PosterOps from "../poster/poster-ops.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
 import * as Publication from "../publication/publication.ts";
 import * as PublicationR2 from "../publication/publication-r2.ts";
@@ -216,7 +218,8 @@ async function step(
  * Keeps the snapshot of `revision`, if the story still shows it: its
  * page and poster made current, then copied with its content and form.
  * Kept already, as a revision submitted before is, nothing is copied
- * again: what is kept under a digest never changes.
+ * again, since what is kept under a digest never changes; only a look
+ * of poster it was kept without is drawn.
  */
 async function keep(
   access: FreezeContextAccess,
@@ -232,6 +235,16 @@ async function keep(
   const media = context.env.media;
   const ref = context.entity;
   if (await PublicationR2.hasSnapshot(media, ref, revision)) {
+    // Kept whole, but perhaps before posters were drawn light: the
+    // story shows the revision, so it draws what is missing.
+    const posters = await PublicationR2.postersKept(media, ref, revision);
+    await drawMissing(
+      session,
+      media,
+      ref,
+      revision,
+      (["dark", "light"] as const).filter((look) => !posters[look]),
+    );
     return { kind: "kept" };
   }
   const page = await current.page();
@@ -257,9 +270,13 @@ async function keep(
     poster: PosterR2.posterKey(ref),
     posterLight: PosterR2.posterKey(ref, "light"),
   });
-  if (!kept) {
+  if (kept === false) {
     return changed;
   }
+  // A look of poster the story had none of is drawn now, before the
+  // content makes the snapshot whole, so no revision is ever served
+  // without it.
+  await drawMissing(session, media, ref, revision, kept.missing);
   const { form, content } = await shown;
   // Kept as they leave their author, after the digest is taken: no
   // beat says when it was made (core's UNDATED).
@@ -269,6 +286,27 @@ async function keep(
     beats: undated(content.beats),
   });
   return { kind: "kept" };
+}
+
+/**
+ * Draws each look of poster the revision lacks from the session, which
+ * shows the revision, and keeps it there, saying so: a missing poster
+ * is never passed over in silence.
+ */
+async function drawMissing(
+  session: Session,
+  media: R2Bucket,
+  ref: Story.Ref,
+  revision: string,
+  missing: readonly PosterR2.Look[],
+): Promise<void> {
+  for (const look of missing) {
+    console.error(
+      `${ref.storyId} at ${revision}: no ${look} poster to keep; drawn for the submission`,
+    );
+    const png = await PosterOps.drawLook(session, look);
+    await PublicationR2.putPoster(media, ref, revision, look, png);
+  }
 }
 
 export type { FreezeContextAccess as ContextAccess };
