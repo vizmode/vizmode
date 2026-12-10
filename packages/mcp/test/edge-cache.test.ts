@@ -20,6 +20,7 @@ import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import type { StoryContent } from "@vizmode/core/story";
 import type { MyStory, Outcome, StoryView } from "@vizmode/site/contract";
+import { LIGHT_REVISION } from "@vizmode/site/poster";
 import { runReview } from "../scripts/review.ts";
 import type { SubmissionPage } from "../scripts/review.ts";
 import {
@@ -198,7 +199,7 @@ void suite(
 
     void test("the gallery's cards and the story's page name the revision's poster, and the older address redirects there", async () => {
       const poster = `/story/${pub.page}/r/${pub.revision}/poster.png`;
-      const light = `/story/${pub.page}/r/${pub.revision}/poster-light.png`;
+      const light = `/story/${pub.page}/r/${pub.revision}/poster-light.png?${LIGHT_REVISION}`;
       const gallery = await (await web("/gallery")).text();
       assert.ok(gallery.includes(poster), "the card's poster");
       assert.ok(gallery.includes(light), "the card's light poster");

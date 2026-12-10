@@ -84,13 +84,35 @@ async function handlesOf(env: Env, personId: string): Promise<Handles> {
   return made;
 }
 
+/**
+ * The person's credit name as their studio keeps it following their
+ * handles (StudioOps.followCredit): null for the handle.
+ */
+function creditFollowing(
+  s: Awaited<ReturnType<typeof studioOf>>,
+  handles: Handles,
+): Promise<string | null> {
+  return s.followCredit(
+    handles.handle,
+    handles.previous.map((h) => h.handle),
+  );
+}
+
 export async function account(env: Env, personId: string): Promise<Account> {
-  const s = await studioOf(env, personId);
-  const [handles, credit] = await Promise.all([
+  const [s, handles] = await Promise.all([
+    studioOf(env, personId),
     handlesOf(env, personId),
-    s.credit(),
   ]);
-  return accountOf(handles, credit);
+  return accountOf(handles, await creditFollowing(s, handles));
+}
+
+/**
+ * The name publishing offers to credit the person by, as the publish
+ * sheets fill it in: their credit name, or their handle now.
+ */
+export async function creditName(env: Env, personId: string): Promise<string> {
+  const { handle, credit } = await account(env, personId);
+  return credit ?? handle;
 }
 
 export async function checkHandle(
@@ -120,10 +142,11 @@ export async function changeHandle(
   if (!claimed.ok) {
     return { ok: false, problems: claimed.problems };
   }
-  return {
-    ok: true,
-    account: accountOf(claimed.handles, await s.credit()),
-  };
+  const credit =
+    claimed.previous === null
+      ? await creditFollowing(s, claimed.handles)
+      : await s.followHandle(claimed.previous, claimed.handles.handle);
+  return { ok: true, account: accountOf(claimed.handles, credit) };
 }
 
 export async function setCredit(

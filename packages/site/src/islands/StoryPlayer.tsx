@@ -30,6 +30,10 @@
  * as vizmode.ai, reaches nothing, and opens no window itself. A link it
  * offers, it asks this island to open, which opens only what links.ts
  * allows.
+ *
+ * Its Fullscreen is the browser's own, which the frame is granted; where
+ * the browser has none of an element, as on an iPhone, the player asks
+ * this island to fill the window with it instead (fill.ts).
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +44,8 @@ import { pillOf, sheetOf } from "@vizmode/viewer/minutes";
 import { ContentSource } from "@vizmode/viewer/content-source";
 import type { ShareAt, UpNext } from "@vizmode/viewer/relay";
 import { serveRelay } from "@vizmode/viewer/relay";
+import type { WindowFill } from "../fill.ts";
+import { windowFill } from "../fill.ts";
 import { storyLink } from "../links.ts";
 import { storyPath } from "../story-paths.ts";
 import { announceName } from "../named.ts";
@@ -147,9 +153,17 @@ const LEAVING_FULLSCREEN_MS = 2000;
  * browser has settled the focus: `exitFullscreen`'s promise settles
  * before then, and a sheet opened so soon could be closed at once by
  * the focus coming back to the frame, as a press in the player closes
- * it.
+ * it. A player filling the window (fill.ts), where the browser has no
+ * fullscreen of its own, leaves it at once, and the sheet opens in the
+ * task after.
  */
-function shareFromPlayer(at: ShareAt): void {
+function shareFromPlayer(at: ShareAt, fill: WindowFill): void {
+  if (fill.filling()) {
+    // The page comes back at once; the sheet opens once it has.
+    fill.set(false);
+    setTimeout(() => askToShare(at));
+    return;
+  }
   if (document.fullscreenElement === null) {
     askToShare(at);
     return;
@@ -238,7 +252,8 @@ export default function StoryPlayer({
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     const el = frame.current;
-    if (!mounted || el === null) {
+    const box = root.current;
+    if (!mounted || el === null || box === null) {
       return undefined;
     }
     // The owner's own downloads; every other page of this site's stays
@@ -249,6 +264,9 @@ export default function StoryPlayer({
         : new RegExp(`^/api/sessions/${live}/export\\.(html|mp4)$`);
     // The name the live player last said the story has, as JSON.
     let heard: string | null = null;
+    // Fullscreen where the browser has none of an element: the player
+    // fills the window.
+    const fill = windowFill(box);
     // Answering before the player loads, so its first call is heard.
     const stopRelay = serveRelay(
       el,
@@ -327,7 +345,10 @@ export default function StoryPlayer({
           }
         },
         ...(video === undefined ? {} : { video: relayVideo(video) }),
-        ...(shares ? { share: shareFromPlayer } : {}),
+        ...(shares
+          ? { share: (at: ShareAt) => shareFromPlayer(at, fill) }
+          : {}),
+        fill,
         ...(upNext === undefined
           ? {}
           : {
@@ -345,6 +366,7 @@ export default function StoryPlayer({
     return () => {
       stopRelay();
       stopPrefs?.();
+      fill.set(false);
     };
   }, [mounted, story, player, live, video, countView, shares, upNext]);
   useEffect(() => {

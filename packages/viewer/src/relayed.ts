@@ -17,7 +17,7 @@ import { prefsMessage, readPrefsMessage } from "./prefs.ts";
 import type { ShareService } from "./share.ts";
 import { shareLink, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
-import { pageFullscreen } from "./fullscreen.ts";
+import { pageFill, pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import type { ViewerOptions } from "./viewer.ts";
 import { chunksFrom, relayChunks, shellParts } from "./chunks/loader.ts";
@@ -130,6 +130,22 @@ function videoOf(relay: RelaySource): NonNullable<ViewerOptions["video"]> {
     start: () => relay.makeVideo(),
     stop: () => relay.stopVideo(),
   };
+}
+
+/**
+ * The browser's own fullscreen, where the frame was granted it; where
+ * the browser has none of an element, as on an iPhone, the page around
+ * the frame filling its window with it, where the page offers that (a
+ * page of the site; never an embed on another site's page).
+ */
+function fullscreenOf(relay: RelaySource): ViewerOptions["fullscreen"] {
+  return (
+    pageFullscreen() ??
+    pageFill({
+      able: (onChange) => relay.fillAble(onChange),
+      fill: (on) => relay.fill(on),
+    })
+  );
 }
 
 /**
@@ -268,7 +284,7 @@ function startStory(q: URLSearchParams): void {
           ),
         // The page counts a view of the story as it starts playing.
         onPlay: () => relay.playing(),
-        fullscreen: pageFullscreen(),
+        fullscreen: fullscreenOf(relay),
         // The system's light or dark, live, as the site's posters are.
         theme: {
           current: systemTheme,
@@ -314,7 +330,7 @@ function startRelayed(q: URLSearchParams): void {
     openLink: (url) => relay.open(url),
     // The site makes the video in this browser; its server makes none.
     video: videoOf(relay),
-    fullscreen: pageFullscreen(),
+    fullscreen: fullscreenOf(relay),
     theme: {
       current: systemTheme,
       onChange: (callback) =>

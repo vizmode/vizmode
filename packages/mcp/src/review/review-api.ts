@@ -58,6 +58,9 @@
  *   GET  /review/issuers, POST /review/issuers, POST /review/issuers/remove
  *   GET  /review/members?email=…, POST /review/members/:personId/delete
  *       auto-connect's issuers and the accounts it made (review-issuers.ts)
+ *   GET  /review/posters, POST /review/posters/draw
+ *       kept revisions that lack a look of their poster, and one drawn
+ *       from its own content (review-posters.ts)
  *   GET  /review/stats, POST /review/stats/backfill, POST /review/stats/active
  *       the census: bare totals of accounts, stories, series, usage and
  *       the queues, its backfill, and a count of people active lately
@@ -117,6 +120,7 @@ import {
 } from "./review-issuers.ts";
 import type { Reviewing } from "./review-ops.ts";
 import { importStory } from "./review-ops.ts";
+import { POSTERS_PATH, postersRoute } from "./review-posters.ts";
 import { PROMO_PATH, promoRoute } from "./review-promo.ts";
 import { SERIES_PATH, decideSeries, seriesRoute } from "./review-series.ts";
 import { STATS_PATH, statsRoute } from "./review-stats.ts";
@@ -687,6 +691,12 @@ export async function serve(env: Env, request: Request): Promise<Response> {
     url.pathname.startsWith(`${STATS_PATH}/`)
   ) {
     return statsRoute(env, request, url);
+  }
+  if (
+    url.pathname === POSTERS_PATH ||
+    url.pathname.startsWith(`${POSTERS_PATH}/`)
+  ) {
+    return postersRoute(env, request, url);
   }
   if (url.pathname === AGENT_PATH) {
     return agentRoute(env, request);

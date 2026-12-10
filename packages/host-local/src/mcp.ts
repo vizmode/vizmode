@@ -239,6 +239,11 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   registerTools(mcp, sessions, {
     viewerUrl: viewer,
     viewsRender: () => views,
+    // A report stays in ~/.vizmode/feedback.jsonl, reaching no one
+    // unless the person shares it.
+    feedbackReach: "computer",
+    // A page or a video, written on the person's computer.
+    exportKind: "files",
     // A path the model names must be a new file of the format's kind,
     // so an export never writes over anything.
     exportStory: async (s, format, out, request) => {

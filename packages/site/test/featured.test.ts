@@ -61,6 +61,16 @@ void suite("featured stories", () => {
     }
   });
 
+  void test("each id's light poster is its own, never the dark one standing in", () => {
+    for (const id of FEATURED) {
+      const read = (p: string) => fs.readFileSync(`${site}${p.slice(1)}`);
+      assert.ok(
+        !read(featuredPoster(id)).equals(read(lightPoster(featuredPoster(id)))),
+        `${id}: its light poster is the dark one; fetch them again (pnpm --filter @vizmode/site featured)`,
+      );
+    }
+  });
+
   void test("a deploy finds a featured story no longer in the gallery, and says how to take it off", async () => {
     const story = (id: string, title: string) => ({
       kind: "story",

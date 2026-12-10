@@ -57,19 +57,44 @@ body {
   flex: none;
 }
 
-/* A fullscreen view in a host: the bar along the bottom of the room the
-   host leaves clear, and the scene fitting the rest, not 16:9 from the
-   width, which ran under whatever the host draws over the bottom. */
-:root[data-display="fullscreen"] .viewer.inline {
+/* A fullscreen view in a host, by its display mode or the browser's own:
+   the bar along the bottom of the room the host leaves clear, and the
+   scene fitting the rest, not 16:9 from the width, which ran under
+   whatever the host draws over the bottom. */
+:root[data-display="fullscreen"] .viewer.inline,
+:root:fullscreen .viewer.inline {
   display: flex;
   flex-direction: column;
   height: 100%;
   border-radius: 0;
 }
-:root[data-display="fullscreen"] .viewer.inline .frame {
+:root[data-display="fullscreen"] .viewer.inline .frame,
+:root:fullscreen .viewer.inline .frame {
   aspect-ratio: auto;
   flex: 1;
   min-height: 0;
+}
+
+/* Filled by the page around the frame, the player's fullscreen where the
+   browser has none of an element, as on an iPhone (fullscreen.ts's
+   pageFill): the frame covers the whole screen, and the player keeps
+   clear of the device's safe area inside itself, as a native player
+   does. Its ground and its bar run to every edge, under the notch and
+   the home bar; the scene is centered in the room clear of all four
+   insets, and the bar's controls are padded clear of the bottom and the
+   sides. The page measures the insets and says them (`--vm-safe-*`). */
+:root[data-filled] .viewer {
+  background: var(--vm-ground);
+}
+:root[data-filled] .stage-host,
+:root[data-filled] .overlay-host,
+:root[data-filled] .controls-host {
+  inset: var(--vm-safe-top, 0px) var(--vm-safe-right, 0px) 0
+    var(--vm-safe-left, 0px);
+}
+:root[data-filled] .bar {
+  padding: 0 var(--vm-safe-right, 0px) var(--vm-safe-bottom, 0px)
+    var(--vm-safe-left, 0px);
 }
 
 .stage-host {

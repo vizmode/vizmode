@@ -78,6 +78,12 @@ const SHARED = steps("Ada's shared story", "A dot Ada shared only by link.");
 const PRIVATE = steps("Ada's private story", "A dot nobody but Ada has seen.");
 const LINS_PUBLISHED = steps("Lin's published", "Lin published this dot.");
 const LINS_SHARED = steps("Lin's shared", "Lin shared this dot by link.");
+const MAYS_PUBLISHED = steps(
+  "May's published",
+  "May put this dot in the gallery.",
+);
+const MAYS_IN_REVIEW = steps("May's in review", "May sent this dot to review.");
+const MAYS_SERIES = steps("May's series lesson", "May's series has this dot.");
 
 type Person = Awaited<ReturnType<typeof person>> & { readonly id: string };
 
@@ -171,6 +177,9 @@ void suite(
         PRIVATE,
         LINS_PUBLISHED,
         LINS_SHARED,
+        MAYS_PUBLISHED,
+        MAYS_IN_REVIEW,
+        MAYS_SERIES,
       ]) {
         for (const [k, v] of await recordNarration(set)) {
           recorded.set(k, v);
@@ -414,6 +423,102 @@ void suite(
         okAccount(await stories("setCredit", ada.id, null)).credit,
         null,
       );
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a credit that is a new account's random handle follows it as it changes, wherever it is", async () => {
+      const may = await signedIn("may@example.com");
+      const given = await stories<string>("handleOf", may.id);
+      const first = await stories<Account>("account", may.id);
+      assert.equal(first.credit, null, "her handle, the default");
+
+      const published = await replay(may.client, MAYS_PUBLISHED);
+      const inReview = await replay(may.client, MAYS_IN_REVIEW);
+      const lesson = await replay(may.client, MAYS_SERIES);
+      for (const id of [published, inReview, lesson]) {
+        await narrated(may.browser, id);
+      }
+      // Each sheet fills its credit in with her handle, as she takes it.
+      const gid = await publish(may, published, given);
+      ok(
+        await stories("publish", may.id, inReview, {
+          license: "by",
+          credit: given,
+        }),
+      );
+      const series = await stories<{ ok: true; series: { page: string } }>(
+        "createSeries",
+        may.id,
+        {
+          title: "May's course",
+          description: "A series of May's.",
+          category: "math",
+          stories: [published, lesson],
+        },
+      );
+      assert.ok(series.ok, JSON.stringify(series));
+      const page = series.series.page;
+      const offered = await stories<{ credit: string }>(
+        "seriesPublishing",
+        may.id,
+        page,
+      );
+      assert.equal(offered.credit, given);
+      const sent = await stories<{ ok: boolean }>(
+        "publishSeries",
+        may.id,
+        page,
+        {
+          license: "by",
+          credit: offered.credit,
+        },
+      );
+      assert.ok(sent.ok, JSON.stringify(sent));
+
+      // She changes the handle she was given.
+      const changed = okAccount(
+        await stories("changeHandle", may.id, "may-sketches"),
+      );
+      assert.equal(changed.handle, "may-sketches");
+      assert.equal(changed.credit, null, "still her handle");
+
+      // Every place that shows or uses the credit says the new handle.
+      const now = await stories<Account>("account", may.id);
+      assert.equal(now.handle, "may-sketches");
+      assert.equal(now.credit, null);
+      assert.equal(
+        (await stories<{ credit: string }>("seriesPublishing", may.id, page))
+          .credit,
+        "may-sketches",
+        "the series sheet's credit",
+      );
+      const card = await stories<{ license: { credit: string } }>(
+        "galleryStory",
+        gid,
+      );
+      assert.equal(card.license.credit, "may-sketches", "in the gallery");
+      for (const [id, where] of [
+        [published, "published"],
+        [inReview, "in review"],
+        [lesson, "sent with the series"],
+      ] as const) {
+        const mine = await stories<MyStory>("myStory", may.id, id);
+        assert.equal(
+          mine.publication?.license?.credit,
+          "may-sketches",
+          `${where}: ${JSON.stringify(mine.publication)}`,
+        );
+      }
+      const profile = await stories<ProfileView>("profile", "may-sketches");
+      assert.equal(profile.kind, "profile");
+      assert.doesNotMatch(JSON.stringify(profile), new RegExp(given));
+
+      // A name of her own stays hers as the handle changes again.
+      okAccount(await stories("setCredit", may.id, "May Q."));
+      const again = okAccount(
+        await stories("changeHandle", may.id, "may-paints"),
+      );
+      assert.equal(again.credit, "May Q.");
       assert.deepEqual(refused(s.server), []);
     });
 

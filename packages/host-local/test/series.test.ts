@@ -1,8 +1,8 @@
 /**
  * Series on this computer (#173), through `vizmode serve` as Claude
  * drives it: a beat's "story": {"series"} makes, joins, describes and
- * leaves one, scene_series lists, renames, reorders, adds and removes,
- * and the readout names the story's series. Every use that cannot be
+ * leaves one, scene_series lists, scene_series_change renames,
+ * reorders, adds and removes, and the readout names the story's series. Every use that cannot be
  * is refused whole, with nothing committed or changed; what the person
  * chose stays theirs. The series live in series.json beside the
  * sessions, shared by every server process, so a second process, and
@@ -175,7 +175,7 @@ void suite("series over MCP on this computer", () => {
     assert.equal(byId.text, listed.text);
 
     // Reordered only as a whole, each once.
-    const partial = await call("scene_series", {
+    const partial = await call("scene_series_change", {
       series: "Fractions",
       order: [three.session, one.session],
     });
@@ -184,7 +184,7 @@ void suite("series over MCP on this computer", () => {
       partial.text,
       /^error: order: every story of "Fractions" by its session name, each once/m,
     );
-    const ordered = await call("scene_series", {
+    const ordered = await call("scene_series_change", {
       series: "Fractions",
       order: [three.session, one.session, two.session],
     });
@@ -197,7 +197,7 @@ void suite("series over MCP on this computer", () => {
     );
 
     // Renamed and described; the readout follows.
-    const renamed = await call("scene_series", {
+    const renamed = await call("scene_series_change", {
       series: "Fractions",
       title: "Fractions, from halves up",
       description: "",
@@ -236,12 +236,12 @@ void suite("series over MCP on this computer", () => {
     });
     assert.doesNotMatch(again.text, /^(note|warning):/m);
 
-    // scene_series' remove closes the rest up.
+    // scene_series_change's remove closes the rest up.
     const a = await story("Waves 1", "Waves");
     const b = await story("Waves 2", "Waves");
     const c = await story("Waves 3", "Waves");
     await call("scene_open", { session: b.session });
-    const removed = await call("scene_series", { remove: true });
+    const removed = await call("scene_series_change", { remove: true });
     assert.equal(removed.text, 'ok: This story left "Waves".');
     const waves = (await book()).series.find((s) => s.title === "Waves")!;
     assert.deepEqual(
@@ -255,7 +255,10 @@ void suite("series over MCP on this computer", () => {
     );
     // And add puts it back, at the end.
     await call("scene_open", { session: b.session });
-    const added = await call("scene_series", { series: "Waves", add: true });
+    const added = await call("scene_series_change", {
+      series: "Waves",
+      add: true,
+    });
     assert.match(added.text, /^ok: This story joined "Waves" at its end\.$/m);
     assert.match(added.text, /^3\. "Waves 2" · session .* ← this story$/m);
   });
@@ -320,12 +323,21 @@ void suite("series over MCP on this computer", () => {
     assert.ok(!fine.isError, fine.text);
     assert.deepEqual(await book(), before);
 
-    // scene_series refuses what it cannot do, changing nothing.
+    // scene_series refuses a series that is not, and
+    // scene_series_change what it cannot do, changing nothing.
+    const unknown = await call("scene_series", { series: "No such" });
+    assert.ok(unknown.isError);
+    assert.match(
+      unknown.text,
+      /^error: series: the user has no series called "No such"; scene_series with nothing lists theirs/m,
+    );
     for (const [args, error] of [
       [
-        { series: "No such" },
-        /^error: series: the user has no series called "No such"/m,
+        { series: "No such", title: "x" },
+        /^error: series: the user has no series called "No such"; scene_series lists theirs/m,
       ],
+      [{}, /^error: nothing to change: /m],
+      [{ series: "Waves" }, /^error: nothing to change: /m],
       [{ title: "x" }, /^error: "series": name the series to change/m],
       [
         { series: "Fractions, from halves up", add: true, remove: true },
@@ -340,7 +352,7 @@ void suite("series over MCP on this computer", () => {
         /"title" and "order" change a series that exists/,
       ],
     ] as const) {
-      const r = await call("scene_series", args);
+      const r = await call("scene_series_change", args);
       assert.ok(r.isError, JSON.stringify(args));
       assert.match(r.text, error, r.text);
     }
@@ -348,7 +360,10 @@ void suite("series over MCP on this computer", () => {
 
     // An empty story joins on its first beat, not before.
     await call("scene_new");
-    const empty = await call("scene_series", { series: "Waves", add: true });
+    const empty = await call("scene_series_change", {
+      series: "Waves",
+      add: true,
+    });
     assert.ok(empty.isError);
     assert.match(
       empty.text,
@@ -443,7 +458,7 @@ void suite("series over MCP on this computer", () => {
       described.text,
       /^warning: story\.series\.description: the user wrote "Theirs"'s description, so it stays; leave "description" out from now on$/m,
     );
-    const renamed = await call("scene_series", {
+    const renamed = await call("scene_series_change", {
       series: "Theirs",
       title: "The model's title",
     });
@@ -451,7 +466,7 @@ void suite("series over MCP on this computer", () => {
       renamed.text,
       /^nothing changed:\nwarning: title: the user titled this series "Theirs", so it stays$/m,
     );
-    const removed = await call("scene_series", { remove: true });
+    const removed = await call("scene_series_change", { remove: true });
     assert.ok(removed.isError);
     const after = (await book()).series.find((s) => s.id === theirs.id)!;
     assert.equal(after.title, "Theirs");
@@ -481,7 +496,7 @@ void suite("series over MCP on this computer", () => {
       );
       // Two processes changing it at once lose neither change.
       await Promise.all([
-        callOn(other, "scene_series", {
+        callOn(other, "scene_series_change", {
           series: "Kept across processes",
           description: "Said by the other process.",
         }),

@@ -7,11 +7,13 @@
  * and to her Account page, where she changes her handle as the field
  * says it is free. A visitor sees "Shared by @handle" and her public
  * page, which lists only what is in the gallery, and her old handle
- * leads there. Then posts from another site, from nowhere, signed out
- * or naming the wrong handle change and delete nothing; and her own
- * Delete account, once she types her handle, deletes everything: she
- * lands home, signed out, told so, and her stories, pages, handle and
- * assistant's access are gone.
+ * leads there. Her credit name, her handle until she gives another,
+ * follows the new handle on the Account page (publish.e2e.ts's sheet).
+ * Then posts from another site, from nowhere, signed out or naming the
+ * wrong handle change and delete nothing; and her own Delete account,
+ * once she types her handle, deletes everything: she lands home,
+ * signed out, told so, and her stories, pages, handle and assistant's
+ * access are gone.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
  * VIZMODE_SHOTS=<dir> keeps screenshots of each step.
@@ -418,6 +420,24 @@ void suite(
         await tab.getByText(`@${given} leads here until`).waitFor();
         await tab
           .getByRole("button", { name: "Account, @ada-draws" })
+          .waitFor();
+        // Her credit name, which was her handle, is the new one at once,
+        // and changing it starts from that; after a reload too.
+        const credit = tab.locator("[data-setting=credit]");
+        await credit
+          .locator("[data-credit]", { hasText: "ada-draws · your handle" })
+          .waitFor();
+        assert.doesNotMatch(await credit.innerText(), new RegExp(given));
+        await credit.getByRole("button", { name: "Change" }).click();
+        assert.equal(
+          await tab.getByLabel("New credit name").inputValue(),
+          "ada-draws",
+        );
+        await shot(tab, "credit-after-handle");
+        await credit.getByRole("button", { name: "Cancel" }).click();
+        await tab.reload();
+        await credit
+          .locator("[data-credit]", { hasText: "ada-draws · your handle" })
           .waitFor();
 
         // A visitor finds her page by either handle; it lists only what

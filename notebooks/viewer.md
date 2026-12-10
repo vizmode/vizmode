@@ -1009,3 +1009,48 @@ What it says:
   - one `blob:` URL is made per picture, a failed load is tried again, and a revoked URL no longer fetches;
   - `ContentSource` fetches a picture's bytes from `<base>/assets/<key>`, and makes its `blob:` URL once.
 - A screenshot of the owner's page, looked at: the blue picture on the left and the red on the right, drawn whole.
+
+## Fullscreen on an iPhone: the player fills the window (2026-12-10)
+
+**The ask.** The user, on an iPhone: "Why is there no full screen button on mobile? I want to watch it fullscreen landscape on my phone." Then, on the first screenshots: "Make sure you pad by the device's safe area", and "Make sure the safe area is inside the bottom bar, not outside of it. It needs to be seamless. And look like any other native full screen view."
+
+**Why there was none.** iPhone Safari has no fullscreen of an element; only a `<video>` goes fullscreen. So `document.fullscreenEnabled` is false (in mobile WebKit's sandboxed frame the API is missing altogether), `pageFullscreen` returned nothing, and the bar hid the button.
+
+**The design.** Where the browser has no fullscreen of an element, the Fullscreen button still shows, and fills the window. Where it has one (desktop, iPad, Android Chrome), nothing changes.
+- **The site's player, owner or visitor** (`StoryPlayer`, every page that frames it). The frame asks the page through the relay, as it asks for bytes (`fill-able`, `fill`, and a live `fill` event with whether the page fills and the safe area). The page (`site/src/fill.ts`) then:
+  - marks the root and the player `data-filling`;
+  - lays the frame over the whole screen, edge to edge (`position: fixed`, `100dvw` by `100dvh`);
+  - adds `viewport-fit=cover` to the viewport while it fills, without which iOS letterboxes the page and gives every inset as 0;
+  - hides everything else (`visibility: hidden` on the body, the frame visible), and stops the page scrolling (`overflow: hidden`, `overscroll-behavior: none` on the root and the body).
+
+  The player's own box stays in the page's flow, so the page beneath keeps its layout and its scroll. A first version fixed the whole `.player`, which took its box out of the flow: the page grew shorter and WebKit clamped its scroll (317 read as 203 while filled). Leaving restores the viewport tag and scrolls back to where the page was.
+- **The safe area, inside the player, as a native player.** iOS gives a frame every `env(safe-area-inset-*)` as 0; only the top document has the real ones. So the page measures them: a probe padded by `--fill-safe-*` (each `env(safe-area-inset-*, 0px)`, a seam a test can set), read as it fills and again on `resize` and `orientationchange`. It sends them with the fill state. The player sets them as `--vm-safe-*` on its root with `data-filled` (`pageFill`), and clears them when it leaves. Inside (style.css):
+  - the viewer's ground runs to every edge;
+  - the stage, the scene's controls and the overlay keep clear of the top, left and right insets, so the 16:9 scene is centered in the room clear of all four;
+  - the bar's background runs to the bottom and both sides, under the home bar, and its controls are padded by the bottom inset and the side ones.
+
+  A version between put the frame inside the safe area on a backdrop. The user turned it down: the bar must reach the edges, with no band of the page showing.
+- **Leaving.** The same button, now Exit fullscreen, or Escape: in the frame (`pageFill`) or on the page (`windowFill`), unless something took the key first, as an open menu does (Radix prevents its default). The button follows the page's answer, never the ask (state, not timers). Share leaves the fill first, then opens the sheet in the next task.
+- **An exported page** (`documentFill`). Opened alone, the viewer already fills the window, so filling hides what else the page shows: a published story's license notice, which the site adds. A plain export holds only the player, so it gets no button. Framed, it gets none either.
+- **Embeds on other sites.** The embed page passes no `fill` to `serveRelay`, so its frame is told no. The button shows only where the browser grants its own fullscreen.
+- **The in-chat view** (`shell.ts`, `inChatFullscreen`). The host's own fullscreen comes first. Claude's keeps the conversation's message box, which is the native experience and what the button did before. Where the host offers `fullscreen` in `availableDisplayModes` (or the view is fullscreen already), the view asks for it with `ui/request-display-mode`. It follows the host's context or its answer, whichever came last, and never reads `document.fullscreenEnabled`. Only where the host offers none does it use the browser's own fullscreen, if the host's frame grants it; style.css and frame.css lay the view out in `:fullscreen` as in the host's fullscreen. With neither, there is no button. The host log line now ends `modes [...]`.
+  - A version between preferred the browser's own wherever the frame granted it, and was turned back. Besides losing Claude's message box, it had to read `document.fullscreenEnabled` in every view. In WebKit, a frame not granted fullscreen then logs "Permission policy 'Fullscreen' check failed" as a console error, and share-view's WebKit test, which asserts a clean console, failed on it. Now the browser is asked only where the host offers no fullscreen.
+- `FullscreenHost` gains `available()` and now lives in `fullscreen.ts`, with `fullscreenButton`, which shows the button only while the host offers it.
+
+**Verified:**
+- `mcp/e2e/sharing.e2e.ts`, new test "on an iPhone…", in Playwright's WebKit at 390×844 (`isMobile`, `hasTouch`). The page is told it has no fullscreen of an element, and the test checks that neither the page nor the player's frame says it has one:
+  - the button shows, and a tap makes the frame cover the whole screen, with `viewport-fit=cover` on, the header hidden, the root and body `overflow: hidden` with `overscroll-behavior: none`, and the page still scrolled where it was (60);
+  - with no insets, the scene is 16:9 and as large as fits above the bar: 390×219 in portrait, 613×345 at 844×390;
+  - with an iPhone's insets set through `--fill-safe-*` and a resize (portrait top 59, bottom 34; landscape left and right 59, bottom 21), sent through the page's probe and the relay, the player says them back as `--vm-safe-*`. The bar's box touches the bottom and both sides. Its controls sit inside the insets. The scene is 16:9, as large as fits and centered in the room clear of all four;
+  - Exit fullscreen puts the page back, header shown, scrolled to 60, its viewport tag as it was, and the player holds no insets; Escape leaves too, with the scroll kept;
+  - the story's embed page shows no Fullscreen.
+- Screenshots, looked at: in portrait and landscape, with and without the insets, the story covers the screen. With the insets, the bar runs flush to the bottom and side edges, its controls inset from the sides in landscape and lifted above the home bar, and the scene's ground runs under the notch: no band, nothing floating, as a native fullscreen video player. Back, the page is as it was.
+- An exported page in mobile WebKit, by hand: a plain export has no button. With a license footer added, the button hides the footer, and Escape brings it back.
+- `viewer/test/fullscreen.test.ts`:
+  - `pageFill` is offered only once the page says it can, is active only as the page says, and leaves on Escape unless the key was taken;
+  - it sets the insets the page says on the player's root and clears them when it leaves, and `safeInsetsOf` takes only numbers from 0 to 200;
+  - in the in-chat view, the host's fullscreen is used where the host offers it, and `fullscreenEnabled` is never read, whether or not the browser has its own; where the host offers none, the browser's own, where the frame has it; with neither, no button.
+- The existing desktop fullscreen tests pass: sharing's Share out of fullscreen in Chromium, export's WebKit menus inline and fullscreen, and the in-chat app and share-view fullscreen tests.
+- Build, check, lint (exit 0), the viewer's 251 unit tests, and the e2e files mcp interface (14), sharing (4), share-view (5), host-local export (6) and app (27), none failing.
+
+**Not verified:** a real iPhone (Playwright has no notch, so the insets are simulated, and `viewport-fit` changes nothing there), whether claude.ai's frame grants fullscreen or sends `availableDisplayModes`, a real swipe on the held page (Playwright's mobile WebKit takes no wheel or touch scroll), and the bar's menus as sheets from the bottom while filled, which may still reach under the home bar.

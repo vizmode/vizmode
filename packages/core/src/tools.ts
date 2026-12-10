@@ -12,6 +12,8 @@ import {
   FILM_PRIMER,
   FRAME_PRIMER,
   FROM_PRIMER,
+  exportPrimer,
+  feedbackPrimer,
   GET_PRIMER,
   GUIDE_PRIMER,
   LIBRARY_PRIMER,
@@ -20,6 +22,7 @@ import {
   REMOVE_PRIMER,
   RESET_PRIMER,
   SERIES_FIELD_PRIMER,
+  SERIES_CHANGE_PRIMER,
   SERIES_PRIMER,
   SHOW_PRIMER,
   BEAT_PRIMER,
@@ -28,6 +31,7 @@ import {
   TRUST_PRIMER,
   manual,
 } from "./primer.ts";
+import type { ExportKind, FeedbackReach } from "./primer.ts";
 import type { FeedbackSink, SessionStore, ViewerVoice } from "./host.ts";
 import type {
   CheckBasis,
@@ -59,7 +63,7 @@ import { faultLine, recordFault, toModel } from "./faults.ts";
 import { sourceHash } from "./library.ts";
 import type { Region } from "./region.ts";
 import { regionProblem } from "./region.ts";
-import { seriesTool } from "./series.ts";
+import { seriesChange, seriesRead } from "./series.ts";
 import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
 
 /**
@@ -68,9 +72,13 @@ import type { VideoFile, VideoProgress, VideoRequest } from "./video.ts";
  */
 export const BEAT_META = "vizmode.ai/beat";
 
-/** What the server tells the client about itself, on every host. */
+/**
+ * What the server tells the client about itself, on every host: what
+ * VizMode is for and what each of its main tools gives, never an order
+ * to call one (notebooks/hosting.md, 2026-12-10).
+ */
 export const SERVER_INSTRUCTIONS =
-  "VizMode explains by drawing: a live, narrated, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support. When the user asks for an explanation that a picture would carry better than text, or asks to see something, build one. Before the first beat in a conversation, read the manual with scene_guide (no topic), then the guide for each kind of visual you will use. Build the scene with scene_beat, checking larger beats with scene_check first, and where scene_show is available, call it once at the start of each reply that commits beats. While a scene is open, start each turn with scene_get to see what the user did in the viewer.";
+  "VizMode explains by drawing: a live, narrated, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support. It suits an explanation that a picture would carry better than text, or a request to see something. The manual, scene_guide with no topic, gives the beat format and the components, and is what a first beat in a conversation is written from; each kind of visual has its own guide. scene_beat commits a beat, and scene_check checks a larger one first without committing it. Where scene_show is available, it opens the view in which one reply's beats play, once per reply that commits beats. While a scene is open, scene_get reports what the user did in the viewer since it was last read.";
 
 /**
  * The most characters a text the model reads before calling a tool may
@@ -221,6 +229,19 @@ export interface ToolOptions {
    * `viewsRender` is; absent, or undefined, where the story shows itself.
    */
   storyLink?(session: string): string | undefined;
+  /**
+   * Where scene_feedback's reports go: "developers" where they leave the
+   * user's computer, as the hosted service's do, so the tool and the
+   * manual offer one only when the user asks; "computer", the default,
+   * where they stay until the user shares one.
+   */
+  feedbackReach?: FeedbackReach;
+  /**
+   * What scene_export makes, as `exportStory` can: "files", the
+   * default, a page or a video at a path; "page", the page alone, as a
+   * download, so the tool takes no format, path or video options.
+   */
+  exportKind?: ExportKind;
   /**
    * Writes the story as a file the user can keep and share, when the
    * host can: a standalone web page or a video, at `path` or a place of
@@ -559,6 +580,32 @@ function image(png: Uint8Array): Content {
   return { type: "image", data: base64(png), mimeType: "image/png" };
 }
 
+/** scene_export's input where it writes files: a page or a video. */
+const FILE_EXPORT_INPUT = z.object({
+  format: z
+    .enum(["html", "video"])
+    .describe('"html" for a standalone web page, "video" for an MP4.'),
+  path: z
+    .string()
+    .optional()
+    .describe(
+      "Where to write it: an absolute path to a new file. Defaults to a new temporary folder.",
+    ),
+  width: z
+    .number()
+    .optional()
+    .describe(
+      "video: the width in pixels, 1920 by default; the height follows the 16:9 frame.",
+    ),
+  fps: z.number().optional().describe("video: frames a second, 30 by default."),
+  captions: z
+    .enum(["soft", "burn", "off"])
+    .optional()
+    .describe(
+      'video: "soft" (default) adds a captions track the player can turn on; "burn" draws them into the picture as the viewer does; "off" leaves them out.',
+    ),
+});
+
 export function registerTools(
   server: McpServer,
   sessions: Sessions,
@@ -570,6 +617,11 @@ export function registerTools(
       title: "Commit a beat",
       description: BEAT_PRIMER,
       inputSchema: BEAT_INPUT,
+      annotations: {
+        title: "Commit a beat",
+        readOnlyHint: true,
+        openWorldHint: true,
+      },
     },
     async (beat) => {
       const r = await sessions.current.submit(beat);
@@ -646,7 +698,11 @@ export function registerTools(
       title: "Check a beat without committing",
       description: CHECK_PRIMER,
       inputSchema: CHECK_INPUT,
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Check a beat without committing",
+        readOnlyHint: true,
+        openWorldHint: true,
+      },
     },
     async ({ large, region, ...beat }) => {
       const r = await sessions.current.check(
@@ -751,7 +807,11 @@ export function registerTools(
             'A committed beat, such as "b3": read its JSON as committed, which "edits" change, instead of the scene.',
           ),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Read the scene",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
     },
     async ({ beat }) => {
       const s = sessions.current;
@@ -773,8 +833,14 @@ export function registerTools(
     {
       title: "Reopen an earlier session",
       description:
-        'Reopen a session by name, with its turns and components, so this conversation continues its scene. A restarted server starts empty; if this conversation used VizMode before, its earlier results name the session ("session: ..." heads every scene readout; older results show it in a viewer link, /s/<name>). Reopen that one instead of starting over.',
+        'Reopens a session by name, with its turns and components, so this conversation continues its scene. A restarted server starts empty; if this conversation used VizMode before, its earlier results name the session ("session: ..." heads every scene readout; older results show it in a viewer link, /s/<name>), and reopening it continues that scene rather than starting over.',
       inputSchema: z.object({ session: z.string().min(1) }),
+      annotations: {
+        title: "Reopen an earlier session",
+        readOnlyHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
     async ({ session: id }) => {
       const s = await sessions.open(id);
@@ -822,6 +888,11 @@ export function registerTools(
           .optional()
           .describe(CARRY_PRIMER),
       }),
+      annotations: {
+        title: "Start a new story",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
     },
     async ({ from, trust, library }) => {
       let s: Session;
@@ -888,17 +959,60 @@ export function registerTools(
     },
   );
 
+  /** The story the conversation is on, as the series tools take it. */
+  const seriesStory = (s: Session) => ({
+    id: s.record.id,
+    beats: s.record.beats.length,
+    title: s.record.title,
+  });
+
   server.registerTool(
     "scene_series",
     {
-      title: "List or change the user's series",
+      title: "List the user's series",
       description: SERIES_PRIMER,
       inputSchema: z.object({
         series: z
           .string()
           .optional()
           .describe(
-            "A series of the user's, by its title or id. Leave it out to list them all.",
+            "A series of the user's, by its title or id, to list its stories. Leave it out to list the series.",
+          ),
+      }),
+      annotations: {
+        title: "List the user's series",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
+    },
+    async (ask) => {
+      const s = sessions.current;
+      try {
+        const r = await seriesRead(s.host.series, seriesStory(s), ask);
+        return {
+          ...(r.error === true ? { isError: true } : {}),
+          content: [text(r.text)],
+        };
+      } catch (err) {
+        return {
+          isError: true,
+          content: [text(toModel(err, "reading the user's series", s.host))],
+        };
+      }
+    },
+  );
+
+  server.registerTool(
+    "scene_series_change",
+    {
+      title: "Change a series",
+      description: SERIES_CHANGE_PRIMER,
+      inputSchema: z.object({
+        series: z
+          .string()
+          .optional()
+          .describe(
+            'The series to change, by its title or id. Leave it out only with "remove": true, to take this story out of whatever series it is in.',
           ),
         title: z.string().optional().describe("A new title for the series."),
         description: z
@@ -925,19 +1039,17 @@ export function registerTools(
           .optional()
           .describe("true takes this story out of its series."),
       }),
+      annotations: {
+        title: "Change a series",
+        readOnlyHint: false,
+        destructiveHint: false,
+        openWorldHint: false,
+      },
     },
     async (ask) => {
       const s = sessions.current;
       try {
-        const r = await seriesTool(
-          s.host.series,
-          {
-            id: s.record.id,
-            beats: s.record.beats.length,
-            title: s.record.title,
-          },
-          ask,
-        );
+        const r = await seriesChange(s.host.series, seriesStory(s), ask);
         return {
           ...(r.error === true ? { isError: true } : {}),
           content: [text(r.text)],
@@ -980,7 +1092,11 @@ export function registerTools(
         large: LARGE,
         region: REGION,
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Draw a moment of the scene",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
     },
     async ({ beat, step, at, params, sweep, parts, large, region }) => {
       try {
@@ -1054,7 +1170,11 @@ export function registerTools(
         params: PARAMS,
         large: LARGE,
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Film a beat",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
     },
     async ({ beat, frames, from, to, cut, params, large }) => {
       try {
@@ -1127,7 +1247,11 @@ export function registerTools(
             "With name, of your own component: only the lines of its source holding this text, numbered, each with the line either side.",
           ),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "List the components",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
     },
     ({ name, names, props, lines, find }) => {
       const s = sessions.current;
@@ -1234,7 +1358,11 @@ export function registerTools(
           .optional()
           .describe(TOPIC_PRIMER),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Read the manual and guides",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
     },
     ({ topic }) => {
       const s = sessions.current;
@@ -1246,7 +1374,7 @@ export function registerTools(
           text(
             localGuide(
               topic === undefined
-                ? manual(s.library(0))
+                ? manual(s.library(0), options.feedbackReach ?? "computer")
                 : guidePage(topic, s.library()),
               s.host.imageFiles !== undefined,
             ),
@@ -1260,8 +1388,7 @@ export function registerTools(
     "scene_feedback",
     {
       title: "Report a problem or a missing capability",
-      description:
-        "Tell the developers what got in your way: something the format could not express, an error that did not tell you how to fix it, a picture that came out wrong, or a capability you needed. Be specific. Use it when the user asks you to report on VizMode, or when something blocks you.",
+      description: feedbackPrimer(options.feedbackReach ?? "computer"),
       inputSchema: z.object({
         message: z
           .string()
@@ -1271,6 +1398,12 @@ export function registerTools(
             `a report is at most ${FEEDBACK_MAX} characters; say the essentials, and send a second report for the rest`,
           ),
       }),
+      annotations: {
+        title: "Report a problem or a missing capability",
+        readOnlyHint: false,
+        destructiveHint: false,
+        openWorldHint: false,
+      },
     },
     async ({ message }) => {
       const host = sessions.current.host;
@@ -1328,37 +1461,27 @@ export function registerTools(
     "scene_export",
     {
       title: "Export the story",
-      description:
-        'Save the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. "video" writes an MP4 of every turn played in sequence, as the viewer plays it, narrated and captioned; it takes about a minute for a few minutes of story. Use it when the user asks to export, save, download or share the story. Both take their title from the story, so name it first ("story": {"title", "description"} on a beat).',
-      inputSchema: z.object({
-        format: z
-          .enum(["html", "video"])
-          .describe('"html" for a standalone web page, "video" for an MP4.'),
-        path: z
-          .string()
-          .optional()
-          .describe(
-            "Where to write it: an absolute path to a new file. Defaults to a new temporary folder.",
-          ),
-        width: z
-          .number()
-          .optional()
-          .describe(
-            "video: the width in pixels, 1920 by default; the height follows the 16:9 frame.",
-          ),
-        fps: z
-          .number()
-          .optional()
-          .describe("video: frames a second, 30 by default."),
-        captions: z
-          .enum(["soft", "burn", "off"])
-          .optional()
-          .describe(
-            'video: "soft" (default) adds a captions track the player can turn on; "burn" draws them into the picture as the viewer does; "off" leaves them out.',
-          ),
-      }),
+      description: exportPrimer(options.exportKind ?? "files"),
+      // Where only the page is made, the tool takes nothing. An older
+      // client's "format" or "path" still reaches exportStory, which
+      // says what the host does instead, where a schema would refuse
+      // them in words that say nothing of it.
+      inputSchema: (options.exportKind === "page"
+        ? z.object({}).loose()
+        : FILE_EXPORT_INPUT) as typeof FILE_EXPORT_INPUT,
+      annotations: {
+        title: "Export the story",
+        readOnlyHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
-    async ({ format, path, width, fps, captions }, ctx) => {
+    async (asked, ctx) => {
+      // As the schema checked them where it takes them, or as an older
+      // client may still send them where it does not.
+      const format = (asked.format as unknown) === "video" ? "video" : "html";
+      const path = typeof asked.path === "string" ? asked.path : undefined;
+      const { width, fps, captions } = asked;
       const s = sessions.current;
       if (options.exportStory === undefined) {
         return {
@@ -1449,7 +1572,12 @@ export function registerTools(
           .string()
           .describe("The latest committed beat, such as b7, named to be sure."),
       }),
-      annotations: { destructiveHint: true },
+      annotations: {
+        title: "Take back the latest beat",
+        readOnlyHint: false,
+        destructiveHint: true,
+        openWorldHint: false,
+      },
     },
     async ({ beat }) => {
       const r = await sessions.current.remove(beat);
@@ -1504,6 +1632,11 @@ export function registerTools(
             'The picture: an image another tool returned, {"type": "image", "data": "<base64>", "mimeType": "image/png"}, as it is, or a data: URL, "data:image/png;base64,…". PNG, JPEG, GIF or WebP.',
           ),
       }),
+      annotations: {
+        title: "Add a picture",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
     },
     async ({ name, image }) => {
       const s = sessions.current;
@@ -1533,7 +1666,12 @@ export function registerTools(
     {
       title: "Start over",
       description: RESET_PRIMER,
-      annotations: { destructiveHint: true },
+      annotations: {
+        title: "Start over",
+        readOnlyHint: false,
+        destructiveHint: true,
+        openWorldHint: false,
+      },
     },
     async () => {
       const s = sessions.current;
@@ -1811,6 +1949,11 @@ export function registerShowTool(
       // reading the older form still look for (claude.ai's own apps
       // carry both). With only the first, some claude.ai views never
       // mounted though scene_show ran (2026-12-07).
+      annotations: {
+        title: "Show the scene in this reply",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
       _meta: {
         ui: { resourceUri: appResource, visibility: ["model", "app"] },
         "ui/resourceUri": appResource,
@@ -1928,7 +2071,11 @@ export function registerViewTools(
         session: z.string(),
         known: z.string().optional(),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Read the session",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
       _meta: hidden,
     },
     async ({ session: id, known }) => {
@@ -2007,7 +2154,11 @@ export function registerViewTools(
         key: z.string(),
         offset: z.number().int().nonnegative().default(0),
       }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Read narration audio",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
       _meta: hidden,
     },
     async ({ session: id, key, offset }) => {
@@ -2044,7 +2195,11 @@ export function registerViewTools(
           offset: z.number().int().nonnegative().default(0),
           encoding: z.enum(["gzip", "identity"]).default("gzip"),
         }),
-        annotations: { readOnlyHint: true },
+        annotations: {
+          title: "Read fonts and MathJax",
+          readOnlyHint: true,
+          openWorldHint: false,
+        },
         _meta: hidden,
       },
       async ({ file, offset, encoding }) => {
@@ -2105,6 +2260,11 @@ export function registerViewTools(
         intent: z.enum(["play", "pause"]).optional(),
         view: z.string().optional(),
       }),
+      annotations: {
+        title: "Report an interaction",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
       _meta: hidden,
     },
     async ({ session: id, ...event }) => {
@@ -2128,6 +2288,11 @@ export function registerViewTools(
         session: z.string().optional(),
         message: z.string(),
       }),
+      annotations: {
+        title: "Report diagnostics",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
       _meta: hidden,
     },
     ({ session: id, message }) => {

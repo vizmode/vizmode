@@ -29,7 +29,7 @@ import {
 } from "../src/contract/search.ts";
 import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { FixtureStories } from "../src/fixtures/service.ts";
-import { lightPoster } from "../src/poster.ts";
+import { LIGHT_REVISION, lightPoster } from "../src/poster.ts";
 
 /** What publishing asks of the author: a license and a name to credit. */
 const LICENSED = { license: "by", credit: "Ada" } as const;
@@ -534,6 +534,17 @@ void suite("posters for a light page", () => {
     assert.equal(
       lightPoster("/stories/conversation-b1.png"),
       "/stories/conversation-b1-light.png",
+    );
+  });
+
+  void test("a revision's carries LIGHT_REVISION, so a browser that kept a dark one standing in asks afresh", () => {
+    assert.equal(
+      lightPoster("/story/abc/r/0123abcd/poster.png"),
+      `/story/abc/r/0123abcd/poster-light.png?${LIGHT_REVISION}`,
+    );
+    assert.equal(
+      lightPoster("/story/abc/poster.png"),
+      "/story/abc/poster-light.png",
     );
   });
 });
