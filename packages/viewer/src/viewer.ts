@@ -46,6 +46,7 @@ import type { StorySources } from "./ui/sources.ts";
 import { captionCite, citedLink, storySources } from "./ui/sources.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
 import type { FullscreenHost } from "./fullscreen.ts";
+import { fullscreenButton } from "./fullscreen.ts";
 
 export type { FullscreenHost };
 
@@ -255,7 +256,7 @@ export function startViewer(o: ViewerOptions): void {
         };
   store.set({
     windowUrl: o.windowUrl ?? null,
-    fullscreen: fullscreenOf(o.fullscreen),
+    fullscreen: fullscreenButton(o.fullscreen),
     downloads: o.downloads ?? null,
     share: o.pageShare === undefined ? ownShare : null,
   });
@@ -281,7 +282,7 @@ export function startViewer(o: ViewerOptions): void {
     })
     .catch(() => undefined);
   o.fullscreen?.onChange(() =>
-    store.set({ fullscreen: fullscreenOf(o.fullscreen) }),
+    store.set({ fullscreen: fullscreenButton(o.fullscreen) }),
   );
 
   const renderer = new Renderer(stageHost);
@@ -1787,15 +1788,6 @@ const PART_FAILED =
  */
 const STALE_IN_CLAUDE =
   "This view is from an older VizMode and can't show part of this scene. Reopen the conversation to see all of it.";
-
-/** The Fullscreen button as the host stands: null where it offers none. */
-function fullscreenOf(
-  host: FullscreenHost | undefined,
-): { readonly active: boolean } | null {
-  return host === undefined || host.available?.() === false
-    ? null
-    : { active: host.active() };
-}
 
 /** A turn of its own for this viewer, whose lines take narration as it lands. */
 function copy(entry: BeatEntry): BeatEntry {

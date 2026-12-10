@@ -1,11 +1,83 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { PageFill } from "../src/fullscreen.ts";
-import { pageFill } from "../src/fullscreen.ts";
+import type {
+  FullscreenHost,
+  PageFill,
+  SafeInsets,
+} from "../src/fullscreen.ts";
+import {
+  NO_INSETS,
+  fullscreenButton,
+  inChatFullscreen,
+  pageFill,
+  safeInsetsOf,
+} from "../src/fullscreen.ts";
+
+/** A document with or without fullscreen of an element, which records asks. */
+function fakeDocument(enabled: boolean) {
+  const asked: string[] = [];
+  const doc = {
+    fullscreenEnabled: enabled,
+    fullscreenElement: null,
+    documentElement: {
+      requestFullscreen: () => {
+        asked.push("element");
+        return Promise.resolve();
+      },
+    },
+    exitFullscreen: () => Promise.resolve(),
+    addEventListener: () => undefined,
+  } as unknown as Document;
+  return { doc, asked };
+}
+
+/** The host's display modes, offering fullscreen or not, which record asks. */
+function fakeHost(offers: boolean) {
+  const asked: string[] = [];
+  const host: FullscreenHost = {
+    active: () => false,
+    available: () => offers,
+    toggle: () => asked.push("host"),
+    onChange: () => undefined,
+  };
+  return { host, asked };
+}
+
+void suite("fullscreen in the in-chat view", () => {
+  for (const offers of [true, false]) {
+    void test(`with the browser's own, it is used, and the button shows, whatever the host says (host offers: ${offers})`, () => {
+      const page = fakeDocument(true);
+      const host = fakeHost(offers);
+      const chosen = inChatFullscreen(host.host, page.doc);
+      assert.deepEqual(fullscreenButton(chosen), { active: false });
+      chosen.toggle();
+      assert.deepEqual(page.asked, ["element"]);
+      assert.deepEqual(host.asked, []);
+    });
+  }
+
+  void test("without the browser's own, the host's display mode, where the host offers it", () => {
+    const page = fakeDocument(false);
+    const host = fakeHost(true);
+    const chosen = inChatFullscreen(host.host, page.doc);
+    assert.deepEqual(fullscreenButton(chosen), { active: false });
+    chosen.toggle();
+    assert.deepEqual(host.asked, ["host"]);
+    assert.deepEqual(page.asked, []);
+  });
+
+  void test("with neither, no button", () => {
+    const chosen = inChatFullscreen(
+      fakeHost(false).host,
+      fakeDocument(false).doc,
+    );
+    assert.equal(fullscreenButton(chosen), null);
+  });
+});
 
 /** A page around the frame that fills its window when asked, or never. */
 function fakePage(able: boolean) {
-  let tell: ((filling: boolean) => void) | null = null;
+  let tell: ((filling: boolean, insets: SafeInsets) => void) | null = null;
   const asked: boolean[] = [];
   const page: PageFill = {
     able: (onChange) => {
@@ -14,7 +86,30 @@ function fakePage(able: boolean) {
     },
     fill: (on) => asked.push(on),
   };
-  return { page, asked, say: (filling: boolean) => tell?.(filling) };
+  return {
+    page,
+    asked,
+    say: (filling: boolean, insets: SafeInsets = NO_INSETS) =>
+      tell?.(filling, insets),
+  };
+}
+
+/** The player's root, which keeps its attributes and custom properties. */
+function fakeRoot() {
+  const props = new Map<string, string>();
+  let filled = false;
+  const root = {
+    toggleAttribute: (name: string, on: boolean) => {
+      assert.equal(name, "data-filled");
+      filled = on;
+      return on;
+    },
+    style: {
+      setProperty: (name: string, value: string) => props.set(name, value),
+      removeProperty: (name: string) => props.delete(name),
+    },
+  } as unknown as HTMLElement;
+  return { root, props, filled: () => filled };
 }
 
 /** A window that holds its keydown listeners, to press keys at. */
@@ -77,5 +172,35 @@ void suite("fullscreen as the page around the frame fills its window", () => {
     assert.deepEqual(asked, []);
     press("Escape");
     assert.deepEqual(asked, [false]);
+  });
+
+  void test("the safe area the page measures is the player's to keep clear of, and gone when it leaves", async () => {
+    const { page, say } = fakePage(true);
+    const { root, props, filled } = fakeRoot();
+    pageFill(page, fakeWindow().win, root);
+    await Promise.resolve();
+    say(true, { top: 59, right: 0, bottom: 34, left: 0 });
+    assert.equal(filled(), true);
+    assert.deepEqual(Object.fromEntries(props), {
+      "--vm-safe-top": "59px",
+      "--vm-safe-right": "0px",
+      "--vm-safe-bottom": "34px",
+      "--vm-safe-left": "0px",
+    });
+    // Turned on its side.
+    say(true, { top: 0, right: 59, bottom: 21, left: 59 });
+    assert.equal(props.get("--vm-safe-left"), "59px");
+    assert.equal(props.get("--vm-safe-bottom"), "21px");
+    say(false);
+    assert.equal(filled(), false);
+    assert.equal(props.size, 0);
+  });
+
+  void test("a page's insets are taken only as numbers from 0 to 200", () => {
+    assert.deepEqual(safeInsetsOf(null), NO_INSETS);
+    assert.deepEqual(
+      safeInsetsOf({ top: 59, right: -3, bottom: "34", left: 9999 }),
+      { top: 59, right: 0, bottom: 0, left: 200 },
+    );
   });
 });

@@ -908,7 +908,34 @@ void suite(
         await button("Fullscreen").waitFor({ timeout: 10_000 });
         await button("Fullscreen").tap();
         await button("Exit fullscreen").waitFor();
-        const fills = async (width: number, height: number) => {
+        /** A device's safe area, in CSS pixels from each edge. */
+        type Insets = {
+          top: number;
+          right: number;
+          bottom: number;
+          left: number;
+        };
+        const NONE: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+        // Playwright's WebKit has no notch: every env(safe-area-inset-*)
+        // is 0. The page reads them through --fill-safe-*, which the test
+        // sets to an iPhone's, and measures them again as the screen
+        // turns (a resize), as it does on the phone.
+        const simulate = (insets: Insets) =>
+          tab.evaluate((i) => {
+            document.getElementById("simulated-safe-area")?.remove();
+            const style = document.createElement("style");
+            style.id = "simulated-safe-area";
+            style.textContent = `:root[data-filling] { ${Object.entries(i)
+              .map(([side, px]) => `--fill-safe-${side}: ${px}px !important;`)
+              .join(" ")} }`;
+            document.head.append(style);
+            dispatchEvent(new Event("resize"));
+          }, insets);
+        const fills = async (
+          width: number,
+          height: number,
+          insets: Insets = NONE,
+        ) => {
           const filled = await tab.evaluate(() => {
             const box = document
               .querySelector(".player[data-filling] iframe")
@@ -923,17 +950,23 @@ void suite(
                 box === undefined
                   ? null
                   : [box.left, box.top, box.width, box.height],
+              cover: /viewport-fit=cover/.test(
+                document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+                  ?.content ?? "",
+              ),
               header:
                 header === null ? null : getComputedStyle(header).visibility,
               still: [still(document.documentElement), still(document.body)],
               y: scrollY,
             };
           });
+          // The frame covers the whole screen, edge to edge.
           assert.deepEqual(
             filled.box,
             [0, 0, width, height],
-            "fills the window",
+            "the frame fills the screen",
           );
+          assert.equal(filled.cover, true, "viewport-fit=cover while filled");
           assert.equal(filled.header, "hidden", "the header is hidden");
           // Mobile WebKit in Playwright takes no swipe or wheel, so the
           // test reads that neither the page nor its body scrolls.
@@ -942,50 +975,106 @@ void suite(
             ["hidden none", "hidden none"],
             "the page holds still",
           );
-          // The scene at 16:9, as large as the frame allows above its
-          // bar, once the player has laid itself out again.
-          const measure = () =>
-            inner.evaluate(() => {
-              const f = document
-                .querySelector(".viewer .frame")
-                ?.getBoundingClientRect();
-              const s = document
-                .querySelector("svg.stage")
-                ?.getBoundingClientRect();
-              return f === undefined || s === undefined
-                ? null
-                : { frame: [f.width, f.height], stage: [s.width, s.height] };
-            });
-          const fits = (m: Awaited<ReturnType<typeof measure>>) => {
-            if (m === null) {
-              return false;
-            }
-            const [fw, fh] = m.frame as [number, number];
-            const [sw, sh] = m.stage as [number, number];
-            return (
-              Math.abs(sw / sh - 16 / 9) < 0.02 &&
-              Math.abs(sw - Math.min(fw, (fh * 16) / 9)) <= 1.5
-            );
-          };
-          let fit = await measure();
-          for (let i = 0; i < 50 && !fits(fit); i++) {
+          // Inside, as a native player: the bar runs to the bottom and
+          // both sides, its controls clear of the insets; the scene 16:9,
+          // as large as fits, centered in the room clear of all four.
+          // Polled, while the player hears the insets and lays out again.
+          const look = () =>
+            inner.evaluate((i) => {
+              const rect = (selector: string) => {
+                const r = document
+                  .querySelector(selector)
+                  ?.getBoundingClientRect();
+                return r === undefined
+                  ? null
+                  : { l: r.left, t: r.top, r: r.right, b: r.bottom };
+              };
+              const bar = rect(".bar");
+              const controls = rect(".transport");
+              const stage = rect("svg.stage");
+              const root = document.documentElement;
+              const said = ["top", "right", "bottom", "left"].map((side) =>
+                getComputedStyle(root)
+                  .getPropertyValue(`--vm-safe-${side}`)
+                  .trim(),
+              );
+              if (bar === null || controls === null || stage === null) {
+                return { ok: false, why: "missing", said };
+              }
+              const w = innerWidth;
+              const h = innerHeight;
+              const near = (a: number, b: number) => Math.abs(a - b) <= 1.5;
+              const roomW = w - i.left - i.right;
+              const roomH = bar.t - i.top;
+              const sw = stage.r - stage.l;
+              const sh = stage.b - stage.t;
+              const checks = {
+                filled: root.hasAttribute("data-filled"),
+                said:
+                  said.join(" ") ===
+                  [i.top, i.right, i.bottom, i.left]
+                    .map((n) => `${n}px`)
+                    .join(" "),
+                barToEdges: near(bar.l, 0) && near(bar.r, w) && near(bar.b, h),
+                controlsClear:
+                  controls.l >= i.left - 0.5 &&
+                  controls.r <= w - i.right + 0.5 &&
+                  controls.b <= h - i.bottom + 0.5,
+                sceneClear:
+                  stage.l >= i.left - 0.5 &&
+                  stage.t >= i.top - 0.5 &&
+                  stage.r <= w - i.right + 0.5 &&
+                  stage.b <= bar.t + 0.5,
+                sixteenNine: Math.abs(sw / sh - 16 / 9) < 0.02,
+                asLargeAsFits: near(sw, Math.min(roomW, (roomH * 16) / 9)),
+                centered:
+                  near((stage.l + stage.r) / 2, i.left + roomW / 2) &&
+                  near((stage.t + stage.b) / 2, i.top + roomH / 2),
+              };
+              return {
+                ok: Object.values(checks).every(Boolean),
+                checks,
+                said,
+                bar,
+                controls,
+                stage,
+                w,
+                h,
+              };
+            }, insets);
+          let seen = await look();
+          for (let n = 0; n < 50 && !seen.ok; n++) {
             await tab.waitForTimeout(100);
-            fit = await measure();
+            seen = await look();
           }
           assert.ok(
-            fits(fit),
-            `16:9, as large as it fits: ${JSON.stringify(fit)}`,
+            seen.ok,
+            `the player inside, with ${JSON.stringify(insets)}: ${JSON.stringify(seen)}`,
           );
           return filled.y;
         };
         // The page beneath is laid out as it was: still scrolled there.
         assert.equal(await fills(390, 844), 60);
         await shoot("portrait-in");
+        // An iPhone held upright: the notch's 59 above, the home bar's 34.
+        const portrait = { top: 59, right: 0, bottom: 34, left: 0 };
+        await simulate(portrait);
+        await fills(390, 844, portrait);
+        await shoot("portrait-safe");
 
-        // Turned on its side, the story as large as the screen allows.
+        // Turned on its side, the story as large as the screen allows,
+        // clear of the notch's side, the far corners and the home bar.
+        await simulate(NONE);
         await tab.setViewportSize({ width: 844, height: 390 });
         await fills(844, 390);
         await shoot("landscape-in");
+        const landscape = { top: 0, right: 59, bottom: 21, left: 59 };
+        await simulate(landscape);
+        await fills(844, 390, landscape);
+        await shoot("landscape-safe");
+        await tab.evaluate(() =>
+          document.getElementById("simulated-safe-area")?.remove(),
+        );
 
         // Leaving puts the page back as it was, scrolled where it was.
         await button("Exit fullscreen").tap();
@@ -995,8 +1084,24 @@ void suite(
           header: getComputedStyle(document.querySelector("header")!)
             .visibility,
           y: scrollY,
+          viewport: document.querySelector<HTMLMetaElement>(
+            'meta[name="viewport"]',
+          )?.content,
         }));
-        assert.deepEqual(back, { filling: false, header: "visible", y: 60 });
+        assert.deepEqual(back, {
+          filling: false,
+          header: "visible",
+          y: 60,
+          viewport: "width=device-width, initial-scale=1",
+        });
+        // And the player holds no insets of its own any more.
+        assert.deepEqual(
+          await inner.evaluate(() => [
+            document.documentElement.hasAttribute("data-filled"),
+            document.documentElement.style.getPropertyValue("--vm-safe-bottom"),
+          ]),
+          [false, ""],
+        );
         await shoot("landscape-out");
 
         // Escape leaves it too, as it leaves the browser's own, the page
