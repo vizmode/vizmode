@@ -698,6 +698,7 @@ void suite(
             ["standards", "/standards"],
             ["changelog", "/changelog"],
             ["changelog-2", "/changelog/2"],
+            ["docs", "/docs"],
             ["privacy", "/privacy"],
             ["terms", "/terms"],
             ["not-found", "/no-such-page"],
