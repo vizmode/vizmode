@@ -16,6 +16,7 @@ import type { Session } from "@vizmode/core/hosted";
 import { undated, undatedStory } from "@vizmode/core/hosted";
 import { shownOf } from "../freeze/freeze-ops.ts";
 import type * as Poster from "../poster/poster.ts";
+import * as PosterOps from "../poster/poster-ops.ts";
 import * as PosterR2 from "../poster/poster-r2.ts";
 import type * as Share from "../share/share.ts";
 import * as ShareR2 from "../share/share-r2.ts";
@@ -104,13 +105,19 @@ export async function keep(
   const media = context.env.media;
   if (!(await ShareR2.has(media, ref, shown.revision))) {
     // Kept as they leave their author: no beat says when it was made.
-    await ShareR2.put(media, ref, shown.revision, {
-      content: { ...shown.content, beats: undated(shown.content.beats) },
-      form: undatedStory(shown.form),
-      poster: poster.stamp === null ? null : PosterR2.posterKey(ref),
-      posterLight:
-        poster.stamp === null ? null : PosterR2.posterKey(ref, "light"),
-    });
+    await ShareR2.put(
+      media,
+      ref,
+      shown.revision,
+      {
+        content: { ...shown.content, beats: undated(shown.content.beats) },
+        form: undatedStory(shown.form),
+        poster: poster.stamp === null ? null : PosterR2.posterKey(ref),
+        posterLight:
+          poster.stamp === null ? null : PosterR2.posterKey(ref, "light"),
+      },
+      (look) => PosterOps.drawLook(session, look),
+    );
   }
   if (context.deleted) {
     return null;

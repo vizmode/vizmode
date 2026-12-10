@@ -1690,3 +1690,38 @@ Built on branch `edge-cache-public-assets` from origin/main (`8fa6548`), not mer
 - the held lines' line: "once voice resumes, when the pause's own voice line says. Nothing needs to be sent or committed again."
 
 Both reports were acknowledged (`review feedback ack`, which takes no note; this entry is the note). Their other points, nested keys and rebinding a component, are not taken up here. `mcp/test/usage-text.test.ts` holds the new lines, each within 320 characters.
+
+## Light posters a revision lacked (2026-12-10)
+
+**Seen:** the user's phone, in light mode, showed some gallery posters light and some dark.
+
+**Measured in production before:** the read model listed 65 published revisions and 4 shared snapshots (D1 `vizmode-reads`: `Publication` where `state = 'published'`, joined to `Share` for the page, and `Share` where `shared = 1`). Series covers have no posters of their own: every series card and page names its cover story's revision poster, so measuring the revisions covers them. Each revision's `/story/<page>/r/<rev>/poster.png` and `poster-light.png` were downloaded, scaled by `sips` to 32×18, and their RGB values averaged (0 to 255). 62 were right, with dark between 27 and 46 and light between 220 and 252. Seven served the dark picture at both addresses, all published:
+
+| Story | Page | Dark | Light |
+|---|---|---|---|
+| Folding a paper crane | `It7MSPwBUksi7ox3w1bIcA` | 27 | 27 |
+| How games make a sword slash | `aXxiAsZ0RC7GWc49-CofFw` | 30 | 30 |
+| How a sewing machine works | `ZIe-QG8gJEfBls2KnB2knw` | 31 | 31 |
+| Soft scrambled eggs | `Ie2mOIVOSoj981sQZBET0w` | 32 | 32 |
+| How the 6502 works | `xXQ02TDncl799Caepz0OdA` | 35 | 35 |
+| How an owl makes a pellet | `_mE4iPDtbC8FgWuk0fW8fA` | 39 | 39 |
+| Anatomy of a cell | `wXoU6gydDbaMqpvjMt3xbA` | 39 | 39 |
+
+The home page's featured row had the same defect in two of its four. `packages/site/featured/RXqzvWv0ydUm-light.png` (the sewing machine) and `aORUaN8z22wx-light.png` (the eggs) were byte for byte their dark files, since `pnpm --filter @vizmode/site featured` had fetched the dark poster standing in. Vite gave each pair one `/_astro/` address. The row does pick by theme (`<source media="(prefers-color-scheme: light)">`). The other two are light (242 and 248).
+
+**Cause.** These seven revisions were kept before posters were drawn light (light posters arrived 2026-12-06). `PublicationR2.serveSnapshot` answered `poster-light` with the dark poster where the revision had none, and the freeze's `keep` skipped a missing source without a word. Since 2026-12-09 (`d1905df2`, "Public assets cache well") the gallery names revision addresses, which `site-ops.ts` serves `public, max-age=31536000, immutable`, so the edge cache keeps them, and so do browsers, for a year.
+
+**Built:**
+- **The backfill, `review posters backfill (--dry-run | --yes)`** (`scripts/review-posters.ts`, routes in `review/review-posters.ts`, work in `poster/poster-backfill.ts`). `GET /review/posters` lists R2 under `publications/` and `shared/` and finds every kept revision (one with content, form or page; a snapshot with content) that lacks either look of poster. `POST /review/posters/draw` takes one revision a request. It reads the revision's own content (`PublicationR2.getContent`, `ShareR2.getContent`), draws each missing look in an engine isolate of the story's own, and keeps it under the revision. A revision with both is never touched, and the route checks that again itself. `review posters` alone lists them.
+- **Drawn as the story's session draws it.** Core's `posterJob` (`review.ts`) places the moment the content names (`StoryContent.poster`), or the end of its last beat, through a new draw tile, `{ chapter, at, mode }` (`jobs.ts`). The engine places it with `Player.moment`, falling back to the beat's end for a word the beat no longer says, as the viewer's `atPoster` does. `drawPoster` puts the story's pictures in and rasterizes at `POSTER_WIDTH`. The workerd test compares the backfill's light poster with the one the session drew as the revision was kept: the same pixels.
+- **A dark poster standing in is marked and never kept for good.** `serveSnapshot` (published), `site-ops.ts`'s shared branch (which answered 404 before) and `PosterR2.servePoster` (the owner's live poster) answer with `x-vizmode-poster-substituted: dark`. `site-ops.ts` serves it `no-cache` (a shared snapshot's `private, no-cache`) rather than immutable, 304s included. The site's `keptForGood` keeps only immutable parts, so the edge never stores it, and the browser asks again each time with the dark ETag. Once the light poster is drawn, that ETag no longer matches, and the light poster comes back as a 200.
+- **The freeze never keeps a revision without a poster.** `PublicationR2.putSnapshot` answers the looks it could not copy. `freeze-ops.ts` draws each from the session (`PosterOps.drawLook`, `Session.posterFrame` as `refresh` draws) before the content makes the snapshot whole, and logs it. A revision kept whole already, as on a second submission of the same content, has a missing look drawn the same way. `ShareR2.put` takes the same drawing for a shared snapshot.
+- **The featured script refuses a light poster that is the dark one standing in**, by the header or by equal bytes, and says to run the backfill first.
+- **Browsers.** A browser that loaded one of the seven since 2026-12-09 keeps the dark picture, immutable, for a year. The edge's copies lapse on their own: production has no purge token, so a revision part lives `UNPURGED_SECONDS`, ten minutes, at the edge. The brief suggested a digest of the light poster in the gallery's `srcset` for exactly these. That would need a per-revision field mirrored into the read model and carried on every card type, for seven revisions. Chosen instead: `lightPoster` adds `?v=2` (`LIGHT_REVISION`, `site/src/poster.ts`) to every revision's light address. Each light visitor's browser fetches each light poster once more, about 70 small PNGs at most. The edge keys a revision's part without its query, so its copies are unchanged. `LIGHT_REVISION` changes only if light posters kept under revisions are ever drawn again.
+
+**Verified** (local, workerd; not deployed):
+- `mcp/test/posters.test.ts` (new, 3), in workerd with the built site and `VIZMODE_EDGE_CACHE` off, as production runs:
+  - A published revision with its light poster deleted answers the dark bytes, marked, `no-cache`, and never `x-vizmode-cache: hit` in three asks. `review posters` lists it, a dry run draws nothing, and `--yes` draws it, leaving the dark poster's ETag unchanged. It is then served immutable and unmarked, is answered from the edge, and is bright (mean above 200; the dark one below 80). It is pixel for pixel the light poster the session drew. A second run leaves the revision alone.
+  - The same for a shared snapshot: `private, no-cache` while the dark one stands in, `private, max-age=31536000, immutable` after.
+  - With the story's own light poster deleted after it was drawn, publishing keeps a bright light poster under the revision, and the freeze's log line says it drew it.
+- `edge-cache.test.ts` and the site's `contract.test.ts` expect `?v=2` on a revision's light address.

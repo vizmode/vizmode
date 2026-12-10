@@ -11,11 +11,12 @@
  * series shown in the gallery, is. Then it fetches each one's posters,
  * dark and light, as the gallery's cards show them (by
  * /gallery/<id>/poster.png, which leads to the approved revision's; a
- * series' its cover's), and writes
- * src/featured.json, the compact cards in the list's order, and
- * featured/<id>.png and featured/<id>-light.png, removing posters no
- * longer listed. The build copies the posters to public/featured/ and
- * never touches the network.
+ * series' its cover's), refusing, again writing nothing, a light one
+ * that is the dark one standing in for a light poster the revision
+ * lacks. It writes src/featured.json, the compact cards in the list's
+ * order, and featured/<id>.png and featured/<id>-light.png, removing
+ * posters no longer listed. The build copies the posters to
+ * public/featured/ and never touches the network.
  */
 
 import fs from "node:fs/promises";
@@ -30,6 +31,8 @@ const site = fileURLToPath(new URL("../", import.meta.url));
 const posters = path.join(site, "featured");
 const cardsFile = path.join(site, "src/featured.json");
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+/** How the story service marks a dark poster answered for a light one. */
+const SUBSTITUTED = "x-vizmode-poster-substituted";
 
 function fail(message: string): never {
   console.error(`vizmode site featured: ${message}`);
@@ -68,6 +71,17 @@ for (const id of FEATURED) {
     if (!res.ok || !bytes.subarray(0, PNG.length).equals(PNG)) {
       fail(
         `${SITE}${from} answered ${res.status} without a PNG; try again later`,
+      );
+    }
+    // A revision kept with no light poster answers with its dark one,
+    // which the home page would show a light visitor as if it were.
+    const dark = files.get(path.basename(featuredPoster(id)));
+    if (
+      res.headers.has(SUBSTITUTED) ||
+      (to !== featuredPoster(id) && dark?.equals(bytes) === true)
+    ) {
+      fail(
+        `${SITE}${from} is the dark poster standing in for a light one the revision lacks; draw it first (pnpm --filter @vizmode/mcp review posters backfill --yes)`,
       );
     }
     files.set(path.basename(to), bytes);

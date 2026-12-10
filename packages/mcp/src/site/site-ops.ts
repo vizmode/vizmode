@@ -363,6 +363,14 @@ const PUBLISHED_FOREVER = "public, max-age=31536000, immutable";
 const SHARED_FOREVER = "private, max-age=31536000, immutable";
 
 /**
+ * A dark poster answered for a light one the revision lacks
+ * (PosterR2.SUBSTITUTED): asked again each time, with its ETag, and so
+ * never kept at the edge (the site's edge-cache.ts keeps only what is
+ * immutable), so the light one shows as soon as it is drawn.
+ */
+const STANDING_IN = "no-cache";
+
+/**
  * The revision a page and revision name, for anyone: the one review
  * approved while the story is published, or a snapshot kept while it
  * is shared (share-r2.ts keeps the newest few, so a page loaded a
@@ -455,14 +463,21 @@ async function revisionPart(
               part,
               ifNoneMatch,
             );
-    return served === null ? null : withCacheControl(served, forever);
+    return served === null
+      ? null
+      : withCacheControl(
+          served,
+          served.headers.has(PosterR2.SUBSTITUTED) ? STANDING_IN : forever,
+        );
   }
-  const object = await ShareR2.get(
-    env.media,
-    story.ref,
-    story.revision,
-    part === "story" ? "content" : part,
-  );
+  const kept = part === "story" ? "content" : part;
+  let object = await ShareR2.get(env.media, story.ref, story.revision, kept);
+  // A snapshot kept with no light poster answers with its dark one, as
+  // a published revision does, until the backfill draws it.
+  const substituted = object === null && part === "poster-light";
+  if (substituted) {
+    object = await ShareR2.get(env.media, story.ref, story.revision, "poster");
+  }
   if (object === null) {
     return null;
   }
@@ -472,8 +487,9 @@ async function revisionPart(
       part === "story" || part === "fork"
         ? "application/json; charset=utf-8"
         : "image/png",
-    "cache-control": forever,
+    "cache-control": substituted ? `private, ${STANDING_IN}` : forever,
     etag,
+    ...(substituted ? { [PosterR2.SUBSTITUTED]: "dark" } : {}),
   };
   if (ifNoneMatch === etag) {
     await object.body.cancel();

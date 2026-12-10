@@ -17,7 +17,8 @@
     "./naming": "./src/contract/naming.ts",
     "./billing": "./src/contract/billing.ts",
     "./handles": "./src/contract/handles.ts",
-    "./featured": "./src/featured.ts"
+    "./featured": "./src/featured.ts",
+    "./poster": "./src/poster.ts"
   },
   "scripts": {
     "dev": "node scripts/assets.ts && astro dev",

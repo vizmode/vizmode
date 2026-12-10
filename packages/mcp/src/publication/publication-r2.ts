@@ -30,6 +30,8 @@
 
 import type { PublicStory, StoryContent } from "@vizmode/core/hosted";
 import { contentOfPage, publicContent, retrying } from "@vizmode/core/hosted";
+import type { Look } from "../poster/poster-look.ts";
+import { SUBSTITUTED } from "../poster/poster-look.ts";
 import type * as Publication from "./publication.ts";
 import { keptForm } from "./publication.ts";
 
@@ -46,6 +48,7 @@ function objectKey(ref: Publication.Ref, revision: string, part: Part): string {
  * Copies an object of the story's to its submission's place: read and
  * written again whole when R2 fails for a reason that may pass (core's
  * retry.ts), since a body streamed into a put that failed is spent.
+ * False where the story has no such object, or `check` refuses it.
  */
 function keep(
   media: R2Bucket,
@@ -71,8 +74,10 @@ function keep(
 /**
  * Keeps the story's page, which must be its export at `pageRevision`
  * (export-r2.ts), and its poster, dark and light, under `revision`.
- * False if the page is another export by now: the story changed as it
- * was submitted.
+ * Answers the looks of poster the story had none of, which its caller
+ * draws (putPoster) before the snapshot is whole, so no revision is
+ * kept without either. False if the page is another export by now: the
+ * story changed as it was submitted.
  */
 async function putSnapshot(
   media: R2Bucket,
@@ -84,7 +89,7 @@ async function putSnapshot(
     readonly poster: string;
     readonly posterLight: string;
   },
-): Promise<boolean> {
+): Promise<{ readonly missing: readonly Look[] } | false> {
   const page = await keep(
     media,
     sources.page,
@@ -96,9 +101,53 @@ async function putSnapshot(
   if (!page) {
     return false;
   }
-  await keep(media, sources.poster, ref, revision, "poster");
-  await keep(media, sources.posterLight, ref, revision, "poster-light");
-  return true;
+  const missing: Look[] = [];
+  if (!(await keep(media, sources.poster, ref, revision, "poster"))) {
+    missing.push("dark");
+  }
+  if (
+    !(await keep(media, sources.posterLight, ref, revision, "poster-light"))
+  ) {
+    missing.push("light");
+  }
+  return { missing };
+}
+
+function posterPart(look: Look): Part {
+  return look === "light" ? "poster-light" : "poster";
+}
+
+/**
+ * Keeps a poster of the submission drawn apart from its story's: by the
+ * freeze, of a look its story lacked, or by the maintainer's backfill,
+ * of one kept before posters were drawn light.
+ */
+async function putPoster(
+  media: R2Bucket,
+  ref: Publication.Ref,
+  revision: string,
+  look: Look,
+  png: Uint8Array,
+): Promise<void> {
+  await retrying(() =>
+    media.put(objectKey(ref, revision, posterPart(look)), png, {
+      httpMetadata: { contentType: "image/png" },
+    }),
+  );
+}
+
+/** Which looks of poster a kept revision has. */
+async function postersKept(
+  media: R2Bucket,
+  ref: Publication.Ref,
+  revision: string,
+): Promise<Record<Look, boolean>> {
+  const [dark, light] = await Promise.all(
+    (["dark", "light"] as const).map((look) =>
+      retrying(() => media.head(objectKey(ref, revision, posterPart(look)))),
+    ),
+  );
+  return { dark: dark !== null, light: light !== null };
 }
 
 /** Where a submission's public form is kept. */
@@ -292,9 +341,11 @@ async function serveContent(
  * A submission's poster, shown inline, or its page, which only review
  * downloads: never cached by anyone, since a story taken out of the
  * gallery must stop showing at once; a poster asks again each time,
- * with its ETag. A submission kept before posters were drawn light
- * answers for its light poster with its dark one, so a light page
- * never shows a broken image.
+ * with its ETag. A submission kept with no light poster (one kept
+ * before posters were drawn light, until the maintainer's backfill
+ * draws it) answers for it with its dark one, so a light page never
+ * shows a broken image, marked as standing in (PosterR2.SUBSTITUTED),
+ * so no one keeps it for good.
  */
 async function serveSnapshot(
   media: R2Bucket,
@@ -303,17 +354,23 @@ async function serveSnapshot(
   part: Part,
   ifNoneMatch: string | null = null,
 ): Promise<Response | null> {
-  const key =
+  const substituted =
     part === "poster-light" &&
-    (await media.head(objectKey(ref, revision, part))) === null
-      ? objectKey(ref, revision, "poster")
-      : objectKey(ref, revision, part);
+    (await media.head(objectKey(ref, revision, part))) === null;
+  const key = objectKey(ref, revision, substituted ? "poster" : part);
+  const marked: Record<string, string> = substituted
+    ? { [SUBSTITUTED]: "dark" }
+    : {};
   if (part !== "play" && ifNoneMatch !== null) {
     const head = await media.head(key);
     if (head !== null && `"${head.etag}"` === ifNoneMatch) {
       return new Response(null, {
         status: 304,
-        headers: { etag: `"${head.etag}"`, "cache-control": "no-cache" },
+        headers: {
+          etag: `"${head.etag}"`,
+          "cache-control": "no-cache",
+          ...marked,
+        },
       });
     }
   }
@@ -333,6 +390,7 @@ async function serveSnapshot(
             "content-type": "image/png",
             "cache-control": "no-cache",
             etag: `"${object.etag}"`,
+            ...marked,
           },
   });
 }
@@ -349,6 +407,8 @@ async function getPoster(
 
 export {
   getPoster,
+  putPoster,
+  postersKept,
   hasSnapshot,
   putSnapshot,
   deleteSnapshot,
