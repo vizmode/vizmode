@@ -5,13 +5,13 @@
  * A picture comes into a session in several ways, and the evaluator
  * sees none of them: a beat gives an https URL or a data: URL as `src`,
  * or, on the person's own computer, a file: URL, which the server takes
- * in before it checks the beat; or scene_picture, or `vizmode image`
- * on the person's computer, stores one under a name. Either way the
- * session stores the bytes as an asset, as it stores narration,
- * and records the picture's size, so this component can keep its
- * proportions without reading a byte. The
- * picture keeps its own colors in a light theme; its caption follows
- * the theme.
+ * in before it checks the beat, stores under a name, and gives the beat
+ * as that name; or scene_picture, or `vizmode image` on the person's
+ * computer, stores one under a name. Every way, the session stores the
+ * bytes as an asset, as it stores narration, never a reference to where
+ * they came from, and records the picture's size, so this component
+ * keeps its proportions without reading a byte. The picture keeps its
+ * own colors in a light theme; its caption follows the theme.
  */
 
 import type { ImageInfo, RenderContext } from "./component.ts";
@@ -25,7 +25,10 @@ import { PICTURE_BY_URL, PICTURE_SRC } from "./picture-src.ts";
 import { suggest } from "./suggest.ts";
 
 const props = z.object({
-  /** The name the picture was stored under, or the address it comes from. */
+  /**
+   * The name the picture is stored under; an address given in a beat is
+   * stored and replaced by its name before the beat is checked.
+   */
   src: z.string(),
   /** Its width or height in scene units; given both, it is cropped to fill them. */
   width: z.number().positive().optional(),
@@ -78,7 +81,7 @@ function lookup(p: Props, ctx: RenderContext): ImageInfo {
 }
 
 export const Image = component({
-  describe: `A photograph or illustration, keeping its proportions. src: ${PICTURE_SRC}. height (3 by default) or width sizes it; given both, it is cropped to fill them. caption puts a line under it; radius rounds its corners; border frames it. Keyed parts: picture, caption.`,
+  describe: `A photograph or illustration, keeping its proportions. src: ${PICTURE_SRC}. Given an address or data, the story stores the picture itself and names it: the beat comes back giving that name, and the readout's "pictures" line lists the names. height (3 by default) or width sizes it; given both, it is cropped to fill them. caption puts a line under it; radius rounds its corners; border frames it. Keyed parts: picture, caption.`,
   props,
   render: (p: Props, ctx) => {
     const info = lookup(p, ctx);

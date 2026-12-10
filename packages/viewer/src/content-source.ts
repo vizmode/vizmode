@@ -4,10 +4,11 @@
  * and picture from `<base>/assets/<key>`, all on the site's own origin.
  * The page around the player's sandboxed frame holds this source and
  * answers the frame's calls from it (relay.ts), since the frame itself
- * can reach nothing. The player is one static page for every story, so
- * a fix to it reaches every story at once, while each story's content
- * stays what its address serves: a gallery story's, the revision review
- * approved.
+ * can reach nothing: it hands the frame each narration's and picture's
+ * bytes, never an address. The player is one static page for every
+ * story, so a fix to it reaches every story at once, while each story's
+ * content stays what its address serves: a gallery story's, the
+ * revision review approved.
  *
  * Nothing changes after the story loads, and what the viewer does is
  * told to no one.
@@ -15,10 +16,12 @@
 
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
 import type { StoryContent } from "@vizmode/core/story";
-import type { SessionState, Source } from "./source.ts";
+import { PictureUrls } from "./pictures.ts";
+import type { Picture, SessionState, Source } from "./source.ts";
 
 export class ContentSource implements Source {
   readonly #base: string;
+  readonly #urls = new PictureUrls();
   #content: Promise<StoryContent> | undefined;
 
   /** `base` is the story's path on the site (`/gallery/<id>`). */
@@ -65,8 +68,25 @@ export class ContentSource implements Source {
     return r.arrayBuffer();
   }
 
+  /**
+   * A blob: URL made from the picture's bytes, never its address: what
+   * draws it may be a frame that can load nothing (relay.ts), which is
+   * handed the bytes (picture), not this.
+   */
   image(key: string): Promise<string> {
-    return Promise.resolve(this.#asset(key));
+    return this.#urls.url(key, () => this.picture(key));
+  }
+
+  /** A picture's bytes, fetched by the page, as narration's are. */
+  async picture(key: string): Promise<Picture> {
+    const r = await fetch(this.#asset(key));
+    if (!r.ok) {
+      throw new Error(`picture ${key}: ${r.status}`);
+    }
+    return {
+      bytes: await r.arrayBuffer(),
+      type: r.headers.get("content-type") ?? "",
+    };
   }
 
   #asset(key: string): string {

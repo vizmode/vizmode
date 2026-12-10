@@ -977,3 +977,35 @@ What it says:
 **Verified** after rebasing on main (`d80f5b1`): build, check, lint (no warnings), 2632 unit tests (2631 pass, 1 opt-in skip as before), every host-local e2e file (71 of 71, none skipped), and mcp's interface and share-view e2e (6 of 6).
 
 **Not verified:** a real background tab or minimized window (headless can't make one), Firefox, Safari itself, and the in-chat view in claude.ai, where only the latest reply's view now opens unseen.
+
+## The site's player draws pictures, from their bytes (2026-12-10)
+
+**The fault.** A peer session put an Image with an https `src` in a story on vizmode.ai. The beat passed its check and the picture was stored, but the site's player showed a blank box. The new `mcp/e2e/pictures.e2e.ts` reproduced it on the local stack, for a picture given as data as much as for one fetched, on the owner's page as on a visitor's. The player's console said `picture image-86fd0aee98e515f585e7.png could not be loaded: not an asset key`.
+
+**Why.** The page around the sandboxed player answers its calls (relay.ts). Before it fetches an asset for the frame, it checks the key the frame names (`assetKey`). Its pattern took a dot in every path segment but the first. Narration's keys, `audio/<digest>`, have no dot in the first segment, so they passed. A picture's key, `image-<digest>.png`, is one segment with a dot, so it was refused. No picture ever reached the frame, and the stage drew the gray it shows until a picture arrives. No test of the relay had asked for a picture.
+
+**Fixed:**
+- `assetKey` takes a dot in any segment. It refuses a segment that is all dots (`.` and `..`), an address, a space and a leading slash.
+- **Pictures travel as bytes, as narration does.** The frame's CSP (security.ts's `STORY_CSP`) loads images only as `data:` or `blob:`, and the frame's origin is opaque, so it can load no address. The page used to fetch the picture and turn it into a base64 `data:` URL for the frame. Now it hands over the bytes and their type, transferred rather than copied, as it does narration's. The frame makes one `blob:` URL of them for each picture (`PictureUrls`, `pictures.ts`). It revokes them when its document goes for good (`pagehide`), not when the document is kept for going back. A large photograph no longer crosses as base64, a third larger, nor sits in the DOM as an attribute's text. No CSP is widened.
+- `Source` gains `picture(key)`, the bytes and the type. Each source draws from them as its document may:
+  - **the site's player** (`RelaySource`: the owner's page, a visitor's, a shared link and the embed): a `blob:` URL made in the frame;
+  - **the page around it** (`ContentSource` for a finished story, `Connection` for the owner's live one): fetches the bytes from the site's own origin and hands them over;
+  - **in the conversation** (`McpSource`): a `data:` URL from the bytes, since Claude's sandbox allows images only as data, with no `blob:`;
+  - **an exported page** (`StaticSource`): a `data:` URL of the bytes it carries, as before;
+  - **the local browser window** (`Connection`): the server's own address, which its own page loads, since nothing sandboxes it;
+  - **a video** (`video/frame.ts`): a `data:` URL from `picture()`. A frame is drawn as an SVG image, which loads nothing from outside itself, a `blob:` URL included.
+- A picture's type is the one its source gives, or its signature's when that is missing or generic (`pictureType`), so a server's `application/octet-stream` never leaves it undrawn.
+
+**Verified:**
+- `mcp/e2e/pictures.e2e.ts`, on the hosted stack (vizmode-mcp, vizmode-auth and the site under wrangler's harness, the site behind a real port), in Chromium and WebKit. A story shows a 64 by 48 blue picture given as data and the test web's 4 by 3 red one by its https address, and is published through review. On the owner's live page, a visitor's page of the published story and its embed page, the player draws both:
+  - each `<image>` has a `blob:` URL;
+  - loaded again in the frame, under its own CSP, each has its true size, and its middle pixel is its color;
+  - each is drawn at a size on the stage;
+  - the player reports no picture it could not load.
+- Before the fix, the same test timed out on the owner's page, with the console line above.
+- `viewer/test/pictures.test.ts`:
+  - `assetKey` takes narration's and pictures' keys, and refuses climbing, dots, addresses and non-strings;
+  - a type is taken or sniffed, and a `data:` URL carries the bytes;
+  - one `blob:` URL is made per picture, a failed load is tried again, and a revoked URL no longer fetches;
+  - `ContentSource` fetches a picture's bytes from `<base>/assets/<key>`, and makes its `blob:` URL once.
+- A screenshot of the owner's page, looked at: the blue picture on the left and the red on the right, drawn whole.

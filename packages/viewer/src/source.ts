@@ -69,12 +69,25 @@ export interface SessionState {
   }[];
 }
 
+/** A picture's own bytes, and the type its source gives them. */
+export interface Picture {
+  readonly bytes: ArrayBuffer;
+  readonly type: string;
+}
+
 export interface Source {
   state(): Promise<SessionState>;
   /** A narration asset's bytes. */
   audio(key: string): Promise<ArrayBuffer>;
-  /** Where a picture asset is, for an image to show: a URL or a data: URL. */
+  /**
+   * A picture asset as this document's own elements may draw it: a
+   * blob: URL made here from its bytes (pictures.ts), a data: URL, or,
+   * in the local browser window, which loads from its own server, the
+   * server's address. Never an address a sandboxed frame must load.
+   */
   image(key: string): Promise<string>;
+  /** A picture asset's bytes, handed over as narration's are. */
+  picture(key: string): Promise<Picture>;
   /** Live messages; `onOpen` runs on every (re)connection, to catch up. */
   listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void;
   send(event: Omit<ViewerEvent, "at">): void;

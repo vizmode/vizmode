@@ -135,6 +135,7 @@ async function hostScript(): Promise<string> {
       state: () => Promise.resolve(state),
       audio: () => Promise.reject(new Error("no narration")),
       image: () => Promise.reject(new Error("no pictures")),
+      picture: () => Promise.reject(new Error("no pictures")),
       listen: (_m, open) => open(),
       send: () => {},
       report: () => {},

@@ -19,18 +19,20 @@
  *
  * The frame side is a Source like any other (RelaySource). The page
  * side (serveRelay) answers only the frame it made, and only the few
- * calls a viewer makes of its own session: the state, an asset by its
- * key, the live messages, and the viewer's events and reports; and one
- * of its player's own: a chunk of the player by its file name, which
- * the page fetches from its own origin (fetchChunk). A page with a
- * share sheet of its own opens it when the player's Share asks
- * (ShareAt). The same relay plays a finished story, a shared or published one, from
- * a ContentSource (content-source.ts), so every player on the site is
- * one static page.
+ * calls a viewer makes of its own session: the state, an asset's bytes
+ * by its key (a narration's or a picture's, never its address, since
+ * the frame can load nothing), the live messages, and the viewer's
+ * events and reports; and one of its player's own: a chunk of the
+ * player by its file name, which the page fetches from its own origin
+ * (fetchChunk). A page with a share sheet of its own opens it when the
+ * player's Share asks (ShareAt). The same relay plays a finished story,
+ * a shared or published one, from a ContentSource (content-source.ts),
+ * so every player on the site is one static page.
  */
 
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
-import type { SessionState, Source } from "./source.ts";
+import { PictureUrls } from "./pictures.ts";
+import type { Picture, SessionState, Source } from "./source.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
 
 const CALL = "vizmode-relay";
@@ -252,9 +254,18 @@ export class RelaySource implements Source {
   #onMessage: ((m: ViewerMessage) => void) | null = null;
   #onOpen: (() => void) | null = null;
   #onVideo: ((video: PlayerVideo) => void) | null = null;
+  /** The pictures' blob: URLs, kept while the frame may draw them. */
+  readonly #pictures = new PictureUrls();
 
   constructor(host: Window = parent) {
     this.#host = host;
+    // Let go with the frame's document; one kept for going back to may
+    // draw them again.
+    addEventListener("pagehide", (e: PageTransitionEvent) => {
+      if (!e.persisted) {
+        this.#pictures.revoke();
+      }
+    });
     void portOf(host).then((port) =>
       port.addEventListener("message", (e: MessageEvent) => {
         const data = e.data as Answer | Live | null;
@@ -304,9 +315,26 @@ export class RelaySource implements Source {
     return this.#call<ArrayBuffer>("audio", key);
   }
 
-  /** A data: URL: the frame can fetch nothing of the session's itself. */
+  /**
+   * A blob: URL made in the frame from the picture's bytes, which the
+   * page hands over as it hands over narration's: the frame can load
+   * nothing of the session's itself.
+   */
   image(key: string): Promise<string> {
-    return this.#call<string>("image", key);
+    return this.#pictures.url(key, () => this.picture(key));
+  }
+
+  async picture(key: string): Promise<Picture> {
+    const p = await this.#call<Picture | null>("image", key);
+    if (
+      typeof p !== "object" ||
+      p === null ||
+      !(p.bytes instanceof ArrayBuffer) ||
+      typeof p.type !== "string"
+    ) {
+      throw new Error(`picture ${key}: the page sent no picture`);
+    }
+    return { bytes: p.bytes, type: p.type };
   }
 
   listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
@@ -531,37 +559,22 @@ export function fetchChunk(
   return p;
 }
 
-/** An asset's key as a session names them: no path that climbs out. */
-function assetKey(value: unknown): string {
+/**
+ * An asset's key as a session names them, narration's `audio/<digest>`
+ * and a picture's `image-<digest>.png`: no path that climbs out. A
+ * picture's key has a dot in its one segment, which this once refused,
+ * so no picture ever reached a frame.
+ */
+export function assetKey(value: unknown): string {
   if (
     typeof value !== "string" ||
-    !/^[\w-]+(?:\/[\w.-]+)*$/.test(value) ||
-    value.split("/").includes("..") ||
+    !/^[\w.-]+(?:\/[\w.-]+)*$/.test(value) ||
+    value.split("/").some((part) => /^\.+$/.test(part)) ||
     value.length > 300
   ) {
     throw new Error("not an asset key");
   }
   return value;
-}
-
-async function dataUrl(url: string): Promise<string> {
-  if (url.startsWith("data:")) {
-    return url;
-  }
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`picture: ${res.status}`);
-  }
-  const blob = await res.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () =>
-      typeof reader.result === "string"
-        ? resolve(reader.result)
-        : reject(new Error("picture could not be read"));
-    reader.onerror = () => reject(new Error("picture could not be read"));
-    reader.readAsDataURL(blob);
-  });
 }
 
 /**
@@ -700,14 +713,15 @@ export function serveRelay(
           post({ kind: CALL, id: call.id, ok: true, value: bytes }, [bytes]);
           return;
         }
-        case "image":
-          post({
-            kind: CALL,
-            id: call.id,
-            ok: true,
-            value: await dataUrl(await source.image(assetKey(call.args[0]))),
-          });
+        case "image": {
+          // The picture's bytes, as narration's: the frame makes its own
+          // URL of them, and loads nothing.
+          const { bytes, type } = await source.picture(assetKey(call.args[0]));
+          post({ kind: CALL, id: call.id, ok: true, value: { bytes, type } }, [
+            bytes,
+          ]);
           return;
+        }
         case "listen":
           if (!listening) {
             listening = true;
