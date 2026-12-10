@@ -725,6 +725,52 @@ a.cover::after {
     animation: none;
   }
 }
+/* A player filling the window (fill.ts): its fullscreen where the
+   browser has none of an element, as on an iPhone. Its frame lies over
+   the whole screen, clear of the notch and the home bar, on a backdrop
+   of the scene's ground, the bar's color below the bar. The player's
+   own box stays where it was, so the page beneath holds still, unseen,
+   laid out and scrolled as it was, and comes back exactly. */
+:root[data-filling],
+:root[data-filling] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+:root[data-filling] {
+  background: var(--vm-scene-ground);
+}
+:root[data-filling] body {
+  visibility: hidden;
+}
+.player[data-filling]::before,
+.player[data-filling] iframe {
+  position: fixed;
+  z-index: 2147483647;
+  visibility: visible;
+}
+.player[data-filling]::before {
+  content: "";
+  top: 0;
+  left: 0;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  background: linear-gradient(
+    to top,
+    var(--vm-scene-bar) env(safe-area-inset-bottom),
+    var(--vm-scene-ground) 0
+  );
+}
+.player[data-filling] iframe {
+  top: env(safe-area-inset-top);
+  left: env(safe-area-inset-left);
+  width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  width: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
 /* Until the player shows, the poster is what takes a press (StoryPlayer). */
 .player-press {
   position: absolute;

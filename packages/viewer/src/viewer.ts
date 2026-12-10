@@ -45,14 +45,9 @@ import { UiStore } from "./ui/store.ts";
 import type { StorySources } from "./ui/sources.ts";
 import { captionCite, citedLink, storySources } from "./ui/sources.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
+import type { FullscreenHost } from "./fullscreen.ts";
 
-/** A host that can show the player fullscreen, such as Claude Desktop. */
-export interface FullscreenHost {
-  active(): boolean;
-  toggle(): void;
-  /** Calls back when the host's display mode changes. */
-  onChange(callback: () => void): void;
-}
+export type { FullscreenHost };
 
 /** The color scheme the viewer sits in, and its changes. */
 export interface ThemeHost {
@@ -260,8 +255,7 @@ export function startViewer(o: ViewerOptions): void {
         };
   store.set({
     windowUrl: o.windowUrl ?? null,
-    fullscreen:
-      o.fullscreen === undefined ? null : { active: o.fullscreen.active() },
+    fullscreen: fullscreenOf(o.fullscreen),
     downloads: o.downloads ?? null,
     share: o.pageShare === undefined ? ownShare : null,
   });
@@ -287,7 +281,7 @@ export function startViewer(o: ViewerOptions): void {
     })
     .catch(() => undefined);
   o.fullscreen?.onChange(() =>
-    store.set({ fullscreen: { active: o.fullscreen!.active() } }),
+    store.set({ fullscreen: fullscreenOf(o.fullscreen) }),
   );
 
   const renderer = new Renderer(stageHost);
@@ -1793,6 +1787,15 @@ const PART_FAILED =
  */
 const STALE_IN_CLAUDE =
   "This view is from an older VizMode and can't show part of this scene. Reopen the conversation to see all of it.";
+
+/** The Fullscreen button as the host stands: null where it offers none. */
+function fullscreenOf(
+  host: FullscreenHost | undefined,
+): { readonly active: boolean } | null {
+  return host === undefined || host.available?.() === false
+    ? null
+    : { active: host.active() };
+}
 
 /** A turn of its own for this viewer, whose lines take narration as it lands. */
 function copy(entry: BeatEntry): BeatEntry {

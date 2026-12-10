@@ -18,7 +18,7 @@ import { StaticSource, decode } from "./static-source.ts";
 import type { PrefsKeeper } from "./static-source.ts";
 import { serveVideo } from "./video/frame.ts";
 import { VIDEO_FRAGMENT } from "./video/protocol.ts";
-import { pageFullscreen } from "./fullscreen.ts";
+import { documentFill, pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import "./ui/style.ts";
 
@@ -112,7 +112,10 @@ if (story === null) {
       fonts: () => Promise.resolve(fonts),
       loadMathModule,
       loadMathEngine: math,
-      fullscreen: pageFullscreen(),
+      // The browser's own fullscreen; where it has none, as on an
+      // iPhone, the page shows the player alone, but only opened alone:
+      // framed, the page around it is not this page's to take over.
+      fullscreen: pageFullscreen() ?? (framed ? undefined : documentFill()),
       // The system's light or dark, live: on the site, in an embed on
       // another site, and opened alone, as the person's own setting.
       theme: {

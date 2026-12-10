@@ -25,9 +25,11 @@
  * events and reports; and one of its player's own: a chunk of the
  * player by its file name, which the page fetches from its own origin
  * (fetchChunk). A page with a share sheet of its own opens it when the
- * player's Share asks (ShareAt). The same relay plays a finished story,
- * a shared or published one, from a ContentSource (content-source.ts),
- * so every player on the site is one static page.
+ * player's Share asks (ShareAt), and a page that may fills its window
+ * with the frame when the player's Fullscreen asks, where the browser
+ * has no fullscreen of an element (FillHost). The same relay plays a
+ * finished story, a shared or published one, from a ContentSource
+ * (content-source.ts), so every player on the site is one static page.
  */
 
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
@@ -61,6 +63,8 @@ type Op =
   | "video-stop"
   | "share-able"
   | "share"
+  | "fill-able"
+  | "fill"
   | "up-next"
   | "next"
   | "chunk";
@@ -97,6 +101,11 @@ type Live =
       readonly kind: typeof LIVE;
       readonly event: "video";
       readonly video: PlayerVideo;
+    }
+  | {
+      readonly kind: typeof LIVE;
+      readonly event: "fill";
+      readonly filling: boolean;
     };
 
 /**
@@ -110,6 +119,17 @@ export interface VideoHost {
   stop(): void;
   /** Calls `onChange` with where it stands now and on every change. */
   watch(onChange: (video: PlayerVideo) => void): () => void;
+}
+
+/**
+ * The page's side of filling its window with the frame, the player's
+ * fullscreen where the browser has none of an element (fullscreen.ts's
+ * pageFill): filling and leaving, and whether it fills.
+ */
+export interface FillHost {
+  set(on: boolean): void;
+  /** Calls `onChange` with whether it fills now and on every change. */
+  watch(onChange: (filling: boolean) => void): () => void;
 }
 
 /**
@@ -254,6 +274,7 @@ export class RelaySource implements Source {
   #onMessage: ((m: ViewerMessage) => void) | null = null;
   #onOpen: (() => void) | null = null;
   #onVideo: ((video: PlayerVideo) => void) | null = null;
+  #onFill: ((filling: boolean) => void) | null = null;
   /** The pictures' blob: URLs, kept while the frame may draw them. */
   readonly #pictures = new PictureUrls();
 
@@ -282,6 +303,8 @@ export class RelaySource implements Source {
             this.#onOpen?.();
           } else if (data.event === "video") {
             this.#onVideo?.(data.video);
+          } else if (data.event === "fill") {
+            this.#onFill?.(data.filling);
           } else {
             this.#onMessage?.(data.message);
           }
@@ -434,6 +457,20 @@ export class RelaySource implements Source {
   /** Asks the page around the frame to open its share sheet beside `at`. */
   share(at: ShareAt): void {
     this.#tell("share", [at]);
+  }
+
+  /**
+   * Whether the page around the frame can fill its window with it; from
+   * then on `onChange` hears whether it does.
+   */
+  async fillAble(onChange: (filling: boolean) => void): Promise<boolean> {
+    this.#onFill = onChange;
+    return (await this.#call<unknown>("fill-able")) === true;
+  }
+
+  /** Asks the page around the frame to fill its window with it, or leave. */
+  fill(on: boolean): void {
+    this.#tell("fill", [on]);
   }
 
   /**
@@ -624,6 +661,12 @@ export function serveRelay(
      */
     readonly share?: (at: ShareAt) => void;
     /**
+     * Fills the page's window with the frame when the player asks, where
+     * the browser has no fullscreen of an element. Without it, as on an
+     * embed in another site's page, the player there has no fullscreen.
+     */
+    readonly fill?: FillHost;
+    /**
      * Where the player's chunks are served, on this page's own origin:
      * by default the site's own place for them.
      */
@@ -639,6 +682,7 @@ export function serveRelay(
 ): () => void {
   let listening = false;
   let unwatch: (() => void) | null = null;
+  let unwatchFill: (() => void) | null = null;
   /** The port given to the frame's first hello; nothing else is answered. */
   let port: MessagePort | null = null;
   const post = (m: Answer | Live, transfer: Transferable[] = []) =>
@@ -688,6 +732,22 @@ export function serveRelay(
           }
           return;
         }
+        case "fill-able":
+          post({
+            kind: CALL,
+            id: call.id,
+            ok: true,
+            value: o.fill !== undefined,
+          });
+          if (o.fill !== undefined && unwatchFill === null) {
+            unwatchFill = o.fill.watch((filling) =>
+              post({ kind: LIVE, event: "fill", filling }),
+            );
+          }
+          return;
+        case "fill":
+          o.fill?.set(call.args[0] === true);
+          return;
         case "state":
           post({
             kind: CALL,
@@ -825,5 +885,6 @@ export function serveRelay(
     removeEventListener("message", onMessage);
     port?.close();
     unwatch?.();
+    unwatchFill?.();
   };
 }
