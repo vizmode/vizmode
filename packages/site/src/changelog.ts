@@ -16,7 +16,7 @@ export const PAGE_SIZE = 10;
 export const START = new Date("2026-12-05T14:08:00-08:00");
 
 /** What the start of the project says, under its time. */
-export const START_LINE = "Work on VizMode began.";
+export const START_LINE = "Work on VizMode began";
 export const START_NOTE =
   "The first commit: a brief, a plan, and the foundations.";
 
