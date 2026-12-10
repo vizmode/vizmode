@@ -22,10 +22,16 @@ export type MeteredKind = "voice" | "story" | "export" | "publish";
 /**
  * Work whose rate is limited: the metered kinds, starting to pay,
  * voting on someone else's story, which costs nothing but would let a
- * script tilt the gallery, and trying a promo code, which would let a
- * script guess them.
+ * script tilt the gallery, trying a promo code, which would let a
+ * script guess them, and fetching a picture by address, which reaches
+ * the web from VizMode's servers.
  */
-export type LimitedKind = MeteredKind | "checkout" | "vote" | "promo";
+export type LimitedKind =
+  | MeteredKind
+  | "checkout"
+  | "vote"
+  | "promo"
+  | "picture";
 
 export const METERED_KINDS: readonly MeteredKind[] = [
   "voice",
@@ -39,6 +45,7 @@ export function isLimitedKind(kind: unknown): kind is LimitedKind {
     kind === "checkout" ||
     kind === "vote" ||
     kind === "promo" ||
+    kind === "picture" ||
     METERED_KINDS.some((k) => k === kind)
   );
 }

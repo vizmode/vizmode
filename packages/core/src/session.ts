@@ -86,7 +86,14 @@ import { audienceAdvice } from "./audience.ts";
 import type { ForkOrigin } from "./fork.ts";
 import { originLabel } from "./fork.ts";
 import type { ImageEntry } from "./images.ts";
-import { acceptImage, imageKey, imageTable, imageUrls } from "./images.ts";
+import {
+  MAX_IMAGE_FETCHES,
+  acceptImage,
+  imageKey,
+  imageTable,
+  imageUrls,
+  pictureError,
+} from "./images.ts";
 import { UNREADABLE, readoutPart, unreadParts } from "./snapshot.ts";
 import { faultLine, recordFault, workLimitOf } from "./faults.ts";
 import type { SeriesDone, SeriesPlan, SeriesWeighed } from "./series.ts";
@@ -1842,8 +1849,21 @@ export class Session {
    * beat that changes the same component again. So each later beat
    * renders with a new version, its own changes over the edited ones.
    * New versions go after the existing ones, which are never altered.
+   *
+   * A picture the beat names that the session does not hold is told as
+   * this host takes pictures (images.ts's pictureError).
    */
   async #plan(input: unknown): Promise<Plan | Rejected> {
+    const plan = await this.#planned(input);
+    return plan.ok || this.host.imageFiles !== true
+      ? plan
+      : {
+          ...plan,
+          errors: plan.errors.map((e) => pictureError(e, true)),
+        };
+  }
+
+  async #planned(input: unknown): Promise<Plan | Rejected> {
     let replace: string | undefined;
     let body = input;
     if (typeof input === "object" && input !== null && "replace" in input) {
@@ -3769,18 +3789,28 @@ export class Session {
   /**
    * Fetches the pictures a beat gives by URL that the session does not
    * hold yet, before the beat is checked, so its Image nodes draw. Each
-   * failure is a line for Claude naming the address and what went wrong.
+   * failure is a line for Claude naming the address, what went wrong,
+   * and what this host takes instead. More than MAX_IMAGE_FETCHES new
+   * addresses in one call fetch none.
    */
   async #fetchImages(input: unknown): Promise<string[]> {
     const wanted = imageUrls(input).filter(
       (url) => this.record.images?.[url] === undefined,
     );
+    if (wanted.length > MAX_IMAGE_FETCHES) {
+      return [
+        `this call gives ${wanted.length} pictures by address that the story does not hold yet, and one call fetches at most ${MAX_IMAGE_FETCHES}, so none was fetched: show the first ${MAX_IMAGE_FETCHES} in this beat and the rest in the next (${wanted.slice(MAX_IMAGE_FETCHES).join(", ")})`,
+      ];
+    }
+    const files = this.host.imageFiles === true;
     const errors: string[] = [];
     for (const url of wanted) {
       const fetcher = this.host.images;
       if (fetcher === undefined) {
         errors.push(
-          `the picture ${url} cannot be fetched here: this server fetches no pictures; ask the person to add it with \`vizmode image <file>\``,
+          files
+            ? `the picture ${url} cannot be fetched here: this server fetches no pictures; ask the person to add it with \`vizmode image <file> --name <name>\`, and give that name as "src"`
+            : `the picture ${url} cannot be fetched here: this server fetches no pictures`,
         );
         continue;
       }
@@ -3788,7 +3818,7 @@ export class Session {
         await this.addImage(url, await fetcher.fetch(url), url);
       } catch (err) {
         errors.push(
-          `the picture ${url} could not be used: ${(err as Error).message.replace(`${url}: `, "")}`,
+          `the picture ${url} could not be used: ${(err as Error).message.replace(`${url}: `, "")}. What works here: ${files ? "the https address of a PNG, JPEG, GIF or WebP that opens without signing in, or a file the person adds with `vizmode image <file> --name <name>`, given by that name" : "the https address of a PNG, JPEG, GIF or WebP that opens without signing in"}`,
         );
       }
     }

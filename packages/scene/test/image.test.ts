@@ -57,7 +57,7 @@ void suite("Image", () => {
   void test("a picture the session lacks is an error naming those it holds", () => {
     assert.match(
       run({ src: "cat" }).issues.map(formatIssue).join("\n"),
-      /node "pic": prop "src": there is no picture "cat"; the session holds "dog"; add a file with `vizmode image <file> --name <name>`, or give an https URL as "src"/,
+      /node "pic": prop "src": there is no picture "cat"; the session holds "dog"; give the https address of a PNG, JPEG, GIF or WebP as "src"$/m,
     );
     assert.match(
       run({ src: "cat" }, {}).issues.map(formatIssue).join("\n"),

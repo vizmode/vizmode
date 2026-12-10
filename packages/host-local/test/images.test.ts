@@ -6,7 +6,7 @@ import { PassThrough } from "node:stream";
 import { suite, test } from "node:test";
 import { Resvg } from "@resvg/resvg-js";
 import type { Host, ImageFetcher } from "@vizmode/core";
-import { Session, storyBundle } from "@vizmode/core";
+import { MAX_IMAGE_FETCHES, Session, storyBundle } from "@vizmode/core";
 import { frameToSvg } from "@vizmode/scene";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
@@ -167,8 +167,67 @@ void suite("Image", () => {
     await s.addImage("red", RED, "red.png");
     assert.match(
       errorsOf(await s.submit(showing("rde"))),
-      /node "pic": prop "src": there is no picture "rde" \(did you mean "red"\?\); the session holds "red"; add a file with `vizmode image <file> --name <name>`/,
+      /node "pic": prop "src": there is no picture "rde" \(did you mean "red"\?\); the session holds "red"; give the https address of a PNG, JPEG, GIF or WebP as "src", or have the person add a file with `vizmode image <file> --name <name>` and give that name/,
     );
+  });
+
+  void test("an error about a picture names the file command only where it works", async () => {
+    const local = await session({
+      fetch: () => Promise.reject(new Error("the server answered 404")),
+    });
+    const hosted = await Session.open(`hosted${++counter}`, {
+      ...local.host,
+      imageFiles: false,
+    });
+    const gone = showing("https://example.com/gone.png");
+    assert.match(
+      errorsOf(await local.submit(gone)),
+      /^the picture https:\/\/example\.com\/gone\.png could not be used: the server answered 404\. What works here: the https address of a PNG, JPEG, GIF or WebP that opens without signing in, or a file the person adds with `vizmode image <file> --name <name>`, given by that name$/m,
+    );
+    assert.match(
+      errorsOf(await hosted.submit(gone)),
+      /^the picture https:\/\/example\.com\/gone\.png could not be used: the server answered 404\. What works here: the https address of a PNG, JPEG, GIF or WebP that opens without signing in$/m,
+    );
+    assert.match(
+      errorsOf(await local.submit(showing("cat"))),
+      /there is no picture "cat": the session holds none yet; give the https address of a PNG, JPEG, GIF or WebP as "src", or have the person add a file with `vizmode image <file> --name <name>` and give that name$/m,
+    );
+    const unknown = errorsOf(await hosted.submit(showing("cat")));
+    assert.match(
+      unknown,
+      /there is no picture "cat": the session holds none yet; give the https address of a PNG, JPEG, GIF or WebP as "src"$/m,
+    );
+    assert.doesNotMatch(unknown, /vizmode image/);
+  });
+
+  void test("one call fetches at most a few pictures, and more fetch none", async () => {
+    const asked: string[] = [];
+    const s = await session({
+      fetch: (url) => {
+        asked.push(url);
+        return Promise.resolve(RED);
+      },
+    });
+    const many = Array.from(
+      { length: MAX_IMAGE_FETCHES + 1 },
+      (_, i) => `https://example.com/${i}.png`,
+    );
+    const beat = {
+      script: [
+        { say: "Pictures." },
+        ...many.map((src, i) => ({
+          add: { id: `p${i}`, use: "Image", props: { src, height: 1 } },
+        })),
+      ],
+    };
+    assert.match(
+      errorsOf(await s.submit(beat)),
+      new RegExp(
+        `^this call gives ${MAX_IMAGE_FETCHES + 1} pictures by address that the story does not hold yet, and one call fetches at most ${MAX_IMAGE_FETCHES}, so none was fetched: .*\\(https://example\\.com/${MAX_IMAGE_FETCHES}\\.png\\)$`,
+      ),
+    );
+    assert.deepEqual(asked, []);
+    assert.equal(s.record.beats.length, 0);
   });
 
   void test("a picture given by URL is fetched once, checked, and kept", async () => {
