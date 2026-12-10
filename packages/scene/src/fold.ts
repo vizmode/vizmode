@@ -23,4 +23,5 @@ export { isExpression } from "./expr.ts";
 export { MODULE_NAME, isModuleName, moduleImports } from "./modules.ts";
 export type { Frame, Issue } from "./mark.ts";
 export { formatIssue } from "./mark.ts";
+export { PICTURE_BY_URL } from "./picture-src.ts";
 export { suggest } from "./suggest.ts";

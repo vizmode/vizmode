@@ -52,6 +52,9 @@ import * as FreezeOps from "../freeze/freeze-ops.ts";
 import * as MediaOps from "../media/media-ops.ts";
 import * as MediaR2 from "../media/media-r2.ts";
 import * as MediaSql from "../media/media-sql.ts";
+import { ownHosts } from "../picture/picture.ts";
+import { HostedImages } from "../picture/picture-ops.ts";
+import { testWeb } from "../picture/picture-test-web.ts";
 import * as PosterOps from "../poster/poster-ops.ts";
 import type * as Publication from "../publication/publication.ts";
 import { seriesKeeper } from "../series/series-keeper.ts";
@@ -59,7 +62,11 @@ import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
 import type { StoryMeter } from "../usage/usage-ops.ts";
 import * as UsageOps from "../usage/usage-ops.ts";
-import { publishRefused, publishUnvoiced } from "../usage/usage-text.ts";
+import {
+  pictureRefused,
+  publishRefused,
+  publishUnvoiced,
+} from "../usage/usage-text.ts";
 import * as NarrationOps from "../narration/narration-ops.ts";
 import { HttpError } from "../util/http.ts";
 import * as TestFaults from "../util/test-faults.ts";
@@ -123,6 +130,37 @@ function storeOf(context: Story.Context): SessionStore {
       return Promise.resolve();
     },
   };
+}
+
+/**
+ * The story's picture fetcher: the Worker's own fetch, or the tests'
+ * web where the network guard is on, each fetch admitted against the
+ * story's person's hourly limit (usage-ops.ts).
+ */
+function pictureFetcher(access: StoryContextAccess): HostedImages {
+  const env = access.context.env;
+  const ms = TestFaults.testCount(env, "picture-ms");
+  return new HostedImages({
+    fetch:
+      TestFaults.testFault(env, "test-web") === undefined
+        ? (url, init) => fetch(url, init)
+        : testWeb,
+    own: ownHosts([
+      env.VIZMODE_ORIGIN,
+      env.VIZMODE_APP_ORIGIN,
+      env.VIZMODE_ISSUER,
+    ]),
+    admit: async () => {
+      const admitted = await UsageOps.admit(access, {
+        kind: "picture",
+        amount: 1,
+      });
+      return admitted.refusal === null
+        ? null
+        : pictureRefused(admitted.refusal, Date.now());
+    },
+    ...(ms === undefined ? {} : { timeoutMs: ms }),
+  });
 }
 
 /** The person's viewer settings, kept by their studio. */
@@ -236,6 +274,9 @@ export function hostOf(
     feedback: FeedbackSink.sink({ context }, { record, client }),
     // The person's series, in their studio (series-keeper.ts).
     series: seriesKeeper(env, context.entity.studioId),
+    // Pictures by https address, from the edge (picture-ops.ts), stored
+    // as any asset is, through storeOf's putAsset.
+    images: pictureFetcher(access),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
     fault: (line) =>
       console.error(`vizmode ${context.entity.storyId}: ${line}`),

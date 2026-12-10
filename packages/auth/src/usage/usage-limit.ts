@@ -25,10 +25,13 @@ const HOUR = 60 * 60 * 1000;
  * Per person: characters voiced (about 28 minutes of narration, or ten
  * typical stories), new stories, pages exported afresh, publications,
  * checkouts or billing portals opened, votes cast, changed or
- * withdrawn, and promo codes tried, each per hour. Two votes a minute,
- * all hour, is far past anyone watching the stories they vote on; ten
- * codes an hour is past anyone typing the one they were given, a few
- * times wrong.
+ * withdrawn, promo codes tried, and pictures fetched by address, each
+ * per hour. Two votes a minute, all hour, is far past anyone watching
+ * the stories they vote on; ten codes an hour is past anyone typing the
+ * one they were given, a few times wrong. Sixty pictures is several
+ * picture-heavy stories, failed addresses included: each fetch reaches
+ * the web from VizMode's servers and may carry 8 MB, so this bounds
+ * what one account can make them fetch to about 480 MB an hour.
  */
 export const LIMITS: Readonly<Record<LimitedKind, Limit>> = {
   voice: { capacity: 24_000, windowMs: HOUR },
@@ -38,6 +41,7 @@ export const LIMITS: Readonly<Record<LimitedKind, Limit>> = {
   checkout: { capacity: 10, windowMs: HOUR },
   vote: { capacity: 120, windowMs: HOUR },
   promo: { capacity: 10, windowMs: HOUR },
+  picture: { capacity: 60, windowMs: HOUR },
 };
 
 /** A bucket as stored: what it held, as of when. */

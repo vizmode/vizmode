@@ -1116,9 +1116,12 @@ Sun is a light that glows; Planet is a sphere lit from one side, its day side tu
 As t runs from 0 to 1 the Earth goes once round, its night side always away from the sun, and spin turns its continents into the dark. "shine" from 1 to 0 puts a Sun out to a cold ember that still shows; a Planet's "lit" from 1 to 0 lets night fall on its day side too, as when that light goes out. The moon's phases are a moon lit from beside and behind or in front: {"kind": "moon", "light": 0, "elevation": -50} is a crescent, 50 a gibbous moon, 90 a full one. Orbit's "from" and "to" (degrees) draw part of one; a rider sets off at "from" and goes the way it goes.
 
 PHOTOGRAPHS AND PICTURES
-Image shows a picture the session holds: one the person added from a file (vizmode image dog.jpg), listed by name in the readout's "pictures" line, or an https address of a PNG, JPEG, GIF or WebP, fetched when the beat is checked.
-  {"add": {"id": "rex", "use": "Image", "props": {"src": "dog", "height": 3, "caption": "Rex, at two"}}}
-It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask them to add it.
+Image shows a picture. A picture gets in one of two ways:
+- An https address of a PNG, JPEG, GIF or WebP as "src", fetched when the beat is checked and kept with the story. This works everywhere, and it is how a picture from another tool (a screenshot, a chart, a search result) or from the web comes in: give the image's own address, not the page it sits on. It must open without signing in. SVG is not taken.
+- Where VizMode runs on the person's computer, a file the person or a coding agent adds with vizmode image dog.jpg, then named by its name as "src".
+Either way the readout's "pictures" line lists what the story holds. You cannot pass a picture you were only shown, such as one the person pasted into the chat or one another tool returned as image data: use its URL, or, locally, its file.
+  {"add": {"id": "rex", "use": "Image", "props": {"src": "https://example.com/rex.jpg", "height": 3, "caption": "Rex, at two"}}}
+It keeps its proportions; give width and height both to crop it to fill them, and radius to round it, half its size for a circle. A picture of the person's own is warmer than any drawing: when they have one, ask for its address, or, on their computer, for them to add the file.
 
 COLORS
 Rig, Person, Quadruped and Avian are drawn as flat illustration, with no outline round their parts: a near limb carries a little more light than the body and a far one a step less, so parts show apart by tone, and a black coat, a dark bird or dark hair is lit along its top so it shows on the dark background. "outline" draws a cartoon's line in one color, heavy round the whole figure and thin where its parts cross, one weight in the frame however large the figure is drawn. Leave it off unless a figure must stand off a busy picture, and then give it to that figure alone.

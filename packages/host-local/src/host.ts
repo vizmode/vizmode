@@ -137,6 +137,7 @@ export function localHost(o: LocalHostOptions): Host {
     shaper: o.shaper,
     tts: o.tts,
     images: new WebImages(),
+    imageFiles: true,
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
     ...(o.log === undefined ? {} : { log: o.log }),
     ...(o.fault === undefined ? {} : { fault: o.fault }),
