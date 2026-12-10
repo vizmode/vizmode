@@ -220,3 +220,25 @@ The new command also ran 1,600 more times, 16 at once, with none hung. Every han
 Seen once, not followed: in one full run before the fix, with the cores held busy, mcp's "an import into a curated story, and a curated series' words" failed after 16 s, and four tests after it failed in under a millisecond. It passed in the next run and in the three runs above.
 
 **Not changed:** `engine-child.ts` ends itself with `process.exit(0)` when its parent goes away, which is the same call during the same kind of busy moment. The process is long past loading by then and nothing has shown it hanging, so it is left as it is. If an engine process is ever found alive after its parent ended, look here first. The scripts under `packages/*/scripts` exit the same way. They are run by hand and aren't in the tests.
+
+## 2026-12-10: the actions off Node 20 (session `03a8833d`)
+
+GitHub flagged every run: "Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24". The pins moved to each action's latest release, all on `node24`:
+
+| action | was | now |
+| --- | --- | --- |
+| actions/checkout | v4.4.0 | v7.0.1 `3d3c42e5` |
+| actions/setup-node | v4.4.0 | v7.2.0 `8fccf151` |
+| pnpm/action-setup | v4.3.0 | v6.1.1 `73e46992` |
+| actions/cache | v4.3.0 | v6.1.0 `55cc8345` |
+| actions/upload-artifact | v4.6.2 | v7.0.2 `cf430e03` |
+
+Each pin is still a full commit, read from its tag through the API, with pnpm/action-setup's annotated tag dereferenced to its commit.
+
+**What the releases between changed, against what these workflows use.** Nothing needed a change.
+- checkout: v6 keeps persisted credentials in a separate file, and v7 refuses a fork's pull request under `pull_request_target` or `workflow_run` unless `allow-unsafe-pr-checkout` is set. Neither touches us: we pass `persist-credentials: false` and run fork pull requests under `pull_request`.
+- setup-node: v5 started caching on its own when package.json names a `packageManager`, and v6 narrowed that to npm. Ours is pnpm, so the smoke job's bare setup-node caches nothing, and `cache: pnpm` is explicit elsewhere.
+- pnpm/action-setup: v6 starts from a pnpm 11 bootstrap and updates itself to the `packageManager` version (pnpm 12, supported since v6.1.0). Its `cache` input defaults to false. Its README now points to a successor, `pnpm/setup`, which we haven't adopted.
+- cache and upload-artifact: the majors are the runtime and ESM. upload-artifact v7 adds `archive`, default true, so the zip we upload is unchanged. Our `name`, `path`, `retention-days` and `if-no-files-found` are as they were.
+
+**Runs** (branch `ci-node24-actions`): CI 48610013993 passed with no annotations; main's 48607315972 on the old pins carries the warning. Its first attempt failed `mcp/test/security.test.ts`'s "no tool reaches another person's story": `doesNotMatch(mine.text, /b2/)` matched the readout's random session id (`…-5b21284a`), about a 3% chance a run. That is a test flake, not the actions. E2E 48610020647: auth and mcp passed, with no Node 20 warning. host-local got no macOS runner on three attempts ("not acquired by Runner of type hosted"), and neither did main's host-local that afternoon (48612526217, 48622707735). Its steps use the same actions as mcp's. The upload step runs only on failure, so it didn't run in these runs.
