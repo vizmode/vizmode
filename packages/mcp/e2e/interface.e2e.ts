@@ -735,19 +735,34 @@ void suite(
               count: li.querySelector(".count")?.textContent ?? "",
             })),
           );
+          const featured = featuredStories();
           assert.deepEqual(
-            shown.map(({ title, href, poster }) => ({ title, href, poster })),
-            featuredStories().map(({ story, poster }) => ({
+            shown.map(({ title, href }) => ({ title, href })),
+            featured.map(({ story }) => ({
               // A series' title is read as one, for screen readers.
               title: "kind" in story ? `Series: ${story.title}` : story.title,
               href:
                 "kind" in story
                   ? `/series/${story.id}`
                   : `/story/${story.page}`,
-              poster,
             })),
             "More stories are the featured stories, in order",
           );
+          // Each poster the committed one, fingerprinted by the build
+          // (/_astro/<id>.<digest>.png), so it is cached for good.
+          featured.forEach(({ poster }, i) => {
+            const id = poster
+              .split("/")
+              .pop()!
+              .replace(/\.png$/, "");
+            assert.match(
+              shown[i]!.poster,
+              new RegExp(
+                `^/_astro/${id.replace(/[-_]/g, "[-_]")}\\.[\\w-]+\\.png$`,
+              ),
+              `the featured poster of ${id}`,
+            );
+          });
           // A story's card shows its length; a series' card, its count.
           for (const { title, href, length, count } of shown) {
             if (href.startsWith("/series/")) {
