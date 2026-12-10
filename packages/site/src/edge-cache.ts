@@ -18,12 +18,19 @@
  *   carries one ever reaches the cache.
  * - A revision's parts (/story/<page>/r/<revision>/...) are the same
  *   for everyone, signed in or not, read by no cookie, so every request
- *   reads and fills them.
+ *   reads and fills them. Only a part served public and immutable is
+ *   kept (a published story's), never a private one (a story shared by
+ *   link alone), so unsharing never waits on the edge.
  * - Only a 200 with no Set-Cookie is kept.
  * - The edge's copy says how long the edge keeps it; the visitor's
  *   browser gets the page's own Cache-Control, unchanged, from either.
- * - Off unless VIZMODE_EDGE_CACHE is "on" (production's), since a purge
- *   needs the zone's API, which local development has none of.
+ * - Pages are kept only where VIZMODE_EDGE_CACHE is "on" (production's
+ *   with a purge token), since only a purge, through the zone's API,
+ *   empties them as what they show changes. A revision's public parts
+ *   are kept either way, since what they hold never changes: where a
+ *   purge reaches them, until one does (REVISION_SECONDS at most);
+ *   where none does, for UNPURGED_SECONDS, which bounds how long one
+ *   answers after its story leaves view.
  */
 
 /** The header a page sets to be kept: seconds, then its tags. */
@@ -53,6 +60,16 @@ export const PAGE_SECONDS = 60;
  */
 export const REVISION_SECONDS = 86_400;
 
+/**
+ * How long the edge keeps a revision's part where no purge reaches it
+ * (VIZMODE_EDGE_CACHE off): what a revision holds never changes, but
+ * its story can leave view, and then its parts answer from the edge
+ * for at most this long, no longer than the gallery itself may be kept
+ * by a cache after it stops listing the story (its
+ * stale-while-revalidate, pages/gallery/index.astro).
+ */
+export const UNPURGED_SECONDS = 600;
+
 /** A tag as it may be sent: no comma or space, at most 1024 bytes. */
 function isTag(tag: string): boolean {
   return /^[\w:@.-]{1,1024}$/.test(tag);
@@ -76,6 +93,21 @@ export function readEdge(value: string | null): Edge | undefined {
   return Number.isInteger(s) && s > 0 && tags.length > 0 && tags.every(isTag)
     ? { seconds: s, tags }
     : undefined;
+}
+
+/**
+ * Whether a revision's part may be kept at the edge, as its service
+ * said: the same for anyone and for good (public, immutable), never
+ * one for its owner alone or a link they may revoke (private), nor one
+ * to ask again (no-cache, no-store).
+ */
+export function keptForGood(cacheControl: string | null): boolean {
+  const c = (cacheControl ?? "").toLowerCase();
+  return (
+    /\bpublic\b/.test(c) &&
+    /\bimmutable\b/.test(c) &&
+    !/\b(private|no-store|no-cache)\b/.test(c)
+  );
 }
 
 /** Whether a path's answer is the same for everyone, cookie or not. */
@@ -126,6 +158,11 @@ export interface Through {
   readonly url: URL;
   /** The site's own origin, which every key is made under. */
   readonly origin: string;
+  /**
+   * Whether a purge reaches what the edge keeps (VIZMODE_EDGE_CACHE on):
+   * then pages are kept too; else only a revision's public parts, for
+   * UNPURGED_SECONDS at most.
+   */
   readonly enabled: boolean;
   /** Whether the request carries a session cookie. */
   readonly signedIn: boolean;
@@ -156,7 +193,7 @@ function withoutMark(r: Response, status?: string): Response {
 export async function throughEdge(t: Through): Promise<Response> {
   const method = t.request.method;
   const anyone = sameForEveryone(t.url.pathname);
-  if (!t.enabled || method !== "GET" || (t.signedIn && !anyone)) {
+  if (method !== "GET" || (!anyone && (!t.enabled || t.signedIn))) {
     return withoutMark(await t.render());
   }
   const key = cacheKey(t.url, t.origin);
@@ -185,8 +222,12 @@ export async function throughEdge(t: Through): Promise<Response> {
     edge !== undefined &&
     rendered.status === 200 &&
     !rendered.headers.has("set-cookie") &&
-    rendered.body !== null
+    rendered.body !== null &&
+    (!anyone || keptForGood(rendered.headers.get("cache-control")))
   ) {
+    const seconds = t.enabled
+      ? edge.seconds
+      : Math.min(edge.seconds, UNPURGED_SECONDS);
     const [mine, theirs] = rendered.body.tee();
     const headers = new Headers(rendered.headers);
     headers.delete(EDGE_HEADER);
@@ -194,7 +235,7 @@ export async function throughEdge(t: Through): Promise<Response> {
     if (client !== null) {
       headers.set(CLIENT_CACHE, client);
     }
-    headers.set("cache-control", `public, max-age=${edge.seconds}`);
+    headers.set("cache-control", `public, max-age=${seconds}`);
     headers.set("cache-tag", edge.tags.join(","));
     t.later(
       t.store

@@ -315,7 +315,6 @@ void suite(
         `/shared/${shareId}/fork.json`,
         `/embed/${shareId}`,
         oembed,
-        `/gallery/${gid}/poster.png`,
         `/gallery/${gid}/fork.json`,
       ];
       for (const path of ways) {
@@ -331,6 +330,14 @@ void suite(
         assert.equal(r.headers.get("location"), `/story/${shareId}`, path);
         await r.arrayBuffer();
       }
+      // The older poster address leads to its revision's, kept for good.
+      const moved = await stranger.request(`${SITE}/gallery/${gid}/poster.png`);
+      assert.equal(moved.status, 302);
+      assert.match(
+        moved.headers.get("location") ?? "",
+        new RegExp(`^/story/${shareId}/r/[\\w-]+/poster\\.png$`),
+      );
+      await moved.arrayBuffer();
       const search = async () =>
         (
           (await (
@@ -378,7 +385,11 @@ void suite(
 
         // Every way in finds nothing, the embed included; the older
         // share link leads to a page that finds nothing.
-        for (const path of [...ways, `/gallery/${gid}`]) {
+        for (const path of [
+          ...ways,
+          `/gallery/${gid}`,
+          `/gallery/${gid}/poster.png`,
+        ]) {
           const gone = await stranger.request(`${SITE}${path}`);
           assert.equal(gone.status, 404, path);
           await gone.arrayBuffer();

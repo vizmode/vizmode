@@ -28,16 +28,43 @@ import type {
 import { cardLicense } from "../license.ts";
 import { audienceLabel, duration, views } from "../present.ts";
 import { seriesLength, seriesPath, storiesCount } from "../series-paths.ts";
-import { storyPath } from "../story-paths.ts";
+import { posterPath, storyPath } from "../story-paths.ts";
 
 interface CardOptions {
   /** Whether the first row's posters load at once, the rest lazily. */
   readonly eager?: boolean;
   /**
-   * Where its dark poster is served, the light one beside it; the
-   * gallery's own by default.
+   * Where its posters are served, dark and light; by default the
+   * approved revision's (posterPath), kept for good.
    */
-  readonly poster?: string;
+  readonly poster?: Posters;
+}
+
+/** A card's posters, dark and light, where they are not a revision's. */
+export interface Posters {
+  readonly dark: string;
+  readonly light: string;
+}
+
+/**
+ * What a card's PosterImage is given: the posters it was given, else
+ * its revision's, else (a compact card given none) its gallery id's.
+ */
+function posters(
+  given: Posters | undefined,
+  page: string,
+  revision: string | undefined,
+  galleryId: string,
+): { readonly src: string; readonly light?: string } {
+  if (given !== undefined) {
+    return { src: given.dark, light: given.light };
+  }
+  return {
+    src:
+      revision === undefined
+        ? `/gallery/${galleryId}/poster.png`
+        : posterPath(page, revision),
+  };
 }
 
 export type StoryCardProps = CardOptions &
@@ -67,7 +94,12 @@ export default function StoryCard(props: StoryCardProps) {
     <li className={props.compact === true ? "card compact" : "card"}>
       <div className="poster">
         <PosterImage
-          src={props.poster ?? `/gallery/${s.id}/poster.png`}
+          {...posters(
+            props.poster,
+            s.page,
+            "revision" in s ? s.revision : undefined,
+            s.id,
+          )}
           width={480}
           height={270}
           eager={eager}
@@ -95,7 +127,7 @@ function SeriesCard({
   readonly series: GallerySeries | CompactSeries;
   readonly eager: boolean;
   readonly compact: boolean;
-  readonly poster?: string;
+  readonly poster?: Posters;
 }) {
   const full = compact ? null : (series as GallerySeries);
   return (
@@ -103,7 +135,12 @@ function SeriesCard({
       <div className="stacked">
         <div className="poster">
           <PosterImage
-            src={poster ?? `/gallery/${series.cover.id}/poster.png`}
+            {...posters(
+              poster,
+              series.cover.page,
+              "revision" in series.cover ? series.cover.revision : undefined,
+              series.cover.id,
+            )}
             width={480}
             height={270}
             eager={eager}
