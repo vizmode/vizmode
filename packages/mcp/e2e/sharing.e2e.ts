@@ -9,11 +9,13 @@
  * the story, and sees it play, and stop playing once unshared.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
+ * VIZMODE_SHOTS=<dir> keeps the iPhone's screenshots there.
  */
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
+import path from "node:path";
 import type { AddressInfo } from "node:net";
 import { after, before, suite, test } from "node:test";
 import type { StoryContent } from "@vizmode/core/story";
@@ -45,7 +47,7 @@ import {
   refused,
   viewPage,
 } from "../test/stack.ts";
-import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { openStoryShare, playerShare } from "./story-share.ts";
 import { holdVideos } from "./videos.ts";
 
@@ -54,6 +56,8 @@ const siteConfig = new URL(
   import.meta.url,
 );
 const siteBuilt = built && fs.existsSync(siteConfig);
+/** Where to keep the iPhone's screenshots, if anywhere. */
+const shots = process.env["VIZMODE_SHOTS"];
 
 const TOKEN = "review-token-for-the-e2e-0123456789abcdef";
 
@@ -842,6 +846,297 @@ void suite(
         /^attachment; filename="three-dots-in-a-row\.html"$/,
       );
       assert.match(await download.text(), /Three dots in a row/);
+    });
+
+    void test("on an iPhone, with no fullscreen of an element, the player's Fullscreen fills the window, and leaving puts the page back", async () => {
+      assert.ok(published !== undefined, "the first test publishes a story");
+      const { page } = published;
+      const webkit = await launchWebkit();
+      try {
+        const context = await webkit.newContext({
+          viewport: { width: 390, height: 844 },
+          deviceScaleFactor: 3,
+          isMobile: true,
+          hasTouch: true,
+        });
+        // iPhone Safari has fullscreen only for a <video>. Playwright's
+        // WebKit may say a page has it, so the test takes it away, as
+        // the iPhone does; in the player's sandboxed frame, where no
+        // init script runs, mobile WebKit has no fullscreen API at all.
+        // The test checks both below.
+        await context.addInitScript(() =>
+          Object.defineProperty(Document.prototype, "fullscreenEnabled", {
+            configurable: true,
+            get: () => false,
+          }),
+        );
+        const tab = await context.newPage();
+        const shoot = async (name: string) => {
+          if (shots !== undefined) {
+            fs.mkdirSync(shots, { recursive: true });
+            await tab.screenshot({ path: path.join(shots, `${name}.png`) });
+          }
+        };
+        await tab.goto(`${SITE}/story/${page}`);
+        await tab.locator(".player.loaded").waitFor({ timeout: 30_000 });
+        const inner = tab.frames().find((f) => f.url().includes(player!.path));
+        assert.ok(inner !== undefined, "the player");
+        await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+        for (const frame of [tab.mainFrame(), inner]) {
+          assert.notEqual(
+            await frame.evaluate(() => document.fullscreenEnabled),
+            true,
+            `no fullscreen of an element in ${frame.url()}`,
+          );
+        }
+
+        // The page scrolled a little, the player still in view.
+        const scrolled = await tab.evaluate(() => {
+          scrollTo(0, 60);
+          return {
+            y: scrollY,
+            room: document.documentElement.scrollHeight - innerHeight,
+          };
+        });
+        assert.ok(scrolled.room > 60, `the page scrolls: ${scrolled.room}`);
+        assert.equal(scrolled.y, 60);
+        await shoot("portrait-out");
+
+        // The button shows, and fills the window.
+        const button = (label: string) =>
+          inner.locator(`.transport button[aria-label="${label}"]`);
+        await button("Fullscreen").waitFor({ timeout: 10_000 });
+        await button("Fullscreen").tap();
+        await button("Exit fullscreen").waitFor();
+        /** A device's safe area, in CSS pixels from each edge. */
+        type Insets = {
+          top: number;
+          right: number;
+          bottom: number;
+          left: number;
+        };
+        const NONE: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+        // Playwright's WebKit has no notch: every env(safe-area-inset-*)
+        // is 0. The page reads them through --fill-safe-*, which the test
+        // sets to an iPhone's, and measures them again as the screen
+        // turns (a resize), as it does on the phone.
+        const simulate = (insets: Insets) =>
+          tab.evaluate((i) => {
+            document.getElementById("simulated-safe-area")?.remove();
+            const style = document.createElement("style");
+            style.id = "simulated-safe-area";
+            style.textContent = `:root[data-filling] { ${Object.entries(i)
+              .map(([side, px]) => `--fill-safe-${side}: ${px}px !important;`)
+              .join(" ")} }`;
+            document.head.append(style);
+            dispatchEvent(new Event("resize"));
+          }, insets);
+        const fills = async (
+          width: number,
+          height: number,
+          insets: Insets = NONE,
+        ) => {
+          const filled = await tab.evaluate(() => {
+            const box = document
+              .querySelector(".player[data-filling] iframe")
+              ?.getBoundingClientRect();
+            const header = document.querySelector("header");
+            const still = (el: Element) => {
+              const style = getComputedStyle(el);
+              return `${style.overflow} ${style.overscrollBehavior}`;
+            };
+            return {
+              box:
+                box === undefined
+                  ? null
+                  : [box.left, box.top, box.width, box.height],
+              cover: /viewport-fit=cover/.test(
+                document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+                  ?.content ?? "",
+              ),
+              header:
+                header === null ? null : getComputedStyle(header).visibility,
+              still: [still(document.documentElement), still(document.body)],
+              y: scrollY,
+            };
+          });
+          // The frame covers the whole screen, edge to edge.
+          assert.deepEqual(
+            filled.box,
+            [0, 0, width, height],
+            "the frame fills the screen",
+          );
+          assert.equal(filled.cover, true, "viewport-fit=cover while filled");
+          assert.equal(filled.header, "hidden", "the header is hidden");
+          // Mobile WebKit in Playwright takes no swipe or wheel, so the
+          // test reads that neither the page nor its body scrolls.
+          assert.deepEqual(
+            filled.still,
+            ["hidden none", "hidden none"],
+            "the page holds still",
+          );
+          // Inside, as a native player: the bar runs to the bottom and
+          // both sides, its controls clear of the insets; the scene 16:9,
+          // as large as fits, centered in the room clear of all four.
+          // Polled, while the player hears the insets and lays out again.
+          const look = () =>
+            inner.evaluate((i) => {
+              const rect = (selector: string) => {
+                const r = document
+                  .querySelector(selector)
+                  ?.getBoundingClientRect();
+                return r === undefined
+                  ? null
+                  : { l: r.left, t: r.top, r: r.right, b: r.bottom };
+              };
+              const bar = rect(".bar");
+              const controls = rect(".transport");
+              const stage = rect("svg.stage");
+              const root = document.documentElement;
+              const said = ["top", "right", "bottom", "left"].map((side) =>
+                getComputedStyle(root)
+                  .getPropertyValue(`--vm-safe-${side}`)
+                  .trim(),
+              );
+              if (bar === null || controls === null || stage === null) {
+                return { ok: false, why: "missing", said };
+              }
+              const w = innerWidth;
+              const h = innerHeight;
+              const near = (a: number, b: number) => Math.abs(a - b) <= 1.5;
+              const roomW = w - i.left - i.right;
+              const roomH = bar.t - i.top;
+              const sw = stage.r - stage.l;
+              const sh = stage.b - stage.t;
+              const checks = {
+                filled: root.hasAttribute("data-filled"),
+                said:
+                  said.join(" ") ===
+                  [i.top, i.right, i.bottom, i.left]
+                    .map((n) => `${n}px`)
+                    .join(" "),
+                barToEdges: near(bar.l, 0) && near(bar.r, w) && near(bar.b, h),
+                controlsClear:
+                  controls.l >= i.left - 0.5 &&
+                  controls.r <= w - i.right + 0.5 &&
+                  controls.b <= h - i.bottom + 0.5,
+                sceneClear:
+                  stage.l >= i.left - 0.5 &&
+                  stage.t >= i.top - 0.5 &&
+                  stage.r <= w - i.right + 0.5 &&
+                  stage.b <= bar.t + 0.5,
+                sixteenNine: Math.abs(sw / sh - 16 / 9) < 0.02,
+                asLargeAsFits: near(sw, Math.min(roomW, (roomH * 16) / 9)),
+                centered:
+                  near((stage.l + stage.r) / 2, i.left + roomW / 2) &&
+                  near((stage.t + stage.b) / 2, i.top + roomH / 2),
+              };
+              return {
+                ok: Object.values(checks).every(Boolean),
+                checks,
+                said,
+                bar,
+                controls,
+                stage,
+                w,
+                h,
+              };
+            }, insets);
+          let seen = await look();
+          for (let n = 0; n < 50 && !seen.ok; n++) {
+            await tab.waitForTimeout(100);
+            seen = await look();
+          }
+          assert.ok(
+            seen.ok,
+            `the player inside, with ${JSON.stringify(insets)}: ${JSON.stringify(seen)}`,
+          );
+          return filled.y;
+        };
+        // The page beneath is laid out as it was: still scrolled there.
+        assert.equal(await fills(390, 844), 60);
+        await shoot("portrait-in");
+        // An iPhone held upright: the notch's 59 above, the home bar's 34.
+        const portrait = { top: 59, right: 0, bottom: 34, left: 0 };
+        await simulate(portrait);
+        await fills(390, 844, portrait);
+        await shoot("portrait-safe");
+
+        // Turned on its side, the story as large as the screen allows,
+        // clear of the notch's side, the far corners and the home bar.
+        await simulate(NONE);
+        await tab.setViewportSize({ width: 844, height: 390 });
+        await fills(844, 390);
+        await shoot("landscape-in");
+        const landscape = { top: 0, right: 59, bottom: 21, left: 59 };
+        await simulate(landscape);
+        await fills(844, 390, landscape);
+        await shoot("landscape-safe");
+        await tab.evaluate(() =>
+          document.getElementById("simulated-safe-area")?.remove(),
+        );
+
+        // Leaving puts the page back as it was, scrolled where it was.
+        await button("Exit fullscreen").tap();
+        await button("Fullscreen").waitFor();
+        const back = await tab.evaluate(() => ({
+          filling: document.querySelector("[data-filling]") !== null,
+          header: getComputedStyle(document.querySelector("header")!)
+            .visibility,
+          y: scrollY,
+          viewport: document.querySelector<HTMLMetaElement>(
+            'meta[name="viewport"]',
+          )?.content,
+        }));
+        assert.deepEqual(back, {
+          filling: false,
+          header: "visible",
+          y: 60,
+          viewport: "width=device-width, initial-scale=1",
+        });
+        // And the player holds no insets of its own any more.
+        assert.deepEqual(
+          await inner.evaluate(() => [
+            document.documentElement.hasAttribute("data-filled"),
+            document.documentElement.style.getPropertyValue("--vm-safe-bottom"),
+          ]),
+          [false, ""],
+        );
+        await shoot("landscape-out");
+
+        // Escape leaves it too, as it leaves the browser's own, the page
+        // scrolled where it was, with the button in view.
+        await button("Fullscreen").scrollIntoViewIfNeeded();
+        const y = await tab.evaluate(() => scrollY);
+        await button("Fullscreen").tap();
+        await button("Exit fullscreen").waitFor();
+        await tab.keyboard.press("Escape");
+        await button("Fullscreen").waitFor();
+        assert.equal(await tab.evaluate(() => scrollY), y);
+
+        // An embed on another site's page has no window of its own to
+        // fill: no Fullscreen, where the browser grants none.
+        await tab.goto(`${SITE}/embed/${page}`);
+        await tab.locator(".playing").waitFor({ timeout: 30_000 });
+        const embedded = tab
+          .frames()
+          .find((f) => f.url().includes(player!.path));
+        assert.ok(embedded !== undefined, "the embed's player");
+        await embedded
+          .locator(".transport button")
+          .first()
+          .waitFor({ timeout: 15_000 });
+        await tab.waitForTimeout(500);
+        assert.equal(
+          await embedded
+            .locator('.transport button[aria-label="Fullscreen"]')
+            .count(),
+          0,
+        );
+        await context.close();
+      } finally {
+        await webkit.close();
+      }
     });
 
     void test("a private story is no one else's, by any address, old or new", async () => {
