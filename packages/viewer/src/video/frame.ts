@@ -17,6 +17,7 @@ import { storyFileName } from "@vizmode/core/story";
 import type { ImageTable } from "@vizmode/scene";
 import { createShaper } from "@vizmode/scene";
 import { libraryFor } from "../library.ts";
+import { pictureDataUrl } from "../pictures.ts";
 import type { Source } from "../source.ts";
 import type { ViewerOptions } from "../viewer.ts";
 import { makeVideo, videoUnsupported } from "./encode.ts";
@@ -39,7 +40,7 @@ export interface VideoPageOptions {
    */
   readonly loadMathEngine: ViewerOptions["loadMathEngine"];
   /** Where the story's narration and pictures come from. */
-  readonly source: Pick<Source, "audio" | "image">;
+  readonly source: Pick<Source, "audio" | "picture">;
 }
 
 /** Serves video requests from the window that framed this page. */
@@ -82,11 +83,14 @@ export async function serveVideo(
     table,
   );
   const { source } = o;
+  // Each picture as a data: URL of its bytes: a frame is drawn as an
+  // SVG image, which loads nothing from outside itself, a blob: URL
+  // included.
   const hrefs = new Map<string, string>();
-  for (const { key } of Object.values(table)) {
-    const href = await source.image(key).catch(() => null);
-    if (href !== null) {
-      hrefs.set(key, href);
+  for (const key of new Set(Object.values(table).map((i) => i.key))) {
+    const picture = await source.picture(key).catch(() => null);
+    if (picture !== null) {
+      hrefs.set(key, pictureDataUrl(picture));
     }
   }
   const name = storyFileName(story.title, "story", "mp4");

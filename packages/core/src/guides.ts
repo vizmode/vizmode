@@ -27,15 +27,15 @@ export const PICTURE_WAYS_LOCAL = pictureWays(true);
 function pictureWays(files: boolean): string {
   return [
     'Image shows a PNG, JPEG, GIF or WebP; SVG is not taken. Its "src" is one of:',
-    "- The picture's https address, fetched when the beat is checked and kept with the story. This is how a picture from the web, or from a tool that gives addresses, comes in: give the image's own address, not the page it sits on. It must open without signing in.",
+    "- The picture's https address, fetched once when the beat is checked and stored with the story. This is how a picture from the web, or from a tool that gives addresses, comes in: give the image's own address, not the page it sits on. It must open without signing in.",
     ...(files
       ? [
-          '- Its file on this computer, by its absolute file: address, "file:///Users/ada/rex.jpg", read when the beat is checked and kept with the story.',
+          '- Its file on this computer, by its absolute file: address, "file:///Users/ada/rex.jpg", read when the beat is checked and stored with the story.',
         ]
       : []),
     `- A data: URL, "data:image/png;base64,…", for a small picture: one call's arguments are at most ${MAX_ARGUMENTS / 1024} KB.`,
     `- A name ${files ? "scene_picture, or vizmode image rex.jpg run by the person or a coding agent," : "scene_picture"} stored it under. scene_picture takes a picture's data, up to ${MAX_IMAGE_BYTES / (1024 * 1024)} MB: an image another tool returned, {"type": "image", "data": "…", "mimeType": "image/png"}, as it is, or a data: URL. In code mode, pass a tool's image result straight in, and its data never enters your context.`,
-    `A picture given ${files ? "by file or as data" : "as data"} is named in the beat by the name it is stored under, and the readout's "pictures" line lists what the story holds. A picture you were only shown, such as one pasted into the chat, cannot be passed on: ask for its address${files ? " or its file" : ""}.`,
+    `However it is given, by address, ${files ? "by file, " : ""}or as data, the story stores the picture itself and names it: the beat comes back giving that name, a note says which, and the readout's "pictures" line lists the names. The same address again is the same picture, never fetched again. A picture you were only shown, such as one pasted into the chat, cannot be passed on: ask for its address${files ? " or its file" : ""}.`,
   ].join("\n");
 }
 

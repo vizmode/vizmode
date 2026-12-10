@@ -16,7 +16,8 @@ import {
   sharingOf,
   siteLinkOf,
 } from "./share.ts";
-import type { SessionState, Source } from "./source.ts";
+import { pictureDataUrl } from "./pictures.ts";
+import type { Picture, SessionState, Source } from "./source.ts";
 
 /**
  * How often to look while narration may still be on its way, and for
@@ -95,14 +96,24 @@ export class McpSource implements Source {
     return (await this.#asset(key, "audio")).bytes.buffer as ArrayBuffer;
   }
 
-  /** A picture as a data: URL: a view in the conversation reaches no server. */
+  /**
+   * A picture as a data: URL made from its bytes: a view in the
+   * conversation reaches no server, and a host's policy may let it load
+   * images only as data (Claude's allows no blob:).
+   */
   async image(key: string): Promise<string> {
+    return pictureDataUrl(await this.picture(key));
+  }
+
+  async picture(key: string): Promise<Picture> {
     const { bytes, type } = await this.#asset(key, "picture");
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    }
-    return `data:${type};base64,${btoa(binary)}`;
+    return {
+      bytes: bytes.buffer.slice(
+        bytes.byteOffset,
+        bytes.byteOffset + bytes.byteLength,
+      ) as ArrayBuffer,
+      type,
+    };
   }
 
   /** An asset's bytes and type, in the pieces the server hands out. */

@@ -9,7 +9,7 @@
 import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
 import type { StoryBundle } from "@vizmode/core/story";
 import type { Prefs } from "./prefs.ts";
-import type { SessionState, Source } from "./source.ts";
+import type { Picture, SessionState, Source } from "./source.ts";
 
 /**
  * Where a page keeps the person's settings for the story it carries,
@@ -50,12 +50,24 @@ export class StaticSource implements Source {
     return Promise.resolve(decode(asset.data).buffer);
   }
 
+  /** The picture the page carries, as a data: URL of its own bytes. */
   image(key: string): Promise<string> {
     const asset = this.#story.images?.[key];
     if (asset === undefined) {
       return Promise.reject(new Error(`the page carries no picture ${key}`));
     }
     return Promise.resolve(`data:${asset.type};base64,${asset.data}`);
+  }
+
+  picture(key: string): Promise<Picture> {
+    const asset = this.#story.images?.[key];
+    if (asset === undefined) {
+      return Promise.reject(new Error(`the page carries no picture ${key}`));
+    }
+    return Promise.resolve({
+      bytes: decode(asset.data).buffer,
+      type: asset.type,
+    });
   }
 
   /**
