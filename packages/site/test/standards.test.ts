@@ -8,7 +8,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { STANDARDS, STANDARDS_SCOPE } from "@vizmode/core/standards";
+import {
+  OPEN_DISCUSSION,
+  STANDARDS,
+  STANDARDS_SCOPE,
+} from "@vizmode/core/standards";
 import { RESERVED } from "../src/contract/handles.ts";
 import {
   NEVER_DECLINED,
@@ -42,6 +46,15 @@ void suite("the gallery standards page", () => {
     assert.match(page, /STANDARDS_NOTES/);
     assert.match(page, /STANDARDS_PRINCIPLE/);
     assert.match(page, /STANDARDS_SCOPE/);
+    // Open discussion leads, above the scope and the standards.
+    assert.match(page, /OPEN_DISCUSSION\.map/);
+    assert.match(page, /SECOND_CHECK/);
+    assert.ok(
+      page.indexOf("OPEN_DISCUSSION.map") < page.indexOf("{STANDARDS_SCOPE}"),
+    );
+    assert.ok(
+      page.indexOf("OPEN_DISCUSSION.map") < page.indexOf("STANDARDS.map"),
+    );
     for (const s of STANDARDS) {
       assert.ok(!page.includes(s.held), `${s.id}'s words are not copied in`);
     }
@@ -74,6 +87,23 @@ void suite("the gallery standards page", () => {
         "Messages to reviewers",
       ],
     );
+  });
+
+  void test("open discussion comes first, and abuse must be shown", () => {
+    assert.match(
+      OPEN_DISCUSSION[0]!,
+      /^Open discussion comes first\. Ignorance protects abuse/,
+    );
+    assert.ok(
+      OPEN_DISCUSSION.some((p) =>
+        p.startsWith("A story is approved unless abuse is shown."),
+      ),
+    );
+    assert.ok(OPEN_DISCUSSION.some((p) => p.startsWith("Intent decides.")));
+    // Each standard's hold line names doing a thing, never discussing it.
+    for (const s of STANDARDS) {
+      assert.doesNotMatch(s.held, /lesson needs|examines them or means them/);
+    }
   });
 
   void test("gives each standard its own anchor, and a date", () => {
