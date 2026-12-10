@@ -14,6 +14,7 @@ import {
   GUIDE_ANSWER_BUDGET,
   STORY_TITLE_LIMIT,
 } from "@vizmode/core";
+import { annotationProblems } from "../../core/test/annotations.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
@@ -110,12 +111,61 @@ void suite("vizmode serve over MCP", () => {
           `${name} sends the model to the manual`,
         );
       }
+      // A client that shows tool names only until it searches shows
+      // this first: what the tool gives, and that a first beat needs it.
       assert.match(
         tools.find((t) => t.name === "scene_guide")?.description ?? "",
-        /^Start here/,
+        /^Returns the manual and its guides, how to write a VizMode scene: what a first beat in a conversation is written from\./,
       );
     } finally {
       await client.close();
+    }
+  });
+
+  void test("every tool it lists carries the annotations the directory reviews, to Claude Code and to a client that shows views", async () => {
+    for (const [name, views] of [
+      ["claude-code", false],
+      ["claude-ai", true],
+    ] as const) {
+      const transport = new StdioClientTransport({
+        command: process.execPath,
+        args: [cli, "serve", "--no-open", "-s", `hints-${name}`, "--port", "0"],
+        env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+        stderr: "pipe",
+      });
+      const client = new Client(
+        { name, version: "0" },
+        views
+          ? {
+              capabilities: {
+                extensions: {
+                  "io.modelcontextprotocol/ui": {
+                    mimeTypes: ["text/html;profile=mcp-app"],
+                  },
+                },
+              },
+            }
+          : {},
+      );
+      await client.connect(transport);
+      try {
+        const { tools } = await client.listTools();
+        const names = tools.map((t) => t.name);
+        assert.ok(names.includes("scene_series_change"), name);
+        for (const shown of [
+          "scene_show",
+          "scene_view_state",
+          "scene_view_asset",
+          "scene_view_chunk",
+          "scene_view_event",
+          "scene_view_report",
+        ]) {
+          assert.equal(names.includes(shown), views, `${name}: ${shown}`);
+        }
+        assert.deepEqual(annotationProblems(tools), [], name);
+      } finally {
+        await client.close();
+      }
     }
   });
 
@@ -147,6 +197,7 @@ void suite("vizmode serve over MCP", () => {
         "scene_remove_beat",
         "scene_reset",
         "scene_series",
+        "scene_series_change",
       ]);
       const beatTool = tools.find((t) => t.name === "scene_beat")!;
       // Claude Code shows no views: scene_show is left out, and a beat

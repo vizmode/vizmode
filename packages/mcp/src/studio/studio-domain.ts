@@ -269,8 +269,9 @@ export class StudioDomain extends DurableObject<Env> {
 
   /**
    * What the person's list shows as each of these stories' title, or
-   * what it says first for want of one, for the model's scene_series;
-   * null for neither, or a story not the person's.
+   * what it says first for want of one, for the model's scene_series
+   * and scene_series_change; null for neither, or a story not the
+   * person's.
    */
   storyTitles(storyIds: readonly string[]): (string | null)[] {
     const context = required(this);

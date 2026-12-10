@@ -30,7 +30,7 @@ WORKFLOW
 - If a scene_show tool is available, call it once at the start of each reply that commits beats, before the first scene_beat: it opens the view in the conversation where all of this reply's beats play, in order. Not again in the same reply.
 - Name the story on its first beat with "story" (BEAT below).
 - One subject, one story. When the user moves on to a new subject, start a new story with scene_new, which keeps this one as it is (scene_open reopens it). A follow-up on the same subject, even a big turn, continues this story, in a new scene if the picture changes. When the user pastes a link to a VizMode story to build on, scene_new with "from": the link makes a copy of it, theirs to change or add to.
-- A series is the user's own stories in an order, like a course's lessons. Put a story in one ("story": {"series": "a title"} on its first beat, which makes the series the first time the title is named) only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or asks for the next story on the same subject. Never because two stories share a topic. When you start one, say so in one sentence ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime"). A series starts private; never share, publish or reorder one unasked: sharing and publishing are the user's, where they share their stories. For the next story of a series, scene_new with "library" carries the components it reuses. scene_series lists the user's series and each one's stories, to find a series from another conversation.
+- A series is the user's own stories in an order, like a course's lessons. Put a story in one ("story": {"series": "a title"} on its first beat, which makes the series the first time the title is named) only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or asks for the next story on the same subject. Never because two stories share a topic. When you start one, say so in one sentence ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime"). A series starts private; never share, publish or reorder one unasked: sharing and publishing are the user's, where they share their stories. For the next story of a series, scene_new with "library" carries the components it reuses. scene_series lists the user's series and each one's stories, to find a series from another conversation; scene_series_change arranges one as the user asks.
 - Each scene_beat commits one beat; a reply may commit several, one after another. Before committing a beat that adds or moves several things, run it through scene_check: it returns the same errors and warnings plus a picture of where the beat ends, and commits nothing. Fix what it shows, then commit with scene_beat {"checked": true}, which commits the beat the check sent without sending it again; "edits" beside "checked" change that beat first, in scene_check to see the fix or in scene_beat to commit it, and "params" or "story" beside it join the beat's own.
 - Treat warnings as defects: a line through someone's text, a node crowding the edge, text too small. Each costs the viewer.
 - If a beat is rejected, fix exactly what the errors name and resubmit. After three failed tries, stop and say in one sentence what the beat meant to show.
@@ -157,46 +157,50 @@ export function manual(library: Library): string {
 
 /**
  * The scene_beat description: what a scene is for, and where to read how
- * to write one. Short enough that every client shows all of it.
+ * to write one. Short enough that every client shows all of it. Like
+ * every description, it says what the tool does and when it helps, and
+ * never orders a call: the directory's review refuses a description
+ * that does (notebooks/hosting.md, 2026-12-10).
  */
 export const BEAT_PRIMER =
-  'Commit one beat of the scene: a chapter of spoken narration and the changes to the picture it shows. The scene persists across turns. A scene draws the thing itself, its parts and what they do; labels, charts and equations support the drawing and never stand in for it. If no standard component draws what you are explaining, write one: a component of your own, in TypeScript, in the beat\'s "library" (scene_guide topic "components"). Before your first beat in a conversation, read the manual, scene_guide with no topic: it gives the beat format, the components and how to draw; then the guide for each kind of visual you use. Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". Check a beat that adds or moves several things with scene_check first, then commit it with {"checked": true} rather than sending it again.';
+  'Commits one beat of the scene: a chapter of spoken narration and the changes to the picture it shows. The scene persists across turns. A scene draws the thing itself, its parts and what they do; labels, charts and equations support the drawing and never stand in for it. What no standard component draws, a component of the beat\'s own draws, in TypeScript in its "library" (scene_guide topic "components"). The beat format, the components and how to draw are in the manual, scene_guide with no topic, which a first beat in a conversation is written from, and each kind of visual has its own guide. Colors: ink white gray blue teal green yellow gold orange red pink purple, each also -light and -dark, or "#rrggbb". {"checked": true} commits the beat scene_check last checked without sending it again, for a beat that adds or moves several things and was checked first.';
 
 /**
- * The scene_guide description: the first call, before any beat. A client
- * that shows a model only tool names until it searches shows it this
- * when it searches for VizMode's tools, so it says where to start.
+ * The scene_guide description: what a first beat is written from. A
+ * client that shows a model only tool names until it searches shows it
+ * this when it searches for VizMode's tools, so it opens with what the
+ * tool gives and when it is needed.
  */
 export const GUIDE_PRIMER =
-  'Start here: the manual and its guides. Before your first beat in a conversation, call scene_guide with no topic: the manual says how to draw what you are explaining as a live, narrated, animated scene, and gives the beat format, every component and the guides. Then read the guide for each kind of visual before first using it: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
+  'Returns the manual and its guides, how to write a VizMode scene: what a first beat in a conversation is written from. scene_guide with no topic returns the manual, which says how to draw what is being explained as a live, narrated, animated scene, and gives the beat format, every component and the guides. A topic returns one guide, for a kind of visual not used yet in the conversation: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
 
 /** What scene_guide's topic says. */
 export const TOPIC_PRIMER =
   'Leave it out for the manual, which lists the guides; or a guide\'s topic; or one part of a guide in parts, such as "diagrams/sequence".';
 
 export const SHOW_PRIMER =
-  "Show the VizMode scene in this reply: opens one view in the conversation, which plays every beat you commit in this reply, in order, as each commits. Call it once at the start of each reply that will commit beats (new ones or replacements), before the first scene_beat, and not again in that reply. A reply that commits no beats doesn't call it. The view waits quietly until the first beat arrives, so call it before you plan the beat, not after. If the scene needs reopening with scene_open, or a new story starting with scene_new, do that first.";
+  "Shows the VizMode scene in this reply: opens one view in the conversation, which plays every beat committed in this reply, in order, as each commits. It is for a reply that will commit beats (new ones or replacements): one call, before the reply's first scene_beat, opens the view all of them play in, and a second call in the same reply would start another view, splitting them. A reply that commits no beats has no use for it. The view waits quietly until the first beat arrives, so it can open before the beat is planned. A view shows the story open when it was called, so scene_open or scene_new, when the reply needs one, comes before it.";
 
 export const GET_PRIMER =
-  'Read the open scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session\'s components, any issues, and what the user did in the viewer since you last looked (dragged sliders, clicks, replays). Call it at the start of every turn while a scene is open, and react to what the user did. With "beat", it returns that beat\'s JSON as committed instead, the text a replacement\'s "edits" change.';
+  'Reads the open scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session\'s components, any issues, and what the user did in the viewer since it was last read (dragged sliders, clicks, replays). While a scene is open, it is how a turn learns what the user did there since the last one, which the reply may answer. With "beat", it returns that beat\'s JSON as committed instead, the text a replacement\'s "edits" change.';
 
 export const FRAME_PRIMER =
-  'Render a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Or give "at" instead of step: a word of the beat\'s narration, written as a step\'s "at" is ("spiral", "spiral#2", "l2:spiral", "start", "end"), to see the picture mid-motion as that word begins; a change anchored to that word is only just starting there. "params" draws with other param values, as if the user had moved a slider or turned an orbit, and stores nothing: "params": {"yaw": 60}. "sweep" draws the same moment at several values as one contact sheet, as scene_check\'s does: "sweep": {"k": [3, 7, 12]}, every combination of several params, up to 24 pictures. A line beside the picture names the moment it drew, such as "b2 after step 5 of 9": check it is the one you meant.';
+  'Renders a PNG of a committed state: the end of the latest beat by default, or of a given beat, or the state after a given step of it (steps count from 1, says included). Or give "at" instead of step: a word of the beat\'s narration, written as a step\'s "at" is ("spiral", "spiral#2", "l2:spiral", "start", "end"), to see the picture mid-motion as that word begins; a change anchored to that word is only just starting there. "params" draws with other param values, as if the user had moved a slider or turned an orbit, and stores nothing: "params": {"yaw": 60}. "sweep" draws the same moment at several values as one contact sheet, as scene_check\'s does: "sweep": {"k": [3, 7, 12]}, every combination of several params, up to 24 pictures. A line beside the picture names the moment it drew, such as "b2 after step 5 of 9", to confirm it is the one meant.';
 
 export const FILM_PRIMER =
-  'Film a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word being spoken, and with any notes sounding and each Tone\'s pitch. Use it to check motion that one frame cannot show: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';
+  'Films a committed beat: one PNG contact sheet of frames spread evenly over it (8 by default, "frames" for 2 to 24), each labeled with its time, line and the word being spoken, and with any notes sounding and each Tone\'s pitch. It shows motion that one frame cannot: a curve drawing on, a spiral turning, a packet crossing a diagram, things arriving on their words. "from" and "to" narrow it to a stretch between two words ("from": "chirp", "to": "l4:proton"), to look closely at a short change. "params" films with other param values, as scene_frame does: "params": {"yaw": 60}.';
 
 export const CHECK_PRIMER =
-  'Check a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored or shown. Use it before scene_beat whenever a beat adds or moves several things, and fix what it shows. With "replace": "b6" it checks the beat in place of b6, and every beat after it against it. Then scene_beat {"checked": true} commits the beat it checked without sending it again; "edits" beside "checked" change it first, here or there. Components it sends stay pending for the next check or beat ("Gear": null drops one). "sweep": {"st": [3.5, 3.56, 3.8]} draws the end at each value of a param instead, as one contact sheet, to see a mechanism in several positions. "at": ["opens", "cut"] draws it as those words begin instead, then its end, to see its middle. "parts": "gear" lists every keyed part a node draws, and where.';
+  'Checks a beat without committing it: the same input as scene_beat, the same errors and warnings, and a PNG of the scene where the beat would end. Nothing is stored or shown. It is for a beat that adds or moves several things, to see and fix it before scene_beat commits it. With "replace": "b6" it checks the beat in place of b6, and every beat after it against it. Then scene_beat {"checked": true} commits the beat it checked without sending it again; "edits" beside "checked" change it first, here or there. Components it sends stay pending for the next check or beat ("Gear": null drops one). "sweep": {"st": [3.5, 3.56, 3.8]} draws the end at each value of a param instead, as one contact sheet, to see a mechanism in several positions. "at": ["opens", "cut"] draws it as those words begin instead, then its end, to see its middle. "parts": "gear" lists every keyed part a node draws, and where.';
 
 export const REMOVE_PRIMER =
-  'Take back the latest beat, as if it had never been committed: the scene returns to where the beat before it ended, the viewer drops it, and the next beat committed takes its id. Name it, such as "b7"; only the latest can be removed, since every beat builds on the ones before it. To fix an earlier beat, replace it instead: scene_beat with "replace": "b4" and the whole beat, or "edits" to it.';
+  'Takes back the latest beat, as if it had never been committed: the scene returns to where the beat before it ended, the viewer drops it, and the next beat committed takes its id. It is named, such as "b7", and only the latest can be removed, since every beat builds on the ones before it. An earlier beat is fixed by replacing it instead: scene_beat with "replace": "b4" and the whole beat, or "edits" to it.';
 
 export const LIBRARY_PRIMER =
-  'List the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own, or part of it with "lines": [40, 90] or "find": "text"; "props": true gives the props alone. Readouts mark each of your components with a short hash of its source, to see when a copy you hold differs.';
+  'Lists the components this session can use, standard and its own, one a line with what each is and the guide that covers it. "names" gives the full props of several at once, "name" of one, or the TypeScript source of one of your own, or part of it with "lines": [40, 90] or "find": "text"; "props": true gives the props alone. Readouts mark each of your components with a short hash of its source, to see when a copy you hold differs.';
 
 export const RESET_PRIMER =
-  'Start the session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. Only when the user asks to start this story over; for a new subject, scene_new starts a new story and keeps this one; to fix a beat, replace it (scene_beat with "replace").';
+  'Starts the session over: an empty scene and no components of its own, and the record of what the user did in the viewer is gone. It is for when the user asks to start this story over. For a new subject, scene_new starts a new story and keeps this one; a wrong beat is fixed by replacing it (scene_beat with "replace").';
 
 /**
  * scene_new's description: a new story in the same conversation, empty
@@ -204,11 +208,11 @@ export const RESET_PRIMER =
  * since a fork is a new story that starts from somewhere.
  */
 export const NEW_PRIMER =
-  'Start a new story in this conversation and keep the current one as it is: scene_open reopens it by its session name. Use it when the user moves on to a new subject. A follow-up on the same subject, even a big turn, continues the current story instead, in a new scene if the picture changes. With "from", the new story begins as a copy of a shared or published one, from the link the user pasted: its beats, components, narration and sources, the user\'s own to change (scene_beat with "replace") or add to; the original never changes. Every readout after this names the new story\'s session.';
+  'Starts a new story in this conversation and keeps the current one as it is: scene_open reopens it by its session name. It is for when the user moves on to a new subject. A follow-up on the same subject, even a big turn, continues the current story instead, in a new scene if the picture changes. With "from", the new story begins as a copy of a shared or published one, from the link the user pasted: its beats, components, narration and sources, the user\'s own to change (scene_beat with "replace") or add to; the original never changes. Every readout after this names the new story\'s session.';
 
 /** The scene_picture description. */
 export const PICTURE_PRIMER =
-  'Store a picture in the story under a name, to show with an Image whose "src" is that name. Give an image another tool returned, {"type": "image", "data": "<base64>", "mimeType": "image/png"}, as it is, or a data: URL: a PNG, JPEG, GIF or WebP, up to 8 MB. In code mode, pass another tool\'s image result straight in (its result.content[0]), so its data never enters your context. A picture with an https address needs no call: give the address as "src". A name a committed beat shows keeps its picture: give a new one another name.';
+  'Stores a picture in the story under a name, to show with an Image whose "src" is that name. It takes an image another tool returned, {"type": "image", "data": "<base64>", "mimeType": "image/png"}, as it is, or a data: URL: a PNG, JPEG, GIF or WebP, up to 8 MB. In code mode, another tool\'s image result passes straight in (its result.content[0]), so its data never enters the context. A picture with an https address needs no call: the address goes in "src". A name a committed beat shows keeps its picture, so a new picture takes another name.';
 
 /** What scene_new's "from" says. */
 export const FROM_PRIMER =
@@ -227,15 +231,24 @@ export const CARRY_PRIMER =
  * one unasked only for a plain sequence.
  */
 export const SERIES_FIELD_PRIMER =
-  'The series this story is part of, by its title or id: the story joins its end, and a title the user has no series by makes a new private one. {"title", "description"} describes the series too; null takes the story out. Only for plain sequences: lessons, chapters or parts the user asked for, or the next story on the same subject; never because two stories share a topic. When you start one, tell the user in one sentence.';
+  'The series this story is part of, by its title or id: the story joins its end, and a title the user has no series by makes a new private one. {"title", "description"} describes the series too; null takes the story out. Only for plain sequences: lessons, chapters or parts the user asked for, or the next story on the same subject; never because two stories share a topic. A series started this way is news to the user, said in one sentence of the reply.';
 
 /**
  * scene_series' description (#173): the user's series, to find one
- * from another conversation and to arrange one when asked. It says
- * what it never does, so the model declines those plainly.
+ * from another conversation. It reads and changes nothing; changes are
+ * scene_series_change's, so a client can tell reading from writing
+ * (notebooks/hosting.md, 2026-12-10).
  */
 export const SERIES_PRIMER =
-  'The user\'s series: their own stories in an order, as a course\'s lessons or a book\'s chapters. With nothing, lists their series. With "series", a title or id, lists its stories in order, each with the session name scene_open takes, as when the user asks for the next one in a series from another conversation. Beside "series": "title" and "description" rename and describe it, "order" reorders it, "add": true puts this story at its end (making the series if none has that title), "remove": true takes this story out. A story is in one series at most. Change a series only as the user asks, and never reorder one unasked. This tool never shares or publishes a series, nor changes its cover: only the user does those, where they share their stories, so if asked, say so.';
+  "Lists the user's series: their own stories in an order, as a course's lessons or a book's chapters. With nothing, lists their series. With \"series\", a title or id, lists its stories in order, each with the session name scene_open takes, as when the user asks for the next one in a series from another conversation. A story is in one series at most. It changes nothing; scene_series_change renames, describes and reorders a series, and adds or removes this story.";
+
+/**
+ * scene_series_change's description: arranging a series when asked. It
+ * says what neither series tool does, so the model declines those
+ * plainly.
+ */
+export const SERIES_CHANGE_PRIMER =
+  'Changes one of the user\'s series, their own stories in an order, as a course\'s lessons. With "series", a title or id: "title" and "description" rename and describe it, "order" reorders it, "add": true puts this story at its end (making the series if none has that title), "remove": true takes this story out. "remove": true alone takes this story out of whatever series it is in. A story is in one series at most. Change a series only as the user asks, and never reorder one unasked. Neither this tool nor scene_series shares or publishes a series, nor changes its cover: only the user does those, where they share their stories, so if asked, say so. scene_series lists the series and their stories.';
 
 /** What scene_new's "trust" says. */
 export const TRUST_PRIMER =
