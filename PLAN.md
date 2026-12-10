@@ -734,7 +734,8 @@ The mockups were drawn on the site's own CSS with real posters, and looked at in
 
 Decided by the coordinator after review (2026-12-08). The first draft had no tool, but `story.series` alone works within one conversation and breaks across them: asked next week to "add an episode on hooks to my Claude Code series", the AI couldn't find the series, see its stories, or open the latest to match it. So the AI gets one small tool, and keeps `story.series` for the common case.
 - **`story.series` on scene_beat:** a string, or `{"title", "description"}`, or null to take the story out. It joins the end of the series, which is made the first time its title is named. Its description stays within budget.
-- **`scene_series` (new):** with no arguments, the person's series (title, story count, visibility); with `"series"`, that series' stories in order, each with its title and the name scene_open takes. Setting: a series' `title` and `description`, its `order` (story names), and `add` or `remove` of the current story. It never shares, publishes or changes a cover: those stay with the person on the site, as publishing a story does.
+- **`scene_series` (new, read-only):** with no arguments, the person's series (title, story count, visibility); with `"series"`, that series' stories in order, each with its title and the name scene_open takes.
+- **`scene_series_change` (new):** a series' `title` and `description`, its `order` (story names), and `add` or `remove` of the current story. Reading and changing are two tools because the Connectors Directory rejects a tool that does both (notebooks/hosting.md, 2026-12-10). Neither shares, publishes or changes a cover: those stay with the person on the site, as publishing a story does.
 - **When the AI makes one (discretion, within limits):**
   - It starts a series on its own only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or keeps asking for the next one on the same subject. Never because two stories share a topic.
   - It tells the user in one sentence when it does ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime").
@@ -753,7 +754,7 @@ Decided by the coordinator after review (2026-12-08). The first draft had no too
    - the gallery's series cards and folding, profiles, featured.
    - Verified by e2e on the local stack: visibility at each state, numbering without gaps, unpublishing and deletion, a folded snapshot, the 404s. Then screenshots to the user at phone and desktop width, in both themes.
 3. **The person's own series on the site:** My stories' Series tab and dialog, the owner's series page (reorder, add, remove, Edit details), and its Share sheet with Publish. This serves the book reports.
-4. **The AI's side:** `story.series` and `scene_series`, readouts naming a story's series, and the discretion rules above, measured with test sessions as the category was: does Claude group only what was meant to go together, and say so when it does?
+4. **The AI's side:** `story.series`, `scene_series` and `scene_series_change`, readouts naming a story's series, and the discretion rules above, measured with test sessions as the category was: does Claude group only what was meant to go together, and say so when it does?
 
 **Settled at review:** a series holds its author's own stories (to include someone else's, copy it first; mixing others' stories is a later step, if wanted). One series per story. On a phone, no extra "Next" line above the title: the panel and the Up next card are enough.
 

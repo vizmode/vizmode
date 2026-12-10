@@ -1,10 +1,10 @@
 /**
  * A person's series as their stories' sessions read and change them
- * (core's SeriesKeeper): the model's `"story": {"series"}` and
- * scene_series, on the studio's series (series-ops.ts), every change
- * by "model". A series is named to the model by its page's id, the one
- * /series/<page> shows, which the PublicDomain keeps (series-page/);
- * who may see it is read there too.
+ * (core's SeriesKeeper): the model's `"story": {"series"}`, scene_series
+ * and scene_series_change, on the studio's series (series-ops.ts),
+ * every change by "model". A series is named to the model by its page's
+ * id, the one /series/<page> shows, which the PublicDomain keeps
+ * (series-page/); who may see it is read there too.
  *
  * Only the person's own series and stories are reached: the studio is
  * the person's, a page id is taken only for a series of that studio,
