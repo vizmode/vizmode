@@ -29,7 +29,7 @@ import { runReview } from "../scripts/review.ts";
 import type { SubmissionPage } from "../scripts/review.ts";
 import { addressRefusal } from "../src/picture/picture.ts";
 import { TEST_PNG, TEST_WEB_ASKED } from "../src/picture/picture-test-web.ts";
-import { narrated } from "./narration.ts";
+import { narrated, rowsOf } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import {
   LICENSED,
@@ -247,12 +247,18 @@ void suite(
       assert.equal(r.isError, false, r.text);
       assert.match(r.text, /^ok: committed b1\./);
       const id = sessionOf(r.text);
-      assert.match(
-        r.text,
-        /^pictures \(Image "src"\): https:\/\/images\.example\.com\/to-dot\.png \(4×3\)$/m,
-      );
-      // Fetched by the redirect, once: a beat that shows it again asks
-      // nothing more of the web.
+      // Stored with the story under a name, which the beat gives.
+      const stored = `the picture ${WEB}/to-dot.png is stored as "to-dot", and the beat names it so`;
+      assert.ok(r.text.includes(stored), r.text);
+      assert.match(r.text, /^pictures \(Image "src"\): to-dot \(4×3\)$/m);
+      const b1 = await call(ada.client, "scene_get", {
+        session: id,
+        beat: "b1",
+      });
+      assert.match(b1.text, /"src": ?"to-dot"/, b1.text);
+      assert.ok(!b1.text.includes("images.example.com"), b1.text);
+      // Fetched by the redirect, once: a beat that gives the address
+      // again is given the name, and asks nothing more of the web.
       const again = await call(ada.client, "scene_beat", {
         session: id,
         script: [
@@ -261,6 +267,7 @@ void suite(
         ],
       });
       assert.equal(again.isError, false, again.text);
+      assert.ok(again.text.includes(stored), again.text);
       assert.deepEqual(asked(), [`${WEB}/to-dot.png`, DOT]);
 
       // Shared, its snapshot names the picture by its key, and serves
@@ -273,7 +280,7 @@ void suite(
       const content = (await (
         await raw("revision", page, view.revision, "story")
       ).json()) as StoryContent;
-      const key = content.beats.at(-1)!.images![`${WEB}/to-dot.png`]!.key;
+      const key = content.beats.at(-1)!.images!["to-dot"]!.key;
       assert.match(key, /^image-[0-9a-f]{20}\.png$/);
       const served = await raw("revisionAsset", page, view.revision, key);
       assert.equal(served.status, 200);
@@ -310,7 +317,7 @@ void suite(
       const owner = await stories<StoryView>("story", page, ada.id);
       assert.ok(owner.access === "owner");
       assert.deepEqual(owner.publishing.pictures, [
-        { name: `${WEB}/to-dot.png`, from: `${WEB}/to-dot.png` },
+        { name: "to-dot", from: `${WEB}/to-dot.png` },
       ]);
       const unsaid = await stories<Outcome>("publish", ada.id, id, LICENSED);
       assert.ok(!unsaid.ok);
@@ -359,6 +366,86 @@ void suite(
       }
       assert.ok(kinds.includes("picture"), `review saw ${kinds.join(", ")}`);
       assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a picture a story holds under its address, as stories once did, is kept, and a new beat giving the address names it, unfetched", async () => {
+      const dee = await signedIn("dee.pictures@example.com");
+      try {
+        const r = await call(dee.client, "scene_beat", showing(DOT));
+        assert.equal(r.isError, false, r.text);
+        const id = sessionOf(r.text);
+        // Made as a story stored a fetched picture before: under its
+        // address, which its beat gives.
+        const fetched = asked().length;
+        const rows = (query: string) => rowsOf(s, "StoryDomain", id, query);
+        await rows(
+          `UPDATE Image SET name = '${DOT}' WHERE storyId = '${id}' AND name = 'dot'`,
+        );
+        await rows(
+          `UPDATE Beat SET entry = replace(replace(entry, '"src":"dot"', '"src":"${DOT}"'), '"dot":{', '"${DOT}":{') WHERE storyId = '${id}'`,
+        );
+        await s.server.getWorker().evictDurableObject("StoryDomain", {
+          name: id,
+          webSockets: "close",
+        });
+        const legacy = await call(dee.client, "scene_get", {
+          session: id,
+          beat: "b1",
+        });
+        assert.ok(legacy.text.includes(`"src":"${DOT}"`), legacy.text);
+        const [before] = await rows(
+          `SELECT entry FROM Image WHERE storyId = '${id}' AND name = '${DOT}'`,
+        );
+        assert.ok(before !== undefined);
+
+        const again = await call(dee.client, "scene_beat", {
+          session: id,
+          script: [
+            { say: "Larger." },
+            { set: "p0", props: { src: DOT, height: 3 } },
+          ],
+        });
+        assert.equal(again.isError, false, again.text);
+        assert.ok(
+          again.text.includes(
+            `the picture ${DOT} is stored as "dot", and the beat names it so`,
+          ),
+          again.text,
+        );
+        // Never fetched again: its bytes came from the story's own.
+        assert.equal(asked().length, fetched);
+        // The old entry is as it was; the name is beside it, for the
+        // same bytes, from the same address; the readout says the name.
+        const images = await rows(
+          `SELECT name, entry FROM Image WHERE storyId = '${id}' ORDER BY name`,
+        );
+        assert.deepEqual(
+          images.map((i) => i["name"]),
+          ["dot", DOT],
+        );
+        assert.equal(images[1]!["entry"], before["entry"]);
+        const was = JSON.parse(String(before["entry"])) as {
+          key: string;
+          from: string;
+        };
+        const now = JSON.parse(String(images[0]!["entry"])) as typeof was;
+        assert.equal(now.key, was.key);
+        assert.equal(now.from, DOT);
+        assert.match(again.text, /^pictures \(Image "src"\): dot \(4×3\)$/m);
+        const b2 = await call(dee.client, "scene_get", {
+          session: id,
+          beat: "b2",
+        });
+        assert.match(b2.text, /"src": ?"dot"/, b2.text);
+        // Its first beat, kept, still draws the picture by its address.
+        const frame = await call(dee.client, "scene_frame", {
+          session: id,
+          beat: "b1",
+        });
+        assert.equal(frame.isError, false, frame.text);
+      } finally {
+        await dee.client.close();
+      }
     });
 
     void test("what must not be fetched is refused, the address named, and what works said", async () => {
