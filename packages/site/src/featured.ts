@@ -11,9 +11,12 @@
  * which reads each story's card and posters from the live gallery
  * (scripts/featured.ts), refuses any id that is not published, and
  * writes them here to commit: the cards to featured.json, the posters
- * to featured/ beside src/, which scripts/assets.ts copies to
- * public/featured/. The build itself never asks the gallery; but a
- * deploy first checks that every featured story is still in it
+ * to featured/ beside src/, which the home page imports, so the build
+ * serves each at an address named by its digest, kept for good. These
+ * are the site's own copies, never a revision's address: an approved
+ * change to a featured story retires its revision, and the home page
+ * must never show a broken picture. The build itself never asks the
+ * gallery; but a deploy first checks that every featured story is still in it
  * (scripts/featured-gallery.ts), and refuses if one isn't, so a story
  * its author unpublished or deleted comes off the home page at the
  * next deploy, as the privacy page says.
@@ -33,14 +36,17 @@ export const FEATURED: readonly string[] = [
   "aORUaN8z22wx", // Soft scrambled eggs
 ];
 
-/** A featured story's or series' card, and where its poster is served. */
+/** A featured story's or series' card, and its committed poster. */
 export interface Featured {
   readonly story: CompactStory | CompactSeries;
-  /** The dark poster; the light one sits beside it (poster.ts). */
+  /**
+   * The dark poster, as a path from the site's package; the light one
+   * sits beside it (poster.ts).
+   */
   readonly poster: string;
 }
 
-/** Where a featured story's dark poster is served from. */
+/** A featured story's dark poster, as a path from the site's package. */
 export function featuredPoster(id: string): string {
   return `/featured/${id}.png`;
 }

@@ -250,6 +250,7 @@ export class FixtureStories implements StoryService {
     return {
       id: k.id,
       page: k.page,
+      revision: FIXTURE_REVISION,
       title: r.title,
       description: r.description,
       category: k.publication!.category,

@@ -3,7 +3,8 @@
  * build: the favicon set and the social card from brand/kit, the
  * MCP server's icons, the story frames the empty gallery and the
  * fixtures show, the home page's featured stories' posters, the fonts,
- * cut to the characters a page can use, the site's player and its
+ * cut to the characters a page can use (into type/ beside src/, which
+ * the build serves by digest), the site's player and its
  * chunks, and the home page's conversation: its story's content and
  * narration, and a picture of each turn made from the session in
  * stories/ with the vizmode CLI.
@@ -27,7 +28,6 @@ import {
   CONVERSATION_SESSION,
   turnPoster,
 } from "../src/conversation.ts";
-import { FEATURED, featuredPoster } from "../src/featured.ts";
 import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { lightPoster } from "../src/poster.ts";
 import { headersFile } from "../src/security.ts";
@@ -81,17 +81,6 @@ const COPIES: readonly (readonly [string, string])[] = [
     "packages/site/fixtures/posters/how-an-owl-makes-a-pellet.png",
     "stories/owl-pellet.png",
   ],
-  [
-    "brand/fonts/InterDisplay-SemiBold.woff2",
-    "type/InterDisplay-SemiBold.woff2",
-  ],
-  // The home page's featured stories' posters, dark and light, which
-  // scripts/featured.ts fetched from the gallery and committed.
-  ...FEATURED.flatMap((id) =>
-    [featuredPoster(id), lightPoster(featuredPoster(id))].map(
-      (to) => [`packages/site${to}`, to.slice(1)] as const,
-    ),
-  ),
 ];
 
 /**
@@ -140,7 +129,8 @@ const LIGHT = new Map<string, string>(
   ]),
 );
 
-// Only the posters of stories featured now: an earlier list's go.
+// The home page's featured posters are no longer copied here: the page
+// imports them, so the build serves each by its digest (featured.ts).
 await fs.rm(path.join(pub, "featured"), { recursive: true, force: true });
 for (const [from, to] of [
   ...COPIES,
@@ -159,11 +149,22 @@ for (const [from, to] of [
 // The prerendered pages' headers: static assets never reach middleware.
 await fs.writeFile(path.join(pub, "_headers"), headersFile());
 
+// The site's faces, beside src/ in type/, where its styles and layout
+// import them, so the build serves each at an address named by its
+// digest under /_astro/, kept for good, and a face that changes, cut
+// anew or replaced, changes its address with it. The address they had
+// before, /type/, is no longer served.
+await fs.rm(path.join(pub, "type"), { recursive: true, force: true });
+const type = path.join(site, "type");
+await fs.mkdir(type, { recursive: true });
+const display = path.join(repo, "brand/fonts/InterDisplay-SemiBold.woff2");
+if (await newer(display, path.join(type, "InterDisplay-SemiBold.woff2"))) {
+  await fs.copyFile(display, path.join(type, "InterDisplay-SemiBold.woff2"));
+}
 for (const [from, to] of FONTS) {
   const src = path.join(repo, "packages/scene/fonts", from);
-  const dst = path.join(pub, "type", to);
+  const dst = path.join(type, to);
   if (await newer(src, dst)) {
-    await fs.mkdir(path.dirname(dst), { recursive: true });
     const cut = await subsetFont(await fs.readFile(src), CHARACTERS, {
       targetFormat: "woff2",
     });

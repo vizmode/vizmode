@@ -100,6 +100,11 @@ export interface GalleryStory {
   readonly id: string;
   /** Its page's id (`MyStory.page`): the story's page is /story/<page>. */
   readonly page: string;
+  /**
+   * The revision review approved, which its page plays: its card's
+   * posters are at /story/<page>/r/<revision>/, kept for good.
+   */
+  readonly revision: string;
   readonly title: string;
   /** A sentence or two: the story's `story.description`. */
   readonly description: string;
@@ -190,10 +195,15 @@ export interface GallerySeries {
   /** How long those play, together. */
   readonly durationSeconds: number;
   /**
-   * The story whose poster is the cover: its gallery id (its poster is
-   * /gallery/<id>/poster.png) and its page.
+   * The story whose poster is the cover: its gallery id, its page, and
+   * the revision review approved (its poster is
+   * /story/<page>/r/<revision>/poster.png).
    */
-  readonly cover: { readonly id: string; readonly page: string };
+  readonly cover: {
+    readonly id: string;
+    readonly page: string;
+    readonly revision: string;
+  };
   /** When its newest story was published, which Newest dates it by. */
   readonly updatedAt: string;
 }
@@ -201,12 +211,15 @@ export interface GallerySeries {
 /**
  * What a compact card of a series shows: its cover, its count and its
  * title, linking to its page. The home page's featured row keeps only
- * this of a series it features (featured.ts).
+ * this of a series it features (featured.ts), with its own copy of the
+ * cover's poster, so no revision.
  */
 export type CompactSeries = Pick<
   GallerySeries,
-  "kind" | "id" | "title" | "stories" | "cover"
->;
+  "kind" | "id" | "title" | "stories"
+> & {
+  readonly cover: Pick<GallerySeries["cover"], "id" | "page">;
+};
 
 /** A card of the gallery: a story, or a series standing in for its stories. */
 export type GalleryItem = GalleryStory | GallerySeries;

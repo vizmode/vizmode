@@ -14,7 +14,7 @@ import type { StoryInSeries } from "../contract/series.ts";
 import PosterImage from "./PosterImage.tsx";
 import { duration } from "../present.ts";
 import { panelWindow, seriesLength, seriesPath, storiesCount } from "../series-paths.ts";
-import { storyPath } from "../story-paths.ts";
+import { posterPath, storyPath } from "../story-paths.ts";
 
 interface Props {
   readonly series: StoryInSeries;
@@ -80,7 +80,7 @@ const href = seriesPath(series.page);
                 )}
               </span>
               <div class="poster">
-                <PosterImage src={`${storyPath(story.page)}/poster.png`} width={208} height={117} />
+                <PosterImage src={posterPath(story.page, story.revision)} width={208} height={117} />
                 {story.durationSeconds !== null && (
                   <span class="length">
                     <span class="vm-visually-hidden">Length </span>

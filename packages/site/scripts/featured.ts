@@ -9,8 +9,9 @@
  * island reads) for each id's card, a story's or a series', and refuses,
  * writing nothing, if any id is not there: only a published story, or a
  * series shown in the gallery, is. Then it fetches each one's posters,
- * dark and light, as the gallery's cards show them
- * (/gallery/<id>/poster.png, a series' its cover's), and writes
+ * dark and light, as the gallery's cards show them (by
+ * /gallery/<id>/poster.png, which leads to the approved revision's; a
+ * series' its cover's), and writes
  * src/featured.json, the compact cards in the list's order, and
  * featured/<id>.png and featured/<id>-light.png, removing posters no
  * longer listed. The build copies the posters to public/featured/ and

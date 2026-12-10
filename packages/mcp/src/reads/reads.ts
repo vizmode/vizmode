@@ -104,6 +104,8 @@ export interface SeenMember {
   readonly card: GalleryStory | null;
   /** For one shared by link alone, its snapshot's words; null otherwise. */
   readonly about: Share.About | null;
+  /** For one shared by link alone, its snapshot's revision; null otherwise. */
+  readonly revision: string | null;
 }
 
 /**

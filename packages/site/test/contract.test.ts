@@ -37,6 +37,7 @@ const LICENSED = { license: "by", credit: "Ada" } as const;
 function entry(over: Partial<GalleryEntry> & { id: string }): GalleryEntry {
   return {
     page: `page-${over.id}`,
+    revision: `revision-${over.id}`,
     title: "A story",
     description: "",
     category: "science",
