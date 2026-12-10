@@ -15,6 +15,7 @@
 
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import { LIMITS } from "@vizmode/auth/usage";
 import type {
   GalleryPage,
   MyStory,
@@ -407,7 +408,7 @@ void suite(
       // publishing's limit, as a published story's rename does; words
       // left as they are count nothing.
       const tries: SeriesOutcome[] = [];
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < LIMITS.publish.capacity + 2; i++) {
         tries.push(
           await stories<SeriesOutcome>("updateSeries", ada.id, page, {
             title: `A course, renamed ${i}`,

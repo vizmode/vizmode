@@ -206,6 +206,29 @@ void suite(
         .join("\n");
     };
 
+    /**
+     * Leaves the person whose story this is `left` pictures of their
+     * hourly limit, as taking the rest would (usage-limit.ts), so a test
+     * reaches the limit without taking hundreds. The bucket fills again
+     * by one picture in six seconds, longer than a test takes from here.
+     */
+    const leaving = async (storyId: string, left: number) => {
+      const [story] = await rowsOf(
+        s,
+        "StoryDomain",
+        storyId,
+        "SELECT studioId FROM Story",
+      );
+      const person = await s.server
+        .getWorker("vizmode-auth")
+        .getDurableObjectStorage("PersonDomain", {
+          name: String(story!["studioId"]),
+        });
+      await person.exec(
+        `INSERT OR REPLACE INTO LimitBucket (personId, kind, tokens, updatedAt) VALUES ('${String(story!["studioId"])}', 'picture', ${left}, ${Date.now()})`,
+      );
+    };
+
     /** A check's errors, as `checked`, for another person's story. */
     const checked2 = async (p: Person, session: string, ...srcs: string[]) => {
       const r = await call(p.client, "scene_check", {
@@ -235,7 +258,7 @@ void suite(
       await s?.server.close();
     });
 
-    void test("a PNG by address is fetched once, held, and carried by the share, the export and review", async () => {
+    void test("a PNG by address is fetched on each submission, held, and carried by the share, the export and review", async () => {
       const r = await call(ada.client, "scene_beat", {
         story: {
           title: "A red dot",
@@ -257,8 +280,8 @@ void suite(
       });
       assert.match(b1.text, /"src": ?"to-dot"/, b1.text);
       assert.ok(!b1.text.includes("images.example.com"), b1.text);
-      // Fetched by the redirect, once: a beat that gives the address
-      // again is given the name, and asks nothing more of the web.
+      // Fetched by the redirect on each submission that gives the
+      // address: the same bytes from it keep the name they have.
       const again = await call(ada.client, "scene_beat", {
         session: id,
         script: [
@@ -268,7 +291,12 @@ void suite(
       });
       assert.equal(again.isError, false, again.text);
       assert.ok(again.text.includes(stored), again.text);
-      assert.deepEqual(asked(), [`${WEB}/to-dot.png`, DOT]);
+      assert.deepEqual(asked(), [
+        `${WEB}/to-dot.png`,
+        DOT,
+        `${WEB}/to-dot.png`,
+        DOT,
+      ]);
 
       // Shared, its snapshot names the picture by its key, and serves
       // it at its revision's address, as the bytes fetched.
@@ -368,7 +396,7 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("a picture a story holds under its address, as stories once did, is kept, and a new beat giving the address names it, unfetched", async () => {
+    void test("a picture a story holds under its address, as stories once did, is kept, and a new beat giving the address fetches it again and names it", async () => {
       const dee = await signedIn("dee.pictures@example.com");
       try {
         const r = await call(dee.client, "scene_beat", showing(DOT));
@@ -412,8 +440,9 @@ void suite(
           ),
           again.text,
         );
-        // Never fetched again: its bytes came from the story's own.
-        assert.equal(asked().length, fetched);
+        // Fetched again, as every submission's sources are: the same
+        // bytes, which take the name "dot".
+        assert.equal(asked().length, fetched + 1);
         // The old entry is as it was; the name is beside it, for the
         // same bytes, from the same address; the readout says the name.
         const images = await rows(
@@ -576,30 +605,21 @@ void suite(
         assert.equal(first.isError, false, first.text);
         const id = sessionOf(first.text);
         const limit = LIMITS.picture.capacity;
-        let n = 0;
-        let last = "";
-        while (n < limit + 1) {
-          const srcs = Array.from(
-            { length: Math.min(8, limit + 1 - n) },
-            (_, i) => `${WEB}/gone-${n + i}.png`,
-          );
-          n += srcs.length;
-          const r = await call(bob.client, "scene_check", {
-            session: id,
-            ...showing(...srcs),
-          });
-          assert.equal(r.isError, true, r.text);
-          last = r.text;
-        }
+        await leaving(id, 3);
+        const r = await call(bob.client, "scene_check", {
+          session: id,
+          ...showing(...[0, 1, 2, 3].map((i) => `${WEB}/gone-${i}.png`)),
+        });
+        assert.equal(r.isError, true, r.text);
         assert.match(
-          last,
+          r.text,
           new RegExp(
-            `^error: the picture ${WEB}/gone-${limit}\\.png could not be used: ${limit} pictures were added from outside VizMode in the last hour, VizMode's limit, so this one was not taken\\. Try again in about a minute; pictures the story holds already show at once\\. ${WORKS.replace(/[()]/g, "\\$&")}$`,
+            `^error: the picture ${WEB}/gone-3\\.png could not be used: ${limit} pictures were added from outside VizMode in the last hour, VizMode's limit, so this one was not taken\\. Try again in about a minute; pictures the story holds already show at once\\. ${WORKS.replace(/[()]/g, "\\$&")}$`,
             "m",
           ),
         );
-        assert.ok(!asked().includes(`${WEB}/gone-${limit}.png`));
-        assert.ok(asked().includes(`${WEB}/gone-${limit - 1}.png`));
+        assert.ok(!asked().includes(`${WEB}/gone-3.png`));
+        assert.ok(asked().includes(`${WEB}/gone-2.png`));
         // Ada's own allowance is her own.
         const hers = await call(ada.client, "scene_check", {
           ...showing(`${WEB}/gone-ada.png`),
@@ -776,14 +796,17 @@ void suite(
       try {
         const limit = LIMITS.picture.capacity;
         let id: string | undefined;
-        for (let n = 0; n < limit; n++) {
+        for (let n = 0; n < 3; n++) {
           const r = await call(cy.client, "scene_picture", {
             ...(id === undefined ? {} : { session: id }),
             name: `p${n}`,
             image: image(solid(1, 1, [n, 1, 2])),
           });
           assert.equal(r.isError, false, r.text);
-          id ??= sessionOf(r.text);
+          if (id === undefined) {
+            id = sessionOf(r.text);
+            await leaving(id, 2);
+          }
         }
         const over = await call(cy.client, "scene_picture", {
           session: id!,
@@ -816,16 +839,16 @@ void suite(
       }
     });
 
-    void test("more than a few new pictures in one call fetch none", async () => {
+    void test("more than so many pictures by address in one call take none", async () => {
       const r = await call(ada.client, "scene_check", {
         ...showing(
-          ...Array.from({ length: 9 }, (_, i) => `${WEB}/many-${i}.png`),
+          ...Array.from({ length: 17 }, (_, i) => `${WEB}/many-${i}.png`),
         ),
       });
       assert.equal(r.isError, true, r.text);
       assert.match(
         r.text,
-        /this call gives 9 pictures by address that the story does not hold yet, and one call fetches at most 8, so none was fetched/,
+        /this call gives 17 pictures by address to fetch or read, and one call takes at most 16, so none was taken/,
       );
       assert.ok(!asked().some((a) => a.includes("/many-")));
     });
