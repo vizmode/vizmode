@@ -195,3 +195,28 @@ Main had moved a long way (the sandbox gate, series publishing, the read path, t
 **share-view.e2e, the popover fits**: measured at once on the runner, the popover overhung the in-chat view by a pixel (bottom 268.05 of 267), just after its Embed field filled. It now gets up to 5 s to fit, then is measured.
 
 **Runs:** mcp green on the runner on 996d0d6 (48343777270), the first full mcp pass there since series landed; that run's auth and host-local got no runner and were run again. Runner capacity kept cancelling jobs all day ("The job was not acquired by Runner of type hosted"): re-run those jobs, never the whole lane.
+
+## 2026-12-09: a refused command that never ended (session `03a8833d`)
+
+**The failure.** `host-local/test/cli.test.ts`, "delete takes a session's folder, whole, only with --yes, and nothing else", failed on the fast lane twice: 48326173543 (551c549) at `delete a/b --yes`, and 48456054719 (be59e91, first attempt) at the second `delete gone --yes`. Both are refusals: the command prints a line and ends with code 2, after a second's work at most. Each time the child was still running at the test's one-minute exec limit, was killed (`code: null`, so `null !== 2`), and the test took 66–69 s. Alone the test passes in 12 s.
+
+**Reproduced here.** A driver ran `vizmode delete a/b --yes` 8–16 at a time, hundreds of times, with 6 cores held busy (load average 35–60), timed each child, and noted when its JS reached `exit` (a preload's `process.on("exit")`). 15 of 3,100 never ended: each reached `exit` within 1–2 s, then sat there until killed (one for 3.5 minutes, asleep, using no CPU). `sample` showed the same stacks in all 11 sampled:
+- the main thread in `process.exit` → `Environment::Exit` → `DisposePlatform` → `NodePlatform::Shutdown` → `WorkerThreadsTaskRunner::Shutdown`, joining V8's worker threads;
+- one or two worker threads in a Maglev compilation job (`MaglevCompilationJob::ExecuteJobImpl`), which needed memory and waits for a garbage collection (`Heap::TriggerAndWaitForGCFromBackgroundThread`).
+
+So it is a deadlock in Node 26.8's `process.exit`. Exit joins the worker threads without stopping the isolate first. A compile job on a worker thread waits for a collection that only the main thread can run, and the main thread is waiting for that worker thread. The command imports a lot (the MCP server, mathjax, fonts, esbuild) and refuses as soon as it has loaded. Maglev is then still compiling what loading made hot, so the hang needs a busy machine to leave those jobs running at the moment of exit. It is likely the upstream report nodejs/node#64274, cited by a WordPress ticket with the same stacks during `process.exit` (not read here). It is not VizMode's state: no engine, server or lock was involved. `delete` never starts the engine, and `a/b` is refused before any file is read.
+
+**The fix** (`cli.ts`): the command never calls `process.exit`. `fail()` throws a refusal. The command's body is a function, and the top level catches the refusal, prints it, sets `process.exitCode = 2` and closes the engine's process in a `finally`. The process then ends as its event loop empties, the way every successful command already did: Node disposes the isolate before it stops the platform, and the isolate cancels its compile jobs. A fault that is no refusal still prints its stack and ends with code 1. A test checks that `cli.ts` has no `process.exit(` call.
+
+**Shown under the same load**, the old and new command side by side in the same minutes (`ab.sh`, two drivers of 8 at once, 6 cores busy):
+
+| run | command | old: hung | new: hung |
+| --- | --- | --- | --- |
+| 1 | `delete a/b --yes` | 6 of 1,000 | 0 of 1,000 |
+| 2 | `delete nope --yes` | 5 of 1,000 | 0 of 1,000 |
+
+The new command also ran 1,600 more times, 16 at once, with none hung. Every hang on the old one was the deadlock above. The full `pnpm test` with the new command and 8 cores busy passed three times, with all 3,076 tests passing each time in 167–175 s, at a load average of 39–52. Under that load the delete test took 15–17 s.
+
+Seen once, not followed: in one full run before the fix, with the cores held busy, mcp's "an import into a curated story, and a curated series' words" failed after 16 s, and four tests after it failed in under a millisecond. It passed in the next run and in the three runs above.
+
+**Not changed:** `engine-child.ts` ends itself with `process.exit(0)` when its parent goes away, which is the same call during the same kind of busy moment. The process is long past loading by then and nothing has shown it hanging, so it is left as it is. If an engine process is ever found alive after its parent ended, look here first. The scripts under `packages/*/scripts` exit the same way. They are run by hand and aren't in the tests.

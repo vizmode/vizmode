@@ -189,6 +189,7 @@ process.on("message", (m: ChildRequest) => {
       } satisfies ChildAnswer),
   );
 });
-// The parent's leaving is this process's end.
-process.on("disconnect", () => process.exit(0));
+// The parent's leaving is this process's end: its channel closes, and with
+// nothing else open the process ends on its own. Never process.exit,
+// which can deadlock on a busy machine (notebooks/ci.md, 2026-12-09).
 process.send!({ id: 0, ok: true, value: "ready" } satisfies ChildAnswer);

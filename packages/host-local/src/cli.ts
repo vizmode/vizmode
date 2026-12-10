@@ -197,348 +197,375 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-switch (command) {
-  case "beat": {
-    if (arg === undefined) {
-      fail("usage: vizmode beat <beat.json|-|{json}>");
+async function runCommand(): Promise<void> {
+  switch (command) {
+    case "beat": {
+      if (arg === undefined) {
+        fail("usage: vizmode beat <beat.json|-|{json}>");
+      }
+      const session = await open();
+      const t0 = performance.now();
+      const result = await session.submit(await readInput(arg));
+      const ms = Math.round(performance.now() - t0);
+      if (result.ok) {
+        const did = result.replaced === undefined ? "committed" : "replaced";
+        console.log(`ok: ${did} ${result.beat} in ${ms} ms`);
+        for (const f of result.faults ?? []) {
+          console.log(`fault after the commit: ${f}`);
+        }
+        for (const w of result.warnings) {
+          console.log(`warning: ${w}`);
+        }
+        console.log(`\n${result.snapshot}`);
+        // Let speech for the beat land before exiting.
+        await session.speech(result.beat);
+        const entry = session.record.beats.find((b) => b.id === result.beat);
+        const spoken =
+          entry?.lines.filter((l) => l.audio !== undefined).length ?? 0;
+        if (
+          session.host.tts !== null &&
+          entry !== undefined &&
+          entry.lines.length > 0
+        ) {
+          console.log(`\nspeech: ${spoken} of ${entry.lines.length} lines`);
+        }
+      } else {
+        console.log(`rejected in ${ms} ms:`);
+        for (const e of result.errors) {
+          console.log(`error: ${e}`);
+        }
+        for (const w of result.warnings) {
+          console.log(`warning: ${w}`);
+        }
+        process.exitCode = 1;
+      }
+      break;
     }
-    const session = await open();
-    const t0 = performance.now();
-    const result = await session.submit(await readInput(arg));
-    const ms = Math.round(performance.now() - t0);
-    if (result.ok) {
-      const did = result.replaced === undefined ? "committed" : "replaced";
-      console.log(`ok: ${did} ${result.beat} in ${ms} ms`);
-      for (const f of result.faults ?? []) {
-        console.log(`fault after the commit: ${f}`);
+    case "check": {
+      if (arg === undefined) {
+        fail("usage: vizmode check <beat.json|-|{json}> [-o end.png]");
+      }
+      const session = await open();
+      const input = await readInput(arg);
+      const result = await session.check(
+        typeof input !== "object" || input === null
+          ? input
+          : {
+              ...input,
+              ...(values.sweep === undefined
+                ? {}
+                : { sweep: parseSweep(values.sweep) }),
+              ...(values.at === undefined ? {} : { at: values.at.split(",") }),
+              ...(values.parts === undefined
+                ? {}
+                : { parts: values.parts.split(",") }),
+            },
+        regionOption(),
+      );
+      if (result.ok) {
+        const out = await outPath("check.png");
+        await fs.writeFile(out, result.png);
+        console.log(
+          result.moments !== undefined
+            ? `ok: the beat would commit; it is drawn at ${result.moments.join(", ")} in ${out}`
+            : result.sweep === undefined
+              ? `ok: the beat would commit; its end is drawn in ${out}`
+              : `ok: the beat would commit; its end at ${result.sweep.join("; ")} is drawn in ${out}`,
+        );
+        if (result.parts !== undefined) {
+          console.log(result.parts);
+        }
+      } else {
+        for (const e of result.errors) {
+          console.log(`error: ${e}`);
+        }
+        process.exitCode = 1;
       }
       for (const w of result.warnings) {
         console.log(`warning: ${w}`);
+      }
+      break;
+    }
+    case "frame": {
+      const session = await open();
+      const still = await orFail(
+        session.frame({
+          ...(values.beat === undefined ? {} : { beat: values.beat }),
+          ...(values.step === undefined ? {} : { step: Number(values.step) }),
+          ...(values.at === undefined ? {} : { at: values.at }),
+          ...(values.width === undefined
+            ? {}
+            : { width: Number(values.width) }),
+          ...paramOption(),
+          ...(values.sweep === undefined
+            ? {}
+            : { sweep: parseSweep(values.sweep) }),
+          ...(values.parts === undefined
+            ? {}
+            : { parts: values.parts.split(",") }),
+          ...(values.light === true ? { light: true } : {}),
+          ...regionOption(),
+        }),
+      );
+      const out = await outPath("frame.png");
+      await fs.writeFile(out, still.png);
+      console.log(`${out}: ${still.label}`);
+      if (still.parts !== undefined) {
+        console.log(still.parts);
+      }
+      break;
+    }
+    case "poster": {
+      const session = await open();
+      const still = await orFail(
+        session.posterFrame(
+          values.width === undefined ? undefined : Number(values.width),
+          { light: values.light === true },
+        ),
+      );
+      const out = await outPath("poster.png");
+      await fs.writeFile(out, still.png);
+      console.log(`${out}: poster, ${still.label}`);
+      break;
+    }
+    case "feedback": {
+      process.exitCode = await runFeedback(
+        new FileTriage(),
+        process.argv.slice(3),
+        {
+          out: (text) => process.stdout.write(text),
+          err: (text) => process.stderr.write(text),
+        },
+      );
+      break;
+    }
+    case "snapshot": {
+      const session = await open();
+      console.log(await session.snapshot({ markSeen: false, full: true }));
+      break;
+    }
+    case "remove": {
+      if (arg === undefined) {
+        fail("usage: vizmode remove <beat>, naming the latest beat");
+      }
+      const session = await open();
+      const result = await session.remove(arg);
+      if (!result.ok) {
+        fail(result.errors.join("\n"));
+      }
+      console.log(`ok: removed ${result.beat}`);
+      for (const f of result.faults ?? []) {
+        console.log(`fault after the removal: ${f}`);
       }
       console.log(`\n${result.snapshot}`);
-      // Let speech for the beat land before exiting.
-      await session.speech(result.beat);
-      const entry = session.record.beats.find((b) => b.id === result.beat);
-      const spoken =
-        entry?.lines.filter((l) => l.audio !== undefined).length ?? 0;
-      if (
-        session.host.tts !== null &&
-        entry !== undefined &&
-        entry.lines.length > 0
-      ) {
-        console.log(`\nspeech: ${spoken} of ${entry.lines.length} lines`);
-      }
-    } else {
-      console.log(`rejected in ${ms} ms:`);
-      for (const e of result.errors) {
-        console.log(`error: ${e}`);
-      }
-      for (const w of result.warnings) {
-        console.log(`warning: ${w}`);
-      }
-      process.exitCode = 1;
+      break;
     }
-    break;
-  }
-  case "check": {
-    if (arg === undefined) {
-      fail("usage: vizmode check <beat.json|-|{json}> [-o end.png]");
+    case "image": {
+      if (arg === undefined) {
+        fail("usage: vizmode image <file> [--name dog]");
+      }
+      let bytes: Uint8Array;
+      try {
+        bytes = new Uint8Array(await fs.readFile(arg));
+      } catch (err) {
+        fail(`could not read ${arg}: ${(err as Error).message}`);
+      }
+      const session = await open();
+      const name = values.name ?? imageName(arg);
+      try {
+        const e = await session.addImage(name, bytes, path.basename(arg));
+        console.log(
+          `ok: added "${name}" to ${session.record.id}, ${e.width} by ${e.height} pixels (${e.type.replace("image/", "")}, ${Math.round(e.bytes / 1024)} KB)\nshow it with {"use": "Image", "props": {"src": "${name}"}}`,
+        );
+      } catch (err) {
+        fail((err as Error).message);
+      }
+      break;
     }
-    const session = await open();
-    const input = await readInput(arg);
-    const result = await session.check(
-      typeof input !== "object" || input === null
-        ? input
-        : {
-            ...input,
-            ...(values.sweep === undefined
-              ? {}
-              : { sweep: parseSweep(values.sweep) }),
-            ...(values.at === undefined ? {} : { at: values.at.split(",") }),
-            ...(values.parts === undefined
-              ? {}
-              : { parts: values.parts.split(",") }),
-          },
-      regionOption(),
-    );
-    if (result.ok) {
-      const out = await outPath("check.png");
-      await fs.writeFile(out, result.png);
-      console.log(
-        result.moments !== undefined
-          ? `ok: the beat would commit; it is drawn at ${result.moments.join(", ")} in ${out}`
-          : result.sweep === undefined
-            ? `ok: the beat would commit; its end is drawn in ${out}`
-            : `ok: the beat would commit; its end at ${result.sweep.join("; ")} is drawn in ${out}`,
+    case "library": {
+      const session = await open();
+      const v = session.record.libraries[session.libraryVersion - 1];
+      if (arg !== undefined) {
+        const src = v?.sources[arg];
+        if (src === undefined) {
+          fail(`no component "${arg}" in the session's library`);
+        }
+        console.log(src);
+      } else {
+        console.log(
+          Object.keys(v?.sources ?? {}).join("\n") ||
+            "(no components of its own)",
+        );
+      }
+      break;
+    }
+    case "film": {
+      const session = await open();
+      const columns = Number(values.columns ?? 6);
+      // Without --frames the CLI keeps its way: four frames a second.
+      const film = await orFail(
+        session.film({
+          ...(values.beat === undefined ? {} : { beat: values.beat }),
+          ...(values.frames === undefined
+            ? { fps: Number(values.fps ?? 4) }
+            : { frames: Number(values.frames) }),
+          ...(values.from === undefined ? {} : { from: values.from }),
+          ...(values.to === undefined ? {} : { to: values.to }),
+          ...(values.sequence === true ? { mode: "sequence" as const } : {}),
+          columns,
+          width: Number(values.width ?? columns * 320),
+          ...paramOption(),
+        }),
       );
-      if (result.parts !== undefined) {
-        console.log(result.parts);
-      }
-    } else {
-      for (const e of result.errors) {
-        console.log(`error: ${e}`);
-      }
-      process.exitCode = 1;
+      const out = await outPath("film.png");
+      await fs.writeFile(out, film.png);
+      console.log(
+        `${out}: ${film.beat} ${film.mode}, ${film.duration.toFixed(2)} s, ${film.times.length} frames`,
+      );
+      break;
     }
-    for (const w of result.warnings) {
-      console.log(`warning: ${w}`);
+    case "export": {
+      if (arg !== "html" && arg !== "video") {
+        fail(
+          "usage: vizmode export html [-o story.html] [-s session]\n       vizmode export video [-o story.mp4] [--width 1920] [--fps 30] [--captions soft|burn|off] [-s session]",
+        );
+      }
+      const session = await open();
+      if (arg === "html") {
+        const page = await orFail(writePage(session, values.out));
+        console.log(
+          `${page.file}: the story as one web page, ${(page.bytes / 1_000_000).toFixed(1)} MB`,
+        );
+        break;
+      }
+      const video = await orFail(
+        writeVideo(session, {
+          out: values.out,
+          ...(values.width === undefined
+            ? {}
+            : { width: Number(values.width) }),
+          ...(values.fps === undefined ? {} : { fps: Number(values.fps) }),
+          ...(values.captions === undefined
+            ? {}
+            : { captions: values.captions as CaptionMode }),
+          progress: progressLine(),
+        }).finally(clearProgress),
+      );
+      const silent = video.lines - video.voiced;
+      console.log(
+        `${video.path}: ${clock(video.duration)}, ${video.width}×${video.height} at ${video.fps} fps, ${(video.bytes / 1e6).toFixed(1)} MB; narration ${video.voiced === 0 ? "none (silent)" : `${video.voiced} of ${video.lines} lines`}${silent > 0 && video.voiced > 0 ? `, ${silent} silent` : ""}; captions ${video.captions}; ${video.frames} frames in ${video.seconds.toFixed(1)} s (${video.rate.toFixed(1)} frames a second)`,
+      );
+      break;
     }
-    break;
-  }
-  case "frame": {
-    const session = await open();
-    const still = await orFail(
-      session.frame({
-        ...(values.beat === undefined ? {} : { beat: values.beat }),
-        ...(values.step === undefined ? {} : { step: Number(values.step) }),
-        ...(values.at === undefined ? {} : { at: values.at }),
-        ...(values.width === undefined ? {} : { width: Number(values.width) }),
-        ...paramOption(),
-        ...(values.sweep === undefined
+    case "serve": {
+      await serve({
+        ...(values.session === undefined ? {} : { session: values.session }),
+        ...(values.port === undefined ? {} : { port: Number(values.port) }),
+        open: values["no-open"] !== true,
+      });
+      break;
+    }
+    case "view": {
+      const server = new LocalServer(
+        values.port === undefined ? {} : { port: Number(values.port) },
+      );
+      const url = await server.start();
+      console.log(`${url}/s/${sessionId}`);
+      break;
+    }
+    case "reset": {
+      const session = await open();
+      const reset = await session.reset();
+      console.log(`reset ${sessionId}`);
+      for (const f of reset.faults) {
+        console.log(`fault after the reset: ${f}`);
+      }
+      break;
+    }
+    case "delete": {
+      await deleteSession(arg, values.yes === true);
+      break;
+    }
+    case "category": {
+      const session = await open();
+      if (arg === undefined) {
+        const c = session.record.category;
+        console.log(
+          c === undefined
+            ? `none; one of ${CATEGORY_IDS.join(", ")}`
+            : `${c.id} (set by ${c.by === "person" ? "you" : "the model"})`,
+        );
+        break;
+      }
+      if (!isCategoryId(arg)) {
+        fail(`usage: vizmode category [${CATEGORY_IDS.join("|")}]`);
+      }
+      await session.setCategory(arg);
+      console.log(`${sessionId}: ${arg}, yours, which the model keeps`);
+      break;
+    }
+    case "rename": {
+      const session = await open();
+      const asked = {
+        ...(values.title === undefined ? {} : { title: values.title }),
+        ...(values.description === undefined
           ? {}
-          : { sweep: parseSweep(values.sweep) }),
-        ...(values.parts === undefined
-          ? {}
-          : { parts: values.parts.split(",") }),
-        ...(values.light === true ? { light: true } : {}),
-        ...regionOption(),
-      }),
-    );
-    const out = await outPath("frame.png");
-    await fs.writeFile(out, still.png);
-    console.log(`${out}: ${still.label}`);
-    if (still.parts !== undefined) {
-      console.log(still.parts);
-    }
-    break;
-  }
-  case "poster": {
-    const session = await open();
-    const still = await orFail(
-      session.posterFrame(
-        values.width === undefined ? undefined : Number(values.width),
-        { light: values.light === true },
-      ),
-    );
-    const out = await outPath("poster.png");
-    await fs.writeFile(out, still.png);
-    console.log(`${out}: poster, ${still.label}`);
-    break;
-  }
-  case "feedback": {
-    process.exitCode = await runFeedback(
-      new FileTriage(),
-      process.argv.slice(3),
-      {
-        out: (text) => process.stdout.write(text),
-        err: (text) => process.stderr.write(text),
-      },
-    );
-    break;
-  }
-  case "snapshot": {
-    const session = await open();
-    console.log(await session.snapshot({ markSeen: false, full: true }));
-    break;
-  }
-  case "remove": {
-    if (arg === undefined) {
-      fail("usage: vizmode remove <beat>, naming the latest beat");
-    }
-    const session = await open();
-    const result = await session.remove(arg);
-    if (!result.ok) {
-      fail(result.errors.join("\n"));
-    }
-    console.log(`ok: removed ${result.beat}`);
-    for (const f of result.faults ?? []) {
-      console.log(`fault after the removal: ${f}`);
-    }
-    console.log(`\n${result.snapshot}`);
-    break;
-  }
-  case "image": {
-    if (arg === undefined) {
-      fail("usage: vizmode image <file> [--name dog]");
-    }
-    let bytes: Uint8Array;
-    try {
-      bytes = new Uint8Array(await fs.readFile(arg));
-    } catch (err) {
-      fail(`could not read ${arg}: ${(err as Error).message}`);
-    }
-    const session = await open();
-    const name = values.name ?? imageName(arg);
-    try {
-      const e = await session.addImage(name, bytes, path.basename(arg));
-      console.log(
-        `ok: added "${name}" to ${session.record.id}, ${e.width} by ${e.height} pixels (${e.type.replace("image/", "")}, ${Math.round(e.bytes / 1024)} KB)\nshow it with {"use": "Image", "props": {"src": "${name}"}}`,
-      );
-    } catch (err) {
-      fail((err as Error).message);
-    }
-    break;
-  }
-  case "library": {
-    const session = await open();
-    const v = session.record.libraries[session.libraryVersion - 1];
-    if (arg !== undefined) {
-      const src = v?.sources[arg];
-      if (src === undefined) {
-        fail(`no component "${arg}" in the session's library`);
+          : { description: values.description }),
+      };
+      if (Object.keys(asked).length > 0) {
+        const problems = nameProblems(asked);
+        if (problems.length > 0) {
+          fail(problems.join(" "));
+        }
+        await session.rename(asked);
       }
-      console.log(src);
-    } else {
+      const r = session.record;
+      const by = (field: "title" | "description") =>
+        r.named?.includes(field) === true ? "set by you" : "set by the model";
       console.log(
-        Object.keys(v?.sources ?? {}).join("\n") ||
-          "(no components of its own)",
+        r.title === undefined
+          ? "title: none"
+          : `title: ${r.title} (${by("title")})`,
       );
+      console.log(
+        r.description === undefined
+          ? "description: none"
+          : `description: ${r.description} (${by("description")})`,
+      );
+      break;
     }
-    break;
-  }
-  case "film": {
-    const session = await open();
-    const columns = Number(values.columns ?? 6);
-    // Without --frames the CLI keeps its way: four frames a second.
-    const film = await orFail(
-      session.film({
-        ...(values.beat === undefined ? {} : { beat: values.beat }),
-        ...(values.frames === undefined
-          ? { fps: Number(values.fps ?? 4) }
-          : { frames: Number(values.frames) }),
-        ...(values.from === undefined ? {} : { from: values.from }),
-        ...(values.to === undefined ? {} : { to: values.to }),
-        ...(values.sequence === true ? { mode: "sequence" as const } : {}),
-        columns,
-        width: Number(values.width ?? columns * 320),
-        ...paramOption(),
-      }),
-    );
-    const out = await outPath("film.png");
-    await fs.writeFile(out, film.png);
-    console.log(
-      `${out}: ${film.beat} ${film.mode}, ${film.duration.toFixed(2)} s, ${film.times.length} frames`,
-    );
-    break;
-  }
-  case "export": {
-    if (arg !== "html" && arg !== "video") {
+    default:
       fail(
-        "usage: vizmode export html [-o story.html] [-s session]\n       vizmode export video [-o story.mp4] [--width 1920] [--fps 30] [--captions soft|burn|off] [-s session]",
+        "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|rename|reset|delete> [options]",
       );
-    }
-    const session = await open();
-    if (arg === "html") {
-      const page = await orFail(writePage(session, values.out));
-      console.log(
-        `${page.file}: the story as one web page, ${(page.bytes / 1_000_000).toFixed(1)} MB`,
-      );
-      break;
-    }
-    const video = await orFail(
-      writeVideo(session, {
-        out: values.out,
-        ...(values.width === undefined ? {} : { width: Number(values.width) }),
-        ...(values.fps === undefined ? {} : { fps: Number(values.fps) }),
-        ...(values.captions === undefined
-          ? {}
-          : { captions: values.captions as CaptionMode }),
-        progress: progressLine(),
-      }).finally(clearProgress),
-    );
-    const silent = video.lines - video.voiced;
-    console.log(
-      `${video.path}: ${clock(video.duration)}, ${video.width}×${video.height} at ${video.fps} fps, ${(video.bytes / 1e6).toFixed(1)} MB; narration ${video.voiced === 0 ? "none (silent)" : `${video.voiced} of ${video.lines} lines`}${silent > 0 && video.voiced > 0 ? `, ${silent} silent` : ""}; captions ${video.captions}; ${video.frames} frames in ${video.seconds.toFixed(1)} s (${video.rate.toFixed(1)} frames a second)`,
-    );
-    break;
   }
-  case "serve": {
-    await serve({
-      ...(values.session === undefined ? {} : { session: values.session }),
-      ...(values.port === undefined ? {} : { port: Number(values.port) }),
-      open: values["no-open"] !== true,
-    });
-    break;
-  }
-  case "view": {
-    const server = new LocalServer(
-      values.port === undefined ? {} : { port: Number(values.port) },
-    );
-    const url = await server.start();
-    console.log(`${url}/s/${sessionId}`);
-    break;
-  }
-  case "reset": {
-    const session = await open();
-    const reset = await session.reset();
-    console.log(`reset ${sessionId}`);
-    for (const f of reset.faults) {
-      console.log(`fault after the reset: ${f}`);
-    }
-    break;
-  }
-  case "delete": {
-    await deleteSession(arg, values.yes === true);
-    break;
-  }
-  case "category": {
-    const session = await open();
-    if (arg === undefined) {
-      const c = session.record.category;
-      console.log(
-        c === undefined
-          ? `none; one of ${CATEGORY_IDS.join(", ")}`
-          : `${c.id} (set by ${c.by === "person" ? "you" : "the model"})`,
-      );
-      break;
-    }
-    if (!isCategoryId(arg)) {
-      fail(`usage: vizmode category [${CATEGORY_IDS.join("|")}]`);
-    }
-    await session.setCategory(arg);
-    console.log(`${sessionId}: ${arg}, yours, which the model keeps`);
-    break;
-  }
-  case "rename": {
-    const session = await open();
-    const asked = {
-      ...(values.title === undefined ? {} : { title: values.title }),
-      ...(values.description === undefined
-        ? {}
-        : { description: values.description }),
-    };
-    if (Object.keys(asked).length > 0) {
-      const problems = nameProblems(asked);
-      if (problems.length > 0) {
-        fail(problems.join(" "));
-      }
-      await session.rename(asked);
-    }
-    const r = session.record;
-    const by = (field: "title" | "description") =>
-      r.named?.includes(field) === true ? "set by you" : "set by the model";
-    console.log(
-      r.title === undefined
-        ? "title: none"
-        : `title: ${r.title} (${by("title")})`,
-    );
-    console.log(
-      r.description === undefined
-        ? "description: none"
-        : `description: ${r.description} (${by("description")})`,
-    );
-    break;
-  }
-  default:
-    fail(
-      "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|rename|reset|delete> [options]",
-    );
 }
 
-// A command that ran to its end ends the engine's process too (a
-// server's keeps it, warm): nothing of it may hold this one open.
-if (command !== "serve" && command !== "view") {
-  await localEngineProcess().close();
+/** What a command refuses, said on stderr; the command ends with code 2. */
+class Refusal extends Error {}
+
+// The command ends as its work does, never by `process.exit`: called
+// while V8 still compiles on its background threads, Node 26 waits for
+// those threads to finish, and each can be waiting for a garbage
+// collection that only the exiting main thread could run, so the process
+// never ends (notebooks/ci.md, 2026-12-09).
+try {
+  await runCommand();
+} catch (err) {
+  if (err instanceof Refusal) {
+    console.error(err.message);
+    process.exitCode = 2;
+  } else {
+    console.error(err);
+    process.exitCode = 1;
+  }
+} finally {
+  // A command that ran to its end, or was refused, ends the engine's
+  // process too (a server's keeps it, warm): nothing of it may hold
+  // this one open.
+  if (command !== "serve" && command !== "view") {
+    await localEngineProcess().close();
+  }
 }
 
 /**
@@ -636,7 +663,6 @@ function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** Settles a session request, or exits with what it found wrong. */
 /**
  * `vizmode delete <session> --yes`: the session's folder, everything
  * in it (its record, history, narration, pictures and what the viewer
@@ -682,6 +708,7 @@ async function deleteSession(
   console.log(`deleted ${what}`);
 }
 
+/** Settles a session request, or refuses with what it found wrong. */
 async function orFail<T>(request: Promise<T>): Promise<T> {
   try {
     return await request;
@@ -690,7 +717,7 @@ async function orFail<T>(request: Promise<T>): Promise<T> {
   }
 }
 
+/** Refuses the command: what it says is printed and it ends with code 2. */
 function fail(message: string): never {
-  console.error(message);
-  process.exit(2);
+  throw new Refusal(message);
 }
