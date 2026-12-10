@@ -45,17 +45,19 @@ export function fullscreenButton(
 }
 
 /**
- * Fullscreen for the in-chat view (shell.ts): the browser's own wherever
- * the host's frame grants it, whatever the host says of its display
- * modes, so the button never goes where it works; where it doesn't, the
- * host's own fullscreen (`ui/request-display-mode`), which `host` shows
- * only while the host offers it; and where neither is, no button.
+ * Fullscreen for the in-chat view (shell.ts): the host's own display
+ * mode wherever the host offers it (`host.available()`), as Claude's
+ * fullscreen, which keeps the conversation's message box, the native
+ * way; only where it offers none, the browser's own, where the host's
+ * frame grants it; and where neither is, no button. The browser is asked
+ * only then: WebKit logs a permission-policy error to the console when a
+ * frame not granted fullscreen asks whether it may.
  */
 export function inChatFullscreen(
   host: FullscreenHost,
   doc: Document = document,
 ): FullscreenHost {
-  return pageFullscreen(doc) ?? host;
+  return host.available?.() !== false ? host : (pageFullscreen(doc) ?? host);
 }
 
 export function pageFullscreen(
