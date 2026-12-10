@@ -108,10 +108,10 @@ function displayMode(): McpUiDisplayMode | undefined {
 }
 
 /**
- * The host's fullscreen, as its display modes, for a frame with none of
- * its own (fullscreen.ts's inChatFullscreen): offered only where the
- * host says it has one (`availableDisplayModes`), and as the host
- * answers, never as asked.
+ * The host's fullscreen, as its display modes, which the view prefers
+ * to the browser's own (fullscreen.ts's inChatFullscreen): offered only
+ * where the host says it has one (`availableDisplayModes`), and as the
+ * host answers, never as asked.
  */
 const hostFullscreen: FullscreenHost = {
   active: () => displayMode() === "fullscreen",
@@ -243,7 +243,7 @@ app.ontoolresult = (result) => {
       session,
       (site) => new McpSharing(app, session, site, SIGNIN ?? site),
     ),
-    // The browser's own where the frame has it; else the host's, where offered.
+    // The host's, where it offers one; else the browser's own, if granted.
     fullscreen: inChatFullscreen(hostFullscreen),
     // Claude's own theme, from the host; the system's when it gives none.
     theme: {

@@ -17,7 +17,11 @@ import {
 function fakeDocument(enabled: boolean) {
   const asked: string[] = [];
   const doc = {
-    fullscreenEnabled: enabled,
+    // Read only where it must be: WebKit logs an error when it is.
+    get fullscreenEnabled() {
+      asked.push("enabled?");
+      return enabled;
+    },
     fullscreenElement: null,
     documentElement: {
       requestFullscreen: () => {
@@ -44,26 +48,26 @@ function fakeHost(offers: boolean) {
 }
 
 void suite("fullscreen in the in-chat view", () => {
-  for (const offers of [true, false]) {
-    void test(`with the browser's own, it is used, and the button shows, whatever the host says (host offers: ${offers})`, () => {
-      const page = fakeDocument(true);
-      const host = fakeHost(offers);
+  for (const enabled of [true, false]) {
+    void test(`where the host offers its fullscreen, it is used, and the browser is never asked (browser's own: ${enabled})`, () => {
+      const page = fakeDocument(enabled);
+      const host = fakeHost(true);
       const chosen = inChatFullscreen(host.host, page.doc);
       assert.deepEqual(fullscreenButton(chosen), { active: false });
       chosen.toggle();
-      assert.deepEqual(page.asked, ["element"]);
-      assert.deepEqual(host.asked, []);
+      assert.deepEqual(host.asked, ["host"]);
+      assert.deepEqual(page.asked, [], "fullscreenEnabled never read");
     });
   }
 
-  void test("without the browser's own, the host's display mode, where the host offers it", () => {
-    const page = fakeDocument(false);
-    const host = fakeHost(true);
+  void test("where the host offers none, the browser's own, where the frame has it", () => {
+    const page = fakeDocument(true);
+    const host = fakeHost(false);
     const chosen = inChatFullscreen(host.host, page.doc);
     assert.deepEqual(fullscreenButton(chosen), { active: false });
     chosen.toggle();
-    assert.deepEqual(host.asked, ["host"]);
-    assert.deepEqual(page.asked, []);
+    assert.deepEqual(page.asked.slice(-1), ["element"]);
+    assert.deepEqual(host.asked, []);
   });
 
   void test("with neither, no button", () => {
