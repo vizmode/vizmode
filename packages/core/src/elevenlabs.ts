@@ -8,7 +8,7 @@
  */
 
 import type { Alignment, Speech, TTSProvider } from "./host.ts";
-import { SpeechError } from "./speech.ts";
+import { SpeechError, concurrencyOf } from "./speech.ts";
 
 export interface ElevenLabsOptions {
   readonly apiKey: string;
@@ -105,6 +105,7 @@ export class ElevenLabs implements TTSProvider {
         `ElevenLabs answered ${res.status}${said === "" ? "" : `: ${said.slice(0, 200)}`}`,
         res.status,
         Number.isFinite(after) && after > 0 ? after : undefined,
+        concurrencyOf(res.headers),
       );
     }
     const audio: Uint8Array[] = [];
@@ -147,7 +148,13 @@ export class ElevenLabs implements TTSProvider {
       throw new Error("ElevenLabs returned no audio");
     }
     const alignment: Alignment = { chars, starts, ends };
-    return { audio: concat(audio), type: "audio/mpeg", alignment };
+    const concurrency = concurrencyOf(res.headers);
+    return {
+      audio: concat(audio),
+      type: "audio/mpeg",
+      alignment,
+      ...(concurrency === undefined ? {} : { concurrency }),
+    };
   }
 }
 

@@ -31,18 +31,55 @@ export function speechCharacters(text: string): number {
   return n;
 }
 
+/**
+ * How many requests the speech service's account has open, as it says
+ * with each answer: ElevenLabs' `current-concurrent-requests` and
+ * `maximum-concurrent-requests` headers, on its speech and its refusals.
+ */
+export interface Concurrency {
+  /** The account's requests open as it answered, this one included. */
+  readonly current: number;
+  /** The most the account's plan allows open at once. */
+  readonly maximum: number;
+}
+
+/** The concurrency the headers say, if both are whole numbers. */
+export function concurrencyOf(headers: {
+  get(name: string): string | null;
+}): Concurrency | undefined {
+  const said = (name: string) => {
+    const value = headers.get(name);
+    return value === null || !/^\s*\d{1,6}\s*$/.test(value)
+      ? undefined
+      : Number(value);
+  };
+  const current = said("current-concurrent-requests");
+  const maximum = said("maximum-concurrent-requests");
+  return current === undefined || maximum === undefined || maximum < 1
+    ? undefined
+    : { current, maximum };
+}
+
 /** A speech service's refusal, with what it said and when to try again. */
 export class SpeechError extends Error {
   /** The HTTP status. */
   readonly status: number;
   /** Seconds to wait before trying again, when the service said. */
   readonly retryAfter: number | undefined;
+  /** The account's requests open, when the service said. */
+  readonly concurrency: Concurrency | undefined;
 
-  constructor(message: string, status: number, retryAfter?: number) {
+  constructor(
+    message: string,
+    status: number,
+    retryAfter?: number,
+    concurrency?: Concurrency,
+  ) {
     super(message);
     this.name = "SpeechError";
     this.status = status;
     this.retryAfter = retryAfter;
+    this.concurrency = concurrency;
   }
 }
 
@@ -50,16 +87,22 @@ export class SpeechError extends Error {
  * How many speech requests one process has open at once, by default: a
  * local server's, across its sessions (VIZMODE_TTS_CONCURRENCY sets
  * another), or a hosted story's, in its isolate. ElevenLabs' Pro plan,
- * the hosted service's, allows 10 at once on Multilingual v2 and 20 on
- * Flash and Turbo (its models page), so 5 leaves room for another story
- * speaking at the same time. Nothing yet holds all the hosted service's
- * stories together under the account's limit: issue #176.
+ * the hosted service's, allows 10 at once on v4 Turbo, so 5 leaves room
+ * for another story speaking at the same time. Hosted, every story's
+ * requests also pass one gate for the whole service, which holds them
+ * all under the account's limit (SpeechGate; vizmode-mcp's gate/).
  */
 export const SPEECH_CONCURRENCY = 5;
 
-/** Runs tasks at most `limit` at a time, in the order they come. */
+/**
+ * Runs tasks at most `limit` at a time, in the order they come, and
+ * fewer while the speech service says its account allows fewer
+ * (`learn`).
+ */
 export class SpeechQueue {
   readonly limit: number;
+  /** The most the service's account allows at once, once it has said. */
+  #ceiling = Number.POSITIVE_INFINITY;
   #running = 0;
   readonly #waiting: (() => void)[] = [];
 
@@ -77,24 +120,77 @@ export class SpeechQueue {
     return this.#running;
   }
 
+  /** How many may run at once now: the limit, or the account's if lower. */
+  get allowed(): number {
+    return Math.max(1, Math.min(this.limit, this.#ceiling));
+  }
+
+  /**
+   * Notes the most the service's account allows at once, as its answer
+   * said (Concurrency.maximum): the queue runs no more than that, and
+   * starts tasks in line if that allows more than before.
+   */
+  learn(maximum: number): void {
+    if (!Number.isInteger(maximum) || maximum < 1) {
+      return;
+    }
+    this.#ceiling = maximum;
+    this.#pump();
+  }
+
   async run<T>(task: () => Promise<T>): Promise<T> {
-    if (this.#running >= this.limit) {
-      await new Promise<void>((resolve) => this.#waiting.push(resolve));
+    if (this.#running >= this.allowed || this.#waiting.length > 0) {
+      await new Promise<void>((resolve) => {
+        this.#waiting.push(resolve);
+      });
     } else {
       this.#running++;
     }
     try {
       return await task();
     } finally {
-      // The slot passes straight to the next in line, if there is one.
-      const next = this.#waiting.shift();
-      if (next === undefined) {
-        this.#running--;
-      } else {
-        next();
-      }
+      this.#running--;
+      this.#pump();
     }
   }
+
+  /** Starts the next in line while there is room. */
+  #pump(): void {
+    while (this.#running < this.allowed && this.#waiting.length > 0) {
+      this.#running++;
+      this.#waiting.shift()!();
+    }
+  }
+}
+
+/**
+ * A slot to make one speech request in, from a gate shared by more
+ * than one process: the hosted service's, which holds every story's
+ * requests under the account's limit. Returned once the request is
+ * answered, with what the answer said.
+ */
+export interface SpeechSlot {
+  release(outcome: SpeechOutcome): void;
+}
+
+/** What a speech request's answer said, for the gate it was made in. */
+export interface SpeechOutcome {
+  /** Refused for being one too many (429): the gate backs off. */
+  readonly refused: boolean;
+  /** Seconds the service said to wait, when it said. */
+  readonly retryAfter?: number;
+  /** The account's requests open, when the service said. */
+  readonly concurrency?: Concurrency;
+}
+
+/**
+ * Hands out slots for speech requests, first come first served. A
+ * request that can't have one yet waits for it; it never fails for
+ * waiting. `since` is when the line first asked, kept across its
+ * retries, so a request refused and tried again keeps its place.
+ */
+export interface SpeechGate {
+  acquire(since: number): Promise<SpeechSlot>;
 }
 
 /**
@@ -115,6 +211,30 @@ export interface SpeechRetryOptions extends Omit<
 > {
   /** How many times a request that failed for a reason that may pass is tried again. */
   readonly retries?: number;
+  /**
+   * The gate every try takes a slot from, beneath the queue's own
+   * bound: the hosted service's, across its stories.
+   */
+  readonly gate?: SpeechGate;
+}
+
+/** What an answer, or a refusal, said of the account's requests. */
+function outcomeOf(
+  answer: { readonly speech: Speech } | { readonly err: unknown },
+): SpeechOutcome {
+  if ("speech" in answer) {
+    const c = answer.speech.concurrency;
+    return { refused: false, ...(c === undefined ? {} : { concurrency: c }) };
+  }
+  const err = answer.err;
+  if (!(err instanceof SpeechError)) {
+    return { refused: false };
+  }
+  return {
+    refused: err.status === 429,
+    ...(err.retryAfter === undefined ? {} : { retryAfter: err.retryAfter }),
+    ...(err.concurrency === undefined ? {} : { concurrency: err.concurrency }),
+  };
 }
 
 /**
@@ -127,22 +247,51 @@ export interface SpeechRetryOptions extends Omit<
  * what it asks (another 4xx) fails at once, and one still failing
  * after its retries fails as before: the line plays with captions, and
  * the session tries it again later (Session's voiceLater).
+ *
+ * The queue runs no more at once than the service says the account
+ * allows (its concurrency headers), whatever it was given. With a
+ * `gate`, each try also holds one of the gate's slots while it is made,
+ * and tells the gate what the service said.
  */
 export function queuedSpeech(
   tts: TTSProvider,
   queue: SpeechQueue,
   options: SpeechRetryOptions = {},
 ): TTSProvider {
-  const { retries, ...rest } = options;
+  const { retries, gate, ...rest } = options;
   const policy: RetryOptions = {
     ...SPEECH_RETRY,
     ...rest,
     ...(retries === undefined ? {} : { attempts: retries + 1 }),
   };
+  const attempt = async (
+    text: string,
+    context: Parameters<TTSProvider["speak"]>[1],
+    since: number,
+  ): Promise<Speech> => {
+    const slot = await gate?.acquire(since);
+    let outcome: SpeechOutcome = { refused: false };
+    try {
+      const speech = await tts.speak(text, context);
+      outcome = outcomeOf({ speech });
+      return speech;
+    } catch (err) {
+      outcome = outcomeOf({ err });
+      throw err;
+    } finally {
+      slot?.release(outcome);
+      if (outcome.concurrency !== undefined) {
+        queue.learn(outcome.concurrency.maximum);
+      }
+    }
+  };
   return {
     voiceKey: tts.voiceKey,
     speak(text, context): Promise<Speech> {
-      return queue.run(() => retrying(() => tts.speak(text, context), policy));
+      const since = Date.now();
+      return queue.run(() =>
+        retrying(() => attempt(text, context, since), policy),
+      );
     },
   };
 }

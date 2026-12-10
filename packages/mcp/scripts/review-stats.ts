@@ -50,6 +50,8 @@ Narration      characters voiced this month and last (UTC), and the same in
                minutes at ${CHARS_PER_MINUTE} characters a minute, as people's minutes
                are counted. Narration reused from before is free and not
                counted. A deleted account's narration stays in its month.
+Voice gate     ElevenLabs requests open now, of the most the account allows
+               at once (learned from ElevenLabs' answers), and those waiting.
 Exports        story pages exported this month and last.
 Reviews        stories' own submissions by state, changes waiting on
                published stories, and series in review.
@@ -117,6 +119,20 @@ function minutes(chars: number): string {
 
 const REVIEW_STATES = ["in-review", "held", "published", "declined"];
 
+/** The gate's row, or none from a Worker that has no VoiceDomain yet. */
+export function gateRows(s: Stats): [string, string][] {
+  if (s.voice === undefined) {
+    return [];
+  }
+  const g = s.voice.gate;
+  return [
+    [
+      "Voice gate",
+      `${n(g.held)} of ${n(g.allowed)} open (the account allows ${n(g.limit)}) · ${n(g.waiting)} waiting${g.pausedUntil > 0 ? " · paused after a refusal" : ""}`,
+    ],
+  ];
+}
+
 /** The totals as a short table; `≥` where a family is not backfilled. */
 export function statsText(s: Stats, activity?: Activity): string {
   const p = s.people;
@@ -165,6 +181,7 @@ export function statsText(s: Stats, activity?: Activity): string {
       `${studios}${n(st.series)} · ${n(st.seriesShared)} shared by link · ${n(st.reviews.series["published"] ?? 0)} published`,
     ],
     ["Narration", `${voice(now)} · ${voice(before)}`],
+    ...gateRows(s),
     ["Exports", `${exports(now)} · ${exports(before)}`],
     ["Reviews", `stories: ${states(st.reviews.stories, REVIEW_STATES)}`],
     [

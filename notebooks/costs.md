@@ -37,7 +37,7 @@ What re-voices:
 - **Price:** $8 a month or $80 a year, which breaks even near 5% paying. $5 works only with light use or 9% or more paying.
 - **Free allowance:** 10 minutes of narration a month (about 8,600 characters, about three typical stories), counted in characters actually voiced, re-voicing included. Past it, stories stay silent with captions.
 - **"Unlimited" with a fair-use ceiling** of 150,000 characters a month (about 3 hours). Past it, voicing pauses and the person is contacted. Never a lower-quality voice.
-- **A global monthly budget for free voicing:** the key guardrail. A fixed amount plus last month's paid surplus, with alerts, so the free tier cannot run away whatever the share who pay. ElevenLabs overage stays off or capped as a backstop.
+- **No cap of VizMode's own on free voicing** (the owner's decision, 2026-12-10). ElevenLabs' account limits, with overage off or capped there, bound what voicing can cost; a cap inside VizMode would only add another way for voice to go silent.
 - **Other guardrails:** sign-in before voicing, one allowance per verified identity, Turnstile at sign-up, a daily cap and a per-story cap.
 - **The model:** stay on `eleven_v4_turbo`, which the user judged "very similar quality to v4" at half the price; it is not a lower-quality fallback.
 
@@ -105,7 +105,7 @@ The price is three things over the cost of a minute: Stripe's fee (6–9% on the
 - **Auto top-up** buys when fewer than 5 minutes are left (under two typical stories), the middle pack unless the person picks another, up to $20 a month unless they set their own limit (whole dollars, from the pack's price to $500).
 - **Presented as minutes for a price**, never as a markup; the account page says "75 minutes, $10".
 
-**The dominant unknowns,** in order: the share who buy (2% would need about 19¢ a minute), stories per creator, the voice model, and story length. The global monthly budget for free voicing (the first model's key guardrail) matters more under credits than under a plan, since nothing caps what free creators cost but their number. Production keeps an interim 1,200 free minutes until billing is live, so nobody goes silent before there is anything to buy.
+**The dominant unknowns,** in order: the share who buy (2% would need about 19¢ a minute), stories per creator, the voice model, and story length. Production keeps an interim 1,200 free minutes until billing is live, so nobody goes silent before there is anything to buy.
 
 **Built** (branch `credits`, issue #104):
 - **The ledger** (`packages/auth/src/credits/`): free grants, purchases, spends and refunds appended to `CreditEntry`, never edited. Spends take the month's free minutes first; purchases are credited once per PaymentIntent; refunds take back what is left of what they paid for. The plan aspect's rows were carried over and its table dropped; usage history is untouched.
@@ -225,7 +225,7 @@ An excess request is refused and retried after 0.5 s and more, so it delays a li
 - **A public launch with modest use:** the plan is set by licensing, not load. Pro's 10 covers the concurrency, and even Creator's 5 mostly would.
   - **If ElevenLabs confirms the narrow reading:** Pro, $99 ($82.50 a year).
   - **Otherwise:** Scale, $299 ($249.17 a year), under a business entity, with a clickwrap that carries ElevenLabs' terms. Scale also has 15 at once.
-  - **Overage:** Top Ups with a monthly spend cap, Auto Top Up off, so a runaway month pauses voicing rather than billing. VizMode's own global free budget should trip first, since at $0 every person's lines go silent at once.
+  - **Overage:** Top Ups with a monthly spend cap, Auto Top Up off, so a runaway month pauses voicing rather than billing.
 - **Growth:** stay on Scale and add Top Ups. Business costs $990 and buys VizMode nothing at the documented 15, since the price per character doesn't fall. Move to Enterprise when either:
   - **concurrency binds:** about 40 creators making stories at once;
   - **spend reaches the point where a volume discount, ZRM or an OEM Exhibit pays off.**

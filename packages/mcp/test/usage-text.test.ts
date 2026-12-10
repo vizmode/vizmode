@@ -79,11 +79,11 @@ void suite("refusals, as the model and the person read them", () => {
   void test("out of minutes, the line says why, until when, and where to buy more", () => {
     assert.equal(
       voicePaused(refusal({}), SITE, NOW),
-      "paused: the user is out of voice minutes (this month's free 10 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on January 1 or more are bought at https://vizmode.ai/account#minutes. Said once while it lasts; keep building.",
+      "paused: the user is out of voice minutes, free and bought. New lines play with captions, then are voiced on their own when the story is next opened or played after the free 10 minutes refill on January 1 or more are bought at https://vizmode.ai/account#minutes. Said once while it lasts; keep building.",
     );
     assert.equal(
       voicePaused(refusal({ buy: false }), SITE, NOW),
-      "paused: the user is out of voice minutes (this month's free 10 minutes are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on January 1 or more are bought. Said once while it lasts; keep building.",
+      "paused: the user is out of voice minutes, free and bought. New lines play with captions, then are voiced on their own when the story is next opened or played after the free 10 minutes refill on January 1 or more are bought. Said once while it lasts; keep building.",
     );
     assert.equal(
       publishUnvoiced("3 lines have", refusal({})),
@@ -98,7 +98,7 @@ void suite("refusals, as the model and the person read them", () => {
         SITE,
         NOW,
       ),
-      "paused for about 12 minutes: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again. Lines voiced already keep their voice. Said once while it lasts; keep building.",
+      "paused for about 12 minutes: narration was asked for faster than VizMode's hourly limit. New lines play with captions meanwhile, then are voiced on their own once it has room, in about 12 minutes; nothing needs sending again. Lines voiced already keep their voice. Said once while it lasts; keep building.",
     );
     assert.equal(
       storyRefused(

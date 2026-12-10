@@ -29,6 +29,9 @@
     // locally, where nothing is cached at the edge and a purge is only
     // logged.
     "VIZMODE_PURGE_ZONE": "",
+    // The ElevenLabs account's speech requests open at once, until
+    // ElevenLabs says the account's own (src/gate/): Pro's 10.
+    "VIZMODE_VOICE_CONCURRENCY": "10",
   },
   // vizmode-auth's RPC entrypoint. The props name this Worker as the
   // caller, which only a Worker's own configuration can say, and which
@@ -69,6 +72,9 @@
       { "name": "StudioDomain", "class_name": "StudioDomain" },
       { "name": "PublicDomain", "class_name": "PublicDomain" },
       { "name": "AssetDomain", "class_name": "AssetDomain" },
+      // The service's one ElevenLabs account: the gate on its speech
+      // requests (src/voice/). One object for everyone.
+      { "name": "VoiceDomain", "class_name": "VoiceDomain" },
     ],
   },
   "migrations": [
@@ -78,6 +84,8 @@
     // The asset registry, in shards: which stories hold each asset, so
     // deleting a story deletes only what no other story holds.
     { "tag": "v3", "new_sqlite_classes": ["AssetDomain"] },
+    // The gate on ElevenLabs requests (#176).
+    { "tag": "v4", "new_sqlite_classes": ["VoiceDomain"] },
   ],
   "r2_buckets": [{ "binding": "media", "bucket_name": "vizmode-media" }],
   // The read model (src/reads/): what is public, mirrored by the
@@ -146,6 +154,7 @@
         // The zone whose edge caches the site's pages (src/purge/):
         // what the PublicDomain purges as what is public changes.
         "VIZMODE_PURGE_ZONE": "vizmode.ai",
+        "VIZMODE_VOICE_CONCURRENCY": "10",
       },
       // Deploying fails while it is unset: hosted scenes speak. The
       // review agent's ANTHROPIC_API_KEY is a secret too, and optional:
@@ -195,6 +204,7 @@
           { "name": "StudioDomain", "class_name": "StudioDomain" },
           { "name": "PublicDomain", "class_name": "PublicDomain" },
           { "name": "AssetDomain", "class_name": "AssetDomain" },
+          { "name": "VoiceDomain", "class_name": "VoiceDomain" },
         ],
       },
       // A bucket name, not an id: the first deploy creates it if the

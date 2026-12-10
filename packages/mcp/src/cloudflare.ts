@@ -10,6 +10,7 @@ import type { PublicDomain } from "./public/public-domain.ts";
 import type { StoryDomain } from "./story/story-domain.ts";
 import type { StudioDomain } from "./studio/studio-domain.ts";
 import type { TaskParams } from "./verdict/verdict.ts";
+import type { VoiceDomain } from "./voice/voice-domain.ts";
 export interface Env {
   /**
    * vizmode-auth's RPC, over a service binding: tokens checked for this
@@ -45,6 +46,11 @@ export interface Env {
    * asset, so a story is deleted without an asset another plays.
    */
   readonly AssetDomain: DurableObjectNamespace<AssetDomain>;
+  /**
+   * One for everyone: the gate every story's speech requests pass
+   * (voice/).
+   */
+  readonly VoiceDomain: DurableObjectNamespace<VoiceDomain>;
   /** Loads the engine, rasterizer and compiler isolates. */
   readonly LOADER: WorkerLoader;
   /** The viewer's page and assets, and the fonts (dist/public). */
@@ -119,6 +125,17 @@ export interface Env {
   readonly VIZMODE_TTS?: string;
   readonly VIZMODE_VOICE?: string;
   readonly VIZMODE_MODEL?: string;
+  /**
+   * The ElevenLabs account's requests open at once, until ElevenLabs
+   * says the account's own (gate/): 10 unless set.
+   */
+  readonly VIZMODE_VOICE_CONCURRENCY?: string;
+  /**
+   * Set only by the tests, and taken only with VIZMODE_NO_NETWORK: how
+   * long, in ms, the gate lets a slot be held before taking it back, a
+   * minute otherwise (gate/gate.ts's SLOT_MS).
+   */
+  readonly VIZMODE_TEST_SLOT_MS?: string;
   /**
    * Set only by the tests: any fetch to the network fails, and says so
    * in the log, so that a test that would reach it fails (net.ts).

@@ -41,9 +41,13 @@ export function accountUrl(site: string): string {
 
 /**
  * The readout's voice line (after "voice: "), while new lines are not
- * voiced: why, until when, that the lines left with captions are voiced
- * on their own later (Session.revoice, which opening or playing the
- * story calls once the meter allows), and what to tell the user.
+ * voiced: why, until when, what becomes of the lines left with captions
+ * and when (feedback 2026-12-09T04:05:27.784Z-fcbacd6d and
+ * 04:07:06.218Z-98942214: the model couldn't tell whether they would
+ * ever be voiced), and what to tell the user. A pause within the hour
+ * ends with the story's alarm voicing them (usage-ops.ts's speechMeter);
+ * a longer one, with the story's next opening or play after it
+ * (Session.revoice).
  */
 export function voicePaused(
   r: Refusal,
@@ -51,11 +55,13 @@ export function voicePaused(
   now: number,
   month?: number,
 ): string {
+  const then =
+    "New lines play with captions, then are voiced on their own when the story is next opened or played after";
   switch (r.reason) {
     case "minutes":
-      return `paused: the user is out of voice minutes (this month's free ${minutes(r.limit)} are used, and none bought are left), so new lines play with captions, and are voiced on their own once the free minutes refill on ${day(r.until)} or more are bought${r.buy ? ` at ${accountUrl(site)}` : ""}. Said once while it lasts; keep building.`;
+      return `paused: the user is out of voice minutes, free and bought. ${then} the free ${minutes(r.limit)} refill on ${day(r.until)} or more are bought${r.buy ? ` at ${accountUrl(site)}` : ""}. Said once while it lasts; keep building.`;
     case "rate":
-      return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit, so new lines play with captions meanwhile, and are then voiced on their own as the story is opened or played; nothing needs sending again.${month === undefined ? " Lines voiced already keep their voice." : ` ${capitalized(left(month))} left this month.`} Said once while it lasts; keep building.`;
+      return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit. New lines play with captions meanwhile, then are voiced on their own once it has room, in ${wait(r.until, now)}; nothing needs sending again.${month === undefined ? " Lines voiced already keep their voice." : ` ${capitalized(left(month))} left this month.`} Said once while it lasts; keep building.`;
   }
 }
 
