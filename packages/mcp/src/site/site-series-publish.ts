@@ -33,6 +33,7 @@ import type {
   SeriesPublishing,
 } from "@vizmode/site/series";
 import { SERIES_SHOWN_FROM } from "@vizmode/site/contract";
+import * as AccountOps from "../account/account-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import { publicDomain } from "../public/public-client.ts";
 import type { Status } from "../public/public-domain.ts";
@@ -173,15 +174,6 @@ async function weigh(
   return read.filter((w) => w !== null);
 }
 
-/** The name publishing offers to credit the person by: theirs, or their handle. */
-async function creditOfPerson(
-  env: Env,
-  personId: string,
-): Promise<string | null> {
-  const own = await studio(env, { studioId: personId }).credit();
-  return own ?? (await publicDomain(env).handleOf(personId));
-}
-
 /**
  * What publishing the series would do to each of its stories, for the
  * publish sheet (the contract's SeriesPublishing); null for a series
@@ -204,7 +196,7 @@ export async function seriesPublishing(
   }
   const [weighed, credit] = await Promise.all([
     weigh(env, personId, held),
-    creditOfPerson(env, personId),
+    AccountOps.creditName(env, personId),
   ]);
   return { stories: weighed.map((w) => w.story), credit };
 }
