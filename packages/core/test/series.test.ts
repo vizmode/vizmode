@@ -1,8 +1,8 @@
 /**
  * The series rules every host shares (series.ts), over a keeper in
  * memory: what a beat's "story": {"series"} weighs before it commits
- * and does after, what scene_series does, and when a series a story
- * left is tidied away.
+ * and does after, what scene_series and scene_series_change do, and
+ * when a series a story left is tidied away.
  */
 
 import assert from "node:assert/strict";
@@ -20,7 +20,8 @@ import {
   seriesAsk,
   seriesLine,
   seriesShapeError,
-  seriesTool,
+  seriesChange,
+  seriesRead,
 } from "../src/series.ts";
 
 interface Kept {
@@ -231,7 +232,7 @@ void suite("story.series", () => {
     );
   });
 
-  void test("scene_series reorders only as a whole and adds the story at the end", async () => {
+  void test("scene_series_change reorders only as a whole and adds the story at the end", async () => {
     const k = memory({
       title: "Course",
       stories: [
@@ -240,7 +241,7 @@ void suite("story.series", () => {
       ],
     });
     const story = { id: "c", beats: 2, title: "Part c" };
-    const added = await seriesTool(k, story, {
+    const added = await seriesChange(k, story, {
       series: "Course",
       add: true,
       order: ["c", "a", "b"],
@@ -251,7 +252,7 @@ void suite("story.series", () => {
       /^ok: This story joined "Course" at its end\. Put its stories in the order given\.$/m,
     );
     assert.match(added.text, /^1\. "Part c" · session c ← this story$/m);
-    const wrong = await seriesTool(k, story, {
+    const wrong = await seriesChange(k, story, {
       series: "Course",
       order: ["c", "a"],
     });
@@ -260,5 +261,38 @@ void suite("story.series", () => {
       k.kept[0]!.stories.map((e) => e.session),
       ["c", "a", "b"],
     );
+  });
+
+  void test("scene_series reads and changes nothing; scene_series_change refuses a call that changes nothing", async () => {
+    const k = memory({
+      title: "Course",
+      stories: [
+        { session: "a", placedBy: "model" },
+        { session: "b", placedBy: "model" },
+      ],
+    });
+    const story = { id: "a", beats: 2, title: "Part a" };
+    const before = JSON.stringify(k.kept);
+    const all = await seriesRead(k, story, {});
+    assert.match(
+      all.text,
+      /^- "Course" · 2 stories, private · id \S+ ← this story is 1 of 2$/m,
+    );
+    const one = await seriesRead(k, story, { series: "course" });
+    assert.equal(one.error, undefined, one.text);
+    assert.match(one.text, /^1\. "Part a" · session a ← this story$/m);
+    const none = await seriesRead(k, story, { series: "Waves" });
+    assert.equal(none.error, true);
+    assert.match(
+      none.text,
+      /^error: series: the user has no series called "Waves"; scene_series with nothing lists theirs, and scene_series_change with "add": true and a new title makes one with this story$/,
+    );
+    assert.equal(JSON.stringify(k.kept), before);
+    for (const ask of [{}, { series: "Course" }]) {
+      const idle = await seriesChange(k, story, ask);
+      assert.equal(idle.error, true, JSON.stringify(ask));
+      assert.match(idle.text, /^error: nothing to change: /);
+    }
+    assert.equal(JSON.stringify(k.kept), before);
   });
 });

@@ -140,7 +140,11 @@ export function registerShareTools(
       title: "Read sharing",
       description: "The story's link and whether it is shared.",
       inputSchema: z.object({ session }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Read sharing",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
       _meta: app,
     },
     async ({ session: named }) => {
@@ -155,7 +159,14 @@ export function registerShareTools(
       title: "Turn link sharing on or off",
       description: "Turns sharing by link on or off.",
       inputSchema: z.object({ session, shared: z.boolean() }),
-      annotations: { idempotentHint: true },
+      annotations: {
+        title: "Turn link sharing on or off",
+        readOnlyHint: false,
+        // Stopping breaks every link and embed of the story at once.
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       _meta: app,
     },
     async ({ session: named, shared }) => {
@@ -183,7 +194,11 @@ export function registerShareTools(
       title: "Get the embed code",
       description: "The code that embeds the story in a web page.",
       inputSchema: z.object({ session }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Get the embed code",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
       _meta: app,
     },
     async ({ session: named }) => {
@@ -208,7 +223,11 @@ export function registerShareTools(
       title: "Open on the site",
       description: "The address that opens the story's page on the site.",
       inputSchema: z.object({ session }),
-      annotations: { readOnlyHint: true },
+      annotations: {
+        title: "Open on the site",
+        readOnlyHint: true,
+        openWorldHint: false,
+      },
       _meta: app,
     },
     async ({ session: named }) => {

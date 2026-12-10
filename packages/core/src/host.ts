@@ -260,10 +260,11 @@ export interface Host {
   /** Where scene_feedback reports go. */
   readonly feedback?: FeedbackSink;
   /**
-   * The person's series, which a beat's "story": {"series"} and
-   * scene_series read and change (series.ts): locally beside the
-   * sessions on disk, hosted in the person's studio. Without it, the
-   * story is in no series and asking for one is refused.
+   * The person's series, which a beat's "story": {"series"},
+   * scene_series and scene_series_change read and change (series.ts):
+   * locally beside the sessions on disk, hosted in the person's studio.
+   * Without it, the story is in no series and asking for one is
+   * refused.
    */
   readonly series?: SeriesKeeper;
   /**
