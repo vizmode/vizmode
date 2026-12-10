@@ -11,7 +11,24 @@
 /** Where a light page asks for the media query `<picture>` chooses by. */
 export const LIGHT_MEDIA = "(prefers-color-scheme: light)";
 
-/** A poster's light picture: `/x/poster.png` → `/x/poster-light.png`. */
+/**
+ * What a revision's light poster address carries, so a browser asks for
+ * it afresh: revisions kept with no light poster answered with their
+ * dark one, kept for good by the browsers that loaded it, until the
+ * light ones were drawn (2026-12-10, notebooks/hosting.md). The edge
+ * keys a revision's part without its query, so this changes only what a
+ * browser has kept. Change it only if light posters kept under
+ * revisions are ever drawn again.
+ */
+export const LIGHT_REVISION = "v=2";
+
+/**
+ * A poster's light picture: `/x/poster.png` → `/x/poster-light.png`,
+ * and a revision's (/story/<page>/r/<revision>/) with LIGHT_REVISION.
+ */
 export function lightPoster(src: string): string {
-  return src.replace(/\.png$/, "-light.png");
+  const light = src.replace(/\.png$/, "-light.png");
+  return /\/r\/[\w-]+\/poster-light\.png$/.test(light)
+    ? `${light}?${LIGHT_REVISION}`
+    : light;
 }

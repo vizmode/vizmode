@@ -195,6 +195,13 @@
  *         person's and studio's record tell it what it lacks; until then
  *         its totals are lower bounds, marked ≥. --help says what each
  *         number counts.
+ *     pnpm --filter @vizmode/mcp review posters [status] [--json]
+ *     pnpm --filter @vizmode/mcp review posters backfill (--dry-run | --yes) [--json]
+ *         the posters of revisions kept for the gallery or for a link
+ *         (scripts/review-posters.ts): how many have both, dark and
+ *         light, and each that lacks one; the backfill draws each look
+ *         a revision lacks from its own content and keeps it, leaving
+ *         alone every revision that has both
  *
  * It speaks to vizmode-mcp's review routes (src/review/review-api.ts):
  * production's, or with --local the local stack's (or --origin's),
@@ -232,6 +239,7 @@ import { MAX_UPLOAD_BYTES } from "../src/review/review-upload.ts";
 import { accountId, durableObjects, wranglerToken } from "./cloudflare-api.ts";
 import { ENV, readConfig, varOf } from "./production.ts";
 import type { SeriesShown } from "./review-series.ts";
+import { POSTERS_USAGE, posters } from "./review-posters.ts";
 import { PROMO_USAGE, promo } from "./review-promo.ts";
 import { SERIES_USAGE, series, seriesLine } from "./review-series.ts";
 import { READS_USAGE, reads } from "./review-reads.ts";
@@ -371,7 +379,7 @@ ${PROMO_USAGE}       review issuer [list] [--json]
        review feedback clear <id> (--issue <url> | --dismissed "…" | --escalated "…") [--resolve] --yes [--json]
        review feedback dispositions [--limit 50] [--cursor <next>] [--json]
        review feedback backfill --yes
-${READS_USAGE}${STATS_USAGE}       (--local or --origin <url> for a local stack)
+${READS_USAGE}${STATS_USAGE}${POSTERS_USAGE}       (--local or --origin <url> for a local stack)
 `;
 
 /** Runs one command; answers the exit code. */
@@ -470,6 +478,9 @@ export async function runReview(
   }
   if (command === "stats") {
     return stats(id, values, io, USAGE);
+  }
+  if (command === "posters") {
+    return posters(id, values, io, USAGE);
   }
   if (command === "import") {
     return importSession(id, values, io);

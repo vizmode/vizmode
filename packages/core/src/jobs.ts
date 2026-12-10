@@ -218,6 +218,20 @@ export type DrawTile =
       readonly share: number;
       readonly mode: PlayMode;
       readonly label?: string;
+    }
+  | {
+      /** The beat's index in the job's chapters. */
+      readonly chapter: number;
+      /**
+       * A moment of the beat as a poster names it: "start", "end", or a
+       * word of its narration, on the timing the engine places it by,
+       * as a story's poster is drawn from its frozen content (review.ts's
+       * posterJob). A word the beat no longer says draws its end, as
+       * the player shows such a poster.
+       */
+      readonly at: string;
+      readonly mode: PlayMode;
+      readonly label?: string;
     };
 
 /**
