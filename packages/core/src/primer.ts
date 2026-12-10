@@ -264,6 +264,23 @@ export const SERIES_FIELD_PRIMER =
   'The series this story is part of, by its title or id: the story joins its end, and a title the user has no series by makes a new private one. {"title", "description"} describes the series too; null takes the story out. Only for plain sequences: lessons, chapters or parts the user asked for, or the next story on the same subject; never because two stories share a topic. A series started this way is news to the user, said in one sentence of the reply.';
 
 /**
+ * What a host's scene_export makes: "files", a page or a video written
+ * on the user's computer; or "page", the page alone, as a download for
+ * the signed-in user, where the user reaches the host only through a
+ * browser and a video is made on the story's page on the site. Each
+ * host's scene_export says exactly what it does, the directory's policy
+ * (notebooks/hosting.md, 2026-12-10).
+ */
+export type ExportKind = "files" | "page";
+
+/** scene_export's description, as a host exports. */
+export function exportPrimer(kind: ExportKind): string {
+  return kind === "page"
+    ? 'Makes the whole story as one standalone web page the user can keep and share: it plays with its voice, captions, chapters and interactive controls, and needs no server, so it opens from disk or from any static host. The answer is a link the user downloads it from while signed in to VizMode. A video of the story is made on the story\'s own page on VizMode\'s site, where Share, then Video, makes and downloads the MP4 with its voice, sound and captions. It is for when the user asks to export, save, download or share the story. The page takes its title from the story, which a beat names ("story": {"title", "description"}).'
+    : 'Saves the whole story as a file the user can keep and share. "html" writes one standalone web page that plays it with its voice, captions, chapters and interactive controls, and needs no server: it opens from disk or from any static host. "video" writes an MP4 of every turn played in sequence, as the viewer plays it, narrated and captioned; it takes about a minute for a few minutes of story. It is for when the user asks to export, save, download or share the story. Both take their title from the story, which a beat names ("story": {"title", "description"}).';
+}
+
+/**
  * scene_series' description (#173): the user's series, to find one
  * from another conversation. It reads and changes nothing; changes are
  * scene_series_change's, so a client can tell reading from writing

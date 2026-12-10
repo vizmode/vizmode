@@ -29,6 +29,7 @@ import {
   PICTURE_SRC_LOCAL,
   PICTURE_WAYS,
   PICTURE_WAYS_LOCAL,
+  exportPrimer,
   feedbackLine,
   feedbackPrimer,
 } from "@vizmode/core";
@@ -250,7 +251,7 @@ void suite(
       assert.equal(hosted.instructions, local.instructions);
     });
 
-    void test("the same tools, in the same words, but for the session argument and where a report goes", () => {
+    void test("the same tools, in the same words, but for the session argument, where a report goes and what an export makes", () => {
       assert.deepEqual(
         hosted.tools.map((t) => t["name"]),
         local.tools.map((t) => t["name"]),
@@ -262,7 +263,17 @@ void suite(
         const mine =
           tool["name"] === "scene_feedback"
             ? { ...listed, description: feedbackPrimer("developers") }
-            : listed;
+            : tool["name"] === "scene_export"
+              ? {
+                  ...listed,
+                  description: exportPrimer("page"),
+                  inputSchema: {
+                    type: "object",
+                    properties: {},
+                    additionalProperties: {},
+                  },
+                }
+              : listed;
         assert.deepEqual(
           withoutSession(tool, mine),
           mine,
@@ -289,6 +300,41 @@ void suite(
         "each says how a picture gets in as it takes one",
       );
       assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("scene_export offers the page alone, hosted, and a page or a video at a path, locally", () => {
+      const exporting = (read: Read) =>
+        read.tools.find((t) => t["name"] === "scene_export")!;
+      const properties = (tool: Record<string, unknown>) =>
+        Object.keys((tool["inputSchema"] as Schema).properties ?? {}).sort();
+      // Hosted: nothing but the explainer it is for, and no promise of a
+      // video or a path, which it does not make or write.
+      const hostedTool = exporting(hosted);
+      assert.equal(hostedTool["description"], exportPrimer("page"));
+      assert.deepEqual(properties(hostedTool), ["session"]);
+      assert.doesNotMatch(
+        String(hostedTool["description"]),
+        /"video" writes|"html"|absolute path/,
+      );
+      assert.match(
+        String(hostedTool["description"]),
+        /a link the user downloads it from while signed in[\s\S]*made on the story's own page on VizMode's site, where Share, then Video/,
+      );
+      const localTool = exporting(local);
+      assert.equal(localTool["description"], exportPrimer("files"));
+      assert.deepEqual(properties(localTool), [
+        "captions",
+        "format",
+        "fps",
+        "path",
+        "width",
+      ]);
+      // Neither the manual nor any guide tells of exporting.
+      for (const [what, text] of hosted.calls) {
+        if (what.startsWith("scene_guide")) {
+          assert.doesNotMatch(text, /scene_export|\bMP4\b/, what);
+        }
+      }
     });
 
     void test("scene_feedback is offered for when the person asks, hosted, and when something blocks too, locally", () => {

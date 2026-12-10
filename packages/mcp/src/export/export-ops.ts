@@ -45,7 +45,7 @@ export const VIDEO_UNAVAILABLE =
  * makes it, since the video is drawn and encoded in their own browser.
  */
 export function videoElsewhere(origin: string, storyId: string): string {
-  return `the hosted VizMode service makes a story's video in the user's own browser, not here: send the user to ${origin}/mine/${storyId}, where Share, then Video, makes and downloads the MP4 with the story's voice, sound and captions. For a file now, export with format "html": one web page that plays the story with its voice, captions and controls`;
+  return `the hosted VizMode service makes a story's video in the user's own browser, not here: send the user to ${origin}/mine/${storyId}, where Share, then Video, makes and downloads the MP4 with the story's voice, sound and captions. For a file now, scene_export makes one web page that plays the story with its voice, captions and controls`;
 }
 
 /**

@@ -1962,3 +1962,16 @@ Not changed: scene_export's description, for the portal's suggestion to "referen
 - tools/list read from the hosted server started locally (the workerd stack of `mcp/test/stack.ts`, signed in). As claude.ai it lists 26 tools, and as Claude Code 16, the model's tools with scene_series_change among them. Each tool's `annotations` are exactly the table above, with `title` equal to its title.
 - `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,174 tests, 3,173 pass and 1 skipped, none failed. The hosted annotations, worker, clients and model-text tests and host-local's `mcp.test.ts` pass, 60 of 60. model-text checks each host's scene_feedback description and manual line, and that no guide mentions scene_feedback.
 - The e2e: every `mcp/e2e/*.e2e.ts` (the series, series-owner and sharing ones among them) and `host-local/e2e/app.e2e.ts`, 85 of 85.
+
+## scene_export says what each host makes (2026-12-10)
+
+**Why:** the directory portal's last suggestion on scene_export, "Reference the target API docs", came from its free-text `path`. That criterion is for tools that take endpoints or queries, but looking at it found a real one, policy 2(B): hosted, scene_export advertised what it refuses. It offered `path`, which the hosted `exportStory` refused, and `format: "video"`, refused by `videoElsewhere`. It offered `width`, `fps` and `captions`, which only a video uses. And its description promised an MP4.
+
+**Built:** what scene_export makes is a host's option, as `feedbackReach` is: `ToolOptions.exportKind`, with `exportPrimer(kind)` for the description.
+
+- **Locally (`"files"`)** nothing changes: `format` html or video, `path`, `width`, `fps` and `captions`.
+- **Hosted (`"page"`)** the tool takes nothing but the `session` every hosted tool takes. Its description says it makes the story as one standalone web page that plays with no server, and that the answer is a link the signed-in user downloads it from. It says a video is made on the story's own page on the site, where Share, then Video, makes and downloads the MP4, as `videoElsewhere` says. The sentence on when it is for, and the one on the title, stay.
+- **An older client** that still sends `format` or `path` is answered in words, not with a schema's generic refusal. The hosted schema is an empty object that lets other keys through, so they reach the hosted `exportStory`, which keeps its refusals: a video is made on the site, and nothing is written to the user's computer. `"format": "html"` makes the page as before. `videoElsewhere`'s last sentence now says "scene_export makes one web page" rather than naming a format.
+- No manual or guide line mentions exporting, so none changed.
+
+**Verified:** `mcp/test/model-text.test.ts` checks each host's description and schema: hosted, `session` alone and no video, html or path; locally, the five options. It also checks that the two hosts' tools differ only there, in scene_feedback and in `session`. `mcp/test/exports.test.ts` exports with no arguments, gets the same answer for an older client's `"format": "html"`, and gets each refusal for `"format": "video"` and for a `path`.
