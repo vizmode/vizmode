@@ -95,6 +95,14 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
     await fs.rm(home, { recursive: true });
   });
 
+  void test("the command ends as its work does, never by process.exit", async () => {
+    // Exiting while V8 still compiles on its background threads could
+    // wait on them for good (notebooks/ci.md, 2026-12-09): a refused
+    // command hung until the test killed it.
+    const source = await fs.readFile(cli, "utf8");
+    assert.doesNotMatch(source, /process\.(exit|reallyExit)\(/);
+  });
+
   void test("delete takes a session's folder, whole, only with --yes, and nothing else", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
     const beat = path.join(home, "beat.json");
