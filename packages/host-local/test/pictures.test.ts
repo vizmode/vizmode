@@ -6,6 +6,7 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { inflateSync } from "node:zlib";
 import { Session, cropSvg, regionProblem } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
@@ -18,6 +19,26 @@ const root = await tempDir("vizmode-pictures-");
 function size(png: Uint8Array): [number, number] {
   const v = new DataView(png.buffer, png.byteOffset, png.byteLength);
   return [v.getUint32(16), v.getUint32(20)];
+}
+
+/**
+ * A PNG's top-left pixel as [r, g, b]. The first pixel of the first row
+ * is stored as it is whatever that row's filter, since it has nothing to
+ * its left or above.
+ */
+function firstPixel(png: Uint8Array): [number, number, number] {
+  const v = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  const idat: Uint8Array[] = [];
+  for (let at = 8; at < png.byteLength;) {
+    const length = v.getUint32(at);
+    const type = String.fromCharCode(...png.subarray(at + 4, at + 8));
+    if (type === "IDAT") {
+      idat.push(png.subarray(at + 8, at + 8 + length));
+    }
+    at += 12 + length;
+  }
+  const rows = inflateSync(Buffer.concat(idat));
+  return [rows[1]!, rows[2]!, rows[3]!];
 }
 
 const BEAT = {
@@ -125,5 +146,27 @@ void suite("pictures to judge text by", () => {
     assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
     const swept = await s.frame({ sweep: { k: [1, 2] }, region });
     assert.deepEqual(size(swept.png), [1600, 498 + 56]);
+  });
+
+  void test("a film draws its frames in the light theme when asked", async () => {
+    const id = "film-light";
+    const s = await Session.open(
+      id,
+      localHost({
+        session: id,
+        shaper,
+        channel: new NullChannel(),
+        tts: null,
+        root,
+      }),
+    );
+    const r = await s.submit(BEAT);
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    const dark = firstPixel((await s.film({ frames: 2, width: 640 })).png);
+    const light = firstPixel(
+      (await s.film({ frames: 2, width: 640, light: true })).png,
+    );
+    assert.ok(Math.max(...dark) < 64, `dark ${dark.join(",")}`);
+    assert.ok(Math.min(...light) > 192, `light ${light.join(",")}`);
   });
 });
