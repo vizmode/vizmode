@@ -248,14 +248,14 @@ for (const inProcess of [false, true]) {
         assert.deepEqual(s.currentSource("Pipeline"), pending);
         assert.deepEqual(s.pending(), ["Pipeline"]);
       }
-      // The refused check is still the latest, and its beat holds Ring
-      // as sent, for "checked": true; once another check is the latest,
-      // nothing holds it.
+      // The refused check is held, and its beat holds Ring as sent, for
+      // "checked" and its id; once a beat commits after it, nothing
+      // holds it.
       assert.match(
         s.componentStates(),
-        /Ring kept for "checked": true \(the call that sent it was refused, so it is not pending, but the checked beat holds its source as sent/,
+        /Ring kept for "checked": "(c[0-9a-f]{6})" \(the call that sent it was refused, so it is not pending, but check \1 holds its source as sent/,
       );
-      assert.ok((await s.check(NEXT)).ok);
+      assert.ok((await s.submit(NEXT)).ok);
       assert.match(
         s.componentStates(),
         /Ring not kept \(the call that sent it was refused, and a refused call keeps nothing; send its whole source again\)/,

@@ -10,7 +10,12 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { EngineTransport, Host, Rasterizer } from "@vizmode/core";
+import type {
+  CheckResult,
+  EngineTransport,
+  Host,
+  Rasterizer,
+} from "@vizmode/core";
 import { RemoteEngine, Session, runCall, withStandard } from "@vizmode/core";
 import type { Library } from "@vizmode/scene";
 import { loadShaper } from "../src/fonts.ts";
@@ -96,6 +101,11 @@ function same(text: string, p: Pair): string {
   return text
     .replaceAll(p.here.record.id, "S")
     .replaceAll(p.there.record.id, "S");
+}
+
+/** A check's result without its id, which is random, so two differ by it. */
+function sameCheck(r: CheckResult): CheckResult {
+  return { ...r, check: "c······" };
 }
 
 /** Submits to both and requires the same verdict, warnings and readout. */
@@ -244,7 +254,7 @@ void suite("a session whose engine is elsewhere", () => {
     const a = await p.here.check(sweep, { width: 320 });
     const b = await p.there.check(sweep, { width: 320 });
     assert.ok(a.ok, JSON.stringify(a));
-    assert.deepEqual(b, a);
+    assert.deepEqual(sameCheck(b), sameCheck(a));
 
     for (const options of [
       {},
@@ -411,7 +421,7 @@ void suite("a session whose engine is elsewhere", () => {
       const a = await p.here.check(beat, { width: 320 });
       const b = await p.there.check(beat, { width: 320 });
       assert.ok(b.ok, b.ok ? "" : b.errors.join("\n"));
-      assert.deepEqual(b, a);
+      assert.deepEqual(sameCheck(b), sameCheck(a));
       assert.equal(p.svgThere.last, p.svgHere.last);
     }
   });
