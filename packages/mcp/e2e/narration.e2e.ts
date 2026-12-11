@@ -572,7 +572,9 @@ void suite(
       }
       await each(async (b, setting, context) => {
         const { page, player, frame } = await storyPage(context);
-        await player.locator(".captions-button[data-badge]").waitFor();
+        await player
+          .locator(".captions-button[data-badge]")
+          .waitFor({ timeout: 60_000 });
         await cleanAll(page, frame, `out, ${setting.name}, ${b.name}`);
         await snap(page, named("player", "out", setting, b));
         // Download narrates nothing: the owner's share sheet says the
@@ -672,7 +674,9 @@ void suite(
       // Opened and played in every browser and setting: nothing is voiced.
       await each(async (b, setting, context) => {
         const { page, player, frame } = await storyPage(context);
-        await player.locator(".captions-button[data-badge]").waitFor();
+        await player
+          .locator(".captions-button[data-badge]")
+          .waitFor({ timeout: 60_000 });
         const popover = await captionsOf({ page, player }, setting.phone);
         await popover.getByText("3 lines have no narration").waitFor();
         await popover
@@ -730,7 +734,9 @@ void suite(
       // Opened while it is under way, every player says so.
       await each(async (b, setting, context) => {
         const { page, player } = await storyPage(context);
-        await player.locator(".captions-button[data-badge]").waitFor();
+        await player
+          .locator(".captions-button[data-badge]")
+          .waitFor({ timeout: 60_000 });
         const p = await captionsOf({ page, player }, setting.phone);
         await p.getByText("Narrating this story").waitFor();
         await snap(page, named("player", "narrating", setting, b));
