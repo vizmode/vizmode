@@ -17,6 +17,7 @@ import type {
   InkMark,
   Lens,
   Library,
+  Peer,
   PlayableKey,
   RenderContext,
   Size,
@@ -94,6 +95,7 @@ import type { Painted } from "./organic.ts";
 import type { Path } from "./path.ts";
 import {
   circle as circlePath,
+  pathBounds,
   pathLength,
   pointAt,
   polyline as polylinePath,
@@ -921,6 +923,8 @@ function evaluatePass(
   // Which nodes each node reads through its props, and which it is placed by.
   const reads = new Map<string, Set<string>>();
   const placedBy = new Map<string, Set<string>>();
+  // The nodes each node names through its node props, a Connector's ends.
+  const names = new Map<string, Set<string>>();
   // What each node is drawn from: what it reads, and what its own
   // relations place it against, before layouts and their items are
   // linked both ways.
@@ -1051,6 +1055,12 @@ function evaluatePass(
         broken.add(node.id);
       } else {
         r.add(named);
+        let mine = names.get(node.id);
+        if (mine === undefined) {
+          mine = new Set();
+          names.set(node.id, mine);
+        }
+        mine.add(named);
         want(node.id, { name: value, how: "names", prop });
       }
     }
@@ -1314,6 +1324,33 @@ function evaluatePass(
       const kept = others.filter((o) => !waiting.has(o));
       neighborsOf.set(id, kept);
       after.set(id, new Set([...reads.get(id)!, ...kept]));
+    }
+  }
+  // A node that shares with its peers, as Connectors spread along a
+  // side they share, comes after every node its peers name, unless that
+  // one waits for it: a node placed at a peer's middle.
+  const peersOf = new Map<string, Peer[]>();
+  for (const node of scene.nodes) {
+    const mine = names.get(node.id);
+    if (library.get(node.use)?.peers !== true || mine === undefined) {
+      continue;
+    }
+    const peers = scene.nodes.filter(
+      (n) =>
+        n.id !== node.id &&
+        n.use === node.use &&
+        [...(names.get(n.id) ?? [])].some((m) => mine.has(m)),
+    );
+    peersOf.set(
+      node.id,
+      peers.map((n) => ({ id: n.id, props: n.props ?? {} })),
+    );
+    const waiting = dependingOn(node.id, after, placedBy);
+    const theirs = peers
+      .flatMap((n) => [...(names.get(n.id) ?? [])])
+      .filter((m) => m !== node.id && !waiting.has(m));
+    if (theirs.length > 0) {
+      after.set(node.id, new Set([...after.get(node.id)!, ...theirs]));
     }
   }
   const layers = layer(scene.nodes, after, placedBy, issues, broken);
@@ -1835,6 +1872,7 @@ function evaluatePass(
                   return chosen;
                 },
               }),
+          peers: () => peersOf.get(id) ?? [],
           neighbors: () =>
             (
               neighborsOf.get(id) ??
@@ -2282,7 +2320,11 @@ function evaluatePass(
         }
       }
       if (Object.keys(elements).length > 0) {
-        info = { ...info, parts: { ...info.parts, ...elements } };
+        info = {
+          ...info,
+          parts: { ...info.parts, ...elements },
+          elements: Object.keys(elements),
+        };
       }
       info = withOrbit(
         node,
@@ -2652,6 +2694,9 @@ function inkBy(
       filled,
       width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,
       text: m.glyph !== undefined,
+      ...(m.glyph === undefined || m.slot === undefined
+        ? {}
+        : { line: letterLine(m, m.slot, m.cell) }),
       ...(m.opening === undefined ? {} : { opening: true }),
       ...(moving ? { moving: true } : {}),
       ...(m.enlarged === true ? { enlarged: true } : {}),
@@ -2662,6 +2707,20 @@ function inkBy(
   return out.length === 0
     ? undefined
     : { box, marks: out, ...(swept === undefined ? {} : { swept }) };
+}
+
+/**
+ * A letter's line box in scene space: across its advance (`Mark.cell`),
+ * or failing that its outline, and from its line's descent to its
+ * ascent (`Mark.slot`).
+ */
+function letterLine(
+  m: Mark,
+  slot: readonly [number, number],
+  cell: readonly [number, number] | undefined,
+): Box {
+  const [x0, x1] = cell ?? [pathBounds(m.path).x0, pathBounds(m.path).x1];
+  return transformBox(m.matrix, { x0, y0: slot[0], x1, y1: slot[1] });
 }
 
 /**

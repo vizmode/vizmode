@@ -14,6 +14,7 @@ import type {
   ImageTable,
   Ink,
   Library,
+  Peer,
   RenderContext,
 } from "./component.ts";
 import { describeIssues, random } from "./component.ts";
@@ -191,6 +192,8 @@ export interface FlattenEnv {
   readonly inkOf?: (name: string) => Ink | undefined;
   /** The other nodes placed so far; see `RenderContext.neighbors`. */
   readonly neighbors?: () => readonly string[];
+  /** Others of the node's component; see `RenderContext.peers`. */
+  readonly peers?: () => readonly Peer[];
   /** The session's pictures; see `RenderContext.image`. */
   readonly images?: ImageTable;
   /** Where a set is moving the node from; see `RenderContext.between`. */
@@ -773,6 +776,7 @@ export function flatten(
               glyph: g.text,
               textSize,
               ...(g.slot === undefined ? {} : { slot: g.slot }),
+              ...(g.cell === undefined ? {} : { cell: g.cell }),
               fixed: env.fixed,
               ...depthOf(style),
               ...(style.trueColor ? { trueColor: true } : {}),
@@ -1311,6 +1315,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     shapeOf: (name: string) => env.shapeOf?.(name),
     inkOf: (name: string) => env.inkOf?.(name),
     neighbors: () => env.neighbors?.() ?? [],
+    peers: () => env.peers?.() ?? [],
     image: (src: string) =>
       Object.hasOwn(env.images ?? {}, src) ? env.images![src] : undefined,
     imageNames: () => Object.keys(env.images ?? {}),

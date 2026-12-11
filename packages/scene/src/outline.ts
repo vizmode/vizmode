@@ -11,7 +11,7 @@
 
 import type { Ink, InkMark } from "./component.ts";
 import type { Box, Vec } from "./geometry.ts";
-import { boxHeight, boxWidth } from "./geometry.ts";
+import { EMPTY_BOX, boxHeight, boxWidth, union } from "./geometry.ts";
 
 /**
  * The marks that make a drawing's outline: those that enclose area and
@@ -29,6 +29,17 @@ export function outlineMarks(ink: Ink, whole: boolean): InkMark[] {
       !m.text &&
       (!whole || boxWidth(m.box) >= w / 2 || boxHeight(m.box) >= h / 2),
   );
+}
+
+/**
+ * The box of what a drawing paints, as a line meets it: its shapes, and
+ * its letters by the line they stand on, from the line's descent to its
+ * ascent, so a word is met at one height whatever its letters reach.
+ * Not a layout box, which may hold room around the drawing, nor light
+ * that spills past it, which `inkOf` leaves out.
+ */
+export function inkBox(ink: Ink): Box {
+  return ink.marks.reduce((b, m) => union(b, m.line ?? m.box), EMPTY_BOX);
 }
 
 /** Whether a point lies inside the area any of these marks enclose. */
