@@ -568,7 +568,35 @@ export function minutes(access: CreditsContextAccess, now: number): Minutes {
     refillsAt: nextMonthStart(now),
     buy: context.canBuy,
     stories: storiesIn(all, CHARS_PER_MINUTE),
+    narrateNew: narratesNew(access),
   };
+}
+
+/**
+ * Whether new beats are narrated as they are committed ("Narrate new
+ * beats"): on for anyone who never turned it off.
+ */
+export function narratesNew(access: CreditsContextAccess): boolean {
+  const { context } = access;
+  return CreditsSql.selectAccount(context.sql, context)?.narrateNew !== 0;
+}
+
+/**
+ * Turns "Narrate new beats" on or off, as the person asked. Off, voice
+ * not asked for by hand is refused (UsageOps.admit), so new beats show
+ * captions and spend nothing; narrating a story by hand still works.
+ */
+export function setNarrateNew(
+  access: CreditsContextAccess,
+  on: boolean,
+  now: number,
+): void {
+  const { context } = access;
+  CreditsSql.updateAccount(
+    context.sql,
+    { personId: context.personId, narrateNew: on ? 1 : 0 },
+    now,
+  );
 }
 
 /** Characters admitted and still being voiced, in any month. */
@@ -830,6 +858,7 @@ export function view(
     held: heldNow(access, now),
     state: minutesState(all, CHARS_PER_MINUTE),
     stories: storiesIn(all, CHARS_PER_MINUTE),
+    narrateNew: account?.narrateNew !== 0,
     billing: context.billing,
     canBuy: context.canBuy,
     packs: pricing.packs,

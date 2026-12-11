@@ -67,6 +67,45 @@ export function SwitchRow(props: SwitchRowProps) {
   );
 }
 
+export interface SubmitSwitchProps {
+  readonly checked: boolean;
+  /** The field the form sends: `value` when turned on, `off` when off. */
+  readonly name: string;
+  /** The element that names it, and the one that says what it does. */
+  readonly labelledBy: string;
+  readonly describedBy?: string;
+  /** Waiting for its change to be taken: shown, and said. */
+  readonly busy?: boolean;
+}
+
+/**
+ * A switch that is its form's submit button, for a setting that must
+ * work before script arrives: pressed, the form sends `name` as "on"
+ * or "off", whichever it turns to. With script, the form's own submit
+ * handler takes the post instead. It looks and is heard as the
+ * system's switch (role switch, its state, the same thumb).
+ */
+export function SubmitSwitch(props: SubmitSwitchProps) {
+  return (
+    <button
+      type="submit"
+      name={props.name}
+      value={props.checked ? "off" : "on"}
+      role="switch"
+      aria-checked={props.checked}
+      aria-labelledby={props.labelledBy}
+      {...(props.describedBy === undefined
+        ? {}
+        : { "aria-describedby": props.describedBy })}
+      aria-busy={props.busy === true ? true : undefined}
+      className="vm-switch"
+      data-state={props.checked ? "checked" : "unchecked"}
+    >
+      <span className="vm-switch-thumb" />
+    </button>
+  );
+}
+
 export interface SelectProps<T extends string> {
   readonly label: string;
   /** The chosen value, or null for none yet, which shows the placeholder. */

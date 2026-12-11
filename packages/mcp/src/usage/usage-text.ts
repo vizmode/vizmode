@@ -110,6 +110,8 @@ export function voicePaused(
               : "";
       return `paused: the user's voice minutes are used up (${used}), so new lines show captions in the player. ${once}those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer${told === "" ? "" : `, ${told}`}; don't repeat it in later replies, and keep building.`;
     }
+    case "off":
+      return `off: the user turned off "Narrate new beats" on their account, so new lines show captions and spend no voice minutes. They can narrate this story from the captions button in the player, or turn narration back on at ${accountUrl(site)}. Mention it only if the user asks why there is no voice; keep building.`;
     case "rate":
       return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit. New lines play with captions meanwhile, then are voiced on their own once it has room, in ${wait(r.until, now)}; nothing needs sending again.${month === undefined ? " Lines voiced already keep their voice." : ` ${capitalized(left(month))} left this month.`} Said once while it lasts; keep building.`;
   }
@@ -227,6 +229,8 @@ export function publishUnvoiced(lines: string, r: Refusal): string {
   switch (r.reason) {
     case "minutes":
       return `Gallery stories are always voiced, and ${lines} no voice. You're out of voice minutes${r.buy ? ": buy minutes on your account to voice it now, or" : ";"} publish it after the free minutes refill on ${day(r.until)}.`;
+    case "off":
+      return `Gallery stories are always voiced, and ${lines} no narration. Narrate it from the captions button on its player, then publish again.`;
     case "rate":
       return `Gallery stories are always voiced, and ${lines} no voice yet. Voice is paused for a few minutes: publish it again shortly.`;
   }

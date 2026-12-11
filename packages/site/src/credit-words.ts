@@ -235,12 +235,12 @@ export function sectionTitle(c: CreditsView, paying = true): string {
  * that already gives the refill date and an empty bar
  * (packages/site/design/upgrade/DECISIONS.md): new lines show captions
  * until the free minutes refill, or the person buys more, where they
- * can; then those lines are voiced when their story is next opened or
- * played (vizmode-mcp's Session.revoice), never all at once.
+ * can. Lines that showed captions are never voiced on their own: the
+ * person narrates them when they choose, from their story's captions
+ * button (notebooks/costs.md, narration on request).
  */
 export function outWords(c: CreditsView, paying = true): string {
-  const then =
-    "Then they’re voiced the next time you open or play their story.";
+  const then = "You can narrate them later from their story’s captions button.";
   const free = c.free.allowance > 0;
   const buy = offersBuying(c, paying);
   if (free && buy) {
@@ -292,15 +292,36 @@ export function freeHint(c: CreditsView): string {
 
 /**
  * What the Account page says once minutes bought have arrived, back
- * from Checkout: that they are here, and when the lines that showed
- * captions get their voice.
+ * from Checkout: that they are here, and how lines that showed captions
+ * get their voice: by hand, from their story's captions button, never
+ * on their own. New beats are narrated again, unless the person turned
+ * "Narrate new beats" off.
  */
-export function boughtWords(minutes: number | null): string {
+export function boughtWords(minutes: number | null, narrateNew = true): string {
   const here =
     minutes === null || minutes <= 0
       ? "Your minutes are here."
       : `Your ${minutesWord(minutes)} are here.`;
-  return `Thank you. ${here} Lines that showed captions are voiced the next time you open or play their story.`;
+  return narrateNew
+    ? `Thank you. ${here} New beats are narrated again, and lines that showed captions can be narrated from their story’s captions button.`
+    : `Thank you. ${here} Lines that showed captions can be narrated from their story’s captions button.`;
+}
+
+/**
+ * What "Narrate new beats" means as it stands, beneath it on the
+ * Account page: on, new beats are narrated as they're made, from the
+ * person's minutes; off, they show captions and spend nothing, and a
+ * story is narrated by hand from its player.
+ */
+export function narrateNewHint(on: boolean): string {
+  return on
+    ? "New beats are narrated as they’re made, from your voice minutes."
+    : "New beats show captions and use no minutes. Narrate a story from its captions button.";
+}
+
+/** The same, shorter, as the account menu's line says it. */
+export function narrateNewMenuHint(on: boolean): string {
+  return on ? "Uses voice minutes" : "New beats show captions";
 }
 
 /**
