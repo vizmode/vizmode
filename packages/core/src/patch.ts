@@ -34,8 +34,9 @@ const BESIDE = ["library", "story"];
 /**
  * The text a patch's edits apply to: the beat's JSON as committed,
  * without its components, which edits of their own change. One step
- * per line, so it reads as the manual writes a beat; the spacing means
- * nothing, since edits match it with spacing outside strings ignored.
+ * per line, so it reads as the manual writes a beat; the spacing and
+ * the order of keys mean nothing, since edits match it with both
+ * ignored.
  */
 export function beatText(beat: Beat): string {
   const { library: _, script, ...rest } = beat;
