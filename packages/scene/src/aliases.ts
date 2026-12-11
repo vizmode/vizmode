@@ -33,6 +33,7 @@ import {
   drawQuadruped,
   feelingOf,
   quadrupedAnchors,
+  quadrupedBounds,
 } from "./quadruped.ts";
 import { suggest } from "./suggest.ts";
 
@@ -269,8 +270,6 @@ export function rodentBuild(p: RodentProps): Build {
   };
 }
 
-const RODENT_BOX = [-1.55, -0.5, 0.85, 0.35] as const;
-
 export const Rodent: Component = component({
   aliasOf: "Quadruped",
   describe: "A mouse or a rat in profile: a Quadruped with a rodent's build.",
@@ -287,8 +286,9 @@ export const Rodent: Component = component({
       "rump",
       "paw",
     ]),
-  bounds: (p: RodentProps) =>
-    p.facing === "left" ? mirrored(RODENT_BOX) : RODENT_BOX,
+  // Its form's box for its build, tail tip and whiskers in, as a
+  // Quadruped of that build is laid out: the same in every pose.
+  bounds: (p: RodentProps) => quadrupedBounds(rodentBuild(p)),
 });
 
 // ----- Bird -------------------------------------------------------------------

@@ -543,9 +543,13 @@ export function checkBeatShape(
       ) {
         errors.push(`scene.carry: a list of node ids`);
       }
-      if (s.title !== undefined && typeof s.title !== "string") {
+      if (
+        s.title !== undefined &&
+        s.title !== null &&
+        typeof s.title !== "string"
+      ) {
         errors.push(
-          `scene.title: the text across the top of the new scene, such as "2. The bound"`,
+          `scene.title: the text across the top of the new scene, such as "2. The bound"; left out, the title carries over as it is, and null drops it`,
         );
       }
     }

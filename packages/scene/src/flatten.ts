@@ -132,6 +132,8 @@ interface Inherited {
   readonly trueColor: boolean;
   /** False under an element marked `container: false`. */
   readonly container: boolean;
+  /** True under an element marked `spill: true`. */
+  readonly spill: boolean;
   readonly scaleWidth: boolean;
   readonly pen: number;
   readonly blur: number;
@@ -158,6 +160,7 @@ const ROOT_STYLE: Inherited = {
   joint: undefined,
   trueColor: false,
   container: true,
+  spill: false,
   scaleWidth: false,
   pen: 0,
   blur: 0,
@@ -502,11 +505,12 @@ export function flatten(
             : style.stroke === undefined || style.stroke === "current"
               ? current
               : style.stroke;
+        // Light that spills past the drawing takes up no room.
+        const room = style.spill
+          ? EMPTY_BOX
+          : clippedBox(transformBox(m, pathBounds(path)), style.clip);
         if (style.width + style.pen <= 0 && fill === null) {
-          box = union(
-            box,
-            clippedBox(transformBox(m, pathBounds(path)), style.clip),
-          );
+          box = union(box, room);
           return;
         }
         const filled = painted(fill, m, "fill");
@@ -539,6 +543,7 @@ export function flatten(
           ...(style.pen > 0 ? { pen: style.pen } : {}),
           ...(el.keepClear === true ? { keepClear: true } : {}),
           ...(style.container ? {} : { container: false as const }),
+          ...(style.spill ? { spill: true as const } : {}),
           ...(style.clip === undefined ? {} : { clip: style.clip }),
           ...(style.joint === undefined ? {} : { joint: style.joint }),
           ...(filled.gradient === undefined
@@ -550,10 +555,7 @@ export function flatten(
           ...effects(style),
         });
         // A clipped drawing takes up only the room it shows.
-        box = union(
-          box,
-          clippedBox(transformBox(m, pathBounds(path)), style.clip),
-        );
+        box = union(box, room);
         return;
       }
       case "image": {
@@ -1491,6 +1493,7 @@ function inherit(
     depth: parent.depth,
     trueColor: s.trueColor ?? parent.trueColor,
     container: s.container ?? parent.container,
+    spill: s.spill ?? parent.spill,
     scaleWidth: s.scaleWidth ?? parent.scaleWidth,
     pen: s.pen ?? parent.pen,
     blur:

@@ -318,9 +318,10 @@ export interface SceneOpening {
   readonly transition?: "fade" | "slide" | "zoom" | "cut" | ZoomTransition;
   /**
    * Text across the top of the new scene: the title node of the scene
-   * being left, carried with its text changed, or a new one.
+   * being left, carried with its text changed, or a new one. Left out,
+   * a title a scene's "title" made carries over as it is; null drops it.
    */
-  readonly title?: string;
+  readonly title?: string | null;
   /** Nodes that cross into the new scene, keeping their identity. */
   readonly carry?: readonly string[];
 }
@@ -650,14 +651,36 @@ export function openScene(
       });
     }
   }
-  if (opening.title !== undefined) {
+  // The scene's title: given, it heads the new scene; left out, the one
+  // a scene's "title" made carries over as it is (foldBeat drops it for
+  // a beat that adds a "title" of its own); null drops it.
+  let titled = false;
+  let unchanged = false;
+  if (opening.title === null) {
+    if (seen.has(TITLE)) {
+      issues.push({
+        message: `scene: "title": null drops the title, but "carry" names "${TITLE}"; keep one`,
+      });
+    }
+  } else if (opening.title !== undefined) {
     const title = sceneTitle(prev, opening.title, issues);
     if (title !== null) {
+      titled = true;
       const at = carried.findIndex((n) => n.id === title.id);
       if (at >= 0) {
         carried[at] = title;
       } else {
         carried.push(title);
+      }
+    }
+  } else if (prev.titled === true) {
+    const had = prev.nodes.find((n) => n.id === TITLE);
+    if (had !== undefined) {
+      titled = true;
+      if (!seen.has(TITLE)) {
+        seen.add(TITLE);
+        carried.push(had);
+        unchanged = true;
       }
     }
   }
@@ -692,6 +715,8 @@ export function openScene(
       prev.nodes.length === 0
         ? past
         : [...past, { name: prev.name, nodes: prev.nodes }],
+    ...(titled ? { titled: true as const } : {}),
+    ...(unchanged ? { titleCarried: true as const } : {}),
   };
 }
 
@@ -813,7 +838,19 @@ export function foldBeat(
   library: Library = standardLibrary(),
 ): Folded {
   const issues: BeatIssue[] = [];
+  const addsTitle = beat.script.some(
+    (step) =>
+      "add" in step &&
+      asList(step.add).some((n) => typeof n === "object" && n?.id === TITLE),
+  );
   let scene = openScene(prev, beat.scene, issues, library);
+  // A story committed before titles carried added a "title" of its own
+  // where the title now carries in unchanged: the carried one goes as
+  // the beat starts, so the beat plays as it was committed.
+  if (scene.titleCarried === true && addsTitle) {
+    const { titled: _t, titleCarried: _c, ...rest } = scene;
+    scene = { ...rest, nodes: rest.nodes.filter((n) => n.id !== TITLE) };
+  }
   if (beat.params !== undefined) {
     const params: Record<string, ParamDef> = { ...scene.params };
     for (const [name, def] of Object.entries(beat.params)) {
@@ -1335,6 +1372,30 @@ export function applyChange(
   scene: Scene,
   step: ChangeStep,
   library: Library = standardLibrary(),
+): { scene: Scene; nodes: string[] } {
+  // A title carried in unchanged is the scene's own once a step sets
+  // or removes it (foldBeat drops it for a beat that adds a "title").
+  const names =
+    "set" in step
+      ? asList(step.set)
+      : "remove" in step
+        ? asList(step.remove)
+        : [];
+  if (
+    scene.titleCarried === true &&
+    names.some((name) => splitPart(name).node === TITLE)
+  ) {
+    const { titleCarried: _, ...own } = scene;
+    return applyStep(own, step, library);
+  }
+  return applyStep(scene, step, library);
+}
+
+/** A step applied to a scene; see applyChange. */
+function applyStep(
+  scene: Scene,
+  step: ChangeStep,
+  library: Library,
 ): { scene: Scene; nodes: string[] } {
   const ids = new Set(scene.nodes.map((n) => n.id));
   if ("add" in step) {

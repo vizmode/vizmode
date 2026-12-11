@@ -125,6 +125,13 @@ export interface Style {
    * leaves these out of that.
    */
   readonly container?: boolean;
+  /**
+   * True for light or shade that spills past the thing drawn, a star's
+   * corona or a lamp's pool of light: drawn, but not part of the node's
+   * box, so placing and fitting leave it out, and the checks let it run
+   * off the frame or past bounds(). Shapes only; words never spill.
+   */
+  readonly spill?: boolean;
 }
 
 /** Placement shared by every element: an offset, a rotation, a scale. */
@@ -356,6 +363,7 @@ export const ELEMENT_KEYS: Readonly<
     ...PLACEMENT_KEYS,
     "keepClear",
     "container",
+    "spill",
   ],
   text: [
     "kind",
@@ -394,6 +402,7 @@ export const ELEMENT_KEYS: Readonly<
     "explode",
     "cutaway",
     "container",
+    "spill",
     ...STYLE_KEYS,
     ...PLACEMENT_KEYS,
   ],

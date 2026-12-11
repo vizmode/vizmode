@@ -598,12 +598,12 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
     { kind: "owl", color: "barn", pose: "fly", flap: 1.6 },
     "454208f44da734b4",
   ],
-  ["Rodent", {}, "f81688ca8825f146"],
-  ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "1463224c5e1ca033"],
+  ["Rodent", {}, "a7ff0441a58dd057"],
+  ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "7365eb5248bfede3"],
   [
     "Rodent",
     { pose: "run", color: "white", facing: "left", tail: 30, sniff: 0.3 },
-    "881e41b554e003d3",
+    "8dabb5f266edac09",
   ],
   ["Pour", { from: [0, 2], to: [2, 0], t: 0.5 }, "c86308329c91453f"],
   [
@@ -618,6 +618,7 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
 void suite("retired names", () => {
   void test("each draws exactly as its form draws it", () => {
     const ctx = { shapeOf: () => undefined } as never;
+    const differ: string[] = [];
     for (const [name, props, hash] of GOLDEN) {
       const c = STANDARD_COMPONENTS.get(name)!;
       const p = c.props.parse(props);
@@ -626,12 +627,12 @@ void suite("retired names", () => {
         c.anchors?.(p, ctx) ?? null,
         c.bounds?.(p, ctx) ?? null,
       ]);
-      assert.equal(
-        createHash("sha256").update(text).digest("hex").slice(0, 16),
-        hash,
-        `${name} ${JSON.stringify(props)}`,
-      );
+      const now = createHash("sha256").update(text).digest("hex").slice(0, 16);
+      if (now !== hash) {
+        differ.push(`${name} ${JSON.stringify(props)}: ${now}, not ${hash}`);
+      }
     }
+    assert.deepEqual(differ, []);
   });
 
   void test("resolve, check clean, and are offered nowhere", () => {

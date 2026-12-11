@@ -124,6 +124,9 @@ function drawSun(p: Props): Element[] {
         stroke: null,
         opacity: CORONA_OPACITY * s,
         blend: "screen",
+        // Light, not the star: the layout box is the disc, and the
+        // corona may run off the frame.
+        spill: true,
       }),
     );
   }

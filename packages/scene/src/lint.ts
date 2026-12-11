@@ -1886,7 +1886,8 @@ function gapsTo(box: Box, area: Box): [string, number][] {
 
 /**
  * Where each node is drawn: the box of its marks that show, as clipped,
- * which is what the checks hold to the frame's edges and the captions.
+ * which is what the checks hold to the frame's edges and the captions;
+ * light that spills past the drawing (`Mark.spill`) is left out.
  * A node's layout box may reach past its ink, as a table's room below
  * its last row does, or fall short of it, as a 3D drawing turned does;
  * a readout of where a node is gives this box, so that the numbers it
@@ -1899,7 +1900,7 @@ export function inkBoxes(
 ): Map<string, Box> {
   const drawn = new Map<string, Box>();
   marks.forEach((m, i) => {
-    if (m.halo !== true && shows(m) && keep(m)) {
+    if (m.halo !== true && m.spill !== true && shows(m) && keep(m)) {
       drawn.set(m.node, union(drawn.get(m.node) ?? EMPTY_BOX, bounds[i]!));
     }
   });
@@ -3255,7 +3256,7 @@ export function lintBounds(
   ] as const;
   const worst = sides.map(() => ({ past: BOUNDS_SLACK, mark: -1 }));
   marks.forEach((m, i) => {
-    if (m.halo === true || !shows(m)) {
+    if (m.halo === true || m.spill === true || !shows(m)) {
       return;
     }
     const b = markBox(m);
