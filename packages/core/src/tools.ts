@@ -40,6 +40,7 @@ import type {
   Behind,
   CheckBasis,
   FromCheck,
+  Reach,
   ResetResult,
   Session,
   ViewerEvent,
@@ -391,6 +392,12 @@ const beatInput = (pronounce: string) =>
         .optional()
         .describe(
           'A committed beat to put this one in place of, such as "b6", to fix it: the whole beat, or "edits" to it. Leave out to add a beat after the latest.',
+        ),
+      from: z
+        .literal("start")
+        .optional()
+        .describe(
+          'Beside "library": the components it changes hold from each one\'s first use, as if written that way from the start, and every beat from there is checked again with them; refused whole if any would fail. With a "script", the beat goes on after them; without one, {"library": {...}, "from": "start"} changes the components alone, and {"from": "start"} alone brings every beat to the current ones. Not with "replace".',
         ),
       edits: z
         .array(EDIT)
@@ -773,7 +780,7 @@ export function registerTools(
       try {
         const id = sessions.current.record.id;
         const url = options.viewerUrl(id, r.beat);
-        const committed = `${committedWhat(r.beat, r.replaced)}${storyNow(r.replaced?.beats)}${fromCheckNote(r.fromCheck)}${pendingNote(r.pending, "it took")}`;
+        const committed = `${committedWhat(r.beat, r.replaced, r.reach)}${storyNow(r.replaced?.beats)}${fromCheckNote(r.fromCheck)}${pendingNote(r.pending, "it took")}`;
         const link = options.storyLink?.(id);
         // Where views render, the beat plays in the view scene_show
         // opened. A reply that forgot to open one has its beats played
@@ -1939,7 +1946,25 @@ function committedWhat(
   replaced:
     | { readonly later: readonly string[]; readonly carried: boolean }
     | undefined,
+  reach?: Reach,
 ): string {
+  if (reach !== undefined) {
+    const one = reach.components.length === 1;
+    const it = one ? "it" : "them";
+    const span =
+      reach.beats.length === 1
+        ? `${reach.beats[0]} was`
+        : `${reach.beats[0]} to ${reach.beats.at(-1)} were`;
+    const names = reach.components;
+    const list =
+      names.length === 1
+        ? names[0]!
+        : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
+    const brought = `${list} now ${one ? "holds" : "hold"} from ${one ? "its" : "their"} first use, as if written that way from the start: ${span} checked again with ${it} and still work`;
+    return replaced === undefined
+      ? `committed ${beat}, and ${brought}.`
+      : `${brought}; no beat was added.`;
+  }
   if (replaced === undefined) {
     return `committed ${beat}.`;
   }

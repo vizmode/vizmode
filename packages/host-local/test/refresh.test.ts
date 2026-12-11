@@ -62,7 +62,10 @@ void suite('scene_beat {"replace": "b1"} with no edits', () => {
     const s = await session();
     ok(await s.submit(B1));
     const second = ok(await s.submit(B2));
-    assert.match(second.warnings.join("\n"), /b1 keeps the Disc/);
+    assert.match(
+      (second.notes ?? []).join("\n"),
+      /b1 would look different with the new one, so it keeps the Disc/,
+    );
     for (const refresh of [{ replace: "b1" }, { replace: "b1", edits: [] }]) {
       const checked = await s.check(refresh);
       assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
@@ -79,7 +82,7 @@ void suite('scene_beat {"replace": "b1"} with no edits', () => {
     );
   });
 
-  void test("the warning names the earliest beat with an older component, whose replace carries it on to the later ones", async () => {
+  void test("the note names the beats that would look different, and a replace of the earliest carries the new one on to the later ones", async () => {
     // b1 draws the Disc cold and b2 heats it; b3 changes only how a hot
     // one looks, which b1 never shows. So b2 alone looks different, but
     // b1 has the older Disc too, and a bare replace of b1 brings both.
@@ -113,10 +116,10 @@ export default component({
         ],
       }),
     );
-    assert.match(
-      third.warnings.join("\n"),
-      /Disc changes in b3: b2 keeps the Disc it was committed with.*; to change how b2 draws it, send \{"replace": "b1"\} alone, the earliest beat with an older Disc: it commits b1 again as it is, with the new Disc, which carries on through b2$/m,
-    );
+    assert.deepEqual(third.warnings, []);
+    assert.deepEqual(third.notes, [
+      `Disc changes in b3, and b2 would look different with the new one, so it keeps the Disc it was committed with, and "d", on screen as b3 begins, switches to the new Disc at its start, with no transition. To bring every beat from Disc's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it`,
+    ]);
     ok(await s.submit({ replace: "b1" }));
     const gold =
       s.record.libraries[s.record.beats[2]!.library - 1]!.sources.Disc;

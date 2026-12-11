@@ -64,8 +64,8 @@ void suite("Session", () => {
     assert.equal(reopened.record.beats.length, 1);
   });
 
-  void test("a changed component is noted only for the earlier beats it would draw differently", async () => {
-    const { s } = await session();
+  void test("a changed component reaches the earlier beats that draw the same with it, and notes those that would not", async () => {
+    const { s } = await session(null, { inProcess: true });
     const staged = (rule: string) => `
 import { component, z, circle } from "vizmode";
 export default component({
@@ -82,23 +82,39 @@ export default component({
       ],
     });
     await s.submit({ script: [{ say: "And rests." }] });
-    // How a stage past 2 draws, which neither beat reaches: no note.
+    // How a stage past 2 draws, which neither beat reaches: no note, and
+    // b1 and b2 take the new Staged, their ids and keys as they were.
+    const keys = () =>
+      s.record.beats.map((_, i) => {
+        const f = s.player().end(i);
+        return [...f.nodes.keys(), ...f.marks.map((m) => m.key)].join(" ");
+      });
+    const before = keys();
     const unseen = await s.submit({
       library: { Staged: staged("p.s > 2 ? 3 : 0.5") },
       script: [{ say: "Nothing to see." }],
     });
     assert.ok(unseen.ok);
     assert.deepEqual(unseen.warnings, []);
+    assert.equal(unseen.notes, undefined);
+    const [b1, b2, b3] = s.record.beats;
+    assert.equal(b1!.library, b3!.library);
+    assert.equal(b2!.library, b3!.library);
+    assert.deepEqual(keys().slice(0, 2), before);
+    assert.doesNotMatch(unseen.snapshot, /\nversions:/);
     // A stage b1 passes through while it animates, and b2 never shows:
-    // b1 alone, and nothing on screen switches.
+    // b1 would look different, so none of them moves, and a note says
+    // so; nothing on screen switches.
     const passing = await s.submit({
       library: { Staged: staged("p.s > 0.4 && p.s < 0.6 ? 1 : 0.5") },
       script: [{ say: "A swell on the way." }],
     });
     assert.ok(passing.ok);
-    assert.deepEqual(passing.warnings, [
-      'Staged changes in b4: b1 keeps the Staged it was committed with; to change how b1 draws it, send {"replace": "b1"} alone: it commits b1 again as it is, with the new Staged, which carries on through b2–b3',
+    assert.deepEqual(passing.warnings, []);
+    assert.deepEqual(passing.notes, [
+      `Staged changes in b4, and b1 would look different with the new one, so it keeps the Staged it was committed with. To bring every beat from Staged's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it`,
     ]);
+    assert.equal(s.record.beats[0]!.library, b3!.library);
   });
 
   void test("an animate to a named point stops the rider nearest it, stored as the number", async () => {
@@ -156,9 +172,10 @@ export default component({
       script: [{ say: "A bigger disc." }],
     });
     assert.ok(r.ok);
+    assert.deepEqual(r.warnings, []);
     assert.equal(
-      r.warnings[0],
-      'Disc changes in b3: b1–b2 keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition; to change how b1–b2 draw it, send {"replace": "b1"} alone: it commits b1 again as it is, with the new Disc, which carries on through b2',
+      r.notes?.[0],
+      `Disc changes in b3, and b1–b2 would look different with the new one, so they keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition. To bring every beat from Disc's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it`,
     );
     // They do: b1's end draws the disc at its old size, b3's at the new.
     const width = async (beat: string) => {
@@ -177,10 +194,7 @@ export default component({
       script: [{ add: { id: "ring", use: "Ring", props: { r: 0.2 } } }],
     });
     assert.ok(quiet.ok);
-    assert.deepEqual(
-      quiet.warnings.filter((w) => w.includes("changes in")),
-      [],
-    );
+    assert.equal(quiet.notes, undefined);
   });
 
   void test("a component reworked beat after beat names each earlier beat once", async () => {
@@ -200,14 +214,19 @@ export default component({
         script: [{ say: `Disc ${k}.` }],
       });
       assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-      return r.warnings.filter((w) => w.includes("changes in"));
+      assert.deepEqual(r.warnings, []);
+      return r.notes ?? [];
     };
-    assert.deepEqual(await notes(2), [
-      'Disc changes in b3: b1–b2 keep the Disc they were committed with; to change how b1–b2 draw it, send {"replace": "b1"} alone: it commits b1 again as it is, with the new Disc, which carries on through b2',
-    ]);
-    // b1 and b2 were out of step already, and were told so.
+    const told = (beat: string) =>
+      `Disc changes in ${beat}, and b1–b2 would look different with the new one, so they keep the Disc they were committed with. To bring every beat from Disc's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it`;
+    assert.deepEqual(await notes(2), [told("b3")]);
+    // b1 and b2 were out of step already, and were told so; the beats
+    // since, which draw no disc, take each new Disc without a word.
     assert.deepEqual(await notes(3), []);
     assert.deepEqual(await notes(4), []);
+    const [, , b3, b4, b5] = s.record.beats;
+    assert.equal(b3!.library, b5!.library);
+    assert.equal(b4!.library, b5!.library);
     // Brought onto the latest Disc, b1 and b2 after it are in step, and
     // are told again when the Disc changes.
     const replaced = await s.submit({
@@ -216,9 +235,7 @@ export default component({
       script: [{ add: { id: "a", use: "Disc", props: { r: 0.5 } } }],
     });
     assert.ok(replaced.ok);
-    assert.deepEqual(await notes(5), [
-      'Disc changes in b6: b1–b2 keep the Disc they were committed with; to change how b1–b2 draw it, send {"replace": "b1"} alone: it commits b1 again as it is, with the new Disc, which carries on through b2',
-    ]);
+    assert.deepEqual(await notes(5), [told("b6")]);
   });
 
   void test("reports compile errors with the component, line and column", async () => {
@@ -1674,7 +1691,7 @@ void suite("Editing components in place", () => {
     const latest = s.record.libraries[s.libraryVersion - 1]!;
     assert.match(latest.sources.Disc!, /fill: "red"/);
     assert.match(
-      r.ok ? r.warnings.join("\n") : "",
+      r.ok ? (r.notes ?? []).join("\n") : "",
       /Disc: b2 had a copy of Disc of its own, older than this one; from b1 on every beat draws this Disc, and it was checked again with it/,
     );
   });
@@ -1916,8 +1933,8 @@ void suite("Modules components share", () => {
     assert.equal(s.libraryVersion, 2);
     assert.equal(fill(), "#d94a4a");
     assert.match(
-      changed.warnings[0]!,
-      /^Cloud, through its import of palette, changes in b2: b1 keeps the Cloud it was committed with/,
+      changed.notes?.[0] ?? "",
+      /^Cloud, through its import of palette, changes in b2, and b1 would look different with the new one, so it keeps the Cloud it was committed with/,
     );
   });
 
