@@ -589,16 +589,16 @@ export class SceneControls {
         poles === undefined
           ? ""
           : `, on a scale from ${poles[0]} to ${poles[1]}`;
+      // A formatted value is said as it is shown, "5.0%" or "March".
+      const words = c.kind === "slider" ? c.valueText : undefined;
+      const value = words ?? String(stepped(c.value, c.step));
       if (stop?.label !== undefined) {
         live.el.setAttribute(
           "aria-valuetext",
-          `${stepped(c.value, c.step)}, ${stop.label}${toward}`,
+          `${value}, ${stop.label}${toward}`,
         );
-      } else if (poles !== undefined) {
-        live.el.setAttribute(
-          "aria-valuetext",
-          `${stepped(c.value, c.step)}${toward}`,
-        );
+      } else if (poles !== undefined || words !== undefined) {
+        live.el.setAttribute("aria-valuetext", `${value}${toward}`);
       } else {
         live.el.removeAttribute("aria-valuetext");
       }
@@ -881,12 +881,17 @@ export class SceneControls {
       const down = stops.findLast((s) => s.value < value - near)?.value;
       // A slider that lands only on stops steps from one to the next.
       const snaps = c.kind === "slider" && c.snap === true;
+      // Left and right move the thumb the way they point, so on a track
+      // that runs from max at its left, right lowers the value.
+      const leftward = c.kind === "slider" && live.end[0] < live.start[0];
+      const more = leftward ? "ArrowLeft" : "ArrowRight";
+      const less = leftward ? "ArrowRight" : "ArrowLeft";
       const next =
-        e.key === "ArrowRight" || e.key === "ArrowUp"
+        e.key === more || e.key === "ArrowUp"
           ? snaps
             ? (up ?? value)
             : value + c.step
-          : e.key === "ArrowLeft" || e.key === "ArrowDown"
+          : e.key === less || e.key === "ArrowDown"
             ? snaps
               ? (down ?? value)
               : value - c.step
