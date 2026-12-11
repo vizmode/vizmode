@@ -354,7 +354,7 @@ void suite('a set may declare an overlap ("overlap")', () => {
     // which now offer it.
     assert.match(
       line(without.warnings, /"bill".*"hopper"|"hopper".*"bill"/),
-      /; if it is meant to, "overlap": "(hopper|bill)" on the set that places it says so$/,
+      /; if it is meant to, "overlap": "(hopper|bill)" on the step that places it says so$/,
     );
     const declared = await lastSaid([CHAMBER, DROP("hopper")]);
     assert.deepEqual(declared.errors, []);
@@ -448,5 +448,101 @@ void suite('a set may declare an overlap ("overlap")', () => {
       await said(3),
       /overlap: the nodes it passes over or into on purpose/,
     );
+  });
+
+  void test("an add may declare it too, for a node added already tucked in", async () => {
+    const hopper = {
+      id: "hopper",
+      use: "Box",
+      props: { label: "hopper", width: 2.4, height: 1.4 },
+      place: { at: "center", offset: [0, -1] },
+    };
+    const tucked = (overlap?: unknown) => ({
+      script: [
+        { say: "The bill sits in the hopper." },
+        { add: hopper },
+        {
+          add: {
+            id: "bill",
+            use: "Box",
+            props: { label: "H.R. 1234", width: 2.2 },
+            place: { beside: "hopper", side: "above", gap: -0.6 },
+          },
+          ...(overlap === undefined ? {} : { overlap }),
+        },
+      ],
+    });
+    // Undeclared, the warning offers it, on the step that places it.
+    const without = await lastSaid([tucked()]);
+    assert.match(
+      line(without.warnings, /"bill".*"hopper"|"hopper".*"bill"/),
+      /; if it is meant to, "overlap": "(hopper|bill)" on the step that places it says so$/,
+    );
+    const s = await session();
+    const r = await s.submit(tucked("hopper"));
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    none(r.warnings, /"bill".*"hopper"|"hopper".*"bill"/);
+    const node = (id: string) => s.scene().nodes.find((n) => n.id === id)!;
+    assert.deepEqual(node("bill").overlap, ["hopper"]);
+    // A set that places it anew ends it, as it ends one a set declared.
+    const moved = await s.submit({
+      script: [
+        { say: "It goes to committee." },
+        {
+          set: "bill",
+          place: { at: "center", offset: [-4, 2] },
+          at: "committee",
+        },
+      ],
+    });
+    assert.ok(moved.ok, moved.ok ? "" : moved.errors.join("\n"));
+    assert.equal(node("bill").overlap, undefined);
+  });
+
+  void test("an add's overlap is checked as a set's, and belongs on the step", async () => {
+    const said = async (beat: unknown) => {
+      const { errors } = await lastSaid([beat]);
+      return errors.join("\n");
+    };
+    const add = (node: object, overlap?: unknown) => ({
+      script: [
+        { say: "The bill sits in the hopper." },
+        { add: { id: "hopper", use: "Box", props: { label: "hopper" } } },
+        {
+          add: { id: "bill", use: "Box", props: { label: "bill" }, ...node },
+          ...(overlap === undefined ? {} : { overlap }),
+        },
+      ],
+    });
+    assert.match(
+      await said(add({}, "hoper")),
+      /"overlap" names "hoper", but there is no node "hoper" \(did you mean "hopper"\?\)/,
+    );
+    assert.match(
+      await said(add({}, "bill")),
+      /"overlap" names "bill", which is the node it is added; name the others it passes over or into/,
+    );
+    assert.match(
+      await said(add({ overlap: "hopper" })),
+      /"overlap" goes on the step, beside "add": \{"add": \{"id": "bill", …\}, "overlap": "hopper"\}/,
+    );
+    // Nodes added together may each be named for the others.
+    const s = await session();
+    const r = await s.submit({
+      script: [
+        { say: "Two copies arrive as one." },
+        {
+          add: [
+            { id: "a", use: "Box", props: { label: "copy" } },
+            { id: "b", use: "Box", props: { label: "copy" } },
+          ],
+          overlap: ["a", "b"],
+        },
+      ],
+    });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    const node = (id: string) => s.scene().nodes.find((n) => n.id === id)!;
+    assert.deepEqual(node("a").overlap, ["b"]);
+    assert.deepEqual(node("b").overlap, ["a"]);
   });
 });
