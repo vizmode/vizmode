@@ -2462,7 +2462,7 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 - **Double slit:** a source, a wall with two slits, and a screen, with "two slits" to both.
   - The first try, above the wall, ran the lower slit's leader past the upper slit's dot. That is what `siblingDots` now counts.
   - It now stands right of the wall, level between the slits, its two leaders a "<". Nothing is warned.
-  - The search left "source" slid 0.6 below its part, with a bent leader. It moved there in the search's first round, and nothing undid it once "two slits" moved inside. That greediness predates this branch.
+  - The first version left "source" slid 0.6 below its part, with a bent leader, and "screen" a word space from "two slits" on one line, so the two read as one phrase. Both are fixed below, under "After review".
 - **Truss:**
   - "diagonals" to four diagonals is a comb above, a tooth into each diagonal's middle. Its teeth cross the top chord, so the check warns and names "open". With `"open": "truss.chords"` the picture is clean, with "bottom chord" below.
   - With "top chord" labeled too, its label is set inside first (the "near" place), and the comb's spine is laid out after it and runs through its words. The check warns of it. Every other place for "top chord" crosses the spine, since its leader starts at the chord's middle, under the spine. Left as it is: the warning is true, and the fix is the author's ("at": "left", or "open").
@@ -2494,3 +2494,11 @@ Three needs Callouts could not express, from the reports: revealing labels one a
   - numbered badges on each part.
 
 **Checks:** pnpm build, check and lint are clean (each exits 0). The unit suite ran 3,462 tests: 3,461 passed, 1 was skipped, none failed. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+
+**After review (the lead), two fixes the double slit showed:**
+- **Moves the search no longer needs are undone** (`backToward`, at the end of `resolve`). Each label off its first place tries that place again, then places nearer it along the side it took, and takes the first with which no label misleads more than it does now. "source" is back level with its part, its leader straight. The rule asked for "only if the total cost drops"; a return to a place costing the same as the move (here 0 and 0) is what removes the bent leader, so the test is that no label costs more, which also means nothing new crosses.
+- **Labels set inside keep the em labels on one line keep** (`besides`, `APART`), from each other as well as from outside labels, which already gave way by it. A place that cannot hold it is not taken, and the search goes on to the next. "screen" now stands below "two slits", not a word space after it.
+- **Test:** `host-local/test/callouts-layout.test.ts` draws the double slit with the real fonts (the scene suite's test shaper measures the words otherwise, and its layout never made the move). It fails on the commit before these fixes and passes after.
+- **Pictures redrawn** (`r2-*.png`): the slits clean, with "source" straight; chambers, truss and bowline as before.
+- **Regression sample, again:** the 238 beats drafted on main and the branch: 2,410 node boxes, none moved; no warning added or removed. And, finer, every Callouts label's words, leader and dot at each beat's end (651 of them): none moved.
+- **Checks:** pnpm build, check and lint exit 0. The unit suite ran 3,463 tests: 3,460 passed, 1 skipped, and 2 in `cli.test.ts` were cancelled at its 120-second limit on the loaded machine; alone it passes 6 of 6.
