@@ -659,6 +659,7 @@ An entry of "f" may be an object, to give one curve its own color, reveal, dashe
         {"f": "8 * pow(0.86, days) * x * exp(-x / 2)", "color": "orange", "to": {"$": "goes"}, "label": "goes in"},
         {"f": "8 * x * exp(-x / 2)", "color": "gray", "dash": [0.12, 0.1], "label": "day one"}]
 Each "to" or "from" may read its own param: animate them one after another to draw the curves in turn. A curve's own bounds win over the plot's. A label rides the end of its curve as it draws.
+How curve labels are placed: inside the axes, so they never grow the plot's box; beside each curve's end, to the right where there is room, else above, below or left, clear of the other curves where it can; stacked in the order of the curves' ends, never past another curve's end, with a short leader where a label must stand off. They are laid out at rest and follow their ends while a param animates; a label whose place in the order changes fades out and back in. "labelSide": "above" (or "right", "left", "below") fixes a side, "labelAt": [x, y] a place in the plot's x and y. For many curves ending close together, "legend": true lists them in a key in the corner clearest of the curves (or name one: "legend": "bottom right").
 
 CURVES IN t, DATA AND STEPS
 An entry of "f" may be a curve in t, whose "from" and "to" are values of t, or a series of points you computed, drawn straight between them and revealed by x:

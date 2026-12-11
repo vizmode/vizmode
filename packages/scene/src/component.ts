@@ -345,9 +345,11 @@ export interface ComponentSpec<P> {
   /**
    * Makes the choices `render` passes through `ctx.steady` hold while
    * the scene's clocks run. A scene with a clock and a node of such a
-   * component is drawn twice more, still, to make them.
+   * component is drawn twice more, still, to make them. A function says
+   * so of a node's props as written, so a Plot with no curve labels is
+   * not drawn again for choices it never makes.
    */
-  readonly steady?: boolean;
+  readonly steady?: boolean | ((props: unknown) => boolean);
   /**
    * Makes the component a layout: the prop that lists the nodes it
    * arranges. Those nodes take no "place" of their own but a size,
@@ -619,6 +621,15 @@ const BRAND = Symbol.for("vizmode.component");
 
 export interface Component<P = unknown> extends ComponentSpec<P> {
   readonly [BRAND]: true;
+}
+
+/** Whether a node of a component, with its props as written, makes steady choices. */
+export function makesSteady(
+  comp: Pick<ComponentSpec<unknown>, "steady"> | undefined,
+  props: unknown,
+): boolean {
+  const steady = comp?.steady;
+  return steady === true || (typeof steady === "function" && steady(props));
 }
 
 /** Declares a component. Every library module's default export is one. */

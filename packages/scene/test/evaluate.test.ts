@@ -625,7 +625,9 @@ void suite("evaluateScene", () => {
     // Labels sit at the visible ends, in their curves' colors; a curve
     // with nothing drawn yet has none.
     const label = (k: string) =>
-      f.marks.filter((m) => m.key.startsWith(`p/${k}-label/`));
+      f.marks.filter(
+        (m) => m.key.startsWith(`p/${k}-label/text/`) && m.halo !== true,
+      );
     assert.equal(label("f3").length, 0);
     const home = label("f1");
     assert.ok(home.length > 0);
@@ -646,10 +648,10 @@ void suite("evaluateScene", () => {
       `"stays home" starts just right of its curve's end (${hb.x0} vs ${end.x})`,
     );
     assert.ok(hb.y0 < end.y + 0.3 && hb.y1 > end.y - 0.3);
-    // "day one" runs to the right edge, and its label stands beyond it,
-    // clear of the other label.
+    // "day one" runs to the right edge, and its label stands inside it
+    // (#196), clear of the other label.
     const db = textBox(label("f2"));
-    assert.ok(db.x0 > box("f2").x1 - 0.05);
+    assert.ok(db.x1 <= box("f2").x1, `${db.x1} vs ${box("f2").x1}`);
     assert.ok(db.x1 < hb.x0 || db.x0 > hb.x1 || db.y1 < hb.y0 || db.y0 > hb.y1);
   });
 
@@ -675,7 +677,7 @@ void suite("evaluateScene", () => {
     );
     const boxOf = (prefix: string) =>
       f.marks
-        .filter((m) => m.key.startsWith(prefix))
+        .filter((m) => m.key.startsWith(prefix) && m.halo !== true)
         .map((m) => transformBox(m.matrix, pathBounds(m.path)))
         .reduce((a, b) => ({
           x0: Math.min(a.x0, b.x0),
@@ -683,8 +685,8 @@ void suite("evaluateScene", () => {
           x1: Math.max(a.x1, b.x1),
           y1: Math.max(a.y1, b.y1),
         }));
-    const first = boxOf("p/f0-label/");
-    const second = boxOf("p/f1-label/");
+    const first = boxOf("p/f0-label/text/");
+    const second = boxOf("p/f1-label/text/");
     const xAxis = boxOf("p/axes/xAxis/");
     const time = boxOf("p/axes/xLabel/");
     const apart = (a: typeof first, b: typeof first) =>
