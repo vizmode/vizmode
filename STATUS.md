@@ -79,19 +79,31 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **The directory:** every tool annotated (read-only unless it changes or loses something the user has), scene_series split, and **`https://mcp.vizmode.ai/unvoiced`**, a captions-only endpoint submitted to Anthropic's Connectors Directory; the full server with narration stays the custom connector. The owner emailed mcp-review@anthropic.com about narration.
 - **Infrastructure:** CI split into six balanced shares (about 2½ minutes); tests leave no temporary folders (#184); every deploy goes through the CI gate or a stated `--skip-ci` reason.
 
-**Live in production since 2026-12-11, overnight** (from `git log` on main through `2e90a33f`; each has its notebook entry):
+**Live in production since 2026-12-11, overnight** (from `git log` on main through `b36cacb6`; each has its notebook entry):
 - **Drafts (#209):** `scene_beat` with `"draft": true` keeps an invisible draft by id, `{"draft": id, "edits"}` revises it, `{"commit": id}` publishes exactly it. `scene_check` and `"checked"` are gone, and `scene_beat` is titled "Write a beat", so **the directory portal needs a re-sync** (the owner's step).
-- **Edits by step (#188):** `{"step": n, "old", "new"}` and `{"step": n, "remove": true}`; step numbers count the beat as it stood before the call; a draft's inspection words that can't be drawn leave a note, never refuse the call.
-- **Motion whose speed changes (#197):** a param can integrate a rate, exactly and the same at any frame rate; a Toggle on a number param glides. `via: "arc"` is still open on the issue.
-- **Lint (#193):** marks over a component's own words, drawings past their bounds, fit under the title, and `"overlap"` on an add or set for an overlap that's meant, which the warnings it silences offer.
-- **Plot curve labels (#196)** beside the axes, in the curves' order, in room held from the start.
-- **Layout boxes (#194):** one layout box for all placement, widths met, the pivot a placement names, the Sun's corona not measured, the scene title carried.
-- **Retries follow state (#211)** for base fonts, MathJax and chunks; **deploys build the site for production in a temporary folder (#212)**, so the checkout no longer needs a `pnpm build` after one.
-- **The changelog** has entries for curve labels and for motion whose speed changes; `vizmode film --light` draws a film in the light theme.
+- **Edits by step (#188):** `{"step": n, "old", "new"}` and `{"step": n, "remove": true}`; a draft's inspection words that can't be drawn leave a note, never refuse the call.
+- **Readouts list what changed (#179)** after a story's first commit; scene_get gives the whole. Same-scene readouts about 39% shorter.
+- **Params (#178):** a new scene drops the params nothing in it reads (kept hidden, so committed stories draw identically); `null` removes a param as the beat ends; `{"animate": {"a": 1, "b": 0.5}, "ease": "snap"}` sets several at once.
+- **Motion whose speed changes (#197):** integrating params; a Toggle on a number param glides. `via: "arc"` is still open on the issue.
+- **Drawing:**
+  - lint gaps and `"overlap"` (#193);
+  - plot curve labels beside the axes (#196);
+  - one layout box, widths met, the placement's pivot, the Sun's disc, the title's carry (#194);
+  - Callouts revealed one by one, one label for several parts, labels on a point, set by key into any keyed list (#191);
+  - connectors that meet what a node draws and spread along a shared side (#180);
+  - white knobs and thumbs in both themes (#213).
+- **Reliability:**
+  - retries follow state (#211);
+  - deploys build the site for production in a temporary folder (#212);
+  - three viewer races load exposed (#210): a turn lost while a window connects, a turn a catch-up took away, a voice's word missed. The live e2e now passes 29/29 under heavy load.
+- **The changelog** gained four entries: curve labels, motion that speeds up and slows down, labels that arrive as they're named, arrows that leave a box side by side. `vizmode film --light` draws films in the light theme.
 
-**Running:** #210 (live e2e tests waiting on state; it also checks whether "b1 never ended: []" hides a product bug), #191 (Callouts: reveal one by one, several parts, a point), #179 (readouts that list what changed after the first commit). Next: #199 (per-frame cost), #178, #180, #213 (the Toggle knob in the light theme), the standard components (#201–#203, #205–#207).
+**Running:**
+- #210's follow-up: whether the hosted socket path has the same races, and the `import-into` exit-code flake. #210 stays open until then.
+- #199: memoized renders, a slow-render warning, Raster colormap stops.
+- #214: a region crop that crashes resvg.
 
-**Known:** the live e2e fails a different timing test on most runs while the machine is loaded (load 50–200 from parallel suites); every one passes alone. That's #210.
+**Next:** #181 (helpers), #200 (data assets), the standard components (#201–#203, #205–#207), #161 (symbol glyphs), #168 (x86 golden hashes).
 
 **The manual sits at its 45,000-character budget:** any addition must pay for itself, or move detail into guides.
 
