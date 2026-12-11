@@ -76,7 +76,7 @@ import {
 } from "@vizmode/ui/react";
 import type { BarPill } from "../minutes.ts";
 import { barParts } from "../minutes.ts";
-import { captionPieces } from "./caption.ts";
+import { captionFonts, captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
 import type { UpNext } from "../relay.ts";
@@ -1098,6 +1098,8 @@ function Caption({
   cite?: CaptionCite;
 }): ReactNode {
   const pieces = useMemo(() => captionPieces(text), [text]);
+  // The fonts of the scripts it is written in, for any the system lacks.
+  useEffect(() => captionFonts(text), [text]);
   const piece = (p: (typeof pieces)[number], i: number): ReactNode =>
     p.space ? (
       p.text
@@ -1110,7 +1112,8 @@ function Caption({
   // its marks wrapped alone below it.
   const last = cite === undefined ? -1 : pieces.findLastIndex((p) => !p.space);
   return (
-    <div className={large ? "caption large" : "caption"}>
+    // A line in Hebrew or Arabic runs right to left, as its words do.
+    <div className={large ? "caption large" : "caption"} dir="auto">
       {cite === undefined || last < 0 ? (
         pieces.map(piece)
       ) : (

@@ -142,6 +142,9 @@ body {
   padding: var(--vm-space-1) var(--vm-space-3);
   border-radius: var(--vm-radius-md);
   color: var(--vm-dim);
+  /* The scripts' fonts a caption has needed (ui/caption.ts), for
+     letters the sans lacks. */
+  font-family: var(--vm-text), var(--caption-scripts, sans-serif);
   font-size: var(--vm-size-caption);
   line-height: 1.4;
   text-align: center;

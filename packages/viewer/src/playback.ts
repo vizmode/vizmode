@@ -21,7 +21,7 @@ import type {
   Vec,
 } from "@vizmode/scene";
 import {
-  LOAD_FAILED,
+  isUnloaded,
   fadeNode,
   isClock,
   relaxOf,
@@ -507,6 +507,8 @@ export class Playback {
   }
 
   add(entry: BeatEntry, library: LibraryVersion | undefined): void {
+    // A new turn is a need for any script's fonts that failed to load.
+    this.player.retryFonts();
     this.#timeline = null;
     this.entries.push(entry);
     this.#pictures(entry);
@@ -1556,7 +1558,7 @@ export class Playback {
     this.#view.drawn?.(frame);
     // A formula left out because a part of MathJax did not load: the
     // rest is drawn, and the view says why the formula is missing.
-    const unloaded = frame.issues.find((i) => i.message.includes(LOAD_FAILED));
+    const unloaded = frame.issues.find((i) => isUnloaded(i.message));
     if (unloaded !== undefined) {
       this.#view.failed?.(unloaded.message);
     }
@@ -1609,7 +1611,7 @@ export class Playback {
         // it, or for want of a part that did not load, is not.
         if (
           Object.keys(this.#overrides).length === 0 &&
-          !issue.message.includes(LOAD_FAILED)
+          !isUnloaded(issue.message)
         ) {
           this.#view.unable?.(beat, [`${node}: ${issue.message}`], false);
         }

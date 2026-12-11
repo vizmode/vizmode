@@ -45,7 +45,10 @@ declare module "fontkit" {
     getGlyph(id: number): Glyph;
     layout(
       text: string,
-      features?: readonly string[] | Record<string, boolean>,
+      features?: readonly string[] | Readonly<Record<string, boolean>>,
+      script?: string,
+      language?: string,
+      direction?: "ltr" | "rtl",
     ): GlyphRun;
   }
 

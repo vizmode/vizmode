@@ -24,6 +24,7 @@ import type {
   Rasterizer,
   Versions,
 } from "@vizmode/core/hosted";
+import { exports as workerExports } from "cloudflare:workers";
 import { WorkLimit, tooMuchWork } from "@vizmode/core/hosted";
 import lockupSvg from "../../../../brand/mark/lockup-dark.svg";
 import interDisplay from "../../../../brand/fonts/InterDisplay-SemiBold.woff2";
@@ -46,6 +47,7 @@ import cmBold from "../../../scene/fonts/NewCM10-Bold.otf";
 import cmBook from "../../../scene/fonts/NewCM10-Book.otf";
 import cmItalic from "../../../scene/fonts/NewCM10-BookItalic.otf";
 import { libraryModules, versionsId } from "../modules.ts";
+import type { ScriptFontsBinding } from "./script-fonts.ts";
 
 const COMPATIBILITY_DATE = "2026-11-20";
 
@@ -99,6 +101,21 @@ interface CompilerRpc {
   ): Promise<{ code: string } | { errors: readonly CompileDiagnostic[] }>;
 }
 
+/**
+ * The binding the engine and exporter isolates fetch the scripts' fonts
+ * through, only once a story draws from them (script-font-files.ts):
+ * this Worker's own ScriptFontFiles entrypoint, where it exports one
+ * (worker.ts and harness.ts do).
+ */
+function scriptFonts(): { FONTS?: ScriptFontsBinding } {
+  const own = (
+    workerExports as unknown as Record<string, unknown> | undefined
+  )?.["ScriptFontFiles"] as
+    | ((options: { props: object }) => ScriptFontsBinding)
+    | undefined;
+  return own === undefined ? {} : { FONTS: own({ props: {} }) };
+}
+
 /** The fonts as the engine and exporter isolates take them, as modules. */
 function fontModules(): Record<string, { data: ArrayBuffer }> {
   return Object.fromEntries(
@@ -140,6 +157,7 @@ export async function engine(
       ...libraryModules(versions),
       ...fontModules(),
     },
+    env: scriptFonts(),
     globalOutbound: null,
     ...limited(cpuMs),
   }));
@@ -367,6 +385,7 @@ export class IsolateExporter {
           "harfbuzz.wasm": { wasm: harfbuzzWasm },
           ...fontModules(),
         },
+        env: scriptFonts(),
         globalOutbound: null,
         ...limited(this.#cpuMs),
       }),

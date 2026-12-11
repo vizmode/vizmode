@@ -1709,10 +1709,18 @@ function textRuns(
     let size = 0;
     let line = 0;
     let scale = 1;
+    let slot: readonly [number, number] | undefined;
     for (const i of glyphs) {
       const m = marks[i]!;
       const own = pathBounds(m.path);
       const mid = (own.y0 + own.y1) / 2;
+      // A letter of text knows its line (its slot), so a mark drawn
+      // apart from its letter, above it or below, stays on its line.
+      const moved =
+        m.slot !== undefined && slot !== undefined
+          ? m.slot[0] !== slot[0]
+          : mid < local.y0 || mid > local.y1;
+      slot = m.slot;
       // Glyph outlines are in the element's units, where an em is the
       // text's size before the matrix scales it.
       scale = Math.sqrt(
@@ -1721,7 +1729,7 @@ function textRuns(
       const em = (m.textSize ?? 0) / (scale || 1);
       if (isEmpty(local)) {
         local = own;
-      } else if (mid < local.y0 || mid > local.y1) {
+      } else if (moved) {
         rows.push(row);
         line = Math.max(line, boxHeight(local) * scale);
         row = EMPTY_BOX;
@@ -1729,8 +1737,9 @@ function textRuns(
         text += " ";
       } else {
         // Inter's space is a quarter of an em, and the ink of two
-        // letters in one word stands well under that apart.
-        if (own.x0 - local.x1 > 0.18 * em) {
+        // letters in one word stands well under that apart: after it,
+        // or, in a line read right to left, before it.
+        if (own.x0 - local.x1 > 0.18 * em || local.x0 - own.x1 > 0.18 * em) {
           text += " ";
         }
         local = union(local, own);
