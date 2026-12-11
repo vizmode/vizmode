@@ -2061,3 +2061,106 @@ Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every cas
 - the slab's "s.slab.body" in `lint.test.ts`, its whole path.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). On main at eb0607f4, the unit suite ran 3,371 tests: 3,370 passed and 1 was skipped. An earlier run on c812b4b5 had one failure, `import-into.test.ts`'s refusal of a story outside the curated studio, which got exit code 2 for 1 under load. It passed alone, 6 of 6, and in every other run. No test reached ElevenLabs or Anthropic.
+
+## Motion whose speed changes: params that integrate a rate, and Toggles that swing (#197; 2026-12-11)
+
+Three hosted reports of 2026-12-11 UTC:
+- "From flashlight to transistor switch" (…f2c110c5). Electrons that should speed up when a switch closes crossfaded between a still copy and a moving copy, because position = t × speed jumps when speed changes once t is large. Its two loops needed rates of their own. Its knife-switch lever snapped.
+- "Double Slit" (…329bb46e). A Toggle reads only true/false, so the shutter popped instead of sliding.
+- "Four chambers" (…50ec5fcb). The flow dots took their phase from the cycle param, so they stopped whenever it rested.
+
+Branch `issue-197-integrating-motion`.
+
+**A param that integrates a rate:** `{"pos": {"integrate": "1.5 * on"}}`, with an optional `"value"` (0 unless given) and `"label"`.
+- **The shape.** Like a derived param, it is keyed by its expression, written as a string, which reads params. Like a clock, it counts by itself.
+- **It is a clock whose rate is an expression.** `isClock` is true for it, so it inherits everything a clock has:
+  - it carries across turns, held ends counted;
+  - declaring it again restarts it;
+  - a still, a film or a sweep can give it a reading;
+  - labels lay out with it at rest, and the label-shake lint covers it.
+- **Nothing sets it.** An animate (of it or of "pos.rate"), a Slider, a Toggle, a drag, an orbit, a click and a Button are all refused. The refusal names the param the rate reads: `param "pos" integrates "2 * closed" over playback by itself, so animate cannot set it. To change how fast it moves, give animate "closed", the param its rate reads`.
+- **What the rate may read.** Ordinary, derived, draining and clock params. It may not read another integral or itself, nor a node.
+  - The evaluator checks it at every draw (`checkIntegrals`). The errors name the param and quote the rate: an unknown param (with "did you mean"), a node read, another integral read, a value that is not a number.
+  - The player counts an unreadable rate as 0, which can't reach a committed beat.
+- **`beat-shape.ts`** refuses an `{"$": …}` object, with the string to write instead, and any key but integrate, value and label. So `{"integrate": "speed", "clock": "t"}`, the report's first guess, says why.
+
+**Integrated exactly, never in frame steps** (`scene/src/integral.ts`, `Timeline.integral`). The value at a moment is a pure function of the chapter and the moment, so the viewer, a check, a frame, a poster and a video agree.
+- **Pieces.** The integral is summed piece by piece, cut wherever what the rate reads changes course:
+  - where an animate of it starts and ends;
+  - between an animate's stages;
+  - at each turn of a there-and-back.
+- **Exactness.** Within a piece, five-point Gauss–Legendre is exact to degree 9, and every ease is a polynomial of degree 5 or less. So a rate that is a polynomial in what it reads, such as `speed` or `2 * on`, is integrated exactly from its own easing: the analytic integral, without writing one per ease.
+- **A grid where the rate moves by itself.** A rate that reads a clock or a draining param varies everywhere, so it is also cut on a fixed 0.25 s grid of the chapter's time. A rate inside an animate's span gets the grid too, in case it is not a polynomial (a `sqrt`, a `sin` of the param).
+- **Kept pieces.** Each piece's sum is kept with the chapter's schedule (`Running`), so a frame adds only the pieces since the last one asked for.
+- **Determinism.** The cuts depend only on the timeline, so play-through, seeking in any order, and 24 fps or 60 fps give bit-identical values. The test compares with `assert.equal`, not within a tolerance.
+
+**The user's course** (viewer `Playback`). A Toggle, Slider or click the user moves changes what a rate reads at a moment no script knows.
+- **At each `setParam`,** the playback takes where every integral stands now, on the course so far.
+- **From there,** it integrates on with the user's values (glides, drains, restarted clocks) holding over the script's. The new set time and the glide's landing are cuts.
+- **Validity.** The course is read only while the overrides object it was made with is current, so a new chapter, which clears the user's values, ends it.
+- **Then the script's course takes over again**, as it does for drains and restarted clocks. An integral the user changed can therefore jump at the next chapter's start. That is the existing contract for user values, kept rather than special-cased.
+
+**A Toggle on a number param** (`std.ts`).
+- **What it does.** It throws the param between its "min" and "max", 0 and 1 unless declared, over `"glide"` seconds (0.5 by default; 0 snaps), eased by `"ease"` (smooth by default; linear, in, out).
+- **How it draws.** The knob slides and the track's color blends with the param, so in a film or under a script the switch is seen moving too.
+- **Its control** carries `ends` and `glide`. The viewer throws it away from the end the user last threw it to (`Playback.held`), even mid-glide, and otherwise from the end it stands nearer. That is state, not a timer.
+- **A true/false param is untouched.** Its control has the same four keys as before, and its flips are the same code path. `glide` or `ease` on a true/false param is refused, with the number to declare instead. The old error, "a Toggle needs a true/false param", is gone. Its test now pins the one a number with `max` not above `min` gets.
+- **Seconds in a beat.** `glide` is how fast a control answers the user's hand, like a drain's rate or a Button's window. It is not narration timing, which stays semantic.
+- **Reachability.** `engine.ts` now spans a number Toggle's range rather than true and false. It also treats an integral as a clock.
+
+**Docs** (the manual is at its budget, so the guides carry it).
+- **The motion guide** gains "SPEED THAT CHANGES". It gives one pattern each:
+  - a clock for ambient motion;
+  - an ordinary param for story state, plus a clock for flow that must keep moving while the state rests (`c + t / 3`, Four chambers);
+  - an integral for motion whose speed changes, with the electrons as the example.
+- **The interaction guide** gains "A SWITCH THAT SWINGS".
+- **The motion guide's "when"** now reads "clocks that keep things moving, speed that changes". That costs 4 characters: the manual is 44,986 of 45,000.
+- **The Toggle's description** carries `glide` and `ease`.
+
+**Not done: `via: "arc"` with a height that stays inside the frame and under fixed nodes** (How a Bill Becomes Law, …07f964e1).
+- It lives in a different place: the player's `travelPoint`, and the check that follows the way.
+- Keeping an arc under fixed nodes needs the other nodes' boxes at the moment of travel, which is not small.
+- It stays on #197.
+
+**Seen.** A temporary story in a temporary home (host-local's `temp.ts`, never `~/.vizmode`), committed and filmed by the CLI with `VIZMODE_TTS=off`.
+- **The scene:** twelve electrons round a loop, one red to follow, with a lever and a number Toggle. `pos` integrates `1.2 * closed`, which the script animates to 1 on "Close" and back to 0 on "Open".
+- **The film,** 16 frames over 15.5 s, shows:
+  - the red electron still through line 1;
+  - setting off slowly at "Close", then running;
+  - coasting through "Open";
+  - standing at the same place in the last three frames.
+- **The switch:** the lever swings through intermediate angles, and the Toggle's knob slides with it.
+
+**Tests.**
+- **`scene/test/integral.test.ts`, 12 tests:**
+  - a step change of rate, with a continuous position whose largest step is the rate's;
+  - an eased rate, matching the closed form `2L(u⁶ − 3u⁵ + 2.5u⁴)` to 1e-9, from rest to full speed to rest without a jolt;
+  - seek equals play-through, bit for bit, at 60 and 24 fps, and the next turn carrying on across a held end;
+  - a rate reading a clock against `t − 0.5 cos t + 0.5`;
+  - four integrals at once, one reading a boolean and one a derived param;
+  - the check's end and mid-beat drawings equal the viewer's;
+  - the user's course through a gliding throw;
+  - the default value;
+  - every refusal;
+  - a number Toggle's control, knob and defaults;
+  - a true/false Toggle's control unchanged, and `glide` on one refused;
+  - Gauss–Legendre's exactness.
+- **`viewer/test/playback.test.ts`:** a Toggle thrown on a number glides there, and the integral it drives speeds up and slows to a stop with no jump, through `Playback.setParam`.
+- **`viewer/test/controls.test.ts`:**
+  - a number Toggle throws to the other end with its glide;
+  - it throws back mid-glide from what the user holds;
+  - with nothing held, it throws from the drawn end;
+  - the boolean toggle beside it is untouched.
+- **`core/test/beat-shape.test.ts`:** the integral's shapes.
+- **`host-local/test/session.test.ts`:** the readout `pos=0 (integrates 2 * closed)`, and the refusal through a session.
+- **`host-local/e2e/live.e2e.ts`,** in Playwright's Chromium: at rest the electrons are still. The switch is clicked, and the electrons are sampled at every frame for 2.5 s. The slider on the same param reads values between 0 and 1 while the switch glides. The electrons start below 0.5 rad/s, reach 1.5 ± 0.15 rad/s, and never move faster than that between two frames. Clicked again, they coast to a stop and stay there. The true/false Toggle beside them flips at once, and both flips reach the session's log.
+
+**Checks:**
+- Build, check and lint are clean (lint exits 0).
+- `pnpm test` ran 3,387 tests: 3,384 passed, 1 was skipped, 1 failed and 1 was cancelled, both under the full run's load:
+  - host-local's `cli.test.ts` hit its 120 s suite timeout during the video export, as in earlier runs. Alone it passed 6 of 6.
+  - mcp's `view-limit.test.ts`, "Claude's calls past MCP_LIMIT are refused", is a rate-limit timing test this change does not touch. Alone it passed 2 of 2.
+- In Playwright's Chromium, launched through `launch.ts`:
+  - the new live test passed;
+  - so did the three live tests that drive sliders, clicks and Buttons through the same `Playback.setParam`.
+- No test reached ElevenLabs or Anthropic.

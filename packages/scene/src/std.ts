@@ -25,6 +25,7 @@ import {
   buttonRefusal,
   clockRefusal,
   derivedRefusal,
+  integrandOf,
   isClock,
   isDerived,
   splitPart,
@@ -2926,7 +2927,7 @@ function controlParam(
     throw new RenderError(derivedRefusal(name, def, what), "param");
   }
   if (isClock(def)) {
-    throw new RenderError(clockRefusal(name, what), "param");
+    throw new RenderError(clockRefusal(name, what, def), "param");
   }
   if (
     kind === "slider" &&
@@ -2939,13 +2940,23 @@ function controlParam(
       "param",
     );
   }
-  if (kind === "toggle" && typeof def.value !== "boolean") {
+  return { def, value: ctx.params[name] ?? def.value };
+}
+
+/**
+ * The two values a Toggle flips a number param between: its "min" and
+ * "max", or 0 and 1 where it declares neither.
+ */
+function toggleEnds(name: string, def: ValueParam): [number, number] {
+  const lo = def.min ?? 0;
+  const hi = def.max ?? 1;
+  if (!(hi > lo)) {
     throw new RenderError(
-      `param "${name}" is a number; a Toggle needs a true/false param`,
+      `param "${name}": a Toggle flips a number between its "min" and "max", 0 and 1 unless given, so "max" must be above "min"`,
       "param",
     );
   }
-  return { def, value: ctx.params[name] ?? def.value };
+  return [lo, hi];
 }
 
 /**
@@ -3574,29 +3585,66 @@ function stopMarks(
 const TOGGLE_W = 0.56;
 const TOGGLE_H = 0.3;
 
+/** How long a Toggle on a number param takes to move it, by default. */
+const TOGGLE_GLIDE = 0.5;
+
+/**
+ * How far a Toggle stands from off (0) to on (1): a true/false param's
+ * flip, or where a number param stands between its ends, so the knob
+ * slides as the param glides.
+ */
+function toggleState(
+  name: string,
+  def: ValueParam,
+  value: Value,
+  glide: number | undefined,
+  ease: string | undefined,
+): { on: number; ends?: [number, number] } {
+  if (typeof def.value === "boolean") {
+    if (glide !== undefined || ease !== undefined) {
+      throw new RenderError(
+        `"${glide === undefined ? "ease" : "glide"}" moves a number param from one end to the other, but "${name}" is true/false, which flips at once. To swing something, declare a number, {"value": 0, "min": 0, "max": 1}, and read it where the drawing turns`,
+        glide === undefined ? "ease" : "glide",
+      );
+    }
+    return { on: value === true ? 1 : 0 };
+  }
+  const ends = toggleEnds(name, def);
+  const v = typeof value === "number" ? value : def.value;
+  const on = Math.min(1, Math.max(0, (v - ends[0]) / (ends[1] - ends[0])));
+  return { on, ends };
+}
+
 const Toggle = component({
   describe:
-    "A switch the user clicks to flip a true/false param, with its label beside it; drawn and placed like any node. The label comes from the param's declaration unless given.",
+    'A switch the user clicks to flip a param, with its label beside it; drawn and placed like any node. The label comes from the param\'s declaration unless given. A true/false param flips at once. A number param moves between its "min" and "max" (0 and 1 unless declared) over "glide" seconds (0.5; 0 snaps), eased by "ease" (smooth, linear, in, out), so a lever it turns swings rather than jumps.',
   props: z.object({
     param: z.string(),
     label: z.string().optional(),
     color: colorSchema.default("blue"),
+    glide: z.number().min(0).max(10).optional(),
+    ease: z.enum(["smooth", "linear", "in", "out"]).optional(),
   }),
   render: (p, ctx) => {
     const { def, value } = controlParam(ctx, p.param, "toggle");
-    const on = value === true;
+    const { on } = toggleState(p.param, def, value, p.glide, p.ease);
     const r = TOGGLE_H / 2;
     return [
       rect(TOGGLE_W, TOGGLE_H, {
         key: "track",
         at: [TOGGLE_W / 2, 0],
         radius: r,
-        fill: on ? p.color : "gray-dark",
+        fill:
+          on >= 1
+            ? p.color
+            : on <= 0
+              ? "gray-dark"
+              : mix("gray-dark", p.color, on),
         stroke: null,
       }),
       circle(r - 0.04, {
         key: "knob",
-        at: [on ? TOGGLE_W - r : r, 0],
+        at: [r + (TOGGLE_W - 2 * r) * on, 0],
         fill: "ink",
         stroke: null,
       }),
@@ -3612,11 +3660,21 @@ const Toggle = component({
   },
   control: (p, ctx) => {
     const { def, value } = controlParam(ctx, p.param, "toggle");
+    const { on, ends } = toggleState(p.param, def, value, p.glide, p.ease);
     return {
       kind: "toggle",
       param: p.param,
-      value: value === true,
+      value: on >= 0.5,
       label: p.label ?? def.label ?? p.param,
+      ...(ends === undefined
+        ? {}
+        : {
+            ends,
+            glide: {
+              seconds: p.glide ?? TOGGLE_GLIDE,
+              ease: p.ease ?? "smooth",
+            },
+          }),
     };
   },
 });
@@ -3632,6 +3690,9 @@ function buttonParam(
   name: string,
 ): { def: ValueParam; since: number } {
   const def = ctx.paramDef(name);
+  if (integrandOf(def) !== undefined) {
+    throw new RenderError(clockRefusal(name, "a Button", def), "param");
+  }
   if (def === undefined || isDerived(def) || !isClock(def)) {
     throw new RenderError(
       def === undefined

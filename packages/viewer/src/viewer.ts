@@ -623,7 +623,7 @@ export function startViewer(o: ViewerOptions): void {
         void narration.unlock();
       }
     },
-    setParam: (name, value, node) => {
+    setParam: (name, value, node, glide) => {
       const p = playback;
       if (p === undefined) {
         return;
@@ -638,7 +638,7 @@ export function startViewer(o: ViewerOptions): void {
           actions.seek(t);
         }
       } else {
-        p.setParam(name, value);
+        p.setParam(name, value, glide);
       }
       throttledSend(name, value);
     },
@@ -760,8 +760,10 @@ export function startViewer(o: ViewerOptions): void {
 
   // The scene's own Sliders and Toggles take the pointer and keyboard here.
   const controls = new SceneControls(controlsHost, renderer.svg, {
-    set: (name, value, node) => actions.setParam(name, value, node),
+    set: (name, value, node, glide) =>
+      actions.setParam(name, value, node, glide),
     commit: (name, value) => actions.commitParam(name, value),
+    held: (name) => playback?.held(name),
     press: (node, param, value, notes) => {
       const p = playback;
       if (p === undefined || p.current < 0) {

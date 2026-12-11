@@ -7,6 +7,7 @@
  */
 
 import { z } from "zod";
+import type { Ease } from "./beat.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import type { Rendered } from "./element.ts";
 import type { Value } from "./expr.ts";
@@ -50,8 +51,15 @@ export type Control =
   | {
       readonly kind: "toggle";
       readonly param: string;
+      /** On, or for a number param, nearer its upper end. */
       readonly value: boolean;
       readonly label: string;
+      /**
+       * For a number param: the values it flips between, off and on,
+       * and how it moves from one to the other when flipped.
+       */
+      readonly ends?: readonly [number, number];
+      readonly glide?: Glide;
     }
   | {
       /** Restarts a clock param, which then reads the time since. */
@@ -59,6 +67,15 @@ export type Control =
       readonly param: string;
       readonly label: string;
     };
+
+/**
+ * How a value the user sets moves there: from where it stood, over
+ * `seconds` of playback, eased, as a lever a Toggle throws swings.
+ */
+export interface Glide {
+  readonly seconds: number;
+  readonly ease: Ease;
+}
 
 /** What a sounding node sounds like at one moment. */
 export interface Sound {

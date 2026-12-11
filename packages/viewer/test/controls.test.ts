@@ -9,7 +9,7 @@
 
 import assert from "node:assert/strict";
 import { beforeEach, suite, test } from "node:test";
-import type { NodeInfo, PlayFrame } from "@vizmode/scene";
+import type { Glide, NodeInfo, PlayFrame } from "@vizmode/scene";
 import type { ControlActions } from "../src/controls.ts";
 import { SceneControls } from "../src/controls.ts";
 
@@ -113,8 +113,11 @@ Object.assign(globalThis, {
   addEventListener: () => undefined,
 });
 
-/** A frame showing a slider at `value` and a toggle at `on`. */
-function frame(value: number, on = false): PlayFrame {
+/**
+ * A frame showing a slider at `value`, a toggle at `on`, and a toggle
+ * on a number param, a lever nearer its upper end when `thrown`.
+ */
+function frame(value: number, on = false, thrown = false): PlayFrame {
   const node = (id: string, control: NodeInfo["control"]): NodeInfo => ({
     id,
     component: control?.kind === "toggle" ? "Toggle" : "Slider",
@@ -141,6 +144,14 @@ function frame(value: number, on = false): PlayFrame {
       value: on,
       label: "Sound",
     }),
+    node("lever", {
+      kind: "toggle",
+      param: "lever",
+      value: thrown,
+      label: "Lever",
+      ends: [0, 1],
+      glide: { seconds: 0.5, ease: "smooth" },
+    }),
   ];
   return {
     marks: nodes.map((n) => ({ node: n.id, opacity: 1 })),
@@ -148,7 +159,7 @@ function frame(value: number, on = false): PlayFrame {
     nodes: new Map(nodes.map((n) => [n.id, n])),
     caption: null,
     issues: [],
-    paramsRead: new Set(["ratio", "sound"]),
+    paramsRead: new Set(["ratio", "sound", "lever"]),
   } as unknown as PlayFrame;
 }
 
@@ -156,18 +167,32 @@ void suite("a control's keys and clicks", () => {
   let set: number[];
   let committed: number[];
   let flipped: boolean[];
+  let thrown: { value: number; glide: Glide | undefined }[];
+  let held: Map<string, number | boolean>;
   let controls: SceneControls;
   let slider: Element;
   let toggle: Element;
+  let lever: Element;
 
   beforeEach(() => {
     set = [];
     committed = [];
     flipped = [];
+    thrown = [];
+    held = new Map();
     const actions = {
-      set: (name: string, value: number | boolean) => {
+      set: (
+        name: string,
+        value: number | boolean,
+        _node?: string,
+        glide?: Glide,
+      ) => {
         if (name === "ratio") {
           set.push(value as number);
+        } else if (name === "lever") {
+          // As the playback holds what the user set, at once.
+          held.set(name, value);
+          thrown.push({ value: value as number, glide });
         } else {
           flipped.push(value as boolean);
         }
@@ -177,6 +202,7 @@ void suite("a control's keys and clicks", () => {
           committed.push(value as number);
         }
       },
+      held: (name: string) => held.get(name),
       press: () => undefined,
       strike: () => () => undefined,
       played: () => undefined,
@@ -197,6 +223,7 @@ void suite("a control's keys and clicks", () => {
     };
     slider = labeled("Ratio");
     toggle = labeled("Sound");
+    lever = labeled("Lever");
   });
 
   void test("two presses before the next frame make two steps", () => {
@@ -253,5 +280,27 @@ void suite("a control's keys and clicks", () => {
     controls.update(frame(1.5, true), 960);
     toggle.click();
     assert.deepEqual(flipped, [true, false]);
+  });
+
+  void test("a toggle on a number throws it to the other end, gliding, and back mid-glide (#197)", () => {
+    const glide = { seconds: 0.5, ease: "smooth" };
+    lever.click();
+    // A frame mid-glide still draws it nearer 0, but it is headed for 1.
+    controls.update(frame(1.5, false, false), 960);
+    lever.click();
+    lever.press(" ");
+    assert.deepEqual(thrown, [
+      { value: 1, glide },
+      { value: 0, glide },
+      { value: 1, glide },
+    ]);
+    // With nothing the user set holding, the end the frame draws it
+    // nearer decides: drawn thrown, it goes back to 0.
+    held.clear();
+    controls.update(frame(1.5, false, true), 960);
+    lever.click();
+    assert.deepEqual(thrown.at(-1), { value: 0, glide });
+    // The true/false toggle beside it flips as it always has.
+    assert.deepEqual(flipped, []);
   });
 });

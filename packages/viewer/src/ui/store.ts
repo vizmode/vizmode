@@ -4,7 +4,7 @@
  * outside it. The controller sets state; React subscribes.
  */
 
-import type { Audience } from "@vizmode/scene";
+import type { Audience, Glide } from "@vizmode/scene";
 import type { BarPill } from "../minutes.ts";
 import type { Sharing } from "../share.ts";
 import type { Timeline } from "../timeline.ts";
@@ -229,9 +229,15 @@ export interface UiActions {
   /**
    * A control moved a param, the control of node `node` if it is one.
    * A param that scrubs the story moves the story instead, as far as
-   * that node stays on screen.
+   * that node stays on screen. With `glide`, the param moves to the
+   * value over its seconds, as a Toggle on a number throws it.
    */
-  setParam(name: string, value: number | boolean, node?: string): void;
+  setParam(
+    name: string,
+    value: number | boolean,
+    node?: string,
+    glide?: Glide,
+  ): void;
   /** A param settled: the end of a drag, a key press, or a flip. */
   commitParam(name: string, value: number | boolean): void;
   toggleFullscreen(): void;
