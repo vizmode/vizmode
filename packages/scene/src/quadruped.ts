@@ -406,9 +406,13 @@ const EDGE_SHORT = 0.028;
 const FRONT = [0.38, 0.38] as const;
 const HIND = [0.37, 0.41] as const;
 
-/** Each build's layout box, as a dog's and a mouse's with every factor 1. */
+/**
+ * Each build's layout box, as a dog's and a mouse's with every factor
+ * 1, standing: nose and tail tip in. The short build's tail reaches
+ * 1.85 behind (#194: boxed at 1.55, a mouse's tail ran past it).
+ */
 const BOX_LONG = [-1.6, GROUND_LONG, 1.6, 1.0] as const;
-const BOX_SHORT = [-1.55, GROUND_SHORT, 0.85, 0.35] as const;
+const BOX_SHORT = [-1.86, GROUND_SHORT, 0.96, 0.35] as const;
 
 // ----- Solving the skeleton -------------------------------------------------
 
@@ -2081,9 +2085,15 @@ export function quadrupedBounds(
   const grown: [number, number, number, number] = [
     plan[0] -
       (long ? 0.6 : 0.3) * (b.length - 1) -
-      (long ? 0.7 : 1.15) * (b.tailLength - 1),
+      (long ? 0.7 : 1.15) * (b.tailLength - 1) -
+      // A short build's tufted tail ends in a brush past the thin one.
+      (b.tail === "tuft" && !long ? 0.13 : 0),
     groundOf(b),
-    plan[2] + (long ? 0.46 : 0) * (b.neck - 1) + (long ? 0.6 : 0.36) * hs,
+    plan[2] +
+      (long ? 0.46 : 0) * (b.neck - 1) +
+      (long ? 0.6 : 0.36) * hs +
+      // Whiskers reach past the nose.
+      (b.whiskers ? (long ? 0.27 : 0.17) : 0),
     plan[3] +
       (long ? 0.66 : 0) * (b.neck - 1) +
       (long ? 0.3 : 0.2) * (b.headSize - 1) +
