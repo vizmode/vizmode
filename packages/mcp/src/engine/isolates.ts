@@ -298,7 +298,17 @@ export class IsolateRasterizer implements Rasterizer {
 
   async png(svg: string): Promise<Uint8Array> {
     const rpc = this.#rpc();
-    const png = await rpc.png(svg);
+    let png: Uint8Array;
+    try {
+      png = await rpc.png(svg);
+    } catch (err) {
+      // A panic in resvg traps its WebAssembly ("unreachable") midway,
+      // leaving whatever it had taken of its memory taken, so the next
+      // picture goes to a new isolate. The session tells the model what
+      // could not be drawn (core's Undrawn).
+      this.generation++;
+      throw err;
+    }
     if ((await rpc.memory()) > RASTER_RECYCLE_BYTES) {
       this.generation++;
     }

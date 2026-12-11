@@ -520,6 +520,7 @@ export async function runDraw(
       ? frameToSvg(tiles[0]!.frame, {
           width: job.width,
           images,
+          ...(job.region === undefined ? {} : { region: job.region }),
           ...(job.light === true
             ? { look: LIGHT, background: LIGHT_BACKGROUND }
             : {}),

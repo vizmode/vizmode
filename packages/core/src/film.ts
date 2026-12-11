@@ -16,6 +16,7 @@ import {
   LIGHT_BACKGROUND,
   frameToSvg,
   paths,
+  regionBox,
   wordsOf,
 } from "@vizmode/scene";
 import type { Region } from "./region.ts";
@@ -64,16 +65,11 @@ export function contactSheet(
   // each tile shows: all of it, or the region, in the frame's pixels.
   const frameH = Math.round((tileW * FRAME_HEIGHT) / FRAME_WIDTH);
   const region = options.region;
-  const shown =
-    region === undefined
-      ? [0, 0, tileW, frameH]
-      : [
-          ((region[0] + FRAME_WIDTH / 2) * tileW) / FRAME_WIDTH,
-          ((FRAME_HEIGHT / 2 - region[3]) * frameH) / FRAME_HEIGHT,
-          ((region[2] - region[0]) * tileW) / FRAME_WIDTH,
-          ((region[3] - region[1]) * frameH) / FRAME_HEIGHT,
-        ];
-  const tileH = Math.round((tileW * shown[3]!) / shown[2]!);
+  const box = regionBox(region, tileW, frameH);
+  const tileH = Math.max(
+    1,
+    Math.round((tileW * (box.y1 - box.y0)) / (box.x1 - box.x0)),
+  );
   const labelH = Math.max(18, Math.round(tileW * 0.07));
   const size = Math.round(labelH * 0.62);
   const rows = Math.ceil(tiles.length / columns);
@@ -86,24 +82,24 @@ export function contactSheet(
   tiles.forEach((tile, i) => {
     const x = (i % columns) * (tileW + GUTTER);
     const y = Math.floor(i / columns) * (tileH + labelH + GUTTER);
-    // A nested svg clips its content to its own box, so a frame whose
-    // camera has zoomed in cannot spill into its neighbors. Each tile
-    // names its clips and effects apart: ids are the whole document's,
-    // and every tile would number its own from 0, so tiles would take
-    // one another's clips and filters.
+    // Each frame is placed in its tile, and what reaches past the tile
+    // clipped to it, so a frame whose camera has zoomed in cannot spill
+    // into its neighbors (frameToSvg's `nested`). Each tile names its
+    // clips and effects apart: ids are the whole document's, and every
+    // tile would number its own from 0, so tiles would take one
+    // another's clips and filters.
     parts.push(
       frameToSvg(tile.frame, {
         width: tileW,
         ids: `t${i}`,
-        nested: true,
+        nested: { x, y },
+        // Culled and cut against the region, not the whole frame (#214).
+        ...(region === undefined ? {} : { region }),
         ...(options.images === undefined ? {} : { images: options.images }),
         ...(options.light === true
           ? { look: LIGHT, background: LIGHT_BACKGROUND }
           : {}),
-      }).replace(
-        /^<svg [^>]*>/,
-        `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="${shown.map((n) => +n.toFixed(3)).join(" ")}">`,
-      ),
+      }),
       // Clipped to its tile, so a long label, with the notes sounding,
       // cannot run into the next one.
       `<svg x="${x}" y="${y + tileH}" width="${tileW}" height="${labelH}">`,
