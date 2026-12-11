@@ -1069,6 +1069,13 @@ What it says:
 - A run at a turn's end holds for the next turn's voice the same way, for as long as it is on its way.
 - A line without audio that is not on its way plays with captions at once.
 
+**Play, pressed while a voice is on its way, plays at once** (the user's words, relayed: "If the user hits play while waiting for a voiced line, start playing immediately.")
+- **While the player waits**, for a play's first turn or for the next turn of a run held at the end of the one before (`Playback.waitingForVoice`), nothing plays. So the button says Play, and the view is told as the wait starts and ends (`PlaybackView.waiting`).
+- **A press ends the wait.** Play, Space, a click on the scene or the overlay's Play all call `playNow`. The turn plays at once, with captions for its lines still without audio, and the button says Pause as it plays. Nothing but a press ends the wait early.
+- **No voice part-way.** The voice doesn't join part-way, since timing resolves against the audio and the turn would jump. A line that began a chapter without audio stays captions-only to the chapter's end (`#silent`), and its timing is put off (`#deferred`), also while the chapter is paused part-way. A resume keeps the captions.
+- **The next play is voiced.** The timing is taken once the chapter is left, or played, sought, cued or held again. Its next play, a replay or a seek back, is voiced on the voice's timing.
+- **The caption's "no voice" mark** follows the same rule (`captionsOnly`).
+
 **Every context:**
 - **Local browser window:** the socket and the state. The socket closing is the connection lost (`Source.listen`'s new `onLost`), so the view takes nothing to be on its way, and a waiting beat plays with captions at once. Reconnected, it catches up from the state.
 - **The site's live owner page:** the same `Connection`, held by the page around the sandboxed player. The relay carries `onLost` across as a `lost` live event (`relay.ts`).
@@ -1076,17 +1083,39 @@ What it says:
 - **A shared, published or embedded story** (`ContentSource`), **an exported page** (`StaticSource`), and **`vizmode view`** of a session on disk: their state has no `speaking`. A line's audio exists or it doesn't, so nothing waits on a voice; audio in hand still loads before its turn plays.
 - A failed `catchUp` (the state not answered) counts as lost too.
 
+**A request that hangs has failed** (added at the coordinator's review). Since the player now waits for as long as the server says a line is on its way, a speech request that never answers and never fails would hold its beat forever. Core's ElevenLabs client gave its `fetch` no signal and no deadline. Now:
+- **The deadline:** it aborts a request once nothing has arrived for `SPEECH_STALL_MS`, 20 s. That covers no headers, and no further piece of the body. An `AbortController` timer is set before the request and reset on the headers and on each piece.
+- **Silence, not length:** a long line still streaming never trips it, and ElevenLabs' first piece comes in about 0.2 s.
+- **The failure:** the abort throws `SpeechStalled` ("ElevenLabs sent nothing for 20 s, so the request was given up"). It goes the existing failure path, so the line leaves `speaking()` and the readout names it.
+- **No immediate retry:** `whenToRetry` reads it as `later`, a failure that may pass. A retry now would hold the line another 20 s; instead the line plays with captions and the session voices it again later.
+- **Shorter deadlines for tests:** the deadline is an option (`ElevenLabsOptions.stall`), and `VIZMODE_TTS_STALL_MS` sets it for a local server, as `VIZMODE_ELEVENLABS_URL` moves its voice.
+
 **The speech path:** a line's audio and its timing (`<key>.json`) are now stored at once (`Session.#store`), not one after the other. They aren't wholly independent: the timing is what a later lookup finds speech made before by. So where the timing landed and the audio didn't, the timing is overwritten with `null`, which a lookup reads as nothing made. A key whose speech is held in memory (`#made`, made but not stored) skips the lookup and is stored whole. Either way, the line's speech is stored on the next try without asking the voice again. The bucket and the auth record's region are unchanged.
 
 **Tests:**
-- **The fake voice** gains `delay` (ms before it answers each line) and `refusing` (a 400, which is not tried again). Delayed answers are let go when the voice closes, or when the server that asked has gone.
+- **The fake voice** gains these controls, and lets go of held answers when it closes or when the server that asked has gone:
+  - `delay`: ms before it answers each line;
+  - `refusing`: a 400, which is not tried again;
+  - `stalling`: `"silent"` sends nothing, `"headers"` sends headers and then nothing;
+  - `pace`: ms between the pieces of its answer.
 - **`host-local/e2e/live.e2e.ts`**, three new tests in Chromium:
-  - a beat whose voice takes 6.5 s shows "narration is on its way…", has not played at 5.5 s, and plays voiced (`sound: "on"`) once it lands;
+  - a beat whose voice takes 10 s shows "narration is on its way…", has not played at 9.5 s, and plays voiced (`sound: "on"`) once it lands;
   - a beat whose voice is refused after 6 s plays with captions on the refusal, not before it (the old player played at 4 s), and a session with no voice plays its beat at once;
   - with the voice a minute away, closing the page's socket from the server side (`routeWebSocket`) plays the waiting beat with captions at once.
+  - with the voice stalled, silent and after its headers, and the server's deadline at 1.5 s, the beat plays with captions once the voice is given up, not before.
   - The bounds on "at once" are loose (seconds), since the machine ran at a load average of 60 to 110 from other work; each test is built so that the old player fails it on its lower bound or on its order.
 - **`viewer/test/playback.test.ts`**, a new suite: waits past 6 s and plays voiced; a line not on its way plays at once with no status; the set emptied (failed, held, or lost) ends the wait; muting ends it; a run holds at a turn's end past 6 s, then plays the next turn voiced; a pause ends the wait and a play waits again.
+- **`viewer/test/playback.test.ts`, "Play pressed while a voice is on its way":**
+  - a press during the wait plays at once with captions, and the view hears the wait start and end;
+  - the voice arriving part-way leaves the duration and the captions as they were, and the next play is voiced on the voice's timing;
+  - voice arriving while paused part-way keeps a resume captioned, and a seek back plays it voiced;
+  - a run held at a turn's end plays the next turn at once with captions.
+- **`host-local/e2e/live.e2e.ts`, "Play pressed while a voice is on its way…":** the voice is 15 s away. While "narration is on its way…" shows, the button reads Play. A press makes it read Pause at once, and the turn plays with captions (`sound: "off"`) within 3 s of the press. The voice lands and the page fetches it, the turn ends, and Replay plays it voiced (`sound: "on"`).
 - **`viewer/test/mcp-source.test.ts`:** a failed look says lost once, and the next look answered catches up with the same stamp.
+- **`host-local/test/stall.test.ts`**, against the fake voice with a 300 ms deadline:
+  - a stall, silent or after its headers, rejects with `SpeechStalled` after the deadline, read as `later`;
+  - a line streaming in pieces 200 ms apart, over 400 ms in all, is never given up;
+  - in a session, the stalled line is told on its way and then not, has no audio, and the readout says "not voiced yet: b1 l1 (making the speech failed: ElevenLabs sent nothing for 0.3 s, so the request was given up)".
 - **`host-local/test/speaking.test.ts`:**
   - the set is told before the beat and again after each line;
   - a beat being stored (its save held) is already read with its lines on their way;
@@ -1104,5 +1133,15 @@ What it says:
   - live's "played notes" and "a turn that arrives while the window waits" timed out waiting 15 s for the Play overlay, in sessions with no voice;
   - axe found the sheet's link low in contrast mid-animation, in unvoiced (phone light WebKit) and in voice-minutes (desktop dark WebKit);
   - voice-minutes' 5-second wait for the "voicing" pill ran out once.
+
+**Since, under still heavier load (load averages 120 to 270):**
+- **Commands:** build, check and lint exit 0.
+- **`pnpm test`:** 3,219 tests. The failures were all timing under load, none in code this changes:
+  - the CLI suite's two-minute limit;
+  - two voice-gate tests whose slots wait 300 ms;
+  - an import CLI exit code.
+  Run again, import-into passed. The gate test and the CLI suite failed again on their timeouts.
+- **The viewer's and the speaking and stall unit tests:** 282 of 282.
+- **The live e2e:** 23 of 24. The one failure was again a 60 s wait for the Play overlay, in "sound idle…". It passed alone, along with the other overlay tests that had failed before.
 
 **Not verified:** production. The in-chat view learns a change at its next look, every half second for 20 s after any change and every 4 s after that, so it plays a voiced beat up to a look later than the socket's views do.

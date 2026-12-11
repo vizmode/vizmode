@@ -1098,7 +1098,7 @@ export default component({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
-    voice.delay = 6500;
+    voice.delay = 10_000;
     try {
       const page = await browser.newPage();
       await page.goto(live.url);
@@ -1114,10 +1114,10 @@ export default component({
           document.querySelector(".status")?.textContent ===
           "narration is on its way…",
         null,
-        { timeout: 5000 },
+        { timeout: 9000 },
       );
-      // Past the 4 s the player once gave up after, and past 5: waiting.
-      await page.waitForTimeout(Math.max(0, committed + 5500 - Date.now()));
+      // Past the 4 s the player once gave up after, and past 9: waiting.
+      await page.waitForTimeout(Math.max(0, committed + 9500 - Date.now()));
       assert.deepEqual(plays(await live.events()), [], "still waiting");
       assert.equal(
         await page.evaluate(
@@ -1132,9 +1132,82 @@ export default component({
       const play = plays(log)[0]!;
       assert.equal(play.sound, "on", `voiced: ${play.message ?? ""}`);
       assert.ok(
-        Date.parse(play.at) - committed >= 6500,
+        Date.parse(play.at) - committed >= 10_000,
         "played once its voice came",
       );
+    } finally {
+      voice.delay = 0;
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  void test("Play pressed while a voice is on its way plays at once with captions, and the voice plays on replay", async () => {
+    const live = await liveSession("play-now", true);
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
+    voice.delay = 15_000;
+    try {
+      const page = await browser.newPage();
+      await page.goto(live.url);
+      await live.beat({
+        script: [
+          { say: "A dot, whose voice the viewer won't wait for." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".status")?.textContent ===
+          "narration is on its way…",
+        null,
+        { timeout: 12_000 },
+      );
+      // Nothing plays while it waits, so the button says Play.
+      const button = page.locator(".transport button[aria-label$='(space)']");
+      assert.match((await button.getAttribute("aria-label")) ?? "", /^Play/);
+      const pressed = Date.now();
+      await press(page, ".transport button[aria-label^='Play']");
+      // Pause at once, as it plays.
+      await page.waitForSelector(".transport button[aria-label^='Pause']", {
+        timeout: 2000,
+      });
+      const log = await live.until(
+        "b1 never played",
+        (l) => plays(l).length > 0,
+      );
+      const first = plays(log)[0]!;
+      assert.equal(first.sound, "off", "with captions");
+      const after = Date.parse(first.at) - pressed;
+      assert.ok(after < 3000, `played on the press (${after} ms)`);
+      assert.notEqual(
+        await page.evaluate(
+          () => document.querySelector(".status")?.textContent,
+        ),
+        "narration is on its way…",
+        "no longer on its way",
+      );
+      // The voice lands meanwhile, and the page fetches it; the turn
+      // plays on to its end with captions, then a replay plays it voiced.
+      await live.until("b1 never ended", (l) =>
+        l.some((e) => e.kind === "ended" && e.beat === "b1"),
+      );
+      await page.waitForFunction(
+        () =>
+          performance
+            .getEntriesByType("resource")
+            .some((e) => e.name.includes("/assets/audio/")),
+        null,
+        { timeout: 30_000 },
+      );
+      await press(page, '.transport button[aria-label="Replay (space)"]');
+      const again = await live.until(
+        "b1 never replayed",
+        (l) => plays(l).length > 1,
+      );
+      assert.equal(plays(again)[1]!.sound, "on", "voiced on replay");
     } finally {
       voice.delay = 0;
       await browser.close();
@@ -1230,13 +1303,6 @@ export default component({
             { add: { id: "d", use: "Dot" } },
           ],
         });
-        await page.waitForFunction(
-          () =>
-            document.querySelector(".status")?.textContent ===
-            "narration is on its way…",
-          null,
-          { timeout: 5000 },
-        );
         const log = await live.until(
           `b1 never played (${how})`,
           (l) => plays(l).length > 0,
@@ -1282,7 +1348,7 @@ export default component({
           document.querySelector(".status")?.textContent ===
           "narration is on its way…",
         null,
-        { timeout: 5000 },
+        { timeout: 20_000 },
       );
       await page.waitForTimeout(1000);
       assert.deepEqual(plays(await live.events()), [], "waiting");

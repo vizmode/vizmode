@@ -517,6 +517,12 @@ export function startViewer(o: ViewerOptions): void {
       if (p === undefined) {
         return;
       }
+      if (p.waitingForVoice) {
+        takeOver();
+        void narration.unlock();
+        p.playNow();
+        return;
+      }
       takeOver();
       endScrub();
       void narration.unlock();
@@ -526,6 +532,15 @@ export function startViewer(o: ViewerOptions): void {
     togglePlay: () => {
       const p = playback;
       if (p === undefined || tr === null) {
+        return;
+      }
+      if (p.waitingForVoice) {
+        // Play, pressed while a voice is on its way: at once, with
+        // captions. The play is already under way, so the play state
+        // has nothing to change.
+        takeOver();
+        void narration.unlock();
+        p.playNow();
         return;
       }
       takeOver();
@@ -895,6 +910,9 @@ export function startViewer(o: ViewerOptions): void {
         }
       },
       timeline: (tl) => store.set({ timeline: tl, own: ownRange(p) }),
+      // While a voice is on its way nothing plays, so the button says
+      // Play, which plays at once; once playing, Pause.
+      waiting: () => show(p),
       rested: (index, at) =>
         dispatch({ type: "end", turn: index, away: awayAt(at) }),
     });
@@ -1235,7 +1253,7 @@ export function startViewer(o: ViewerOptions): void {
     }
     const sourcesCard = !cardClosed && closing(tr, p);
     store.set({
-      face: face(tr),
+      face: playback?.waitingForVoice === true ? "play" : face(tr),
       prompt: shown,
       sourcesCard,
       upNextCard:
@@ -1844,8 +1862,7 @@ export function startViewer(o: ViewerOptions): void {
       const p = playback;
       const entry = p?.entries[p.current];
       const silent =
-        entry !== undefined &&
-        entry.lines.find((l) => l.id === c.line)?.audio === undefined;
+        entry !== undefined && p?.captionsOnly(entry.id, c.line) === true;
       if (
         now === null ||
         now.text !== c.text ||
