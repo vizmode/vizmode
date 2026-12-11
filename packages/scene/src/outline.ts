@@ -321,6 +321,20 @@ export function runAlong(
     const len = Math.hypot(bx - ax, by - ay);
     const ux = (bx - ax) / len;
     const uy = (by - ay) / len;
+    // Only the pieces of the mark that come within reach of this
+    // stretch can be nearest any point of it.
+    const pieces = piecesNear(
+      m,
+      Math.min(ax, bx) - near,
+      Math.min(ay, by) - near,
+      Math.max(ax, bx) + near,
+      Math.max(ay, by) + near,
+    );
+    if (pieces.length === 0) {
+      run = 0;
+      at += len;
+      continue;
+    }
     for (let s = 0; s < len; s += step) {
       const t = s / len;
       const d = at + s;
@@ -336,7 +350,7 @@ export function runAlong(
         y < box.y0 - near ||
         y > box.y1 + near
           ? undefined
-          : nearestLine(m, x, y, near);
+          : nearestPiece(pieces, x, y, near);
       if (
         nearest !== undefined &&
         Math.abs(nearest.dx * ux + nearest.dy * uy) > ALONG
@@ -356,47 +370,79 @@ export function runAlong(
 const ALONG = Math.cos((25 * Math.PI) / 180);
 
 /**
- * The piece of a mark's lines nearest a point, if one lies within
- * `within` of it: its distance, and its direction as a unit vector.
+ * The pieces of a mark's lines that reach into a box, in order, as
+ * `[ax, ay, ex, ey, …]`.
  */
-function nearestLine(
+function piecesNear(
   m: InkMark,
-  x: number,
-  y: number,
-  within: number,
-): { distance: number; dx: number; dy: number } | undefined {
-  const best = { distance: within, dx: 0, dy: 0 };
-  let found = false;
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): number[] {
+  const out: number[] = [];
+  if (m.box.x1 < x0 || m.box.x0 > x1 || m.box.y1 < y0 || m.box.y0 > y1) {
+    return out;
+  }
   for (const r of m.lines) {
     for (let i = 2; i < r.length; i += 2) {
       const ax = r[i - 2]!;
       const ay = r[i - 1]!;
       const ex = r[i]!;
       const ey = r[i + 1]!;
-      // Most pieces lie far off: their box alone says so.
       if (
-        x < Math.min(ax, ex) - best.distance ||
-        x > Math.max(ax, ex) + best.distance ||
-        y < Math.min(ay, ey) - best.distance ||
-        y > Math.max(ay, ey) + best.distance
+        Math.max(ax, ex) >= x0 &&
+        Math.min(ax, ex) <= x1 &&
+        Math.max(ay, ey) >= y0 &&
+        Math.min(ay, ey) <= y1
       ) {
-        continue;
+        out.push(ax, ay, ex, ey);
       }
-      const dx = ex - ax;
-      const dy = ey - ay;
-      const len = dx * dx + dy * dy;
-      const t =
-        len === 0
-          ? 0
-          : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
-      const d = Math.hypot(ax + t * dx - x, ay + t * dy - y);
-      if (d < best.distance && len > 0) {
-        const l = Math.sqrt(len);
-        best.distance = d;
-        best.dx = dx / l;
-        best.dy = dy / l;
-        found = true;
-      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Of the pieces `piecesNear` picked out, the one nearest a point, if one
+ * lies within `within` of it: its distance, and its direction as a unit
+ * vector.
+ */
+function nearestPiece(
+  pieces: readonly number[],
+  x: number,
+  y: number,
+  within: number,
+): { distance: number; dx: number; dy: number } | undefined {
+  const best = { distance: within, dx: 0, dy: 0 };
+  let found = false;
+  for (let i = 0; i + 3 < pieces.length; i += 4) {
+    const ax = pieces[i]!;
+    const ay = pieces[i + 1]!;
+    const ex = pieces[i + 2]!;
+    const ey = pieces[i + 3]!;
+    if (
+      x < Math.min(ax, ex) - best.distance ||
+      x > Math.max(ax, ex) + best.distance ||
+      y < Math.min(ay, ey) - best.distance ||
+      y > Math.max(ay, ey) + best.distance
+    ) {
+      continue;
+    }
+    const dx = ex - ax;
+    const dy = ey - ay;
+    const len = dx * dx + dy * dy;
+    const t =
+      len === 0
+        ? 0
+        : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len));
+    const d = Math.hypot(ax + t * dx - x, ay + t * dy - y);
+    if (d < best.distance && len > 0) {
+      const l = Math.sqrt(len);
+      best.distance = d;
+      best.dx = dx / l;
+      best.dy = dy / l;
+      found = true;
     }
   }
   return found ? best : undefined;
