@@ -371,6 +371,14 @@ export function startViewer(o: ViewerOptions): void {
     });
   };
   let playback: Playback | undefined;
+  /**
+   * Catch-ups whose state is still being read, and the live messages
+   * held meanwhile: a message heard after the server read that state
+   * is newer than it, so it is applied after the state, not overwritten
+   * by it (catchUp).
+   */
+  let catching = 0;
+  const caught: ViewerMessage[] = [];
   /** What waits for the next real need of a part that failed to load. */
   const needs = new Needs();
   /**
@@ -993,7 +1001,7 @@ export function startViewer(o: ViewerOptions): void {
     let reading = false;
     let behind = false;
     source.listen(
-      (m) => (ready ? onMessage(p, m) : queued.push(m)),
+      (m) => (ready ? heardLive(p, m) : queued.push(m)),
       () => {
         if (ready) {
           void catchUp(p);
@@ -1753,23 +1761,48 @@ export function startViewer(o: ViewerOptions): void {
     show(p);
   }
 
+  /**
+   * Reads the state and merges it. Live messages heard while it is read
+   * wait, and follow it: the server may have read the state before they
+   * were sent, and a turn they brought, missing from the older state,
+   * would be taken away by it (#210).
+   */
   async function catchUp(p: Playback): Promise<void> {
-    let state: SessionState;
+    catching++;
     try {
-      state = await source.state();
-    } catch {
-      // Not answered: as lost as a socket closing.
-      lost(p);
-      return;
+      let state: SessionState;
+      try {
+        state = await source.state();
+      } catch {
+        // Not answered: as lost as a socket closing.
+        lost(p);
+        return;
+      }
+      checkBuild(state);
+      o.onStory?.(state);
+      store.set({ title: state.title ?? null });
+      adoptPrefs(state.prefs);
+      store.set({ speech: hasVoice(state) });
+      hear(state);
+      merge(p, state);
+      grew(p, state);
+    } finally {
+      catching--;
+      if (catching === 0) {
+        for (const m of caught.splice(0)) {
+          onMessage(p, m);
+        }
+      }
     }
-    checkBuild(state);
-    o.onStory?.(state);
-    store.set({ title: state.title ?? null });
-    adoptPrefs(state.prefs);
-    store.set({ speech: hasVoice(state) });
-    hear(state);
-    merge(p, state);
-    grew(p, state);
+  }
+
+  /** A live message, applied now, or once the state being read is in. */
+  function heardLive(p: Playback, m: ViewerMessage): void {
+    if (catching > 0) {
+      caught.push(m);
+    } else {
+      onMessage(p, m);
+    }
   }
 
   /** The connection to the server was lost: nothing is on its way. */
