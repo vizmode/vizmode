@@ -11,7 +11,8 @@
 import type { Library } from "@vizmode/scene/fold";
 import { CATEGORY_IDS } from "./categories.ts";
 import { EXPRESSION_ONLY, sharedFunctions } from "./functions.ts";
-import { guideIndex, guidePageFor } from "./guides.ts";
+import { GUIDE_PAGES, guideIndex, guidePageFor } from "./guides.ts";
+import { keyProps } from "./key-props.ts";
 import { STORY_TITLE_LIMIT } from "./naming.ts";
 import { signature } from "./signature.ts";
 
@@ -27,7 +28,7 @@ Colors: ink white gray blue teal green yellow gold orange red pink purple, each 
 
 WORKFLOW
 - While a scene is open, start each turn with scene_get: it returns the scene and what the user did in the viewer.
-- If a scene_show tool is available, call it once at the start of each reply that commits beats, before the first scene_beat: it opens the view in the conversation where all of this reply's beats play, in order. Not again in the same reply.
+- If a scene_show tool is available, call it once at the start of each reply that commits beats, before the first scene_beat: it opens the view in the conversation where all of this reply's beats play, in order. Not again in the same reply. On a first reply it comes before any beat, and its answer's "session:" line names the story. Where tools take a "session", pass it on every call after, scene_show's too: with it scene_show continues that story, without it it can start a new one.
 - Name the story on its first beat with "story" (BEAT below).
 - One subject, one story. When the user moves on to a new subject, start a new story with scene_new, which keeps this one as it is (scene_open reopens it). A follow-up on the same subject, even a big turn, continues this story, in a new scene if the picture changes. When the user pastes a link to a VizMode story to build on, scene_new with "from": the link makes a copy of it, theirs to change or add to.
 - A series is the user's own stories in an order, like a course's lessons. Put a story in one ("story": {"series": "a title"} on its first beat, which makes the series the first time the title is named) only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or asks for the next story on the same subject. Never because two stories share a topic. When you start one, say so in one sentence ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime"). A series starts private; never share, publish or reorder one unasked: sharing and publishing are the user's, where they share their stories. For the next story of a series, scene_new with "library" carries the components it reuses. scene_series lists the user's series and each one's stories, to find a series from another conversation; scene_series_change arranges one as the user asks.
@@ -96,16 +97,16 @@ EXPRESSIONS
 {"$": "…"} computes a value. It is accepted by: any prop, at any depth (a point, a color, one entry of a list, or a whole list or object), except names of nodes; a node's "opacity" (0 to 1; a comparison gives 1 or 0) and "rotate"; a relation's numbers and points (origin, center, offset, gap, margin, pad, width, height, scale), so a label can follow a point; and a derived param, {"params": {"g": {"$": "max(0, day * (temp - 50))"}}}, which every expression then reads by name and nothing sets (guide: interaction). Nothing else takes one: ids (of a node, in a step, in a relation, or in a prop such as a label's "to" or a Row's items, and so the lists that hold them), "use", "z" and step keys are written out. To show a label only sometimes, compute its "show".
 It reads params by name ("lr * 10") and points of other nodes ("@bowl.top", "@eq.lr.bottom + [0, -0.1]"), with [x, y] vector maths and these functions, the same as a component's own (guide: components): {{SHARED}}; and in expressions alone {{EXPRESSION_ONLY}}.
 Operators: + - * / ^ (a power) and % (never negative: "-1 % 3" is 2); comparisons < <= > >= == !=, true or false alone and 1 or 0 in arithmetic ("(x > 1) * (y < 2)"), which flips a value at a moment: "ph > 0.5" is 0, then 1; && || ! (each && and || gives one of its sides: "n > 0 && n"); a ? b : c; "text " + value. Strings take 'single' or "double" quotes, and a backslash keeps the next character as written ('it\'s'), so a line break inside one is a real one, written "\n" in the JSON around it. Lists and objects: "print ? [{lines: 5, style: 'squiggle'}] : []", and .x, .y, [i] or .name read from them.
-Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its center, @eq.lr.top its top). Append .x or .y for one coordinate. @mem[pc] is item pc of a layout, from 0, and @code.line(pt) line pt of a Code node; between two whole numbers they read between the two. A node may not read itself.
+Every node has the points center top bottom left right topLeft topRight bottomLeft bottomRight, the numbers width and height, its component's anchors, and for Math each \cssId term (@eq.lr is its center, @eq.lr.top its top). Append .x or .y for one coordinate. @mem[pc] is item pc of a layout, from 0, and @code.line(pt) line pt of a Code node; between two whole numbers they read between the two. edge(@cell, point) is where a node's outline meets the line from its middle toward the point, edge(@cell, 30) its outline 30° counterclockwise from its right, in any prop or place taking a point. A node may not read itself.
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 
 COMPONENTS
 {{SIGNATURES}}
-More, each with its full props in a guide:
+More, under the guide page that teaches each, with the props a first use needs ("=" a default, "?" optional). Not all: before a component's first use, scene_library {"names": ["Callouts", "Dial"]} gives every prop of each.
 {{INDEX}}
 Your own components draw everything else: guide "components".
 
-GUIDES (scene_guide with the topic; a guide in parts answers with its contents, and "diagrams/sequence" reads one part, as each component's line above does)
+GUIDES (scene_guide with the topic; a guide in parts answers with its contents, and "diagrams/sequence" reads one part, as the component list above heads them)
 {{GUIDES}}
 
 STYLE
@@ -158,9 +159,10 @@ export function feedbackPrimer(reach: FeedbackReach): string {
 
 /**
  * The manual, scene_guide's answer with no topic: the core, the common
- * components' full props, one line for every other component naming
- * its guide, and the guides' index. Its line on scene_feedback says
- * where the host's reports go.
+ * components' full props, one line for every other component with its
+ * key props (key-props.ts) under the guide page that teaches it, and
+ * the guides' index. Its line on scene_feedback says where the host's
+ * reports go.
  */
 export function manual(
   library: Library,
@@ -169,13 +171,27 @@ export function manual(
   const sigs = CORE.filter((n) => library.has(n))
     .map((n) => `  ${signature(n, library.get(n)!)}`)
     .join("\n");
-  const index = [...library]
-    .filter(([n, c]) => !CORE.includes(n) && c.aliasOf === undefined)
-    .map(([n, c]) => {
-      const first = (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
-      const topic = guidePageFor(n);
-      return `  ${n}: ${first}${topic === undefined ? "" : ` (${topic})`}`;
-    })
+  // Every other component, under the page of the guide that teaches
+  // it, in the guides' order: its key props, read from its schema, and
+  // the first sentence of what it is.
+  const byPage = new Map<string, string[]>(
+    [...GUIDE_PAGES, ""].map((p) => [p, []]),
+  );
+  for (const [n, c] of library) {
+    if (CORE.includes(n) || c.aliasOf !== undefined) {
+      continue;
+    }
+    const first = (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
+    const props = keyProps(n, c);
+    byPage
+      .get(guidePageFor(n) ?? "")!
+      .push(`  ${n}${props === undefined ? "" : `(${props})`}: ${first}`);
+  }
+  const index = [...byPage]
+    .filter(([, lines]) => lines.length > 0)
+    .map(([page, lines]) =>
+      [page === "" ? "no guide:" : `${page}:`, ...lines].join("\n"),
+    )
     .join("\n");
   return MANUAL.replace("{{SIGNATURES}}", sigs)
     .replace("{{INDEX}}", index)
@@ -222,7 +238,7 @@ export const TOPIC_PRIMER =
   'Leave it out for the manual, which lists the guides; or a guide\'s topic; or one part of a guide in parts, such as "diagrams/sequence".';
 
 export const SHOW_PRIMER =
-  "Shows the VizMode scene in this reply: opens one view in the conversation, which plays every beat committed in this reply, in order, as each commits. It is for a reply that will commit beats (new ones or replacements): one call, before the reply's first scene_beat, opens the view all of them play in, and a second call in the same reply would start another view, splitting them. A reply that commits no beats has no use for it. The view waits quietly until the first beat arrives, so it can open before the beat is planned. A view shows the story open when it was called, so scene_open or scene_new, when the reply needs one, comes before it.";
+  "Shows the VizMode scene in this reply: opens one view in the conversation, which plays every beat committed in this reply, in order, as each commits. It is for a reply that will commit beats (new ones or replacements): one call, before the reply's first scene_beat, opens the view all of them play in, and a second call in the same reply would start another view, splitting them. A reply that commits no beats has no use for it. The view waits quietly until the first beat arrives, so it can open before the beat is planned. A view shows the story open when it was called, so scene_open or scene_new, when the reply needs one, comes before it. Where it takes a \"session\", with the story's it continues that story, and without one it can start a new story: the first reply's call starts one, and later replies pass its session.";
 
 export const GET_PRIMER =
   'Reads the open scene: one line per node (component, props, placement, box in the 16×9 frame), params, the session\'s components, any issues, and what the user did in the viewer since it was last read (dragged sliders, clicks, replays). While a scene is open, it is how a turn learns what the user did there since the last one, which the reply may answer. With "beat", it returns that beat\'s JSON as committed instead, the text a replacement\'s "edits" change.';

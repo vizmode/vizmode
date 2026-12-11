@@ -220,7 +220,10 @@ void suite("vizmode serve over MCP", () => {
       );
       assert.match(manual, /^VizMode: explain with a live/);
       assert.match(manual, /If a scene_show tool is available/);
-      assert.match(manual, /COMPONENTS[\s\S]*Box\([\s\S]*Plot: .*\(math\)/);
+      assert.match(
+        manual,
+        /COMPONENTS[\s\S]*Box\([\s\S]*^math:\n(?: {2}.*\n)* {2}Plot\(f\?: /m,
+      );
       // A guide in parts answers its topic with its contents, small,
       // and a part by its name, each as one plain text, within the
       // budget, so no client files it away as escaped JSON.

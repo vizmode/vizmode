@@ -333,7 +333,7 @@ function wrappedCells(
 
 export const Table = component({
   describe:
-    'A table: "columns" are the header ("Rust", or {"label", "align": left | center | right, "width"}), "rows" lists rows of cells (a string, a number, or {"text", "color", "bold", "fill"}, fill a tint behind it, as a status badge). Columns are as wide as their widest cell; a table wider than the frame, or than its "width", narrows its widest columns, wrapping their cells; "width": "fill" spans the frame. A column of numbers aligns right, others left. Parts, for focus, pulse and Connectors: "table.header", "table.row2" (body rows counted from 1), "table.col3", "table.r2c3" (a cell), "table.h3" (a header cell). "stripes": true tints every other row; "header": a color bands the header. Each row can arrive on its own word.',
+    'A table, its header in "columns" and its cells in "rows". A column is a heading ("Rust", or {"label", "align": left | center | right, "width"}), and "rows" lists rows of cells (a string, a number, or {"text", "color", "bold", "fill"}, fill a tint behind it, as a status badge). Columns are as wide as their widest cell; a table wider than the frame, or than its "width", narrows its widest columns, wrapping their cells; "width": "fill" spans the frame. A column of numbers aligns right, others left. Parts, for focus, pulse and Connectors: "table.header", "table.row2" (body rows counted from 1), "table.col3", "table.r2c3" (a cell), "table.h3" (a header cell). "stripes": true tints every other row; "header": a color bands the header. Each row can arrive on its own word.',
   props: tableProps,
   arrivals: (props) => {
     const rows = (props as { rows?: unknown } | undefined)?.rows;

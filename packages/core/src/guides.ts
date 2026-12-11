@@ -363,6 +363,7 @@ A Shape drawn inline takes "anchors", named points in its own coordinates, so Co
   {"add": {"id": "w1", "use": "Connector", "props": {"from": "regA", "to": "alu.inA"}}}
 Use Arrow only for free-floating arrows between points. To end one on a shape, edge(@node, point) is where the node's outline meets the line from its middle toward the point, and edge(@node, 30) is the outline 30° counterclockwise from its right; a part works too, edge(@cell.nucleus, …):
   {"use": "Arrow", "props": {"from": {"$": "@praise.left"}, "to": {"$": "edge(@shell, @praise.left)"}}}
+edge() goes wherever a node's prop or place takes a point: a Line's end, a Dot's "at", a Dimension's, {"origin": {"$": "edge(@cell, 90)"}} to set a label on top of a blob. A derived param cannot read it, since it reads a drawing.
 A path that must go around what lies between, such as a reply back along a row: "route": "below" (or "above", "left", "right") leaves both ends on that side and runs clear of them, and of any nodes in "around".
   {"add": {"id": "irq", "use": "Connector", "props": {"from": "ssd", "to": "cache", "route": "below", "around": ["path"], "label": "interrupt"}}}
 
@@ -558,6 +559,7 @@ Dial puts a cycle's stages round a ring, the first at the top, with a hand that 
   {"add": {"id": "strokes", "use": "Dial", "props": {"stages": ["intake", "compression", "power", "exhaust"], "value": {"$": "s"}}}}
   {"animate": "s", "to": 1, "at": "intake", "over": "line", "ease": "linear"}
 "span" sizes stages unevenly, as the cell cycle's: {"label": "G1", "span": 11}, {"label": "S", "span": 8}. Each stage is a part by its label, "strokes.power", and @strokes.tip is the hand's tip. Not a Cycle: that lays out nodes round a ring, with nothing pointing.
+"value" 0 puts the hand where the first stage begins, and 0.25 a quarter turn on, whatever the stages' spans: with spans of 11, 8, 4 and 1, the second stage begins at 11/24. "start" is where the first stage begins, in degrees counterclockwise from the right: 90, the top, by default, 0 the right. "clockwise": false turns the other way.
 
 A WAIT
 Timer is a clock face whose hand sweeps once round as "progress" runs from 0 to 1. Set it over the line that waits, linear, so the sweep spans the line:
@@ -627,6 +629,7 @@ PITFALLS
     ],
     body: String.raw`FORMULAS
 Math typesets TeX. \cssId{key}{…} keys a term: it can be colored ("colors": {"key": "yellow"}), morphed when the formula changes, and pointed at (@eq.key, @eq.key.top) or placed against ({"beside": "eq.key", "side": "below"}).
+The keys of "colors" are those \cssId keys, never symbols: {"c": "red"} colors \cssId{c}{…}, not every c, and a key no term has colors nothing. A term keyed inside another takes its own color over the outer one's.
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 TeX reads ' as a prime, raised over what follows: "&'_{a}" sets a Rust lifetime as & with a prime over a subscript. For an apostrophe as written, use \text{'} ("\\&\\text{'}a"; \mathrm{'} is still a prime), or show code notation as Text with "font": "mono", or in a Code node.
 Change a formula with set and keyed terms move into their new places; keep keys stable across the steps of a derivation.
@@ -844,7 +847,8 @@ OVER AND UNDER: Strands
 Strands draws lines that cross, cutting a gap in the one beneath at each crossing: threads, ropes, wires, knot diagrams. Heights, the third number of each point, say which is on top; with none, the later strand is. Given "yaw" or "pitch", the points are 3D and the nearer strand passes over, so the user can turn a knot and watch its crossings change.
   {"add": {"id": "knot", "use": "Strands", "props": {"strands": [{"key": "trefoil", "x": "sin(t) + 2 * sin(2 * t)", "y": "cos(t) - 2 * cos(2 * t)", "z": "-sin(3 * t)", "t": [0, 6.2832], "closed": true, "color": "gold"}], "width": 0.1}}}
   {"strands": [{"key": "upper", "points": [[-2, 0, 1], [0, 0.3, 0], [2, 0, 1]], "smooth": true}, …]}   ← a thread dipping under at its middle
-Its crossings are anchors x0, x1, …, to point at.
+Its crossings are anchors x0, x1, …, to point at. Each strand is a part by its "key", s0, s1, … where it has none; drawn from your own component, use("Strands", props, { key: "rope" }) gives parts "rope.upper" and so on, but no crossing anchors, which are a Strands node's own.
+A height at a crossing is read straight between the strand's two points either side of it, after smoothing, by how far along it lies. To send a strand under at one crossing, give it a point at or near that crossing with the lower height, rather than heights at its ends alone.
 Depth shows in the crossings only, unless you ask for more: "fog": 0.5 fades each strand along its length as it goes back, the farthest part by half, so the near side reads in front at a glance and the fading follows the view as the user turns it. A strand keeps its width all along; fog is the depth cue.
 
 WOUND ROUND AN AXIS: Helix
@@ -916,7 +920,7 @@ A clock may also start at a rate: {"t": {"value": 0, "clock": true, "rate": 0.5}
 To see where a clock's motion has got to, give the clock a reading in the "params" of scene_frame or scene_film, {"params": {"t": 12}}, or several in a check's "sweep": {"t": [0, 4, 8]}.
 
 MOVING A NODE
-A set of props tweens what can blend: numbers, points, colors, and lists of the same length item by item ("to": [3, 0] to [3, 2] swings an end round). A list whose length changes, or words, cannot blend, so the node morphs from its old drawing to its new one, its keyed parts moving to their new places; a layout's items reflow at once.
+A set of props tweens what can blend: numbers, points, colors, and lists of the same length item by item ("to": [3, 0] to [3, 2] swings an end round). A number passes through every value between, over the step's span: a Checklist's "current" set from 1 to 2 is 1.5 halfway, its highlight sliding between the rows. A list whose length changes, or words, cannot blend, so the node morphs from its old drawing to its new one, its keyed parts moving to their new places; a layout's items reflow at once. The set blends whole or not at all: one that changes a number and a word together morphs, the number with it, so set the word in a step of its own ("at": "after") to keep the number's tween.
 A set that gives a node a new "place" sends it there over the step's span, and whatever is placed against it or connected to it follows. It stays where it lands, so a marker moved word by word rests on each step:
   {"add": {"id": "her", "use": "Dot", "props": {"color": "yellow", "label": "her"}, "place": {"beside": "s1", "side": "above"}}}
   {"set": "her", "place": {"beside": "s2", "side": "above"}, "via": "arc", "at": "counselor"}
@@ -1112,7 +1116,7 @@ PEOPLE
 Person draws a friendly figure on the biped plan. Name its pose and mood, and set them again as the story moves; the limbs swing and the face changes.
   {"add": {"id": "sam", "use": "Person", "props": {"pose": "stand", "mood": "worried", "facing": "right", "skin": "light", "hair": "long", "hairColor": "red", "color": "purple", "label": "Sam"}}}
   {"set": "sam", "props": {"mood": "happy", "pose": "wave"}, "at": "relief"}
-Two people talking face each other: "facing": "right" on the left one, "left" on the right one. Feet stay on the ground in every pose, and kneel, crouch and lie bring the body down onto it; the layout box is the standing figure's, so a raised arm moves nothing around it, and one lying runs past its box's sides: leave it room.
+A grown Person stands about 3.2 tall and 1.5 wide, a child (age 8) about 2.2. It has no size prop: size it by its place, {"height": 2} or {"scale": 0.6}, and its name shrinks with it, so give "labelSize" more on a small figure. Two people talking face each other: "facing": "right" on the left one, "left" on the right one. Feet stay on the ground in every pose, and kneel, crouch and lie bring the body down onto it; the layout box is the standing figure's, so a raised arm moves nothing around it, and one lying runs past its box's sides: leave it room.
 To sit one body on another, place it "on" it: its seat goes on the other's saddle, the top of a four-legged back, and follows it as it moves. Give both the same "facing", and set both to turn them round:
   {"add": [{"id": "mount", "use": "Quadruped", "props": {"feet": "hooves", "tail": "hair", "proportions": {"height": 1.5, "neck": 1.6, "snout": 2, "jaw": 1.7}}, "place": [{"center": [0, -1]}, {"scale": 1.4}]},
            {"id": "rider", "use": "Person", "props": {"pose": "ride", "facing": "right"}, "place": {"on": "mount"}}]}
@@ -1292,7 +1296,7 @@ bounds, like anchors, takes the props, so the box can follow a part that is ther
   bounds(p) { return [-1.2, -0.8, p.whisk ? 2.4 : 1.2, 0.8]; }   // a bowl, wider on the right when its optional whisk is drawn
 A place's {"fit": true} and {"fill": true} size the node by its box: bounds when given, else what it draws. Draw within bounds, since what lies outside them is not fitted and can run off the frame or under the captions; without bounds, a drawing that a param grows past the room is shrunk as it grows. fill spreads only a Row's or Column's gaps; on your own component it fits.
 Anchors numbered in a row, such as cells c0 … c15 of a memory strip, can be read by a number an expression computes: declare indexed: { cell: "c" } beside anchors, and @strip.cell(pc) reads c3 when pc is 3, and between c3 and c4 when it is 3.5.
-Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap, join and trueColor, and are drawn in the order returned. They also take glow, blur and blend, and fill and stroke take linear(), radial() and along() gradients; trail(), echoes() and particles() draw motion trails, afterimages and sparks (guide: effects).
+Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color, fill, stroke, width, dash, opacity, cap, join and trueColor, and are drawn in the order returned. They also take glow, blur and blend, and fill and stroke take gradients, in the element's own coordinates: linear(from, to, stops), radial(center, radius, stops, { focus? }) and along(stops), the stops colors spread evenly or [offset, color] pairs; trail(), echoes() and particles() draw motion trails, afterimages and sparks (guide: effects).
   A gradient's stops are values like any other, so code can compute them: two stops at one offset make a hard edge, and an edge that moves with a param colors a shape up to a point, linear(a, b, [[0, "teal"], [x, "teal"], [x, "gray"], [1, "gray"]]); stops built from a list give each stretch of a stroke its own color with along().
   pivot is the point rotate and scale turn about, in the element's own coordinates, so a joint swings about itself: group({ key: "leg", pivot: [-1.4, -1.9], rotate: angle }, [thigh, shin]) turns the leg about its hip. A set of a prop that cannot blend, a door's "open": true or a pose's name, swings each part about its own pivot to its new drawing, so a door stays on its hinge and a forearm on its elbow.
   at moves the element after it turns, pivot and all, as a node's place moves it after its rotate: { at: [0.7, 0.4], rotate: -35, pivot: [0.85, 0] } turns 35° clockwise about its own [0.85, 0], which ends at [1.55, 0.4]. A positive rotate turns counterclockwise, y up.
@@ -1320,9 +1324,10 @@ cutaway({key, window, open?, ground?, rim?}, children) cuts a window into what i
   cutaway({ key: "inside", window: curve(points, { closed: true }), open: p.cut }, [throat, group({ key: "gut", at: [0.45, -0.55], scale: 0.45 }, [use("Gut", {})])])
 
 ONE THING THROUGH STATES
-To carry a drawing through stages, a mouse to a skeleton to a pellet, write each stage as a pose and let keyframes give the moment between, rather than a lerp per part per stage. A pose names parts by key, or is any object of values, a yolk's size and an embryo's color over 21 days; a value a pose leaves out runs between the poses either side that give it, numbers, points and colors blend, and each stretch eases (ease: "linear" for none):
-  const pose = keyframes({ 0: { skull: { at: [1.1, 0.1], rotate: 0 }, fur: { opacity: 1 } }, 1: { fur: { opacity: 0.25 } }, 2: { skull: { at: [0.4, 0], rotate: 40 }, fur: { opacity: 0.9 } } }, p.stage);
+To carry a drawing through stages, a mouse to a skeleton to a pellet, write each stage as a pose and let keyframes give the moment between, rather than a lerp per part per stage. A pose names parts by key, or is any object of values, a yolk's size and an embryo's color over 21 days; a value a pose leaves out runs between the poses either side that give it, numbers, points and colors blend, and each stretch eases, "smooth" unless the third argument says otherwise:
+  const pose = keyframes({ 0: { skull: { at: [1.1, 0.1], rotate: 0 }, fur: { opacity: 1 } }, 1: { fur: { opacity: 0.25 } }, 2: { skull: { at: [0.4, 0], rotate: 40 }, fur: { opacity: 0.9 } } }, p.stage, { ease: "linear" });
   group({ key: "skull", ...pose.skull }, skull())   // the skull's at and rotate at this stage
+A point blends, and so does a flat list of numbers of the same length in each pose, item by item; a list of points, [[x, y], …], does not: it holds until the next pose, then jumps. For an outline that changes shape, key its points ({ tip: [x, y], heel: [x, y] }), which blend one by one, and list them for polygon() after.
 For an exploded view, group({ explode: t }, parts) takes the group's keyed children apart into a grid as t goes 0 to 1, each from where it sits to a cell of its own, turning flat; or {t, rows: [["skull", "jaw"], ["v1", "v2", "v3"]], gap, at, columns} to choose rows of like parts and where the grid goes:
   group({ key: "bones", explode: { t: clamp(p.stage - 2), at: [0.6, 0], rows: ROWS } }, BONES.map((b) => group({ key: b.key, ...pose[b.key] }, b.draw())))
 Helpers:
@@ -1335,7 +1340,7 @@ Helpers:
     const b = ctx.measure(label);
     return [rect(b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.3, { key: "box", radius: 0.1 }), label];
   textWidth(ctx, s, {size, font, …}) is how wide text() would set it; fitText(ctx, s, width, {size, minSize, …}) is a text() no wider than width, at its size where it fits and smaller in proportion where it does not, on one line (maxWidth wraps instead): fitText(ctx, p.name, 2.6, { key: "name", align: "center", minSize: 0.25 })
-  raster(rows of values, {width, height?, colormap?, range?, smooth?}) draws values as colored cells, rows from the top (guide: math)
+  raster(rows of values, {width, height?, colormap?: "viridis" | "magma" | "diverging", range?: [lo, hi], smooth?, key?, at?, opacity?}) draws values as colored cells, rows from the top, width by height (the rows' proportions unless given) about its at, colored over range (the values' own unless given). It is one element with no parts: key it to name it. A Raster node's parts are "field" and "border" (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
   mapProjection(the Map's props) returns {project(lon, lat), unproject(x, y), width, height}: [lon, lat] to the point the Map draws it at, in its own units, its middle 0,0, so a drawing placed {"origin": "map"} lines up with it (equirect: x is degrees east of the middle times scale times the cosine of its latitude, y degrees north times scale; mercator: y the Mercator northing in the same units)
   bend(from, a0, a1, length, {n, curl, wave, waves}) a centerline setting off at a0 degrees and turning to a1 by its end; ribbon(points, width) the outline of a stroke whose width runs along it (a number, [0.1, 0] tapering to a point, or (t) => w), for polygon(); hairs(points, {every, length, side, lean, from, to, offset, jitter, seed}) short lines along it, each {index, side, from, to, t}, numbered from its start so they keep their keys as it grows. The standard Stem puts them together (guide: figures).

@@ -127,7 +127,7 @@ function levels(
 
 export const Tiers = component({
   describe:
-    'Lays out nodes on named levels, top to bottom, each level a band with its label at its left and its nodes in a row across it: "tiers": [{"label": "idealized", "name": "ideal", "items": ["mom"]}, {"label": "devalued", "name": "low", "items": []}]. A level may be empty. To move a node to another level, set "tiers" with it listed there: it slides across, as between Rows. Each level is a part, "levels.ideal" (or tier1, tier2, …): focus it to light its nodes, pulse it, or point at it.',
+    'Lays out nodes on named levels, top to bottom, each level a band with its label at its left and its nodes in a row across it. The levels are "tiers": [{"label": "idealized", "name": "ideal", "items": ["mom"]}, {"label": "devalued", "name": "low", "items": []}]. A level may be empty. To move a node to another level, set "tiers" with it listed there: it slides across, as between Rows. Each level is a part, "levels.ideal" (or tier1, tier2, …): focus it to light its nodes, pulse it, or point at it.',
   props: tiersProps,
   arranges: "tiers.*.items",
   arrange: (p, sizes, ctx) => levels(p, sizes, ctx),

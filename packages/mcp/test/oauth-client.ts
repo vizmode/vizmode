@@ -212,6 +212,11 @@ export async function connectSignedIn(
     readonly client?: ClientName;
     /** Signed in already: reuse its client and tokens. */
     readonly provider?: TestOAuthProvider;
+    /**
+     * Calls as sent, never named for the test: for a test of what the
+     * service does with a call that names no story (namingStories).
+     */
+    readonly raw?: boolean;
   },
 ): Promise<{ client: Client; provider: TestOAuthProvider }> {
   const provider = o.provider ?? new TestOAuthProvider(o);
@@ -260,10 +265,16 @@ export async function connectSignedIn(
           : {}),
       },
     );
+  // A 2026 client that shows views names its story, as the manual has
+  // its model do; the others are left as they call.
+  const named = (c: Client): Client =>
+    o.modern === true && o.raw !== true && "extensions" in as.capabilities
+      ? namingStories(c)
+      : c;
   const first = make();
   try {
     await first.connect(new StreamableHTTPClientTransport(mcpUrl, options));
-    return { client: first, provider };
+    return { client: named(first), provider };
   } catch (error) {
     if (!(error instanceof UnauthorizedError)) {
       throw error;
@@ -274,5 +285,39 @@ export async function connectSignedIn(
   await transport.finishAuth(provider.callback.searchParams);
   const client = make();
   await client.connect(transport);
-  return { client, provider };
+  return { client: named(client), provider };
+}
+
+/** The calls that put work into a story, which name it or are refused. */
+const STORY_WORK = new Set(["scene_beat", "scene_check", "scene_picture"]);
+
+/**
+ * A client that starts its stories as the manual has a model start them
+ * over the 2026 protocol where views show: with scene_show, whose
+ * answer names the story the calls after it pass. A beat, check or
+ * picture naming none, which started a story before #198 and is now
+ * refused (service.ts), is sent after a scene_show naming none, with
+ * the story it started: what a test meant by leaving the name out. A
+ * call that names a story is sent as it is.
+ */
+function namingStories(client: Client): Client {
+  const callTool = client.callTool.bind(client);
+  const named: typeof client.callTool = async (params, ...rest) => {
+    const args = (params.arguments ?? {}) as Record<string, unknown>;
+    if (!STORY_WORK.has(params.name) || args["session"] !== undefined) {
+      return callTool(params, ...rest);
+    }
+    const shown = (await callTool(
+      { name: "scene_show", arguments: {} },
+      ...rest,
+    )) as { structuredContent?: { session?: unknown } };
+    const story = shown.structuredContent?.session;
+    assert.ok(typeof story === "string", "scene_show named no story");
+    return callTool(
+      { ...params, arguments: { ...args, session: story } },
+      ...rest,
+    );
+  };
+  client.callTool = named;
+  return client;
 }
