@@ -2170,11 +2170,113 @@ function editRecord(
   return { ...out, ...((add ?? {}) as Record<string, PropValue>) };
 }
 
+/**
+ * Whether a set's value for a keyed list changes its entries by key,
+ * merged as props are, {"labels": {"la": {"show": 1}}}, rather than
+ * standing for the whole list: an object, not an expression, and not
+ * a list edit, {"add": [...], "drop": [...]}, whose fields are lists.
+ * An entry keyed "add" merges as any other, {"add": {"show": 1}}.
+ */
+function isEntryMerge(
+  current: PropValue | undefined,
+  v: PropValue,
+): v is Readonly<Record<string, PropValue>> {
+  if (!Array.isArray(current) || !isRecord(v) || isExpression(v)) {
+    return false;
+  }
+  const { add, drop } = v as { add?: unknown; drop?: unknown };
+  return !(
+    isListEdit(v) &&
+    (add === undefined || Array.isArray(add)) &&
+    (drop === undefined || Array.isArray(drop))
+  );
+}
+
+/**
+ * Merges into entries of a keyed list by their keys, as a set merges
+ * props: each entry named takes the fields given, a field set to null
+ * goes, and an entry set to null is taken out. Each keeps its place,
+ * so its key path, and what a transition matches on, holds. A key the
+ * list lacks is refused, naming the keys it has; a new entry comes in
+ * by "add". The list's keys are asked once, as `editList` asks them.
+ */
+function mergeEntries(
+  n: SceneNode,
+  prop: string,
+  current: readonly PropValue[],
+  merge: Readonly<Record<string, PropValue>>,
+  keysOf: ListKeys = (list) => list.map(itemKey),
+): PropValue {
+  const where = `node "${n.id}": prop "${prop}"`;
+  const keys = keysOf([...current]);
+  const have = keys.filter((k): k is string => k !== undefined);
+  const items: (PropValue | undefined)[] = [...current];
+  for (const [name, change] of Object.entries(merge)) {
+    const at = keys.indexOf(name);
+    if (at < 0) {
+      const own = name.slice(name.indexOf(".") + 1);
+      const hint =
+        name.includes(".") && have.includes(own)
+          ? ` (an item to a part is keyed by the part's own key, its "to" without the node: "${own}")`
+          : suggest(name, have);
+      throw new BeatError(
+        `${where}: {"${prop}": {"${name}": {…}}} changes the item keyed "${name}", but no item of "${prop}" is keyed so${hint}; ${have.length > 0 ? `its keys are ${have.map((k) => `"${k}"`).join(", ")}` : current.length === 0 ? "it is empty" : "none of its items has a key"}. To put a new one in, {"${prop}": {"add": [{…}]}}`,
+      );
+    }
+    if (change === null) {
+      items[at] = undefined;
+      continue;
+    }
+    const item = items[at];
+    if (!isRecord(change) || isExpression(change) || !isRecord(item)) {
+      throw new BeatError(
+        `${where}: the item keyed "${name}" changes by the fields it is given, merged as props are, {"${prop}": {"${name}": {"show": 1}}}; null takes it out. To replace it whole, {"${prop}": {"add": [{…}]}}`,
+      );
+    }
+    const out: Record<string, PropValue> = { ...item };
+    for (const [field, value] of Object.entries(change)) {
+      if (value === null) {
+        delete out[field];
+      } else {
+        out[field] = value;
+      }
+    }
+    items[at] = out;
+  }
+  return items.filter((x): x is PropValue => x !== undefined);
+}
+
+/**
+ * Refuses a prop named as a path into a list, "labels.la.show", which
+ * no prop is: one entry of a keyed list is changed by a merge into it.
+ */
+function dottedProp(n: SceneNode, name: string, value: PropValue): never {
+  const [prop, ...path] = name.split(".");
+  let nested: PropValue = value;
+  for (const k of path.reverse()) {
+    nested = { [k]: nested };
+  }
+  throw new BeatError(
+    `node "${n.id}": "${name}" is no prop; to change one item of a keyed list, merge into it by its key: {"props": {"${prop}": ${JSON.stringify(nested)}}}`,
+  );
+}
+
 function setNode(n: SceneNode, step: SetStep, library: Library): SceneNode {
   let props: Record<string, PropValue> = { ...(n.props ?? {}) };
   for (const [k, v] of Object.entries(step.props ?? {})) {
+    if (k.includes(".") && !(k in props)) {
+      dottedProp(n, k, v);
+    }
     if (v === null) {
       delete props[k];
+    } else if (isEntryMerge(props[k], v)) {
+      props[k] = mergeEntries(
+        n,
+        k,
+        props[k] as readonly PropValue[],
+        v,
+        listKeys(n, k, library),
+      );
     } else if (isListEdit(v)) {
       props[k] = editList(n, k, props[k], v, listKeys(n, k, library));
     } else {
