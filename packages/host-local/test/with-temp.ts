@@ -16,6 +16,11 @@
  * leaves it, and the next run removes it once that process is gone.
  * Interrupted or terminated, this passes the signal on, waits for Node
  * to end, removes the folder, and ends by the same signal.
+ *
+ * It answers signals before it starts Node. A signal that came between
+ * the two once ended this process by default and left Node running,
+ * orphaned, with the folder and whatever this process's caller waited
+ * on.
  */
 
 import { spawn } from "node:child_process";
@@ -25,6 +30,17 @@ import path from "node:path";
 
 /** The run's folders: `vizmode-run-<pid>-<random>`. */
 const RUN = /^vizmode-run-(\d+)-[^/]+$/;
+
+// Before Node starts, so that no signal finds this process without an
+// answer while Node runs. Listeners run from the event loop, after this
+// module's synchronous body, so Node has started by the time one does.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+  process.on(signal, () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill(signal);
+    }
+  });
+}
 
 const base = os.tmpdir();
 sweep(base);
@@ -40,14 +56,6 @@ const child = spawn(process.execPath, process.argv.slice(2), {
     MAC_CHROMIUM_TMPDIR: dir,
   },
 });
-
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
-  process.on(signal, () => {
-    if (child.exitCode === null && child.signalCode === null) {
-      child.kill(signal);
-    }
-  });
-}
 
 child.on("exit", (code, signal) => {
   remove(dir);

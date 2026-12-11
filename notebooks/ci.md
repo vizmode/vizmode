@@ -402,3 +402,30 @@ The after runs have 29 tests: the three races' tests are new. Between, the branc
 
 **What is left:**
 - host-local `session.test.ts` asserts verdicts within 5 s and 10 s of the clock, and scene's `lint.test.ts` a lint within 10 s. These were not seen to fail, and were left alone.
+
+## 2026-12-11: a signal as with-temp.ts starts its run, and a test that waited an hour (session `03a8833d`)
+
+**The failure.** A full `pnpm test` at a load average of 70–200 hung for over an hour in `host-local/test/temp.test.ts`, at "with-temp.ts passes a signal on and still removes the folder". Killed, Node said "Promise resolution is still pending but the event loop has already resolved". Alone the file passed every time.
+
+**The cause.** The test runs `with-temp.ts`, whose run prints the temporary folder and then waits, and sends SIGTERM at the first output. `with-temp.ts` started the run, then installed its signal listeners. A loaded computer can stop a process for longer than Node takes to start and print, and a stop between those two lines let the SIGTERM find no listener. Its default action ended `with-temp.ts` then and there, so it never passed the signal on or removed its folder. The run, orphaned, went on holding the test's stdout pipe, so the child's `close` never came, and the test waited with no bound. The same orphan was found on this computer an hour after the hang, its parent process 1. Shown deterministically by a preload that holds `with-temp.ts` for a second after its `spawn`: SIGTERM at the first output ended it by the signal, and 10 s later there was still no `close`, the run's folder was still there, and the run still ran.
+
+**The fix.**
+
+- `with-temp.ts` installs its listeners before it sweeps, makes the folder or starts the run. A listener runs from the event loop, after the module's synchronous body, so a signal that comes while the run is being started waits and is passed on once it has started. A signal before the listeners exist ends `with-temp.ts` before there is a run or a folder to leave.
+- `temp.ts` hooks the signals before it makes a folder, not after. For `tempDirSync` that closes the gap between making and keeping. For `tempDir` a signal during the asynchronous make can still leave the folder, which `with-temp.ts` takes with the run's.
+- `temp.test.ts`: every child is bounded. `node()` runs each one as the leader of a process group. If it has not ended and closed its output within 60 s, the whole group is killed and the test fails, naming the command, the signal sent, whether the child had ended or something it started still held the output, and what it printed. Groups still open when the file exits are killed too. The last test used `execFile` with no bound and now uses `node()`; `execFile`'s own timeout would kill the child but still wait for `close`. A new test holds `with-temp.ts` for a second after its spawn with an `--import` preload, so the signal comes in the window every time. It fails against the old `with-temp.ts` and passes against the new.
+- No other host-local test sends a signal to a child. Six files (`video`, `naming`, `engine-sandbox`, `export`, `series`, `category`) wait on `execFile` with no timeout. Nothing signals their children, so this race cannot reach them, and they were left.
+
+**Measured.** The whole file in a loop, `--test-timeout=60000`, with 24 `yes` processes on 10 cores and the other sessions' suites (load average 175–295). Before is origin/main `696f4362` exported to a folder of its own, after is this branch; the two loops overlapped for all but after's last ten runs. A reaper killed any orphaned run every 30 s, so each hang ended as a failure ("the folder was left") instead of stopping the loop.
+
+|        | runs | passed | hung                                                             |
+| ------ | ---- | ------ | ---------------------------------------------------------------- |
+| before | 60   | 54     | 6, each at the signal test, cut short after 9–30 s by the reaper |
+| after  | 60   | 60     | 0                                                                |
+
+An earlier loop of the signal test alone on origin/main, without the reaper, hung at its 39th run and was still waiting five minutes later, the orphan alive. Stopping that loop gave Node's "Promise resolution is still pending" message, as the full run had.
+
+**Also run:** `pnpm build`, `pnpm check` and `pnpm lint` exit 0. The full `pnpm test`, 18 minutes long, the same `yes` load for its first ten (load average 230–440), ran 3,543 tests: 3,540 passed and `temp.test.ts` passed whole. Two others failed, and both passed when run again alone (load 230). Neither touches the code changed here, and neither was followed:
+
+- host-local `engine-sandbox.test.ts`, "a component stuck in native work…": the beat after the stopped one was refused too, for taking more than its 3 s of computation.
+- mcp `voice-gate.test.ts`, "many stories speaking at once…": 3 lines were refused where it wants none.
