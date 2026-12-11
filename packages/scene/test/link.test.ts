@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Require } from "../src/link.ts";
-import { linkLibrary, moduleImports } from "../src/link.ts";
+import { dataModule, linkLibrary, moduleImports } from "../src/link.ts";
 
 /** Runs CommonJS code here, as a viewer allowed to evaluate does. */
 function run(_name: string, code: string, require: Require): unknown {
@@ -65,7 +65,7 @@ void suite("Linking a library", () => {
     );
     assert.equal(
       load({ Sun: COMPONENT(`require("fs");`) }),
-      'library Sun: imports "fs", but components can import only from "vizmode" and the session\'s own modules (this session has none)',
+      'library Sun: imports "fs", but components can import only from "vizmode", the session\'s own modules (this session has none) and its data, "data:<name>"',
     );
     assert.equal(
       load({ a: `require("./b");`, b: `require("./a");`, Sun: COMPONENT("") }),
@@ -89,12 +89,76 @@ void suite("Linking a library", () => {
     assert.equal(lib.size, 0);
   });
 
-  void test("reads which session modules compiled code imports", () => {
+  void test("reads which session modules and data compiled code imports", () => {
     assert.deepEqual(
       moduleImports(
-        `const a = require("./palette"); const b = require('./proj.ts'); require("vizmode"); require("./Moon");`,
+        `const a = require("./palette"); const b = require('./proj.ts'); require("vizmode"); require("./Moon"); require("data:coasts");`,
       ),
-      ["palette", "proj"],
+      ["palette", "proj", "data:coasts"],
+    );
+  });
+
+  void test("gives a component the story's data, frozen, and once", () => {
+    let seen: unknown;
+    const lib = linkLibrary(
+      new Map([
+        [
+          "Map",
+          COMPONENT(
+            `const c = require("data:coasts").default; globalThis.__seen = c;`,
+          ),
+        ],
+        ["data:coasts", dataModule(JSON.stringify([[1, 2], { a: [3] }]))],
+        ["data:unused", dataModule("{")],
+      ]),
+      (name, code, req) => {
+        const out = run(name, code, req);
+        seen = (globalThis as { __seen?: unknown }).__seen;
+        return out;
+      },
+    );
+    delete (globalThis as { __seen?: unknown }).__seen;
+    assert.deepEqual([...lib.keys()], ["Map"]);
+    assert.deepEqual(seen, [[1, 2], { a: [3] }]);
+    // Frozen to its depths: no component changes what another reads.
+    const data = seen as [number[], { a: number[] }];
+    assert.ok(Object.isFrozen(data));
+    assert.ok(Object.isFrozen(data[0]));
+    assert.ok(Object.isFrozen(data[1].a));
+    assert.throws(() => {
+      "use strict";
+      data[1].a.push(4);
+    });
+  });
+
+  void test("names the component, the import and the data the story holds", () => {
+    const load = (modules: Record<string, string>) => {
+      try {
+        linkLibrary(new Map(Object.entries(modules)), run);
+        return "";
+      } catch (err) {
+        return (err as Error).message;
+      }
+    };
+    assert.equal(
+      load({
+        Map: COMPONENT(`require("data:rivers");`),
+        "data:coasts": dataModule("[]"),
+        "data:plates": dataModule("[]"),
+      }),
+      'library Map: imports "data:rivers", but the story holds no data "rivers" (the story\'s data: coasts, plates); send it in the beat\'s "data": {"rivers": …}, or import one it holds',
+    );
+    assert.equal(
+      load({ Map: COMPONENT(`require("data:rivers");`) }),
+      'library Map: imports "data:rivers", but the story holds no data "rivers" (the story holds no data); send it in the beat\'s "data": {"rivers": …}, or import one it holds',
+    );
+    // Its key where its JSON should be is VizMode's fault, said so.
+    assert.match(
+      load({
+        Map: COMPONENT(`require("data:coasts");`),
+        "data:coasts": "data-0123456789abcdef0123.json",
+      }),
+      /^library data:coasts: its JSON did not come with the library version/,
     );
   });
 });

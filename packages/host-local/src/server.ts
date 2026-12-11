@@ -27,6 +27,7 @@ import {
   Session,
   beatsStamp,
   playedBeats,
+  servedFromStore,
   sharedTransport,
   storyFileName,
   videoOptions,
@@ -268,6 +269,15 @@ export class LocalServer {
         res.end(JSON.stringify({ error: `no session ${m[1]!}` }));
         return;
       }
+      // A session on disk has its data read now, before the moment the
+      // state is read; a live one's is the session's to give then.
+      const held = this.#live.get(m[1]!)?.session;
+      const onDisk =
+        held === undefined
+          ? await servedFromStore(record.libraries, (key) =>
+              store.getAsset(key),
+            )
+          : undefined;
       res.writeHead(200, {
         "content-type": "application/json",
         "cache-control": "no-store",
@@ -285,7 +295,11 @@ export class LocalServer {
         JSON.stringify({
           id: now.id,
           beats: now.beats,
-          libraries: now.libraries,
+          libraries:
+            live?.session.servedLibraries() ??
+            held?.servedLibraries() ??
+            onDisk ??
+            [],
           played: playedBeats(events, now.beats),
           ...(transport === undefined ? {} : { transport }),
           speech: live?.session.host.tts != null,

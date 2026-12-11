@@ -21,7 +21,17 @@ export {
   standardLibrary,
 } from "./component.ts";
 export { isExpression } from "./expr.ts";
-export { MODULE_NAME, isModuleName, moduleImports } from "./modules.ts";
+export {
+  DATA_NAME,
+  DATA_PREFIX,
+  MODULE_NAME,
+  dataModule,
+  isComponentName,
+  isDataKey,
+  isDataName,
+  isModuleName,
+  moduleImports,
+} from "./modules.ts";
 export type { Frame, Issue } from "./mark.ts";
 export { formatIssue } from "./mark.ts";
 export { PICTURE_BY_URL, PICTURE_SRC } from "./picture-src.ts";

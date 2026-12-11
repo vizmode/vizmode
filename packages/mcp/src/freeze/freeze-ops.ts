@@ -101,7 +101,7 @@ export async function shownOf(session: Session): Promise<{
 }> {
   const record = session.record;
   const form = publicStory(record);
-  const content = storyContent(record, session.poster());
+  const content = storyContent(record, session.poster(), session.dataJson);
   return {
     revision: await Publication.contentDigest(form, content),
     form,

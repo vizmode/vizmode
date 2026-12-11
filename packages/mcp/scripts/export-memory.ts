@@ -33,6 +33,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { SessionRecord } from "@vizmode/core";
+import { dataKeys } from "@vizmode/core";
 import { getPlatformProxy } from "wrangler";
 import { Browser } from "../../auth/test/browser.ts";
 import { TestOAuthProvider, connectSignedIn } from "../test/oauth-client.ts";
@@ -100,6 +101,10 @@ function keysOf(record: SessionRecord): Set<string> {
     for (const i of Object.values(b.images ?? {})) {
       keys.add(i.key);
     }
+  }
+  // The data its components import, which its record names by key.
+  for (const key of dataKeys(record.libraries)) {
+    keys.add(key);
   }
   return keys;
 }
