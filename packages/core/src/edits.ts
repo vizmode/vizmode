@@ -11,10 +11,13 @@
  * with the spacing outside its strings ignored, on both sides, since a
  * model writes `"gap": 0.4` where the beat is stored as `"gap":0.4`,
  * and that spacing means nothing in JSON; inside a string every
- * character counts. A match never splits a number at either end. Keys
- * match in the order the text holds them: an edit that says the same
- * with its keys in another order does not apply, and its failure says
- * where the text says it, to copy.
+ * character counts. A match never splits a number at either end. The
+ * order of an object's keys is ignored too, since it means nothing in
+ * JSON either, and a model never sees the order the beat is held in
+ * until it reads it: an `old` that is an object, members of one or a
+ * run of a list's items matches wherever the text says the same with
+ * keys in any order, and counts once in each place it does, so an edit
+ * that names two places is refused as before.
  */
 
 /** One edit, as `isTextEdit` knows it. */
@@ -41,11 +44,6 @@ export type EditFailure =
       readonly nearest?: { readonly start: number; readonly end: number };
       /** Whether `old` is there with only its whitespace different. */
       readonly loose: boolean;
-      /**
-       * Where what `old` says is in `text` with the keys of its objects
-       * in another order, when one stretch says it so: JSON only.
-       */
-      readonly reordered?: { readonly start: number; readonly end: number };
     }
   | {
       readonly kind: "many";
@@ -131,11 +129,11 @@ export function applyEdits(
     if (edit.old.trim() === "" && (matching === "json" || edit.old === "")) {
       return { ok: false, index, failure: { kind: "empty" } };
     }
-    const found = findAll(text, edit.old, matching);
+    const found = occurrencesOf(text, edit.old, matching);
     if (found.length === 0) {
       let changedBy: number | undefined;
       for (let j = index - 1; j >= 0; j--) {
-        if (findAll(before[j]!, edit.old, matching).length > 0) {
+        if (occurrencesOf(before[j]!, edit.old, matching).length > 0) {
           changedBy = j;
           break;
         }
@@ -159,8 +157,6 @@ export function applyEdits(
         near === undefined || matching === "exact"
           ? near
           : wholeTokens(text, near);
-      const reordered =
-        matching === "json" ? reorderedIn(text, edit.old) : undefined;
       return {
         ok: false,
         index,
@@ -170,7 +166,6 @@ export function applyEdits(
           ...(changedBy === undefined ? {} : { changedBy }),
           ...(nearest === undefined ? {} : { nearest }),
           loose: squash(text).includes(squash(edit.old)),
-          ...(reordered === undefined ? {} : { reordered }),
         },
       };
     }
@@ -178,24 +173,66 @@ export function applyEdits(
       return {
         ok: false,
         index,
-        failure: { kind: "many", text, at: found.map(([s]) => s) },
+        failure: { kind: "many", text, at: found.map((o) => o.at) },
       };
     }
     // Every occurrence, left to right, none overlapping the one before.
-    const spans: (readonly [number, number])[] = [];
-    for (const span of found) {
-      if (spans.length === 0 || span[0] >= spans.at(-1)![1]) {
-        spans.push(span);
+    const spans: Occurrence[] = [];
+    for (const o of found) {
+      if (spans.length === 0 || o.start >= spans.at(-1)!.end) {
+        spans.push(o);
       }
     }
-    for (const [start, end] of spans.reverse()) {
-      text = text.slice(0, start) + edit.new + text.slice(end);
+    for (const o of spans.reverse()) {
+      const w = o.write(edit.new);
+      text = text.slice(0, w.start) + w.text + text.slice(w.end);
     }
   }
   return { ok: true, text };
 }
 
-/** Where `old` occurs in `text`, each as [start, end). */
+/** A place `old` occurs, and what an edit there writes. */
+interface Occurrence {
+  /** Where a refusal places it: where its first key or value starts. */
+  readonly at: number;
+  /** The stretch of the text it takes, [start, end). */
+  readonly start: number;
+  readonly end: number;
+  /** The stretch an edit's `new` replaces there, and what replaces it. */
+  readonly write: (neu: string) => {
+    readonly start: number;
+    readonly end: number;
+    readonly text: string;
+  };
+}
+
+/** An occurrence that an edit's `new` replaces as it stands. */
+function plain(at: number, start: number, end: number): Occurrence {
+  return { at, start, end, write: (neu) => ({ start, end, text: neu }) };
+}
+
+/**
+ * Where `old` occurs in `text`, in order: as written, or, in JSON, with
+ * the keys of its objects in any order where that finds more places.
+ * Each place counts once either way, since a place `old` occurs as
+ * written is a place it occurs in some order.
+ */
+function occurrencesOf(
+  text: string,
+  old: string,
+  matching: Matching,
+): Occurrence[] {
+  const found = findAll(text, old, matching).map(([start, end]) =>
+    plain(start, start, end),
+  );
+  if (matching === "exact") {
+    return found;
+  }
+  const any = inAnyOrder(text, old);
+  return any === undefined || any.length <= found.length ? found : any;
+}
+
+/** Where `old` occurs in `text` as written, each as [start, end). */
 function findAll(
   text: string,
   old: string,
@@ -347,99 +384,294 @@ function isSpace(ch: string): boolean {
   return ch === " " || ch === "\n" || ch === "\t" || ch === "\r";
 }
 
-/**
- * Where JSON text says what `old` says with the keys of its objects in
- * another order: `"text":"Curve","side":"left"` where the text holds
- * `"side":"left","text":"Curve"`. `old` is read as an object, or as
- * members of one. The text's objects that have each of those members,
- * equal by value whatever the order of their own keys, are candidates.
- * Each gives the members as it holds them, where they stand together,
- * or else itself whole. Found only when that comes to one stretch of
- * the text, so a refusal can quote what to copy instead.
- */
-function reorderedIn(
-  text: string,
-  old: string,
-): { start: number; end: number } | undefined {
-  const wanted = jsonOf(old);
-  const held = jsonOf(text);
-  if (
-    wanted === undefined ||
-    held === undefined ||
-    Object.keys(wanted.members).length === 0
-  ) {
-    return undefined;
-  }
-  const keys = Object.keys(wanted.members);
-  const found = new Set<string>();
-  const visit = (v: unknown): void => {
-    if (Array.isArray(v)) {
-      v.forEach(visit);
-      return;
-    }
-    if (typeof v !== "object" || v === null) {
-      return;
-    }
-    const o = v as Record<string, unknown>;
-    const own = Object.keys(o);
-    if (
-      (!wanted.whole || own.length === keys.length) &&
-      keys.every(
-        (k) => Object.hasOwn(o, k) && sameJson(o[k], wanted.members[k]),
-      )
-    ) {
-      // The members as the object orders them, where nothing else
-      // stands between them; else the object whole.
-      const at = own.flatMap((k, i) => (keys.includes(k) ? [i] : []));
-      const together = at.at(-1)! - at[0]! === at.length - 1;
-      found.add(
-        wanted.whole || !together
-          ? JSON.stringify(o)
-          : at
-              .map(
-                (i) =>
-                  `${JSON.stringify(own[i])}:${JSON.stringify(o[own[i]!])}`,
-              )
-              .join(","),
-      );
-    }
-    Object.values(o).forEach(visit);
+/** A JSON value of a text, and where it stands there. */
+interface Spanned {
+  readonly start: number;
+  readonly end: number;
+  readonly value: unknown;
+  /** An object's members, in the order the text holds them. */
+  readonly members?: readonly Member[];
+  /** A list's items. */
+  readonly items?: readonly Spanned[];
+}
+
+/** An object's member, from its key's opening quote to its value's end. */
+interface Member {
+  readonly key: string;
+  readonly start: number;
+  readonly end: number;
+  readonly value: Spanned;
+}
+
+/** JSON text read with where each value stands; undefined if not JSON. */
+function spanned(text: string): Spanned | undefined {
+  let i = 0;
+  const fail = (): never => {
+    throw new SyntaxError("not JSON");
   };
-  visit(held.members);
-  if (found.size !== 1) {
+  const space = (): void => {
+    while (i < text.length && isSpace(text[i]!)) {
+      i++;
+    }
+  };
+  const string = (): string => {
+    const from = i++;
+    while (i < text.length && text[i] !== '"') {
+      i += text[i] === "\\" ? 2 : 1;
+    }
+    if (i >= text.length) {
+      fail();
+    }
+    i++;
+    return JSON.parse(text.slice(from, i)) as string;
+  };
+  // Each value's items or members, to a comma or the closing bracket.
+  const list = (close: string, item: () => void): void => {
+    i++;
+    space();
+    if (text[i] === close) {
+      i++;
+      return;
+    }
+    for (;;) {
+      item();
+      space();
+      const next = text[i++];
+      if (next === close) {
+        return;
+      }
+      if (next !== ",") {
+        fail();
+      }
+    }
+  };
+  const value = (): Spanned => {
+    space();
+    const start = i;
+    if (text[i] === "{") {
+      const members: Member[] = [];
+      list("}", () => {
+        space();
+        if (text[i] !== '"') {
+          fail();
+        }
+        const from = i;
+        const key = string();
+        space();
+        if (text[i++] !== ":") {
+          fail();
+        }
+        const v = value();
+        members.push({ key, start: from, end: v.end, value: v });
+      });
+      const held = Object.fromEntries(
+        members.map((m) => [m.key, m.value.value]),
+      );
+      return { start, end: i, value: held, members };
+    }
+    if (text[i] === "[") {
+      const items: Spanned[] = [];
+      list("]", () => items.push(value()));
+      return { start, end: i, value: items.map((v) => v.value), items };
+    }
+    if (text[i] === '"') {
+      const held = string();
+      return { start, end: i, value: held };
+    }
+    const atom =
+      /^(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(
+        text.slice(i, i + 64),
+      )?.[0] ?? fail();
+    i += atom.length;
+    return { start, end: i, value: JSON.parse(atom) as unknown };
+  };
+  try {
+    const root = value();
+    space();
+    return i === text.length ? root : undefined;
+  } catch {
     return undefined;
   }
-  const spans = findAll(text, [...found][0]!, "json");
-  return spans.length === 1
-    ? { start: spans[0]![0], end: spans[0]![1] }
-    : undefined;
 }
 
 /**
- * JSON text read as an object, `{…}`, or as the members of one, `"a":
- * 1, "b": 2`, a comma at either end ignored; undefined for anything
- * else, a lone value or a fragment.
+ * What an `old` says as JSON: members of an object, `"a": 1, "b": 2`,
+ * or values, one or a run of a list's items, `{…}, {…}`, with whether a
+ * comma comes before or after them.
  */
-function jsonOf(
-  text: string,
-): { members: Record<string, unknown>; whole: boolean } | undefined {
-  const t = text.trim();
-  const read = (s: string): Record<string, unknown> | undefined => {
+type Said =
+  | { readonly kind: "members"; readonly members: Record<string, unknown> }
+  | {
+      readonly kind: "values";
+      readonly values: readonly unknown[];
+      readonly lead: boolean;
+      readonly trail: boolean;
+    };
+
+/**
+ * What `old` says as JSON, or undefined: for anything else, and for
+ * what has no object of two keys in it, whose order cannot differ.
+ */
+function saidBy(old: string): Said | undefined {
+  const t = old.trim();
+  const lead = t.startsWith(",");
+  const trail = t.length > 1 && t.endsWith(",");
+  const core = t.slice(lead ? 1 : 0, trail ? -1 : undefined).trim();
+  if (core === "") {
+    return undefined;
+  }
+  const read = (s: string): unknown => {
     try {
-      const v: unknown = JSON.parse(s);
-      return typeof v === "object" && v !== null && !Array.isArray(v)
-        ? (v as Record<string, unknown>)
-        : undefined;
+      return JSON.parse(s) as unknown;
     } catch {
       return undefined;
     }
   };
-  const whole = t.startsWith("{") ? read(t) : undefined;
-  if (whole !== undefined) {
-    return { members: whole, whole: true };
+  const members = read(`{${core}}`);
+  if (members !== undefined) {
+    return keyed(members)
+      ? { kind: "members", members: members as Record<string, unknown> }
+      : undefined;
   }
-  const members = read(`{${t.replace(/^,|,$/g, "")}}`);
-  return members === undefined ? undefined : { members, whole: false };
+  const values = read(`[${core}]`);
+  return Array.isArray(values) && keyed(values)
+    ? { kind: "values", values, lead, trail }
+    : undefined;
+}
+
+/** Whether a JSON value has an object of two keys or more in it. */
+function keyed(v: unknown): boolean {
+  if (Array.isArray(v)) {
+    return v.some(keyed);
+  }
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    (Object.keys(v).length > 1 || Object.values(v).some(keyed))
+  );
+}
+
+/**
+ * Where JSON text says what `old` says, with the keys of its objects in
+ * any order: `"text":"Curve","side":"left"` in `{"side":"left","text":
+ * "Curve"}`. Members are found in each object that has every one of
+ * them, equal by value whatever the order of their own keys. Values
+ * are found where the text holds a value equal to `old`'s, or a run of
+ * a list's items equal to its run, with the commas `old` has before or
+ * after them. Undefined when `old` or the text is not JSON of that kind.
+ */
+function inAnyOrder(text: string, old: string): Occurrence[] | undefined {
+  const said = saidBy(old);
+  const root = said === undefined ? undefined : spanned(text);
+  if (said === undefined || root === undefined) {
+    return undefined;
+  }
+  const out: Occurrence[] = [];
+  // A stretch of values widened to the commas `old` has before and
+  // after them, when the text has them there.
+  const values = (start: number, end: number): void => {
+    if (said.kind !== "values") {
+      return;
+    }
+    let s = start;
+    let e = end;
+    if (said.lead) {
+      do {
+        s--;
+      } while (s >= 0 && isSpace(text[s]!));
+      if (text[s] !== ",") {
+        return;
+      }
+    }
+    if (said.trail) {
+      while (e < text.length && isSpace(text[e]!)) {
+        e++;
+      }
+      if (text[e] !== ",") {
+        return;
+      }
+      e++;
+    }
+    out.push(plain(start, s, e));
+  };
+  const visit = (node: Spanned): void => {
+    if (said.kind === "members") {
+      const found =
+        node.members === undefined
+          ? undefined
+          : membersIn(text, node.members, said.members);
+      if (found !== undefined) {
+        out.push(found);
+      }
+    } else if (said.values.length === 1) {
+      if (sameJson(node.value, said.values[0])) {
+        values(node.start, node.end);
+      }
+    } else {
+      const items = node.items ?? [];
+      const run = said.values.length;
+      for (let k = 0; k + run <= items.length; k++) {
+        if (said.values.every((v, j) => sameJson(items[k + j]!.value, v))) {
+          values(items[k]!.start, items[k + run - 1]!.end);
+        }
+      }
+    }
+    node.members?.forEach((m) => visit(m.value));
+    node.items?.forEach(visit);
+  };
+  visit(root);
+  return out.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * Where an object's members include each of `wanted`, equal by value:
+ * the stretch from the first of them to the last, as the text holds
+ * them. An edit there writes its `new`, without a comma at either end,
+ * where the first of them stood, then the object's other members of
+ * that stretch, joined as the object joins its members. When nothing
+ * is left to write, a comma beside the stretch goes with it.
+ */
+function membersIn(
+  text: string,
+  members: readonly Member[],
+  wanted: Record<string, unknown>,
+): Occurrence | undefined {
+  const hit = members.filter(
+    (m) =>
+      Object.hasOwn(wanted, m.key) && sameJson(m.value.value, wanted[m.key]),
+  );
+  if (hit.length !== Object.keys(wanted).length) {
+    return undefined;
+  }
+  const first = members.indexOf(hit[0]!);
+  const last = members.indexOf(hit.at(-1)!);
+  const start = members[first]!.start;
+  const end = members[last]!.end;
+  const joint =
+    members.length > 1 ? text.slice(members[0]!.end, members[1]!.start) : ",";
+  return {
+    at: start,
+    start,
+    end,
+    write: (neu) => {
+      const own = neu.trim().replace(/^,|,$/g, "").trim();
+      const kept = members
+        .slice(first, last + 1)
+        .filter((m) => !hit.includes(m))
+        .map((m) => text.slice(m.start, m.end));
+      const pieces = own === "" ? kept : [own, ...kept];
+      if (pieces.length > 0) {
+        return { start, end, text: pieces.join(joint) };
+      }
+      if (first > 0) {
+        return { start: members[first - 1]!.end, end, text: "" };
+      }
+      if (last < members.length - 1) {
+        return { start, end: members[last + 1]!.start, text: "" };
+      }
+      return { start, end, text: "" };
+    },
+  };
 }
 
 /** Whether two JSON values are equal, whatever the order of their keys. */
@@ -720,11 +952,6 @@ export function editError(
     failure.changedBy === undefined
       ? ""
       : `; edit ${failure.changedBy} changed it`;
-  const moved = failure.reordered;
-  if (moved !== undefined) {
-    const place = words.locate?.(failure.text, moved.start);
-    return `${where}: "old" is not in ${words.what}${after} as written, but what it says is there with its keys in another order${place === undefined ? "" : `, in ${place}`}: ${quoted(failure.text.slice(moved.start, moved.end))}. The JSON keeps each object's keys in the order the beat came with them, and an edit matches that text as it stands: copy "old" from the text quoted here, and write "new" in that order. ${words.read}`;
-  }
   const near = failure.nearest;
   let hint = "";
   if (near !== undefined) {

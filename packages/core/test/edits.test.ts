@@ -132,49 +132,106 @@ void suite("text edits", () => {
     assert.equal(text.slice(num.start, num.end), '"to":0.75');
   });
 
-  void test("find what an old JSON text says with its keys in another order, and never apply it", () => {
+  void test("match JSON with the keys of its objects in any order", () => {
     const text =
       '{"script": [\n  {"say":"A curve."},\n  {"add":{"id":"c","props":{"labels":[{"side":"left","text":"Curve","to":"d"},{"side":"right","text":"Disc","to":"e"}]}}}\n ]}';
-    const moved = (old: string): string | undefined => {
-      const r = applyEdits(text, [{ old, new: "X" }], "json");
-      assert.ok(!r.ok && r.failure.kind === "missing", old);
-      const at = r.failure.reordered;
-      return at === undefined ? undefined : text.slice(at.start, at.end);
+    const edited = (old: string, neu: string): string => {
+      const r = applyEdits(text, [{ old, new: neu }], "json");
+      assert.ok(r.ok, old);
+      return r.text;
     };
-    // Members that stand together, in the order the text holds them.
-    assert.equal(
-      moved('"text": "Curve", "side": "left"'),
-      '"side":"left","text":"Curve"',
+    // Members that stand together, written in another order: "new"
+    // takes their place.
+    assert.match(
+      edited(
+        '"text": "Curve", "side": "left"',
+        '"text": "Bend", "side": "left"',
+      ),
+      /\{"text": "Bend", "side": "left","to":"d"\}/,
+    );
+    // Members with another between them: "new" takes the place of the
+    // first, and the one between stays.
+    assert.match(
+      edited('"to":"d","side":"left"', '"to":"f","side":"left"'),
+      /\{"to":"f","side":"left","text":"Curve"\}/,
     );
     // A whole object, and a value that is itself reordered.
-    assert.equal(
-      moved('{"to": "d", "text": "Curve", "side": "left"}'),
-      '{"side":"left","text":"Curve","to":"d"}',
+    assert.match(
+      edited('{"to": "d", "text": "Curve", "side": "left"}', '{"to":"d"}'),
+      /"labels":\[\{"to":"d"\},\{"side":"right"/,
     );
-    assert.equal(
-      moved(
+    assert.match(
+      edited(
         '"labels":[{"text":"Curve","side":"left","to":"d"},{"to":"e","side":"right","text":"Disc"}]',
+        '"labels":[]',
       ),
-      '"labels":[{"side":"left","text":"Curve","to":"d"},{"side":"right","text":"Disc","to":"e"}]',
+      /"props":\{"labels":\[\]\}/,
     );
-    // Members with another between them: the object whole.
+    // A run of a list's items, and a whole step with the comma after it.
+    assert.match(
+      edited(
+        '{"text":"Curve","to":"d","side":"left"}, {"to":"e","text":"Disc","side":"right"}',
+        '{"to":"d","text":"Arc"}',
+      ),
+      /"labels":\[\{"to":"d","text":"Arc"\}\]/,
+    );
     assert.equal(
-      moved('"to":"d","side":"left"'),
-      '{"side":"left","text":"Curve","to":"d"}',
+      edited('{"say": "A curve."},', ""),
+      text.replace('{"say":"A curve."},', ""),
     );
-    // Nothing found: values that differ, members two objects have, a
+    // Members taken out, "new" empty, take a comma with them.
+    assert.match(edited('"to":"e","text":"Disc"', ""), /\{"side":"right"\}/);
+    // Not there in any order: values that differ, a key it lacks, a
     // fragment, and an object with fewer keys than the text's.
-    assert.equal(moved('"text":"Curve","side":"right"'), undefined);
-    assert.equal(moved('"to":"d","side":"lft"'), undefined);
-    const twice = applyEdits(
-      '{"a":[{"x":1,"y":2},{"x":1,"y":2}]}',
-      [{ old: '"y":2,"x":1', new: "" }],
+    for (const old of [
+      '"text":"Curve","side":"right"',
+      '"to":"d","side":"lft"',
+      '"text":"Curve","side":"left","key":"k"',
+      '"text":"Curve","side',
+      '{"text":"Curve","side":"left"}',
+    ]) {
+      const r = applyEdits(text, [{ old, new: "X" }], "json");
+      assert.ok(!r.ok && r.failure.kind === "missing", old);
+    }
+    // A miss is still answered with the nearest text there is.
+    const miss = applyEdits(
+      text,
+      [{ old: '"side":"lft","text":"Curve"', new: "X" }],
       "json",
     );
-    assert.ok(!twice.ok && twice.failure.kind === "missing");
-    assert.equal(twice.failure.reordered, undefined);
-    assert.equal(moved('"text":"Curve","side'), undefined);
-    assert.equal(moved('{"text":"Curve","side":"left"}'), undefined);
+    assert.ok(!miss.ok && miss.failure.kind === "missing");
+    const near = miss.failure.nearest!;
+    assert.equal(
+      text.slice(near.start, near.end),
+      '"side":"left","text":"Curve"',
+    );
+  });
+
+  void test("count each place an old JSON text is in any order, so two are refused", () => {
+    const text = '{"a":[{"x":1,"y":2},{"y":2,"x":1,"z":3}]}';
+    // Once as written, once in another order: two places either way.
+    for (const old of ['"x":1,"y":2', '"y":2,"x":1']) {
+      const r = applyEdits(text, [{ old, new: '"x":5,"y":2' }], "json");
+      assert.deepEqual(r.ok ? undefined : r.failure, {
+        kind: "many",
+        text,
+        at: [7, 21],
+      });
+    }
+    // "all" changes both.
+    assert.deepEqual(
+      applyEdits(
+        text,
+        [{ old: '"y":2,"x":1', new: '"x":5,"y":2', all: true }],
+        "json",
+      ),
+      { ok: true, text: '{"a":[{"x":5,"y":2},{"x":5,"y":2,"z":3}]}' },
+    );
+    // More of the text names one place.
+    assert.deepEqual(
+      applyEdits(text, [{ old: '"z":3,"y":2,"x":1', new: '"z":4' }], "json"),
+      { ok: true, text: '{"a":[{"x":1,"y":2},{"z":4}]}' },
+    );
   });
 
   void test("find nothing near when nothing is close", () => {

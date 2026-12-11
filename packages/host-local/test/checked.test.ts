@@ -493,10 +493,10 @@ void suite('scene_beat with "checked": true', () => {
     ok(await s.submit({ checked: false, script: [{ say: "On." }] }));
   });
 
-  void test("an edit whose keys the beat holds in another order is refused with the text to copy, which then applies", async () => {
+  void test("an edit whose keys the beat holds in another order applies, as it is written", async () => {
     const s = await session();
-    // The beat as it arrived: the label's keys "side", "text", "to", as
-    // a client that sorts the keys of what it sends would send them.
+    // The beat as it arrived: each object's keys sorted, as a client that
+    // sorts the keys of what it sends would send them.
     assert.ok(
       (
         await s.check({
@@ -506,8 +506,54 @@ void suite('scene_beat with "checked": true', () => {
             {
               add: {
                 id: "c",
-                use: "Callouts",
                 props: { labels: [{ side: "left", text: "Dot", to: "a" }] },
+                use: "Callouts",
+              },
+            },
+          ],
+        })
+      ).ok,
+    );
+    // Members, and a whole step, each copied in the author's own order.
+    const fixed = await s.check({
+      checked: true,
+      edits: [
+        {
+          old: '"text": "Dot", "side": "left"',
+          new: '"text": "Point", "side": "left"',
+        },
+        {
+          old: '{"add": {"id": "a", "use": "Dot", "props": {"at": [0, 0]}}}',
+          new: '{"add": {"id": "a", "use": "Dot", "props": {"at": [0.5, 0]}}}',
+        },
+      ],
+    });
+    assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
+    ok(await s.submit({ checked: true }));
+    const beat = JSON.stringify(s.record.beats[0]!.beat);
+    assert.match(beat, /"text":"Point"/);
+    assert.match(beat, /"at":\[0\.5,0\]/);
+  });
+
+  void test("an edit that is in the beat twice, in any order, is refused with both places", async () => {
+    const s = await session();
+    assert.ok(
+      (
+        await s.check({
+          script: [
+            { say: "Two dots, labeled." },
+            dot("a", -1),
+            dot("b", 1),
+            {
+              add: {
+                id: "c",
+                use: "Callouts",
+                props: {
+                  labels: [
+                    { side: "left", text: "Dot", to: "a" },
+                    { text: "Dot", to: "b", side: "left" },
+                  ],
+                },
               },
             },
           ],
@@ -517,31 +563,23 @@ void suite('scene_beat with "checked": true', () => {
     const refused = errorsOf(
       await s.check({
         checked: true,
-        edits: [
-          {
-            old: '"text": "Dot", "side": "left"',
-            new: '"text": "Point", "side": "left"',
-          },
-        ],
+        edits: [{ old: '"text": "Dot", "side": "left"', new: '"text": "X"' }],
       }),
     );
     assert.match(
       refused,
-      /^edits\[0\]: "old" is not in the checked beat's JSON as written, but what it says is there with its keys in another order, in step 3 \(node "c", props\.labels\[0\]\.side\): "\\"side\\":\\"left\\",\\"text\\":\\"Dot\\"". The JSON keeps each object's keys in the order the beat came with them, and an edit matches that text as it stands: copy "old" from the text quoted here, and write "new" in that order\./,
+      /^edits\[0\]: "old" occurs 2 times in the checked beat's JSON: in step 4 \(node "c", props\.labels\[0\]\.side\); step 4 \(node "c", props\.labels\[1\]\.text\); include more of the text around it/,
     );
-    // Nothing was kept, and the text quoted applies as it stands.
-    const fixed = await s.check({
-      checked: true,
-      edits: [
-        {
-          old: '"side":"left","text":"Dot"',
-          new: '"side":"left","text":"Point"',
-        },
-      ],
-    });
-    assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
-    ok(await s.submit({ checked: true }));
-    assert.match(JSON.stringify(s.record.beats[0]!.beat), /"text":"Point"/);
+    // A real miss still quotes the nearest text there is.
+    assert.match(
+      errorsOf(
+        await s.check({
+          checked: true,
+          edits: [{ old: '"text": "Dott", "to": "b"', new: '"text": "X"' }],
+        }),
+      ),
+      /^edits\[0\]: "old" is not in the checked beat's JSON\. The nearest text there, in step 4 \(node "c", props\.labels\[1\]\.text\), is "\\"text\\":\\"Dot\\",\\"to\\":\\"b\\""/,
+    );
   });
 });
 
