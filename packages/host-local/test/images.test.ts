@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { PassThrough } from "node:stream";
 import { suite, test } from "node:test";
 import { Resvg } from "@resvg/resvg-js";
@@ -11,9 +8,10 @@ import { frameToSvg } from "@vizmode/scene";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { WebImages, isPublicAddress, readBounded } from "../src/images.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-images-"));
+const root = await tempDir("vizmode-images-");
 let counter = 0;
 
 async function session(images?: ImageFetcher): Promise<Session> {

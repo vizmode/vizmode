@@ -15,7 +15,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -35,6 +34,7 @@ import { build } from "esbuild";
 import type { Browser } from "playwright-core";
 import { loadShaper } from "../src/fonts.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
+import { tempDir } from "../test/temp.ts";
 
 const WIDTH = 960;
 const HEIGHT = 540;
@@ -220,8 +220,7 @@ async function setup(): Promise<{
  */
 async function agree(browser: Browser, name: string): Promise<void> {
   const out =
-    process.env.VIZMODE_E2E_OUT ??
-    (await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-effects-")));
+    process.env.VIZMODE_E2E_OUT ?? (await tempDir("vizmode-effects-"));
   await fs.mkdir(out, { recursive: true });
   const { frame, url, close } = await setup();
   try {

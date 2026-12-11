@@ -8,11 +8,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { mp4 } from "../src/video/mp4.ts";
 import { withRights } from "../src/video/rights.ts";
+import { tempDirSync } from "../../host-local/test/temp.ts";
 
 const RIGHTS = {
   artist: "Ada Lovelace",
@@ -150,7 +150,7 @@ void suite("a video's rights", () => {
     "ffprobe reads them, and ffmpeg plays the file through",
     { skip: !ffmpeg && "ffmpeg is not installed" },
     () => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vizmode-rights-"));
+      const dir = tempDirSync("vizmode-rights-");
       try {
         const source = path.join(dir, "source.mp4");
         execFileSync("ffmpeg", [

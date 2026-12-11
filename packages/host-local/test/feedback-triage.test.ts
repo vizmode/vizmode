@@ -1,24 +1,20 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
-import { after, before, suite, test } from "node:test";
+import { before, suite, test } from "node:test";
 import type { FeedbackEntry } from "@vizmode/core";
 import { FileTriage, localReportId } from "../src/feedback-store.ts";
 import type { TriageStore } from "../src/feedback-triage.ts";
 import { REPORT_ID, clear, listReports } from "../src/feedback-triage.ts";
 import { run, triageContract } from "./triage-contract.ts";
+import { tempDir } from "./temp.ts";
 
 void suite("vizmode feedback triage, locally", () => {
   let home: string;
   let n = 0;
 
   before(async () => {
-    home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-triage-"));
-  });
-
-  after(async () => {
-    await fs.rm(home, { recursive: true, force: true });
+    home = await tempDir("vizmode-triage-");
   });
 
   /** A fresh ~/.vizmode holding these reports in feedback.jsonl. */

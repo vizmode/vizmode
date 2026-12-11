@@ -18,7 +18,6 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { Session } from "@vizmode/core";
@@ -48,6 +47,7 @@ import {
   stack,
   viewPage,
 } from "./stack.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const EQUATION = (tex: string) => ({
   story: { poster: { at: "nearly" } },
@@ -192,7 +192,7 @@ void suite(
 
     void test("a story exports over MCP and from the viewer as the page the local export makes of it", async () => {
       const ada = await person(s, "ada@example.com");
-      const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-local-"));
+      const root = await tempDir("vizmode-local-");
       try {
         const id = await replay(ada.client, STEPS);
         await viewPage(ada.browser, `/s/${id}`);

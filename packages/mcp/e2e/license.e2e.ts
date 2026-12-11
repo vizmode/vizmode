@@ -20,7 +20,6 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { BrowserContext, Page } from "playwright-core";
@@ -53,6 +52,7 @@ import {
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { openStoryShare } from "./story-share.ts";
+import { tempDirSync } from "../../host-local/test/temp.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -442,9 +442,7 @@ void suite(
           download.catch(() => undefined);
           failed.catch(() => undefined);
           const file = await Promise.race([download, failed]);
-          const dir = fs.mkdtempSync(
-            path.join(os.tmpdir(), "vizmode-license-"),
-          );
+          const dir = tempDirSync("vizmode-license-");
           try {
             const saved = path.join(dir, "story.mp4");
             await file.saveAs(saved);

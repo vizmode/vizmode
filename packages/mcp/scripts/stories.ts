@@ -11,6 +11,7 @@ import type { Host, Rasterizer, SessionRecord } from "@vizmode/core";
 import { Session } from "@vizmode/core";
 import { localHost } from "@vizmode/host-local";
 import type { Shaper } from "@vizmode/scene";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 export interface Copies {
   /** The sessions directory of the temporary home. */
@@ -25,7 +26,7 @@ export async function copyStories(): Promise<Copies> {
     process.env.VIZMODE_HOME === undefined
       ? path.join(os.homedir(), ".vizmode", "sessions")
       : path.join(process.env.VIZMODE_HOME, "sessions");
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-parity-"));
+  const home = await tempDir("vizmode-parity-");
   const root = path.join(home, "sessions");
   const ids: string[] = [];
   for (const id of (await fs.readdir(from)).sort()) {

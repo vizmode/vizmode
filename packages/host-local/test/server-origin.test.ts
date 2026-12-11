@@ -6,18 +6,16 @@
  */
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
 import http from "node:http";
-import os from "node:os";
-import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { Session } from "@vizmode/core";
 import { WebSocket } from "ws";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
+import { tempDir } from "./temp.ts";
 
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-origin-"));
+const root = await tempDir("vizmode-origin-");
 
 interface Answer {
   readonly status: number;

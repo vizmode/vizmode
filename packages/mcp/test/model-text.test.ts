@@ -23,9 +23,6 @@
 
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { isToolVisibilityAppOnly } from "@modelcontextprotocol/ext-apps/app-bridge";
@@ -48,6 +45,7 @@ import {
 import { PICTURE_SRC } from "@vizmode/scene/fold";
 import type { Stack } from "./stack.ts";
 import { BEAT, UNVOICED_URL, built, person, refused, stack } from "./stack.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const cli = fileURLToPath(
   new URL("../../host-local/src/cli.ts", import.meta.url),
@@ -248,7 +246,7 @@ void suite(
       } finally {
         await other.client.close();
       }
-      const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-text-"));
+      const home = await tempDir("vizmode-text-");
       const transport = new StdioClientTransport({
         command: process.execPath,
         args: [cli, "serve", "--no-open", "--port", "0"],

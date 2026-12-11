@@ -9,9 +9,6 @@
  */
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { suite, test } from "node:test";
 import type { EngineTransport, Host, Rasterizer } from "@vizmode/core";
 import { RemoteEngine, Session, runCall, withStandard } from "@vizmode/core";
@@ -19,9 +16,10 @@ import type { Library } from "@vizmode/scene";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { VmLoader } from "../src/loader.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-remote-"));
+const root = await tempDir("vizmode-remote-");
 let counter = 0;
 
 /** Keeps the SVG a session would rasterize, to compare drawings exactly. */

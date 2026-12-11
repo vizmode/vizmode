@@ -10,7 +10,6 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import type { Speech, TTSProvider } from "@vizmode/core";
 import { Session } from "@vizmode/core";
@@ -20,6 +19,7 @@ import { FileStore } from "../../host-local/src/store.ts";
 import type { Stack } from "./stack.ts";
 import type { person } from "./stack.ts";
 import { MCP, call, sessionOf } from "./stack.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 /** The hosted voice as the tests configure it, and so its cache key. */
 export const VOICE = "test-voice";
@@ -83,7 +83,7 @@ export interface Recorded {
 export async function recordNarration(
   steps: readonly Record<string, unknown>[],
 ): Promise<Map<string, Recorded>> {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-exports-"));
+  const root = await tempDir("vizmode-exports-");
   try {
     await recordSession(steps, root, "recorded");
     const store = new FileStore("recorded", root);

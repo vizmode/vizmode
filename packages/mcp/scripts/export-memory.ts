@@ -38,6 +38,7 @@ import { Browser } from "../../auth/test/browser.ts";
 import { TestOAuthProvider, connectSignedIn } from "../test/oauth-client.ts";
 import type { Target, Usage } from "./inspect.ts";
 import { findInspector, heapOf, mb, targets, usageOf } from "./inspect.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const { values } = parseArgs({
   options: { only: { type: "string" } },
@@ -52,7 +53,7 @@ const from =
   process.env["VIZMODE_HOME"] === undefined
     ? path.join(os.homedir(), ".vizmode", "sessions")
     : path.join(process.env["VIZMODE_HOME"], "sessions");
-const work = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-export-mem-"));
+const work = await tempDir("vizmode-export-mem-");
 const persist = path.join(work, "state");
 const registry = path.join(work, "registry");
 

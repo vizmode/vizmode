@@ -12,6 +12,7 @@
  */
 
 import assert from "node:assert/strict";
+import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { StoryContent } from "@vizmode/core/story";
 import { UNDATED } from "@vizmode/core/story";
@@ -23,6 +24,7 @@ import type {
   SharedStory,
 } from "@vizmode/site/contract";
 import { storyCards } from "@vizmode/site/contract";
+import { tempDir } from "../../host-local/test/temp.ts";
 import { runReview } from "../scripts/review.ts";
 import type { SubmissionPage } from "../scripts/review.ts";
 import {
@@ -521,7 +523,12 @@ void suite(
       const shown = await review("show", gid);
       assert.match(shown.out, /^title: Two dots and a third$/m);
       assert.match(shown.out, /^ {2}2\. A second dot joins it/m);
-      const page = await review("page", gid);
+      const page = await review(
+        "page",
+        gid,
+        "-o",
+        path.join(await tempDir("vizmode-review-"), "story.html"),
+      );
       assert.equal(page.code, 0, page.err);
 
       // Writes need --yes; a hold needs a reason.

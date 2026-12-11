@@ -40,6 +40,7 @@ import {
   stack,
   viewPage,
 } from "./stack.ts";
+import { tempDirSync } from "../../host-local/test/temp.ts";
 
 const TOKEN = "review-token-for-the-tests-0123456789abcdef";
 
@@ -327,9 +328,7 @@ void suite(
       const builds = JSON.parse(
         fs.readFileSync(new URL("../dist/builds.txt", import.meta.url), "utf8"),
       ) as Record<string, string>;
-      const dir = fs.mkdtempSync(
-        `${process.env["TMPDIR"] ?? "/tmp"}/vizmode-deploy-`,
-      );
+      const dir = tempDirSync("vizmode-deploy-");
       const swapped = `${dir}/builds.txt`;
       fs.writeFileSync(
         swapped,
@@ -360,7 +359,6 @@ void suite(
         }));
       } finally {
         fs.rmSync(config);
-        fs.rmSync(dir, { recursive: true });
       }
       // The Worker's bindings, as reloaded.
       media = (

@@ -16,7 +16,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -30,6 +29,7 @@ import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
+import { tempDir } from "../test/temp.ts";
 
 /** Speech that says each line as a soft tone, a tenth of a second a character. */
 const tts: TTSProvider = {
@@ -182,7 +182,7 @@ function autoplayPolicy(): void {
 
 void suite("an exported story", () => {
   void test("plays whole from disk, with no server, after a click", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const s = await story(path.join(home, "sessions"), "exported");
     const { file } = await writePage(s, path.join(home, "story.html"));
@@ -319,7 +319,7 @@ void suite("an exported story", () => {
   });
 
   void test("a footnote mark, the closing card and a cited node's badge each open their source in a new tab", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const id = "footnoted";
     const s = await Session.open(
@@ -436,7 +436,7 @@ void suite("an exported story", () => {
     // which is a turn boundary the scrubber snaps to. A finger on the
     // thumb that drifts a pixel or two scrubs to that same boundary;
     // then Play, and later Play again, must still answer.
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const s = await story(path.join(home, "sessions"), "touched");
     const { file } = await writePage(s, path.join(home, "story.html"));
     const browser = await launchChromium();
@@ -500,7 +500,7 @@ void suite("an exported story", () => {
   });
 
   void test("the browser window's Download menu hands over the page", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const root = path.join(home, "sessions");
     await story(root, "download");
@@ -551,7 +551,7 @@ void suite("an exported story", () => {
     // As on an iPad: beside a small button, WebKit gives a tap's
     // pointerdown to the bar under the finger and moves only its click
     // onto the button, a click Radix's DropdownMenu never answered.
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const root = path.join(home, "sessions");
     await story(root, "tapped", true);
@@ -622,7 +622,7 @@ void suite("an exported story", () => {
   });
 
   void test("framed as the site frames it, it plays in the system's theme, and the page keeps the person's captions", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const s = await story(path.join(home, "sessions"), "framed");
     const { file } = await writePage(s, path.join(home, "story.html"));

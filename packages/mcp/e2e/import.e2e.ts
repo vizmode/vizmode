@@ -21,7 +21,6 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { Page } from "playwright-core";
@@ -35,6 +34,7 @@ import { MODEL, VOICE, recordSession } from "../test/narration.ts";
 import { AUTH, MCP, authConfig, built, mcpConfig } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { awake } from "./island.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -90,7 +90,7 @@ void suite(
     let fetchAt: (url: string, init?: RequestInit) => Promise<Response>;
 
     before(async () => {
-      home = await fsp.mkdtemp(path.join(os.tmpdir(), "vizmode-import-e2e-"));
+      home = await tempDir("vizmode-import-e2e-");
       for (let i = 0; i < LANTERNS; i++) {
         await recordSession(lantern(i), home, `lantern-${i}`);
       }

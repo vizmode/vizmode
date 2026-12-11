@@ -10,25 +10,19 @@
  */
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { after, suite, test } from "node:test";
+import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { Session } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-readouts-"));
+const root = await tempDir("vizmode-readouts-");
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 let counter = 0;
-
-after(async () => {
-  await fs.rm(root, { recursive: true, force: true });
-});
 
 /** The full list, as the first readout gives it. */
 const FULL = /· standard: Text, Math, Line, Arrow, /;

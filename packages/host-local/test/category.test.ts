@@ -9,18 +9,18 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
-import { after, suite, test } from "node:test";
+import { suite, test } from "node:test";
 import { promisify } from "node:util";
 import { CATEGORY_IDS, Session, checkBeatShape } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const run = promisify(execFile);
 const cli = new URL("../src/cli.ts", import.meta.url).pathname;
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-category-"));
+const root = await tempDir("vizmode-category-");
 let counter = 0;
 
 async function open(id = `cat${++counter}`): Promise<Session> {
@@ -43,10 +43,6 @@ const DOT = (story?: Record<string, unknown>) => ({
     { say: "A dot." },
     { add: { id: `d${++dots}`, use: "Dot", props: { at: [dots % 5, 0] } } },
   ],
-});
-
-after(async () => {
-  await fs.rm(root, { recursive: true, force: true });
 });
 
 void suite("a story's category", () => {
@@ -135,7 +131,7 @@ void suite("a story's category", () => {
   });
 
   void test("the CLI shows the category and sets it as the person's", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cat-cli-"));
+    const home = await tempDir("vizmode-cat-cli-");
     try {
       const env = { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" };
       const beat = path.join(home, "beat.json");
