@@ -39,7 +39,7 @@ const TIMING_KEYS = ["at", "over", "ease", "style", "stagger"];
 
 const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
   say: ["say", "id", "cite", "confidence"],
-  add: ["add", "into", "edges", ...TIMING_KEYS],
+  add: ["add", "into", "edges", "overlap", ...TIMING_KEYS],
   set: [
     "set",
     "props",
@@ -60,6 +60,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "confidence",
     "link",
     "via",
+    "overlap",
     ...TIMING_KEYS,
   ],
   remove: ["remove", ...TIMING_KEYS],
@@ -844,7 +845,11 @@ function checkStep(step: Json, i: number, errors: string[]): void {
           errors.push(`${at}: ${misplaced}`);
         }
         for (const key of Object.keys(node)) {
-          if (!NODE_KEYS.includes(key) && !isPlaceKey(key, node)) {
+          if (key === "overlap") {
+            errors.push(
+              `${at}: "overlap" goes on the step, beside "add": {"add": {"id": "${typeof node.id === "string" ? node.id : "bill"}", …}, "overlap": ${JSON.stringify(node.overlap ?? "hopper")}}`,
+            );
+          } else if (!NODE_KEYS.includes(key) && !isPlaceKey(key, node)) {
             errors.push(
               `${at}: unknown key "${key}"; a node has ${NODE_KEYS.join(", ")}`,
             );
@@ -876,6 +881,11 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         linkShape(node.link, at, false, errors);
         numbersShape(node, at, errors);
       });
+      if (step.overlap !== undefined && !isIdList(step.overlap)) {
+        errors.push(
+          `${where}.overlap: the nodes the added ones lie over or in on purpose, an id or a list of them`,
+        );
+      }
       break;
     }
     case "set":
@@ -921,6 +931,15 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       ) {
         errors.push(
           `${where}.via: how the node travels to its new place: "arc" to hop over, or a list of connectors, arrows, nodes or parts ("golgi.trans") to travel along, in order`,
+        );
+      }
+      if (
+        step.overlap !== undefined &&
+        step.overlap !== null &&
+        !isIdList(step.overlap)
+      ) {
+        errors.push(
+          `${where}.overlap: the nodes it passes over or into on purpose, an id or a list of them, or null to end it`,
         );
       }
       numbersShape(step, where, errors);

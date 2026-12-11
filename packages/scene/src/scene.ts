@@ -265,6 +265,14 @@ export interface SceneNode {
    */
   readonly within?: string;
   /**
+   * The nodes it is meant to pass over or lie in, by id, as an add's
+   * or a set's "overlap" declares them: a bill added inside its hopper
+   * or dropped into it, a copy flown onto the one it merges with. The
+   * lint says nothing of the two overlapping, from that step until a
+   * set gives the node a new place.
+   */
+  readonly overlap?: readonly string[];
+  /**
    * Keyed parts of the node's drawing that a remove took away,
    * "toilet.brush" leaving "brush" here. They are not drawn, but the
    * node keeps its layout box, so nothing placed against it moves.

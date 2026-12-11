@@ -115,12 +115,13 @@ export function viewBox(view: View): Box {
  * declared within or placed inside, arrows too short to show a shaft,
  * Callouts leaders that cross or run through or along other parts, and
  * connectors that run through nodes they do not join. A node's own
- * drawing is held to itself as well: its lines and shapes through its
- * own words, and its shapes out of its own boxes. And the small checks
- * (lint-small.ts): dashes too fine, a label at its arrowhead, a lit
- * part of no size, connectors out of their group or run together.
- * `backdrops` are
- * the nodes that are background, by their component or their own
+ * drawing is held to itself as well: its lines, shapes and dots over
+ * or through its own words, and its shapes out of its own boxes. And
+ * the small checks (lint-small.ts): dashes too fine, a label at its
+ * arrowhead, a lit part of no size, connectors out of their group or
+ * run together. Two nodes a step declared to overlap ("overlap") are
+ * not warned of for lying on each other (`meant`). `backdrops` are the
+ * nodes that are background, by their component or their own
  * "backdrop": texture that may run off the frame and lie under text.
  * `dimmed` are the marks a focus dims, with the share of their opacity
  * it leaves them.
@@ -144,6 +145,7 @@ export function lint(
   // moved, a fixed node, such as the title, is taken into the scene to
   // where it shows, so a title over labels a zoom has brought under it
   // is seen to be over them.
+  const start = issues.length;
   const drawn = measure(given);
   const into = still(view)
     ? null
@@ -250,7 +252,12 @@ export function lint(
     covered,
     arranged,
     backdrops,
-    mounted(scene),
+    new Set([
+      ...mounted(scene),
+      ...[...overlapping(scene)].flatMap(([a, bs]) =>
+        [...bs].map((b) => `${a}>${b}`),
+      ),
+    ]),
     issues,
   );
   lintOutlines(marks, bounds, runs, regions, opaque, backdrops, issues);
@@ -277,6 +284,69 @@ export function lint(
     issues,
     (node) => library?.get(infos.get(node)?.component ?? "")?.fixes?.outline,
   );
+  meant(scene, issues, start);
+}
+
+/**
+ * The clause a warning of two nodes lying on each other ends with, for
+ * an overlap that is meant: "overlap" quiets it (`meant`), and the
+ * manual has no room to teach it, so the warnings it quiets offer it.
+ */
+export function meantClause(other: string | readonly string[]): string {
+  const named = JSON.stringify(
+    typeof other === "string" || other.length > 1 ? other : other[0],
+  );
+  return `; if it is meant to, "overlap": ${named} on the step that places it says so`;
+}
+
+/**
+ * Each node's partners in an overlap a step declared ("overlap"), both
+ * ways: the nodes it passes over or into on purpose, and those passing
+ * over or into it.
+ */
+function overlapping(scene: Scene): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  const add = (a: string, b: string) => {
+    const set = out.get(a) ?? new Set<string>();
+    set.add(b);
+    out.set(a, set);
+  };
+  for (const node of scene.nodes) {
+    for (const other of node.overlap ?? []) {
+      add(node.id, other);
+      add(other, node.id);
+    }
+  }
+  return out;
+}
+
+/**
+ * Takes out the warnings, from `start` on, between two nodes a step
+ * declared to overlap: those on one that name the other, whole or by a
+ * part. A bill dropped into its hopper, or a copy flown onto the one it
+ * merges with, overlaps by design, and every warning of the two lying
+ * over, under, through or near each other is of that.
+ */
+function meant(scene: Scene, issues: Issue[], start: number): void {
+  const partners = overlapping(scene);
+  if (partners.size === 0) {
+    return;
+  }
+  for (let k = issues.length - 1; k >= start; k--) {
+    const issue = issues[k]!;
+    const others =
+      issue.node === undefined ? undefined : partners.get(issue.node);
+    if (
+      issue.severity === "warning" &&
+      others !== undefined &&
+      [...others].some(
+        (o) =>
+          issue.message.includes(`"${o}"`) || issue.message.includes(`"${o}.`),
+      )
+    ) {
+      issues.splice(k, 1);
+    }
+  }
 }
 
 /**
@@ -2255,17 +2325,20 @@ function arrowheads(marks: readonly Mark[]): Set<Mark> {
 
 /**
  * The shape a run of text sits in, of the containers given: the
- * smallest that holds the run's middle and at least half its letters
- * at this moment, and that is larger than a line of the run is tall.
- * Of two about as large, as a card and the shadow set off behind it,
- * the one drawn later, which the text is seen on. Paint order comes
- * first: a shape another container covers at the run's middle, drawn
- * after it and before the text, is hidden where the text lies, as a
- * dot under a box is beneath the box's label, and the text is not in
- * it however small it is. Half the letters, not only the middle: an
- * arrowhead under the middle of a word, or a chip passing under it,
- * holds none of it, and a label sliding out of its box is judged by
- * its box only while half of it is still inside.
+ * smallest that holds the run's middle and at least half its letters at
+ * this moment, and that is larger than a line of the run is tall. Of
+ * two about as large, as a card and the shadow set off behind it, the
+ * one drawn later, which the text is seen on. Paint order comes first:
+ * a box is drawn before the words it holds, and a shape drawn after
+ * them lies over them, as a lobe swung over an atom's letter does,
+ * which the covering checks speak for. And a shape another container
+ * covers at the run's middle, drawn after it and before the text, is
+ * hidden where the text lies, as a dot under a box is beneath the box's
+ * label, and the text is not in it however small it is. Half the
+ * letters, not only the middle: an arrowhead under the middle of a
+ * word, or a chip passing under it, holds none of it, and a label
+ * sliding out of its box is judged by its box only while half of it is
+ * still inside.
  *
  * With `spans`, for words that no shape holds most of: the shape drawn
  * beneath them that holds their middle and that they run out of on
@@ -2310,6 +2383,7 @@ function holderOf(
       cy > b.y1 ||
       boxHeight(b) <= tall ||
       boxWidth(b) <= tall ||
+      i > first ||
       !allow(marks[i]!) ||
       covered(i)
     ) {
@@ -2942,23 +3016,34 @@ function clearance(
     : "";
 }
 
+/** As a share of the text's size, the thickest a strike through it is. */
+const STRIKE = 0.3;
+
 /**
  * Warns where a node's own filled shape lies across its own words: a
  * label drawn on an arrowhead, a dot or a bar's end, its edge running
  * through the letters, or a shape drawn after the words over some of
- * them. Between nodes the overflow and covering checks speak for this;
- * within one, a component's words over its own shapes went unsaid.
- * A shape the words sit in is their box, the overflow check's: one
- * that holds their middle or most of their letters, as a badge holds
- * its number; an arrowhead never is. A dot no larger than DOT counts
- * only where it lies on two letters, a tag set on a point, not a point
- * grazing a label beside it. Fills too faint to hide
- * anything, a tint or a highlight, a fill that hardly shows on what it
- * is drawn on, a shape marked "container": false, haloed words over a
- * shape beneath them, and words faded back, or checked by their own
- * component (SELF_CHECKED). A letter counts when at least two of its
- * five sample points lie in the shape; a warning wants two letters, or
- * one under a shape drawn after it.
+ * them, as a heart's flow dots over its chambers' names or a molecule's
+ * lobe over a hydrogen's letter. Between nodes the overflow and
+ * covering checks speak for this; within one, the order a component
+ * draws in is its own, so the words are held only to what would keep
+ * them from being read.
+ *
+ * A shape drawn beneath the words that holds their middle or most of
+ * their letters is their box, the overflow check's, as a badge holds
+ * its number; an arrowhead never is. A shape drawn after them is never
+ * their box, however large: it lies over them. A letter counts when one
+ * of its five sample points lies in a shape drawn over it, and two in
+ * one beneath it, whose edge must cross the letter to show; a warning
+ * wants one letter under a shape drawn over the words, two over one
+ * beneath them. A dot no larger than DOT counts where its middle lies
+ * among the letters, a dot on the words, or where it touches two, and
+ * not where it grazes a label beside it. Left alone: a thin band along
+ * the row drawn over it, a strike; fills too faint to hide anything, a
+ * tint or a highlight; a fill that hardly shows on what it is drawn on;
+ * a shape marked "container": false; haloed words over a shape beneath
+ * them; and words faded back, or checked by their own component
+ * (SELF_CHECKED).
  */
 function lintOwnFills(
   marks: readonly Mark[],
@@ -3041,6 +3126,10 @@ function lintOwnFills(
         (b.x0 + b.x1) / 2 < run.box.x1 - em &&
         (b.y0 + b.y1) / 2 > run.box.y0 + em &&
         (b.y0 + b.y1) / 2 < run.box.y1 - em;
+      // Drawn over the words, one sample point of a letter under it
+      // hides part of the letter; drawn beneath, the letter is drawn
+      // over it, and only an edge through two of its points shows.
+      const reach = dot || !beneath ? 1 : 2;
       // The words' own box, or one they have outgrown.
       let held = 0;
       let touched = 0;
@@ -3052,11 +3141,15 @@ function lintOwnFills(
         const inside = glyphSamples(gb).filter(([x, y]) =>
           contains(region, x, y),
         ).length;
-        if (inside >= (dot ? 1 : 2)) {
+        if (inside >= reach) {
           touched++;
         }
       }
+      // A box the words sit in is drawn before them: one drawn after
+      // them over their middle is a shape over the words, however
+      // large, as another node's fill over them is.
       if (
+        beneath &&
         !heads.has(m) &&
         boxWidth(b) > run.line &&
         boxHeight(b) > run.line &&
@@ -3064,14 +3157,28 @@ function lintOwnFills(
       ) {
         continue;
       }
-      if (touched < (dot ? (among ? 1 : 2) : beneath ? 2 : 1)) {
+      // A thin band along the row, drawn over it, marks the words, as a
+      // strike does (along); anything thicker over them hides them.
+      if (
+        !beneath &&
+        !dot &&
+        boxHeight(b) < STRIKE * run.size &&
+        along(b, run.box, run.size)
+      ) {
         continue;
       }
+      // A dot set among the letters lies on the words, as another
+      // node's dot there does, though it falls between the points a
+      // letter is sampled at.
+      if (!(dot && among) && touched < (dot ? 2 : beneath ? 2 : 1)) {
+        continue;
+      }
+      touched = Math.max(touched, 1);
       const part = elementKeys(m).join(".");
       issues.push({
         severity: "warning",
         node: run.node,
-        message: `${part === "" ? "a shape of it" : `its "${part}"`} lies ${beneath ? "under" : "over"} its own text "${quote(run)}" (${touched === run.glyphs.length ? `all ${touched}` : `${touched} of ${run.glyphs.length}`} letters), so the two run together; ${ownFix(infos.get(run.node)?.component, library)}`,
+        message: `${part === "" ? "a shape of it" : `its "${part}"`} lies ${beneath ? "under" : "over"} its own text "${quote(run)}" (${run.glyphs.length === 1 ? "1 letter" : touched === run.glyphs.length ? `all ${touched} letters` : `${touched} of ${run.glyphs.length} letters`}), so the two run together; ${ownFix(infos.get(run.node)?.component, library)}`,
         measure: {
           subject: `crosses ${run.key}`,
           excess: touched / run.glyphs.length,
@@ -3110,13 +3217,88 @@ function ownFix(
   library: Library | undefined,
   mend = "move one of them apart in its drawing",
 ): string {
-  const standard =
-    component !== undefined &&
-    library?.get(component) !== undefined &&
-    library.get(component) === standardLibrary().get(component);
-  return standard
+  return isStandard(component, library)
     ? "change its props to set them apart: its text, a size, a range or a side"
     : mend;
+}
+
+/**
+ * How far past its bounds() a drawing may reach, in its own units: as
+ * far as a fit leaves a node short of the frame's edges for its
+ * strokes (layout.ts, FIT_INSET).
+ */
+const BOUNDS_SLACK = 0.08;
+
+/**
+ * Warns where a component of the story's own draws past the bounds()
+ * it declares: placing, fitting and the nodes beside it go by that box,
+ * so a drawing past it reaches into their room unseen by them, as a
+ * tail's feathers past the box toward the frame's edge. Each side is
+ * told on its own, by how far in the component's units, with the part
+ * reaching farthest and the bound that would hold it. `marks` are the
+ * node's own, in its own coordinates; only what shows counts, so a part
+ * kept at opacity 0 until it is wanted reaches nowhere. A frame of each
+ * value an animate passes through is checked, so a part that swings out
+ * on the way is caught too.
+ */
+export function lintBounds(
+  node: string,
+  marks: readonly Mark[],
+  box: Box,
+  issues: Issue[],
+): void {
+  const sides = [
+    { side: "left", bound: "x0", at: box.x0, sign: -1 },
+    { side: "right", bound: "x1", at: box.x1, sign: 1 },
+    { side: "bottom", bound: "y0", at: box.y0, sign: -1 },
+    { side: "top", bound: "y1", at: box.y1, sign: 1 },
+  ] as const;
+  const worst = sides.map(() => ({ past: BOUNDS_SLACK, mark: -1 }));
+  marks.forEach((m, i) => {
+    if (m.halo === true || !shows(m)) {
+      return;
+    }
+    const b = markBox(m);
+    if (isEmpty(b)) {
+      return;
+    }
+    const reach = [box.x0 - b.x0, b.x1 - box.x1, box.y0 - b.y0, b.y1 - box.y1];
+    reach.forEach((past, k) => {
+      if (past > worst[k]!.past) {
+        worst[k] = { past, mark: i };
+      }
+    });
+  });
+  sides.forEach(({ side, bound, at, sign }, k) => {
+    const { past, mark } = worst[k]!;
+    if (mark < 0) {
+      return;
+    }
+    const part = elementKeys(marks[mark]!).join(".");
+    // Rounded outward, so the bound given holds the drawing.
+    const wider =
+      sign > 0
+        ? Math.ceil((at + past) * 100 - 1e-9) / 100
+        : Math.floor((at - past) * 100 + 1e-9) / 100;
+    issues.push({
+      severity: "warning",
+      node,
+      message: `its drawing runs ${round(past)} past the ${side} of its bounds(), ${bound} ${round(at)}${part === "" ? "" : `, at its "${part}"`}; placing and fitting go by bounds(), so make ${bound} ${wider}, or draw within them`,
+      measure: { subject: `bounds ${side}`, excess: past },
+    });
+  });
+}
+
+/** Whether a component is a standard one, not one the story defines. */
+export function isStandard(
+  component: string | undefined,
+  library: Library | undefined,
+): boolean {
+  return (
+    component !== undefined &&
+    library?.get(component) !== undefined &&
+    library.get(component) === standardLibrary().get(component)
+  );
 }
 
 /**
@@ -3211,7 +3393,7 @@ function lintOutlines(
         issues.push({
           severity: "warning",
           node: m.node,
-          message: `its outline cuts across the box of "${node}", in at one side and out at another; draw it round "${node}" whole or clear of it`,
+          message: `its outline cuts across the box of "${node}", in at one side and out at another; draw it round "${node}" whole or clear of it${meantClause(node)}`,
           measure: { subject: `outline across ${node}`, excess: 1 },
         });
       }
@@ -3454,7 +3636,7 @@ function lintCovered(
       issues.push({
         severity: "warning",
         node: run.node,
-        message: `its text "${quote(run)}" is hidden under "${node}", which is drawn after it (${hidden === total ? `all ${total}` : `${hidden} of ${total}`} letters covered); move them apart, or draw the text later: add it after "${node}" or give it a higher "z"`,
+        message: `its text "${quote(run)}" is hidden under "${node}", which is drawn after it (${hidden === total ? `all ${total}` : `${hidden} of ${total}`} letters covered); move them apart, or draw the text later: add it after "${node}" or give it a higher "z"${meantClause(node)}`,
         measure: {
           subject: `under ${node} ${run.key}`,
           excess: hidden / total,
@@ -3630,7 +3812,7 @@ function lintHidden(
     issues.push({
       severity: "warning",
       node,
-      message: `its drawing is hidden under ${listed}, drawn after it: ${Math.round((100 * hidden) / total)}% of its outline is covered; move them apart, or draw it later: add it after ${hiders.length === 1 ? `"${first}"` : "them"} or give it a higher "z"`,
+      message: `its drawing is hidden under ${listed}, drawn after it: ${Math.round((100 * hidden) / total)}% of its outline is covered; move them apart, or draw it later: add it after ${hiders.length === 1 ? `"${first}"` : "them"} or give it a higher "z"${meantClause(first)}`,
       measure: {
         subject: `hidden under ${first}`,
         excess: hidden / total,

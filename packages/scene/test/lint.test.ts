@@ -339,7 +339,7 @@ void suite("lint", () => {
     };
     assert.match(
       warnings(run(scene([title, panel]))),
-      /node "title": its text "A strain map" is hidden under "panel", which is drawn after it \(all 10 letters covered\); move them apart, or draw the text later: add it after "panel" or give it a higher "z"/,
+      /node "title": its text "A strain map" is hidden under "panel", which is drawn after it \(all 10 letters covered\); move them apart, or draw the text later: add it after "panel" or give it a higher "z"; if it is meant to, "overlap": "panel" on the step that places it says so$/,
     );
     // Drawn first, the box is the text's background.
     assert.doesNotMatch(warnings(run(scene([panel, title]))), /hidden/);
@@ -941,7 +941,7 @@ void suite("text against text, outlines, and boxes", () => {
           ]),
         ),
       ),
-      /node "waist": its outline cuts across the box of "ctx", in at one side and out at another/,
+      /node "waist": its outline cuts across the box of "ctx", in at one side and out at another; draw it round "ctx" whole or clear of it; if it is meant to, "overlap": "ctx" on the step that places it says so$/,
     );
     // Round both boxes whole, it crosses neither.
     assert.doesNotMatch(
