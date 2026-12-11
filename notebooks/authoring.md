@@ -1680,3 +1680,63 @@ A session building "How Writing Was Invented" (7 beats, Claude Code, hosted) fil
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,209 tests: 3,208 passed and 1 was skipped. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e, which checks beats over MCP, passed 27 of 27 in Playwright's browsers, on the branch rebased onto main at `9ff0e63`.
 
 **Triage:** each report is acknowledged with `review feedback ack` once its fix is committed.
+
+## Callouts laid out once, and crossings resolved without the author (2026-12-10)
+
+Issues #189 and #190, from the twelve domain stories filed on 2026-12-10 (UTC 2026-12-11). Callouts were their costliest friction: labels shook on a drawing a clock jittered and jumped while an animate ran (5488c6fb, c77f7093, c6afdb71), and in dense interiors the authors cycled through check rounds trying sides by hand, or gave Callouts up (9ad017aa, dc35643f, b106e504, f3a8c13b). Branch `callouts-layout`.
+
+**#189: a label's place is laid out once, from the drawing at rest.**
+- **Before:** Callouts re-laid out every frame from what was drawn. The side was held while a clock ran (`ctx.steady`), but the place was not: a label stood off the figure's drawn extent, level with its part, so it shook as the beads below it jittered. It also slid wherever an animate carried its part, and jumped when a constraint flipped.
+- **Now:** the whole layout (each label's side, place, how its leader leaves its part, and inside labels too) is one steady choice. Only each leader's end is read from the part as drawn in each frame.
+  - **Placements:** a placement keeps the middle of the label's edge that faces the figure, so words a clock changes grow away from the figure rather than shaking about their middle. It keeps the leader's exit direction, or its slant's way, not its points.
+- **Clocks:** at rest means every clock at its start, leaving out what the clocks move, as the steady side did. A figure a clock moves is stood off at the room its motion takes: what it draws at rest and a moment on (`Ink.swept`, from the still picture's `later` marks), and the box it declares. In the double slit's case, the labels now stand clear of every reading of the field.
+- **Animates, decided on principle:** an animate has a destination, so a label's place is a state at rest at both ends of the leg the param is on, and it travels between them as the param goes. `EvaluateOptions.travel` gives each moving param's leg. `steadyFor` makes the choices at rest at both ends, cached by the scene with those values, so every frame of one animation hits the cache. `ctx.steady` then takes a `travel` blend.
+  - **Why it works:** a label on a part that moves a lot slides with it, ending where it would stand at rest. A label whose drawing's extent jitters on the way moves only in a straight line from its start to its end, never shaking. There is no jump when the animate lands.
+  - **Changing sides:** a label that changes sides, or goes inside or out, fades out where it stood and in where it lands, rather than sliding across the drawing.
+  - **Who passes the leg:** the player (`legOf`: the stage under way, or the way out or back of a gesture) and the check's samples of an animation (`legAlong`). Both read the progress from the param's value, never from time, so the viewer and the check draw the same frame for the same value. A test plays an animate in the Player and compares every sampled frame with the check's picture.
+  - **Sliders:** a param the user holds goes nowhere. A slider's every value is a state at rest, laid out afresh.
+- **A static scene keeps its choices too:** with no clock and no animate, the picture is at rest as it stands. Its choices are made in it and kept for the next picture of the same scene and params (`keep`), so the search below runs once for a scene held still, not every frame.
+- **No `pin`:** with the label held still by default, no case needed one.
+- **The check:** `labelsThatShake` (validate.ts) reads the beat's end at four readings of its clocks, every other param held, and warns of a Callouts label or Notes note whose words move more than 0.05, naming it. Callouts now hold still, so it names Notes on a part a clock carries (a note stays level with its part), and guards Callouts against a regression.
+
+**#190: crossings resolved by Callouts themselves.**
+- **Before:** each label took its side alone, and the check warned of what was left. The advice ("give each the side its part lies toward, or let them choose") was what the dinosaur's author had already done.
+- **The search:** `layOut` lays the labels out as before. Then, if any leader runs through or along another part, crosses another leader, runs across another label's words or past another label's dot, or a label runs out of the frame, `resolve` searches. Round by round, each label that may move tries its other places with the rest held: every side, slid along it by ±0.6, ±1.2 and ±1.8, inside the figure beside its part, and the nearest clear spot near it, inside the figure or out. It takes the layout that misleads least; of those, the one keeping most labels on the sides they were given, then the shortest leaders.
+  - **Explicit sides:** a label given a side whose leader runs clear there is fixed. One that does not clear may move, its own side first.
+  - **Speed:** a place is only tried if it runs clear with no other label about (`soloCost`), and `Drawing.blockers` is memoized per leader. `runAlong` only measures the pieces of a mark within reach of each stretch of the leader, with the same result as before.
+  - **Determinism:** the search reads nothing but the drawing, so the check and the viewer find the same layout.
+- **Faint parts:** a mark under 0.05 opacity is `InkMark.faint`, and nothing Callouts keep clear of, matching the lint's `shows`.
+- **`open`** takes one name as well as a list. A whole node already opened every part of it; the guide and the description now say so.
+- **Fixes found on the way:**
+  - A keyed element named like a point of the box ("beam.top", the truss report's band) was shadowed by the box's anchor, so the leader ended at the top middle of the box, in the air. Callouts now take the element, as the check already did.
+  - A part whose middle lies off what it draws (a band bowed under load, two claws apart) had its dot in the empty middle of its box. The dot now goes on the point of the part nearest the way out.
+  - `blockers` pre-filtered marks by a box that left out a heavy stroke's width, so a leader along the end of the heart's vein passed as clear, though the check warned of it.
+- **The warning,** when nothing clears, now says so: "no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true … or point the label at a part … that lies in the open; or, where crossing it is meant, … add "x" to the Callouts' "open", or "beam" to let its leaders cross any part of it". Crossing leaders say no other place keeps them apart.
+- **The guide** (LABELING PARTS) says in a few sentences how labels are laid out, what Callouts try, that a given side is kept while it clears, that faint parts are no obstacle, and explains `numbered` for interiors too dense to label. Callouts' description says the same in a line.
+
+**Tried and dropped:** counting a part drawn over the dot as blocking (a leg over the dino's wing). It moved the dog story's tucked tail label onto the body, a regression in the gallery sample, so it went.
+
+**Regression cases,** rebuilt from the reports as small beats in a temporary home: the heart's valves, the dinosaur's wing and claws, the beam's thin bands, the double slit's field, the bowline's moving tip, and the flashlight's circuit (with a faint variant). Each was rendered as an end frame and a film, before (origin/main) and after, with the warnings and how far each label's words move from frame to frame at 30 fps:
+- **Heart** (valves with left/right sides): before, four leader warnings, with pulmonary and aortic running through each other's valves. After: none; pulmonary and aortic trade sides.
+- **Dinosaur** (wing between the legs, claws, tail, jaws): before, "wing runs through legFar". After: none; the wing's leader drops straight down between the legs, and the claws' label moves right to make room.
+- **Beam** (bands "top" and "bottom", core between): before, "stretch runs through rightSupport", "core runs through beam.top", and dots in the air. After: the band labels sit on their bands, clear. The core warning remains and says plainly that nothing clears, since every way out crosses a band.
+- **Field** (clock): before, over the beat's last line, the bead's label moved 0.29 up and down and the baseline's 0.04. After: 0.00 and 0.00.
+- **Bowline** (animate s 4 → 37): before, the largest step from one frame to the next was 0.44 for "the hole" and 5.46 for "the rabbit". After: 0.024 and 0.027, and "the hole" fades from the right to inside the loop. One mid-animation warning remains: the rabbit's leader crosses the rope at s = 20.5, as the tip loops.
+- **Circuit** (transistor "above", battery "right"): before, the leaders crossed and ran through the bulb and the wire. After: none. In the faint variant (a part at opacity 0.03), the gate's label takes the side its leader crosses the faint part on.
+
+**The gallery sample:** every beat showing Callouts in the ten local sessions that use them, 21 frames, copied to a temporary home and rendered before and after.
+- **16 are identical.**
+- **The other 5:**
+  - the nucleus's "nucleolus" label (before, through a pore) slides down on its right side to clear it;
+  - the toilet's "base and floor" slides up off the floor line;
+  - the hen story's "isthmus" (two beats) takes a short leader on the left in place of one across the whole loop, and "vagina"'s dot lands on its tube.
+- **Warnings fell from 7 to 5.** The two left are the original stories' own, untouched: one leader along a fabric's edge, and one through the owl's intestine.
+
+**Cost:** a layout that clears at once costs what it did. One that searches took about 5 ms in the heart and beam cases, on a machine with a load average near 200, against under 1 ms before. Frames of a scene at rest reuse it.
+
+**Checks:** build, check and lint are clean (lint exits 0).
+- **The unit suite** ran 3,230 tests on a machine with a load average near 200: 3,226 passed and 1 was skipped. The three that failed were cancelled by their suites' time limits, not by a wrong result. Two were in the CLI suite, whose limit is 120 s and which was still exporting a video; one was the census, whose counts a slow run left short. Each passed when run again alone.
+- **The e2e that renders Callouts** (`opacity.e2e.ts`) passed in Playwright's Chromium.
+- No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+
+**Triage:** the seven reports the issues cite were acknowledged already, on 2026-12-11 between 04:49 and 04:52 UTC, so there was nothing to ack. Once this merges, `review feedback clear <id> --issue <#189 or #190>` records their disposition.
