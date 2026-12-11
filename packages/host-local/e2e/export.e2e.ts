@@ -180,6 +180,20 @@ function autoplayPolicy(): void {
   };
 }
 
+/** What `read` gives once `holds` holds of it, or after 5 s, whatever it is. */
+async function eventually<T>(
+  read: () => Promise<T>,
+  holds: (value: T) => boolean,
+): Promise<T> {
+  const until = Date.now() + 5000;
+  let value = await read();
+  while (!holds(value) && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    value = await read();
+  }
+  return value;
+}
+
 void suite("an exported story", () => {
   void test("plays whole from disk, with no server, after a click", async () => {
     const home = await tempDir("vizmode-e2e-");
@@ -315,6 +329,127 @@ void suite("an exported story", () => {
       );
     } finally {
       await browser.close();
+    }
+  });
+
+  void test("a formatted slider says its value as shown, and a reversed one runs right to left, to the pointer and the keys (vizmode#195)", async () => {
+    const home = await tempDir("vizmode-e2e-");
+    const out = process.env.VIZMODE_E2E_OUT ?? home;
+    const id = "formatted";
+    const s = await Session.open(
+      id,
+      localHost({
+        session: id,
+        shaper: await loadShaper(),
+        tts,
+        root: path.join(home, "sessions"),
+      }),
+    );
+    const r = await s.submit({
+      story: { title: "Rates and ages" },
+      params: {
+        r: { value: 0.05, min: 0, max: 0.1, step: 0.001, label: "rate" },
+        ma: { value: 50, min: 0, max: 200, step: 1, label: "age" },
+      },
+      script: [
+        { say: "Try them." },
+        {
+          add: {
+            id: "rate",
+            use: "Slider",
+            props: { param: "r", width: 4, format: { style: "percent" } },
+            place: { at: "center", offset: [0, 1] },
+          },
+        },
+        {
+          add: {
+            id: "age",
+            use: "Slider",
+            props: {
+              param: "ma",
+              width: 4,
+              reverse: true,
+              format: { $: "format(ma, {digits: 0}) + ' Ma'" },
+            },
+            place: { at: "center", offset: [0, -1] },
+          },
+        },
+      ],
+    });
+    assert.ok(r.ok, JSON.stringify(r));
+    await s.speech(r.beat);
+    const { file } = await writePage(s, path.join(home, "story.html"));
+    for (const [name, launch] of [
+      ["chromium", launchChromium],
+      ["webkit", launchWebkit],
+    ] as const) {
+      const browser = await launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1024, height: 628 },
+        });
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.goto(`file://${file}`);
+        const rate = page.locator(
+          '.scene-control[role="slider"][aria-label="rate"]',
+        );
+        const age = page.locator(
+          '.scene-control[role="slider"][aria-label="age"]',
+        );
+        await rate.waitFor();
+        const said = (control: typeof rate) => () =>
+          control.getAttribute("aria-valuetext");
+        assert.equal(await said(rate)(), "5.0%", name);
+        assert.equal(await said(age)(), "50 Ma", name);
+        await rate.focus();
+        await page.keyboard.press("End");
+        assert.equal(
+          await eventually(said(rate), (v) => v === "10.0%"),
+          "10.0%",
+          `${name}: End takes the rate to 10.0%`,
+        );
+        // The reversed slider's control covers its box, 4 units of track
+        // and a thumb's radius past each end, padded by 6 px; a press a
+        // quarter of the way from its left end, where max is, sets 150.
+        const box = (await age.boundingBox())!;
+        const px = (box.width - 12) / (4 + 2 * 0.13);
+        const x0 = box.x + 6 + 0.13 * px;
+        const y = box.y + 6 + (0.13 + 0.1 + 0.26 * 1.25) * px;
+        await page.mouse.move(x0 + px, y);
+        await page.mouse.down();
+        await page.mouse.up();
+        const value = () => age.getAttribute("aria-valuenow");
+        const pressed = Number(
+          await eventually(value, (v) => Math.abs(Number(v) - 150) <= 2),
+        );
+        assert.ok(
+          Math.abs(pressed - 150) <= 2,
+          `${name}: a press near the left end set ${pressed}`,
+        );
+        // Right points to the lower ages, and up still raises the value.
+        await age.focus();
+        await page.keyboard.press("ArrowRight");
+        assert.equal(
+          await eventually(value, (v) => v === String(pressed - 1)),
+          String(pressed - 1),
+          `${name}: ArrowRight lowers a reversed slider`,
+        );
+        await page.keyboard.press("ArrowUp");
+        await page.keyboard.press("ArrowUp");
+        assert.equal(
+          await eventually(value, (v) => v === String(pressed + 1)),
+          String(pressed + 1),
+          `${name}: ArrowUp raises it`,
+        );
+        assert.equal(await said(age)(), `${pressed + 1} Ma`);
+        await page.screenshot({
+          path: path.join(out, `formatted-${name}.png`),
+        });
+        assert.deepEqual(errors, []);
+      } finally {
+        await browser.close();
+      }
     }
   });
 
