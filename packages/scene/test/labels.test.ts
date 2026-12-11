@@ -426,7 +426,7 @@ void suite("hidden drawings", () => {
     };
     assert.match(
       warnings(run(scene([figure, box]), library)),
-      /node "dog": its drawing is hidden under "step" \(its "box"\), drawn after it: 100% of its outline is covered; move them apart, or draw it later: add it after "step" or give it a higher "z"/,
+      /node "dog": its drawing is hidden under "step" \(its "box"\), drawn after it: 100% of its outline is covered; move them apart, or draw it later: add it after "step" or give it a higher "z"; if it is meant to, "overlap": "step" on the set that places it says so$/,
     );
     // Two boxes each over half of it hide it together.
     const half = (id: string, x: number): SceneNode => ({

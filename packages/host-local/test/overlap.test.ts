@@ -350,8 +350,12 @@ const DROP = (overlap?: unknown) => ({
 void suite('a set may declare an overlap ("overlap")', () => {
   void test("a bill dropped into its hopper is warned of, unless the set declares it", async () => {
     const without = await lastSaid([CHAMBER, DROP()]);
-    // Before, and still without "overlap": warnings between the two.
-    line(without.warnings, /"bill".*"hopper"|"hopper".*"bill"/);
+    // Before, and still without "overlap": warnings between the two,
+    // which now offer it.
+    assert.match(
+      line(without.warnings, /"bill".*"hopper"|"hopper".*"bill"/),
+      /; if it is meant to, "overlap": "(hopper|bill)" on the set that places it says so$/,
+    );
     const declared = await lastSaid([CHAMBER, DROP("hopper")]);
     assert.deepEqual(declared.errors, []);
     none(declared.warnings, /"bill".*"hopper"|"hopper".*"bill"/);

@@ -288,6 +288,18 @@ export function lint(
 }
 
 /**
+ * The clause a warning of two nodes lying on each other ends with, for
+ * an overlap that is meant: "overlap" quiets it (`meant`), and the
+ * manual has no room to teach it, so the warnings it quiets offer it.
+ */
+export function meantClause(other: string | readonly string[]): string {
+  const named = JSON.stringify(
+    typeof other === "string" || other.length > 1 ? other : other[0],
+  );
+  return `; if it is meant to, "overlap": ${named} on the set that places it says so`;
+}
+
+/**
  * Each node's partners in an overlap a set declared ("overlap"), both
  * ways: the nodes it passes over or into on purpose, and those passing
  * over or into it.
@@ -3381,7 +3393,7 @@ function lintOutlines(
         issues.push({
           severity: "warning",
           node: m.node,
-          message: `its outline cuts across the box of "${node}", in at one side and out at another; draw it round "${node}" whole or clear of it`,
+          message: `its outline cuts across the box of "${node}", in at one side and out at another; draw it round "${node}" whole or clear of it${meantClause(node)}`,
           measure: { subject: `outline across ${node}`, excess: 1 },
         });
       }
@@ -3624,7 +3636,7 @@ function lintCovered(
       issues.push({
         severity: "warning",
         node: run.node,
-        message: `its text "${quote(run)}" is hidden under "${node}", which is drawn after it (${hidden === total ? `all ${total}` : `${hidden} of ${total}`} letters covered); move them apart, or draw the text later: add it after "${node}" or give it a higher "z"`,
+        message: `its text "${quote(run)}" is hidden under "${node}", which is drawn after it (${hidden === total ? `all ${total}` : `${hidden} of ${total}`} letters covered); move them apart, or draw the text later: add it after "${node}" or give it a higher "z"${meantClause(node)}`,
         measure: {
           subject: `under ${node} ${run.key}`,
           excess: hidden / total,
@@ -3800,7 +3812,7 @@ function lintHidden(
     issues.push({
       severity: "warning",
       node,
-      message: `its drawing is hidden under ${listed}, drawn after it: ${Math.round((100 * hidden) / total)}% of its outline is covered; move them apart, or draw it later: add it after ${hiders.length === 1 ? `"${first}"` : "them"} or give it a higher "z"`,
+      message: `its drawing is hidden under ${listed}, drawn after it: ${Math.round((100 * hidden) / total)}% of its outline is covered; move them apart, or draw it later: add it after ${hiders.length === 1 ? `"${first}"` : "them"} or give it a higher "z"${meantClause(first)}`,
       measure: {
         subject: `hidden under ${first}`,
         excess: hidden / total,
