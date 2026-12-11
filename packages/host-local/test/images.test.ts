@@ -406,7 +406,7 @@ void suite("Image", () => {
     const bare = await Session.open(`bare${++counter}`, host);
     assert.match(
       errorsOf(await bare.submit(showing("https://example.com/red.png"))),
-      /cannot be fetched here: this server fetches no pictures/,
+      /cannot be fetched here: this server fetches nothing from the web, so send the picture as data instead/,
     );
   });
 

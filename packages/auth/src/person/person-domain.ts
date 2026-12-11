@@ -468,7 +468,11 @@ export class PersonDomain extends DurableObject<Env> {
       report,
       Date.now(),
     );
-    this.#topUpSoon(personId);
+    // Only spent minutes start a top-up: a report of other work, such
+    // as the sandbox's, which spends none, never reaches Stripe.
+    if (report.entries.some((e) => e.kind === "voice")) {
+      this.#topUpSoon(personId);
+    }
     await this.#tellCensus();
     return applied;
   }

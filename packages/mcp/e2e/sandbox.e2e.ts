@@ -1,5 +1,5 @@
 /**
- * The sandbox endpoint's in-chat view (today's `/unvoiced`), driven as
+ * The sandbox endpoint's in-chat view , driven as
  * Claude drives it (notebooks/hosting.md, 2026-12-10; notebooks/costs.md,
  * 2026-12-11): a client that shows views adds the endpoint, shows a
  * reply and commits a beat, and Claude's host mounts the view the
@@ -26,7 +26,7 @@ import { press } from "../../host-local/e2e/press.ts";
 import { audit } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
 import {
-  UNVOICED_URL,
+  SANDBOX_URL,
   built,
   call,
   person,
@@ -54,7 +54,7 @@ const BEAT = {
 };
 
 const REASON =
-  "This version of VizMode doesn’t narrate. Its page on the site can.";
+  "This version of VizMode makes no narration, though narration made with the full VizMode still plays. Narrate this story on its page, or add the full VizMode as a custom connector.";
 
 /** The browsers each setting is looked at in. */
 type Named = { readonly name: "chromium" | "webkit"; readonly b: Chrome };
@@ -135,7 +135,7 @@ void suite(
       ];
       hostPort = await hostServer();
       unvoiced = await reply(
-        await person(s, "ada@example.com", true, "claude-ai", UNVOICED_URL),
+        await person(s, "ada@example.com", true, "claude-ai", SANDBOX_URL),
       );
       voiced = await reply(
         await person(s, "ada@example.com", true, "claude-ai"),

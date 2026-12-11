@@ -68,7 +68,7 @@ import * as TestFaults from "../util/test-faults.ts";
 import { SocketChannel } from "../viewer/viewer-ops.ts";
 import { voiceGate } from "../voice/voice-client.ts";
 import type * as Story from "./story.ts";
-import { unvoicedNow } from "./story-unvoiced.ts";
+import { sandboxNow } from "../sandbox/sandbox.ts";
 import * as StorySql from "./story-sql.ts";
 
 interface StoryContextAccess {
@@ -243,6 +243,7 @@ export function hostOf(
   const { context } = access;
   const env = context.env;
   const tts = ttsOf(env);
+  const images = pictureFetcher(access);
   const meter =
     UsageOps.personOf(context) === null
       ? undefined
@@ -277,23 +278,23 @@ export function hostOf(
         memo: sqlMemo(context.sql),
       },
     ),
-    // An unvoiced request, and everything it sets off, sees no speech
-    // service and no meter (story-unvoiced.ts): it asks for no speech,
-    // counts nothing against voice minutes, and says nothing of either.
+    // A sandbox request, and everything it sets off, sees no speech
+    // service and no meter (sandbox.ts): it asks for no speech, counts
+    // nothing against voice minutes, and says nothing of either.
     get tts() {
-      return unvoicedNow() ? null : tts;
+      return sandboxNow() ? null : tts;
     },
     // Lines it commits keep that they were made there (Unnarrated
     // "sandbox"), and views are told nothing of voice from it.
     get sandbox() {
-      return unvoicedNow();
+      return sandboxNow();
     },
     // A person's voice is metered against their minutes (usage-ops.ts).
     ...(meter === undefined
       ? {}
       : {
           get meter() {
-            return unvoicedNow() ? undefined : meter;
+            return sandboxNow() ? undefined : meter;
           },
         }),
     // Lines a passing failure left silent are voiced again from the
@@ -314,8 +315,14 @@ export function hostOf(
     // data (a beat's data: URL, or scene_picture) is stored the same
     // way, and counts against the same hourly limit. No file: address
     // is read here (no imageFiles): this server is not the person's
-    // computer.
-    images: pictureFetcher(access),
+    // computer. A sandbox request fetches no address (sandbox.ts): it
+    // takes pictures as data alone, and its errors and guides say so.
+    get images() {
+      return sandboxNow() &&
+        TestFaults.testFault(env, "sandbox-fetches") === undefined
+        ? undefined
+        : images;
+    },
     admitPicture: admitPicture(access),
     log: (line) => console.log(`vizmode ${context.entity.storyId}: ${line}`),
     fault: (line) =>
