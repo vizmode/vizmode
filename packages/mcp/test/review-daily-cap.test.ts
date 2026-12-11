@@ -150,9 +150,17 @@ void suite(
       assert.equal(r.status, 200);
       return ((await r.json()) as { verdicts: VerdictRecord[] }).verdicts;
     };
-    /** Starts as a day begins, so a day's turn is a while off. */
-    const freshDay = async () => {
-      await pause(DAY_MS - (Date.now() % DAY_MS) + 200);
+    /**
+     * Starts with at least half a day left, so the day's turn is a
+     * while off: waits for the next day only past the middle of this
+     * one, as series-queue-review.test.ts does. Waiting for a new day
+     * every time cost 15 s a run on average, and up to 30.
+     */
+    const dayWithRoom = async () => {
+      const into = Date.now() % DAY_MS;
+      if (into > DAY_MS / 2) {
+        await pause(DAY_MS - into + 200);
+      }
       return Math.floor(Date.now() / DAY_MS);
     };
 
@@ -190,7 +198,7 @@ void suite(
         (await stories<MyStory>("myStory", dee.id, id)).publication?.state ??
         null;
       try {
-        const day = await freshDay();
+        const day = await dayWithRoom();
         // The day's one review.
         ok(await stories("publish", dee.id, first, LICENSED));
         for (let i = 0; i < 200 && (await state(first)) !== "published"; i++) {
