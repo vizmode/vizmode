@@ -41,12 +41,17 @@ const voice = await fakeVoice();
  * The environment of a server serving from `home`: speaking through
  * the fake voice, or with no voice at all.
  */
-function envOf(home: string, speech: boolean): Record<string, string> {
+function envOf(
+  home: string,
+  speech: boolean,
+  more: Record<string, string> = {},
+): Record<string, string> {
   return serverEnv({
     VIZMODE_HOME: home,
     ...(speech
       ? { ELEVENLABS_API_KEY: FAKE_KEY, VIZMODE_ELEVENLABS_URL: voice.url }
       : { VIZMODE_TTS: "off" }),
+    ...more,
   });
 }
 
@@ -89,7 +94,11 @@ interface LoggedEvent {
  * A session served over MCP from a fresh home, its event log, a wait
  * for something to show up in that log, and a way to commit beats.
  */
-async function liveSession(name: string, speech = false) {
+async function liveSession(
+  name: string,
+  speech = false,
+  env: Record<string, string> = {},
+) {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
   const port = await freePort();
   const transport = new StdioClientTransport({
@@ -104,7 +113,7 @@ async function liveSession(name: string, speech = false) {
       "--port",
       String(port),
     ],
-    env: envOf(home, speech),
+    env: envOf(home, speech, env),
     stderr: "pipe",
   });
   const client = new Client({ name: "e2e", version: "0" });
@@ -1194,6 +1203,53 @@ export default component({
     } finally {
       await quiet.close();
       await silent.client.close();
+    }
+  });
+
+  void test("a voice that stalls has failed, and its beat plays with captions", async () => {
+    // A request that hangs would hold its line on its way forever: the
+    // server gives it up once nothing has arrived for the stall
+    // deadline, 1.5 s here (VIZMODE_TTS_STALL_MS) where it is 20 s.
+    for (const how of ["silent", "headers"] as const) {
+      const live = await liveSession(`stalled-${how}`, true, {
+        VIZMODE_TTS_STALL_MS: "1500",
+      });
+      const browser = await launchChromium({
+        args: ["--autoplay-policy=no-user-gesture-required"],
+      });
+      const plays = (log: LoggedEvent[]) =>
+        log.filter((e) => e.kind === "play");
+      voice.stalling = how;
+      try {
+        const page = await browser.newPage();
+        await page.goto(live.url);
+        const committed = Date.now();
+        await live.beat({
+          script: [
+            { say: `A dot, whose voice stalls (${how}).` },
+            { add: { id: "d", use: "Dot" } },
+          ],
+        });
+        await page.waitForFunction(
+          () =>
+            document.querySelector(".status")?.textContent ===
+            "narration is on its way…",
+          null,
+          { timeout: 5000 },
+        );
+        const log = await live.until(
+          `b1 never played (${how})`,
+          (l) => plays(l).length > 0,
+        );
+        const play = plays(log)[0]!;
+        assert.equal(play.sound, "off", `captions (${how})`);
+        const after = Date.parse(play.at) - committed;
+        assert.ok(after >= 1500, `once the voice was given up (${after} ms)`);
+      } finally {
+        voice.stalling = false;
+        await browser.close();
+        await live.client.close();
+      }
     }
   });
 
