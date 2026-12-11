@@ -9,7 +9,13 @@
  * theme and in grayscale. The diverging map is Moreland's cool to warm
  * (2009), blue through a light neutral to red, interpolated in Oklab so
  * each half climbs evenly in lightness toward its middle; it is for
- * signed values, centered on zero.
+ * signed values, centered on zero. "diverging-dark" turns it inside
+ * out, as Crameri's "berlin" does: black at zero, climbing evenly in
+ * lightness to a light blue below and a light orange above, the two
+ * ends equally light (Oklab L 0.76). A wave's crests and troughs then
+ * both stand out from the dark where it is still, which on a dark page
+ * is the page itself. Custom stops (`customColoring`) color by an
+ * author's own colors.
  *
  * A colormap keeps its true colors in the light theme: restating them,
  * as the theme restates palette colors, would reverse lightness and turn
@@ -19,7 +25,12 @@
 import type { RGBA } from "./color.ts";
 import { lerpColor } from "./color.ts";
 
-export const COLORMAPS = ["viridis", "magma", "diverging"] as const;
+export const COLORMAPS = [
+  "viridis",
+  "magma",
+  "diverging",
+  "diverging-dark",
+] as const;
 
 export type ColormapName = (typeof COLORMAPS)[number];
 
@@ -93,18 +104,47 @@ function fromHex(hex: string): Uint8Array {
   return out;
 }
 
-function diverging(): Uint8Array {
+/** The dark-centered map's ends and middle: equally light ends, black between. */
+const DARK_COOL: RGBA = [0x78 / 255, 0xb4 / 255, 0xff / 255, 1];
+const DARK_MIDDLE: RGBA = [0, 0, 0, 1];
+const DARK_WARM: RGBA = [0xf5 / 255, 0x9a / 255, 0x3c / 255, 1];
+
+/** A table from one color below zero, through one at it, to one above. */
+function diverging(low: RGBA, middle: RGBA, high: RGBA): Uint8Array {
   const out = new Uint8Array(COLORMAP_STEPS * 4);
   const half = (COLORMAP_STEPS - 1) / 2;
   for (let k = 0; k < COLORMAP_STEPS; k++) {
     const c =
       k <= half
-        ? lerpColor(COOL, NEUTRAL, k / half)
-        : lerpColor(NEUTRAL, WARM, (k - half) / half);
-    for (let j = 0; j < 3; j++) {
-      out[4 * k + j] = Math.round(Math.max(0, Math.min(1, c[j]!)) * 255);
+        ? lerpColor(low, middle, k / half)
+        : lerpColor(middle, high, (k - half) / half);
+    put(out, k, c);
+  }
+  return out;
+}
+
+function put(out: Uint8Array, k: number, c: RGBA): void {
+  for (let j = 0; j < 3; j++) {
+    out[4 * k + j] = Math.round(Math.max(0, Math.min(1, c[j]!)) * 255);
+  }
+  out[4 * k + 3] = 255;
+}
+
+/**
+ * A table of COLORMAP_STEPS colors from stops at positions from 0 to 1,
+ * rising, each stretch between two interpolated in Oklab.
+ */
+function fromStops(stops: readonly (readonly [number, RGBA])[]): Uint8Array {
+  const out = new Uint8Array(COLORMAP_STEPS * 4);
+  let j = 0;
+  for (let k = 0; k < COLORMAP_STEPS; k++) {
+    const t = k / (COLORMAP_STEPS - 1);
+    while (j < stops.length - 2 && t > stops[j + 1]![0]) {
+      j++;
     }
-    out[4 * k + 3] = 255;
+    const [a, ca] = stops[j]!;
+    const [b, cb] = stops[j + 1]!;
+    put(out, k, lerpColor(ca, cb, Math.min(1, Math.max(0, (t - a) / (b - a)))));
   }
   return out;
 }
@@ -123,7 +163,9 @@ export function colormapTable(name: ColormapName): Uint8Array {
         ? fromHex(VIRIDIS)
         : name === "magma"
           ? fromHex(MAGMA)
-          : diverging();
+          : name === "diverging"
+            ? diverging(COOL, NEUTRAL, WARM)
+            : diverging(DARK_COOL, DARK_MIDDLE, DARK_WARM);
     tables.set(name, table);
   }
   return table;
@@ -143,7 +185,7 @@ export function colormapPosition(
 ): (v: number) => number {
   let from = lo;
   let span = hi - lo;
-  if (name === "diverging") {
+  if (isDiverging(name)) {
     const m = Math.max(Math.abs(lo), Math.abs(hi));
     from = -m;
     span = 2 * m;
@@ -157,6 +199,11 @@ export function colormapPosition(
   };
 }
 
+/** Whether a map is centered on zero, its halves stretched alike. */
+export function isDiverging(name: ColormapName): boolean {
+  return name === "diverging" || name === "diverging-dark";
+}
+
 /** The index into a colormap's table for a position from 0 to 1. */
 export function colormapIndex(t: number): number {
   return Math.min(COLORMAP_STEPS - 1, Math.floor(t * COLORMAP_STEPS));
@@ -167,4 +214,102 @@ export function colormapColor(name: ColormapName, t: number): RGBA {
   const table = colormapTable(name);
   const k = 4 * colormapIndex(t);
   return [table[k]! / 255, table[k + 1]! / 255, table[k + 2]! / 255, 1];
+}
+
+// ----- Custom stops ----------------------------------------------------------
+
+/**
+ * An author's own colors: plain colors spread evenly over the range
+ * colored, or [value, color] pairs, each color at its value.
+ */
+export type ColorStops = readonly (string | readonly [number, string])[];
+
+/**
+ * How values are colored: the table of colors, and where a value falls
+ * on it, from 0 to 1, NaN for one that is not finite.
+ */
+export interface Coloring {
+  readonly table: Uint8Array;
+  readonly at: (v: number) => number;
+  /** The values the colors span, when stops at values fix them. */
+  readonly span?: readonly [number, number];
+}
+
+/** A named colormap over the range from `lo` to `hi`. */
+export function namedColoring(
+  name: ColormapName,
+  lo: number,
+  hi: number,
+): Coloring {
+  return { table: colormapTable(name), at: colormapPosition(name, lo, hi) };
+}
+
+const customTables = new Map<string, Uint8Array>();
+
+/** How many custom tables are kept, the least recently made dropped. */
+const CUSTOM_KEPT = 16;
+
+/**
+ * Custom stops as a coloring over the range from `lo` to `hi`, or a
+ * message for the author saying what is wrong with them. Stops at
+ * values fix each color to its value, whatever the range; plain colors
+ * spread evenly over it. `parse` reads a color, throwing on one it
+ * cannot.
+ */
+export function customColoring(
+  stops: ColorStops,
+  lo: number,
+  hi: number,
+  parse: (color: string) => RGBA,
+): Coloring | string {
+  if (stops.length < 2) {
+    return `give at least two colors; got ${stops.length}`;
+  }
+  const pairs = stops.filter((s) => typeof s !== "string");
+  if (pairs.length > 0 && pairs.length < stops.length) {
+    return 'give every color plain, spread evenly over the range, or every one as [value, color], not some of each: [[-1, "#3b6fd1"], [0, "#000"], [1, "#ffb347"]]';
+  }
+  const values = pairs.map((p) => p[0]);
+  for (let i = 1; i < values.length; i++) {
+    if (!(values[i]! > values[i - 1]!)) {
+      return `the values must rise from each color to the next, but ${values[i - 1]} is followed by ${values[i]}`;
+    }
+  }
+  const colors: RGBA[] = [];
+  for (const s of stops) {
+    try {
+      colors.push(parse(typeof s === "string" ? s : s[1]));
+    } catch (err) {
+      return err instanceof Error ? err.message : String(err);
+    }
+  }
+  const from = pairs.length > 0 ? values[0]! : 0;
+  const to = pairs.length > 0 ? values.at(-1)! : 1;
+  const positioned = colors.map((c, i): readonly [number, RGBA] => [
+    pairs.length > 0
+      ? (values[i]! - from) / (to - from)
+      : i / (colors.length - 1),
+    c,
+  ]);
+  const key = JSON.stringify(positioned);
+  let table = customTables.get(key);
+  if (table === undefined) {
+    table = fromStops(positioned);
+    customTables.set(key, table);
+    if (customTables.size > CUSTOM_KEPT) {
+      customTables.delete(customTables.keys().next().value!);
+    }
+  }
+  const [a, b] = pairs.length > 0 ? [from, to] : [lo, hi];
+  const span = b - a;
+  return {
+    table,
+    ...(pairs.length > 0 ? { span: [from, to] as const } : {}),
+    at: (v) =>
+      !Number.isFinite(v)
+        ? Number.NaN
+        : span > 0
+          ? Math.min(1, Math.max(0, (v - a) / span))
+          : 0.5,
+  };
 }

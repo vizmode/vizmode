@@ -313,6 +313,16 @@ export class Shaper {
   readonly #scriptFaces = new Map<string, FaceState>();
   /** The texts shaped without a face that failed, by cache key. */
   readonly #unloadedTexts = new Set<string>();
+  #retried = 0;
+
+  /**
+   * How many times failed parts were tried again (`retryFailed`): text
+   * measured before is measured afresh after, so a kept render that
+   * measured it is not taken past one (memo.ts).
+   */
+  get retried(): number {
+    return this.#retried;
+  }
   /** The scripts a face failed for in the text being shaped. */
   #unloaded = new Set<string>();
 
@@ -399,6 +409,7 @@ export class Shaper {
    * it. Says whether any had failed, so the host knows to draw again.
    */
   retryFailed(): boolean {
+    this.#retried += 1;
     let any = false;
     for (const [key, state] of this.#scriptFaces) {
       if ("failed" in state) {

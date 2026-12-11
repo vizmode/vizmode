@@ -13,13 +13,16 @@
 
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
-import type { ColormapName } from "./colormaps.ts";
+import { parseColor } from "./color.ts";
+import type { ColorStops, Coloring, ColormapName } from "./colormaps.ts";
 import {
   COLORMAPS,
   COLORMAP_STEPS,
   colormapIndex,
-  colormapPosition,
   colormapTable,
+  customColoring,
+  isDiverging,
+  namedColoring,
 } from "./colormaps.ts";
 import type { Element, Placement, RasterElement } from "./element.ts";
 import { madeBy } from "./element.ts";
@@ -39,21 +42,46 @@ const range = z
   .tuple([z.number(), z.number()])
   .refine(([a, b]) => a < b, "a range runs from low to high: [min, max]");
 
+/**
+ * An author's own colors in place of a colormap: plain colors spread
+ * evenly over the range, or [value, color] pairs, each at its value.
+ */
+const colorsSchema = z
+  .array(z.union([z.string(), z.tuple([z.number(), z.string()])]))
+  .min(2);
+
+/**
+ * How a node colors its values: its own colors when given, else its
+ * colormap, over the range from `lo` to `hi`. Throws a RenderError on
+ * "colors" that cannot be read.
+ */
+function coloringOf(
+  colormap: ColormapName,
+  colors: ColorStops | undefined,
+  lo: number,
+  hi: number,
+): Coloring {
+  if (colors === undefined) {
+    return namedColoring(colormap, lo, hi);
+  }
+  const made = customColoring(colors, lo, hi, parseColor);
+  if (typeof made === "string") {
+    throw new RenderError(made, "colors");
+  }
+  return made;
+}
+
 // ----- Coloring values -------------------------------------------------------
 
 /**
- * Values colored through a colormap as RGBA bytes, in the order given.
- * A value that is not finite is left clear, so a field undefined in
- * places shows what lies beneath.
+ * Values colored as RGBA bytes, in the order given. A value that is not
+ * finite is left clear, so a field undefined in places shows what lies
+ * beneath.
  */
 function colorValues(
   values: ArrayLike<number>,
-  name: ColormapName,
-  lo: number,
-  hi: number,
+  { table, at }: Coloring,
 ): Uint8Array {
-  const table = colormapTable(name);
-  const at = colormapPosition(name, lo, hi);
   const out = new Uint8Array(values.length * 4);
   for (let i = 0; i < values.length; i++) {
     const t = at(values[i]!);
@@ -105,7 +133,9 @@ function colorRange(
  * A raster element of values, for a component's own drawing: `values`
  * as rows from the top, colored through a colormap over a range, the
  * values' own unless given, `width` by `height` scene units centered on
- * the element's origin. Cells show as squares unless `smooth`.
+ * the element's origin. `colors`, plain colors spread over the range or
+ * [value, color] pairs, stand in for the colormap. Cells show as
+ * squares unless `smooth`.
  */
 export function raster(
   values: readonly (readonly number[])[],
@@ -113,6 +143,7 @@ export function raster(
     width: number;
     height?: number;
     colormap?: ColormapName;
+    colors?: ColorStops;
     range?: readonly [number, number];
     smooth?: boolean;
     opacity?: number;
@@ -128,13 +159,29 @@ export function raster(
   const flat = values.flat();
   const name = opts.colormap ?? "viridis";
   const r = colorRange(opts.range, flat) ?? [0, 1];
-  const { width, height, colormap: _c, range: _r, smooth, ...rest } = opts;
+  const {
+    width,
+    height,
+    colormap: _c,
+    colors,
+    range: _r,
+    smooth,
+    ...rest
+  } = opts;
+  let coloring: Coloring;
+  try {
+    coloring = coloringOf(name, colors, r[0], r[1]);
+  } catch (err) {
+    throw new TypeError(
+      `raster(): colors: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
   return madeBy(
     {
       kind: "raster",
       cols,
       rows,
-      pixels: colorValues(flat, name, r[0], r[1]),
+      pixels: colorValues(flat, coloring),
       width,
       height: height ?? (width * rows) / cols,
       smooth: smooth ?? false,
@@ -167,6 +214,8 @@ const rasterProps = z.object({
   width: z.number().positive().default(4),
   height: z.number().positive().optional(),
   colormap: colormapSchema.default("viridis"),
+  /** The author's own colors, in place of the colormap. */
+  colors: colorsSchema.optional(),
   /** The values the colormap spans; the data's own otherwise. */
   range: range.optional(),
   /** Blends neighboring cells; on for a formula, off for values. */
@@ -375,7 +424,7 @@ function placeData(p: RasterProps, s: Sampled, x: number, y: number): Vec {
 
 export const Raster = component({
   describe:
-    'Per-pixel color: a field f(x, y) sampled to a grid of cells, or "values", rows of numbers from the top (an image of values), colored through a colormap. f is a formula in x, y and the scene\'s params ("exp(-(x^2 + y^2) / (4 * t + 0.1))"); animating a param it reads moves the field. x and y are the data\'s ranges; grid the cells along each side (64; up to 200), or [across, down]. width (4) sizes it; height keeps the data\'s proportions unless given. colormap: "viridis" (dark purple to yellow), "magma" (black through red to pale yellow) or "diverging" (blue below zero, light at zero, red above); range fixes the values the colors span, so a field that decays dims rather than rescaling, and a Colorbar with the same colormap and range reads it. smooth blends cells (on for f, off for values, where each cell is a square). Values that are not finite are clear. points: named points in data coordinates, each an anchor (@heat.probe). Keyed parts: field, border.',
+    'Per-pixel color: a field f(x, y) sampled to a grid of cells, or "values", rows of numbers from the top (an image of values), colored through a colormap. f is a formula in x, y and the scene\'s params ("exp(-(x^2 + y^2) / (4 * t + 0.1))"); animating a param it reads moves the field. x and y are the data\'s ranges; grid the cells along each side (64; up to 200), or [across, down]. width (4) sizes it; height keeps the data\'s proportions unless given. colormap: "viridis" (dark purple to yellow), "magma" (black through red to pale yellow), "diverging" (blue below zero, light at zero, red above) or "diverging-dark" (light blue below zero, black at zero, orange above, so a wave\'s troughs and crests both stand out from where it is still); colors, your own, in place of the colormap: [[-1, "#3b6fd1"], [0, "#000"], [1, "#ffb347"]] puts each at its value, plain colors spread over the range. range fixes the values the colors span, so a field that decays dims rather than rescaling, and a Colorbar with the same colormap or colors and range reads it. smooth blends cells (on for f, off for values, where each cell is a square). Each cell costs about 0.7 microseconds on a phone each time the field is sampled again, which is every frame while a param f reads moves: a field a clock moves wants few cells: smooth, about 6 across its finest ripple, and fewer ripples; a still one may have up to 200 a side. Values that are not finite are clear. points: named points in data coordinates, each an anchor (@heat.probe). Keyed parts: field, border.',
   props: rasterProps,
   render: (p, ctx) => {
     const s = sample(p, ctx);
@@ -395,7 +444,10 @@ export const Raster = component({
           key: "field",
           cols: s.cols,
           rows: s.rows,
-          pixels: colorValues(s.values, p.colormap, r[0], r[1]),
+          pixels: colorValues(
+            s.values,
+            coloringOf(p.colormap, p.colors, r[0], r[1]),
+          ),
           width: s.width,
           height: s.height,
           smooth: p.smooth ?? p.f !== undefined,
@@ -436,8 +488,10 @@ export const Raster = component({
 
 const colorbarProps = z.object({
   colormap: colormapSchema.default("viridis"),
-  /** The values the bar spans, as its Raster's range. */
-  range,
+  /** The author's own colors, as its Raster's. */
+  colors: colorsSchema.optional(),
+  /** The values the bar spans, as its Raster's range; colors at values span theirs. */
+  range: range.optional(),
   /** The bar's length and thickness, in scene units. */
   length: z.number().positive().default(3),
   thickness: z.number().positive().default(0.24),
@@ -508,20 +562,41 @@ function ramp(name: ColormapName, vertical: boolean): Uint8Array {
 }
 
 /**
- * A diverging colormap spans a range symmetric about zero; a bar whose
- * range is not shows only the part of the map its range reaches.
+ * The values a Colorbar spans: its range, or where its colors at values
+ * run from and to. Throws a RenderError when it has neither.
  */
-function shownPart(p: ColorbarProps): Uint8Array {
+function barRange(p: ColorbarProps): readonly [number, number] {
+  if (p.range !== undefined) {
+    return p.range;
+  }
+  const at = p.colors?.filter((c) => typeof c !== "string");
+  if (at !== undefined && at.length === p.colors!.length && at.length >= 2) {
+    const lo = at[0]![0];
+    const hi = at.at(-1)![0];
+    if (lo < hi) {
+      return [lo, hi];
+    }
+  }
+  throw new RenderError(
+    "give range, the values the bar spans, as its Raster's: [min, max]",
+    "range",
+  );
+}
+
+/**
+ * The bar's colors, low to high: a sequential colormap whole; a
+ * diverging one, which spans a range symmetric about zero, or the
+ * author's own colors, only the part its range reaches.
+ */
+function shownPart(p: ColorbarProps, lo: number, hi: number): Uint8Array {
   const vertical = p.orient === "vertical";
-  if (p.colormap !== "diverging") {
+  if (p.colors === undefined && !isDiverging(p.colormap)) {
     return ramp(p.colormap, vertical);
   }
-  const at = colormapPosition(p.colormap, p.range[0], p.range[1]);
-  const table = colormapTable(p.colormap);
+  const { table, at } = coloringOf(p.colormap, p.colors, lo, hi);
   const out = new Uint8Array(COLORMAP_STEPS * 4);
   for (let k = 0; k < COLORMAP_STEPS; k++) {
-    const v =
-      p.range[0] + ((p.range[1] - p.range[0]) * (k + 0.5)) / COLORMAP_STEPS;
+    const v = lo + ((hi - lo) * (k + 0.5)) / COLORMAP_STEPS;
     const src = 4 * colormapIndex(at(v));
     const dst = vertical ? COLORMAP_STEPS - 1 - k : k;
     out.set(table.subarray(src, src + 4), 4 * dst);
@@ -549,11 +624,11 @@ function labelEl(label: string, at: Vec, size: number): Element {
 
 export const Colorbar = component({
   describe:
-    'The key to a Raster\'s colors: its colormap as a bar over a range of values, with ticks. Give it the same colormap and range as the Raster. orient "vertical" (default) or "horizontal"; length (3) and thickness (0.24) in scene units. ticks: about how many (5), or the values to tick. label: plain text, or TeX in dollars. marker: a pointer at a value, such as a probe\'s reading; read a param in it and it slides as the param moves. Keyed parts: bar, frame, ticks, label, marker.',
+    'The key to a Raster\'s colors: its colormap as a bar over a range of values, with ticks. Give it the same colormap and range as the Raster, or the same colors; colors at values need no range. orient "vertical" (default) or "horizontal"; length (3) and thickness (0.24) in scene units. ticks: about how many (5), or the values to tick. label: plain text, or TeX in dollars. marker: a pointer at a value, such as a probe\'s reading; read a param in it and it slides as the param moves. Keyed parts: bar, frame, ticks, label, marker.',
   props: colorbarProps,
   render: (p) => {
     const vertical = p.orient === "vertical";
-    const [lo, hi] = p.range;
+    const [lo, hi] = barRange(p);
     const w = vertical ? p.thickness : p.length;
     const h = vertical ? p.length : p.thickness;
     // Along the bar, from the low end to the high.
@@ -566,7 +641,7 @@ export const Colorbar = component({
           key: "bar",
           cols: vertical ? 1 : COLORMAP_STEPS,
           rows: vertical ? COLORMAP_STEPS : 1,
-          pixels: shownPart(p),
+          pixels: shownPart(p, lo, hi),
           width: w,
           height: h,
           smooth: true,
@@ -631,7 +706,7 @@ export const Colorbar = component({
       hi: vertical ? [0, half] : [half, 0],
     };
     if (p.marker !== undefined) {
-      const [lo, hi] = p.range;
+      const [lo, hi] = barRange(p);
       const s =
         ((Math.min(hi, Math.max(lo, p.marker)) - lo) / (hi - lo) - 0.5) *
         p.length;

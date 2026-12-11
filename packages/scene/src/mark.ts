@@ -20,6 +20,7 @@ import type { Control, Sound } from "./component.ts";
 import type { Value } from "./expr.ts";
 import type { Voice } from "./sound.ts";
 import type { Citation } from "./scene.ts";
+import type { RenderCost } from "./memo.ts";
 
 export interface Mark {
   /** Unique in the frame: the node id, then element keys, joined by "/". */
@@ -567,6 +568,12 @@ export interface Frame {
    * listed as each other's.
    */
   readonly drawnFrom?: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * What each node's renders cost and the params they read, its own and
+   * those of the components its drawing uses, run or kept (`memo.ts`).
+   * Only in a frame drawn for the check, not one drawn to show.
+   */
+  readonly renders?: ReadonlyMap<string, readonly RenderCost[]>;
 }
 
 /** Formats an issue as one line: `node "gap": prop "frames": …`. */
