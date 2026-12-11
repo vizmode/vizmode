@@ -34,6 +34,7 @@ import type {
 } from "./scene.ts";
 import { parseColor } from "./color.ts";
 import { dependencies, isExpression, parse } from "./expr.ts";
+import { captionOf } from "./say.ts";
 import { suggest } from "./suggest.ts";
 import type { PlaySpec } from "./sound.ts";
 import { SoundError, resolvePlay } from "./sound.ts";
@@ -98,7 +99,10 @@ export interface Timing {
 }
 
 export interface SayStep {
-  /** One line of narration: a sentence or two, spoken as written. */
+  /**
+   * One line of narration: a sentence or two, spoken as written, but
+   * where `<say ipa="ɑːn">an</say>` says one word otherwise (say.ts).
+   */
   readonly say: string;
   /** Names the line, for references from other lines. Defaults to l1, l2, … */
   readonly id?: string;
@@ -322,7 +326,13 @@ export interface Beat {
 /** One narration line, as the scheduler sees it. */
 export interface Line {
   readonly id: string;
+  /** The line as captioned: its say, with any `<say>` markup dropped. */
   readonly text: string;
+  /**
+   * The line as its say writes it, `<say>` markup and all (say.ts), only
+   * when it has markup: the voice is sent it as that says.
+   */
+  readonly say?: string;
   /** The line's words, lower-cased, with their character offsets. */
   readonly words: readonly Word[];
   /** Where the line's claim comes from, when it says. */
@@ -832,10 +842,14 @@ export function foldBeat(
       }
       lineIds.add(id);
       const cite = citationOf(step.cite, step.confidence);
+      // The words a step's "at" names are the caption's, whatever the
+      // markup says of how they sound.
+      const text = captionOf(step.say);
       lines.push({
         id,
-        text: step.say,
-        words: wordsOf(step.say),
+        text,
+        words: wordsOf(text),
+        ...(text === step.say ? {} : { say: step.say }),
         ...(cite === undefined ? {} : { cite }),
       });
     } else if ("add" in step) {

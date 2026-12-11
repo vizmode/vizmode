@@ -29,6 +29,7 @@ import {
   EMPTY_SCENE,
   Timeline,
   audienceSettings,
+  captionOf,
   derivedRefusal,
   describeStep,
   isClock,
@@ -65,6 +66,7 @@ import type { TurnTimes } from "./order.ts";
 import type {
   Alignment,
   Host,
+  Pronunciation,
   Speech,
   SpeechGrant,
   ViewerVoice,
@@ -80,6 +82,7 @@ import {
   numbersReadByVoice,
   spokenForm,
   withLexicon,
+  writtenOf,
 } from "./pronounce.ts";
 import type { SourceEntry, Sources } from "./sources.ts";
 import {
@@ -121,7 +124,14 @@ import { storyTimeline } from "./timeline.ts";
 /** One narration line of a committed beat, and its audio once spoken. */
 export interface LineEntry {
   readonly id: string;
+  /** The line as captioned. */
   readonly text: string;
+  /**
+   * The line as its say writes it, with `<say>` pronunciation markup,
+   * only when it has some (scene's say.ts): what the voice is sent is
+   * made from it (pronounce.ts).
+   */
+  readonly say?: string;
   /** Asset key of the line's audio, once speech has been generated. */
   audio?: string;
   alignment?: Alignment;
@@ -1704,7 +1714,7 @@ export class Session {
         id: "check",
         beat: v.beat,
         library: v.version,
-        lines: v.folded.lines.map((l) => ({ id: l.id, text: l.text })),
+        lines: v.folded.lines.map(lineEntry),
         ...(o.audience === undefined ? {} : { audience: o.audience }),
       },
     ];
@@ -1925,6 +1935,19 @@ export class Session {
         };
   }
 
+  /** The id a beat takes: the one it replaces, or the next. */
+  #beatId(replace: string | undefined): string {
+    return replace ?? `b${this.record.beats.length + 1}`;
+  }
+
+  /**
+   * How the host's voice takes a pronunciation (host.ts). A host with
+   * none sends nothing, and a readout shows the respelling.
+   */
+  #pronunciation(): Pronunciation {
+    return this.host.tts?.pronunciation ?? "respelling";
+  }
+
   async #planned(input: unknown): Promise<Plan | Rejected> {
     let replace: string | undefined;
     let body = input;
@@ -1964,7 +1987,7 @@ export class Session {
         if ("errors" in resolved) {
           // The beat's own shape is told too, in the same answer.
           const { library: _, ...rest } = body as Record<string, unknown>;
-          const shaped = checkBeatShape(rest);
+          const shaped = checkBeatShape(rest, this.#beatId(replace));
           return rejected([
             ...resolved.errors.map((e) => {
               const name = /^library\.([\w$]+): edits change/.exec(e)?.[1];
@@ -1993,7 +2016,7 @@ export class Session {
         }
       }
     }
-    const shape = checkBeatShape(body);
+    const shape = checkBeatShape(body, this.#beatId(replace));
     if ("errors" in shape) {
       return rejected(shape.errors);
     }
@@ -3668,13 +3691,14 @@ export class Session {
     const before = this.record.pronounce ?? {};
     const after = withLexicon(before, changes);
     this.record.pronounce = after;
+    const voice = this.#pronunciation();
     let cleared = false;
     for (const entry of this.record.beats) {
       for (const line of entry.lines) {
         if (
           line.audio !== undefined &&
-          spokenForm(line.text, before).text !==
-            spokenForm(line.text, after).text
+          spokenForm(writtenOf(line), before, voice).text !==
+            spokenForm(writtenOf(line), after, voice).text
         ) {
           delete line.audio;
           delete line.alignment;
@@ -3695,8 +3719,9 @@ export class Session {
       input as { story?: { pronounce?: Record<string, string | null> } }
     ).story?.pronounce;
     const lexicon = withLexicon(this.record.pronounce, changes);
+    const voice = this.#pronunciation();
     return lines.flatMap((line) => {
-      const said = spokenForm(line.text, lexicon);
+      const said = spokenForm(writtenOf(line), lexicon, voice);
       const own = numbersReadByVoice(said.text);
       if (said.swaps.length === 0 && own.length === 0) {
         return [];
@@ -4191,7 +4216,7 @@ export class Session {
       library: plan.version,
       scene: plan.folded.end.name,
       committed: new Date().toISOString(),
-      lines: plan.folded.lines.map((l) => ({ id: l.id, text: l.text })),
+      lines: plan.folded.lines.map(lineEntry),
       ...(plan.standard === undefined ? {} : { standardProps: plan.standard }),
       ...this.#imagesNow(),
       ...this.#sourcesNow(),
@@ -4751,17 +4776,21 @@ export class Session {
     }
     const index = this.record.beats.indexOf(entry);
     // The voice is given each line, and its neighbors for context, as
-    // the story's lexicon says them; the caption keeps the line as
-    // written. A line the lexicon leaves alone keys its audio as before.
+    // its markup and the story's lexicon say them, in the form its model
+    // takes; the caption keeps the line as written. A line neither
+    // changes keys its audio as before.
     const lexicon = this.record.pronounce ?? {};
-    const said = (text: string | undefined) =>
-      text === undefined ? undefined : spokenForm(text, lexicon).text;
+    const voice = this.#pronunciation();
+    const said = (line: LineEntry | undefined) =>
+      line === undefined
+        ? undefined
+        : spokenForm(writtenOf(line), lexicon, voice).text;
     // Slower for a child. At the voice's own pace the request, and the
     // key its audio is kept under, are what they always were.
     const speed = audienceSettings(this.record.audience).speed;
     const paced = speed === 1 ? "" : `\u0000speed ${speed}`;
-    const prior = said(this.record.beats[index - 1]?.lines.at(-1)?.text);
-    const following = said(this.record.beats[index + 1]?.lines[0]?.text);
+    const prior = said(this.record.beats[index - 1]?.lines.at(-1));
+    const following = said(this.record.beats[index + 1]?.lines[0]);
     // A beat replaced or removed meanwhile is shown nowhere, and its
     // line ids may now name other lines, so its audio is not announced.
     const current = () =>
@@ -4774,7 +4803,7 @@ export class Session {
     };
     const wanted = entry.lines.flatMap((line, i) =>
       line.audio === undefined
-        ? [{ line, i, spoken: spokenForm(line.text, lexicon) }]
+        ? [{ line, i, spoken: spokenForm(writtenOf(line), lexicon, voice) }]
         : [],
     );
     // Where voice is metered, the readout answering this beat's commit
@@ -4793,8 +4822,8 @@ export class Session {
       // Each line's key, and its speech if it was made before.
       const found = await Promise.all(
         wanted.map(async ({ line, i, spoken }) => {
-          const previous = i === 0 ? prior : said(entry.lines[i - 1]!.text);
-          const next = said(entry.lines[i + 1]?.text) ?? following;
+          const previous = i === 0 ? prior : said(entry.lines[i - 1]);
+          const next = said(entry.lines[i + 1]) ?? following;
           const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000") + paced)}`;
           let cached: Alignment | null = null;
           let lookup: { readonly err: unknown } | undefined;
@@ -4813,7 +4842,10 @@ export class Session {
         }),
       );
       // Only speech to be made is asked for: lines whose speech was
-      // made before cost nothing, and play whatever the meter says.
+      // made before cost nothing, and play whatever the meter says. A
+      // line costs exactly the text the voice is sent, minus nothing:
+      // ElevenLabs bills that text's characters, so the quotes, slashes
+      // and IPA letters of a pronunciation count as the word would.
       const toMake = (f: (typeof found)[number]) =>
         f.cached === null && f.lookup === undefined;
       const asked = found.reduce(
@@ -4906,8 +4938,11 @@ export class Session {
             // is said; the change speaks it again.
             if (
               !current() ||
-              spokenForm(line.text, this.record.pronounce ?? {}).text !==
-                spoken.text ||
+              spokenForm(
+                writtenOf(line),
+                this.record.pronounce ?? {},
+                this.#pronunciation(),
+              ).text !== spoken.text ||
               audienceSettings(this.record.audience).speed !== speed
             ) {
               return;
@@ -5625,9 +5660,10 @@ function stepLabel(folded: Folded, index: number): string {
   const step = folded.script[index]!;
   const of = `step ${index + 1} of ${folded.states.length}`;
   if (isSay(step)) {
-    const words = step.say.split(/\s+/);
+    const caption = captionOf(step.say);
+    const words = caption.split(/\s+/);
     const quote =
-      words.length > 8 ? `${words.slice(0, 6).join(" ")}…` : step.say;
+      words.length > 8 ? `${words.slice(0, 6).join(" ")}…` : caption;
     return `${of} (say "${quote}")`;
   }
   return describeStep(step, index).replace(/^step \d+/, of);
@@ -6316,8 +6352,10 @@ function keepSpeech(
 ): LineEntry[] {
   const spoken = old.filter((l) => l.audio !== undefined);
   return lines.map((line) => {
-    const out: LineEntry = { id: line.id, text: line.text };
-    const i = spoken.findIndex((o) => o.text === line.text);
+    const out = lineEntry(line);
+    // The line as written, markup and all: a new pronunciation is new
+    // speech, though its caption is the same.
+    const i = spoken.findIndex((o) => writtenOf(o) === writtenOf(line));
     const kept = i < 0 ? undefined : spoken.splice(i, 1)[0];
     if (kept?.audio !== undefined) {
       out.audio = kept.audio;
@@ -6327,6 +6365,15 @@ function keepSpeech(
     }
     return out;
   });
+}
+
+/** A folded line as the record keeps it, before it has speech. */
+function lineEntry(line: Line): LineEntry {
+  return {
+    id: line.id,
+    text: line.text,
+    ...(line.say === undefined ? {} : { say: line.say }),
+  };
 }
 
 function noBeatToReplace(id: string, beats: readonly BeatEntry[]): string {

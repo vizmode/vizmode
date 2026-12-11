@@ -19,6 +19,7 @@
  */
 
 import type { Speech, TTSProvider } from "@vizmode/core/hosted";
+import { DEFAULT_MODEL, pronunciationOn } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
 
 type Guarded = Pick<Env, "VIZMODE_NO_NETWORK" | "VIZMODE_TEST_FAULTS">;
@@ -46,9 +47,13 @@ export function testCount(env: Guarded, name: string): number | undefined {
 /** The test voice's key, as the hosted service keys ElevenLabs' voice. */
 export const TEST_VOICE = "elevenlabs:test-voice:test-model";
 
-/** A voice that says each line as its own bytes, a tenth of a second a character. */
+/**
+ * A voice that says each line as its own bytes, a tenth of a second a
+ * character. It takes pronunciations as the service's own model does.
+ */
 export const testVoice: TTSProvider = {
   voiceKey: TEST_VOICE,
+  pronunciation: pronunciationOn(DEFAULT_MODEL),
   speak: (text): Promise<Speech> => {
     const chars = Array.from(text);
     return Promise.resolve({
@@ -67,6 +72,7 @@ export const testVoice: TTSProvider = {
 export function slowTestVoice(ms: number): TTSProvider {
   return {
     voiceKey: TEST_VOICE,
+    pronunciation: pronunciationOn(DEFAULT_MODEL),
     speak: async (text, context) => {
       await new Promise((r) => setTimeout(r, ms));
       return testVoice.speak(text, context);

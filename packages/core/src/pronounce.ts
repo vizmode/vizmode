@@ -1,23 +1,36 @@
 /**
- * How the narration says words it would otherwise guess at: a story's
- * lexicon of spoken forms, applied to each line on its way to the
- * speech service, never to its caption.
+ * How the narration says words it would otherwise guess at, applied to
+ * each line on its way to the speech service, never to its caption:
+ * markup in a line for one occurrence, and a story's lexicon for a word
+ * said the same everywhere.
  *
- * A spoken form is an alias, a respelling the voice reads plainly
- * ("ver-sin-jet-or-ix", "pi", "sequel", "x squared"). It is what
+ * `<say ipa="ɑːn">an</say>` in a line says that one "an" in IPA, and
+ * `as="ahn"` as a respelling; the caption shows "an" (scene's say.ts).
+ * The voice is sent what its model takes (elevenlabs.ts's
+ * pronunciationOn): quoted IPA, `"/ɑːn/"`, where the model reads IPA,
+ * else the respelling, else the word as written. Markup overrides the
+ * lexicon where it stands.
+ *
+ * A lexicon's spoken form is an alias, a respelling the voice reads
+ * plainly ("ver-sin-jet-or-ix", "pi", "sequel", "x squared"). It is what
  * ElevenLabs' own pronunciation dictionaries do with an alias rule, and
- * it works on every model, where a phoneme tag works only on some, and
- * it needs no dictionary kept on the account. The caption keeps the
- * word as written, and the timing the service returns for the spoken
- * text is mapped back onto the caption's characters, so a change tied
- * to "Vercingetorix" starts as the voice begins the name.
+ * it works on every model and needs no dictionary kept on the account.
+ * A form written in slashes, "/ˈɛndʒɪnˈɛks/", is IPA, sent as markup's
+ * IPA is. The caption keeps the word as written, and the timing the
+ * service returns for the spoken text, markup included, is mapped back
+ * onto the caption's characters, so a change tied to "Vercingetorix"
+ * starts as the voice begins the name.
  *
  * Code written in a line is read aloud by default, as the lexicon would
  * say it (spoken-code.ts): "--model" is "dash dash model" to the voice
  * and "--model" in the caption. The lexicon overrides those readings.
+ * Code is found in the caption, never in what the voice is sent, so the
+ * slashes of quoted IPA are never taken for a path's.
  */
 
-import type { Alignment } from "./host.ts";
+import type { SayMark, SayProblem } from "@vizmode/scene/fold";
+import { ipaOf, ipaProblem, parseSay } from "@vizmode/scene/fold";
+import type { Alignment, Pronunciation } from "./host.ts";
 import { codeSaid } from "./spoken-code.ts";
 
 /** A story's lexicon: a word or phrase as written, to how it is said. */
@@ -45,29 +58,86 @@ interface Swap {
 
 /** A line as spoken, and how its stretches map to the caption's. */
 export interface Spoken {
+  /** The line as captioned, its markup dropped. */
+  readonly caption: string;
+  /** The line as the voice is sent it. */
   readonly text: string;
   readonly swaps: readonly Swap[];
+}
+
+/** A stretch of the caption, from `start` up to `end`, and how it is said. */
+interface Said {
+  readonly start: number;
+  readonly end: number;
+  readonly said: string;
 }
 
 const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
 /**
- * The line as the voice should say it. Each entry matches whatever its
- * case, "Riemann" the "riemann" of a line and "RIEMANN" too, but for an
- * acronym, an entry in capitals ("US", "IT"), which matches only as
- * written, so it leaves the words "us" and "it" alone. Where two
- * entries differ only in case, the one written as the line writes it
- * wins. One that begins or ends with a letter or digit matches only
- * whole words there, so "Gaul" leaves "Gauls" alone unless the lexicon
- * has "Gauls" too, and one led by a dash or slash before a letter
- * ("--model", "-p", "/fast") only where a word begins, so "-p" leaves
- * "re-p" alone. Where entries overlap, the longest wins.
- *
- * Code the lexicon does not cover is then read aloud as code is
- * (spoken-code.ts); where an entry covers any of a stretch of code, the
- * entry is how that stretch is said.
+ * A line as its say writes it, markup and all, from a line that keeps
+ * its markup apart from its caption (scene's Line, core's LineEntry).
  */
-export function spokenForm(text: string, lexicon: Lexicon): Spoken {
+export function writtenOf(line: {
+  readonly text: string;
+  readonly say?: string;
+}): string {
+  return line.say ?? line.text;
+}
+
+/** Whether a lexicon's spoken form is IPA: written in slashes, "/ɑːn/". */
+export function isIpaForm(said: string): boolean {
+  return /^\/[^/]+\/$/u.test(said.trim());
+}
+
+/**
+ * IPA as the voice is sent it: in slashes inside double quotes, the
+ * form Eleven v4 honored most and never broke (notebooks/foundations.md,
+ * 2026-12-10). Bare slashes spelled short words out letter by letter.
+ */
+function quotedIpa(ipa: string): string {
+  return `"/${ipa}/"`;
+}
+
+/** How a voice is sent a stretch that markup says otherwise. */
+function markSaid(mark: SayMark, voice: Pronunciation, inner: string): string {
+  if (voice === "ipa" && mark.ipa !== undefined) {
+    return quotedIpa(mark.ipa);
+  }
+  if (voice !== "none" && mark.as !== undefined) {
+    return mark.as;
+  }
+  return inner;
+}
+
+/**
+ * The line as the voice should say it, from the line as its say writes
+ * it, markup and all, for a voice that takes pronunciations as `voice`
+ * says (host.ts). A stretch of markup is said as it says, and nothing
+ * else applies within it.
+ *
+ * Each lexicon entry matches whatever its case, "Riemann" the "riemann"
+ * of a line and "RIEMANN" too, but for an acronym, an entry in capitals
+ * ("US", "IT"), which matches only as written, so it leaves the words
+ * "us" and "it" alone. Where two entries differ only in case, the one
+ * written as the line writes it wins. One that begins or ends with a
+ * letter or digit matches only whole words there, so "Gaul" leaves
+ * "Gauls" alone unless the lexicon has "Gauls" too, and one led by a
+ * dash or slash before a letter ("--model", "-p", "/fast") only where a
+ * word begins, so "-p" leaves "re-p" alone. Where entries overlap, the
+ * longest wins. An entry in IPA goes to a voice that reads no IPA as
+ * the word is written.
+ *
+ * Code neither covers is then read aloud as code is (spoken-code.ts);
+ * where markup or an entry covers any of a stretch of code, that is how
+ * the stretch is said.
+ */
+export function spokenForm(
+  written: string,
+  lexicon: Lexicon,
+  voice: Pronunciation = "respelling",
+): Spoken {
+  const { caption: text, marks } = parseSay(written);
   // The entries by their first character, folded to lower case, longest
   // first, so a place in the line is tried only against those that can
   // begin there.
@@ -83,9 +153,25 @@ export function spokenForm(text: string, lexicon: Lexicon): Spoken {
       list.push(k);
     }
   }
-  const chosen: { start: number; end: number; said: string }[] = [];
+  const marked: Said[] = marks.map((m) => ({
+    start: m.start,
+    end: m.end,
+    said: markSaid(m, voice, text.slice(m.start, m.end)),
+  }));
+  // The lexicon is looked for only between the stretches of markup.
+  const entries: Said[] = [];
+  let nextMark = 0;
   for (let i = 0; i < text.length && byFirst.size > 0;) {
-    const keys = byFirst.get(text[i]!.toLowerCase()) ?? [];
+    const mark = marked[nextMark];
+    if (mark !== undefined && i >= mark.start) {
+      i = Math.max(i, mark.end);
+      nextMark++;
+      continue;
+    }
+    const room = mark?.start ?? text.length;
+    const keys = (byFirst.get(text[i]!.toLowerCase()) ?? []).filter(
+      (k) => i + k.length <= room,
+    );
     const found = keys.find((k) => matchesAt(text, k, i));
     // Of the entries as long as the one found, the one in the line's
     // own case.
@@ -102,33 +188,43 @@ export function spokenForm(text: string, lexicon: Lexicon): Spoken {
       i++;
       continue;
     }
-    chosen.push({ start: i, end: i + key.length, said: lexicon[key]! });
+    const said = lexicon[key]!;
+    entries.push({
+      start: i,
+      end: i + key.length,
+      said: !isIpaForm(said)
+        ? said
+        : voice === "ipa"
+          ? quotedIpa(ipaOf(said))
+          : text.slice(i, i + key.length),
+    });
     i += key.length;
   }
-  const own = chosen.length;
-  // The entries' stretches are in order and apart, so the one a stretch
-  // of code may overlap is the last to start before that stretch ends.
-  const overlapsOwn = (code: { start: number; end: number }): boolean => {
+  // Markup and entries, in order and apart: the one a stretch of code
+  // may overlap is the last to start before that stretch ends.
+  const claimed = [...marked, ...entries].sort((a, b) => a.start - b.start);
+  const overlapsClaimed = (code: { start: number; end: number }): boolean => {
     let lo = 0;
-    let hi = own;
+    let hi = claimed.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if (chosen[mid]!.start < code.end) {
+      if (claimed[mid]!.start < code.end) {
         lo = mid + 1;
       } else {
         hi = mid;
       }
     }
-    const c = chosen[lo - 1];
+    const c = claimed[lo - 1];
     return c !== undefined && code.start < c.end;
   };
-  for (const code of codeSaid(text)) {
-    if (!overlapsOwn(code)) {
-      chosen.push(code);
-    }
-  }
+  const chosen: Said[] = [
+    ...entries,
+    // Markup said as written needs no swap.
+    ...marked.filter((m) => m.said !== text.slice(m.start, m.end)),
+    ...codeSaid(text).filter((code) => !overlapsClaimed(code)),
+  ];
   if (chosen.length === 0) {
-    return { text, swaps: [] };
+    return { caption: text, text, swaps: [] };
   }
   chosen.sort((a, b) => a.start - b.start);
   const swaps: Swap[] = [];
@@ -146,7 +242,45 @@ export function spokenForm(text: string, lexicon: Lexicon): Spoken {
     i = c.end;
   }
   out += text.slice(i);
-  return { text: out, swaps };
+  return { caption: text, text: out, swaps };
+}
+
+/**
+ * The problems with a line's markup (scene's say.ts), and markup set in
+ * code the voice reads aloud (spoken-code.ts): code is read as code, and
+ * a story's "pronounce" is how to say it otherwise.
+ */
+export function sayProblems(written: string): SayProblem[] {
+  const { caption, marks, problems } = parseSay(written);
+  if (marks.length === 0) {
+    return [...problems];
+  }
+  const code = codeSaid(caption);
+  const inCode: SayProblem[] = [];
+  for (const m of marks) {
+    const c = code.find((c) => c.start < m.end && m.start < c.end);
+    if (c !== undefined) {
+      const token = codeToken(caption, c);
+      inCode.push({
+        markup: m.markup,
+        message: `is inside code the voice reads aloud ("${token}"), and markup can't change how code is read: move the <say> out of the code, or give story.pronounce an entry for "${token}" as written`,
+      });
+    }
+  }
+  return [...problems, ...inCode];
+}
+
+/** The whole token of code that a stretch the voice reads is part of. */
+function codeToken(caption: string, c: { start: number; end: number }): string {
+  let start = c.start;
+  let end = c.end;
+  while (start > 0 && !/\s/u.test(caption[start - 1]!)) {
+    start--;
+  }
+  while (end < caption.length && !/\s/u.test(caption[end]!)) {
+    end++;
+  }
+  return caption.slice(start, end).replace(/[.,;:!?]+$/u, "");
 }
 
 /**
@@ -328,6 +462,11 @@ export function lexiconErrors(value: unknown): string[] {
       errors.push(
         `${at}: plain words or a respelling, with no tags: the voice reads the text as given`,
       );
+    } else if (isIpaForm(said)) {
+      const problem = ipaProblem(ipaOf(said));
+      if (problem !== undefined) {
+        errors.push(`${at}: a form in slashes is IPA, and this one ${problem}`);
+      }
     }
   }
   return errors;

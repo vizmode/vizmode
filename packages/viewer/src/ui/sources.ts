@@ -20,7 +20,7 @@ import {
   sourceByline,
 } from "@vizmode/core/sources";
 import type { Citation, Confidence } from "@vizmode/scene";
-import { citationOf } from "@vizmode/scene";
+import { captionOf, citationOf } from "@vizmode/scene";
 
 /** A claim the story makes, as the sources list names it. */
 export interface Claim {
@@ -144,7 +144,7 @@ export function storySources(entries: readonly BeatEntry[]): StorySources {
         continue;
       }
       if (typeof step.say === "string") {
-        add(step.say, citeOf(step));
+        add(captionOf(step.say), citeOf(step));
       } else if ("add" in step) {
         const nodes = Array.isArray(step.add) ? step.add : [step.add];
         for (const n of nodes as unknown[]) {

@@ -9,6 +9,7 @@
 
 export * from "./audience.ts";
 export * from "./beat.ts";
+export * from "./say.ts";
 export * from "./scene.ts";
 export * from "./schedule.ts";
 export * from "./timeline.ts";

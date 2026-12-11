@@ -7,7 +7,7 @@
  * and some of those are empty, and a whole line lands in about a second.
  */
 
-import type { Alignment, Speech, TTSProvider } from "./host.ts";
+import type { Alignment, Pronunciation, Speech, TTSProvider } from "./host.ts";
 import { SpeechError, concurrencyOf } from "./speech.ts";
 
 export interface ElevenLabsOptions {
@@ -38,6 +38,22 @@ export const ELEVENLABS_URL = "https://api.elevenlabs.io";
 export const DEFAULT_VOICE = "EST9Ui6982FZPSi7gCHi";
 export const DEFAULT_MODEL = "eleven_v4_turbo";
 
+/**
+ * How a model takes a word's pronunciation, the one place that knows.
+ * Eleven v4 and v4 Turbo read IPA in slashes inside double quotes,
+ * `"/ɑːn/"`, as ElevenLabs' controls page writes it: measured, it was
+ * honored 12 of 16 times on Turbo and never broke
+ * (notebooks/foundations.md, 2026-12-10). Bare slashes and phoneme tags
+ * spelled short words out letter by letter there, so neither is ever
+ * sent. Every other model is sent the respelling, which any model reads
+ * as words.
+ */
+export function pronunciationOn(model: string): Pronunciation {
+  return model === "eleven_v4_turbo" || model === "eleven_v4"
+    ? "ipa"
+    : "respelling";
+}
+
 interface Chunk {
   readonly audio_base64?: string | null;
   readonly alignment?: {
@@ -62,11 +78,13 @@ function statusOf(body: string): string {
 
 export class ElevenLabs implements TTSProvider {
   readonly voiceKey: string;
+  readonly pronunciation: Pronunciation;
   readonly #o: ElevenLabsOptions;
 
   constructor(options: ElevenLabsOptions) {
     this.#o = options;
     this.voiceKey = `elevenlabs:${options.voice}:${options.model}`;
+    this.pronunciation = pronunciationOn(options.model);
   }
 
   async speak(
