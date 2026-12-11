@@ -80,7 +80,7 @@ void suite("a node's own lines through its own words", () => {
         line([-2, -0.5], [2, 0.5], { key: "l" }),
       ]),
       [
-        'node "p": its "l" runs through its own text "Hello world"; move one of them apart in its drawing',
+        'node "p": its "l" runs through its own text "Hello world", which clears it 0.35 lower; move one of them apart in its drawing',
       ],
     );
     assert.deepEqual(
@@ -89,7 +89,7 @@ void suite("a node's own lines through its own words", () => {
         line([-2, 0.05], [2, 0.05], { key: "rule", dash: [0.1, 0.1] }),
       ]),
       [
-        'node "p": its "rule" runs through its own text "Hello world"; move one of them apart in its drawing',
+        'node "p": its "rule" runs through its own text "Hello world", which clears it 0.07 lower; move one of them apart in its drawing',
       ],
     );
     assert.deepEqual(
@@ -98,7 +98,7 @@ void suite("a node's own lines through its own words", () => {
         arrow([-2, -0.6], [2, 0.6], { key: "a" }),
       ]),
       [
-        'node "p": its "a.shaft" runs through its own text "Hello world"; move one of them apart in its drawing',
+        'node "p": its "a.shaft" runs through its own text "Hello world", which clears it 0.4 lower; move one of them apart in its drawing',
       ],
     );
   });
@@ -111,7 +111,7 @@ void suite("a node's own lines through its own words", () => {
         word("10", [0, 0], 0.36),
       ]),
       [
-        'node "p": its "axis" runs through its own text "10"; move one of them apart in its drawing',
+        'node "p": its "axis" runs through its own text "10", which clears it 0.12 higher; move one of them apart in its drawing',
       ],
     );
     // A Plot whose range runs below 0 draws its upright axis down
@@ -135,7 +135,7 @@ void suite("a node's own lines through its own words", () => {
         ]),
       );
     assert.deepEqual(plot([-3, 47]), [
-      'node "strip": its "axes.yAxis.shaft" runs through its own text "0"; change its props to set them apart: its text, a size, a range or a side',
+      'node "strip": its "axes.yAxis.shaft" runs through its own text "0", which clears it 0.07 lower; change its props to set them apart: its text, a size, a range or a side',
     ]);
     assert.deepEqual(plot([0, 47]), []);
   });

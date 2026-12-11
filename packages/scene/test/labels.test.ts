@@ -116,7 +116,7 @@ void suite("halos", () => {
     const bare = warnings(run(scene([river, label({})])));
     assert.match(
       bare,
-      /node "river": a line of it runs through the text "[^"]*" of "town"; .*give the text a "halo"/,
+      /node "river": a line of it runs through the text "[^"]*" of "town", which clears it [\d.]+ (higher|lower|further left|further right); .*give the text a "halo"/,
     );
     assert.equal(warnings(run(scene([river, label({ halo: true })]))), "");
   });

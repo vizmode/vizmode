@@ -543,8 +543,11 @@ export function checkBeatShape(
           !isObject(def) ||
           (typeof def.value !== "number" && typeof def.value !== "boolean")
         ) {
+          // A bare value is most often meant to draw the beat at it, as a
+          // frame's "params" do, which a beat's own never do.
+          const bare = typeof def === "number" || typeof def === "boolean";
           errors.push(
-            `params.${name}: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others`,
+            `params.${name}: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others${bare ? `. A beat's "params" declare them; to draw it at other values without changing it, a check takes "sweep": {"${name}": [${JSON.stringify(def)}]}` : ""}`,
           );
           continue;
         }

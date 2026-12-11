@@ -2086,8 +2086,8 @@ const Plot = component({
       if (p[`${axis}Step`] !== undefined && (log || chosen !== undefined)) {
         ctx.warn(
           chosen !== undefined
-            ? `${axis}Step is ignored beside ${axis}Ticks, which place the ticks; leave it out`
-            : `${axis}Step is ignored on a log axis, whose ticks fall at each power of ten; leave it out`,
+            ? `${axis}Step is ignored beside ${axis}Ticks, which place the ticks; leave it out, or drop it with a set's "${axis}Step": null`
+            : `${axis}Step is ignored on a log axis, whose ticks fall at each power of ten; leave it out, or drop it with a set's "${axis}Step": null`,
           `${axis}Step`,
         );
       }

@@ -27,6 +27,7 @@ import type {
 import {
   BeatError,
   CAPTION_ROOM,
+  CLEARANCE_CLAUSE,
   EDGE_ROOM,
   EMPTY_BOX,
   FRAME,
@@ -64,6 +65,7 @@ import {
   wordsOf,
   unremovable,
 } from "@vizmode/scene";
+import { Causes, asLinted } from "./causes.ts";
 import { wordsOnly } from "./drawing.ts";
 
 /** Lines longer than this delay the voice and tire the listener. */
@@ -225,10 +227,14 @@ export async function validateStates(
         }
         toldLayouts.add(issue.node!);
       }
+      const fix =
+        step === undefined ? undefined : placedOnRemoved(issue, folded, step);
       const line =
         told !== undefined
           ? formatIssue({ ...issue, message: told })
-          : formatIssue(issue);
+          : fix !== undefined
+            ? formatIssue({ ...issue, message: `${issue.message}; ${fix}` })
+            : formatIssue(issue);
       if (!seen.has(line)) {
         seen.add(line);
         errors.push(`${where}: ${line}`);
@@ -237,11 +243,12 @@ export async function validateStates(
   };
   // A library change can break nodes already in the scene. Those errors
   // are reported once, at the start.
-  if (folded.start.nodes.length > 0) {
-    report(
-      "at the start of the beat",
-      await settle(folded.start, library, shaper, base),
-    );
+  const opening =
+    folded.start.nodes.length > 0
+      ? await settle(folded.start, library, shaper, base)
+      : undefined;
+  if (opening !== undefined) {
+    report("at the start of the beat", opening);
   }
   // A zoom frames its node as drawn, so a part it names must be drawn.
   if (folded.zoom !== undefined) {
@@ -406,7 +413,14 @@ export async function validateStates(
   const midway: string[] = [];
   const end = await settle(folded.end, library, shaper, base);
   const warnings = new Warnings();
-  warnings.add(end.issues);
+  // A layout warning names the node another node's change pushed, so
+  // each is told what pushed it, where that can be traced.
+  const causes = new Causes(folded, library, opening, (k) =>
+    drawn.get(folded.states[k]!),
+  );
+  warnings.add(
+    causes.explain(end.issues, end, folded.end, folded.script.length - 1),
+  );
   if (errors.length === 0) {
     let timed: Schedule | undefined;
     try {
@@ -415,7 +429,16 @@ export async function validateStates(
       timed = undefined;
     }
     if (timed !== undefined) {
-      await lintPlayed(folded, timed, drawn, library, shaper, warnings, base);
+      await lintPlayed(
+        folded,
+        timed,
+        drawn,
+        library,
+        shaper,
+        warnings,
+        base,
+        causes,
+      );
       await lintTravels(folded, timed, drawn, library, shaper, warnings, base);
     }
     // The viewer shows every value an animated param passes through, but
@@ -436,7 +459,7 @@ export async function validateStates(
         continue;
       }
       const state = folded.states[a.last]!;
-      warnings.add(last.issues, a.label);
+      warnings.add(causes.explain(last.issues, last, state, a.last), a.label);
       const legs = Math.max(...a.params.map((p) => p.path.length - 1));
       for (let leg = 0; leg < legs; leg++) {
         const at = leg === legs - 1 ? between : [...between, 1];
@@ -462,8 +485,13 @@ export async function validateStates(
             .map(([name, v]) => `${name} = ${round(v)}`)
             .join(", ");
           warnings.add(
-            frame.issues.filter(
-              (issue) => !passing(issue) || stood(issue, frame, last),
+            causes.explain(
+              frame.issues.filter(
+                (issue) => !passing(issue) || stood(issue, frame, last),
+              ),
+              frame,
+              state,
+              a.last,
             ),
             `${a.label}, at ${at}`,
           );
@@ -654,6 +682,7 @@ async function lintPlayed(
   shaper: Shaper,
   warnings: Warnings,
   base: EvaluateOptions,
+  causes: Causes,
 ): Promise<void> {
   // A pulse, a flow or a note changes nothing: the state before it
   // holds on.
@@ -712,7 +741,12 @@ async function lintPlayed(
     const from = wordAt(timed, group[0]!.start);
     const until = wordAt(timed, next);
     warnings.add(
-      frame.issues.filter((i) => i.measure?.subject !== "out of the shot"),
+      causes.explain(
+        frame.issues.filter((i) => i.measure?.subject !== "out of the shot"),
+        frame,
+        own ?? scene,
+        last,
+      ),
       `from ${from}${until === from ? "" : ` until ${until}`} (after step${steps.length > 1 ? "s" : ""} ${steps.join(", ")})`,
     );
   }
@@ -1374,6 +1408,44 @@ function layoutsBeforeItems(
   return out;
 }
 
+/** A node's error for a place against a node that is not in the scene. */
+const PLACED_MISSING =
+  /^is placed relative to "([^"]+)", but there is no such node/;
+
+/**
+ * For an error that a node is placed against one step `at` removes, how
+ * to keep it placed: a set later in the script that places it anew is
+ * written after the remove, so the state between them has it placed
+ * against nothing, whatever their words. It must be written first, and
+ * timed no later than the remove, as steps on one word play in the
+ * order written. With no such set, it needs a place first, or to go.
+ */
+function placedOnRemoved(
+  issue: Issue,
+  folded: Folded,
+  at: number,
+): string | undefined {
+  const target = PLACED_MISSING.exec(issue.message)?.[1];
+  const step = folded.script[at];
+  const id = issue.node;
+  if (
+    target === undefined ||
+    id === undefined ||
+    step === undefined ||
+    !("remove" in step) ||
+    ![step.remove].flat().includes(splitPart(target).node)
+  ) {
+    return undefined;
+  }
+  const later = folded.script.findIndex(
+    (s, k) =>
+      k > at && "set" in s && [s.set].flat().includes(id) && "place" in s,
+  );
+  return later >= 0
+    ? `${describeStep(folded.script[later]!, later)} places it anew, but is written after this remove; write that set before the remove, at the remove's word or an earlier one`
+    : `place "${id}" against another node in a step before this remove, or remove it too`;
+}
+
 /**
  * Why a change runs short when its timing uses a reserved word its line
  * also says, as "at": "end" in a line that says "to the end": "at"
@@ -1490,9 +1562,11 @@ class Warnings {
         continue;
       }
       const line = formatIssue(issue);
+      // An unmeasured warning is one by its words, less what differs
+      // from frame to frame: its cause, and how far its words clear.
       const key =
         issue.measure === undefined
-          ? line
+          ? formatIssue(asLinted(issue)).replace(CLEARANCE_CLAUSE, "")
           : `${issue.node ?? ""}\u0000${issue.measure.subject}`;
       const excess = issue.measure?.excess ?? 0;
       const prior = this.#byKey.get(key);
@@ -1575,10 +1649,15 @@ async function playOrderErrors(
     const step = folded.script[index] as ChangeStep;
     // The steps written ahead of this one that play after it.
     const later = played.slice(k + 1).filter((other) => other < index);
+    // Each step named with the word it starts on, so the two words
+    // that put them out of order are plain.
+    const starting = (k: number) =>
+      `${describeStep(folded.script[k]!, k)}${startedAt(folded, timed, k)}`;
+    const own = startedAt(folded, timed, index);
     const when =
       later.length === 0
         ? ""
-        : `; it plays before ${later.map((o) => describeStep(folded.script[o]!, o)).join(" and ")}, written ahead of it.${laterWord(folded, timed, index, later)} Time it later, or move what it needs earlier`;
+        : `; it ${own === "" ? "" : `starts${own}, so it `}plays before ${later.map(starting).join(" and ")}, written ahead of it.${laterWord(folded, timed, index, later)} Time it later, or move what it needs earlier`;
     try {
       scene = applyChange(scene, step, library).scene;
     } catch (err) {
@@ -1603,6 +1682,31 @@ async function playOrderErrors(
     }
   }
   return errors;
+}
+
+/**
+ * Where a step starts, as a clause after its name: ` at "refers" (word
+ * 3 of l2)`, ` as l2 begins`; empty when it follows the change before
+ * it or starts the beat.
+ */
+function startedAt(folded: Folded, timed: Schedule, index: number): string {
+  const start = timed.changes.find((c) => c.cue.step === index)?.cue.start;
+  switch (start?.kind) {
+    case "word": {
+      const word = folded.lines.find((l) => l.id === start.line)?.words[
+        start.word
+      ]?.text;
+      return word === undefined
+        ? ""
+        : ` at "${word}" (word ${start.word + 1} of ${start.line})`;
+    }
+    case "line-start":
+      return ` as ${start.line} begins`;
+    case "line-end":
+      return ` as ${start.line} ends`;
+    default:
+      return "";
+  }
 }
 
 /**
