@@ -546,6 +546,16 @@ export type ViewerMessage =
     };
 
 /**
+ * A message as a server that numbers them sends it (host-local's
+ * SocketChannel). `seq` counts the messages its channel has sent, and
+ * the session's state says the count it holds the messages up to: so a
+ * view drops a message its state already holds, and catches up when it
+ * finds it missed one (#210). Every message tells of a change the state
+ * holds once the message is sent. Absent where a source numbers none.
+ */
+export type NumberedMessage = ViewerMessage & { readonly seq?: number };
+
+/**
  * What a draft was checked against: the beats as they stood when it
  * was drafted or revised, which calls sent together may have changed
  * under it.

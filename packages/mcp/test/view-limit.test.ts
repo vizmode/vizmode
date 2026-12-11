@@ -9,6 +9,7 @@
 
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import { inOneWindow } from "../../auth/test/limit-window.ts";
 import type { Stack } from "./stack.ts";
 import { BEAT, built, call, person, sessionOf, stack } from "./stack.ts";
 
@@ -32,18 +33,21 @@ void suite(
         const committed = await call(di.client, "scene_beat", BEAT);
         assert.equal(committed.isError, false, committed.text);
         const session = sessionOf(committed.text);
-        // Past MCP_LIMIT's 300 a minute, all reads a view makes.
-        const reads = await Promise.all(
-          Array.from({ length: 320 }, (_, i) =>
-            di.client
-              .callTool({
-                name: i % 2 === 0 ? "scene_view_state" : "scene_view_sharing",
-                arguments: { session },
-              })
-              .then(
-                () => "ok",
-                (e: unknown) => String(e),
-              ),
+        // Past MCP_LIMIT's 300 a minute, all reads a view makes, in one
+        // of the limiter's minutes.
+        const reads = await inOneWindow(() =>
+          Promise.all(
+            Array.from({ length: 320 }, (_, i) =>
+              di.client
+                .callTool({
+                  name: i % 2 === 0 ? "scene_view_state" : "scene_view_sharing",
+                  arguments: { session },
+                })
+                .then(
+                  () => "ok",
+                  (e: unknown) => String(e),
+                ),
+            ),
           ),
         );
         assert.deepEqual(
@@ -71,11 +75,14 @@ void suite(
         const committed = await call(ed.client, "scene_beat", BEAT);
         assert.equal(committed.isError, false, committed.text);
         const session = sessionOf(committed.text);
-        const calls = await Promise.all(
-          Array.from({ length: 310 }, () =>
-            ed.client.listTools().then(
-              () => "ok",
-              (e: unknown) => String(e),
+        // Past it in one of the limiter's minutes.
+        const calls = await inOneWindow(() =>
+          Promise.all(
+            Array.from({ length: 310 }, () =>
+              ed.client.listTools().then(
+                () => "ok",
+                (e: unknown) => String(e),
+              ),
             ),
           ),
         );

@@ -16,6 +16,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import type {
   CaptionMode,
+  NumberedMessage,
   VideoOptions,
   ViewerChannel,
   ViewerEvent,
@@ -61,9 +62,16 @@ const TYPES: Readonly<Record<string, string>> = {
 /** A channel that broadcasts to every WebSocket viewing one session. */
 export class SocketChannel implements ViewerChannel {
   readonly sockets = new Set<WebSocket>();
+  #seq = 0;
+
+  /** How many messages it has sent: the state read now holds them all. */
+  get seq(): number {
+    return this.#seq;
+  }
 
   broadcast(message: ViewerMessage): void {
-    const data = JSON.stringify(message);
+    const numbered: NumberedMessage = { ...message, seq: ++this.#seq };
+    const data = JSON.stringify(numbered);
     for (const s of this.sockets) {
       if (s.readyState === s.OPEN) {
         s.send(data);
@@ -265,29 +273,37 @@ export class LocalServer {
         "cache-control": "no-store",
       });
       const events = await store.readEvents();
-      const transport = sharedTransport(events, record.beats);
+      const prefs = await this.#prefs();
+      // From here to the answer, nothing waits: the live session's
+      // record, the lines on their way and the count of messages sent
+      // are read at one moment, so the count says which messages the
+      // state holds (NumberedMessage).
+      const live = this.#live.get(m[1]!);
+      const now = live?.session.record ?? record;
+      const transport = sharedTransport(events, now.beats);
       res.end(
         JSON.stringify({
-          id: record.id,
-          beats: record.beats,
-          libraries: record.libraries,
-          played: playedBeats(events, record.beats),
+          id: now.id,
+          beats: now.beats,
+          libraries: now.libraries,
+          played: playedBeats(events, now.beats),
           ...(transport === undefined ? {} : { transport }),
-          speech: this.#live.get(m[1]!)?.session.host.tts != null,
+          speech: live?.session.host.tts != null,
           // The lines on their way, which a view waits for; a session
           // not live here voices none.
-          speaking: this.#live.get(m[1]!)?.session.speaking() ?? [],
+          speaking: live?.session.speaking() ?? [],
+          ...(live === undefined ? {} : { seq: live.channel.seq }),
           // Not "build", which views made before they could tell what
           // they can't draw take as reason enough to warn.
           ...(viewerBuild() === undefined
             ? {}
             : { viewerBuild: viewerBuild() }),
-          ...(record.title === undefined ? {} : { title: record.title }),
-          ...(await this.#prefs()),
-          ...(record.poster === undefined ? {} : { poster: record.poster }),
-          ...(record.description === undefined
+          ...(now.title === undefined ? {} : { title: now.title }),
+          ...prefs,
+          ...(now.poster === undefined ? {} : { poster: now.poster }),
+          ...(now.description === undefined
             ? {}
-            : { description: record.description }),
+            : { description: now.description }),
         }),
       );
       return;

@@ -17,6 +17,7 @@ import { createTestHarness } from "wrangler";
 import { NETWORK_REFUSED } from "../src/util/net.ts";
 import type { Fetch } from "./browser.ts";
 import { Browser, formOf, signInThroughStandin } from "./browser.ts";
+import { inOneWindow } from "./limit-window.ts";
 
 const config = new URL("../wrangler.jsonc", import.meta.url);
 const intruder = new URL("./fixtures/intruder.ts", import.meta.url);
@@ -900,18 +901,23 @@ void suite("vizmode-auth in workerd", () => {
   });
 
   void test("registration is limited per address", async () => {
-    const statuses: number[] = [];
-    for (let i = 0; i < 12; i++) {
-      const r = await h.fetch(`${AUTH}/oauth/register`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          redirect_uris: [REDIRECT],
-          token_endpoint_auth_method: "none",
-        }),
-      });
-      statuses.push(r.status);
-    }
+    // Past REGISTER_LIMIT's 10 a minute, in one of the limiter's minutes.
+    const statuses = await inOneWindow(async () => {
+      const seen: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        const r = await h.fetch(`${AUTH}/oauth/register`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            redirect_uris: [REDIRECT],
+            token_endpoint_auth_method: "none",
+          }),
+        });
+        await r.arrayBuffer();
+        seen.push(r.status);
+      }
+      return seen;
+    });
     assert.ok(statuses.includes(429), statuses.join(" "));
   });
 });

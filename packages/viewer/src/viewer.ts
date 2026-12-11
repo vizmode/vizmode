@@ -14,6 +14,7 @@ import { createRoot } from "react-dom/client";
 import type {
   BeatEntry,
   LibraryVersion,
+  NumberedMessage,
   ViewerMessage,
   ViewerVoice,
 } from "@vizmode/core";
@@ -371,6 +372,18 @@ export function startViewer(o: ViewerOptions): void {
     });
   };
   let playback: Playback | undefined;
+  /**
+   * Whether a catch-up's state is being read, whether to read it once
+   * more, and the live messages held meanwhile (catchUp).
+   */
+  let catching = false;
+  let again = false;
+  const caught: NumberedMessage[] = [];
+  /**
+   * The count of the server's messages the view holds: its state's, and
+   * each one applied since. Unknown where the source numbers none.
+   */
+  let heardUpTo: number | undefined;
   /** What waits for the next real need of a part that failed to load. */
   const needs = new Needs();
   /**
@@ -982,19 +995,31 @@ export function startViewer(o: ViewerOptions): void {
       p.visible = visible;
     });
     playback = p;
-    // Listen before reading the state, so nothing committed meanwhile is
-    // missed; messages wait until the state is in. Every (re)connection
-    // catches up from the state.
-    const queued: ViewerMessage[] = [];
+    // Listen before reading the state; messages wait until the state is
+    // in. Every (re)connection catches up from the state. A connection
+    // that opens while the state is being read may have opened after
+    // that read: a turn committed between the two is in neither, since
+    // the server told only the viewers it had then. So the view catches
+    // up once more when it is ready (#210).
+    const queued: NumberedMessage[] = [];
     let ready = false;
+    let reading = false;
+    let behind = false;
     source.listen(
-      (m) => (ready ? onMessage(p, m) : queued.push(m)),
-      () => void (ready ? catchUp(p) : undefined),
+      (m) => (ready ? heardLive(p, m) : queued.push(m)),
+      () => {
+        if (ready) {
+          void catchUp(p);
+        } else if (reading) {
+          behind = true;
+        }
+      },
       // Lost, the view hears nothing more of the server until it is
       // back, so no voice is on its way as far as it can know: a beat
       // waiting for one plays with captions at once.
       () => lost(p),
     );
+    reading = true;
     const state = await source.state();
     // A story that may typeset asks for MathJax now, ahead of its
     // narration, rather than when its first formula is drawn; the
@@ -1012,6 +1037,7 @@ export function startViewer(o: ViewerOptions): void {
     p.speech = state.speech;
     store.set({ speech: hasVoice(state) });
     merge(p, state);
+    heardUpTo = state.seq;
     ready = true;
     source.report(
       `ready: ${state.beats.length} turns, components run ${executionMode()}, audio ${narration.describe()}`,
@@ -1038,7 +1064,10 @@ export function startViewer(o: ViewerOptions): void {
     void narration.resumeQuietly().catch(() => undefined);
     open(p, state);
     for (const m of queued.splice(0)) {
-      onMessage(p, m);
+      heardLive(p, m);
+    }
+    if (behind) {
+      void catchUp(p);
     }
   }
 
@@ -1738,23 +1767,76 @@ export function startViewer(o: ViewerOptions): void {
     show(p);
   }
 
+  /**
+   * Reads the state and merges it, one read at a time, and once more if
+   * asked again meanwhile. Live messages heard while it is read wait,
+   * and follow it: the server may have read the state before they were
+   * sent, and a turn they brought, missing from the older state, would
+   * be taken away by it. Those the state holds already are dropped then
+   * (heardLive, #210).
+   */
   async function catchUp(p: Playback): Promise<void> {
-    let state: SessionState;
-    try {
-      state = await source.state();
-    } catch {
-      // Not answered: as lost as a socket closing.
-      lost(p);
+    if (catching) {
+      again = true;
       return;
     }
-    checkBuild(state);
-    o.onStory?.(state);
-    store.set({ title: state.title ?? null });
-    adoptPrefs(state.prefs);
-    store.set({ speech: hasVoice(state) });
-    hear(state);
-    merge(p, state);
-    grew(p, state);
+    catching = true;
+    try {
+      do {
+        again = false;
+        let state: SessionState;
+        try {
+          state = await source.state();
+        } catch {
+          // Not answered: as lost as a socket closing. What the state
+          // holds is unknown, so what waits is applied as it comes.
+          lost(p);
+          heardUpTo = undefined;
+          break;
+        }
+        checkBuild(state);
+        o.onStory?.(state);
+        store.set({ title: state.title ?? null });
+        adoptPrefs(state.prefs);
+        store.set({ speech: hasVoice(state) });
+        hear(state);
+        merge(p, state);
+        heardUpTo = state.seq;
+        grew(p, state);
+      } while (again);
+    } finally {
+      catching = false;
+      for (const m of caught.splice(0)) {
+        heardLive(p, m);
+      }
+    }
+  }
+
+  /**
+   * A live message: applied now, or once the state being read is in.
+   * Where the server numbers its messages, one the state holds already
+   * is dropped, and one that comes after a message the view never heard
+   * (its socket opened after that one was sent) waits for a catch-up,
+   * so the view never acts on a part of what changed: a turn whose word
+   * that its voice is on its way was missed would play without it.
+   */
+  function heardLive(p: Playback, m: NumberedMessage): void {
+    if (catching) {
+      caught.push(m);
+      return;
+    }
+    if (m.seq !== undefined && heardUpTo !== undefined) {
+      if (m.seq <= heardUpTo) {
+        return;
+      }
+      if (m.seq > heardUpTo + 1) {
+        caught.push(m);
+        void catchUp(p);
+        return;
+      }
+    }
+    heardUpTo = m.seq ?? heardUpTo;
+    onMessage(p, m);
   }
 
   /** The connection to the server was lost: nothing is on its way. */

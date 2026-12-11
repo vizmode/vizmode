@@ -356,3 +356,45 @@ What was on disk from before is left alone: about 5,300 entries in this Mac's te
 **The cost:** in an empty `public/`, `assets.ts` draws the home page's conversation posters again (the vizmode CLI, two frames a turn), which it used to skip when they were up to date. One build for production in its own folder took 88 s on this Mac, under load from other sessions. CI's dry run job has a 15-minute limit, so this is well inside it.
 
 **Kept:** the tests' stack still refuses a site build that is production's, in case a checkout was left so by a deploy before this change. `packages/site/.gitignore` still ignores `kept-chunks/` for the same reason; nothing makes it now.
+
+## 2026-12-11: tests that wait on states, and the races load found in the viewer (#210, session `03a8833d`)
+
+On a loaded Mac (load 50–200, from other sessions' suites), the live e2e failed a different test each run, and some unit tests failed too. Each passed alone.
+
+**First, three races in the viewer, which load exposed:**
+1. **A turn committed while a window connects was lost.** The view dropped a socket `open` that came while it was reading the state. A turn committed after the server read the state, and before the socket reached the server, was in neither. The window showed nothing and logged nothing: "b1 never ended: []". Now the view catches up once more when it is ready.
+2. **A catch-up could take a turn away.** It applied live messages as they came, then merged a state the server may have read before them. A turn they brought was removed mid-play. Now messages wait while the state is read.
+3. **A missed word played a turn unvoiced.** `speaking` is sent before its turn, and a socket that reached the server between the two played the turn at once with captions. That was the stall test's play 205 ms after the commit, where the stall comes at 1.5 s. Now the local server numbers its messages, and the state says the count it holds. The view drops what it holds, and catches up on a gap first.
+
+Each has an e2e that holds each step with Playwright and fails against the viewer without the fix (notebooks/viewer.md).
+
+**The tests, per kind:**
+- **Waits on a state** (a page loaded, a turn played, a button shown, a status said) have one outer bound in `live.e2e.ts`, `STATE_MS`, two minutes. Before, they had 3 to 30 s each, and these were the failures: "Timeout 9000ms exceeded" waiting for "narration is on its way…". The census's and the stack's polls now wait up to a minute.
+- **The fake voice is held, not delayed.** `fakeVoice().hold()`/`release()` replace `delay`. Tests that hold it make the server patient (`VIZMODE_TTS_STALL_MS` ten minutes), so only what they test ends a wait. They assert order: the play is logged after the voice is let go, after Play is pressed, after the socket is lost, or after the refusal. The waits whose length is the point stay timed: 9.5 s and 6 s with the voice held, nothing played. Gone are `after < 11_000`, `< 15_000`, `< 3000` and `< 4000` from the commit or press, which counted page boot and delivery under load. The captions-only case now asserts the page never said narration is on its way.
+- **The WebKit sound test** read the server's log as soon as the play was logged. The page's report of its audio reaches the log apart from the play. It now waits for the line.
+- **Rate limits.** Miniflare's limiter counts in fixed windows aligned to the wall clock (its `ratelimit-object.worker.js`), and a burst that straddles a turn stays under the limit in each window. `auth/test/limit-window.ts`'s `inOneWindow` runs the burst again if it straddled. This covers view-limit (both tests), import, census, and auth's registration and token grants. The census and import bursts are now concurrent: the census's 1,000 sequential requests could span three windows.
+- **Cost.** pronounce's and validate's linear-time checks measure this thread's CPU time (`process.threadCpuUsage`), with the same bounds.
+- **cli.test.ts** lost its 120 s budget for the suite, which cancelled whatever tests were left when it ran out. Each test is now bounded by its commands' own bound, 60 s each. The suite took 50–140 s in the runs below.
+
+**Measured.** Each run is `live.e2e.ts` beside a full `pnpm test`. "Heavy" adds 16 busy Node processes. Before is origin/main `1f710399` in a worktree of its own, after is this branch. The heavy pairs alternated before and after, so each side met the same load. The load is the 1-minute average at the end.
+
+| run | live e2e | unit (3,442 run) | load |
+| --- | --- | --- | --- |
+| before 1 | 23/26: slow voice, Play pressed, lost connection (each "narration is on its way" timed out) | 1 failed: view-limit straddled | 59 |
+| before 2 | 26/26 | all | 20 |
+| before 3 | 25/26: replaced beat, "b1 never ended: []" | all | 11 |
+| before heavy 1 | 24/26: slow voice (status timed out), voice not coming ("b1 never played: ", an empty log) | cli suite out of time (1 failed, 2 cancelled), view-limit straddled | 145 |
+| before heavy 2 | 24/26: slow voice, Play pressed (status timed out) | all | 224 |
+| after 1 | 29/29 | all | 35 |
+| after 2 | 29/29 | all | 27 |
+| after 3 | 29/29 | all | 32 |
+| after heavy 1 | 29/29 | all (cli suite 130 s, past the old budget) | 167 |
+| after heavy 2 | 29/29 | all (cli suite 140 s) | 146 |
+
+The after runs have 29 tests: the three races' tests are new. Between, the branch went through two runs that found races 2 and 3. Races 2 and 3 failed the live e2e twice there, by waiting out the two minutes, and once in the stall test (205 ms). `import-into.test.ts` failed once in those runs: "refuses a story not of the curated studio" got exit code 2 where it wanted 1, within 1.3 ms. That is not a time bound, and it is not explained (see What is left).
+
+**Also:** `app.e2e.ts` and `sandbox.e2e.ts` on the branch, 41 of 41.
+
+**What is left:**
+- `import-into.test.ts`'s failure above, seen once.
+- host-local `session.test.ts` asserts verdicts within 5 s and 10 s of the clock, and scene's `lint.test.ts` a lint within 10 s. These were not seen to fail, and were left alone.
