@@ -171,17 +171,25 @@ export interface RenderContext {
   /** The names and URLs of the pictures the session holds. */
   imageNames(): readonly string[];
   /**
-   * A choice that holds while the scene's clocks run, such as the side
-   * a label takes: `choose` is asked once, in the picture with every
+   * A choice that holds while the scene's clocks run, such as where a
+   * label stands: `choose` is asked once, in the picture with every
    * clock at its starting reading, where the marks `inkOf` gives that
    * a clock moves say so (`InkMark.moving`), and what it chose is kept
-   * at every other reading. A slider, an animate or a set may still
-   * change it; the clocks' counting never does, so nothing flips back
-   * and forth as something a clock carries passes by. `key` names the
-   * choice within the node. A scene with no clock, or a component that
-   * does not declare `steady`, chooses afresh in every picture.
+   * at every other reading. The clocks' counting never changes it, so
+   * nothing shakes or flips back and forth as something a clock carries
+   * passes by. While an animate carries params from one value to
+   * another, it is chosen at rest at both ends and, given `travel`,
+   * goes from the one to the other as the params do, `t` from 0 to 1;
+   * without `travel`, it is the choice where they land. A slider or a
+   * set may still change it. `key` names the choice within the node. A
+   * scene with neither, or a component that does not declare `steady`,
+   * chooses afresh in every picture.
    */
-  steady<T>(key: string, choose: () => T): T;
+  steady<T>(
+    key: string,
+    choose: () => T,
+    travel?: (from: T, to: T, t: number) => T,
+  ): T;
   /** A seeded random generator. The same seed gives the same sequence. */
   random(seed: number): () => number;
   /**
@@ -203,6 +211,12 @@ export interface Ink {
   /** The box its paint covers: the drawing, not the layout box. */
   readonly box: Box;
   readonly marks: readonly InkMark[];
+  /**
+   * Where the marks a clock moves reach, at the still picture's reading
+   * and a moment on. Told only while a steady choice is made, and only
+   * when a clock moves some mark; see `RenderContext.steady`.
+   */
+  readonly swept?: Box;
 }
 
 /** One mark of a node's drawing, in scene space. */
@@ -233,6 +247,12 @@ export interface InkMark {
   readonly moving?: boolean;
   /** Whether a magnifier draws it: what another node draws, enlarged. */
   readonly enlarged?: boolean;
+  /**
+   * Whether it shows too faintly to be seen at this moment, under 0.05
+   * opacity, as a part fading in does at its start: there to meet, but
+   * nothing to keep clear of.
+   */
+  readonly faint?: boolean;
 }
 
 /** A picture the session holds: where it is stored, and its size in pixels. */

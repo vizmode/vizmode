@@ -903,3 +903,54 @@ void suite("validating motion", () => {
     assert.deepEqual((await dive("map.Alesia")).errors, []);
   });
 });
+
+void suite("labels on a drawing a clock moves", () => {
+  /** A dot a clock swings up and down, labeled by `labeler`. */
+  const swung = (labeler: SceneNode): Beat => ({
+    params: { t: { value: 0, clock: true } },
+    script: [
+      {
+        add: [
+          {
+            id: "bob",
+            use: "Dot",
+            props: { at: [0, { $: "0.6 * sin(5 * t)" }] },
+          },
+          labeler,
+        ],
+      },
+      { say: "It swings." },
+    ],
+  });
+  const shaking = (warnings: readonly string[]) =>
+    warnings.filter((w) => w.includes("shake"));
+
+  void test("a note level with a part the clock carries is warned of, naming it", async () => {
+    const { errors, warnings } = await checkBeat(
+      swung({
+        id: "notes",
+        use: "Notes",
+        props: { notes: [{ to: "bob", text: "the bob" }] },
+      }),
+    );
+    assert.deepEqual(errors, []);
+    const said = shaking(warnings);
+    assert.equal(said.length, 1, warnings.join("\n"));
+    assert.match(
+      said[0]!,
+      /^node "notes": its note "bob" moves by up to [\d.]+ as the clock runs, with every other param held, so its words shake; a note stays level with its part, so point it at a part the clock does not move/,
+    );
+  });
+
+  void test("a Callouts label holds still, its leader following the part", async () => {
+    const { errors, warnings } = await checkBeat(
+      swung({
+        id: "labels",
+        use: "Callouts",
+        props: { labels: [{ to: "bob", text: "the bob" }] },
+      }),
+    );
+    assert.deepEqual(errors, []);
+    assert.deepEqual(shaking(warnings), []);
+  });
+});
