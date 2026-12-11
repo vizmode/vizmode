@@ -13,7 +13,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -24,6 +23,7 @@ import { Session, base64, publicStory, transferKeys } from "@vizmode/core";
 import { siteOrigin } from "../src/fork.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -140,8 +140,8 @@ void suite("forking a shared story on this computer", () => {
     ) as SessionRecord;
 
   before(async () => {
-    home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-fork-"));
-    const authors = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-author-"));
+    home = await tempDir("vizmode-fork-");
+    const authors = await tempDir("vizmode-author-");
     withGear = await authored(authors, "gears", [
       {
         story: {
@@ -173,7 +173,6 @@ void suite("forking a shared story on this computer", () => {
         ],
       },
     ]);
-    await fs.rm(authors, { recursive: true, force: true });
     asked = [];
     site = http.createServer((req, res) => {
       asked.push(req.url ?? "");
@@ -217,7 +216,6 @@ void suite("forking a shared story on this computer", () => {
   after(async () => {
     await client?.close();
     site?.close();
-    await fs.rm(home, { recursive: true, force: true });
   });
 
   void test("a new story keeps the one before it, which scene_open reopens", async () => {

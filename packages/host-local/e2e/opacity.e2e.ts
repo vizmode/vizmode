@@ -17,7 +17,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -32,6 +31,7 @@ import {
 import { build } from "esbuild";
 import { loadShaper } from "../src/fonts.ts";
 import { launchChromium } from "./launch.ts";
+import { tempDir } from "../test/temp.ts";
 
 const WIDTH = 960;
 const HEIGHT = 540;
@@ -190,8 +190,7 @@ function compare(a: Uint8Array, b: Uint8Array): { mean: number; off: number } {
 void suite("translucent nodes in the viewer and in server frames", () => {
   void test("Chrome and resvg draw faded and dimmed figures alike, each as one picture", async () => {
     const out =
-      process.env.VIZMODE_E2E_OUT ??
-      (await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-opacity-")));
+      process.env.VIZMODE_E2E_OUT ?? (await tempDir("vizmode-opacity-"));
     await fs.mkdir(out, { recursive: true });
     const shaper = await loadShaper();
     // Each frame, and how many groups at least it draws.

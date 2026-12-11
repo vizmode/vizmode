@@ -18,7 +18,6 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -52,6 +51,7 @@ import {
   sessionOf,
   viewPage,
 } from "../test/stack.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -180,7 +180,7 @@ void suite(
         });
       });
       await seed(s, recorded);
-      home = await fsp.mkdtemp(path.join(os.tmpdir(), "vizmode-fork-e2e-"));
+      home = await tempDir("vizmode-fork-e2e-");
     });
 
     after(async () => {

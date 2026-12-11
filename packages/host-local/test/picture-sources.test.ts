@@ -8,7 +8,6 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { suite, test } from "node:test";
@@ -28,12 +27,11 @@ import {
 import { FileImages } from "../src/image-files.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-pictures-"));
-const files = await fs.mkdtemp(
-  path.join(os.tmpdir(), "vizmode-picture-files-"),
-);
+const root = await tempDir("vizmode-pictures-");
+const files = await tempDir("vizmode-picture-files-");
 let counter = 0;
 
 async function session(extra: Partial<Host> = {}): Promise<Session> {

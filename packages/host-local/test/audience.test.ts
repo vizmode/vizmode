@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { suite, test } from "node:test";
 import type { Speech, TTSProvider } from "@vizmode/core";
 import { Session } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-audience-"));
+const root = await tempDir("vizmode-audience-");
 let counter = 0;
 
 /** A voice that records the speed it was asked for, a second a line. */

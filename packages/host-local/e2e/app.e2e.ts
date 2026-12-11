@@ -13,7 +13,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -30,6 +29,7 @@ import {
 } from "../../mcp/test/stack.ts";
 import { autoplayPolicy } from "./autoplay.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
+import { tempDir } from "../test/temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
@@ -372,7 +372,7 @@ async function appHost(
   answer?: (name: string, result: unknown) => unknown,
   device: Device = {},
 ) {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-app-"));
+  const home = await tempDir("vizmode-app-");
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [cli, "serve", "--no-open", "-s", session, "--port", "0"],

@@ -37,6 +37,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { mb } from "./inspect.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const { values } = parseArgs({
   options: {
@@ -59,7 +60,7 @@ const from =
   process.env["VIZMODE_HOME"] === undefined
     ? path.join(os.homedir(), ".vizmode", "sessions")
     : path.join(process.env["VIZMODE_HOME"], "sessions");
-const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-exports-"));
+const home = await tempDir("vizmode-exports-");
 const root = path.join(home, "sessions");
 
 /** Copies a session, record and assets, into the temporary home. */

@@ -5,16 +5,14 @@
  */
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { suite, test } from "node:test";
 import { Session, cropSvg, regionProblem } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-pictures-"));
+const root = await tempDir("vizmode-pictures-");
 
 /** A PNG's width and height, from its header. */
 function size(png: Uint8Array): [number, number] {

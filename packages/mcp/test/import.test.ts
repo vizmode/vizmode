@@ -10,7 +10,6 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { imageKey } from "@vizmode/core";
@@ -28,6 +27,7 @@ import { FileStore } from "../../host-local/src/store.ts";
 import { MODEL, VOICE, recordSession } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import { MCP, built, refused, stack } from "./stack.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 /** A 1×1 PNG. */
 const PNG = Buffer.from(
@@ -352,7 +352,7 @@ void suite(
       });
 
     before(async () => {
-      home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-import-"));
+      home = await tempDir("vizmode-import-");
       await recordSession(OWL, home, "owl-hunts");
       s = await stack({
         speechKey: "a-key-the-network-guard-never-lets-out",

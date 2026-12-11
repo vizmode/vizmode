@@ -19,6 +19,7 @@ import { Session, storyBundle, storyPage, storyText } from "@vizmode/core";
 import { localHost, loadShaper } from "@vizmode/host-local";
 import { FONT_FILES } from "@vizmode/scene";
 import { harfbuzz, subsetFont } from "../src/exporter/subset.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const { values } = parseArgs({
   options: { top: { type: "string", default: "6" } },
@@ -52,7 +53,7 @@ for (const id of await fs.readdir(from)) {
 ids.sort((a, b) => b[1] - a[1]);
 const chosen = ids.slice(0, Number(values.top));
 
-const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-export-cpu-"));
+const home = await tempDir("vizmode-export-cpu-");
 const root = path.join(home, "sessions");
 const template = await fs.readFile(
   path.join(here, "dist/public/viewer/export.html"),

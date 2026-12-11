@@ -23,7 +23,6 @@ import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -39,6 +38,7 @@ import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { exportVideo, findFfmpeg } from "../src/video.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
+import { tempDir, tempDirSync } from "../test/temp.ts";
 
 const run = promisify(execFile);
 const ffmpeg = await findFfmpeg().catch(() => null);
@@ -258,10 +258,10 @@ void suite(
     let local: string;
     /** Every request the server saw, by path. */
     const requests: string[] = [];
-    const out = process.env["VIZMODE_E2E_OUT"] ?? os.tmpdir();
+    const out = process.env["VIZMODE_E2E_OUT"] ?? tempDirSync("vizmode-shots-");
 
     before(async () => {
-      root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-video-"));
+      root = await tempDir("vizmode-video-");
       session = await story(root);
       plan = planVideo(session.player(), session.record.beats, 30);
       // The site's player, and the story's content beside its narration.

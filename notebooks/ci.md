@@ -306,3 +306,33 @@ The deploy waits on the fast lane, so its length is how long every deploy waits.
 | 48708727408 | 9b3a52b, daily cap reweighed | 147 | 84 | 44 | 103–134 | 58–83 |
 
 A share's job is: setup 11–16 s, build 29–31 s, the ffmpeg wait 0–1 s, then its tests. *CI* takes 2–3 s after the last share. So a run takes 2:18–2:41, against 9:07–9:43 before.
+
+## 2026-12-10: tests leave their temporary homes behind (#184, session `03a8833d`)
+
+A day of test runs left over 20,000 folders, about 18 GB, in the Mac's temporary directory. **The cause:** about 60 test, e2e and bench files each made a home with `mkdtemp(os.tmpdir())`. Most never removed it, and the rest removed it only at the end of a test that passed. A failure, a timeout or a Ctrl-C left the home behind, and so did every top-level `const root = await fs.mkdtemp(...)`. Four other things leaked as well:
+
+- Chrome for Testing keeps its profile lock, a socket, in a folder of its own: `com.google.chrome.for.testing.*`. On macOS it finds that folder through `MAC_CHROMIUM_TMPDIR`, not `TMPDIR`, and leaves it behind even after a clean `browser.close()`. Every Chromium launch left one; 506 were on disk.
+- `video.e2e.ts` and `sandbox.e2e.ts` wrote their screenshots and videos straight into the temporary directory when `VIZMODE_E2E_OUT` was unset.
+- `after-commit.test.ts` and `naming.test.ts` used a temporary folder as the sessions root. The series file is kept beside the root (`series.ts`), so every run wrote one shared `series.json` at the top of the temporary directory.
+- Production code under test makes kept folders: `sessionTemp`'s exports and `review page`. So do wrangler's harness (`miniflare-*`) and Playwright, when their process is killed.
+
+**The fix, in two layers.**
+- `packages/host-local/test/temp.ts`: `tempDir(prefix)` and `tempDirSync(prefix)` make every temporary folder in the tests, e2e, benches and scripts. They remove it when the process ends: on exit, after an uncaught error, and on SIGINT, SIGTERM or SIGHUP, after which the signal is raised again so the process still ends by it. Under `node --test` each file is a process, so a test's home lasts until its file is done. Removal after each test was tried first, with node:test's `after`. Called in a `before` hook, `after` belongs to the hook, so it took suites' homes away before their tests ran: nine tests failed. Hence the process scope. `launch.ts` gives each Chromium a `MAC_CHROMIUM_TMPDIR` of its own and removes it when the browser disconnects. The two sessions roots are now `<temp>/sessions`, and the e2e shots go to a temporary folder.
+- `packages/host-local/test/with-temp.ts` is a wrapper. `pnpm test`, `pnpm test:file` and `pnpm e2e` run through it, and so does e2e.yml. It makes `vizmode-run-<pid>-*`, sets `TMPDIR`, `TMP`, `TEMP` and `MAC_CHROMIUM_TMPDIR` to it for every process the run starts (servers, engines, browsers, harnesses), passes signals on, and removes the folder when Node ends. It ends with Node's code or signal. A run killed outright (SIGKILL) leaves its folder, and the next run sweeps any `vizmode-run-<pid>-*` whose process is gone.
+
+**The check:** `temp.test.ts` fails if any `.ts` file under a package's `test`, `e2e` or `scripts` calls `mkdtemp`, `tmpdir()` or reads `TMPDIR`, with six exceptions, each with its reason. The exceptions are the helper, the wrapper, the test itself, the engine escape probe, and `drive.ts` and `review.ts`, whose output the person opens. It also checks that a folder goes when its process ends, throws, or is interrupted or terminated, and that a home made in a suite's `before` lasts through the suite's tests. For the wrapper, it checks the exit code and signal, the removal, and the sweep of a dead run's folder (but not a live one's). Failing a run on whatever is left in the run's folder would not be reliable: production exports and the harness's state legitimately land there. So the wrapper removes them, and the static check stops new leaks at the source.
+
+**Measured** on this Mac, origin/main `0c469bd9` against the branch, each run in an empty `TMPDIR` of its own. The machine was shared: other sessions were running e2e in their own worktrees, with load averages up to 212.
+
+| run | before: left behind | after: left behind |
+| --- | --- | --- |
+| `pnpm test` | 36 entries, 38 MB: 33 homes, 2 exports, `series.json` | 0 |
+| `pnpm e2e` | 67 entries, 47 MB: 26 `vizmode-e2e`, 23 `vizmode-app`, 2 offline logs, 5 other homes and output folders, 11 screenshots and videos at the top | 0 |
+| Chrome lock folders in the real temporary directory, during `pnpm e2e` | 69 new | none from this run (9 appeared, each dated to another worktree's `live.e2e.ts` running without the wrapper) |
+| bare `node --test` on the unit tests, no wrapper | n/a | 2 entries, 8 KB: two `sessionTemp` exports from the cli suite, cancelled by its 120 s timeout under load |
+
+Near the end of the run, the wrapper's folder held 2 `miniflare-*`, 2 session exports and `series.json` (since fixed in `naming.test.ts`), 4 MB in all, for the unit run. For e2e it held up to 56 MB mid-run: app.e2e's homes, which go when its file ends.
+
+The unit tests took 177 s after against 416 s before, all 3,205 passing, but the load differed too much between the runs to credit the change. Before: 2 failed and 2 were cancelled (the cli suite's 120 s timeout, voice-gate, chunks). After, e2e had 144 of 145 passing: WebKit's "Allow, Deny and the stand-in land where their forms are answered" timed out, as it did in the run before, along with "sound idle lets the audio device go". Both are flakes on a loaded machine, not this change.
+
+What was on disk from before is left alone: about 5,300 entries in this Mac's temporary directory, many of them other programs'. Deleting them is the owner's call. Test leftovers carry the `vizmode-*`, `com.google.chrome.for.testing.*`, `playwright*` and `miniflare-*` prefixes.

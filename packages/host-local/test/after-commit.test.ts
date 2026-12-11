@@ -10,8 +10,6 @@
  */
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
@@ -32,9 +30,11 @@ import {
 } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-after-"));
+// The sessions' folder of a home: the series are kept beside it.
+const root = path.join(await tempDir("vizmode-after-"), "sessions");
 let counter = 0;
 
 /**
