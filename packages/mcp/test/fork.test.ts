@@ -716,41 +716,43 @@ void suite(
       assert.match(
         carried.text,
         new RegExp(
-          `^ok: a new story, empty, with 2 components and 1 module from "Lanes" \\(${lanes}\\): Seq, with Lane, palette, which it uses\\. They are pending, `,
+          `^ok: a new story, empty, with 2 components and 1 module from "Lanes" \\(${lanes}\\): Seq, with Lane, palette, which it uses\\. They are carried: `,
         ),
       );
       // Its readout states them as carried, in their own words (#174).
       const CARRIED =
-        /^components: Seq, Lane, palette pending, carried from the story before\. The next check or beat takes what is pending unless it names it$/m;
+        /^components: Seq, Lane, palette carried from the story before\. The next beat or draft takes what is carried unless it names it$/m;
       assert.match(carried.text, CARRIED);
       const fresh = sessionOf(carried.text);
       assert.notEqual(fresh, lanes);
-      const pending = await rowsOf(
+      const carriedRows = await rowsOf(
         s,
         "StoryDomain",
         fresh,
-        "SELECT name, source FROM Pending ORDER BY name",
+        "SELECT name, source FROM Carried ORDER BY name",
       );
       assert.deepEqual(
-        pending.map((r) => [r["name"], r["source"]]),
+        carriedRows.map((r) => [r["name"], r["source"]]),
         [
           ["Lane", LANE],
           ["Seq", SEQ],
           ["palette", PALETTE],
         ],
       );
-      // A check that draws with them, unchanged, still says so.
-      const checked = await call(ada.client, "scene_check", {
+      // A draft that draws with them, unchanged, still says so: it
+      // takes none of them.
+      const drafted = await call(ada.client, "scene_beat", {
+        draft: true,
         script: [
           { say: "Three names stand in a ring." },
           { add: { id: "s", use: "Seq" } },
         ],
         session: fresh,
       });
-      assert.equal(checked.isError, false, checked.text);
-      assert.match(checked.text, CARRIED);
+      assert.equal(drafted.isError, false, drafted.text);
+      assert.match(drafted.text, CARRIED);
       // The first beat draws with them, without their sources, and its
-      // readout says nothing of components once none is pending.
+      // readout says nothing of components once none is carried.
       const drawn = await call(ada.client, "scene_beat", {
         script: [
           { say: "Three names stand in a ring." },
@@ -839,14 +841,14 @@ void suite(
         /^ok: a new story, copied from "A ring of names": 1 beat .* It also has 1 component and 1 module from "Lanes" \([\w-]+\): Lane, with palette, which it uses\./,
       );
       const copy = sessionOf(joined.text);
-      const pending = await rowsOf(
+      const carriedRows = await rowsOf(
         s,
         "StoryDomain",
         copy,
-        "SELECT name FROM Pending ORDER BY name",
+        "SELECT name FROM Carried ORDER BY name",
       );
       assert.deepEqual(
-        pending.map((r) => r["name"]),
+        carriedRows.map((r) => r["name"]),
         ["Lane", "palette"],
       );
       const [row] = await rowsOf(

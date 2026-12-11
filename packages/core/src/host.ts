@@ -13,7 +13,7 @@ import type { Engine } from "./jobs.ts";
 import type { SeriesKeeper } from "./series.ts";
 import type { Concurrency } from "./speech.ts";
 import type {
-  CheckedBeat,
+  Draft,
   SessionRecord,
   ViewerEvent,
   ViewerMessage,
@@ -34,25 +34,22 @@ export interface SessionStore {
   readEvents(): Promise<ViewerEvent[]>;
   clearEvents(): Promise<void>;
   /**
-   * Components a check compiled that no beat has committed yet, by
-   * name, as the session holds them between a check and its commit.
-   * A host whose session can leave memory between the two, as a
-   * Durable Object can be evicted, keeps them here; without these the
-   * session keeps them in memory only, as the local server does, where
-   * the process outlives the conversation's checks.
+   * Components scene_new carried in that no beat has committed yet, by
+   * name. A host whose session can leave memory between the two, as a
+   * Durable Object can be evicted, or whose server restarts, keeps them
+   * here; without these the session keeps them in memory only.
    */
-  loadPending?(): Promise<Record<string, string>>;
-  /** Replaces what is pending, whole; an empty record clears it. */
-  savePending?(pending: Readonly<Record<string, string>>): Promise<void>;
+  loadCarried?(): Promise<Record<string, string>>;
+  /** Replaces what is carried, whole; an empty record clears it. */
+  saveCarried?(carried: Readonly<Record<string, string>>): Promise<void>;
   /**
-   * The checks the story holds, oldest first, whose beats scene_beat
-   * with "checked" commits, kept beside what is pending and for the
-   * same reason: a host without these keeps them in memory only, and a
-   * check from before the server started is gone.
+   * The story's drafts, oldest first, kept beside its record for the
+   * same reason: a draft outlives a restart or an eviction. A host
+   * without these keeps them in memory only.
    */
-  loadChecks?(): Promise<readonly CheckedBeat[]>;
-  /** Replaces the checks held, whole; an empty list forgets them. */
-  saveChecks?(checks: readonly CheckedBeat[]): Promise<void>;
+  loadDrafts?(): Promise<readonly Draft[]>;
+  /** Replaces the drafts, whole; an empty list forgets them. */
+  saveDrafts?(drafts: readonly Draft[]): Promise<void>;
 }
 
 /** Pushes committed changes to every viewer of the session. */

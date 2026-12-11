@@ -174,8 +174,11 @@ void suite("a fault before a commit is said in words (#149)", () => {
       },
     });
     const s = await Session.open(id, { ...base, engine });
-    for (const how of ["submit", "check"] as const) {
-      const r = how === "submit" ? await s.submit(BEAT) : await s.check(BEAT);
+    for (const how of ["submit", "draft"] as const) {
+      const r =
+        how === "submit"
+          ? await s.submit(BEAT)
+          : await s.draft({ ...BEAT, draft: true });
       assert.equal(r.ok, false, how);
       assert.ok(!r.ok && r.fault === true, how);
       assert.deepEqual(r.errors, [failedBefore(how, false)], how);
@@ -187,7 +190,7 @@ void suite("a fault before a commit is said in words (#149)", () => {
     // The stack, every frame of it, is on the error log.
     assert.equal(errors.length, 2, errors.join("\n---\n"));
     for (const line of errors) {
-      assert.match(line, new RegExp(`^fault in ${id}: (submit|check): `));
+      assert.match(line, new RegExp(`^fault in ${id}: (submit|draft): `));
       assert.match(line, /at Session\.#plan \(file:.*session\.ts:1180:22\)/);
     }
   });
@@ -211,7 +214,7 @@ void suite("a fault before a commit is said in words (#149)", () => {
     const sentences = [
       failedBefore("submit", false),
       failedBefore("submit", true),
-      failedBefore("check", false),
+      failedBefore("draft", false),
       failedBefore("remove", false, "b3"),
       failedBefore("remove", true, "b3"),
       RESET_FAILED,
@@ -303,7 +306,7 @@ void suite("no tool's answer carries a stack frame (#149)", () => {
           name: tool.name,
           arguments: {
             ...argsFor(tool.inputSchema as never),
-            ...(tool.name === "scene_beat" || tool.name === "scene_check"
+            ...(tool.name === "scene_beat"
               ? { script: [{ say: "A line." }] }
               : {}),
           },

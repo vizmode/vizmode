@@ -128,12 +128,12 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
     session ??= /^session: ([\w-]+)$/m.exec(
       r.content.map((c) => c.text ?? "").join("\n"),
     )?.[1];
-    // A check's id is random, so two servers give the same check two.
+    // A draft's id is random, so two servers give the same draft two.
     calls.push([
       `${name} ${JSON.stringify(args).slice(0, 40)}`,
       `${r.isError === true ? "(error) " : ""}${text}`.replace(
-        /(?<![\w#])c[0-9a-f]{6}(?!\w)/g,
-        "c······",
+        /(?<![\w#])d[0-9a-f]{6}(?!\w)/g,
+        "d······",
       ),
     ]);
   };
@@ -142,13 +142,13 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
     await call("scene_guide", { topic: t });
   }
   await call("scene_get");
-  await call("scene_check", BAD);
+  await call("scene_beat", { ...BAD, draft: true });
   await call("scene_beat", BAD);
   await call("scene_show");
   await call("scene_beat", BEAT);
   await call("scene_library");
   await call("scene_library", { name: "Plot" });
-  await call("scene_check", WARN);
+  await call("scene_beat", { ...WARN, draft: true });
   await call("scene_beat", WARN);
   await call("scene_get");
   // A new story, and a link that names none: the new story's name is
@@ -423,7 +423,7 @@ void suite(
       for (const [i, tool] of unvoiced.tools.entries()) {
         const root = hosted.tools[i]!;
         const name = String(tool["name"]);
-        if (name === "scene_beat" || name === "scene_check") {
+        if (name === "scene_beat") {
           assert.doesNotMatch(String(pronounce(tool)), /voice|aloud/, name);
           assert.match(String(pronounce(root)), /The voice reads/, name);
         }
@@ -431,7 +431,7 @@ void suite(
         const { description: was, inputSchema: wasSchema, ...wasRest } = root;
         assert.deepEqual(rest, wasRest, name);
         assert.equal(description, described[name] ?? was, name);
-        if (name !== "scene_beat" && name !== "scene_check") {
+        if (name !== "scene_beat") {
           assert.deepEqual(inputSchema, wasSchema, name);
         }
       }

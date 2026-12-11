@@ -306,18 +306,23 @@ void suite("series over MCP on this computer", () => {
       assert.ok(r.isError, JSON.stringify(series));
       assert.match(r.text, /^rejected; nothing was committed/m);
       assert.match(r.text, error, r.text);
-      // A check refuses it the same way, and makes nothing either.
-      const checked = await call("scene_check", { story: { series }, ...MORE });
+      // A draft refuses it the same way, and makes nothing either.
+      const checked = await call("scene_beat", {
+        story: { series },
+        ...MORE,
+        draft: true,
+      });
       assert.ok(checked.isError);
       assert.match(checked.text, error);
     }
     assert.equal(await beats(), 1);
     assert.deepEqual(await book(), before);
 
-    // A check of a good one weighs it and makes nothing.
-    const fine = await call("scene_check", {
+    // A draft of a good one weighs it and makes nothing.
+    const fine = await call("scene_beat", {
       story: { series: "Checked only" },
       ...MORE,
+      draft: true,
     });
     assert.ok(!fine.isError, fine.text);
     assert.deepEqual(await book(), before);

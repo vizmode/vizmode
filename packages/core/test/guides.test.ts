@@ -50,7 +50,7 @@ void suite("guides", () => {
     }
   });
 
-  void test("the guides teach depth, picking parts, leaders' angles, the check's words and parts lists", () => {
+  void test("the guides teach depth, picking parts, leaders' angles, the draft's words and parts lists", () => {
     const threeD = guideText("3d", STANDARD_COMPONENTS);
     assert.match(threeD, /"fog": 0\.5 fades each strand along its length/);
     assert.match(threeD, /A strand keeps its width all along/);
@@ -64,7 +64,7 @@ void suite("guides", () => {
     );
     assert.match(
       guideText("motion", STANDARD_COMPONENTS),
-      /give scene_check "at": the words to draw it at/,
+      /give its draft "at": the words to draw it at/,
     );
   });
 

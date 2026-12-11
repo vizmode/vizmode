@@ -22,7 +22,7 @@ const cli = new URL("../src/cli.ts", import.meta.url).pathname;
 
 // Each test ends within two minutes, even if a command it runs hangs.
 void suite("the vizmode command", { timeout: 120_000 }, () => {
-  void test("check, frame and film write nothing where they run unless asked", async () => {
+  void test("beat --draft, frame and film write nothing where they run unless asked", async () => {
     const home = await tempDir("vizmode-cli-");
     const cwd = await tempDir("vizmode-cwd-");
     const beat = path.join(home, "beat.json");
@@ -47,8 +47,16 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
       assert.ok(match !== null, `no path in ${out}`);
       return match[1]!;
     };
-    const checked = printed(await vizmode("check", beat));
-    await vizmode("beat", beat);
+    const drafted = await vizmode("beat", "--draft", beat);
+    const checked = printed(drafted);
+    // The draft is kept with the story, so the next command commits it
+    // by its id alone.
+    const id = /^kept as draft (d[0-9a-f]{6}): /m.exec(drafted)?.[1];
+    assert.ok(id !== undefined, drafted);
+    assert.match(
+      await vizmode("beat", JSON.stringify({ commit: id })),
+      new RegExp(`^ok: committed b1, draft ${id} in \\d+ ms$`, "m"),
+    );
     const framed = printed(await vizmode("frame"));
     const filmed = printed(await vizmode("film", "--frames", "2"));
     for (const file of [checked, framed, filmed]) {
@@ -59,7 +67,9 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
     // -o still writes where it says.
     const asked = path.join(cwd, "end.png");
     assert.equal(
-      printed(await vizmode("check", beat, "--replace", "b1", "-o", asked)),
+      printed(
+        await vizmode("beat", "--draft", beat, "--replace", "b1", "-o", asked),
+      ),
       asked,
     );
     assert.deepEqual(await fs.readdir(cwd), ["end.png"]);

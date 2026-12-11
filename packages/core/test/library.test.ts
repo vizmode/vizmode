@@ -44,7 +44,7 @@ void suite("edits to a committed component", () => {
     assert.deepEqual(r.edited, ["Lockstitch"]);
   });
 
-  void test("name every edit that misses at once, and say a pending source is the one edited", () => {
+  void test("name every edit that misses at once, and say a held source, such as a carried one, is the one edited", () => {
     const errors = errorsOf(
       resolveEdits(
         {
@@ -58,7 +58,13 @@ void suite("edits to a committed component", () => {
         },
         SOURCES,
         {
-          pending: { Lockstitch: SOURCES.Lockstitch.replace("gold", "pink") },
+          held: {
+            sources: {
+              Lockstitch: SOURCES.Lockstitch.replace("gold", "pink"),
+            },
+            what: (name) => `${name}'s carried source`,
+            read: () => "Edits go to a carried component's source",
+          },
           latest: "b3",
         },
       ),
@@ -66,12 +72,12 @@ void suite("edits to a committed component", () => {
     assert.equal(errors.length, 3, errors.join("\n"));
     assert.match(
       errors[0]!,
-      /^library\.Lockstitch\.edits\[0\]: "old" is not in Lockstitch's pending source\b/,
+      /^library\.Lockstitch\.edits\[0\]: "old" is not in Lockstitch's carried source\b/,
     );
     assert.match(errors[1]!, /^library\.Lockstitch\.edits\[1\]: /);
     assert.match(
       errors[2]!,
-      /^library\.Lockstitch\.edits\[2\]: .*Edits go to a component's pending source while it has one/,
+      /^library\.Lockstitch\.edits\[2\]: .*Edits go to a carried component's source/,
     );
   });
 

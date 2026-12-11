@@ -53,6 +53,13 @@ import {
   viewer,
 } from "./stack.ts";
 
+/** The id of the draft a draft's answer kept, as it says to commit it. */
+function draftOf(text: string): string {
+  const found = /scene_beat \{"commit": "(d[0-9a-f]{6})"\}/.exec(text)?.[1];
+  assert.ok(found !== undefined, text);
+  return found;
+}
+
 void suite(
   "vizmode-mcp in workerd, behind vizmode-auth",
   { skip: !built && "run pnpm build first" },
@@ -117,7 +124,7 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("a signed-in client commits, checks, reads out, frames and films, and its person's viewer receives the beat", async () => {
+    void test("a signed-in client commits, drafts, reads out, frames and films, and its person's viewer receives the beat", async () => {
       const { client, browser } = await person(s, "ada@example.com");
       try {
         const { tools } = await client.listTools();
@@ -125,7 +132,6 @@ void suite(
           tools.map((t) => t.name).sort(),
           [
             "scene_beat",
-            "scene_check",
             "scene_export",
             "scene_feedback",
             "scene_film",
@@ -158,10 +164,13 @@ void suite(
         assert.equal(page.status, 200);
         assert.match(await page.text(), /<script/);
         const v = await viewer(s, browser, id);
-        const checked = await call(client, "scene_check", BEAT);
-        assert.equal(checked.isError, false, checked.text);
-        pngOf(checked.content);
-        assert.equal(v.messages.length, 0, "a check is shown to no viewer");
+        const drafted = await call(client, "scene_beat", {
+          ...BEAT,
+          draft: true,
+        });
+        assert.equal(drafted.isError, false, drafted.text);
+        pngOf(drafted.content);
+        assert.equal(v.messages.length, 0, "a draft is shown to no viewer");
 
         const rejected = await call(client, "scene_beat", {
           script: [{ say: "Nothing." }, { add: { id: "x", use: "Nope" } }],
@@ -238,20 +247,25 @@ void suite(
           [{ camera: { center: "a" } }, /camera\.center: a point, \[x, y\]/],
         ];
         for (const [step, message] of cases) {
-          for (const tool of ["scene_check", "scene_beat"]) {
-            const r = await call(client, tool, { script: [line, step] });
-            assert.equal(r.isError, true, `${tool}: ${r.text}`);
-            assert.match(r.text, message, `${tool}: ${r.text}`);
+          for (const draft of [{ draft: true }, {}]) {
+            const how = "draft" in draft ? "draft" : "commit";
+            const r = await call(client, "scene_beat", {
+              script: [line, step],
+              ...draft,
+            });
+            assert.equal(r.isError, true, `${how}: ${r.text}`);
+            assert.match(r.text, message, `${how}: ${r.text}`);
             assert.doesNotMatch(
               r.text,
               /a fault in VizMode|internal error|\.js:\d+|\.ts:\d+/,
-              `${tool}: ${r.text}`,
+              `${how}: ${r.text}`,
             );
           }
         }
         // The square wave plays.
-        const square = await call(client, "scene_check", {
+        const square = await call(client, "scene_beat", {
           script: [line, { play: { notes: ["C4"], wave: "square" } }],
+          draft: true,
         });
         assert.equal(square.isError, false, square.text);
       } finally {
@@ -920,38 +934,44 @@ void suite(
       }
     });
 
-    void test("components a check left pending survive their story's eviction", async () => {
+    void test("a draft's own components survive their story's eviction, and commit only with it", async () => {
       const { client } = await person(s, "ada@example.com", true);
       try {
         const id = sessionOf((await call(client, "scene_get")).text);
-        const checked = await call(client, "scene_check", {
+        const script = [
+          { say: "Three rings." },
+          {
+            add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
+          },
+        ];
+        const drafted = await call(client, "scene_beat", {
           session: id,
           library: { Ring: RING },
-          script: [
-            { say: "Three rings." },
-            {
-              add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
-            },
-          ],
+          script,
+          draft: true,
         });
-        assert.equal(checked.isError, false, checked.text);
+        assert.equal(drafted.isError, false, drafted.text);
+        const draft = draftOf(drafted.text);
         await s.server.getWorker().evictDurableObject("StoryDomain", {
           name: id,
           webSockets: "close",
         });
-        // The beat sends no library: it commits the Ring the check sent.
+        // A beat that sends no library has no Ring: it is the draft's.
+        const other = await call(client, "scene_beat", { session: id, script });
+        assert.equal(other.isError, true, other.text);
+        assert.ok(
+          other.text.includes(
+            `Ring is draft ${draft}'s own, and a draft's components commit only with it`,
+          ),
+          other.text,
+        );
+        // Committed, the draft brings it.
         const committed = await call(client, "scene_beat", {
           session: id,
-          script: [
-            { say: "Three rings." },
-            {
-              add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
-            },
-          ],
+          commit: draft,
         });
         assert.equal(committed.isError, false, committed.text);
         assert.match(committed.text, /committed b1/);
-        assert.match(committed.text, /Ring/);
         const readout = await call(client, "scene_get", { session: id });
         assert.match(readout.text, /library v1: Ring/);
       } finally {
@@ -960,7 +980,7 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("a component's one current source, hosted: a refused beat keeps nothing, edits go to the pending source, and a fix holds from its beat on", async () => {
+    void test("a component's one current source, hosted: a draft's edits go to the current source, a refused beat keeps nothing, and the draft's fix holds from its beat on", async () => {
       const { client } = await person(s, "ada@example.com", true);
       const r = (radius: string) => ({
         Ring: { edits: [{ old: "circle(0.3", new: `circle(${radius}` }] },
@@ -983,16 +1003,21 @@ void suite(
           script: [{ say: "Larger." }],
         });
         assert.equal(b2.isError, false, b2.text);
-        const checked = await call(client, "scene_check", {
+        // A draft in place of b1: its edits go to the current source,
+        // b2's.
+        const drafted = await call(client, "scene_beat", {
           session: id,
-          // Edits go to the current source, b2's.
+          replace: "b1",
           library: {
             Ring: { edits: [{ old: "circle(0.4", new: "circle(0.5" }] },
           },
-          script: [{ say: "Larger still." }],
+          script: [{ say: "Two rings." }, rings],
+          draft: true,
         });
-        assert.equal(checked.isError, false, checked.text);
-        // Refused, with a null for the pending Ring: it is still pending.
+        assert.equal(drafted.isError, false, drafted.text);
+        const draft = draftOf(drafted.text);
+        // Refused, with a null for Ring: nothing changes, the draft's
+        // Ring least of all.
         const refusedBeat = await call(client, "scene_beat", {
           session: id,
           replace: "b1",
@@ -1004,31 +1029,42 @@ void suite(
           name: id,
           webSockets: "close",
         });
+        // The story's Ring is b2's still: the draft's is its own.
         const shown = await call(client, "scene_library", {
           session: id,
           name: "Ring",
         });
-        assert.match(shown.text, /^Ring is pending, as the last check left it/);
-        assert.match(shown.text, /circle\(0\.5/);
-        // A bare replacement of b1 takes it, from b1 on: b2's copy gives way.
+        assert.match(shown.text, /circle\(0\.4/);
+        // Its commit puts it in place of b1, from b1 on: b2's copy
+        // gives way.
         const fixed = await call(client, "scene_beat", {
           session: id,
-          replace: "b1",
+          commit: draft,
         });
         assert.equal(fixed.isError, false, fixed.text);
-        assert.match(fixed.text, /It took Ring as last checked\./);
+        assert.ok(
+          fixed.text.includes(
+            `It is draft ${draft}, which begins "Two rings."`,
+          ),
+          fixed.text,
+        );
         assert.match(
           fixed.text,
           /note: Ring: b2 had a copy of Ring of its own, older than this one; from b1 on every beat draws this Ring/,
         );
         assert.doesNotMatch(fixed.text, /\nversions:/);
+        const now = await call(client, "scene_library", {
+          session: id,
+          name: "Ring",
+        });
+        assert.match(now.text, /circle\(0\.5/);
       } finally {
         await client.close();
       }
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("a checked beat commits after its story's eviction, once, with lean readouts after the first", async () => {
+    void test("a draft commits after its story's eviction, once, with lean readouts after the first", async () => {
       const { client } = await person(s, "ada@example.com", true);
       try {
         const id = sessionOf((await call(client, "scene_get")).text);
@@ -1041,29 +1077,27 @@ void suite(
             },
           ],
         };
-        const checked = await call(client, "scene_check", {
+        const drafted = await call(client, "scene_beat", {
           session: id,
           ...rings,
+          draft: true,
         });
-        assert.equal(checked.isError, false, checked.text);
-        const check = /scene_beat \{"checked": "(c[0-9a-f]{6})"\}/.exec(
-          checked.text,
-        )?.[1];
-        assert.ok(check !== undefined, checked.text);
+        assert.equal(drafted.isError, false, drafted.text);
+        const draft = draftOf(drafted.text);
         await s.server.getWorker().evictDurableObject("StoryDomain", {
           name: id,
           webSockets: "close",
         });
-        // The story kept the check in storage, by its id: the beat is not
-        // sent again.
+        // The story kept the draft in storage, by its id: the beat is
+        // not sent again.
         const committed = await call(client, "scene_beat", {
           session: id,
-          checked: check,
+          commit: draft,
         });
         assert.equal(committed.isError, false, committed.text);
         assert.ok(
           committed.text.includes(
-            `committed b1. It is check ${check}'s beat, which begins "Three rings.". It took Ring as last checked.`,
+            `committed b1. It is draft ${draft}, which begins "Three rings.".`,
           ),
           committed.text,
         );
@@ -1076,16 +1110,15 @@ void suite(
         });
         const again = await call(client, "scene_beat", {
           session: id,
-          checked: true,
+          commit: draft,
         });
         assert.equal(again.isError, true);
-        assert.match(
-          again.text,
-          new RegExp(
-            `error: checked: check ${check} is committed already, as b1; check the next beat, or send it whole`,
+        assert.ok(
+          again.text.includes(
+            `error: commit: draft ${draft} is committed already, as b1; to change b1, send {"replace": "b1", "edits": [...]}, with "draft": true to see the change first`,
           ),
+          again.text,
         );
-        // Without the memory-only note: this store keeps checks.
         const next = await call(client, "scene_beat", {
           session: id,
           script: [{ say: "And again." }],
@@ -1109,7 +1142,7 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("calls sent together reach the story's object at once, and true never commits a check its author had not read (#185)", async () => {
+    void test("calls sent together reach the story's object at once, and a commit commits exactly the draft it names (#185)", async () => {
       const { client } = await person(s, "ada@example.com", true);
       try {
         const id = sessionOf((await call(client, "scene_get")).text);
@@ -1119,81 +1152,62 @@ void suite(
             { say },
             { add: { id: `d${x}`, use: "Dot", props: { at: [x, 0] } } },
           ],
+          draft: true,
         });
-        const idOf = (text: string) => {
-          const found = /scene_beat \{"checked": "(c[0-9a-f]{6})"\}/.exec(
-            text,
-          )?.[1];
-          assert.ok(found !== undefined, text);
-          return found;
-        };
-        const december = idOf(
-          (await call(client, "scene_check", beat("In December.", -1))).text,
+        const december = draftOf(
+          (await call(client, "scene_beat", beat("In December.", -1))).text,
         );
-        // One batch: the next beat's check, and true. The object runs
-        // them in the order they arrive, and the check may even answer
-        // before true arrives, as it did on CI. Whatever the order, true
-        // never commits the day-length beat: it is refused, naming both,
-        // or, arriving before the second check, commits December.
+        // One batch: the next beat's draft, and December's commit. The
+        // object runs them in the order they arrive, and the draft may
+        // even answer before the commit arrives, as it did on CI.
+        // Whatever the order, the commit commits December, and the
+        // day-length beat stays a draft.
         const [next, sent] = await Promise.all([
-          call(client, "scene_check", beat("Day length.", 1)),
-          call(client, "scene_beat", { session: id, checked: true }),
+          call(client, "scene_beat", beat("Day length.", 1)),
+          call(client, "scene_beat", { session: id, commit: december }),
         ]);
         assert.equal(next.isError, false, next.text);
-        const day = idOf(next.text);
-        if (sent.isError) {
-          assert.ok(
-            sent.text.includes(
-              `error: checked: true stands for the one check held since the latest commit, and 2 are held: ${december} ("In December.", as the first beat), ${day} ("Day length.", as the first beat). Send the id of the one to commit, as "checked": "${day}"`,
-            ),
-            sent.text,
-          );
-          const commit = await call(client, "scene_beat", {
-            session: id,
-            checked: december,
-          });
-          assert.equal(commit.isError, false, commit.text);
-          assert.ok(
-            commit.text.includes(
-              `It is check ${december}'s beat, which begins "In December."`,
-            ),
-            commit.text,
-          );
-        } else {
-          assert.ok(
-            sent.text.includes(`It is check ${december}'s beat`),
-            sent.text,
-          );
-        }
+        const day = draftOf(next.text);
+        assert.notEqual(day, december);
+        assert.equal(sent.isError, false, sent.text);
+        assert.ok(
+          sent.text.includes(
+            `committed b1. It is draft ${december}, which begins "In December."`,
+          ),
+          sent.text,
+        );
         const b1 = await call(client, "scene_get", { session: id, beat: "b1" });
         assert.match(b1.text, /"say":"In December\."/);
-        assert.match(
-          (await call(client, "scene_get", { session: id })).text,
-          /after b1 \(1 beat\)/,
-        );
-        // The order CI ran, made certain: both checks answered before
-        // true is sent. Two are held, so true is refused.
-        const march = idOf(
-          (await call(client, "scene_check", beat("In March.", 2))).text,
-        );
-        const april = idOf(
-          (await call(client, "scene_check", beat("In April.", 3))).text,
-        );
-        const both = await call(client, "scene_beat", {
-          session: id,
-          checked: true,
-        });
-        assert.equal(both.isError, true, both.text);
+        const readout = (await call(client, "scene_get", { session: id })).text;
+        assert.match(readout, /after b1 \(1 beat\)/);
         assert.ok(
-          both.text.includes(
-            `and 2 are held: ${march} ("In March.", after b1), ${april} ("In April.", after b1)`,
+          readout.includes(
+            `drafts (the user sees none): ${day} ("Day length.", `,
           ),
-          both.text,
+          readout,
         );
-        assert.match(
-          (await call(client, "scene_get", { session: id })).text,
-          /after b1 \(1 beat\)/,
+        // Two drafts answered, then a commit takes the one it names, the
+        // later one.
+        const march = draftOf(
+          (await call(client, "scene_beat", beat("In March.", 2))).text,
         );
+        const april = draftOf(
+          (await call(client, "scene_beat", beat("In April.", 3))).text,
+        );
+        const second = await call(client, "scene_beat", {
+          session: id,
+          commit: april,
+        });
+        assert.equal(second.isError, false, second.text);
+        assert.ok(
+          second.text.includes(
+            `committed b2. It is draft ${april}, which begins "In April."`,
+          ),
+          second.text,
+        );
+        const after = (await call(client, "scene_get", { session: id })).text;
+        assert.match(after, /after b2 \(2 beats\)/);
+        assert.ok(after.includes(`${march} ("In March.", after b1`), after);
       } finally {
         await client.close();
       }

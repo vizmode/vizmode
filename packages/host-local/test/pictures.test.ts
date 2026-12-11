@@ -67,8 +67,8 @@ void suite("pictures to judge text by", () => {
     assert.deepEqual(size(whole.png), [1600, 900]);
     const corner = await s.frame({ width: 1600, region: [4, 2, 8, 4.5] });
     assert.deepEqual(size(corner.png), [1600, 1000]);
-    const checked = await s.check(
-      { script: [{ say: "Again." }] },
+    const checked = await s.draft(
+      { draft: true, script: [{ say: "Again." }] },
       { width: 1600, region: [0, 0, 8, 4.5] },
     );
     assert.ok(checked.ok);
@@ -84,7 +84,7 @@ void suite("pictures to judge text by", () => {
     );
   });
 
-  void test("a check's sheet, at words or swept, draws the region in each tile", async () => {
+  void test("a draft's sheet, at words or swept, draws the region in each tile", async () => {
     const id = "pictures-sheet";
     const s = await Session.open(
       id,
@@ -109,8 +109,14 @@ void suite("pictures to judge text by", () => {
     // each is 56.
     const region = [4, 2, 8, 4.5] as const;
     for (const ask of [{ at: ["appear"] }, { sweep: { k: [1, 2] } }]) {
-      const whole = await s.check({ ...beat, ...ask }, { width: 1600 });
-      const part = await s.check({ ...beat, ...ask }, { width: 1600, region });
+      const whole = await s.draft(
+        { ...beat, ...ask, draft: true },
+        { width: 1600 },
+      );
+      const part = await s.draft(
+        { ...beat, ...ask, draft: true },
+        { width: 1600, region },
+      );
       assert.ok(whole.ok && part.ok, JSON.stringify(ask));
       assert.deepEqual(size(whole.png), [1600, 448 + 56], JSON.stringify(ask));
       assert.deepEqual(size(part.png), [1600, 498 + 56], JSON.stringify(ask));

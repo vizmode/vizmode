@@ -107,7 +107,7 @@ const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)]!;
 };
-const checks = await time(() => s.check(next));
+const checks = await time(() => s.draft({ ...next, draft: true }));
 const beats = await time(async () => {
   const r = await s.submit(next);
   if (r.ok) {
@@ -120,7 +120,7 @@ console.log(
   `open: ${opened.toFixed(0)} ms; first beat, with its components: ${firstBeat.toFixed(0)} ms`,
 );
 console.log(
-  `check: first ${checks[0]!.toFixed(0)} ms, median of the rest ${median(checks.slice(1)).toFixed(0)} ms`,
+  `draft: first ${checks[0]!.toFixed(0)} ms, median of the rest ${median(checks.slice(1)).toFixed(0)} ms`,
 );
 console.log(
   `beat:  first ${beats[0]!.toFixed(0)} ms, median of the rest ${median(beats.slice(1)).toFixed(0)} ms`,

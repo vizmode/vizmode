@@ -1974,3 +1974,47 @@ From three reports, all acknowledged already: "How to tie a bowline" (699cbdc2, 
 - A Knot or Rope helper, and the Writing report's Glyph component. Strokes drawn on in order can now be strands, each with a progress staggered off one param.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,337 tests: 3,336 passed and 1 was skipped. The new tests cover progress and the tip anchors, stretch colors, the bowline's crossing on shared points with its exact points, crossings along vertical segments, and the warning. No test reached ElevenLabs or Anthropic.
+
+## Drafts on scene_beat, by id (#209; 2026-12-11)
+
+**Why.** A check was a draft beat the user could not see yet, kept by a tool of its own (`scene_check`), and a commit reached it through `"checked"`: an id, or `true` for the one held. The owner's verdict: "a separate tool for what's really a state of a beat, with an implicit reference". The pointer was the root of #185 (a batch committed the wrong beat), #186 (readouts offered a check already committed), the ambiguity of `true` and the eight-check buffer. The id fix (#185) patched the pointer; this removes it. Branch `drafts-209`.
+
+**The design, as decided in the issue:**
+- `scene_beat {…beat, "draft": true}` checks the beat as a commit would, draws where it ends, and keeps it as draft `d` and six hex digits, which the user never sees. `"sweep"`, `"at"`, `"parts"`, `"large"` and `"region"` come only with `"draft"`; anywhere else each is refused: `sweep: draws a draft's picture, and a commit draws none; …`.
+- `scene_beat {"draft": "d…", "edits": […]}` revises that draft in place, with `"library"`, `"story"`, `"params"` and `"from"` beside the id joining its own, and draws it again over the story as it now is.
+- `scene_beat {"commit": "d…"}`, with `"edits"` if wanted, commits exactly that draft.
+- A beat with neither commits at once, as before. `scene_check` and `"checked"` are gone, with no alias: `"checked"` is now a key no beat has, and the beat's shape check names it.
+
+**Decisions the issue left to the code:**
+- **A draft keeps its beat whenever its edits apply**, errors and all, so edits fix it without resending it. Edits that do not apply change nothing, and the answer says the draft is as it was. A new draft whose beat cannot be read (a patch's edits miss, a library edit misses, a picture address fails) keeps nothing.
+- **A draft's components are its own.** Its beat's library holds every component it sets, as whole sources, edits applied; `{"draft": "d…", "library": {"Gear": {"edits": […]}}}` edits its copy. No other beat or draft has them until it commits: a beat that uses one is told `Gear is draft d…'s own, and a draft's components commit only with it`, and a library edit to one names the draft. The story-global "pending components" are gone with this. What is left of them is what scene_new carries in from another story, now called carried (`Session.carry`, `carried()`): the next beat or draft takes it unless it names it, as before.
+- **One rule for a commit:** it commits only if it brings no warning the draft did not show. That covers edits beside `"commit"` and a story changed under the draft, a beat committed, replaced or removed since it was checked. A commit always plans the beat again over the story as it is, so a stale draft is re-checked for free. When it fails, or brings a new warning, it is refused with the reasons, and the draft now holds the beat as checked then, this call's edits included, so `{"commit": "d…"}` alone commits it once its warnings are seen. A commit that holds after the story changed says so: `b3 was committed since it was checked, so it was checked again over the story as it now is, and holds.`
+- **Bound:** a story keeps its latest 8 drafts (`DRAFTS_KEPT`), the oldest going first, committed ones included, so a second commit of one says `committed already, as b2`. A commit naming one that is gone says a story keeps its latest 8, and lists the drafts it has.
+- **Readouts:** a draft's answer names it and how to commit it (`ok: draft d88fe0e would commit with no warnings (checked after b1, the latest committed). Commit it: scene_beat {"commit": "d88fe0e"}.`). A commit names the draft and its first line. While a draft is not committed, the scene readout has a line: `drafts (the user sees none): d… ("The next dot.", after b1; b2 was committed since, so its commit checks it again)`. `behind` is now a count of scene_beat calls.
+- **scene_beat's title** is "Write a beat", since it drafts as well as commits. Its annotations stay read-only (it produces the user's explanation) and open-world (it fetches pictures).
+
+**Storage.** Drafts are stored with the story, so they outlive a restart and an eviction. Hosted: migration 0010 renames `HeldCheck` to `Draft` (a row per draft, its JSON) and empties it, since a check's id names nothing now and a held check's beat leaned on components kept apart from it; it renames `Pending` to `Carried`. The store interface is `loadDrafts`/`saveDrafts` and `loadCarried`/`saveCarried`. Local: `drafts.json` and `carried.json` beside `session.json`, written whole in turn with the record's saves. The local server kept checks in memory only, so this is new there: a conversation resumed after a restart commits the draft it named. An explainer holding a draft or carried components counts as begun for the hosted clean-up.
+
+**Everywhere else:** the manual's WORKFLOW (scene_check's text paid for the drafts', and the manual went from 44,993 to 44,691 characters, under its 45,000); the components, motion and code guides; scene_beat's description and fields (each under 900 characters); the server instructions; the annotations table; the hosted first-reply rule (`VIEWED_WORK_TOOLS` is scene_beat and scene_picture, and an unnamed draft is refused there as an unnamed beat is); vizmode.ai/docs; the CLI, where `check` became `beat --draft` and `vizmode beat '{"commit": "d…"}'` commits. One wording bug fixed in passing: a replacement with one later beat said "b2 was checked again after it and still work".
+
+**Left as it is:** the hosted clean-up calls a story that never showed a beat a "draft" (`draftIdleMs`), an internal name for another thing; renaming it means renaming a test setting, so it waits.
+
+**Tests:**
+- `drafts.test.ts` replaces `checked.test.ts`. It covers:
+  - drafts by id, revised in place, and committed exactly, story fields and all;
+  - a draft's own components: edits go to its copy, and no other beat or draft has them;
+  - a commit with a new warning, refused and kept;
+  - stale drafts, re-checked and committed with what changed, or refused with the reasons;
+  - the #185 batch in both orders, with no beat lost;
+  - unknown ids and the bound of 8;
+  - the inspection options refused without a draft, and `"checked"` refused as a key no beat has;
+  - drafts surviving a local restart and an eviction;
+  - the answers over MCP, including a tools list with no scene_check.
+- The other suites moved to drafts with their intent kept. `worker.test.ts` covers a draft and its components surviving the object's eviction, and the batch. `first-reply.test.ts` refuses an unnamed draft on the 2026 protocol. `cli.test.ts` commits a draft from a second process.
+- One bug the migration found and fixed: a beat that named or edited a carried component left the old source carried, for the next beat to take back.
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,361 tests: 3,360 passed and 1 was skipped, with no cli load timeouts. The e2e suites that author beats passed:
+- local (app, live, scripts, export, sandbox): 75 of 75;
+- hosted (pictures, site-security, unvoiced, my-stories, share-view, publish, work-account, voice-minutes): 28 of 28.
+
+No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.

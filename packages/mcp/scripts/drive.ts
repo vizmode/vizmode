@@ -2,7 +2,7 @@
  * Drives a running vizmode-mcp as Claude Code does, with the MCP SDK's
  * client over Streamable HTTP: it signs in through vizmode-auth's
  * stand-in provider with the SDK's OAuth support, commits a short story
- * of two beats, checks a third, reads the scene, and draws a frame and
+ * of two beats, drafts a third, reads the scene, and draws a frame and
  * a film, and writes the pictures to a folder to be looked at.
  *
  * Run `pnpm dev` first, then
@@ -135,9 +135,10 @@ for (const beat of STORY) {
   await call("scene_beat", beat);
 }
 await save(
-  "check.png",
-  await call("scene_check", {
-    script: [{ say: "A check, never committed." }, { pulse: "sky" }],
+  "draft.png",
+  await call("scene_beat", {
+    draft: true,
+    script: [{ say: "A draft, never committed." }, { pulse: "sky" }],
   }),
 );
 await call("scene_get");

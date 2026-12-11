@@ -53,7 +53,7 @@ async function session(): Promise<Session> {
 }
 
 /** A beat of one line, then `step`. */
-function beat(step: unknown): unknown {
+function beat(step: unknown): Record<string, unknown> {
   return { script: [{ say: "The dot sounds a note." }, step] };
 }
 
@@ -67,10 +67,13 @@ function clean(errors: readonly string[]): void {
 
 async function rejected(
   s: Session,
-  input: unknown,
-  how: "check" | "submit",
+  input: Record<string, unknown>,
+  how: "draft" | "submit",
 ): Promise<string[]> {
-  const r = how === "check" ? await s.check(input) : await s.submit(input);
+  const r =
+    how === "draft"
+      ? await s.draft({ ...input, draft: true })
+      : await s.submit(input);
   assert.equal(r.ok, false, `expected ${JSON.stringify(input)} rejected`);
   const errors = r.ok ? [] : [...r.errors];
   clean(errors);
@@ -80,7 +83,7 @@ async function rejected(
 void suite("rejections are written for the model", () => {
   void test("a play step's wrong wave names the step and the waves there are", async () => {
     const s = await session();
-    for (const how of ["check", "submit"] as const) {
+    for (const how of ["draft", "submit"] as const) {
       assert.deepEqual(
         await rejected(
           s,
@@ -109,14 +112,14 @@ void suite("rejections are written for the model", () => {
     ]) {
       for (const value of BAD) {
         const play = { notes: ["C4"], [key]: value };
-        const r = await s.check(beat({ play }));
+        const r = await s.draft({ ...beat({ play }), draft: true });
         if (!r.ok) {
           clean(r.errors);
         }
       }
     }
     for (const play of [{}, "C4", ["C4"], { $: "x" }]) {
-      const errors = await rejected(s, beat({ play }), "check");
+      const errors = await rejected(s, beat({ play }), "draft");
       assert.ok(errors.length > 0);
     }
   });
@@ -135,7 +138,7 @@ void suite("rejections are written for the model", () => {
       ["x", /camera: \{"focus"\?/],
     ];
     for (const [camera, message] of cases) {
-      for (const how of ["check", "submit"] as const) {
+      for (const how of ["draft", "submit"] as const) {
         const errors = await rejected(s, beat({ camera }), how);
         assert.match(errors.join("\n"), message);
       }

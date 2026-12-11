@@ -289,12 +289,12 @@ export async function connectSignedIn(
 }
 
 /** The calls that put work into a story, which name it or are refused. */
-const STORY_WORK = new Set(["scene_beat", "scene_check", "scene_picture"]);
+const STORY_WORK = new Set(["scene_beat", "scene_picture"]);
 
 /**
  * A client that starts its stories as the manual has a model start them
  * over the 2026 protocol where views show: with scene_show, whose
- * answer names the story the calls after it pass. A beat, check or
+ * answer names the story the calls after it pass. A beat, draft or
  * picture naming none, which started a story before #198 and is now
  * refused (service.ts), is sent after a scene_show naming none, with
  * the story it started: what a test meant by leaving the name out. A

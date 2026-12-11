@@ -11,8 +11,8 @@
  * description, category, poster, lexicon, sources, the confidence its
  * citations take, whether it closes on a sources card, and audience; and the
  * pictures the beats show. Never what viewers did, the replies that
- * showed it, its edit history, components a check left pending,
- * pictures no beat had, or where a picture came from, which may be a
+ * showed it, its edit history, its drafts, components carried in and
+ * not yet committed, pictures no beat had, or where a picture came from, which may be a
  * file on the author's computer.
  *
  * The hosted service copies a public form server-side, keys only,
@@ -319,8 +319,8 @@ export function ownComponents(story: PublicStory): string[] {
  * What scene_new's `library` brought into a new story from the story
  * the conversation was on (#170): components and modules by name, each
  * with whatever it imports or draws, as their TypeScript sources. They
- * go in as pending, as a check leaves components, so the first beat
- * commits them, compiled in the new story as any beat's are.
+ * go in as carried, so the first beat commits them, compiled in the new
+ * story as any beat's are.
  */
 export interface Carried {
   /** The story they came from, by its session name. */
@@ -402,7 +402,7 @@ export function carryLibrary(
  * What a new story's answer says `library` brought: how many of each,
  * from where, by name, and how they are kept, as one clause and a
  * sentence: `2 components from "Ratios" (20261208-…): Seq, Lane. They
- * are pending, …`.
+ * are carried, …`.
  */
 export function carriedLine(c: Omit<Carried, "sources">): string {
   const names = [...c.named, ...c.needed];
@@ -422,7 +422,7 @@ export function carriedLine(c: Omit<Carried, "sources">): string {
     c.needed.length === 0
       ? ""
       : `, with ${c.needed.join(", ")}, which ${c.named.length === 1 ? "it uses" : "they use"}`;
-  return `${counts} from ${from}: ${c.named.join(", ")}${needed}. They are pending, as a check leaves components: a check draws with them, edits change them, and the next beat commits them.`;
+  return `${counts} from ${from}: ${c.named.join(", ")}${needed}. They are carried: the next beat or draft draws with them, edits change them, and the next commit commits them.`;
 }
 
 /** The components a source draws by name, `use("Name", …)`, whatever they are. */

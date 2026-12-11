@@ -346,7 +346,7 @@ void suite("components carried to a new story (#170)", () => {
     });
     assert.equal(
       carriedLine(c),
-      '1 component from "Ratios" (20261208-090000-aabbccdd): Lone. They are pending, as a check leaves components: a check draws with them, edits change them, and the next beat commits them.',
+      '1 component from "Ratios" (20261208-090000-aabbccdd): Lone. They are carried: the next beat or draft draws with them, edits change them, and the next commit commits them.',
     );
   });
 

@@ -295,14 +295,13 @@ export const EXPLAINER_FREE_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Tools that put work into an explainer: a beat, a check's pending
- * components, a picture. For a client that shows views and has no
- * conversation of its own, only scene_show (or scene_new) starts an
- * explainer, so such a call naming none is refused (service.ts).
+ * Tools that put work into an explainer: a beat or a draft, a picture.
+ * For a client that shows views and has no conversation of its own,
+ * only scene_show (or scene_new) starts an explainer, so such a call
+ * naming none is refused (service.ts).
  */
 export const VIEWED_WORK_TOOLS: ReadonlySet<string> = new Set([
   "scene_beat",
-  "scene_check",
   "scene_picture",
 ]);
 
