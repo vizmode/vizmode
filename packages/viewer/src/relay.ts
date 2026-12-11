@@ -386,7 +386,7 @@ export class RelaySource implements Source {
           } else if (data.event === "fill") {
             this.#onFill?.(data.filling, safeInsetsOf(data.insets));
           } else if (data.event === "captions") {
-            this.#onCaptions?.(data.on === true);
+            this.#onCaptions?.(data.on);
           } else {
             this.#onMessage?.(data.message);
           }

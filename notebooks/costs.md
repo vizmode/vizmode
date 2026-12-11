@@ -577,4 +577,4 @@ The coordinator's other agent is renaming `/unvoiced` to `/sandbox` (branch `san
 ### Left open
 
 - **A video download** (`narrate()` before export) still narrates the whole story as asked, spending minutes without showing the cost. It is the owner's own request, but not made where they see the cost.
-- **The changelog** has no entry yet.
+- **The changelog** has an entry, "Narration when you choose", pictured from a local window with a meter standing in for the hosted one.

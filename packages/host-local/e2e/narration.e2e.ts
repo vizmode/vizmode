@@ -155,7 +155,7 @@ void suite(
       return popover;
     }
 
-    test("no voice on this computer: captions-only, and narration is off here", async () => {
+    void test("no voice on this computer: captions-only, and narration is off here", async () => {
       const session = await serve(null);
       const r = await session.submit(BEAT);
       assert.equal(r.ok, true);
@@ -182,7 +182,7 @@ void suite(
       });
     });
 
-    test("with a voice: opening voices nothing; asked, the story is narrated, and the badge goes", async () => {
+    void test("with a voice: opening voices nothing; asked, the story is narrated, and the badge goes", async () => {
       const session = await serve(
         ttsFromEnv({
           ELEVENLABS_API_KEY: FAKE_KEY,
