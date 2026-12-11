@@ -15,14 +15,7 @@ import type { SeriesOutcome, SeriesView } from "@vizmode/site/series";
 import type { SubmissionPage, VerdictRecord } from "../scripts/review.ts";
 import { runReview } from "../scripts/review.ts";
 import { PLAIN_HOLD } from "../src/reviewer/reviewer.ts";
-import {
-  MODEL,
-  VOICE,
-  narrated,
-  recordNarration,
-  replay,
-  seed,
-} from "./narration.ts";
+import { narrated, recordNarration, replay, seed } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import {
   LICENSED,
@@ -151,8 +144,6 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: {
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: TOKEN,
           VIZMODE_REVIEWER: "fixture",
           VIZMODE_REVIEW_RETRY_MS: "100",

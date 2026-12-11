@@ -30,7 +30,7 @@ import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import { sessionsDir } from "../../host-local/src/store.ts";
 import { runReview } from "../scripts/review.ts";
-import { MODEL, VOICE, recordSession } from "../test/narration.ts";
+import { recordSession } from "../test/narration.ts";
 import { AUTH, MCP, authConfig, built, mcpConfig } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { awake } from "./island.ts";
@@ -106,8 +106,6 @@ void suite(
             vars: {
               VIZMODE_NO_NETWORK: "1",
               VIZMODE_TTS: "",
-              VIZMODE_VOICE: VOICE,
-              VIZMODE_MODEL: MODEL,
             },
             secrets: {
               ELEVENLABS_API_KEY: "a-key-the-network-guard-never-lets-out",

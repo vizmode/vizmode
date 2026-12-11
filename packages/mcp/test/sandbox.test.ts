@@ -31,7 +31,7 @@ import { TEST_PNG, TEST_WEB_ASKED } from "../src/picture/picture-test-web.ts";
 import { SANDBOX_REFUSED } from "../src/sandbox/sandbox.ts";
 import { NETWORK_REFUSED } from "../src/util/net.ts";
 import type { Recorded } from "./narration.ts";
-import { MODEL, VOICE, recordNarration, seed } from "./narration.ts";
+import { recordNarration, seed } from "./narration.ts";
 import { connectSignedIn } from "./oauth-client.ts";
 import type { Stack } from "./stack.ts";
 import {
@@ -142,8 +142,6 @@ void suite("the sandbox", { skip: !built && "run pnpm build first" }, () => {
       speechKey: "a-key-the-network-guard-never-lets-out",
       mcpVars: {
         VIZMODE_TTS: "",
-        VIZMODE_VOICE: VOICE,
-        VIZMODE_MODEL: MODEL,
         VIZMODE_TEST_FAULTS: "test-web",
       },
     });

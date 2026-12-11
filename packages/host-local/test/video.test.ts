@@ -28,7 +28,6 @@ const PACE = 1 / 16;
  * time spread evenly over it.
  */
 const toneTts: TTSProvider = {
-  voiceKey: "tone",
   async speak(text): Promise<Speech> {
     const seconds = text.length * PACE;
     const { stdout } = await run(

@@ -35,7 +35,6 @@ const ffmpeg = await findFfmpeg().catch(() => null);
 
 /** Speech that says each line as silence, a tenth of a second a character. */
 const tts: TTSProvider = {
-  voiceKey: "quiet",
   speak: (text): Promise<Speech> => {
     const chars = Array.from(text);
     return Promise.resolve({

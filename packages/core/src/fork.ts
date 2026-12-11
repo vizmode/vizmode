@@ -6,12 +6,13 @@
  * What travels is a story's public form (PublicStory): what its shared
  * page already shows, plus what editing it needs, and nothing of where
  * it was made. The beats as committed, with their narration's audio by
- * key, so nothing is voiced again; the component library with its
- * TypeScript sources, so a component can be edited; the story's name,
- * description, category, poster, lexicon, sources, the confidence its
- * citations take, whether it closes on a sources card, and audience; the
- * pictures the beats show; and the data its components import, which
- * the libraries name by key (data.ts). Never what viewers did, the replies that
+ * key and the voice that made each, so nothing is voiced again; the
+ * component library with its TypeScript sources, so a component can be
+ * edited; the story's name, description, category, poster, lexicon,
+ * sources, the confidence its citations take, whether it closes on a
+ * sources card, its audience and its voice; the pictures the beats show;
+ * and the data its components import, which the libraries name by key
+ * (data.ts). Never what viewers did, the replies that
  * showed it, its edit history, its drafts, components carried in and
  * not yet committed, pictures no beat had, or where a picture came from, which may be a
  * file on the author's computer.
@@ -46,6 +47,7 @@ import type {
 import type { SourceEntry } from "./sources.ts";
 import type { StoryContent } from "./story.ts";
 import { withoutControls } from "./naming.ts";
+import { isVoiceKeyShape } from "./voices.ts";
 import { UNDATED, storyContent, undated } from "./story.ts";
 
 /** The version of the public form this code writes and reads. */
@@ -63,6 +65,12 @@ export interface PublicStory {
   readonly confidence?: Confidence;
   readonly sourcesCard?: true;
   readonly audience?: Audience;
+  /**
+   * The voice the story is told in, by our key (voices.ts); absent for
+   * the default. A copy is told in it too, and a key the copy's VizMode
+   * lacks is told in its default.
+   */
+  readonly voice?: string;
   readonly beats: readonly BeatEntry[];
   /**
    * Every library version up to the latest a beat renders with, sources
@@ -207,6 +215,7 @@ export function publicStory(record: SessionRecord): PublicStory {
       : { confidence: record.confidence }),
     ...(record.sourcesCard === true ? { sourcesCard: true as const } : {}),
     ...(record.audience === undefined ? {} : { audience: record.audience }),
+    ...(record.voice === undefined ? {} : { voice: record.voice }),
     beats,
     libraries,
     ...(Object.keys(images).length === 0 ? {} : { images }),
@@ -238,6 +247,13 @@ function publicLine(l: LineEntry): LineEntry {
     ...(l.say === undefined ? {} : { say: l.say }),
     ...(l.audio === undefined ? {} : { audio: l.audio }),
     ...(l.alignment === undefined ? {} : { alignment: l.alignment }),
+    // The voice that made the audio goes with it, and only with it.
+    ...(l.audio === undefined || l.voice === undefined
+      ? {}
+      : { voice: l.voice }),
+    ...(l.audio === undefined || l.model === undefined
+      ? {}
+      : { model: l.model }),
   };
 }
 
@@ -283,6 +299,7 @@ export function forkedRecord(
     ...(story.confidence === undefined ? {} : { confidence: story.confidence }),
     ...(story.sourcesCard === true ? { sourcesCard: true } : {}),
     ...(story.audience === undefined ? {} : { audience: story.audience }),
+    ...(story.voice === undefined ? {} : { voice: story.voice }),
     ...(story.images === undefined ? {} : { images: { ...story.images } }),
     ...(fork.from === null ? {} : { forkedFrom: fork.from }),
   };
@@ -626,6 +643,8 @@ export function readPublicStory(value: unknown): PublicStory {
             return fail(`a line of ${id}`);
           }
           const alignment = line["alignment"];
+          const voice = line["voice"];
+          const model = line["model"];
           return {
             id: line["id"],
             text: line["text"],
@@ -633,6 +652,14 @@ export function readPublicStory(value: unknown): PublicStory {
             ...(typeof audio === "string" ? { audio } : {}),
             ...(alignment !== undefined && isAlignment(alignment)
               ? { alignment }
+              : {}),
+            // Which voice made the audio, kept only with it; a form from
+            // before lines said so has none, which means LEGACY_VOICE.
+            ...(typeof audio === "string" && isVoiceKeyShape(voice)
+              ? { voice }
+              : {}),
+            ...(typeof audio === "string" && isModelShape(model)
+              ? { model }
               : {}),
           };
         },
@@ -766,6 +793,7 @@ export function readPublicStory(value: unknown): PublicStory {
       : {}),
     ...(o["sourcesCard"] === true ? { sourcesCard: true as const } : {}),
     ...(isAudience(o["audience"]) ? { audience: o["audience"] } : {}),
+    ...(isVoiceKeyShape(o["voice"]) ? { voice: o["voice"] } : {}),
     beats,
     libraries,
     ...(Object.keys(images).length === 0 ? {} : { images }),
@@ -777,6 +805,11 @@ export function readPublicStory(value: unknown): PublicStory {
 /** Whether a string is an asset key a store takes: no way out of its folder. */
 export function isAssetKey(key: string): boolean {
   return ASSET_KEY.test(key) && !key.includes("..");
+}
+
+/** Whether a value is shaped as a speech model's name, such as eleven_v4_turbo. */
+function isModelShape(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(value);
 }
 
 function isAudience(value: unknown): value is Audience {

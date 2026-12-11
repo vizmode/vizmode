@@ -18,7 +18,6 @@ import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import type { Fetch } from "../../auth/test/browser.ts";
 import { audit } from "../test/axe.ts";
-import { MODEL, VOICE } from "../test/narration.ts";
 import type { Stack } from "../test/stack.ts";
 import { AUTH, MCP, authConfig, built, mcpConfig } from "../test/stack.ts";
 
@@ -155,8 +154,6 @@ export async function running(
         vars: {
           VIZMODE_NO_NETWORK: "1",
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: REVIEW_TOKEN,
           ...o.mcp,
         },

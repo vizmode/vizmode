@@ -7,12 +7,7 @@
 
 import assert from "node:assert/strict";
 import { after, suite, test } from "node:test";
-import {
-  DEFAULT_MODEL,
-  DEFAULT_VOICE,
-  ElevenLabs,
-  Session,
-} from "@vizmode/core";
+import { ElevenLabs, Session } from "@vizmode/core";
 import { FAKE_KEY, fakeVoice } from "../e2e/fake-voice.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
@@ -27,8 +22,6 @@ void suite("Code in narration, spoken by the fake voice", () => {
   void test("is captioned as written, spoken as read aloud, and timed as spoken", async () => {
     const tts = new ElevenLabs({
       apiKey: FAKE_KEY,
-      voice: DEFAULT_VOICE,
-      model: DEFAULT_MODEL,
       url: voice.url,
     });
     const channel = new NullChannel();

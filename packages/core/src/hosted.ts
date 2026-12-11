@@ -13,6 +13,7 @@ export * from "./naming.ts";
 export * from "./licenses.ts";
 export * from "./elevenlabs.ts";
 export * from "./speech.ts";
+export * from "./voices.ts";
 export * from "./retry.ts";
 export * from "./faults.ts";
 export * from "./jobs.ts";
