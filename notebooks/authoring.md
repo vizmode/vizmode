@@ -1749,7 +1749,7 @@ A sample:
   - Each line drops its "(page)" tag, since the lines now sit under their page's heading.
   - A few figures, effects and 3D props went.
   - 23 long describes had their first sentence ended sooner, at the colon or semicolon that ran it on, some with a word or two to start the next ("It sets", "Its ports are"). Nothing was dropped, so the guides and `scene_library {"name"}` say what they said. Only the manual's line and scene_library's list, which take the first sentence, got shorter.
-- After: 44,851 characters (46,296 as JSON).
+- After: 44,935 characters (46,380 as JSON), with the first-reply sentences below.
 - Tokens: about 16.4k, scaled from the first count. The props are denser in symbols than prose, so 16.4k to 16.8k is likelier. A second count_tokens call was refused, so the "after" figure is an estimate.
 
 **The gaps.** Each was checked against the code, and most were run, before it was written:
@@ -1770,13 +1770,15 @@ A sample:
 - **Local:** a session is current from the server's start. scene_show writes its first reply on it, and the beats go there. `host-local/test/mcp.test.ts`'s "one view per reply" already asserts it.
 - **Hosted, 2025 protocol:** the conversation binds its explainer on its first working call, scene_show included, and the beat follows.
 - **Hosted, 2026 protocol, the bug:** a probe in workerd showed scene_show naming none started explainer A, and the beat naming none started explainer B. The view played A, which stayed empty, and the readout said the beat played in it. claude.ai's connector speaks 2026-07-28.
-- **The fix** (`service.ts`, `studio-domain.ts`): an unnamed scene_show from a view-showing client records when it started an explainer. For an hour after, an unnamed scene_beat, scene_check or scene_picture from such a client is refused, and nothing is made. The refusal says to pass the name on scene_show's "session:" line, or to call scene_show first.
-- **Unchanged:** clients without views (Claude Code), and calls that read.
-- **The manual** says that on a first reply scene_show comes before any beat and its "session:" line names the story, to pass where tools take a session.
-- **Tests:** `mcp/test/first-reply.test.ts` covers 2025, 2026 (refused, then landing in A), and a Claude Code conversation beside it.
+- **The rule, the coordinator's:** on the 2026 protocol, for a client that shows views, a story is started only by scene_show (or scene_new). A first version refused an unnamed beat for an hour after an unnamed scene_show; that was a timer standing in for state, and is gone.
+- **The fix** (`service.ts`): such a client's scene_beat, scene_check or scene_picture that names no session is always refused, and nothing is made: "pass the session from scene_show's answer; on a first reply, call scene_show first: it starts the story its view plays."
+- **A later reply:** scene_show with the session continues that story, and without one starts a new story, as its description and the manual's WORKFLOW now say. The case left open by the first version is settled by that rule.
+- **Unchanged:** clients without views (Claude Code), the 2025 protocol, and calls that read.
+- **Tests:**
+  - `mcp/test/first-reply.test.ts` covers 2025 (named or not, the beat lands in the view's story); 2026 with views (refused before scene_show and after it, landing once named, scene_show continuing with the session and starting anew without); and a client without views.
+  - The other hosted tests' 2026 view-showing clients start stories as the manual has a model start them (`oauth-client.ts`' `namingStories`). A beat, check or picture a test sends naming no story, which used to start one, is sent after a scene_show naming none, with the story that call started; a call naming a story is sent as it is. `raw` turns this off for a test of the refusal itself.
 
 **Left open:**
-- On a later reply, a 2026 model that knows its explainer but calls scene_show unnamed still opens a view on a new, empty one. Its beats, named, go to the old one. The server cannot tell that call from a first reply.
 - A Math `colors` key that no term has is silent. A warning would name it.
 - Strands finds no crossing where two strands meet exactly at a shared point (`x0` is missing, and no gap is cut). It belongs with #204.
 

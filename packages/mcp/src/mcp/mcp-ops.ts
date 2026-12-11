@@ -294,13 +294,11 @@ export const EXPLAINER_FREE_TOOLS: ReadonlySet<string> = new Set([
   "scene_view_chunk",
 ]);
 
-/** The tool whose view plays a reply's beats, for a client that shows one. */
-export const SHOW_TOOL = "scene_show";
-
 /**
  * Tools that put work into an explainer: a beat, a check's pending
- * components, a picture. Where a view plays the explainer, such a call
- * that names none must not start another (service.ts).
+ * components, a picture. For a client that shows views and has no
+ * conversation of its own, only scene_show (or scene_new) starts an
+ * explainer, so such a call naming none is refused (service.ts).
  */
 export const VIEWED_WORK_TOOLS: ReadonlySet<string> = new Set([
   "scene_beat",
@@ -309,13 +307,12 @@ export const VIEWED_WORK_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * What a working call naming no explainer is told when a scene_show
- * naming none started one lately, for a client that shows views and
- * has no conversation of its own: the view plays that explainer, and
- * this call would start another that no view plays.
+ * What such a call naming no explainer is told: the view scene_show
+ * opened plays the explainer its answer names, and one this call
+ * started would play in no view.
  */
 export const NAME_THE_SHOWN =
-  'session: this call names no explainer, so it would start a new one, which no view shows. The view this reply\'s scene_show opened plays the explainer on the "session:" line of its answer: pass that name as "session" on this call and every call after it. If this reply has not called scene_show, call it first, then pass the name its answer gives. Nothing was done.';
+  'session: this call names no explainer, and nothing was done. Pass "session" with the name on the "session:" line of scene_show\'s answer, on this call and every call after it; on a first reply, call scene_show first: it starts the story its view plays.';
 
 /**
  * Makes every tool registered on `server` take the explainer it is for
