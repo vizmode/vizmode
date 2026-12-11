@@ -7,13 +7,22 @@
  * and some of those are empty, and a whole line lands in about a second.
  */
 
-import type { Alignment, Pronunciation, Speech, TTSProvider } from "./host.ts";
+import type {
+  Alignment,
+  Pronunciation,
+  Speech,
+  SpeechContext,
+  TTSProvider,
+} from "./host.ts";
 import { SpeechError, concurrencyOf } from "./speech.ts";
 
+/**
+ * How the service is reached. Which voice speaks, and on which model, is
+ * no part of it: each request names its story's voice (SpeechContext's
+ * `voice`, from the catalog, voices.ts).
+ */
 export interface ElevenLabsOptions {
   readonly apiKey: string;
-  readonly voice: string;
-  readonly model: string;
   readonly fetch?: typeof fetch;
   /**
    * Where the service answers, ElevenLabs' own API unless given. The
@@ -66,10 +75,6 @@ export class SpeechStalled extends Error {
 /** ElevenLabs' own API. */
 export const ELEVENLABS_URL = "https://api.elevenlabs.io";
 
-/** The user's chosen default: Elise on v4 Turbo. */
-export const DEFAULT_VOICE = "EST9Ui6982FZPSi7gCHi";
-export const DEFAULT_MODEL = "eleven_v4_turbo";
-
 /**
  * How a model takes a word's pronunciation, the one place that knows.
  * Eleven v4 and v4 Turbo read IPA in slashes inside double quotes,
@@ -109,20 +114,13 @@ function statusOf(body: string): string {
 }
 
 export class ElevenLabs implements TTSProvider {
-  readonly voiceKey: string;
-  readonly pronunciation: Pronunciation;
   readonly #o: ElevenLabsOptions;
 
   constructor(options: ElevenLabsOptions) {
     this.#o = options;
-    this.voiceKey = `elevenlabs:${options.voice}:${options.model}`;
-    this.pronunciation = pronunciationOn(options.model);
   }
 
-  async speak(
-    text: string,
-    context: { previous?: string; next?: string; speed?: number },
-  ): Promise<Speech> {
+  async speak(text: string, context: SpeechContext): Promise<Speech> {
     const f = this.#o.fetch ?? fetch;
     // Aborted once nothing has arrived for the stall deadline: armed for
     // the answer's headers, and again for each piece of its body.
@@ -150,12 +148,12 @@ export class ElevenLabs implements TTSProvider {
   async #speak(
     f: typeof fetch,
     text: string,
-    context: { previous?: string; next?: string; speed?: number },
+    context: SpeechContext,
     signal: AbortSignal,
     arrived: () => void,
   ): Promise<Speech> {
     const res = await f(
-      `${this.#o.url ?? ELEVENLABS_URL}/v1/text-to-speech/${encodeURIComponent(this.#o.voice)}/stream/with-timestamps?output_format=mp3_44100_128`,
+      `${this.#o.url ?? ELEVENLABS_URL}/v1/text-to-speech/${encodeURIComponent(context.voice.id)}/stream/with-timestamps?output_format=mp3_44100_128`,
       {
         method: "POST",
         signal,
@@ -165,7 +163,7 @@ export class ElevenLabs implements TTSProvider {
         },
         body: JSON.stringify({
           text,
-          model_id: this.#o.model,
+          model_id: context.voice.model,
           ...(context.previous === undefined
             ? {}
             : { previous_text: context.previous }),

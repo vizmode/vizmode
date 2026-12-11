@@ -21,8 +21,6 @@ import type {
   ViewerMessage,
 } from "@vizmode/core/hosted";
 import {
-  DEFAULT_MODEL,
-  DEFAULT_VOICE,
   ElevenLabs,
   RemoteEngine,
   SPEECH_CONCURRENCY,
@@ -188,7 +186,9 @@ function prefsOf(context: Story.Context): PrefsStore {
  * Speech through ElevenLabs, from this object, with the key the Worker
  * holds as a secret; it never reaches a viewer, which fetches only the
  * audio from R2. Null without a key, or with VIZMODE_TTS=off: viewers
- * then show captions, and nothing speaks in a browser's voice.
+ * then show captions, and nothing speaks in a browser's voice. Which
+ * voice speaks is each story's own, from core's voice catalog
+ * (voices.ts), named by every request; the service sets no other.
  *
  * Each request waits its turn twice: in the isolate's queue, at most
  * SPEECH_CONCURRENCY at once, and at the service's one gate, which
@@ -208,8 +208,6 @@ function ttsOf(env: Env): TTSProvider | null {
         ? null
         : new ElevenLabs({
             apiKey: env.ELEVENLABS_API_KEY,
-            voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
-            model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
             // The key is the service's, so a person's readout doesn't
             // repeat what ElevenLabs says of the account, its credits
             // left.

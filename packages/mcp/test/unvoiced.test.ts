@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { Browser } from "../../auth/test/browser.ts";
 import type { Recorded } from "./narration.ts";
-import { MODEL, VOICE, recordNarration, seed } from "./narration.ts";
+import { recordNarration, seed } from "./narration.ts";
 import { connectSignedIn } from "./oauth-client.ts";
 import type { Stack } from "./stack.ts";
 import {
@@ -81,8 +81,6 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: {
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
         },
       });
       await seed(s, recorded);

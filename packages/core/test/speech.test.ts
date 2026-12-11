@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { Speech, TTSProvider } from "../src/host.ts";
 import { ElevenLabs } from "../src/elevenlabs.ts";
+import { resolveVoice } from "../src/voices.ts";
 import type { SpeechGate, SpeechOutcome } from "../src/speech.ts";
 import {
   SpeechError,
@@ -9,6 +10,9 @@ import {
   concurrencyOf,
   queuedSpeech,
 } from "../src/speech.ts";
+
+/** The default voice, which every request here names. */
+const voice = resolveVoice(undefined);
 
 const speech: Speech = {
   audio: new Uint8Array([1]),
@@ -26,7 +30,6 @@ function service(limit: number, busy = 0) {
   let calls = 0;
   const state = { most: 0, refused: 0, spoken: [] as string[] };
   const tts: TTSProvider = {
-    voiceKey: "fake",
     async speak(text) {
       calls++;
       if (open >= limit || calls <= busy) {
@@ -58,7 +61,7 @@ void suite("speech requests", () => {
     const queue = new SpeechQueue(3);
     const queued = queuedSpeech(tts, queue, noWait);
     const lines = Array.from({ length: 12 }, (_, i) => `line ${i}`);
-    await Promise.all(lines.map((l) => queued.speak(l, {})));
+    await Promise.all(lines.map((l) => queued.speak(l, { voice })));
     assert.equal(state.most, 3);
     assert.equal(state.refused, 0);
     assert.deepEqual(state.spoken.slice(0, 3).sort(), lines.slice(0, 3));
@@ -74,7 +77,9 @@ void suite("speech requests", () => {
       onRetry: (_attempt, ms) => waits.push(ms),
     });
     const lines = ["one", "two", "three"];
-    const results = await Promise.all(lines.map((l) => queued.speak(l, {})));
+    const results = await Promise.all(
+      lines.map((l) => queued.speak(l, { voice })),
+    );
     assert.equal(results.length, 3);
     assert.deepEqual([...state.spoken].sort(), [...lines].sort());
     assert.equal(state.refused, 4);
@@ -90,7 +95,6 @@ void suite("speech requests", () => {
     let tries = 0;
     const waits: number[] = [];
     const tts: TTSProvider = {
-      voiceKey: "fake",
       speak() {
         tries++;
         return tries === 1
@@ -103,7 +107,7 @@ void suite("speech requests", () => {
         waits.push(ms);
         return Promise.resolve();
       },
-    }).speak("x", {});
+    }).speak("x", { voice });
     assert.ok(waits[0]! >= 3000, `${waits[0]}`);
   });
 
@@ -119,7 +123,6 @@ void suite("speech requests", () => {
     ];
     let tries = 0;
     const tts: TTSProvider = {
-      voiceKey: "fake",
       speak() {
         const failure = failures[tries++];
         return failure === undefined
@@ -129,7 +132,7 @@ void suite("speech requests", () => {
     };
     const result = await queuedSpeech(tts, new SpeechQueue(1), noWait).speak(
       "x",
-      {},
+      { voice },
     );
     assert.equal(result, speech);
     assert.equal(tries, 4);
@@ -138,14 +141,13 @@ void suite("speech requests", () => {
   void test("other failures, and a line refused past its retries, fail as before", async () => {
     let calls = 0;
     const failing: TTSProvider = {
-      voiceKey: "fake",
       speak() {
         calls++;
         return Promise.reject(new SpeechError("bad key", 401));
       },
     };
     await assert.rejects(
-      queuedSpeech(failing, new SpeechQueue(1), noWait).speak("x", {}),
+      queuedSpeech(failing, new SpeechQueue(1), noWait).speak("x", { voice }),
       /bad key/,
     );
     assert.equal(calls, 1, "a 401 is not retried");
@@ -153,7 +155,7 @@ void suite("speech requests", () => {
     const { tts } = service(0);
     const queue = new SpeechQueue(1);
     await assert.rejects(
-      queuedSpeech(tts, queue, { ...noWait, retries: 2 }).speak("x", {}),
+      queuedSpeech(tts, queue, { ...noWait, retries: 2 }).speak("x", { voice }),
       /429/,
     );
     assert.equal(queue.running, 0, "the slot is given back");
@@ -162,8 +164,6 @@ void suite("speech requests", () => {
   void test("ElevenLabs' refusals carry their status and when to retry", async () => {
     const eleven = new ElevenLabs({
       apiKey: "k",
-      voice: "v",
-      model: "m",
       fetch: () =>
         Promise.resolve(
           new Response('{"detail":{"status":"concurrent_limit_exceeded"}}', {
@@ -172,7 +172,7 @@ void suite("speech requests", () => {
           }),
         ),
     });
-    const err = await eleven.speak("x", {}).catch((e: unknown) => e);
+    const err = await eleven.speak("x", { voice }).catch((e: unknown) => e);
     assert.ok(err instanceof SpeechError);
     assert.equal(err.status, 429);
     assert.equal(err.retryAfter, 2);
@@ -183,8 +183,6 @@ void suite("speech requests", () => {
     const refusing = (body: string) =>
       new ElevenLabs({
         apiKey: "k",
-        voice: "v",
-        model: "m",
         echo: false,
         fetch: () => Promise.resolve(new Response(body, { status: 401 })),
       });
@@ -196,12 +194,12 @@ void suite("speech requests", () => {
       },
     });
     const err = await refusing(quota)
-      .speak("x", {})
+      .speak("x", { voice })
       .catch((e: unknown) => e);
     assert.ok(err instanceof SpeechError);
     assert.equal(err.message, "ElevenLabs answered 401: quota_exceeded");
     const plain = await refusing("<html>credits: 52</html>")
-      .speak("x", {})
+      .speak("x", { voice })
       .catch((e: unknown) => e);
     assert.ok(plain instanceof SpeechError);
     assert.equal(plain.message, "ElevenLabs answered 401");
@@ -216,8 +214,6 @@ void suite("speech requests", () => {
     const answering = (status: number, headers: Record<string, string>) =>
       new ElevenLabs({
         apiKey: "k",
-        voice: "v",
-        model: "m",
         fetch: () =>
           Promise.resolve(
             new Response(
@@ -231,19 +227,19 @@ void suite("speech requests", () => {
     const said = await answering(200, {
       "current-concurrent-requests": "3",
       "maximum-concurrent-requests": "10",
-    }).speak("x", {});
+    }).speak("x", { voice });
     assert.deepEqual(said.concurrency, { current: 3, maximum: 10 });
     const err = await answering(429, {
       "current-concurrent-requests": "10",
       "maximum-concurrent-requests": "10",
     })
-      .speak("x", {})
+      .speak("x", { voice })
       .catch((e: unknown) => e);
     assert.ok(err instanceof SpeechError);
     assert.deepEqual(err.concurrency, { current: 10, maximum: 10 });
     // Without the headers, or with ones that are not counts, nothing.
     assert.equal(
-      (await answering(200, {}).speak("x", {})).concurrency,
+      (await answering(200, {}).speak("x", { voice })).concurrency,
       undefined,
     );
     assert.equal(
@@ -261,7 +257,6 @@ void suite("speech requests", () => {
     let open = 0;
     let most = 0;
     const tts: TTSProvider = {
-      voiceKey: "fake",
       async speak() {
         open++;
         most = Math.max(most, open);
@@ -272,10 +267,12 @@ void suite("speech requests", () => {
     };
     const queue = new SpeechQueue(5);
     const queued = queuedSpeech(tts, queue, noWait);
-    await queued.speak("first", {});
+    await queued.speak("first", { voice });
     assert.equal(queue.allowed, 2);
     await Promise.all(
-      Array.from({ length: 10 }, (_, i) => queued.speak(`line ${i}`, {})),
+      Array.from({ length: 10 }, (_, i) =>
+        queued.speak(`line ${i}`, { voice }),
+      ),
     );
     assert.equal(most, 2);
     // Told it allows more, the queue goes back up to its own bound.
@@ -294,7 +291,7 @@ void suite("speech requests", () => {
     };
     const { tts } = service(5, 1);
     const queued = queuedSpeech(tts, new SpeechQueue(3), { ...noWait, gate });
-    await queued.speak("x", {});
+    await queued.speak("x", { voice });
     assert.equal(asked.length, 2, "the refused try and the one after");
     assert.equal(asked[0], asked[1], "asked again in its place");
     assert.deepEqual(returned, [{ refused: true }, { refused: false }]);

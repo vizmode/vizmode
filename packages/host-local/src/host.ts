@@ -5,15 +5,16 @@ import type {
   TTSProvider,
   ViewerChannel,
   ViewerMessage,
+  VoiceCatalog,
 } from "@vizmode/core";
 import {
-  DEFAULT_MODEL,
-  DEFAULT_VOICE,
   ElevenLabs,
   SPEECH_CONCURRENCY,
   SpeechQueue,
+  VOICES,
   inProcessEngine,
   queuedSpeech,
+  withDefaultVoice,
 } from "@vizmode/core";
 import type { Shaper } from "@vizmode/scene";
 import { viewerBuild } from "./build.ts";
@@ -84,8 +85,6 @@ export function ttsFromEnv(
   return queuedSpeech(
     new ElevenLabs({
       apiKey,
-      voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
-      model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
       ...(url === undefined || url === "" ? {} : { url }),
       ...(Number.isFinite(stall) && stall > 0 ? { stall } : {}),
     }),
@@ -93,10 +92,29 @@ export function ttsFromEnv(
   );
 }
 
+/**
+ * The voice catalog, with `VIZMODE_VOICE`, a developer's override of the
+ * default: one of the catalog's keys, such as "elise", which tells every
+ * story that names no voice of its own in that one, to hear a voice
+ * before anything can choose it. A key the catalog lacks keeps the
+ * default, and `note` is told why.
+ */
+export function voicesFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+  note?: (line: string) => void,
+): VoiceCatalog {
+  return withDefaultVoice(VOICES, env.VIZMODE_VOICE, note);
+}
+
 export interface LocalHostOptions {
   readonly session: string;
   readonly shaper: Shaper;
   readonly channel?: ViewerChannel;
+  /**
+   * The voices stories may be told in, VizMode's catalog unless given:
+   * `voicesFromEnv()`'s, or a test's own.
+   */
+  readonly voices?: VoiceCatalog;
   /**
    * The voice, or null for none. Never taken from the environment
    * unless asked, by `ttsFromEnv()`, so a test cannot speak through
@@ -143,6 +161,7 @@ export function localHost(o: LocalHostOptions): Host {
     rasterizer: new ResvgRasterizer(),
     shaper: o.shaper,
     tts: o.tts,
+    ...(o.voices === undefined ? {} : { voices: o.voices }),
     images: new WebImages(),
     imageFiles: new FileImages(),
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
