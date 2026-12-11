@@ -2320,6 +2320,67 @@ The issue's two requirements are a box that never changes and labels in the curv
 
 There are no local sessions with curve labels. The ten local sessions that use Plot were copied to a temporary home, and all 47 beat-end frames are byte-identical before and after.
 
+## Edits by step, and pictures that never refuse a call (#188; 2026-12-11)
+
+**Why.** Four test sessions met the same gaps in editing a beat:
+- "How a Bill Becomes Law": two steps with the same text could not be told apart, so the whole beat was sent again.
+- "How to tie a bowline": a step could not be deleted; replacing it with "" left a stray comma.
+- "Compound interest": a commit sent again the edits its check had already applied, and was refused.
+- "Double Slit": a misspelled word in the check's own `at` list discarded the edits and library sent with it.
+
+Branch `issue-188-step-edits`.
+
+**What an edit to a beat may now say:**
+- `{"step": 6, "old", "new"}` matches `old` only within step 6 of the script.
+- `{"step": 6, "remove": true}` takes step 6 out, its comma with it.
+
+Both work wherever beat edits apply: beside `"replace"`, beside a draft's id, and beside `"commit"`. Steps count from 1, as errors, readouts and pictures already count them (`placeIn`, `stepLabel`).
+
+**Decisions:**
+- **Every `step` in one call counts the steps as the beat stood before the call.** Removing steps 3 and 5 and editing step 6 in one list means the original 6, so the model never renumbers in its head. This is built into `applyEdits` (edits.ts) as regions: the script's items, found by parsing the text (`itemsOf`). Each region's bounds move with every write. Errors name steps the same way after a removal.
+- **A step that an earlier edit removed, or wrote across the edge of, has no bounds a later edit can name.** An edit to it is refused, naming the edit that did it:
+  - `edit 0 removes step 6, so nothing of it is left to change; leave this edit out, or put it before edit 0`;
+  - `edit 0 writes across an edge of step 6, …; keep edit 0 within one step, or give this edit without "step"`.
+
+  An unscoped edit that replaces a whole step with that step and a new one stays within it. A later `"step"` edit to that number can then match in the new step too. This edge is accepted.
+- **An ambiguous `old` names its steps and says to add `step`:** `"old" occurs 2 times in b1's JSON: in step 4 (props.color); step 6 (props.color); add "step": 4 or "step": 6 to the edit to say which, or give "all": true to change every one`. When two places share one step, or one lies outside the script, it still says to include more text.
+- **A scoped `old` the step lacks** says which steps have it: `"old" is not in step 5 of b1's JSON. "old" is in steps 4 and 6; "step" counts from 1, as the beat stood before this call`.
+- **The tool's schema carries `step` and `remove`.** zod's default object would have stripped `step` silently, turning a scoped edit into an unscoped one. `BEAT_EDIT` is a union of two loose objects, with `step` any number, so a wrong one reaches the session's own messages. Library edits keep the strict `EDIT`.
+- **Commit with edits (#188's third item) is obsolete under drafts (#209), and stays defined.** `{"commit": id, "edits"}` changes the draft as it now is, then commits it. Edits the draft already holds miss, and that miss now ends with `Edits beside "commit" change draft d… as it now is, which holds every edit already sent beside its id: {"commit": "d…"} alone commits it as it is`. No no-op path was built: an edit that misses is never treated as applied. The manual says "never resend ones it holds", and so does the commit field's description.
+- **What a draft is asked to draw never decides whether the beat holds.** The following are said in a **note** and left out of the picture, and the call goes on:
+  - a word its narration lacks (that tile is skipped, and the rest drawn);
+  - `at` written wrong, or more than 11 words (the first 11 are drawn);
+  - `at` with `sweep` (drawn at the words);
+  - a sweep param it lacks or a value out of range (that axis is left out and the rest swept);
+  - a sweep over 24 pictures;
+  - `parts` written wrong;
+  - a `region` outside the frame (the whole frame is drawn).
+
+  They are notes, not warnings, on purpose. A draft's warnings read "ok, but fix these before committing", and a commit compares them. A misspelled inspection word is not a defect of the beat. Before this, a bad word also marked the draft as having errors, so its bare commit was refused: a defect beyond the issue's, fixed by the same change. scene_frame on committed beats still refuses bad arguments, since nothing is lost there. The draft's `region` dropped its schema-level refine (`DRAFT_REGION`), because the refine failed the whole MCP call before the session saw it.
+
+**Docs.** The manual (WORKFLOW) teaches `step` and `remove`, the numbering, "never resend ones it holds" and "what it cannot draw is left out with a note". Tightened wording nearby pays for it: 44,684 characters before, 44,681 after, under 45,000. The motion guide says a word or param a draft lacks is left out with a note, and the edits are kept. The scene_beat `edits` description names `step` and `remove`.
+
+**Hosted.** The Worker runs the same `registerTools` and Session, so nothing in `packages/mcp` changed.
+
+**Tests:**
+- `patch.test.ts`, new suite "edits to one step" (7):
+  - identical steps told apart;
+  - ambiguous `old` naming steps, and twice in one step;
+  - a scoped miss pointing at the right steps;
+  - removal first, middle, last and all;
+  - original numbering across removals, in results and errors;
+  - removed and crossed steps refused;
+  - malformed `step` and `remove`.
+- `step-edits.test.ts` (6) rebuilds the four issue cases through Session, plus a commit resending held edits, and runs over MCP: `step` and `remove` reach the session through the schema, and a bad region is a `note:` line in an `ok:` answer.
+- The `at` and `sweep` tests in `check-moments.test.ts`, `session.test.ts` and `reserved-words.test.ts` now expect notes, a partial sheet, and `ok`.
+
+**Checks:** pnpm build, check and lint are clean (each exits 0). The unit suite ran 3,434 tests:
+- 3,430 passed and 1 was skipped;
+- 1 failed: `reserved-words.test.ts`, which expected a bad `at` among a draft's errors. It was updated to expect a note, and passes (4 of 4).
+- 2 were cancelled when `cli.test.ts` hit its 120-second timeout on the loaded machine. Alone, it passes 6 of 6.
+
+No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+
 **Tests** (`plot-labels.test.ts`, 19):
 - order and past-no-end at four rests as r falls;
 - shown labels never overlap as r goes to 0;

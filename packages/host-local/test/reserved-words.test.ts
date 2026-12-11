@@ -152,8 +152,9 @@ void suite("a draft answers every problem it can find at once", () => {
       script: [{ say: "A dot." }, { add: { id: "d", use: "Dott" } }],
     });
     const errors = r.ok ? "" : r.errors.join("\n");
-    assert.match(errors, /^at\b|\nat\b|"at"/);
     assert.match(errors, /Dott/);
+    // What it could not draw is a note beside the errors, never one (#188).
+    assert.match((r.notes ?? []).join("\n"), /^at: .*got \[3\]/m);
     assert.ok(
       (
         await s.submit({

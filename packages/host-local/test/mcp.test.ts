@@ -584,7 +584,7 @@ void suite("vizmode serve over MCP", () => {
       // The manual teaches when to edit, and the beat's shape shows how.
       assert.match(
         textOf(await client.callTool({ name: "scene_guide", arguments: {} })),
-        /Append to continue; replace to fix a beat that is wrong\.[\s\S]*"replace"\?: "b6"/,
+        /Append to continue\. To fix a committed beat, or change it as the user asks, send it corrected with "replace": "b6"[\s\S]*"replace"\?: "b6"/,
       );
       const beat = (say: string, x: number) => ({
         script: [

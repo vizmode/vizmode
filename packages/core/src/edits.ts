@@ -18,6 +18,16 @@
  * run of a list's items matches wherever the text says the same with
  * keys in any order, and counts once in each place it does, so an edit
  * that names two places is refused as before.
+ *
+ * Edits may also name a region of the text, one of a list's items given
+ * as spans of it (a beat's steps, patch.ts): an edit with `region`
+ * matches only there, and `{"region", "remove": true}` takes the item
+ * out with the comma that joins it to the rest. A region is known by
+ * where it stood when the list of edits began, its bounds moving as
+ * each edit changes the text, so every edit of one list counts regions
+ * as the text had them before any applied. An edit that writes across
+ * a region's edge leaves that region with no bounds a later edit can
+ * name, and is told so.
  */
 
 /** One edit, as `isTextEdit` knows it. */
@@ -28,16 +38,50 @@ export interface TextEdit {
   readonly all?: boolean;
 }
 
+/** A stretch of a text, [start, end). */
+export interface Span {
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * An edit as applyEdits takes it: a text edit, to the whole text or
+ * only within the region it names, an index into the regions given; or
+ * the removal of a region, a list's item, with its joining comma.
+ */
+export type RegionEdit =
+  | (TextEdit & { readonly region?: number })
+  | { readonly region: number; readonly remove: true };
+
+/** How a region came to have no bounds an edit can name. */
+export interface Gone {
+  /** The edit that did it, counted from 0. */
+  readonly by: number;
+  /** Removed by that edit, or written across one of its edges. */
+  readonly how: "removed" | "crossed";
+}
+
+/** A region as the edits before one have left it. */
+export interface Bounds extends Span {
+  /** Set once it has no bounds an edit can name. */
+  readonly gone?: Gone;
+}
+
 /** How `old` is found: as written, or as JSON with free spacing. */
 export type Matching = "exact" | "json";
 
 /** Why an edit did not apply, with what its message needs. */
 export type EditFailure =
   | { readonly kind: "empty" }
+  | ({ readonly kind: "gone"; readonly region: number } & Gone)
   | {
       readonly kind: "missing";
+      /** The region the edit is confined to, if one. */
+      readonly region?: number;
       /** The text as the edits before this one left it. */
       readonly text: string;
+      /** The regions, as the edits before this one left them. */
+      readonly bounds?: readonly Bounds[];
       /** The earlier edit after which `old` no longer occurred. */
       readonly changedBy?: number;
       /** The stretch of `text` nearest `old`, when one is close. */
@@ -47,7 +91,10 @@ export type EditFailure =
     }
   | {
       readonly kind: "many";
+      /** The region the edit is confined to, if one. */
+      readonly region?: number;
       readonly text: string;
+      readonly bounds?: readonly Bounds[];
       /** Where each occurrence starts in `text`. */
       readonly at: readonly number[];
     };
@@ -86,8 +133,9 @@ export function isTextEdit(value: unknown): value is TextEdit {
  */
 export function editFailures(
   text: string,
-  edits: readonly TextEdit[],
+  edits: readonly RegionEdit[],
   matching: Matching,
+  regions: readonly Span[] = [],
 ): Extract<Applied, { ok: false }>[] {
   const out: Extract<Applied, { ok: false }>[] = [];
   const skipped = new Set<number>();
@@ -97,6 +145,7 @@ export function editFailures(
       text,
       live.map((i) => edits[i]!),
       matching,
+      regions,
     );
     if (applied.ok) {
       return out;
@@ -109,63 +158,128 @@ export function editFailures(
       failure:
         failure.kind === "missing" && failure.changedBy !== undefined
           ? { ...failure, changedBy: live[failure.changedBy]! }
-          : failure,
+          : failure.kind === "gone"
+            ? { ...failure, by: live[failure.by]! }
+            : failure,
     });
     skipped.add(index);
   }
 }
 
-/** Applies edits in order, stopping at the first that does not apply. */
+/**
+ * Applies edits in order, stopping at the first that does not apply.
+ * `regions` are the spans of the text that edits with `region` name,
+ * as the text is before the first edit.
+ */
 export function applyEdits(
   text: string,
-  edits: readonly TextEdit[],
+  edits: readonly RegionEdit[],
   matching: Matching,
+  regions: readonly Span[] = [],
 ): Applied {
-  // The text before each edit, to tell which edit changed a text that
-  // a later edit expected.
-  const before: string[] = [];
+  let spans: readonly Bounds[] = regions;
+  // Writes `neu` over [start, end), moving each region's bounds with the
+  // text; a write across one of a region's edges leaves it without any.
+  const write = (start: number, end: number, neu: string, by: number) => {
+    const delta = neu.length - (end - start);
+    text = text.slice(0, start) + neu + text.slice(end);
+    spans = spans.map((r): Bounds => {
+      if (r.gone !== undefined || start >= r.end) {
+        return r;
+      }
+      if (end <= r.start) {
+        return { start: r.start + delta, end: r.end + delta };
+      }
+      return start >= r.start && end <= r.end
+        ? { start: r.start, end: r.end + delta }
+        : { ...r, gone: { by, how: "crossed" } };
+    });
+  };
+  // The text and the regions before each edit, to tell which edit
+  // changed a text that a later edit expected.
+  const before: { text: string; spans: readonly Bounds[] }[] = [];
   for (const [index, edit] of edits.entries()) {
-    before.push(text);
+    before.push({ text, spans });
+    const r = edit.region;
+    const region = r === undefined ? undefined : spans[r];
+    if (r !== undefined && region === undefined) {
+      throw new RangeError(`no region ${r}: there are ${spans.length}`);
+    }
+    if (r !== undefined && region?.gone !== undefined) {
+      return {
+        ok: false,
+        index,
+        failure: { kind: "gone", region: r, ...region.gone },
+      };
+    }
+    if ("remove" in edit) {
+      const cut = removal(text, region!);
+      write(cut.start, cut.end, "", index);
+      spans = spans.map((s, i) =>
+        i === r ? { ...s, gone: { by: index, how: "removed" } } : s,
+      );
+      continue;
+    }
     if (edit.old.trim() === "" && (matching === "json" || edit.old === "")) {
       return { ok: false, index, failure: { kind: "empty" } };
     }
-    const found = occurrencesOf(text, edit.old, matching);
+    // What the edit may match: its region, or the whole text.
+    const scope = (t: string, s: readonly Bounds[]): Span =>
+      r === undefined ? { start: 0, end: t.length } : s[r]!;
+    const { start: from, end: to } = scope(text, spans);
+    const hay = text.slice(from, to);
+    const where = r === undefined ? {} : { region: r };
+    const found = occurrencesOf(hay, edit.old, matching);
     if (found.length === 0) {
       let changedBy: number | undefined;
       for (let j = index - 1; j >= 0; j--) {
-        if (occurrencesOf(before[j]!, edit.old, matching).length > 0) {
+        const then = before[j]!;
+        const was = scope(then.text, then.spans);
+        const there = then.text.slice(was.start, was.end);
+        if (occurrencesOf(there, edit.old, matching).length > 0) {
           changedBy = j;
           break;
         }
       }
       // What the changing edit wrote, with as much again as "old" either
       // side of it, is where to look first.
-      const written = changedBy === undefined ? "" : edits[changedBy]!.new;
+      const changer = changedBy === undefined ? undefined : edits[changedBy];
+      const written =
+        changer === undefined || "remove" in changer ? "" : changer.new;
       const wrote =
-        written.trim() === "" ? [] : findAll(text, written, matching);
+        written.trim() === "" ? [] : findAll(hay, written, matching);
       let near: { start: number; end: number } | undefined;
       if (wrote.length === 1) {
-        const from = Math.max(0, wrote[0]![0] - edit.old.length);
-        const to = Math.min(text.length, wrote[0]![1] + edit.old.length);
-        const there = nearestTo(text.slice(from, to), edit.old);
+        const lo = Math.max(0, wrote[0]![0] - edit.old.length);
+        const hi = Math.min(hay.length, wrote[0]![1] + edit.old.length);
+        const there = nearestTo(hay.slice(lo, hi), edit.old);
         if (there !== undefined) {
-          near = { start: from + there.start, end: from + there.end };
+          near = { start: lo + there.start, end: lo + there.end };
         }
       }
-      near ??= nearestTo(text, edit.old);
+      near ??= nearestTo(hay, edit.old);
       const nearest =
         near === undefined || matching === "exact"
           ? near
-          : wholeTokens(text, near);
+          : wholeTokens(hay, near);
       return {
         ok: false,
         index,
         failure: {
           kind: "missing",
+          ...where,
           text,
+          ...(regions.length === 0 ? {} : { bounds: spans }),
           ...(changedBy === undefined ? {} : { changedBy }),
-          ...(nearest === undefined ? {} : { nearest }),
-          loose: squash(text).includes(squash(edit.old)),
+          ...(nearest === undefined
+            ? {}
+            : {
+                nearest: {
+                  start: from + nearest.start,
+                  end: from + nearest.end,
+                },
+              }),
+          loose: squash(hay).includes(squash(edit.old)),
         },
       };
     }
@@ -173,22 +287,74 @@ export function applyEdits(
       return {
         ok: false,
         index,
-        failure: { kind: "many", text, at: found.map((o) => o.at) },
+        failure: {
+          kind: "many",
+          ...where,
+          text,
+          ...(regions.length === 0 ? {} : { bounds: spans }),
+          at: found.map((o) => from + o.at),
+        },
       };
     }
     // Every occurrence, left to right, none overlapping the one before.
-    const spans: Occurrence[] = [];
+    const each: Occurrence[] = [];
     for (const o of found) {
-      if (spans.length === 0 || o.start >= spans.at(-1)!.end) {
-        spans.push(o);
+      if (each.length === 0 || o.start >= each.at(-1)!.end) {
+        each.push(o);
       }
     }
-    for (const o of spans.reverse()) {
+    for (const o of each.reverse()) {
       const w = o.write(edit.new);
-      text = text.slice(0, w.start) + w.text + text.slice(w.end);
+      write(from + w.start, from + w.end, w.text, index);
     }
   }
   return { ok: true, text };
+}
+
+/**
+ * What removing a list's item takes out: the item, and the comma after
+ * it with the space up to the next, or, for the last, the comma before
+ * it; the only item goes alone.
+ */
+function removal(text: string, item: Span): Span {
+  let end = item.end;
+  while (end < text.length && isSpace(text[end]!)) {
+    end++;
+  }
+  if (text[end] === ",") {
+    end++;
+    while (end < text.length && isSpace(text[end]!)) {
+      end++;
+    }
+    return { start: item.start, end };
+  }
+  let start = item.start;
+  while (start > 0 && isSpace(text[start - 1]!)) {
+    start--;
+  }
+  return text[start - 1] === "," ? { start: start - 1, end: item.end } : item;
+}
+
+/**
+ * Where `old` occurs in a text, each place by where it starts, as an
+ * edit's "old" is matched there.
+ */
+export function placesOfOld(
+  text: string,
+  old: string,
+  matching: Matching,
+): number[] {
+  return occurrencesOf(text, old, matching).map((o) => o.at);
+}
+
+/**
+ * The spans of the items of the list a JSON object's member `key`
+ * holds, as `{"script": [...]}`'s steps, or undefined when the text is
+ * not such an object.
+ */
+export function itemsOf(text: string, key: string): Span[] | undefined {
+  const member = spanned(text)?.members?.find((m) => m.key === key);
+  return member?.value.items?.map((v) => ({ start: v.start, end: v.end }));
 }
 
 /** A place `old` occurs, and what an edit there writes. */
@@ -918,6 +1084,15 @@ export interface EditWords {
   readonly read: string;
   /** Names where in the text a character is, when that helps. */
   readonly locate?: (text: string, at: number) => string | undefined;
+  /**
+   * What to do of an "old" that occurs at each of `at`, said in place of
+   * including more of the text around it, when there is better to say.
+   */
+  readonly pick?: (text: string, at: readonly number[]) => string | undefined;
+  /** What a region is called, by its index: "step 6". */
+  readonly region?: (index: number) => string;
+  /** The key that names a region in an edit: "step". */
+  readonly key?: string;
 }
 
 /** The most occurrences an error places one by one. */
@@ -938,6 +1113,18 @@ export function editError(
   if (failure.kind === "empty") {
     return `${where}: "old" is empty; give the text to replace, enough of it to occur once`;
   }
+  const named = (r: number): string => words.region?.(r) ?? `region ${r}`;
+  if (failure.kind === "gone") {
+    const it = named(failure.region);
+    const key = words.key ?? "region";
+    return failure.how === "removed"
+      ? `${where}: edit ${failure.by} removes ${it}, so nothing of it is left to change; leave this edit out, or put it before edit ${failure.by}`
+      : `${where}: edit ${failure.by} writes across an edge of ${it}, so ${it} has no bounds left to match in; keep edit ${failure.by} within one ${key}, or give this edit without "${key}"`;
+  }
+  const what =
+    failure.region === undefined
+      ? words.what
+      : `${named(failure.region)} of ${words.what}`;
   const after =
     index === 0
       ? ""
@@ -946,7 +1133,11 @@ export function editError(
         : ` as edits 0 to ${index - 1} leave it`;
   if (failure.kind === "many") {
     const places = words.locate === undefined ? [] : placesOf(failure, words);
-    return `${where}: "old" occurs ${failure.at.length} times in ${words.what}${after}${places.length === 0 ? "" : `: in ${places.join("; ")}`}; include more of the ${words.more} around it, so it names one place, or give "all": true to change every one`;
+    const pick =
+      failure.region === undefined
+        ? words.pick?.(failure.text, failure.at)
+        : undefined;
+    return `${where}: "old" occurs ${failure.at.length} times in ${what}${after}${places.length === 0 ? "" : `: in ${places.join("; ")}`}; ${pick ?? `include more of the ${words.more} around it, so it names one place`}, or give "all": true to change every one`;
   }
   const changed =
     failure.changedBy === undefined
@@ -965,7 +1156,7 @@ export function editError(
     hint =
       "; it is there with different spacing or line breaks, so copy it exactly";
   }
-  return `${where}: "old" is not in ${words.what}${after}${changed}${hint}. ${words.read}`;
+  return `${where}: "old" is not in ${what}${after}${changed}${hint}. ${words.read}`;
 }
 
 /** Where the occurrences are, each place named once, the first few. */
