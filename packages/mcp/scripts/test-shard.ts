@@ -89,7 +89,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   "packages/host-local/test/check-moments.test.ts": 4,
   "packages/viewer/test/audio.test.ts": 3,
   "packages/host-local/test/after-commit.test.ts": 3,
-  "packages/host-local/test/checked.test.ts": 3,
+  "packages/host-local/test/drafts.test.ts": 3,
   "packages/host-local/test/pictures.test.ts": 3,
   "packages/host-local/test/current-source.test.ts": 2,
   "packages/host-local/test/rejections.test.ts": 2,

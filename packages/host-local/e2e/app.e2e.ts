@@ -1189,10 +1189,10 @@ export default component({
           { pulse: "game.score", at: "score" },
         ],
       };
-      const checked = await app.call("scene_check", beat);
+      const checked = await app.call("scene_beat", { ...beat, draft: true });
       assert.match(
         JSON.stringify(checked.content),
-        /ok: the beat would commit with no warnings/,
+        /ok: draft d[0-9a-f]{6} would commit with no warnings/,
       );
       await app.call("scene_beat", beat);
       const view = await app.mount("reply", shown);

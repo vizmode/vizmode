@@ -5,8 +5,8 @@
  * the first readout a conversation gets of a story: scene_new,
  * scene_open, its first beat, and an empty story's scene_get, and again
  * with an error that names an unknown component. Every other readout
- * says where it is. With scene_beat's "checked" (#156), a story of seven
- * checked beats costs under seven tenths of what it did.
+ * says where it is. With drafts committed by id (#156, #209), a story
+ * of seven drafted beats costs under seven tenths of what it did.
  */
 
 import assert from "node:assert/strict";
@@ -99,29 +99,39 @@ function story(): Record<string, unknown>[] {
   return beats;
 }
 
+/** The draft a scene_beat answer kept, by the words that commit it. */
+function draftOf(text: string): string {
+  const id =
+    /(?:Commit it: scene_beat \{"commit": |^Fix it without resending it: \{"draft": )"(d[0-9a-f]{6})"/m.exec(
+      text,
+    )?.[1];
+  assert.ok(id !== undefined, text);
+  return id;
+}
+
 void suite("lean readouts", () => {
-  void test("a story of seven checked beats costs under seven tenths of what it did", async () => {
+  void test("a story of seven drafted beats costs under seven tenths of what it did", async () => {
     const id = `r${++counter}`;
     const s = await Session.open(
       id,
       localHost({ session: id, shaper, tts: null, root }),
     );
     // Before: each beat checked, then sent again whole, each commit and
-    // each turn's scene_get answered in full. After: committed with
-    // "checked", and only the story's first readout in full.
+    // each turn's scene_get answered in full. After: drafted, then
+    // committed by its id, and only the story's first readout in full.
     let before = 0;
     let now = 0;
     for (const beat of story()) {
       const sent = JSON.stringify(beat).length;
-      const checked = await s.check(beat);
+      const checked = await s.draft({ ...beat, draft: true });
       assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
-      const r = await s.submit({ checked: checked.check });
+      const r = await s.submit({ commit: checked.draft!.id });
       assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
       const full = await s.snapshot({ full: true });
       const brief = await s.snapshot();
       assert.ok(brief.length < full.length);
       before += sent + sent + full.length + full.length;
-      now += sent + JSON.stringify({ checked: checked.check }).length;
+      now += sent + JSON.stringify({ commit: checked.draft!.id }).length;
       now += r.snapshot.length + brief.length;
       if (r.beat === "b1") {
         assert.match(r.snapshot, FULL);
@@ -173,22 +183,18 @@ void suite("lean readouts", () => {
       assert.match(first.text, /^nodes \(in draw order; boxes are x0,y0/m);
       assert.match(first.text, /^story: "A pipeline" · How an instruction/m);
 
-      // Checked, then committed without sending it again.
-      const checked = await call("scene_check", b2);
+      // Drafted, then committed without sending it again.
+      const checked = await call("scene_beat", { ...b2, draft: true });
       assert.equal(checked.isError, false, checked.text);
       // Clean, it says how to commit it; with warnings, how to fix it
       // in place (mcp.test.ts pins the clean one's words).
-      const id =
-        /(?:Commit it: scene_beat \{"checked": |^Fix it without resending it: "checked": )"(c[0-9a-f]{6})"/m.exec(
-          checked.text,
-        )?.[1];
-      assert.ok(id !== undefined, checked.text);
-      const second = await call("scene_beat", { checked: id });
+      const id = draftOf(checked.text);
+      const second = await call("scene_beat", { commit: id });
       assert.equal(second.isError, false, second.text);
       assert.match(
         second.text,
         new RegExp(
-          `^ok: committed b2\\. It is check ${id}'s beat, which begins "Then comes fetch, the stage that does its share\\."\\. `,
+          `^ok: committed b2\\. It is draft ${id}, which begins "Then comes fetch, the stage that does its share\\."\\. `,
         ),
       );
       assert.match(second.text, BRIEF);
@@ -211,45 +217,65 @@ void suite("lean readouts", () => {
       assert.match(unknown.text, /unknown component "Boxx"/);
       assert.match(unknown.text, /^standard: Text, Math, Line, /m);
 
-      // A check that would be rejected says how to fix it in place.
-      const bad = await call("scene_check", {
+      // A draft that would be rejected is kept, and says how to fix it
+      // in place.
+      const bad = await call("scene_beat", {
+        draft: true,
         script: [{ say: "x" }, { add: { id: "q", use: "Boxx" } }],
       });
+      assert.equal(bad.isError, true);
+      const badId = /^Draft (d[0-9a-f]{6}) keeps it, errors and all\. /m.exec(
+        bad.text,
+      )?.[1];
+      assert.ok(badId !== undefined, bad.text);
       assert.match(
         bad.text,
-        /^Fix it without resending it: "checked": "c[0-9a-f]{6}" with "edits" to this beat, in scene_check or scene_beat\.$/m,
+        new RegExp(
+          `^Draft ${badId} keeps it, errors and all\\. Fix it without resending it: \\{"draft": "${badId}", "edits": \\[\\.\\.\\.\\]\\} to this beat to see the fix, or \\{"commit": "${badId}", "edits": \\[\\.\\.\\.\\]\\} to commit it\\.$`,
+          "m",
+        ),
       );
-      // Edits to it that are refused are not kept, and it says so.
-      const refusedEdit = await call("scene_check", {
-        checked: true,
-        edits: [{ old: '"Boxx"', new: '"Boxy"' }],
+      // Edits to it that do not apply are not kept, and it says so.
+      const refusedEdit = await call("scene_beat", {
+        draft: badId,
+        edits: [{ old: '"Boxz"', new: '"Box"' }],
       });
       assert.equal(refusedEdit.isError, true);
       assert.match(
         refusedEdit.text,
-        /^Nothing this call sent was kept: check c[0-9a-f]{6} and the pending components are as they were before it, /m,
+        new RegExp(
+          `^Draft ${badId} is as it was: nothing this call sent was kept, so send all its "edits" and "library" again, fixed\\.$`,
+          "m",
+        ),
       );
       const fixed = await call("scene_beat", {
-        checked: true,
+        commit: badId,
         edits: [{ old: '"Boxx"', new: '"Box"' }],
       });
       assert.equal(fixed.isError, false, fixed.text);
       assert.match(
         fixed.text,
-        /^ok: committed b3\. It is check c[0-9a-f]{6}'s beat, with 1 edit, which begins "x"\. /,
+        new RegExp(
+          `^ok: committed b3\\. It is draft ${badId}, with 1 edit, which begins "x"\\. `,
+        ),
       );
 
       // scene_new and scene_open are a conversation's first readout of
-      // a story; a check of the story before never counts in the next.
+      // a story; a draft of the story before never counts in the next.
       const name = /^session: (\S+)$/m.exec(read.text)![1]!;
-      assert.equal((await call("scene_check", b3)).isError, false);
+      const before = await call("scene_beat", { ...b3, draft: true });
+      assert.equal(before.isError, false, before.text);
+      const beforeId = draftOf(before.text);
       const fresh = await call("scene_new");
       assert.match(fresh.text, FULL);
-      const refused = await call("scene_beat", { checked: true });
+      const refused = await call("scene_beat", { commit: beforeId });
       assert.equal(refused.isError, true);
       assert.match(
         refused.text,
-        /^error: checked: no scene_check of this story is held to commit/m,
+        new RegExp(
+          `^error: commit: this story has no draft "${beforeId}"`,
+          "m",
+        ),
       );
       const reopened = await call("scene_open", { session: name });
       assert.match(reopened.text, FULL);
@@ -289,27 +315,26 @@ export default component({
       add: { id, use: "Disc", props: { r: 0.5 }, place: { center: [x, 0] } },
     });
     try {
-      // A check with no components of the story's own says nothing of them.
-      const plain = await call("scene_check", {
+      // A draft with no components of the story's own says nothing of them.
+      const plain = await call("scene_beat", {
+        draft: true,
         script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
       });
       assert.equal(plain.isError, false, plain.text);
       assert.doesNotMatch(plain.text, LINE);
 
-      // A check that leaves one pending states it, in place of the
-      // older "Pending as checked" sentence.
-      const checked = await call("scene_check", {
+      // Nor does one with a component of its own: it commits with it,
+      // and nothing else in the story is unsettled.
+      const checked = await call("scene_beat", {
+        draft: true,
         library: { Disc: DISC },
         script: [{ say: "A disc." }, disc("a", 0)],
       });
       assert.equal(checked.isError, false, checked.text);
-      assert.match(
-        checked.text,
-        /^components: Disc pending as last checked\. The next check or beat takes what is pending unless it names it$/m,
-      );
-      assert.doesNotMatch(checked.text, /Pending as checked/);
+      assert.doesNotMatch(checked.text, LINE);
+      const id = draftOf(checked.text);
 
-      // A rejected beat whose error names it states it too.
+      // A rejected beat whose error names it states it: the draft's own.
       const named = await call("scene_beat", {
         script: [
           { say: "A disc." },
@@ -317,10 +342,16 @@ export default component({
         ],
       });
       assert.equal(named.isError, true);
-      assert.match(named.text, /^components: Disc pending as last checked/m);
+      assert.match(
+        named.text,
+        new RegExp(
+          `^components: Disc draft ${id}'s own, which commits with it$`,
+          "m",
+        ),
+      );
 
-      // Committed, nothing is pending: a commit and scene_get say nothing.
-      const committed = await call("scene_beat", { checked: true });
+      // Committed, nothing is unsettled: a commit and scene_get say nothing.
+      const committed = await call("scene_beat", { commit: id });
       assert.equal(committed.isError, false, committed.text);
       assert.doesNotMatch(committed.text, LINE);
       assert.doesNotMatch((await call("scene_get")).text, LINE);
@@ -331,7 +362,8 @@ export default component({
       assert.equal(other.isError, true);
       assert.doesNotMatch(other.text, LINE);
       // ...and one that names a committed component says it is committed.
-      const broken = await call("scene_check", {
+      const broken = await call("scene_beat", {
+        draft: true,
         script: [{ say: "x" }, { set: "a", props: { r: -1 } }],
       });
       assert.equal(broken.isError, true);
@@ -342,7 +374,7 @@ export default component({
       assert.equal(fresh.isError, false, fresh.text);
       assert.match(
         fresh.text,
-        /^components: Disc pending, carried from the story before\. The next check or beat takes what is pending unless it names it$/m,
+        /^components: Disc carried from the story before\. The next beat or draft takes what is carried unless it names it$/m,
       );
       // A plain scene_new says nothing of components.
       assert.doesNotMatch((await call("scene_new")).text, LINE);

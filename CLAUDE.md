@@ -53,7 +53,7 @@ pnpm e2e                   # the live loop in a real browser; a fake voice, neve
 
 - `.mcp.json` registers `vizmode serve` for Claude Code in this repo. Each server process starts a new session under `~/.vizmode/sessions/`; `scene_open` reopens an earlier one by name (every scene readout begins `session: <name>`), so a conversation resumed after a restart continues its scene. The first committed beat opens a browser window.
 - To drive a session by hand, use `node packages/host-local/src/cli.ts`:
-  - `beat` and `check` (each with `--replace b2`), `remove`, `frame`, `film` (a contact sheet of a turn over time), `snapshot`, `library`, `reset`, and `delete <session> --yes`, which deletes a session for good;
+  - `beat` (with `--replace b2`, and `--draft` to keep it as a draft and draw it; `{"commit": "d…"}` commits a draft, as scene_beat does), `remove`, `frame`, `film` (a contact sheet of a turn over time), `snapshot`, `library`, `reset`, and `delete <session> --yes`, which deletes a session for good;
   - `export html`, the whole story as one web page that plays with no server;
   - `view`, which serves sessions on disk without MCP.
   - `feedback`, every report Claude filed with `scene_feedback`. Locally they stay in `~/.vizmode/feedback.jsonl` and reach no one unless shared; read them when working on VizMode.

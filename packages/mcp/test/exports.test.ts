@@ -455,7 +455,8 @@ void suite(
             })
           ).text,
         );
-        const checked = await call(ada.client, "scene_check", {
+        const drafted = await call(ada.client, "scene_beat", {
+          draft: true,
           library: { Ring: RING },
           script: [
             { say: "Three rings." },
@@ -464,8 +465,12 @@ void suite(
             },
           ],
         });
-        assert.equal(checked.isError, false, checked.text);
-        const pending = sessionOf(checked.text);
+        assert.equal(drafted.isError, false, drafted.text);
+        const pending = sessionOf(drafted.text);
+        const draft = /scene_beat \{"commit": "(d[0-9a-f]{6})"\}/.exec(
+          drafted.text,
+        )?.[1];
+        assert.ok(draft !== undefined, drafted.text);
         const reset = sessionOf(
           (
             await call(ada.client, "scene_beat", {
@@ -507,11 +512,11 @@ void suite(
           assert.ok(ids.includes(kept), `${kept} is kept`);
         }
         // The list shows what ever showed a beat, a reset one too, and
-        // never what a beat was only checked in.
+        // never what a beat was only drafted in.
         const shown = await listed();
         assert.ok(shown.includes(committed));
         assert.ok(shown.includes(reset), "reset, but once shown");
-        assert.ok(!shown.includes(pending), "checked, never shown");
+        assert.ok(!shown.includes(pending), "drafted, never shown");
         const named = await call(ada.client, "scene_get", { session: empty });
         assert.equal(named.isError, true);
         assert.match(named.text, /no explainer of yours is named/);
@@ -525,15 +530,10 @@ void suite(
           [],
           "its storage is gone",
         );
-        // What was checked is still there to commit, the next day.
+        // The draft is still there to commit, the next day.
         const later = await call(ada.client, "scene_beat", {
           session: pending,
-          script: [
-            { say: "Three rings." },
-            {
-              add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
-            },
-          ],
+          commit: draft,
         });
         assert.equal(later.isError, false, later.text);
         assert.match(later.text, /committed b1/);
@@ -580,14 +580,15 @@ void suite(
             })
           ).text,
         );
-        // A component checked and never committed: nobody can see it,
-        // so nobody can delete it.
+        // A beat drafted and never committed: nobody can see it, so
+        // nobody can delete it.
         const made = await call(bo.client, "scene_new", {});
         assert.equal(made.isError, false, made.text);
         const draft = sessionOf(made.text);
-        const checkedAt = Date.now();
-        const checked = await call(bo.client, "scene_check", {
+        const draftedAt = Date.now();
+        const drafted = await call(bo.client, "scene_beat", {
           session: draft,
+          draft: true,
           library: { Ring: RING },
           script: [
             { say: "Three rings." },
@@ -600,7 +601,7 @@ void suite(
             },
           ],
         });
-        assert.equal(checked.isError, false, checked.text);
+        assert.equal(drafted.isError, false, drafted.text);
         await viewPage(bo.browser, `/s/${committed}`);
         const personId = (
           bo.browser.cookie(MCP, "__Host-vizmode-viewer") ?? ""
@@ -615,9 +616,9 @@ void suite(
             )
           ).map((e) => String(e["storyId"]));
         // Past the empty explainers' idle time, it is still kept. Timed
-        // from the check, not from here, so the steps between don't add.
+        // from the draft, not from here, so the steps between don't add.
         await new Promise((r) =>
-          setTimeout(r, Math.max(0, checkedAt + 1500 - Date.now())),
+          setTimeout(r, Math.max(0, draftedAt + 1500 - Date.now())),
         );
         assert.ok((await studioKeeps()).includes(draft), "kept a while");
         let ids = await studioKeeps();

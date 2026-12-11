@@ -140,17 +140,17 @@ void suite("pictures from files on this computer", () => {
     assert.deepEqual(srcs(s), ["rex-photo", "rex-photo", "rex-photo-2"]);
   });
 
-  void test("a check takes the file in as a commit does", async () => {
+  void test("a draft takes the file in as a commit does", async () => {
     const url = pathToFileURL(await file("checked.png", RED)).href;
     const s = await session();
-    const c = await s.check(showing(url));
+    const c = await s.draft({ ...showing(url), draft: true });
     assert.ok(c.ok, c.ok ? "" : c.errors.join("\n"));
     assert.ok(
       (c.notes ?? []).includes(
         `the picture ${url} is stored as "checked", and the beat names it so`,
       ),
     );
-    const r = await s.submit({ checked: true });
+    const r = await s.submit({ commit: c.draft!.id });
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
     assert.deepEqual(srcs(s), ["checked"]);
   });
@@ -496,11 +496,14 @@ void suite("scene_picture", () => {
     });
     assert.equal(stored.isError, false, stored.text);
     // The same data in a beat is past the beat's cap, and told where it goes.
-    const inBeat = await call(client, "scene_check", showing(dataUrl(large)));
+    const inBeat = await call(client, "scene_beat", {
+      ...showing(dataUrl(large)),
+      draft: true,
+    });
     assert.equal(inBeat.isError, true);
     assert.match(
       inBeat.text,
-      /^scene_check: this call's arguments are 5\d\d KB, past the 256 KB one call may carry, so nothing was done\. A picture's data goes in with scene_picture, which takes one up to 8 MB under a name; then give that name as the Image's "src"\.$/,
+      /^scene_beat: this call's arguments are 5\d\d KB, past the 256 KB one call may carry, so nothing was done\. A picture's data goes in with scene_picture, which takes one up to 8 MB under a name; then give that name as the Image's "src"\.$/,
     );
     // A picture of the most a picture may be fits; past the tool's own cap does not.
     const most = pngOf(MAX_IMAGE_BYTES - 33);

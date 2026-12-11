@@ -44,14 +44,15 @@ void suite("Code in narration, spoken by the fake voice", () => {
       }),
     );
     const caption = "The model you start with --model stays.";
-    const checked = await s.check({
+    const checked = await s.draft({
+      draft: true,
       script: [
         { say: caption },
         { add: { id: "flag", use: "Dot" }, at: "--model" },
       ],
     });
     assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
-    // The check shows the line as it will be said.
+    // The draft shows the line as it will be said.
     assert.deepEqual(checked.spoken, [
       'l1: "The model you start with dash dash model stays."',
     ]);

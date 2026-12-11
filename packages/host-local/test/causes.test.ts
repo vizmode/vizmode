@@ -37,7 +37,7 @@ async function lastSaid(
     const r = await s.submit(beat);
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
   }
-  const r = await s.check(beats.at(-1));
+  const r = await s.draft({ ...(beats.at(-1) as object), draft: true });
   return { errors: r.ok ? [] : r.errors, warnings: r.warnings };
 }
 
@@ -363,15 +363,16 @@ void suite("the fix, where the message knew it", () => {
       ],
     });
     assert.ok(first.ok);
-    const held = await s.check({
+    const held = await s.draft({
       script: [{ say: "Halfway round, it is summer." }],
+      draft: true,
     });
     assert.ok(held.ok);
-    const r = await s.check({ checked: true, params: { t: 0.5 } });
+    const r = await s.draft({ draft: held.draft!.id, params: { t: 0.5 } });
     // Before: params.t: {"value": a number or a boolean, …}, or {"$":
     // "expression"} for a param derived from others
     assert.deepEqual(r.ok ? [] : r.errors, [
-      `params.t: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others. A beat's "params" declare them; to draw it at other values without changing it, a check takes "sweep": {"t": [0.5]}`,
+      `params.t: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others. A beat's "params" declare them; to draw it at other values without changing it, a draft takes "sweep": {"t": [0.5]}`,
     ]);
   });
 

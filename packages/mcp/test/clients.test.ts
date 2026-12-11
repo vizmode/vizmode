@@ -132,7 +132,7 @@ void suite(
             // after it reads as part of it.
             assert.equal(
               noteOf(first.text),
-              `ok: committed b1. ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of checks, no list of next steps. The link: ${link}`,
+              `ok: committed b1. ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of drafts, no list of next steps. The link: ${link}`,
             );
             // No structured result: a client that has one shows the
             // model it in place of the text (#174).
@@ -146,7 +146,7 @@ void suite(
             assert.equal(second.isError, false, second.text);
             assert.equal(
               noteOf(second.text),
-              "ok: committed b2. It plays on the story's page, at the link the user was given, and it says everything. In chat, write at most one short sentence, or nothing: no recap, no mention of checks, viewers or links, no next steps.",
+              "ok: committed b2. It plays on the story's page, at the link the user was given, and it says everything. In chat, write at most one short sentence, or nothing: no recap, no mention of drafts, viewers or links, no next steps.",
             );
             const replaced = await call(p.client, "scene_beat", {
               ...BEAT,

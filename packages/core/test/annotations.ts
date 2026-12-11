@@ -36,9 +36,10 @@ const WRITES: Hints = {
  * each call, and a beat must not need that.
  */
 export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
-  // It fetches the pictures a beat gives by https address.
+  // Read-only, since what it writes, drafts included, is the user's
+  // explanation; open-world, since it fetches the pictures a beat gives
+  // by https address.
   scene_beat: { ...READS, openWorldHint: true },
-  scene_check: { ...READS, openWorldHint: true },
   scene_get: READS,
   scene_frame: READS,
   scene_film: READS,

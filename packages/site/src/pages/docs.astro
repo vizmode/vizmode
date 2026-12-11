@@ -17,7 +17,7 @@ export const prerender = true;
 
 /** Where questions, problems and security reports go. */
 const CONTACT_EMAIL = "vizmodeai@gmail.com";
-const UPDATED = "December 10, 2026";
+const UPDATED = "December 11, 2026";
 
 interface Tool {
   readonly name: string;
@@ -42,12 +42,6 @@ const READING: readonly Tool[] = [
     name: "scene_get",
     title: "Read the scene",
     does: "Reads the open scene, and what you did in the player since it was last read, such as moving a slider. Or one beat as it was committed.",
-  },
-  {
-    name: "scene_check",
-    title: "Check a beat without committing",
-    does: "Checks a beat as scene_beat would and draws where it would end. Nothing is stored or shown to you.",
-    openWorld: true,
   },
   {
     name: "scene_frame",
@@ -77,8 +71,8 @@ const READING: readonly Tool[] = [
   },
   {
     name: "scene_beat",
-    title: "Commit a beat",
-    does: "Adds a beat to the story, or replaces one: its narration and the changes to the picture.",
+    title: "Write a beat",
+    does: "Adds a beat to the story, or replaces one: its narration and the changes to the picture. Or keeps a beat as a draft you don't see, with a picture for the AI to check, until the AI commits it.",
     openWorld: true,
   },
   {
