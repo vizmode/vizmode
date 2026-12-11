@@ -671,6 +671,22 @@ export interface Scene {
    * the first scene change.
    */
   readonly past?: readonly PastScene[];
+  /**
+   * Whether the node "title" is the title a scene's "title" made, which
+   * the next scene carries as it is unless that scene gives its own
+   * "title", or null. A node an author named "title" carries only when
+   * a "carry" names it.
+   */
+  readonly titled?: true;
+  /**
+   * Whether the title is still the one carried in unchanged from an
+   * earlier scene, for want of a "title" of this scene's own, with no
+   * step of this scene having set or removed it. A beat that adds a
+   * node "title" then drops it as the beat starts: a story committed
+   * before titles carried added its own there, and must still play as
+   * it was committed.
+   */
+  readonly titleCarried?: true;
 }
 
 /** A scene that has ended, as it ended. */
