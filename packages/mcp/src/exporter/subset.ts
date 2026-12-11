@@ -35,11 +35,14 @@ export interface Harfbuzz {
   hb_subset_input_destroy(input: number): void;
   hb_subset_input_set(input: number, which: number): number;
   hb_subset_input_unicode_set(input: number): number;
+  hb_subset_input_get_flags(input: number): number;
+  hb_subset_input_set_flags(input: number, flags: number): void;
   hb_subset_or_fail(face: number, input: number): number;
 }
 
 const HB_MEMORY_MODE_WRITABLE = 2;
 const HB_SUBSET_SETS_LAYOUT_FEATURE_TAG = 6;
+const HB_SUBSET_FLAGS_NO_LAYOUT_CLOSURE = 0x200;
 
 /** Instantiates the subsetter, which imports nothing. */
 export async function harfbuzz(module: WebAssembly.Module): Promise<Harfbuzz> {
@@ -51,11 +54,16 @@ export async function harfbuzz(module: WebAssembly.Module): Promise<Harfbuzz> {
   return exports;
 }
 
-/** The font cut to the characters of `text`, kerning and ligatures kept. */
+/**
+ * The font cut to the characters of `text`, kerning and ligatures kept;
+ * `plain`, without the alternates layout may substitute, as subset-font's
+ * noLayoutClosure cuts Chinese, Japanese and Korean.
+ */
 export function subsetFont(
   hb: Harfbuzz,
   font: Uint8Array,
   text: string,
+  plain = false,
 ): Uint8Array {
   // The memory can grow while subsetting, which detaches a view made
   // before, so a view is made fresh wherever one is used.
@@ -82,6 +90,12 @@ export function subsetFont(
   );
   hb.hb_set_clear(features);
   hb.hb_set_invert(features);
+  if (plain) {
+    hb.hb_subset_input_set_flags(
+      input,
+      hb.hb_subset_input_get_flags(input) | HB_SUBSET_FLAGS_NO_LAYOUT_CLOSURE,
+    );
+  }
   const unicodes = hb.hb_subset_input_unicode_set(input);
   for (const ch of text) {
     hb.hb_set_add(unicodes, ch.codePointAt(0)!);

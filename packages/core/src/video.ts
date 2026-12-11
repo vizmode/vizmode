@@ -23,6 +23,8 @@ import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
   ToneRenderer,
+  bidiLevels,
+  visualOrder,
   duckPoints,
   frameToSvg,
   levelAt,
@@ -772,9 +774,26 @@ export class CaptionPainter {
         align: "left",
       });
     const space = shape("a a").box.x1 - 2 * shape("a").box.x1;
+    // Which way each character runs, by its offset in the text: a line
+    // in Hebrew or Arabic sets its words right to left, as the viewer's
+    // caption does, and each word is shaped whole, in its own direction.
+    const chars = Array.from(text);
+    const levels = bidiLevels(chars);
+    const levelOf = new Map<number, number>();
+    let offset = 0;
+    chars.forEach((ch, i) => {
+      levelOf.set(offset, levels[i]!);
+      offset += ch.length;
+    });
     const pieces = [...text.matchAll(/\S+/g)].map((m) => {
       const shaped = shape(m[0]);
-      return { start: m.index, shaped, width: shaped.box.x1 - shaped.box.x0 };
+      return {
+        start: m.index,
+        shaped,
+        width: shaped.box.x1 - shaped.box.x0,
+        level: levelOf.get(m.index) ?? 0,
+        gapLevel: levelOf.get(m.index - 1) ?? 0,
+      };
     });
     // Wrapped greedily within the band's width, less its padding, as a
     // browser wraps the caption.
@@ -809,7 +828,22 @@ export class CaptionPainter {
       const baseline =
         box.y + CAPTION.padY * s + row * lineHeight + halfLeading + metrics.y1;
       let x = (this.#width - line.width) / 2;
-      for (const piece of line.pieces) {
+      // The words in the order they are seen, and the spaces between
+      // them at the level each space is at.
+      const items = line.pieces.flatMap((piece, i) =>
+        i === 0
+          ? [{ piece, level: piece.level }]
+          : [
+              { piece: null, level: piece.gapLevel },
+              { piece, level: piece.level },
+            ],
+      );
+      for (const index of visualOrder(items.map((item) => item.level))) {
+        const piece = items[index]!.piece;
+        if (piece === null) {
+          x += space;
+          continue;
+        }
         // Shaped glyphs are y-up from the baseline; the picture is y-down.
         const d = piece.shaped.glyphs
           .map((g) =>
@@ -827,7 +861,7 @@ export class CaptionPainter {
           )
           .join("");
         out.push({ start: piece.start, d });
-        x += piece.width + space;
+        x += piece.width;
       }
     });
     return {

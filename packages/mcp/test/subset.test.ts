@@ -9,8 +9,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import { test } from "node:test";
+import { storyScriptFaces } from "@vizmode/core/story";
 import { FONT_FILES } from "@vizmode/scene/font-files";
-import { subsetFonts } from "../../host-local/src/export.ts";
+import { subsetFonts, subsetScriptFaces } from "../../host-local/src/export.ts";
 import { FONT_DIR } from "../../host-local/src/fonts.ts";
 import { harfbuzz, subsetFont } from "../src/exporter/subset.ts";
 
@@ -44,6 +45,27 @@ for (const [what, text] of [
     }
   });
 }
+
+void test("cuts the scripts' fonts to the same bytes as the local export, CJK without its alternates", async () => {
+  const hb = await load();
+  const text = "שלום مرحبا हिन्दी 漢字かな 한국어 𒀭 Ж ɑ̃";
+  const local = await subsetScriptFaces(text);
+  const faces = storyScriptFaces(text);
+  assert.deepEqual(
+    Object.keys(local).sort(),
+    faces.map((f) => `${f.fonts.name}/${f.face}`).sort(),
+  );
+  for (const { fonts, face, text: drawn } of faces) {
+    const file = fonts.faces[face]!;
+    const full = new Uint8Array(await fs.readFile(new URL(file, FONT_DIR)));
+    const cut = subsetFont(hb, full, drawn, fonts.plain === true);
+    const key = `${fonts.name}/${face}`;
+    assert.ok(
+      Buffer.from(cut).equals(Buffer.from(local[key]!)),
+      `${key}: ${cut.length} bytes here, ${local[key]!.length} locally`,
+    );
+  }
+});
 
 void test("one instance cuts many times, as the isolate does", async () => {
   const hb = await load();

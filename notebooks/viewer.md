@@ -1082,3 +1082,91 @@ What it says:
   - `sharing.e2e.ts`: the gallery's video, made from the page's sheet, with the player's Share busy;
   - `interface.e2e.ts`: the player has no Download, and its sheet's Download level was already audited.
 - Build, check, lint (exit 0) and the unit tests. Four unit tests failed while two browser runs loaded the machine (cli, exports, view-limit, voice-gate) and passed when run alone. The e2e files mcp interface (14), sharing (4), share-view (5) and publish (3), and host-local app (27), export (6) and sandbox (10), none failing.
+
+## Fonts for the world's scripts (#208, 2026-12-10)
+
+**The report.** "How Writing Was Invented" (feedback `…6c6f3f68`) showed no writing. Hebrew, Arabic, Devanagari, CJK, kana, IPA letters and Phoenician were all missing; nothing said which scripts draw; and the check named one missing character at a time, so the session gave up trying.
+
+**What draws now.** Beyond what every player's fonts draw (`FONT_RANGES`: Latin, Greek, symbols), text and captions draw:
+- extended Latin (Vietnamese, African letters), IPA, spacing modifier letters and combining marks, polytonic Greek and Cyrillic. They come from the faces every player carries, which have them (Inter, New Computer Modern, JetBrains Mono), in every weight, and from Noto Sans for the rest and for a letter whose marks none of those places;
+- Hebrew and Arabic, right to left; Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada and Malayalam; Phoenician, cuneiform and Egyptian hieroglyphs. One unhinted Noto face each, regular weight;
+- Chinese, Japanese and Korean, from Noto Sans CJK SC cut to the unified and compatibility ideographs, kana, Hangul, CJK punctuation and full-width forms: 6.3 MB in the repo, of 16.4 MB.
+
+All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `NotoSansCJK-LICENSE.txt`, which also say where each file came from and how the CJK one was cut.
+
+**Loaded only when a story uses them.** `SCRIPT_FONTS` (scene's `font-files.ts`) lists each script's faces and the code points each draws.
+- **Chunks.** Each face is a chunk of its own, cut to its code points and named by its digest, as the fonts and MathJax chunks are (`build-chunks.ts`, 62 chunks).
+- **Loading.** A face loads the first time the shaper needs it. Until then the frame is pending, as it is for MathJax. A face that fails to load leaves its text out for a while and says so (`FONT_LOAD_FAILED`), as a MathJax file does.
+- **Choosing a face.** The shaper picks the face for a character from the ranges each face may draw, before it loads anything. So the choice is the same on the server, which reads whole files, and in every player, which loads the cut chunks. `font-parity.test.ts` now shapes every script both ways and gets the same keys, picture, boxes and issues.
+- **CJK slices.** CJK is too large to load whole (5 MB of brotli), so it comes in slices:
+  - kana and punctuation (70 KB brotli);
+  - the common ideographs, the first levels of GB 2312 and JIS X 0208 (920 KB);
+  - the next most common, their second levels and Big5's first (1.1 MB);
+  - the rest in six slices by code point;
+  - common Hangul (KS X 1001, 190 KB) with the jamo, and the rest of Hangul.
+
+  The levels are read from the browser's own decoders (gbk, euc-jp, big5, euc-kr), so no table of them is carried.
+- **How each player gets them:**
+  - the local window: whole files from the local server's `/fonts/`, as it gets the others;
+  - the in-chat view: chunks from the site or through the host (`scene_view_chunk`), as with its fonts and MathJax;
+  - the site's player: chunks from the site, which serves and keeps every chunk the manifest names;
+  - an exported page: each face the story's text needs, cut to the characters it writes (core's `storyScriptFaces`). A page with no other script carries none;
+  - the video: the server's shaper, which draws the burned-in captions too;
+  - the hosted service: its engine and exporter isolates take the whole files as modules.
+
+**Shaping.**
+- **Right to left.** `bidi.ts` is a compact form of Unicode's bidirectional algorithm. A paragraph runs the way its first strong letter does. Numbers, and Latin inside Hebrew, run left to right. Neutrals take the direction around them. Each line's runs are reordered, and brackets are mirrored. Glyphs keep reading order, so keys and reveals follow the text.
+- **Marks.** A letter and the marks after it are one cluster, drawn from one face, so the marks sit on their letter (t̪, ɑ̃, Hebrew points). Arabic's dots, which Noto draws as glyphs of no character, go with their letter.
+- **Line breaks.** With `maxWidth`, Chinese and Japanese break between characters, never before a closing mark or small kana, nor after an opening mark.
+- **The lint.** Its reading of a text, for its messages and rows, now handles right-to-left lines, and a mark above its letter no longer starts a new row.
+- **Captions.**
+  - In the player, a caption is `dir="auto"`. The player gives the page the face of each script a caption is written in, as a font family captions list (`--caption-scripts`), so a caption reads where the system has no font for it.
+  - The video's burned-in captions set their words in bidi order, as the player's do.
+
+**The warning** names a script that no font draws, whole: `text "བོད་ཡིག" is written partly or wholly in Tibetan, a script no bundled font draws, so that script is left out (the manual lists the scripts Text draws, under Text)`. Symbols, and stray letters of a script that does draw, such as emoji or a rare ideograph, are listed as before. The manual's line on text sizes is followed by one listing the scripts.
+
+**Measured.** The base is main at `7575650` and the branch is built on it; sizes are raw (brotli, quality 11).
+
+| | before | after | change |
+|---|---|---|---|
+| the local window's script | 2,449,069 (720,960) | 2,462,727 (725,769) | +13.7 KB (+4.8 KB) |
+| the in-chat view, `shell.html` | 2,745,125 (722,095) | 2,761,978 (727,655) | +16.9 KB (+5.6 KB) |
+| the site's player | 2,564,347 (687,478) | 2,580,961 (692,826) | +16.6 KB (+5.3 KB) |
+| the export template | 5,792,201 (1,545,688) | 5,806,184 (1,549,933) | +14.0 KB (+4.2 KB) |
+| the fonts chunk | 1,477,479 (523,890) | unchanged | 0 |
+
+- **Where the 5 KB goes.** The script table and Unicode's script names for the warning (3.1 KB of brotli), bidi (1.2 KB), and the manifest's 62 more chunk names (1 KB). A story in English fetches nothing more: the e2e tests assert it in the local window and the in-chat view.
+- **First render of a Latin story.** `load-bench.ts` ran the site's player, alternating base and branch three times, five runs each. The bytes on the wire went from 1,211,368 to 1,216,807 (+5.4 KB), all of it the player's own file; no font or chunk more was fetched. The time to the first frame could not be told apart from the machine's noise: its load average was 150 to 200, from other sessions. The base painted in 455, 292 and 635 ms (medians of five), the branch in 283, 538 and 383 ms. A slowed run (`--cpu 4 --net fast4g`) taken earlier under less load painted in 1,996 ms before and 2,029 ms after, on bases a few commits apart.
+- **The cost of shaping Latin.** Measured as CPU time, which the load disturbs less: 2,000 different Latin sentences shaped with the base shaper and with the branch's, alternated ten times. They took 1,513 ms and 1,572 ms (medians), +4%, about 0.03 ms more a text. The new work is the pass that groups a letter with its marks and checks each script's fonts. The bidi and CJK line-break passes are skipped where a paragraph has no right-to-left or CJK letter.
+- **Script chunks, brotli at quality 9.** Phoenician 3 KB, Hebrew 7 KB, Gurmukhi 11 KB, Tamil 15 KB, Malayalam 25 KB, Kannada 31 KB, Telugu, Gujarati and Odia 40 KB each, Bengali 43 KB, Arabic 49 KB, Devanagari 55 KB, kana 70 KB, Greek's regular sans 9 KB, Cyrillic's 22 KB, IPA's 33 KB, common Hangul 191 KB, hieroglyphs 303 KB, cuneiform 346 KB, common ideographs 922 KB.
+- **The hosted Worker.** In the production deploy's dry run, `vizmode-mcp` grew from 27.71 MiB (9.32 MiB gzipped) to 36.67 MiB (15.68 MiB gzipped), of the 64 MiB allowed. That is the Noto files, held as Data modules for the engine and exporter isolates.
+- **An exported page.** The every-script test story carries 54 faces, 383 KB (511 KB as base64). Most of it is the extended Latin, IPA, Greek and Cyrillic faces, every weight cut to a few letters, plus Devanagari's and Kannada's layout. Hebrew alone is 2.6 KB.
+
+**Verified.**
+- `scene/test/scripts.test.ts` covers:
+  - which fonts each script's characters belong to;
+  - a story in English loading none, and Hebrew loading only Hebrew;
+  - right-to-left order, numbers in it, a Hebrew word in English, and mirrored brackets;
+  - Arabic joining with no glyph of no character;
+  - Devanagari's vowel sign before its consonant;
+  - a combining mark drawn from one face;
+  - CJK line breaks;
+  - waiting for, and failing to load, a face;
+  - the grouped warning.
+- `viewer/test/font-parity.test.ts` checks every script, whole files against cut chunks.
+- Core's `story.test.ts` checks which faces a page carries.
+- mcp's `subset.test.ts` checks that the hosted exporter cuts the scripts' faces to the same bytes as the local export, CJK without its alternates.
+- `host-local/e2e/scripts.e2e.ts`, in Chromium and WebKit, covers:
+  - the local window: the scripts story, and an English one that fetches no script font;
+  - an exported page from disk, with no network;
+  - an MP4 with burned-in captions, one frame per captioned line.
+- `app.e2e.ts`'s "text in every script, in the in-chat view" covers the local server through the host, in Chromium and WebKit, and the hosted service from the site.
+- Build, check, lint (exit 0, no warnings) and the unit tests: 3,287, none failing. The e2e files `scripts` (3), `live` (20), `app` (30), `export` (7) and `video` (2) pass, none failing. `scripts.e2e.ts` failed twice at first while the machine's load average stood near 200: a press of Play landed while the window was still opening. Its waits now press Play until the story plays, as `app.e2e.ts`'s do.
+- **Looked at**, in every capture: right-to-left order, and numbers and mirrored parentheses in Hebrew and Arabic; Arabic joining; Devanagari's conjuncts (क्ष, न्द) and pre-base vowel signs; Bengali's and Gujarati's pre-base signs; and Kannada's conjunct (ನ್ನ). All of these were checked in the scene and in the captions. A probe of fontkit, before any of this was built, also showed the lam-alef ligature, Devanagari's reph and Tamil's two-part vowel shaped right. The video's Hebrew caption first set its words left to right; it now matches the player's.
+
+**Limits.**
+- One weight for the Noto scripts: bold Hebrew draws regular.
+- No Thai, Tibetan, Ethiopic, Georgian, Armenian, Sinhala or CJK Extension A and beyond: they are left out, and the check names them.
+- A right-to-left paragraph keeps the `align` it is given. The manual says to give it `"right"`.
+- An exported page carries only the script letters its story writes. A letter that a component makes as it runs, of a script the story never writes, is left out there.
+- The hosted engine and exporter isolates each hold 13 MB more of fonts as modules. Their memory was not measured.

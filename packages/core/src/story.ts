@@ -14,7 +14,12 @@
  * constants without carrying the core.
  */
 
-import { FONT_RANGES } from "@vizmode/scene/font-files";
+import type { ScriptFonts } from "@vizmode/scene/font-files";
+import {
+  FONT_RANGES,
+  scriptFaceDraws,
+  scriptsIn,
+} from "@vizmode/scene/font-files";
 import type { BeatEntry, LibraryVersion, Session } from "./session.ts";
 
 /** A story as an exported page plays it. */
@@ -49,6 +54,12 @@ export interface StoryBundle {
 /** What an exported page carries: the story, and its fonts by face, base64. */
 export interface StoryPageData extends StoryBundle {
   readonly fonts: Readonly<Record<string, string>>;
+  /**
+   * The faces of scripts' fonts the story draws from, each cut to the
+   * characters of the story it may draw, by "script/face" (packages/
+   * viewer's scriptChunkKey), base64. Absent when it draws from none.
+   */
+  readonly scriptFaces?: Readonly<Record<string, string>>;
 }
 
 /** The id of the element in the export template that carries the story. */
@@ -191,6 +202,35 @@ export function storyText(bundle: StoryBundle): string {
   return [...chars].sort().join("");
 }
 
+/** A face of a script's fonts a page carries, and what it is cut to. */
+export interface StoryScriptFace {
+  readonly fonts: ScriptFonts;
+  readonly face: string;
+  /** The characters of the story it may draw. */
+  readonly text: string;
+}
+
+/**
+ * The faces of scripts' fonts a story's page carries, for the text
+ * storyText gives: every face of each script the story writes in that
+ * may draw one of its characters, since which of them a character is
+ * drawn from depends on the style it is set in. A host cuts each to its
+ * `text`, as it cuts the fonts every page carries to storyText. Unlike
+ * those, a page carries no more of a script than the story writes: a
+ * letter a component makes as it runs, which no text of the story
+ * says, the page leaves out, as it would a script it carries none of.
+ */
+export function storyScriptFaces(text: string): StoryScriptFace[] {
+  return scriptsIn(text).flatMap((fonts) =>
+    Object.keys(fonts.faces).flatMap((face) => {
+      const drawn = Array.from(text)
+        .filter((ch) => scriptFaceDraws(fonts, face, ch.codePointAt(0)!))
+        .join("");
+      return drawn === "" ? [] : [{ fonts, face, text: drawn }];
+    }),
+  );
+}
+
 /** The characters a script's escapes stand for: \u2192, \u{1F600}, \xB0. */
 function unescape(code: string): string {
   let out = "";
@@ -220,6 +260,7 @@ export function storyPage(
   template: string,
   bundle: StoryBundle,
   fonts: Readonly<Record<string, Uint8Array>>,
+  scriptFaces: Readonly<Record<string, Uint8Array>> = {},
 ): string {
   // Each place is there exactly once, or the template is not the one
   // this code fills: a mark inside the viewer's own script would
@@ -256,6 +297,16 @@ export function storyPage(
     fonts: Object.fromEntries(
       Object.entries(fonts).map(([face, bytes]) => [face, base64(bytes)]),
     ),
+    ...(Object.keys(scriptFaces).length === 0
+      ? {}
+      : {
+          scriptFaces: Object.fromEntries(
+            Object.entries(scriptFaces).map(([key, bytes]) => [
+              key,
+              base64(bytes),
+            ]),
+          ),
+        }),
   };
   // In a script element, "</script>" or "<!--" would end or confuse
   // it; JSON may write "<" as an escape instead, which reads the same.

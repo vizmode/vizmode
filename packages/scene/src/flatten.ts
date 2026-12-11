@@ -66,6 +66,7 @@ import type { Painted } from "./organic.ts";
 import { exploded } from "./explode.ts";
 import type { Shaped, Shaper } from "./shape.ts";
 import { PendingError, ShapeError } from "./shape.ts";
+import { FONT_RANGES, SCRIPT_FONTS, scriptOf } from "./font-files.ts";
 
 /** Default stroke width, in scene units: about 4 px on a 1600 px frame. */
 export const DEFAULT_WIDTH = 0.04;
@@ -635,16 +636,7 @@ export function flatten(
       case "math": {
         const shaped = shape(el, env.shaper);
         if (shaped.missing !== undefined && el.kind === "text") {
-          const chars = shaped.missing
-            .map(
-              (c) =>
-                `"${c}" (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})`,
-            )
-            .join(", ");
-          const text = String(el.text);
-          env.warn?.(
-            `text "${text.length > 40 ? `${text.slice(0, 39)}…` : text}" has ${shaped.missing.length === 1 ? "a character" : "characters"} no bundled font draws, ${chars}, so ${shaped.missing.length === 1 ? "it is" : "they are"} left out; write ${shaped.missing.length === 1 ? "it" : "them"} another way, or as TeX in a Math node`,
-          );
+          env.warn?.(missingWarning(String(el.text), shaped.missing));
         }
         const offset = alignOffset(
           shaped.box,
@@ -1729,6 +1721,67 @@ function termColor(
     }
   }
   return undefined;
+}
+
+/** The scripts the bundled fonts draw some of, made on first asking. */
+let drawnScripts: Set<string> | undefined;
+
+/**
+ * What the check says of characters of a text no bundled font draws:
+ * each script none of whose letters are drawn, by name, as a whole;
+ * and the characters themselves where the rest of their script is
+ * drawn, or they belong to none, as symbols do.
+ */
+function missingWarning(text: string, missing: readonly string[]): string {
+  if (drawnScripts === undefined) {
+    drawnScripts = new Set();
+    const ranges = [...FONT_RANGES, ...SCRIPT_FONTS.flatMap((s) => s.ranges)];
+    for (const [a, b] of ranges) {
+      for (let cp = a; cp <= b; cp += 64) {
+        const s = scriptOf(cp);
+        if (s !== null) {
+          drawnScripts.add(s);
+        }
+      }
+    }
+  }
+  const whole: string[] = [];
+  const chars: string[] = [];
+  for (const ch of missing) {
+    const s = scriptOf(ch.codePointAt(0)!);
+    if (s !== null && !drawnScripts.has(s)) {
+      if (!whole.includes(s)) {
+        whole.push(s);
+      }
+    } else {
+      chars.push(ch);
+    }
+  }
+  const listed = (names: readonly string[]) =>
+    names.length === 1
+      ? names[0]!
+      : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
+  const said = text.length > 40 ? `${text.slice(0, 39)}…` : text;
+  const parts: string[] = [];
+  if (whole.length > 0) {
+    parts.push(
+      `is written partly or wholly in ${listed(whole)}, ${whole.length === 1 ? "a script" : "scripts"} no bundled font draws, so ${whole.length === 1 ? "that script is" : "those scripts are"} left out (the manual lists the scripts Text draws, under Text)`,
+    );
+  }
+  if (chars.length > 0) {
+    const shown = chars
+      .slice(0, 8)
+      .map(
+        (c) =>
+          `"${c}" (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})`,
+      )
+      .join(", ");
+    const more = chars.length > 8 ? ` and ${chars.length - 8} more` : "";
+    parts.push(
+      `has ${chars.length === 1 ? "a character" : "characters"} no bundled font draws, ${shown}${more}, so ${chars.length === 1 ? "it is" : "they are"} left out; write ${chars.length === 1 ? "it" : "them"} another way, or as TeX in a Math node`,
+    );
+  }
+  return `text "${said}" ${parts.join("; and ")}`;
 }
 
 function texColor(value: string, fallback: RGBA | null): RGBA | null {

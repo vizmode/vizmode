@@ -9,6 +9,9 @@
  * has the same bytes.
  */
 
+import type { ScriptFonts } from "@vizmode/scene/font-files";
+import { scriptChunkName } from "@vizmode/scene/font-files";
+
 /** What the math chunk gives: MathJax, and its glyph files. */
 export interface MathChunk {
   readonly mathEngine: typeof import("@vizmode/scene/math-engine").mathEngine;
@@ -21,12 +24,27 @@ export interface ShellParts {
   fonts(): Promise<Record<string, Uint8Array>>;
   loadMathEngine(): Promise<MathChunk>;
   loadMathModule(specifier: string): Promise<unknown>;
+  /** One face of a script's fonts, loaded once a story draws from it. */
+  scriptFace(fonts: ScriptFonts, face: string): Promise<Uint8Array>;
 }
 
-/** The chunks of one build of the player, by family: their file names. */
+/**
+ * The chunks of one build of the player, by family: their file names.
+ * Each face of a script's fonts is a chunk of its own, under
+ * {@link scriptChunkKey}.
+ */
 export interface ChunkManifest {
   readonly math: string;
   readonly fonts: string;
+  readonly [key: string]: string;
+}
+
+/**
+ * Where a face of a script's fonts is in a ChunkManifest: under the
+ * family its file is named by ("hebrew", "cyrillic4").
+ */
+export function scriptChunkKey(fonts: ScriptFonts, face: string): string {
+  return scriptChunkName(fonts, face);
 }
 
 /**
