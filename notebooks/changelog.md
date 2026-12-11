@@ -195,3 +195,17 @@ const changelog = defineCollection({
 ## Notes from the capture
 
 - In the light theme, the production gallery still shows some posters dark. That is the poster-light backfill's work, not this page's, and the light screenshots show production as it is today.
+
+## Entries for December 10 and 11 (2026-12-11)
+
+Eight entries for what reached production after the backfill: fullscreen on an iPhone, the docs, Download moved into Share, numbers as people read them, pronunciation, labels that hold still, narration that waits for its voice, and the world's scripts.
+
+**Dated when they reached production, not when they merged.** The backfill dated entries by their merge to main. These are dated by the deploy that carried them: the time each `deploy.ts` run's log wrote "vizmode deploy: done", checked against the commit the run's CI gate named, which contains the merge. Fullscreen merged at 12:28 but reached production at 13:10, with the posters' deploy (`38b96ee`); Callouts and the voice's wait merged at 23:06 and went out together at 23:38 (`44c8d17`), so they share a time, and the page orders a tie by title.
+
+**Left out, on the rule that a person must notice it or use it:** checks by id and the readouts after a replace, tool annotations and the unvoiced endpoint (for the Connectors Directory, until it's listed), voice minutes (until billing is on), CI and the tests' temporary homes, component edits that reach earlier beats and the other authoring fixes, the manual's prop listings, the header's order, the standards' rewording, the credit name following a changed handle, security.txt, and "Add to Claude" on /mcp becoming a button (the link was already there).
+
+**How the pictures were made:**
+- Scenes: stories made for the purpose in a scratch `VIZMODE_HOME`, drawn with `vizmode poster` and `vizmode frame` at `--width 1600`, with and without `--light`. The labels' pair is one beat at two readings of its clock (`--param t=0.1`, `t=0.6`), drawn as one enlarged 16:9 `--region`: whole frames side by side left the labels too small to read.
+- The wait: the local window, a real server on a scratch home speaking through the e2e's fake voice (`host-local/e2e/fake-voice.ts`) with the network guard's environment. Beat 1 voiced at once and played; then the voice was slowed to 2 minutes, beat 2 committed, and the window shot once it said "narration is on its way…". An 800×450 window at 2x, so the status reads at the column's width.
+- iPhone: production's story page in Playwright's WebKit at 844×390, `isMobile`, told it has no fullscreen of an element as the e2e does, then Fullscreen tapped and the timeline clicked into the story. Playwright has no notch, so the picture shows the fill without insets.
+- The docs and the Share sheet: production at 1024×640 in Chromium at 2x, stored 1600 wide.
