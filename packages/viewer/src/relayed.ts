@@ -121,8 +121,8 @@ async function useChromeFonts(): Promise<void> {
 
 /**
  * The story's video, which the page around the frame makes in this
- * browser when the Download menu asks (relay.ts's VideoHost), where
- * the page offers it.
+ * browser when Share asks (relay.ts's VideoHost), where the page
+ * offers it.
  */
 function videoOf(relay: RelaySource): NonNullable<ViewerOptions["video"]> {
   return {

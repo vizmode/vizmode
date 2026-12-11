@@ -208,7 +208,8 @@ export interface ViewerOptions {
   readonly captionsOnly?: { readonly href: string };
   /**
    * The story's video, made in this browser by the page around the view
-   * (relay.ts's VideoHost), which the Download menu then offers.
+   * (relay.ts's VideoHost), which Share then offers, and shows the
+   * progress of under its icon.
    */
   readonly video?: {
     /**
@@ -286,7 +287,7 @@ export function startViewer(o: ViewerOptions): void {
     windowUrl: o.windowUrl ?? null,
     fullscreen: fullscreenButton(o.fullscreen),
     downloads: o.downloads ?? null,
-    share: o.pageShare === undefined ? ownShare : null,
+    share: o.pageShare === undefined ? ownShare : { by: "asking" },
   });
   o.pageShare?.able().then(
     (able) => store.set({ share: able ? { by: "page" } : ownShare }),

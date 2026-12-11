@@ -13,11 +13,12 @@
  * service nothing.
  *
  * A page offers it with a `VideoDownload`, plain data an island can be
- * given as a prop. Two controls start one: the share sheet's Video row
- * (islands/VideoRow.tsx) and a player's own Download menu, which asks
- * the page through the relay (`relayVideo`). Either way the job is this
- * module's, one at a time on the page, so each control shows the same
- * progress and Stop, and the job outlives the control that started it.
+ * given as a prop. The share sheet's Video row starts one
+ * (islands/VideoRow.tsx), and, on a page with no share sheet, a
+ * player's own Share, which asks the page through the relay
+ * (`relayVideo`). Either way the job is this module's, one at a time on
+ * the page, so each control shows the same progress, the player's Share
+ * too, and the job outlives the control that started it.
  *
  * A published story's file says its rights, as its page does: who made
  * it, and its copyright and license, written into the finished file
@@ -221,7 +222,7 @@ export function stopVideo(video: VideoDownload): void {
   }
 }
 
-/** A job as a player's Download menu shows it (relay.ts). */
+/** A job as a player's Share shows it (relay.ts). */
 function playerVideo(job: VideoJob): PlayerVideo {
   return job.state === "making"
     ? {
@@ -233,8 +234,9 @@ function playerVideo(job: VideoJob): PlayerVideo {
 }
 
 /**
- * The story's video for a player on the page to offer in its own
- * Download menu, through the relay: the same job as the share sheet's.
+ * The story's video for a player on the page to show under its Share,
+ * and offer there where the page has no share sheet, through the relay:
+ * the same job as the share sheet's.
  */
 export function relayVideo(video: VideoDownload): VideoHost {
   return {
