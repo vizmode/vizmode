@@ -225,6 +225,25 @@ void suite(
         const root = await browser.request(`${MCP}/`);
         assert.equal(root.status, 302);
         assert.equal(root.headers.get("location"), `${MCP}/s/${id}`);
+        // A region far from a glowing Sun, or close beside it, draws in
+        // resvg's WebAssembly as it does locally; it once trapped (#214).
+        const sun = await call(client, "scene_beat", {
+          script: [
+            { say: "And a sun." },
+            {
+              add: { id: "sun", use: "Sun", place: { at: "left", margin: 1 } },
+            },
+          ],
+        });
+        assert.equal(sun.isError, false, sun.text);
+        for (const region of [
+          [6, 3, 8, 4.5],
+          [-4.8, -0.3, -4.2, 0.3],
+        ]) {
+          const part = await call(client, "scene_frame", { region });
+          assert.equal(part.isError, false, part.text);
+          pngOf(part.content);
+        }
         v.socket.close();
       } finally {
         await client.close();

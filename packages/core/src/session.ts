@@ -61,7 +61,7 @@ import type {
 } from "./jobs.ts";
 import { ASSET_HREF, sheetColumns } from "./jobs.ts";
 import type { Region } from "./region.ts";
-import { cropSvg, regionProblem } from "./region.ts";
+import { regionProblem } from "./region.ts";
 import type { TurnTimes } from "./order.ts";
 import type {
   Alignment,
@@ -123,7 +123,13 @@ import {
   readoutPart,
   unreadParts,
 } from "./snapshot.ts";
-import { faultLine, recordFault, workLimitOf } from "./faults.ts";
+import {
+  Undrawn,
+  faultLine,
+  recordFault,
+  undrawn,
+  workLimitOf,
+} from "./faults.ts";
 import type { SeriesDone, SeriesPlan, SeriesWeighed } from "./series.ts";
 import { applySeries, planSeries, seriesAsk, seriesLine } from "./series.ts";
 import { base64 } from "./story.ts";
@@ -1855,6 +1861,7 @@ export class Session {
           width: options.width ?? 1280,
           images,
           ...("names" in listed ? { parts: listed.names } : {}),
+          ...(region === undefined ? {} : { region }),
         },
         libraries,
       );
@@ -1900,9 +1907,7 @@ export class Session {
         );
       }
       if (tiles === undefined || tiles.tiles.length === 0) {
-        const png = await this.#png(
-          region === undefined ? drawing.svg : cropSvg(drawing.svg, region),
-        );
+        const png = await this.#png(drawing.svg, "the draft's picture", region);
         return {
           ok: true,
           warnings: v.warnings,
@@ -1945,7 +1950,7 @@ export class Session {
           ...[...found].map(([line, at]) => `at ${at.join("; ")}: ${line}`),
           ...sidesThatJump(tiles.tiles, sheet.sides, beatParams(v.folded)),
         ],
-        png: await this.#png(sheet.svg),
+        png: await this.#png(sheet.svg, "the draft's sheet", region),
         sweep: tiles.tiles.map((t) => t.label),
         ...spoken,
         ...listing,
@@ -2026,7 +2031,7 @@ export class Session {
         ...v.warnings,
         ...[...found].map(([line, at]) => `at ${at.join(", ")}: ${line}`),
       ],
-      png: await this.#png(sheet.svg),
+      png: await this.#png(sheet.svg, "the draft's sheet", o.region),
       moments: [...words.map((w) => `"${w}"`), "its end"],
       ...(sheet.labels === undefined ? {} : { labels: sheet.labels }),
       ...o.extra,
@@ -4082,6 +4087,11 @@ export class Session {
     if (limit !== undefined) {
       return rejected([limit.message]);
     }
+    // A picture the renderer failed on, already on the error log: said
+    // as #png wrote it, naming the picture and its region.
+    if (err instanceof Undrawn) {
+      return { ...rejected([err.message]), fault: true };
+    }
     this.#fault(doing, err);
     return {
       ...rejected([failedBefore(doing, err instanceof NotStored, beat)]),
@@ -4914,19 +4924,30 @@ export class Session {
 
   /**
    * Rasterizes a drawing an engine made, with the pictures it refers
-   * to by key put in as data: URLs, which resvg reads in place.
+   * to by key put in as data: URLs, which resvg reads in place. Where
+   * the renderer fails on it, the call goes on, and the model is told
+   * `what` could not be drawn and the `region` it showed (Undrawn); the
+   * renderer's own words go to the error log.
    */
-  async #png(svg: string): Promise<Uint8Array> {
-    if (!svg.includes(ASSET_HREF)) {
-      return this.host.rasterizer.png(svg);
-    }
-    const hrefs = await this.imageHrefs();
-    return this.host.rasterizer.png(
-      svg.replace(
+  async #png(svg: string, what: string, region?: Region): Promise<Uint8Array> {
+    let drawn = svg;
+    if (svg.includes(ASSET_HREF)) {
+      const hrefs = await this.imageHrefs();
+      drawn = svg.replace(
         new RegExp(`${ASSET_HREF}([\\w.-]+)`, "g"),
         (whole, key: string) => hrefs(key) ?? whole,
-      ),
-    );
+      );
+    }
+    try {
+      return await this.host.rasterizer.png(drawn);
+    } catch (err) {
+      const limit = workLimitOf(err);
+      if (limit !== undefined) {
+        throw limit;
+      }
+      this.#fault(`drawing ${what}`, err);
+      throw new Undrawn(undrawn(what, region), { cause: err });
+    }
   }
 
   /**
@@ -6235,12 +6256,13 @@ export class Session {
         width: options.width ?? 1280,
         ...list,
         ...(options.light === true ? { light: true } : {}),
+        ...(options.region === undefined ? {} : { region: options.region }),
       });
       return {
         png: await this.#png(
-          options.region === undefined
-            ? drawing.svg
-            : cropSvg(drawing.svg, options.region),
+          drawing.svg,
+          `the picture of ${label}`,
+          options.region,
         ),
         label,
         ...(drawing.parts === undefined ? {} : { parts: drawing.parts }),
@@ -6274,7 +6296,11 @@ export class Session {
       ...(options.region === undefined ? {} : { region: options.region }),
     });
     return {
-      png: await this.#png(drawing.svg),
+      png: await this.#png(
+        drawing.svg,
+        `the sheet of ${moment}`,
+        options.region,
+      ),
       label: `${moment}${withParams(options.params)}, at each of ${tiles.tiles.map((t) => t.label).join("; ")}`,
       ...(drawing.parts === undefined
         ? {}
@@ -6428,7 +6454,7 @@ export class Session {
       },
     );
     return {
-      png: await this.#png(drawing.svg),
+      png: await this.#png(drawing.svg, `the film of ${entry.id}`),
       beat: entry.id,
       mode,
       duration,
