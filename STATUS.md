@@ -136,7 +136,6 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 
 **Known:**
 - **WebKit e2e clicks** misplace while this Mac's display sleeps in a mirror set; tests press keys instead.
-- **After a deploy, run `pnpm build`** before e2e: the deploy leaves the site's build in production, and the stack now says so.
 
 **To do:**
 - **Series' discretion eval:** run 2026-12-08 (`pnpm --filter @vizmode/mcp series-eval`, one run per model): Haiku, Sonnet and Opus each 4 of 4 expected, $4.88 in all. Haiku grouped the vaccines series but didn't say so. Report: `~/.vizmode/series-eval/2026-12-09T00-41-07-797Z/report.md`; notebooks/authoring.md.

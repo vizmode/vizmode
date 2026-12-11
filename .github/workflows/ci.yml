@@ -136,8 +136,9 @@ jobs:
       # Builds everything for production, checks each Worker's config
       # against scripts/production.ts and bundles each as wrangler would
       # upload it. With no Cloudflare login it reads no account and
-      # uploads nothing. It leaves a production build of the site, which
-      # the tests' stack refuses, so it has a job of its own.
+      # uploads nothing. It builds the site for production in a folder
+      # of its own, and fails if that build changed any of the
+      # checkout's own builds (#212, scripts/checkout-builds.ts).
       - run: pnpm --filter @vizmode/mcp deploy:production --dry-run
 
   # One status for the whole lane: passed only if every job above

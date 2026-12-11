@@ -11,7 +11,8 @@
  *
  * They are copied rather than committed again so brand/ and docs/
  * stay the one place each file lives. public/ is therefore generated
- * and ignored by git.
+ * and ignored by git. A build for production gathers them in a folder
+ * of its own instead (build-dir.ts).
  */
 
 import { spawnSync } from "node:child_process";
@@ -30,13 +31,16 @@ import {
 import { FIXTURE_STORIES } from "../src/fixtures/catalog.ts";
 import { lightPoster } from "../src/poster.ts";
 import { headersFile } from "../src/security.ts";
+import { siteBuildDirs } from "./build-dir.ts";
 import { placeChunks } from "./chunks.ts";
 import { PLAYER_FILE, playerBuild } from "./player-build.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
 const repo = path.join(site, "../..");
-const pub = path.join(site, "public");
+/** public/, or a build for production's own (build-dir.ts). */
+const dirs = siteBuildDirs();
+const pub = dirs.public;
 
 /** Files copied as they are: from the repo, to a path under public/. */
 const COPIES: readonly (readonly [string, string])[] = [
@@ -191,7 +195,7 @@ await fs.rm(path.join(pub, "viewer"), { recursive: true, force: true });
 await fs.rm(path.join(pub, "fonts"), { recursive: true, force: true });
 await fs.mkdir(path.dirname(path.join(pub, player.file)), { recursive: true });
 await fs.copyFile(PLAYER_FILE, path.join(pub, player.file));
-await placeChunks(pub);
+await placeChunks(pub, dirs.kept);
 
 // The home page's conversation (src/conversation.ts): its story's
 // content and narration, which the site's player plays a turn of in

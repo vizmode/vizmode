@@ -33,12 +33,21 @@
  * namespace, the copy names it by id, found by the title wrangler gave
  * it, so a second attempt does not make another.
  *
- * The site is an Astro app, built for production with CLOUDFLARE_ENV,
- * and wrangler deploys it from the config Astro's build writes (its
- * dist/server/wrangler.json, which .wrangler/deploy/config.json points
- * wrangler at), with the production env already applied. It has no
- * resources, so nothing is written back. Its wrangler.deploy.jsonc copy
- * is made all the same, for the checks.
+ * The site is an Astro app, built for production with CLOUDFLARE_ENV
+ * into a temporary folder of the deploy's own (VIZMODE_SITE_BUILD,
+ * packages/site's scripts/build-dir.ts), never into the checkout's
+ * dist/ and public/, which local development and the tests serve
+ * (#212). Wrangler deploys it from the config Astro's build writes
+ * there (dist/server/wrangler.json), with the production env already
+ * applied. It has no resources, so nothing is written back. Its
+ * wrangler.deploy.jsonc copy is made all the same, for the checks.
+ *
+ * So a deploy leaves the checkout's builds as `pnpm build` leaves them:
+ * it builds the viewer, vizmode-mcp and the site as `pnpm build` does,
+ * since the viewer and vizmode-mcp are built alike for production, and
+ * then checks that its build for production changed none of them
+ * (scripts/checkout-builds.ts). Its folder, with the dry run's bundles,
+ * goes when the deploy ends, however it ends.
  */
 
 import { spawnSync } from "node:child_process";
@@ -63,6 +72,9 @@ import {
   chunkBuild,
   playerBuild,
 } from "../../site/scripts/player-build.ts";
+import { SITE_BUILD, siteBuildDirs } from "../../site/scripts/build-dir.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
+import { changedBuilds, digestBuilds, keepFile } from "./checkout-builds.ts";
 import { requireCi } from "./ci-gate.ts";
 import type { Config, Worker } from "./production.ts";
 import {
@@ -154,13 +166,25 @@ function fail(lines: string[]): never {
 }
 
 /**
+ * Where this deploy builds what only production runs, and the dry
+ * run's bundles: a folder of its own, outside the checkout, removed
+ * when the deploy ends.
+ */
+const build = await tempDir("vizmode-deploy-");
+
+/** The site's build for production, in `build` (site's build-dir.ts). */
+const siteDir = path.join(build, "site");
+const siteBuild = siteBuildDirs({ [SITE_BUILD]: siteDir });
+
+/**
  * The config wrangler deploys a Worker from: its deploy copy, under the
- * production env; or, for the Astro site, none named, so that wrangler
- * follows .wrangler/deploy/config.json to the config the production
+ * production env; or, for the Astro site, the config the production
  * build wrote, whose env is applied already.
  */
 function deployFrom(w: Worker): string[] {
-  return w.astro === true ? [] : ["-c", DEPLOY_CONFIG, "--env", ENV];
+  return w.astro === true
+    ? ["-c", path.join(siteBuild.out, "server", "wrangler.json")]
+    : ["-c", DEPLOY_CONFIG, "--env", ENV];
 }
 
 /**
@@ -542,9 +566,10 @@ if (!dryRun) {
 
 // Build everything the Workers load: the viewer, then vizmode-mcp's
 // isolates and static assets. vizmode-auth needs no build. Then the
-// site again, for production, since the root build makes its local
-// development's.
+// site again, for production, in this deploy's own folder, since the
+// root build makes its local development's.
 run(root, "pnpm", ["build"]);
+const checkout = digestBuilds(root);
 for (const w of WORKERS) {
   if (w.astro === true) {
     // The player's chunks the live site still serves for pages made
@@ -553,7 +578,7 @@ for (const w of WORKERS) {
     // so what it bundles is what a deploy would upload.
     const live = varOf(readConfig(w.dir, ENV), "VIZMODE_ORIGIN");
     if (live !== undefined) {
-      const kept = await keepLiveChunks(live);
+      const kept = await keepLiveChunks(live, siteBuild.kept!);
       console.log(
         `vizmode deploy: keeping ${kept.length} chunk${kept.length === 1 ? "" : "s"} of earlier builds that ${live} serves${kept.length === 0 ? "" : `: ${kept.join(", ")}`}`,
       );
@@ -577,11 +602,30 @@ for (const w of WORKERS) {
         console.log(gone.map((l) => `vizmode deploy: ${l}`).join("\n"));
       }
     }
+    // The Cloudflare plugin points the package's .wrangler/deploy at
+    // the build it last made, whatever its folder: put back as the
+    // checkout had it, after the build, or as the deploy exits.
+    const pointer = keepFile(
+      path.join(w.dir, ".wrangler", "deploy", "config.json"),
+    );
+    process.once("exit", pointer);
     run(w.dir, "pnpm", ["run", "build"], {
       CLOUDFLARE_ENV: ENV,
+      [SITE_BUILD]: siteDir,
       ...(astroKey === undefined ? {} : { ASTRO_KEY: astroKey }),
     });
+    pointer();
+    process.off("exit", pointer);
   }
+}
+// The build for production changed nothing the checkout serves (#212).
+const touched = changedBuilds(checkout, digestBuilds(root));
+if (touched.length > 0) {
+  fail([
+    `the build for production changed the checkout's own build, which it must leave as \`pnpm build\` left it (run \`pnpm build\` to restore it):`,
+    ...touched.slice(0, 10).map((f) => `  ${f}`),
+    ...(touched.length > 10 ? [`  and ${touched.length - 10} more`] : []),
+  ]);
 }
 
 const found = problems(readAll());
@@ -628,7 +672,7 @@ if (blockers.length > 0) {
 
 if (dryRun) {
   for (const w of WORKERS) {
-    const outdir = path.join(w.dir, ".wrangler", "deploy-dry-run");
+    const outdir = path.join(build, "dry-run", w.name);
     const r = wrangler(w, [
       "deploy",
       "--dry-run",
