@@ -226,7 +226,7 @@ void suite("the sandbox", { skip: !built && "run pnpm build first" }, () => {
     assert.deepEqual(refused(s.server), []);
   });
 
-  void test("a beat there asks for no speech, claims none and queues none; it stays captioned until voiced at the root", async () => {
+  void test("a beat there asks for no speech, claims none and queues none; it stays captioned until its owner narrates it", async () => {
     const email = "captions@example.com";
     const p = await person(s, email, true, "claude-ai", SANDBOX_URL);
     let id: string;
@@ -288,19 +288,19 @@ void suite("the sandbox", { skip: !built && "run pnpm build first" }, () => {
     } finally {
       await p.client.close();
     }
-    // Exported at the root, the full connector, which voices every line
-    // still without voice first: the root asks the speech service, which
-    // the guard catches.
+    // Exported at the root, the full connector, it is still captioned:
+    // an export narrates nothing (notebooks/costs.md, 2026-12-11), and
+    // its answer says how the user narrates the line first.
     const root = await person(s, email, true, "claude-ai");
     try {
-      await call(root.client, "scene_export", { session: id });
-      for (let i = 0; i < 100 && refused(s.server).length === 0; i++) {
-        await new Promise((r) => setTimeout(r, 50));
-      }
-      assert.ok(
-        refused(s.server).some((l) => l.includes("api.elevenlabs.io")),
-        "the root asked ElevenLabs for the sandbox's lines",
-      );
+      const exported = await call(root.client, "scene_export", {
+        session: id,
+      });
+      assert.match(exported.text, /1 line has no narration/);
+      await settle();
+      assert.deepEqual(refused(s.server), [], "no speech was asked for");
+      const after = await linesOf(root.client, id);
+      assert.ok(after.lines.every((l) => l.audio === undefined));
       assert.deepEqual(logged(s, SANDBOX_REFUSED), []);
     } finally {
       await root.client.close();

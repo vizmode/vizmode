@@ -556,13 +556,21 @@ The captions (CC) button always opens a popover, as a television's subtitles but
 | Owner, minutes enough | "3 lines have no narration", or "This story is captions-only" | "Your voice minutes ran out when they were made." · "Narration was off when they were made." · "They were made with the captions-only version of VizMode." · "They were made with no voice set up." · "Their narration couldn't be made." (of one line, or the whole story: "it was") | **Narrate this story**, "About 2 min of your 38" |
 | Owner, not enough | the same | the same | **Get more minutes**, "Needs about 6 min. You have 2 left." (nothing where the person can't buy) |
 | Being narrated | "Narrating this story" | — | a progress bar, "1 of 3 lines" |
-| Sandbox view | the same | "This version of VizMode makes no narration, though narration made with the full VizMode still plays. Narrate this story on its page, or add the full VizMode as a custom connector." (the sandbox's own sheet's words, trimmed) | **Open on vizmode.ai** (the share popover's sign-in link to the story's page) |
+| Sandbox view | the same | "This version of VizMode makes no narration. Narrate this story on its page, or add the full VizMode as a custom connector."; where some lines are narrated, "…makes no narration, though narration made with the full VizMode still plays. …" (the sandbox's own sheet's words, trimmed) | **Open on vizmode.ai** (the share popover's sign-in link to the story's page) |
 | Local, no key or `VIZMODE_TTS=off` | the same | "Narration is off on this computer." | none |
 | Local, with a key | the same | its reason | **Narrate this story**, no cost line |
 | Visitor | no badge, no section | — | — |
 
 - **On a phone, on the site,** the owner's popover is the page's own sheet, titled "Captions and narration", as Share's is: its narration is worded from the state the page relayed, its switch turns the frame's captions through the relay, and its button asks the page's source. Elsewhere it is the frame's popover.
 - **Decided against:** a badge for visitors (captions just show); a quiet "Some lines have captions only" line for them (the coordinator's revision gives them the switch alone); the cost on the local button (no minutes are spent there); the switch's hint repeated under a narration section (the popover then overflowed a reply's view on a phone).
+
+### Downloads and exports
+
+An export narrated the whole story first (`narrate()` in host-local's `exportPage`, the hosted `export-ops`, and core's video), spending minutes, or the local key's credit, without a word. Now an export waits for narration under way (`Session.speechDone`) and narrates nothing; lines without narration show captions in it.
+
+- **The local window's Share menu**, where lines lack narration: the state ("This story is captions-only"), **Narrate first** (with its cost where minutes are counted: "About 1 min of your 38"), then "Or download with captions, as" over the web page and the video. While it is being narrated, "Narrating this story" with its progress.
+- **The site's share sheet, for the owner** (its Download view): "Lines with no narration download with captions. To narrate them first, use the captions button on the player." The site makes its video in the browser from the narration there, and its web page from the server's export, which no longer narrates.
+- **`scene_export`'s answer**, where lines lack narration: "3 lines have no narration, so they show captions in it. To narrate them first, the user presses "Narrate this story" under the captions button in the player, which says what it costs; then export again."
 
 ### Claude's side
 
@@ -589,5 +597,4 @@ Merged with branch `voices-groundwork` (`84765db6`): each story has a voice, and
 
 ### Left open
 
-- **A video download** (`narrate()` before export) still narrates the whole story as asked, spending minutes without showing the cost. It is the owner's own request, but not made where they see the cost.
 - **The changelog** has an entry, "Narration when you choose", pictured from a local window with a meter standing in for the hosted one.

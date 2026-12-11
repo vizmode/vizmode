@@ -397,6 +397,7 @@ export default function ShareSheet(props: ShareSheetProps) {
                 page={{ href: `${storyPath(story.page)}/export` }}
                 video={props.videoDownload}
                 rehearsal={props.videoRehearsal}
+                unnarrated={story.voiced === false}
               />
             ) : (
               <Publish

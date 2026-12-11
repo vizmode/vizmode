@@ -64,10 +64,11 @@ export async function exportPage(
       "the story has no beats yet, so there is nothing to export",
     );
   }
-  // Narration still being made lands in the page, and lines a failure
-  // left silent are voiced now, where they can be; waiting first lets
-  // the revision see it.
-  await session.narrate();
+  // Narration still being made lands in the page; waiting first lets the
+  // revision see it. Nothing more is narrated: lines without narration
+  // show captions, unless the owner narrates the story first, from the
+  // player, which says what it costs (notebooks/costs.md, 2026-12-11).
+  await session.speechDone();
   const revision = await revisionOf(session);
   const had = await ExportR2.headPage(context.env.media, ref);
   if (had?.revision === revision) {
