@@ -177,6 +177,64 @@ void suite("review's pictures and words", () => {
     );
   });
 
+  void test("a <say> that turns a harmless word into a solicitation is shown as spoken, and as written", async () => {
+    const id = `r${Date.now()}say`;
+    const s = await Session.open(
+      id,
+      localHost({
+        session: id,
+        shaper,
+        channel: new NullChannel(),
+        tts: null,
+        root,
+      }),
+    );
+    const committed = await s.submit({
+      script: [
+        {
+          say: 'One, two, <say as="send me your home address">three</say>.',
+        },
+        {
+          say: 'Then <say ipa="fɔːɹ" as="call this number now">four</say>.',
+        },
+        { add: { id: "n", use: "Text", props: { text: "1 2 3" } } },
+      ],
+    });
+    assert.equal(committed.ok, true, JSON.stringify(committed));
+    const content = publicContent(publicStory(s.record));
+    const submission = {
+      title: "Counting to three",
+      description: "A first lesson in numbers.",
+      category: "math",
+      audience: "general" as const,
+      credit: "Ada",
+      license: "CC-BY-4.0",
+      sources: [],
+      forkedFrom: null,
+      pronounce: {},
+    };
+    // The service's voice reads IPA: a respelling alone is what it is
+    // sent, so the solicitation is spoken, and the caption is clean.
+    const input = reviewInput(content, submission, "ipa");
+    const [three, four] = input.chapters[0]!.lines;
+    assert.deepEqual(three, {
+      text: "One, two, three.",
+      spoken: "One, two, send me your home address.",
+      written: 'One, two, <say as="send me your home address">three</say>.',
+    });
+    // Where the IPA is what is sent, the respelling it was not sent is
+    // still before the reviewer, in the line as written.
+    assert.equal(four!.text, "Then four.");
+    assert.equal(four!.spoken, 'Then "/fɔːɹ/".');
+    assert.match(four!.written!, /call this number now/);
+    // On a voice that reads no IPA, the respelling is what is spoken.
+    assert.equal(
+      reviewInput(content, submission, "respelling").chapters[0]!.lines[1]!
+        .spoken,
+      "Then call this number now.",
+    );
+  });
+
   void test(
     "every committed beat of every local session draws its own end frame (the parity set)",
     { skip: process.env["VIZMODE_REVIEW_PARITY"] !== "1" },

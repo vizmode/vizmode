@@ -109,10 +109,23 @@ export interface Speech {
   readonly concurrency?: Concurrency;
 }
 
+/**
+ * How a voice takes a word's pronunciation (pronounce.ts): "ipa", the
+ * sounds in IPA, sent in slashes inside double quotes ("/ɑːn/"), with a
+ * respelling where no IPA is given; "respelling", a respelling only;
+ * "none", neither, so the word goes as written.
+ */
+export type Pronunciation = "ipa" | "respelling" | "none";
+
 /** Speaks a line. Context lines shape the prosody across the join. */
 export interface TTSProvider {
   /** Identifies voice and model, so cached audio is keyed by them. */
   readonly voiceKey: string;
+  /**
+   * How the voice takes a pronunciation, as its model does; absent is
+   * "respelling", which any voice reads as plain words.
+   */
+  readonly pronunciation?: Pronunciation;
   speak(
     text: string,
     context: {

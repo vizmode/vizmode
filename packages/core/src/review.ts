@@ -9,9 +9,11 @@
  * Words. Every string of the story is a JSON string in the document,
  * never spliced into prose: the title and description, the credit, each
  * chapter's lines, with `spoken` where the voice said something the
- * caption does not show (a pronunciation entry), the words drawn on
- * screen, the sources, the strings in the story's own components, and
- * the pictures it shows by where they came from.
+ * caption does not show (a pronunciation entry or markup, code read
+ * aloud) and `written` where the line has pronunciation markup, every
+ * attribute of it, the words drawn on screen, the sources, the strings
+ * in the story's own components, and the pictures it shows by where
+ * they came from.
  *
  * The words on screen are the string props of every node a beat adds
  * or sets, and its params' labels: what Text, Math, labels and tables
@@ -34,7 +36,8 @@ import type { Audience } from "@vizmode/scene/fold";
 import type { ImageTable } from "@vizmode/scene/fold";
 import type { DrawJob, JobChapter } from "./jobs.ts";
 import { ASSET_HREF } from "./jobs.ts";
-import { spokenForm } from "./pronounce.ts";
+import type { Pronunciation } from "./host.ts";
+import { spokenForm, writtenOf } from "./pronounce.ts";
 import type { StoryContent } from "./story.ts";
 import { base64 } from "./story.ts";
 
@@ -72,6 +75,12 @@ export interface ReviewLine {
   readonly text: string;
   /** Present only where the voice said something else. */
   readonly spoken?: string;
+  /**
+   * The line as its author wrote it, with its `<say>` pronunciation
+   * markup, present only where it has some: every pronunciation it
+   * gives, the one its voice was not sent included.
+   */
+  readonly written?: string;
 }
 
 /** One chapter: a beat, numbered as its author sees it, from 1. */
@@ -236,19 +245,28 @@ export function componentStrings(sources: readonly string[]): string[] {
 /**
  * The document the agent reads of a submission: its public fields and
  * its content's words, deterministic for the same submission, so its
- * digest names it.
+ * digest names it. `voice` is how the service's voice takes a
+ * pronunciation (elevenlabs.ts's pronunciationOn), so `spoken` is what
+ * that voice is sent.
  */
 export function reviewInput(
   content: StoryContent,
   submission: ReviewSubmission,
+  voice: Pronunciation = "respelling",
 ): ReviewInput {
   const chapters = content.beats.map((entry, i): ReviewChapter => ({
     chapter: i + 1,
     lines: entry.lines.map((line) => {
-      const spoken = spokenForm(line.text, submission.pronounce).text;
-      return spoken === line.text
-        ? { text: line.text }
-        : { text: line.text, spoken };
+      const spoken = spokenForm(
+        writtenOf(line),
+        submission.pronounce,
+        voice,
+      ).text;
+      return {
+        text: line.text,
+        ...(spoken === line.text ? {} : { spoken }),
+        ...(line.say === undefined ? {} : { written: line.say }),
+      };
     }),
     screen: screenStrings(entry.beat),
   }));

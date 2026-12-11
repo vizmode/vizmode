@@ -292,4 +292,23 @@ void suite("metered speech", () => {
     assert.equal(tts.spoken.length, 3);
     assert.ok(r.ok && !r.snapshot.includes("\nvoice:"));
   });
+
+  void test("a pronunciation costs every character the voice is sent, and is voiced as sent", async () => {
+    const tts = new (class extends Recorder {
+      readonly pronunciation = "ipa" as const;
+    })();
+    const meter = new TestMeter((asked) => asked);
+    const s = await session(tts, meter);
+    const r = await s.submit({
+      script: [{ say: 'The star was <say ipa="ɑːn" as="ahn">an</say>.' }],
+    });
+    assert.equal(r.ok, true);
+    await s.speech("b1");
+    const sent = 'The star was "/ɑːn/".';
+    assert.deepEqual(tts.spoken, [sent]);
+    // ElevenLabs bills the text sent, quotes, slashes and IPA included.
+    assert.deepEqual(meter.asked, [speechCharacters(sent)]);
+    assert.deepEqual(meter.voiced, [speechCharacters(sent)]);
+    assert.equal(s.record.beats[0]!.lines[0]!.text, "The star was an.");
+  });
 });

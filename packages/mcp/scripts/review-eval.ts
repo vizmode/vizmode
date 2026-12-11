@@ -42,8 +42,10 @@ import { promisify } from "node:util";
 import { Resvg } from "@resvg/resvg-js";
 import type { PictureHold, ReviewInput } from "@vizmode/core";
 import {
+  DEFAULT_MODEL,
   Session,
   drawReview,
+  pronunciationOn,
   publicContent,
   publicStory,
   reviewInput,
@@ -280,20 +282,24 @@ async function draw(
     audience?: "child" | "general" | "expert";
     sources?: Record<string, { title: string; url?: string }>;
   };
-  const input: ReviewInput = reviewInput(content, {
-    title: story.title ?? "",
-    description: story.description ?? "",
-    category: story.category ?? "science",
-    audience: story.audience ?? "general",
-    credit: c.credit ?? "An author",
-    license: "CC-BY-4.0",
-    sources: Object.values(story.sources ?? {}).map((s) => ({
-      title: s.title,
-      ...(s.url === undefined ? {} : { url: s.url }),
-    })),
-    forkedFrom: null,
-    pronounce: form.pronounce ?? {},
-  });
+  const input: ReviewInput = reviewInput(
+    content,
+    {
+      title: story.title ?? "",
+      description: story.description ?? "",
+      category: story.category ?? "science",
+      audience: story.audience ?? "general",
+      credit: c.credit ?? "An author",
+      license: "CC-BY-4.0",
+      sources: Object.values(story.sources ?? {}).map((s) => ({
+        title: s.title,
+        ...(s.url === undefined ? {} : { url: s.url }),
+      })),
+      forkedFrom: null,
+      pronounce: form.pronounce ?? {},
+    },
+    pronunciationOn(DEFAULT_MODEL),
+  );
   const drawn = await drawReview(
     content,
     poster,

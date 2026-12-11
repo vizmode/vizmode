@@ -111,6 +111,7 @@ export async function storyBundle(session: Session): Promise<StoryBundle> {
           : {
               id: line.id,
               text: line.text,
+              ...(line.say === undefined ? {} : { say: line.say }),
               ...(line.alignment === undefined
                 ? {}
                 : { alignment: line.alignment }),
