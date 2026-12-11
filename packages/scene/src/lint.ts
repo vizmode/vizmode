@@ -1000,7 +1000,6 @@ interface Leader {
   readonly label: string;
   /** What the label names, as written: "nucleus.rim". */
   readonly to: string;
-  readonly side: string;
   readonly points: readonly (readonly [number, number])[];
   readonly width: number;
 }
@@ -1044,7 +1043,7 @@ function lintLeaders(
         severity: "warning",
         node: b.node,
         message: same
-          ? `the leaders of its labels "${a.label}" and "${b.label}" cross, so the eye can follow either to the wrong label; give each the side its part lies toward, or let them choose ("side": "auto")`
+          ? `the leaders of its labels "${a.label}" and "${b.label}" cross, so the eye can follow either to the wrong label, and no other place either label can take keeps them apart; give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or give the figure more room around it`
           : `the leader of its label "${b.label}" crosses the leader of ${name(a)}, so the eye can follow either to the wrong label; move one set of labels to another side`,
         measure: {
           subject: `leaders ${a.node}.${a.label} ${b.label}`,
@@ -1253,17 +1252,19 @@ function lintLeaders(
         }
       }
     }
-    const fix =
-      l.side === "auto"
-        ? `no side it can take runs clear, so give it "side": "inside" to set it within the figure beside its part, or give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point it at a part of "${target}" that lies in the open`
-        : l.side === "inside"
-          ? `no place within the figure beside its part is clear, nor any side outside, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point it at a part of "${target}" that lies in the open`
-          : `give it a side from which its leader runs clear, or "side": "auto" to let it find one`;
+    // Callouts try every place a label may take, so what is left here
+    // is what none of them clears.
+    const fix = `no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point the label at a part of "${target}" that lies in the open`;
     if (through.size > 0) {
+      // Crossing parts of the figure the label is on, its whole node
+      // may be opened at once.
+      const whole = [...through].every((t) => splitPart(t).node === target)
+        ? `, or "${target}" to let its leaders cross any part of it`
+        : "";
       issues.push({
         severity: "warning",
         node: l.node,
-        message: `the leader of its label "${l.label}" runs through ${quoteAll([...through])}, ${through.size === 1 ? "another part" : "other parts"} of the drawing, so it reads as pointing there too; ${fix}; or, where crossing ${through.size === 1 ? "it" : "them"} is meant, as a leader crosses a thin arc or a rim to reach what lies within, add ${[...through].map((t) => JSON.stringify(t)).join(", ")} to the Callouts' "open"`,
+        message: `the leader of its label "${l.label}" runs through ${quoteAll([...through])}, ${through.size === 1 ? "another part" : "other parts"} of the drawing, so it reads as pointing there too; ${fix}; or, where crossing ${through.size === 1 ? "it" : "them"} is meant, as a leader crosses a thin arc or a rim to reach what lies within, add ${[...through].map((t) => JSON.stringify(t)).join(", ")} to the Callouts' "open"${whole}`,
         measure: { subject: `leader ${l.label} through`, excess: through.size },
       });
     }
@@ -1394,9 +1395,11 @@ function runsOutside(points: readonly Vec[], shape: InkMark): Vec[][] {
 /** What a Callouts node's leaders may cross: its "open" prop, as given. */
 function openOf(scene: Scene, id: string): string[] {
   const open = scene.nodes.find((n) => n.id === id)?.props?.open;
-  return Array.isArray(open)
-    ? open.filter((o): o is string => typeof o === "string")
-    : [];
+  return typeof open === "string"
+    ? [open]
+    : Array.isArray(open)
+      ? open.filter((o): o is string => typeof o === "string")
+      : [];
 }
 
 /** Names for a message: "a", "a" and "b", or "a", "b" and "c". */
@@ -1427,11 +1430,7 @@ function leadersOf(
       if (typeof label !== "object" || label === null) {
         continue;
       }
-      const { to, key, side } = label as {
-        to?: unknown;
-        key?: unknown;
-        side?: unknown;
-      };
+      const { to, key } = label as { to?: unknown; key?: unknown };
       if (typeof to !== "string") {
         continue;
       }
@@ -1455,7 +1454,6 @@ function leadersOf(
         node: node.id,
         label: name,
         to,
-        side: typeof side === "string" ? side : "auto",
         points,
         width: mark.width,
       });

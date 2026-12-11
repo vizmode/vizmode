@@ -85,6 +85,40 @@ function widthOf(m: Mark): number {
   return b.x1 - b.x0;
 }
 
+/**
+ * Whether a label's leader passes over what a part of a node draws: a
+ * point along it, a hundredth of each stretch apart, inside the box of
+ * one of the part's marks.
+ */
+function leaderOver(
+  f: Frame,
+  label: string,
+  node: string,
+  part: string,
+): boolean {
+  const lead = f.marks.find((m) => m.key === `labels/${label}/leader`);
+  assert.ok(lead !== undefined, "the label draws a leader");
+  const pts = lead.path[0]!.pts;
+  const corners: [number, number][] = [[pts[0]!, pts[1]!]];
+  for (let i = 2; i + 5 < pts.length; i += 6) {
+    corners.push([pts[i + 4]!, pts[i + 5]!]);
+  }
+  const boxes = f.marks
+    .filter((m) => m.node === node && m.key.split("/").includes(part))
+    .map((m) => transformBox(m.matrix, pathBounds(m.path)));
+  for (let k = 1; k < corners.length; k++) {
+    const [a, c] = [corners[k - 1]!, corners[k]!];
+    for (let j = 0; j <= 100; j++) {
+      const x = a[0] + ((c[0] - a[0]) * j) / 100;
+      const y = a[1] + ((c[1] - a[1]) * j) / 100;
+      if (boxes.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 const torso = (props: Record<string, unknown> = {}): SceneNode => ({
   id: "t",
   use: "Torso",
@@ -197,10 +231,12 @@ void suite("leaders into a cutaway", () => {
   });
 
   void test("still meet what lies inside, and what is drawn over the window", () => {
+    // On the right, the leader would run through the spine and the
+    // strap, so the label takes a place clear of both.
     const f = run([torso({ strap: true }), labels()]);
-    const w = warnings(f, "labels");
-    assert.equal(w.length, 1, w.join("\n"));
-    assert.match(w[0]!, /runs through "t\.spine" and "t\.strap"/);
+    assert.deepEqual(warnings(f, "labels"), []);
+    assert.ok(!leaderOver(f, "heart", "t", "spine"), "clear of the spine");
+    assert.ok(!leaderOver(f, "heart", "t", "strap"), "clear of the strap");
   });
 
   void test('may cross what "open" names', () => {
@@ -366,9 +402,11 @@ void suite("leaders out of an enclosing outline", () => {
     assert.deepEqual(warnings(egg({}, "below"), "labels"), []);
   });
 
-  void test("still warn of a line that runs across the inside", () => {
-    const w = warnings(egg({ vein: true }, "right"), "labels");
-    assert.equal(w.length, 1, w.join("\n"));
-    assert.match(w[0]!, /runs through "egg\.vein"/);
+  void test("still keep clear of a line that runs across the inside", () => {
+    // On the right, the leader would run through the vein, so the label
+    // takes a place clear of it.
+    const f = egg({ vein: true }, "right");
+    assert.deepEqual(warnings(f, "labels"), []);
+    assert.ok(!leaderOver(f, "embryo", "egg", "vein"), "clear of the vein");
   });
 });

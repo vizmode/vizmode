@@ -6,6 +6,7 @@
 import type {
   AnimateStep,
   Audience,
+  Box,
   ChangeStep,
   Cue,
   EvaluateOptions,
@@ -39,6 +40,8 @@ import {
   formatIssue,
   intersects,
   isCiteMark,
+  isClock,
+  isDerived,
   isRingMark,
   isEmpty,
   markBox,
@@ -439,12 +442,16 @@ export async function validateStates(
         const at = leg === legs - 1 ? between : [...between, 1];
         for (const t of at) {
           const params: Record<string, number> = {};
+          // Each param's leg too, as the viewer carries labels along it.
+          const travel: Record<string, readonly [number, number]> = {};
           for (const { name, path } of a.params) {
             params[name] = along(path, (leg + t) / legs);
+            travel[name] = legAlong(path, (leg + t) / legs);
           }
           const frame = await settle(state, library, shaper, {
             ...base,
             params,
+            travel,
           });
           if (t === 1) {
             report(a.label, frame);
@@ -500,6 +507,9 @@ export async function validateStates(
     }
   }
   lines.push(...briefChanges(folded));
+  if (errors.length === 0) {
+    lines.push(...(await labelsThatShake(folded.end, library, shaper, base)));
+  }
   const undrawn = wordsOnly(folded.end);
   if (undrawn !== undefined) {
     lines.push(undrawn);
@@ -1182,6 +1192,120 @@ function along(path: readonly number[], u: number): number {
   const x = Math.max(0, Math.min(1, u)) * legs;
   const k = Math.min(legs - 1, Math.floor(x));
   return path[k]! + (path[k + 1]! - path[k]!) * (x - k);
+}
+
+/**
+ * The leg of a path of values that `u` of the way along it is on: the
+ * values either side, as `along` reads between them. At a value it
+ * turns at, the leg it sets out on from there.
+ */
+function legAlong(path: readonly number[], u: number): [number, number] {
+  const legs = path.length - 1;
+  const k = Math.min(
+    legs - 1,
+    Math.floor(Math.max(0, Math.min(1, u)) * legs + 1e-9),
+  );
+  return [path[k]!, path[k + 1]!];
+}
+
+/** Labelers whose words stand still beside what they label, rather than on it. */
+const STILL_LABELS: ReadonlySet<string> = new Set(["Callouts", "Notes"]);
+
+/**
+ * How far a label's words may move as the clocks run, every other
+ * param held, before they read as shaking: a hair of a letter.
+ */
+const SHAKE = 0.05;
+
+/**
+ * Readings past each clock's start to read the end of the beat at: odd
+ * spans, so a clock that turns little comes back to no earlier reading.
+ */
+const SHAKE_READINGS = [0, 0.37, 1.3, 2.9];
+
+/**
+ * Warnings for the words of Callouts' labels and Notes that move while
+ * only the clocks run, as the beat ends: read at a few readings of the
+ * clocks, every other param held, each label standing more than SHAKE
+ * from where it stood at the first. Callouts lay their labels out from
+ * the drawing at rest, so their words hold still while the drawing
+ * jitters; this names a label that does not, the eye unable to read
+ * words that shake.
+ */
+async function labelsThatShake(
+  scene: Scene,
+  library: Library,
+  shaper: Shaper,
+  base: EvaluateOptions,
+): Promise<string[]> {
+  const clocks = Object.entries(scene.params).filter(([, def]) => isClock(def));
+  if (
+    clocks.length === 0 ||
+    !scene.nodes.some((n) => STILL_LABELS.has(n.use))
+  ) {
+    return [];
+  }
+  // Each label's words, by node and key: where they stand, and whether
+  // they show at every reading.
+  const at = new Map<string, { first: Box; most: number; shows: boolean }>();
+  for (const shift of SHAKE_READINGS) {
+    const params: Record<string, number> = {};
+    for (const [name, def] of clocks) {
+      const start = isDerived(def) ? 0 : paramValue(def);
+      params[name] = (typeof start === "number" ? start : 0) + shift;
+    }
+    const frame = await settle(scene, library, shaper, { ...base, params });
+    const words = new Map<string, { box: Box; shows: boolean }>();
+    for (const m of frame.marks) {
+      const [, label, element] = m.key.split("/");
+      if (
+        m.glyph === undefined ||
+        element !== "text" ||
+        label === undefined ||
+        !STILL_LABELS.has(frame.nodes.get(m.node)?.component ?? "")
+      ) {
+        continue;
+      }
+      const name = `${m.node}/${label}`;
+      const was = words.get(name);
+      words.set(name, {
+        box: union(was?.box ?? EMPTY_BOX, markBox(m)),
+        shows: (was?.shows ?? true) && m.opacity > 0.05,
+      });
+    }
+    for (const [name, { box, shows }] of words) {
+      const seen = at.get(name);
+      if (seen === undefined) {
+        at.set(name, { first: box, most: 0, shows });
+        continue;
+      }
+      const moved = Math.max(
+        Math.abs(box.x0 - seen.first.x0),
+        Math.abs(box.y0 - seen.first.y0),
+        Math.abs(box.x1 - seen.first.x1),
+        Math.abs(box.y1 - seen.first.y1),
+      );
+      at.set(name, {
+        first: seen.first,
+        most: Math.max(seen.most, moved),
+        shows: seen.shows && shows,
+      });
+    }
+  }
+  const out: string[] = [];
+  for (const [name, { most, shows }] of at) {
+    if (!shows || most <= SHAKE) {
+      continue;
+    }
+    const [node, label] = name.split("/") as [string, string];
+    const notes = scene.nodes.find((n) => n.id === node)?.use === "Notes";
+    out.push(
+      notes
+        ? `node "${node}": its note "${label}" moves by up to ${round(most)} as the clock runs, with every other param held, so its words shake; a note stays level with its part, so point it at a part the clock does not move, or at the whole drawing`
+        : `node "${node}": its label "${label}" moves by up to ${round(most)} as the clock runs, with every other param held, so its words shake; point it at a part the clock does not move, or give the Callouts "numbered": true, whose legend holds still`,
+    );
+  }
+  return out;
 }
 
 /** A layout's error for an item that is not in the scene. */

@@ -167,6 +167,15 @@ export interface EvaluateOptions {
   readonly move?: ReadonlyMap<string, Move>;
   /** The session's pictures, for Image nodes; see `RenderContext.image`. */
   readonly images?: ImageTable;
+  /**
+   * Params caught on their way from one value to another, as an
+   * animate moves them: by name, the value each set out from and the
+   * value it lands on, the ends of the leg it is on. Steady choices
+   * (`RenderContext.steady`) are made in the picture at rest at each
+   * end and travel between them as the params do, so a label moves
+   * only as far as the motion carries it, and smoothly.
+   */
+  readonly travel?: Readonly<Record<string, readonly [number, number]>>;
 }
 
 /**
@@ -544,13 +553,17 @@ export function evaluateScene(
   shaper: Shaper,
   options: EvaluateOptions = {},
 ): Frame {
-  return evaluateWith(
-    scene,
-    library,
-    shaper,
-    options,
-    steadyFor(scene, library, shaper, options),
-  );
+  const steady = steadyFor(scene, library, shaper, options);
+  const frame = evaluateWith(scene, library, shaper, options, steady);
+  if (
+    steady !== undefined &&
+    "keep" in steady &&
+    steady.keep !== undefined &&
+    frame.pending === undefined
+  ) {
+    keepChoices(library, steady.keep, steady.made);
+  }
+  return frame;
 }
 
 /** `evaluateScene`, with the steady choices made or kept as given. */
@@ -610,15 +623,24 @@ interface Measured {
 
 /**
  * The steady choices of one evaluation (`RenderContext.steady`), by
- * node and key: kept from the still picture, or made in it, where the
- * marks of `later`, the same picture a moment on, tell what the
- * clocks move.
+ * node and key: kept from the picture at rest, or made in it. Made,
+ * the marks of `later`, the same picture a moment on, tell what the
+ * clocks move, when there are clocks, and `keep` is the key they are
+ * kept under once the picture is drawn, when it is the one shown. Kept
+ * while params travel, they are the choices where the params land,
+ * with `from`, those where they set out, and `t`, how far along the
+ * way they are.
  */
 type Steady =
-  | { readonly kept: ReadonlyMap<string, unknown> }
+  | {
+      readonly kept: ReadonlyMap<string, unknown>;
+      readonly from?: ReadonlyMap<string, unknown>;
+      readonly t?: number;
+    }
   | {
       readonly made: Map<string, unknown>;
-      readonly later: ReadonlyMap<string, Mark>;
+      readonly later?: ReadonlyMap<string, Mark>;
+      readonly keep?: string;
     };
 
 /**
@@ -638,13 +660,17 @@ const stills = new WeakMap<
 const STILLS_KEPT = 32;
 
 /**
- * The steady choices for a scene drawn with `options`: made in the
- * picture with every clock at its starting reading, leaving out what
- * the clocks move, so that they depend on everything but the clocks.
- * None when the scene has no clock or no component that makes them.
- * The two still pictures are drawn once for each state of the scene and
- * its other params, and kept, so a scene at rest while a clock runs
- * draws them once; one caught mid-change draws them in every frame.
+ * The steady choices for a scene drawn with `options`. With clocks,
+ * they are made in the picture with every clock at its starting
+ * reading, leaving out what the clocks move, so that they depend on
+ * everything but the clocks. With params on their way somewhere
+ * (`EvaluateOptions.travel`), they are made at rest at both ends of the
+ * way, to travel between. With neither, the picture is at rest as it
+ * is, as each value a slider is dragged through is: the choices are
+ * made in it and kept for the next picture of the same scene and
+ * params, as a scene held still draws many, so a costly one, a search
+ * for where labels run clear, is made once. None for a scene with no
+ * component that makes them, or one caught mid-change.
  */
 function steadyFor(
   scene: Scene,
@@ -652,57 +678,178 @@ function steadyFor(
   shaper: Shaper,
   options: EvaluateOptions,
 ): Steady | undefined {
+  if (!scene.nodes.some((n) => library.get(n.use)?.steady === true)) {
+    return undefined;
+  }
   const clocks = Object.keys(scene.params).filter((name) =>
     isClock(scene.params[name]),
   );
-  if (
-    clocks.length === 0 ||
-    !scene.nodes.some((n) => library.get(n.use)?.steady === true)
-  ) {
-    return undefined;
+  const travel = travelling(scene, options);
+  if (clocks.length === 0 && travel.length === 0) {
+    if (options.blend !== undefined || options.move !== undefined) {
+      return undefined;
+    }
+    const key = JSON.stringify([
+      scene,
+      Object.entries(options.params ?? {}),
+      options.images ?? {},
+    ]);
+    const hit = stills.get(library)?.get(key);
+    return hit === undefined ? { made: new Map(), keep: key } : { kept: hit };
   }
   const others = Object.entries(options.params ?? {}).filter(
-    ([name]) => !clocks.includes(name),
+    ([name]) => !clocks.includes(name) && !travel.some(([t]) => t === name),
   );
+  const at = (end: 0 | 1) =>
+    restChoices(scene, library, shaper, options, clocks, [
+      ...others,
+      ...travel.map(([name, a, b]): [string, number] => [
+        name,
+        end === 0 ? a : b,
+      ]),
+    ]);
+  if (travel.length === 0) {
+    return { kept: at(0) };
+  }
+  return { kept: at(1), from: at(0), t: progress(scene, options, travel) };
+}
+
+/**
+ * The params of `options.travel` that are on their way: plain number
+ * params of the scene, not clocks nor derived, each with the value it
+ * set out from and the one it lands on.
+ */
+function travelling(
+  scene: Scene,
+  options: EvaluateOptions,
+): [string, number, number][] {
+  return Object.entries(options.travel ?? {}).flatMap(([name, [a, b]]) => {
+    const def = scene.params[name];
+    return def === undefined ||
+      isClock(def) ||
+      isDerived(def) ||
+      typeof def.value !== "number" ||
+      !Number.isFinite(a) ||
+      !Number.isFinite(b)
+      ? []
+      : [[name, a, b] as [string, number, number]];
+  });
+}
+
+/**
+ * How far travelling params have got, from 0 where they set out to 1
+ * where they land: the mean of each one's own share of its way, read
+ * from its value now, so a picture of the same values is the same
+ * picture however it was reached. 1 when none moves, as a gesture out
+ * and home sets out from and lands on one value.
+ */
+function progress(
+  scene: Scene,
+  options: EvaluateOptions,
+  travel: readonly (readonly [string, number, number])[],
+): number {
+  const shares = travel.flatMap(([name, a, b]) => {
+    if (Math.abs(b - a) < 1e-9) {
+      return [];
+    }
+    const now = options.params?.[name] ?? paramValue(scene.params[name]);
+    return typeof now === "number"
+      ? [Math.min(1, Math.max(0, (now - a) / (b - a)))]
+      : [];
+  });
+  return shares.length === 0
+    ? 1
+    : shares.reduce((sum, v) => sum + v, 0) / shares.length;
+}
+
+/**
+ * The steady choices made in the picture at rest with `params`, every
+ * clock at its starting reading and, a moment on, telling what the
+ * clocks move. Drawn once for each state of the scene and its params,
+ * and kept, so a scene at rest while a clock runs, or travelling
+ * between the same two values, draws them once; one caught mid-change,
+ * a node blending or moving, draws them in every frame.
+ */
+function restChoices(
+  scene: Scene,
+  library: Library,
+  shaper: Shaper,
+  options: EvaluateOptions,
+  clocks: readonly string[],
+  params: readonly (readonly [string, number | boolean])[],
+): ReadonlyMap<string, unknown> {
+  // The values given hold over the scene's own, which a param caught
+  // mid-animate holds at where it has got, so those are left out of the
+  // key, and every frame of one animation keys the same.
+  const given = new Set(params.map(([name]) => name));
   const key =
     options.blend === undefined && options.move === undefined
-      ? JSON.stringify([scene, others])
+      ? JSON.stringify([
+          {
+            ...scene,
+            params: Object.fromEntries(
+              Object.entries(scene.params).map(([name, def]) => [
+                name,
+                given.has(name) && !isDerived(def)
+                  ? { ...def, value: null }
+                  : def,
+              ]),
+            ),
+          },
+          params,
+          options.images ?? {},
+        ])
       : undefined;
-  let kept = stills.get(library);
-  const hit = key === undefined ? undefined : kept?.get(key);
+  const hit = key === undefined ? undefined : stills.get(library)?.get(key);
   if (hit !== undefined) {
-    return { kept: hit };
+    return hit;
   }
+  const { travel: _, ...rest } = options;
   const at = (shift: number): EvaluateOptions => {
-    const params: Record<string, number | boolean> = Object.fromEntries(others);
+    const values: Record<string, number | boolean> = Object.fromEntries(params);
     for (const name of clocks) {
       const def = scene.params[name]!;
       const start = isDerived(def) ? 0 : def.value;
-      params[name] = (typeof start === "number" ? start : 0) + shift;
+      values[name] = (typeof start === "number" ? start : 0) + shift;
     }
-    return { ...options, params, lint: false };
+    return { ...rest, params: values, lint: false };
   };
-  const later = evaluateWith(scene, library, shaper, at(LATER), undefined);
+  const later =
+    clocks.length === 0
+      ? undefined
+      : evaluateWith(scene, library, shaper, at(LATER), undefined);
   const made = new Map<string, unknown>();
   const still = evaluateWith(scene, library, shaper, at(0), {
     made,
-    later: new Map(later.marks.map((m) => [m.key, m])),
+    ...(later === undefined
+      ? {}
+      : { later: new Map(later.marks.map((m) => [m.key, m])) }),
   });
   if (
     key !== undefined &&
-    later.pending === undefined &&
+    later?.pending === undefined &&
     still.pending === undefined
   ) {
-    if (kept === undefined) {
-      kept = new Map();
-      stills.set(library, kept);
-    }
-    if (kept.size >= STILLS_KEPT) {
-      kept.delete(kept.keys().next().value!);
-    }
-    kept.set(key, made);
+    keepChoices(library, key, made);
   }
-  return { kept: made };
+  return made;
+}
+
+/** Keeps a picture's steady choices for the next picture with its key. */
+function keepChoices(
+  library: Library,
+  key: string,
+  made: ReadonlyMap<string, unknown>,
+): void {
+  let kept = stills.get(library);
+  if (kept === undefined) {
+    kept = new Map();
+    stills.set(library, kept);
+  }
+  if (kept.size >= STILLS_KEPT) {
+    kept.delete(kept.keys().next().value!);
+  }
+  kept.set(key, made);
 }
 
 /** Whether a mark of the still picture stands elsewhere, or is gone, later. */
@@ -1269,9 +1416,7 @@ function evaluatePass(
         picked.get(name) ?? name,
         infos,
         nodeMarks,
-        steady !== undefined && "made" in steady
-          ? (m) => movesBy(steady.later, m)
-          : undefined,
+        steady !== undefined && "made" in steady ? steady.later : undefined,
       );
       if (ink !== undefined) {
         inks.set(name, ink);
@@ -1667,12 +1812,22 @@ function evaluatePass(
           node.versions !== undefined
             ? {}
             : {
-                steady: <T>(key: string, choose: () => T): T => {
+                steady: <T>(
+                  key: string,
+                  choose: () => T,
+                  travel?: (from: T, to: T, t: number) => T,
+                ): T => {
                   const name = `${id}\u0000${key}`;
                   if ("kept" in steady) {
-                    return steady.kept.has(name)
-                      ? (steady.kept.get(name) as T)
-                      : choose();
+                    if (!steady.kept.has(name)) {
+                      return choose();
+                    }
+                    const to = steady.kept.get(name) as T;
+                    return steady.from === undefined ||
+                      travel === undefined ||
+                      !steady.from.has(name)
+                      ? to
+                      : travel(steady.from.get(name) as T, to, steady.t ?? 1);
                   }
                   const chosen = choose();
                   steady.made.set(name, chosen);
@@ -2415,13 +2570,15 @@ function paintedBy(
  * it picks, mark by mark in scene space. Marks that paint nothing are
  * left out. Undefined when the node is not placed yet, or draws nothing
  * by that name: a declared part, such as a line of code, is a box laid
- * over the drawing rather than a piece of it.
+ * over the drawing rather than a piece of it. `later`, the marks of the
+ * same picture a moment on, when a steady choice is made in it, tells
+ * which marks the clocks move and where they reach.
  */
 function inkBy(
   name: string,
   infos: ReadonlyMap<string, NodeInfo>,
   nodeMarks: ReadonlyMap<string, readonly Mark[]>,
-  moving?: (m: Mark) => boolean,
+  later?: ReadonlyMap<string, Mark>,
 ): Ink | undefined {
   const { node, part } = splitPart(name);
   const marks = nodeMarks.get(node);
@@ -2442,6 +2599,7 @@ function inkBy(
   const unseen = part !== undefined && !chosen.some(paints);
   const out: InkMark[] = [];
   let box = EMPTY_BOX;
+  let swept: Box | undefined;
   for (const m of chosen) {
     // A halo is part of its text, the color of the ground beneath: no
     // outline of its own to meet or keep clear of.
@@ -2449,6 +2607,14 @@ function inkBy(
       continue;
     }
     const b = exactMarkBox(m);
+    const moving = later !== undefined && movesBy(later, m);
+    if (moving) {
+      const then = later.get(m.key);
+      swept = union(
+        swept ?? EMPTY_BOX,
+        then === undefined || then.opacity <= 0 ? b : union(b, markBox(then)),
+      );
+    }
     const filled = m.fill !== null && m.fill[3] > 0;
     // Flattened only when something asks, as most of a busy drawing
     // lies nowhere near the line in question.
@@ -2465,13 +2631,22 @@ function inkBy(
       width: m.stroke !== null && m.stroke[3] > 0 ? m.width : 0,
       text: m.glyph !== undefined,
       ...(m.opening === undefined ? {} : { opening: true }),
-      ...(moving?.(m) === true ? { moving: true } : {}),
+      ...(moving ? { moving: true } : {}),
       ...(m.enlarged === true ? { enlarged: true } : {}),
+      ...(m.opacity < FAINT && m.keepClear !== true ? { faint: true } : {}),
     });
     box = union(box, b);
   }
-  return out.length === 0 ? undefined : { box, marks: out };
+  return out.length === 0
+    ? undefined
+    : { box, marks: out, ...(swept === undefined ? {} : { swept }) };
 }
+
+/**
+ * The opacity under which a mark is too faint to be seen, as the lint
+ * counts what shows: nothing a leader need keep clear of.
+ */
+const FAINT = 0.05;
 
 /**
  * `edge(@id.path, toward)`: where the outline of the node, or of its
