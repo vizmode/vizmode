@@ -119,6 +119,7 @@ const DIAGRAM_PARTS: readonly Part[] = [
       "DRAWINGS AROUND A POINT OF THEIR OWN",
       "FOLLOWING A COMPUTED POINT",
       "POINTING INTO A LAYOUT",
+      "THE BOX A NODE IS PLACED BY",
       "TILTING",
       "PITFALLS",
     ],
@@ -495,8 +496,11 @@ POINTING INTO A LAYOUT
   {"animate": "pc", "to": 5, "at": "jumps"}   slides along the row, cell by cell
 Between two whole numbers it reads between the two items. An index past the last item is an error that says how many there are.
 
+THE BOX A NODE IS PLACED BY
+Every relation, a size, a fit, a layout's room for its items and a Connector's route go by a node's layout box: its component's bounds() when it declares them, else what it draws, parts at opacity 0 and the line its text stands on included. Callouts stand clear of what is drawn instead. {"width": 13} makes that box 13 wide, centered where it is placed. An item's size is in its layout's units, so a fit on the layout shrinks it with the rest, and the check says by how much. The readout's box is the layout box, then "(drawn …)" where what shows lies more than 0.2 off it: room held for a part not yet shown, or bounds wider than the drawing.
+
 TILTING
-"rotate": degrees on any node turns it about its center, its anchors and parts with it; layout uses the box around the turned drawing. Changed with set, it swings round: {"set": "mito1", "rotate": 30, "over": "line"}.
+"rotate": degrees on any node turns it about its center, its anchors and parts with it; a node placed by "origin" or "on" turns about that point, which stays where it is put. Layout uses the box around the turned drawing, but a width or height sizes the node itself, so it keeps its size as it turns. Changed with set, it swings round: {"set": "mito1", "rotate": 30, "over": "line"}.
 
 EDGES
 {"at": "right"} fixes only x when another relation sets y, as {"align": "top", "with": "title"} does; alone it centers along the edge. Likewise left, top and bottom; corners and "center" fix both. For the middle on one axis alone, "centerX" centers a node across the frame and fixes only x, and "centerY" fixes only y: [{"at": "centerX"}, {"beside": "title", "side": "below"}] is refused, since beside fixes both, but [{"at": "centerX"}, {"align": "top", "with": "panel"}] is centered across and level with the panel. An edge's "offset" nudges along the edge too: {"at": "top", "offset": [2, 0]} is at the top, 2 right of the middle.
@@ -1005,7 +1009,7 @@ SCENES
   "scene": {"name": "miniature", "carry": ["s1", "s2", "hourglass"]}   ← s1 and s2 on screen now, the hourglass from two scenes back
   {"set": "s1", "place": {"inside": "hourglass.top"}, "at": "question"}
   {"set": "s2", "place": {"inside": "hourglass.waist"}, "at": "method"}
-A story whose scenes share a heading gives each its "title" rather than adding a Text to each: the first puts a node "title" across the top, and each later one carries it over the cut with its words changed, in the place and style it had; {"set": "title", …} restyles it.
+A story whose scenes share a heading gives each its "title" rather than adding a Text to each: the first puts a node "title" across the top, and each later one carries it over the cut with its words changed, in the place and style it had; {"set": "title", …} restyles it. A scene that gives no "title" keeps the one before, words and all, and "title": null drops it.
 
 DRILLING DOWN
 To show what is inside a box, open the inside as a scene of its own with "transition": {"zoom": "alu"}: the camera dives into the node (or part, "map.alesia") of the scene being left, the new scene fades in inside it at the scale it has there, and grows until it is the frame. Add the inside before the first line, so it is there to dive into. Give the inside's Group the box's id, and the box becomes its frame:
@@ -1327,6 +1331,7 @@ Elements all take key, at: [x, y], rotate (degrees), scale, pivot: [x, y], color
   cap ends open strokes "round" (the default), "butt" or "square"; join turns their corners "round" (the default), "miter" or "bevel". A thick line(hip, foot, { width: 0.33 }) ends round, as a limb does.
   trueColor: true keeps colors as written on a light background, where palette colors are restated: give it to skin, fur and wood, on a group around them. A dark eye left to the theme turns white.
   container: false on a shape or group says it holds no words, a shadow set off behind a card or a cursor drawn round a word, so the check judges no text by its edges.
+  spill: true on a shape or group is light that spills past the thing drawn, a star's corona or a lamp's pool of light: drawn, but outside the layout box, so placing leaves it out and the checks let it run off the frame.
   The check warns of a part drawn over another node in a color too close to it to be seen apart, cream bones on a pink stomach lining: make one of them lighter or darker, to a contrast of 3:1, or outline the part in a color that stands out from both. A part of a different hue, yellow-green juice on the same pink, reads and passes.
 The elements:
   path(svgPathData) line(a, b) polyline(points) polygon(points) curve(points, {closed}) rect(w, h, {radius}) circle(r) ellipse(rx, ry) arc(r, a0, a1)

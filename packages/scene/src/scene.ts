@@ -671,6 +671,13 @@ export interface Scene {
    * the first scene change.
    */
   readonly past?: readonly PastScene[];
+  /**
+   * Whether the node "title" is the title a scene's "title" made, which
+   * the next scene carries as it is unless that scene gives its own
+   * "title", or null. A node an author named "title" carries only when
+   * a "carry" names it.
+   */
+  readonly titled?: true;
 }
 
 /** A scene that has ended, as it ended. */

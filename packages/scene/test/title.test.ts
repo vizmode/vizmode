@@ -71,6 +71,95 @@ void suite("scene titles", () => {
     assert.ok(Math.abs(after.y1 - before.y1) < 1e-6, "at the same height");
   });
 
+  // "bridge truss" (#194): a title set in its first scene was gone from
+  // the next, opened without one, though the manual says it carries.
+  const untitled: Beat = {
+    scene: { name: "three" },
+    script: [
+      { say: "And then." },
+      { add: { id: "c", use: "Box", props: { label: "c" } } },
+    ],
+  };
+
+  void test("a scene opened without a title keeps the one before, words and style", () => {
+    const one = foldBeat(EMPTY_SCENE, first);
+    const two = foldBeat(one.end, untitled);
+    assert.deepEqual(two.issues, []);
+    assert.deepEqual(
+      two.end.nodes.map((n) => n.id),
+      ["title", "c"],
+    );
+    const title = two.end.nodes[0]!;
+    assert.equal(title.props?.text, "1. The setup");
+    assert.equal(title.props?.color, "teal");
+    // And on through another, then renamed by a scene that gives one.
+    const three = foldBeat(two.end, { ...untitled, scene: { name: "four" } });
+    assert.equal(
+      three.end.nodes.find((n) => n.id === "title")?.props?.text,
+      "1. The setup",
+    );
+    const four = foldBeat(three.end, second);
+    assert.deepEqual(four.issues, []);
+    assert.equal(
+      four.end.nodes.find((n) => n.id === "title")?.props?.text,
+      "2. The bound",
+    );
+  });
+
+  void test('"title": null drops it, for good', () => {
+    const one = foldBeat(EMPTY_SCENE, first);
+    const dropped = foldBeat(one.end, {
+      ...untitled,
+      scene: { name: "three", title: null },
+    });
+    assert.deepEqual(dropped.issues, []);
+    assert.deepEqual(
+      dropped.end.nodes.map((n) => n.id),
+      ["c"],
+    );
+    const later = foldBeat(dropped.end, {
+      ...untitled,
+      scene: { name: "four" },
+    });
+    assert.ok(!later.end.nodes.some((n) => n.id === "title"));
+    const both = foldBeat(one.end, {
+      ...untitled,
+      scene: { name: "three", title: null, carry: ["title"] },
+    });
+    assert.match(
+      both.issues[0]!.message,
+      /"title": null drops the title, but "carry" names "title"/,
+    );
+  });
+
+  void test("a node an author named title carries only when carried, and a beat that adds its own takes its place", () => {
+    // Stories made their own heading before scenes had titles; theirs
+    // stay as they were committed.
+    const own = foldBeat(EMPTY_SCENE, {
+      scene: { name: "one" },
+      script: [
+        { say: "Hi." },
+        { add: { id: "title", use: "Text", props: { text: "Mine" } } },
+      ],
+    });
+    const next = foldBeat(own.end, untitled);
+    assert.ok(!next.end.nodes.some((n) => n.id === "title"));
+    // A scene that adds a "title" of its own after a titled one.
+    const one = foldBeat(EMPTY_SCENE, first);
+    const replaced = foldBeat(one.end, {
+      scene: { name: "two" },
+      script: [
+        { say: "Hi." },
+        { add: { id: "title", use: "Text", props: { text: "Another" } } },
+      ],
+    });
+    assert.deepEqual(replaced.issues, []);
+    assert.equal(
+      replaced.end.nodes.find((n) => n.id === "title")?.props?.text,
+      "Another",
+    );
+  });
+
   void test("says what a title is when it is not text, or when the id is taken", () => {
     const bad = foldBeat(EMPTY_SCENE, {
       scene: { name: "x", title: 3 as unknown as string },
