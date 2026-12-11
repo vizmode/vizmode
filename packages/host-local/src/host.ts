@@ -65,7 +65,10 @@ export function speechConcurrency(
  * Its requests queue in the process's one queue, at most
  * `VIZMODE_TTS_CONCURRENCY` at once, and are retried when refused for
  * being too many. `VIZMODE_ELEVENLABS_URL` moves where they go: the
- * end-to-end tests point it at a fake voice (e2e/fake-voice.ts).
+ * end-to-end tests point it at a fake voice (e2e/fake-voice.ts), and
+ * `VIZMODE_TTS_STALL_MS` shortens how long a request may go with
+ * nothing arriving before it has failed (SPEECH_STALL_MS), so they can
+ * stall the voice without waiting 20 s.
  */
 export function ttsFromEnv(
   env: NodeJS.ProcessEnv = process.env,
@@ -76,12 +79,14 @@ export function ttsFromEnv(
   }
   speechQueue ??= new SpeechQueue(speechConcurrency(env));
   const url = env.VIZMODE_ELEVENLABS_URL;
+  const stall = Number(env.VIZMODE_TTS_STALL_MS);
   return queuedSpeech(
     new ElevenLabs({
       apiKey,
       voice: env.VIZMODE_VOICE ?? DEFAULT_VOICE,
       model: env.VIZMODE_MODEL ?? DEFAULT_MODEL,
       ...(url === undefined || url === "" ? {} : { url }),
+      ...(Number.isFinite(stall) && stall > 0 ? { stall } : {}),
     }),
     speechQueue,
   );
