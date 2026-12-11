@@ -199,6 +199,33 @@ function press(page: Page, selector: string): Promise<void> {
   return pressKey(page.locator(selector));
 }
 
+/** What `watchSocket` counts in a page. */
+interface Watched {
+  opened: number;
+  messages: number;
+}
+
+/**
+ * An init script that counts in the page the opens and messages of a
+ * socket routed by Playwright, whose stand-in for the socket dispatches
+ * them as a script would: so a test knows the page has heard them.
+ */
+function watchSocket(): void {
+  const w = window as unknown as Watched;
+  w.opened = 0;
+  w.messages = 0;
+  // oxlint-disable-next-line typescript/unbound-method -- called with its own `this` below
+  const dispatch = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function (this: EventTarget, e) {
+    if (e.type === "open") {
+      w.opened++;
+    } else if (e.type === "message") {
+      w.messages++;
+    }
+    return dispatch.call(this, e);
+  };
+}
+
 /** What the player says while a beat waits for its voice. */
 const ON_ITS_WAY = "narration is on its way…";
 
@@ -1103,18 +1130,7 @@ export default component({
         .map((e) => `${e.kind} ${e.beat}`);
     try {
       const page = await browser.newPage();
-      // When the page's socket opens: Playwright's stand-in for a routed
-      // socket dispatches its "open" as a script would.
-      await page.addInitScript(() => {
-        // oxlint-disable-next-line typescript/unbound-method -- called with its own `this` below
-        const dispatch = EventTarget.prototype.dispatchEvent;
-        EventTarget.prototype.dispatchEvent = function (this: EventTarget, e) {
-          if (e.type === "open") {
-            (window as unknown as { opened: boolean }).opened = true;
-          }
-          return dispatch.call(this, e);
-        };
-      });
+      await page.addInitScript(watchSocket);
       const read = Promise.withResolvers<void>();
       const answer = Promise.withResolvers<void>();
       const committed = Promise.withResolvers<void>();
@@ -1142,9 +1158,85 @@ export default component({
       });
       committed.resolve();
       await page.waitForFunction(
-        () => (window as unknown as { opened?: boolean }).opened === true,
+        () => (window as unknown as Watched).opened > 0,
         null,
         { timeout: STATE_MS },
+      );
+      answer.resolve();
+      const log = await live.until("b1 never ended", (l) =>
+        plays(l).includes("ended b1"),
+      );
+      assert.deepEqual(plays(log), ["play b1", "ended b1"]);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  // Catching up, a window reads the story while its socket brings what
+  // happens meanwhile. The server may read the story before a turn and
+  // send the turn before the page has the story: applied as it came,
+  // the turn was then taken away by the older story (#210).
+  void test("a turn heard while a window catches up stays, not taken away by the older story it reads", async () => {
+    const live = await liveSession("caught");
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) =>
+      log
+        .filter((e) => e.kind === "play" || e.kind === "ended")
+        .map((e) => `${e.kind} ${e.beat}`);
+    try {
+      const page = await browser.newPage();
+      await page.addInitScript(watchSocket);
+      const read = Promise.withResolvers<void>();
+      const answer = Promise.withResolvers<void>();
+      let asked = 0;
+      await page.route(/\/api\/sessions\/caught$/, async (route) => {
+        asked++;
+        const response = await route.fetch();
+        if (asked === 1) {
+          // Answered once the socket is open, so the window catches up.
+          await page.waitForFunction(
+            () => (window as unknown as Watched).opened > 0,
+            null,
+            { timeout: STATE_MS },
+          );
+        } else if (asked === 2) {
+          // The catch-up's read, before the turn, heard after it.
+          read.resolve();
+          await answer.promise;
+        }
+        await route.fulfill({ response });
+      });
+      // What the server sends, passed on to the page one by one.
+      let sent = 0;
+      let beatSent = 0;
+      await page.routeWebSocket(/\/live$/, (ws) => {
+        const server = ws.connectToServer();
+        server.onMessage((m) => {
+          ws.send(m);
+          sent++;
+          if (beatSent === 0 && String(m).includes('"type":"beat"')) {
+            beatSent = sent;
+          }
+        });
+      });
+      await page.goto(live.url);
+      await read.promise;
+      await live.beat({
+        script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+      });
+      // The turn has reached the page, and the older story has not.
+      const by = Date.now() + STATE_MS;
+      while (beatSent === 0) {
+        assert.ok(Date.now() < by, "the server never sent b1");
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      await page.waitForFunction(
+        (n) => (window as unknown as Watched).messages >= n,
+        beatSent,
+        { timeout: STATE_MS, polling: 50 },
       );
       answer.resolve();
       const log = await live.until("b1 never ended", (l) =>
