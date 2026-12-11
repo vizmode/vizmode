@@ -10,12 +10,13 @@
  * kept but never drawn (the subpath `@vizmode/scene/fold`).
  */
 
-import type { AnimateStep, Beat, ChangeStep, Folded } from "./beat.ts";
+import type { Beat, Folded } from "./beat.ts";
 import {
   animateTargets,
   findBeatWord,
   foldBeat,
   isSay,
+  moveOf,
   zoomOf,
 } from "./beat.ts";
 import type { Audience } from "./audience.ts";
@@ -348,21 +349,16 @@ export class Timeline {
         : (paramValue(def) as number);
     let since = 0;
     const animates = c.schedule.changes
-      .filter((s) => {
-        const step = c.folded.script[s.cue.step];
-        return (
-          step !== undefined &&
-          "animate" in step &&
-          step.animate === name &&
-          typeof step.to === "number"
-        );
-      })
+      .filter(
+        (s) =>
+          typeof moveOf(c.folded.script[s.cue.step], name)?.to === "number",
+      )
       .sort((a, b) => a.start - b.start);
     for (const s of animates) {
       if (s.start > t) {
         break;
       }
-      const to = (c.folded.script[s.cue.step] as AnimateStep).to as number;
+      const to = moveOf(c.folded.script[s.cue.step], name)!.to as number;
       value = relaxed(value, relax, s.start - since);
       if (t < s.end) {
         const raw = (t - s.start) / Math.max(1e-6, s.end - s.start);
@@ -395,13 +391,8 @@ export class Timeline {
     // In the order the player applies them, each from where the ones
     // before it left the param.
     for (const s of c.schedule.changes) {
-      const step = c.folded.script[s.cue.step];
-      if (
-        step === undefined ||
-        !("animate" in step) ||
-        step.animate !== name ||
-        t < s.start
-      ) {
+      const step = moveOf(c.folded.script[s.cue.step], name);
+      if (step === undefined || t < s.start) {
         continue;
       }
       const targets = animateTargets(step);
@@ -613,12 +604,7 @@ export class Timeline {
     const breaks = new Set<number>(user?.cuts ?? []);
     const live: [number, number][] = [];
     for (const s of c.schedule.changes) {
-      const step = c.folded.script[s.cue.step];
-      if (
-        step === undefined ||
-        !("animate" in step) ||
-        !reads.has(step.animate)
-      ) {
+      if (!(s.cue.params ?? []).some((p) => reads.has(p))) {
         continue;
       }
       breaks.add(s.start);
@@ -656,14 +642,8 @@ export class Timeline {
     const c = this.chapters[index]!;
     let value = paramValue(c.folded.start.params[name]) === true;
     for (const s of c.schedule.changes) {
-      const step = c.folded.script[s.cue.step];
-      if (
-        step !== undefined &&
-        "animate" in step &&
-        step.animate === name &&
-        typeof step.to === "boolean" &&
-        t >= s.end
-      ) {
+      const step = moveOf(c.folded.script[s.cue.step], name);
+      if (typeof step?.to === "boolean" && t >= s.end) {
         value = step.to;
       }
     }
@@ -680,10 +660,8 @@ export class Timeline {
     const c = this.chapters[index]!;
     const rate = clockRate(c.folded.start.params[name]) ?? 1;
     const changes = c.schedule.changes.flatMap((s) => {
-      const step = c.folded.script[s.cue.step] as ChangeStep;
-      return "animate" in step && step.animate === `${name}.rate`
-        ? [{ step, s }]
-        : [];
+      const step = moveOf(c.folded.script[s.cue.step], `${name}.rate`);
+      return step === undefined ? [] : [{ step, s }];
     });
     return changes.length === 0 && rate === 1
       ? t

@@ -4,7 +4,6 @@
  */
 
 import type {
-  AnimateStep,
   Audience,
   Box,
   ChangeStep,
@@ -51,6 +50,8 @@ import {
   nameBox,
   STANDARD_COMPONENTS,
   animateTargets,
+  moveOf,
+  paramMoves,
   arrangedItems,
   flowPacket,
   flowTagScene,
@@ -1062,17 +1063,18 @@ function animatedAt(
 ): Record<string, number> {
   const out: Record<string, number> = {};
   for (const c of timed.changes) {
-    const name = c.cue.param;
-    if (name === undefined || when < c.start || when >= c.end) {
+    if (when < c.start || when >= c.end) {
       continue;
     }
-    const from = paramValue(
-      (folded.states[c.cue.step - 1] ?? folded.start).params[name],
-    );
-    const to = paramValue(folded.states[c.cue.step]!.params[name]);
-    if (typeof from === "number" && typeof to === "number") {
-      const p = ease(c.cue.ease, (when - c.start) / (c.end - c.start));
-      out[name] = from + (to - from) * p;
+    for (const name of c.cue.params ?? []) {
+      const from = paramValue(
+        (folded.states[c.cue.step - 1] ?? folded.start).params[name],
+      );
+      const to = paramValue(folded.states[c.cue.step]!.params[name]);
+      if (typeof from === "number" && typeof to === "number") {
+        const p = ease(c.cue.ease, (when - c.start) / (c.end - c.start));
+        out[name] = from + (to - from) * p;
+      }
     }
   }
   return out;
@@ -1130,7 +1132,7 @@ interface Animation {
 function animationsOf(folded: Folded): Animation[] {
   const groups: Cue[][] = [];
   for (const cue of folded.cues) {
-    if (cue.param === undefined) {
+    if (cue.params === undefined) {
       continue;
     }
     const group = groups.at(-1);
@@ -1151,9 +1153,13 @@ function animationsOf(folded: Folded): Animation[] {
   const out: Animation[] = [];
   for (const group of groups) {
     const params: { name: string; path: number[]; words: string }[] = [];
-    for (const cue of group) {
-      const name = cue.param!;
-      const step = folded.script[cue.step] as AnimateStep;
+    for (const [cue, name] of group.flatMap((c) =>
+      c.params!.map((p) => [c, p] as const),
+    )) {
+      const step = moveOf(folded.script[cue.step], name);
+      if (step === undefined) {
+        continue;
+      }
       const before = paramValue(
         (folded.states[cue.step - 1] ?? folded.start).params[name],
       );
@@ -1536,7 +1542,12 @@ function briefChanges(folded: Folded): string[] {
           step,
           folded.lines.find((l) => l.id === c.cue.line),
         ) ??
-        `give it "over": "line" to run to the line's end, or start it at an earlier word`
+        `give it "over": "line" to run to the line's end, or start it at an earlier word${
+          // A short span is how a change at once is first guessed at.
+          "animate" in step
+            ? `; to set ${paramMoves(step).length > 1 ? "them" : "it"} at once on the word, with no motion, give it "ease": "snap" instead of "over"`
+            : ""
+        }`
       }`,
     );
   }

@@ -662,6 +662,16 @@ export interface Scene {
   readonly name: string;
   readonly nodes: readonly SceneNode[];
   readonly params: Readonly<Record<string, ParamDef>>;
+  /**
+   * The params this scene dropped as it opened, since nothing in it read
+   * them (#178): out of its readout, so a long story's params do not
+   * pile up, and declared afresh by a beat that names them. Each keeps
+   * its value in `params`, so a beat committed before scenes dropped
+   * params, which reads one again without declaring it, still draws as
+   * it did; reading or declaring one takes it off this list. Absent
+   * when none are dropped.
+   */
+  readonly dropped?: readonly string[];
   readonly camera: CameraDef;
   /** The nodes in focus; every other node is dimmed. None: all shown. */
   readonly focus?: readonly string[];

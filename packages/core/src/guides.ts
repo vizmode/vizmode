@@ -730,6 +730,9 @@ Make something interactive only where moving it teaches: the user tries a learni
 
 PARAMS
 Declare params in the beat with a range: {"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}}}. Anything may read them through {"$": "…"}.
+A param belongs to the scene that reads it. A beat that opens a scene drops every param nothing in the new scene reads: no node it carries, no step of that beat, no derived param those read. The readout's scene line names them, and its params line leaves them out. To use one again, declare it in a later beat, afresh, at the value you give. A param that scrubs the story belongs to the story and is never dropped.
+null removes a param as its beat ends, so the beat's steps may first take away what reads it: {"params": {"lr": null}, "script": [{"say": "…"}, {"remove": ["plot", "lrSlider"]}]}. Anything that still reads it at the end, a node carried into the scene or added by a step, is an error naming it.
+Several params change in one step, each to its value: {"animate": {"lr": 0.1, "steps": 0, "fast": false}, "at": "reset", "ease": "snap"} sets them together on "reset", and without the snap they move together over the line.
 
 DERIVED PARAMS
 When several nodes read the same formula, write the model once as a derived param and read it by name:
@@ -916,6 +919,7 @@ Through several values, each reached on its own word and eased on its own, in th
   {"animate": "k", "to": [3, 4, 5], "at": ["turn", "edge", "other"]}
 Each runs from its word to the next one's, the last to the end of the line. With one word, or none, the values share the span evenly.
 A true/false param flips on its word: {"animate": "lit", "to": true, "at": "on", "ease": "snap"}.
+Several params move in one step, each to its value, together: {"animate": {"s": 0, "lit": false, "k": 3}, "at": "reset", "ease": "snap"} sets them all at once on "reset", with no motion; without "ease": "snap" they ease together over the line, each as its own animate would. A short "over" is not how to jump: it warns as too quick to follow. A list of values, or a point, takes a step of its own.
 To play a motion again from its start in a later beat, snap the param back on a word, then run it again:
   {"animate": "s", "to": 0, "at": "again", "ease": "snap"}
   {"animate": "s", "to": 1, "at": "after", "over": "line"}
