@@ -17,10 +17,11 @@ import type {
   Speech,
   SpeechGrant,
   SpeechMeter,
+  Sessions,
   TTSProvider,
   ViewerMessage,
 } from "@vizmode/core";
-import { Session } from "@vizmode/core";
+import { Session, registerViewTools } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
 import { tempDir } from "./temp.ts";
@@ -342,5 +343,80 @@ void suite("a line's audio stored", () => {
       "with its timing",
     );
     assert.deepEqual(asked, ["Stored late."], "the voice asked once");
+  });
+});
+
+void suite("an in-chat view's state", () => {
+  // scene_view_state read the lines on their way, then waited for the
+  // story's events, then sent the beats as they were by then: a beat
+  // committed during that wait was sent without its lines on their way,
+  // and the view played it at once, with captions (#210).
+  void test("sends a beat committed while it is read with its lines on their way", async () => {
+    const voice = new HeldVoice();
+    let reading: (() => void) | undefined;
+    let hold = false;
+    const { s } = await session(voice, (h) => ({
+      ...h,
+      store: new Proxy(h.store, {
+        get(target, k) {
+          const v = Reflect.get(target, k) as unknown;
+          if (k === "readEvents") {
+            return async () => {
+              if (hold) {
+                hold = false;
+                await new Promise<void>((r) => (reading = r));
+              }
+              return (v as () => Promise<unknown>).call(target);
+            };
+          }
+          return typeof v === "function"
+            ? ((v as (...a: unknown[]) => unknown).bind(target) as unknown)
+            : v;
+        },
+      }),
+    }));
+    // The tool as a server registers it, called as a view calls it.
+    const tools = new Map<string, (args: unknown) => Promise<unknown>>();
+    const server = {
+      registerTool: (
+        name: string,
+        _def: unknown,
+        run: (args: unknown) => Promise<unknown>,
+      ) => tools.set(name, run),
+    };
+    const sessions: Sessions = {
+      current: s,
+      open: () => Promise.resolve(null),
+      start: () => Promise.reject(new Error("not in this test")),
+    };
+    registerViewTools(
+      server as unknown as Parameters<typeof registerViewTools>[0],
+      sessions,
+      () => s.host.store,
+    );
+    hold = true;
+    const answer = tools.get("scene_view_state")!({ session: s.record.id });
+    await until(() => reading !== undefined);
+    assert.equal((await s.submit(BEAT)).ok, true);
+    reading!();
+    const state = (
+      (await answer) as {
+        structuredContent: {
+          beats: { id: string }[];
+          speaking?: string[];
+          stamp: string;
+        };
+      }
+    ).structuredContent;
+    assert.deepEqual(
+      state.beats.map((b) => b.id),
+      ["b1"],
+    );
+    assert.deepEqual(state.speaking, ["b1/l1", "b1/l2"]);
+    assert.match(state.stamp, / sb1\/l1,b1\/l2/);
+    await until(() => voice.asked.length === 2);
+    voice.say("One two.");
+    voice.say("Three four.");
+    await s.speech("b1");
   });
 });
