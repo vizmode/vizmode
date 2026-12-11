@@ -225,3 +225,9 @@ Two entries for the deploy that carried #196 and #197 (`b7132787`, "vizmode depl
 One entry for #191, dated by its deploy (`e189ce49`, "vizmode deploy: done" at 05:30:09). Readouts that list only what changed (#179), edits by step (#188), layout boxes (#194), retries that follow state (#211) and the deploy's separate production build (#212) are left out: they change how Claude writes and reads a story, or how we ship, and nobody watching a story notices them.
 
 **How the pictures were made:** #191's own four-chambers case (scratchpad `i191/cases.ts`), committed in a scratch `VIZMODE_HOME` with the #191 worktree's CLI while production deployed from the main checkout, and drawn with `vizmode frame --width 1600`, with and without `--light`: once at "lungs", with two labels shown, and once at the end. The heart is the case's schematic drawing, plain but readable; the labels are the point.
+
+## Arrows that leave a box side by side (2026-12-11)
+
+One entry for #180, dated by its deploy (`7f29ef6d`, done at 07:17:57). #178 (params scoped to the scene that reads them), deployed at about 06:20, is left out: it changes how Claude writes params, and a viewer sees no difference.
+
+**How the picture was made:** #180's own four-arrow case (scratchpad `i180/fan3.json`), committed in a scratch `VIZMODE_HOME` with the #180 worktree's CLI and drawn with `vizmode frame --width 1600`, with and without `--light`. Main drew the four routes in one channel with their labels run together ("login cart profile charge"); the entry shows the branch.
