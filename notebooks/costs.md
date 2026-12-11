@@ -566,7 +566,7 @@ The captions (CC) button always opens a popover, as a television's subtitles but
 
 ### Claude's side
 
-- **Paused (out):** "… Once the free minutes refill on January 1, or the user gets more at …, new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once …".
+- **Paused (out):** "… Once the free minutes refill on January 1, or the user gets more at …, new beats are narrated again, and the user can narrate these lines from the player's captions button. Tell the user once …".
 - **Off,** said once until narration is on again: "off: the user turned off "Narrate new beats" on their account, so new lines show captions and spend no voice minutes. They can narrate this story from the captions button in the player, or turn narration back on at …/account#minutes. Mention it only if the user asks why there is no voice; keep building."
 - **The lines,** while paused: "voice: no narration: b3 l1, l2 (voice is paused, as its own voice line says). They play with captions, and VizMode does not voice them later on its own: the user can narrate the story from the captions button in the player. Nothing needs to be sent or committed again."
 
