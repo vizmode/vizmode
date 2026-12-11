@@ -3,6 +3,7 @@ import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { keepRenders } from "../src/memo.ts";
 import type { Box, Matrix, Vec } from "../src/geometry.ts";
 import { apply } from "../src/geometry.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
@@ -14,6 +15,10 @@ import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, circle } from "../src/std.ts";
 
 const shaper = await testShaper();
+
+// These components record what each render saw, so every render must
+// run, rather than a kept one stand in for it (memo.ts).
+keepRenders(false);
 
 /** What a node that reads its own placement saw, pass by pass. */
 let placements: (Matrix | undefined)[] = [];

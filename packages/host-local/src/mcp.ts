@@ -173,7 +173,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
           await opened.snapshot({ markSeen: false });
         }
         if (carried !== undefined) {
-          await opened.carry(carried.sources);
+          await opened.carry(carried.sources, was.host.store);
         }
       } catch (err) {
         if (fork === undefined) {

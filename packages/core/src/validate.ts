@@ -69,6 +69,7 @@ import {
 } from "@vizmode/scene";
 import { Causes, asLinted } from "./causes.ts";
 import { wordsOnly } from "./drawing.ts";
+import { slowRenders } from "./frame-cost.ts";
 
 /** Lines longer than this delay the voice and tire the listener. */
 const LONG_LINE = 280;
@@ -537,6 +538,13 @@ export async function validateStates(
     }
   }
   lines.push(...briefChanges(folded));
+  // Renders that run again every frame, weighed against a phone's frame.
+  lines.push(
+    ...slowRenders(folded, [
+      ...[...drawn].map(([scene, frame]) => ({ scene, frame })),
+      { scene: folded.end, frame: end },
+    ]),
+  );
   if (errors.length === 0) {
     lines.push(...(await labelsThatShake(folded.end, library, shaper, base)));
   }

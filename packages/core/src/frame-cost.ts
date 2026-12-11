@@ -1,0 +1,209 @@
+/**
+ * What the renders a frame runs again cost, and the warning when they
+ * cost more than a phone can draw at 60 frames a second (#199).
+ *
+ * A render runs again only when its props or what it reads changes
+ * (scene's memo.ts). In a beat, what changes every frame is a clock, a
+ * param that integrates a rate, and a param an animate carries, while
+ * it does. A node whose render reads one of those, through its props'
+ * expressions or `ctx.params`, renders again every frame: that is the
+ * cost the check weighs.
+ *
+ * The cost is counted, never timed: the loop iterations and calls a
+ * component's own code runs (scene's guard.ts), the raster cells it
+ * colors and the size of the drawing it returns (memo.ts's `Work`). A
+ * count is the same on every host and under any load, so the warning
+ * never shows on a busy machine and not on an idle one, and on Workers,
+ * whose clocks stand still while code runs, it is the only measure
+ * there is. The counts are turned into time by rates fitted to the
+ * renders of the local stories and the reports' cases on an Apple M1
+ * Max, then slowed four times, as Lighthouse slows a desktop's processor
+ * to stand for a mid-tier phone (notebooks/authoring.md, 2026-12-11).
+ * A count cannot see what a step does, so the time is right within a
+ * factor of about 3 either way: a loop of heavy arithmetic (the slit
+ * field's, 0.7 µs a step) runs slower than it says, and one of plain
+ * sums (the truss's, 0.03 µs) faster.
+ */
+
+import type { Folded, Frame, RenderCost, Work } from "@vizmode/scene";
+import { isClock, paramsReadBy, withSources } from "@vizmode/scene";
+
+/** Nanoseconds a step of a component's own code takes on the M1 Max. */
+const TICK_NS = 100;
+
+/** Nanoseconds a raster cell takes on the M1 Max, its field sampled and colored. */
+const CELL_NS = 180;
+
+/** Nanoseconds a number of a returned drawing takes to build on the M1 Max. */
+const SIZE_NS = 80;
+
+/** How much slower a mid phone runs JavaScript: Lighthouse's mid-tier slowdown. */
+const PHONE_SLOWDOWN = 4;
+
+/**
+ * Milliseconds of a mid phone's frame that the renders run again in it
+ * may take between them: of the 16.7 ms a frame lasts at 60 frames a
+ * second, the rest of the evaluation takes 4.5 ms in the median local
+ * story and 8.5 ms at the 75th percentile (1.1 and 2.1 ms on the M1
+ * Max), and the drawing and the browser's own work most of the rest.
+ */
+export const RENDER_BUDGET_MS = 4;
+
+/** What a render costs on a mid phone, in milliseconds. */
+export function phoneMs(work: Work): number {
+  return (
+    (PHONE_SLOWDOWN *
+      (work.ticks * TICK_NS + work.cells * CELL_NS + work.size * SIZE_NS)) /
+    1e6
+  );
+}
+
+/** A node's renders that run again every frame, and why. */
+interface Again {
+  readonly node: string;
+  readonly use: string;
+  readonly ms: number;
+  readonly ticks: number;
+  readonly cells: number;
+  readonly size: number;
+  /** The params that change every frame and that it reads. */
+  readonly by: readonly string[];
+}
+
+/**
+ * Warnings for the renders the beat's frames run again every frame,
+ * when they cost more than the budget between them: one per node that
+ * takes a quarter of it or more, from the frame where the renders cost
+ * most. `frames` are the beat's drawn states and its end, drawn for the
+ * check, so they carry `renders`.
+ */
+export function slowRenders(
+  folded: Folded,
+  frames: readonly { readonly frame: Frame; readonly scene: Folded["end"] }[],
+): string[] {
+  const animated = new Set(
+    folded.cues.flatMap((c) => c.params ?? []).map((p) => p.split(".")[0]!),
+  );
+  let worst: { total: number; again: Again[] } | undefined;
+  for (const { frame, scene } of frames) {
+    const moving = new Set(
+      Object.keys(scene.params).filter(
+        (name) => isClock(scene.params[name]) || animated.has(name),
+      ),
+    );
+    if (moving.size === 0 || frame.renders === undefined) {
+      continue;
+    }
+    const again: Again[] = [];
+    for (const [id, costs] of frame.renders) {
+      const node = scene.nodes.find((n) => n.id === id);
+      if (node === undefined || costs.length === 0) {
+        continue;
+      }
+      const reading = (names: Iterable<string>) =>
+        [...withSources(names, scene.params)].filter((n) => moving.has(n));
+      // The node's own renders run again when their props or their
+      // reads move; the components their drawings use, then too, or
+      // when their own reads move.
+      const ownBy = reading([
+        ...paramsReadBy(node, new Map()),
+        ...costs.filter((c) => c.own).flatMap((c) => c.params),
+      ]);
+      const run: RenderCost[] = [];
+      const by = new Set<string>();
+      for (const c of costs) {
+        const because = c.own ? ownBy : [...ownBy, ...reading(c.params)];
+        if (because.length > 0) {
+          run.push(c);
+          for (const n of because) {
+            by.add(n);
+          }
+        }
+      }
+      if (run.length === 0) {
+        continue;
+      }
+      const ticks = run.reduce((s, c) => s + c.ticks, 0);
+      const cells = run.reduce((s, c) => s + c.cells, 0);
+      const size = run.reduce((s, c) => s + c.size, 0);
+      again.push({
+        node: id,
+        use: node.use,
+        ms: phoneMs({ ticks, cells, size }),
+        ticks,
+        cells,
+        size,
+        by: [...by].sort(),
+      });
+    }
+    const total = again.reduce((s, a) => s + a.ms, 0);
+    if (worst === undefined || total > worst.total) {
+      worst = { total, again };
+    }
+  }
+  if (worst === undefined || worst.total <= RENDER_BUDGET_MS) {
+    return [];
+  }
+  const { total } = worst;
+  return worst.again
+    .filter((a) => a.ms >= RENDER_BUDGET_MS / 4)
+    .sort((a, b) => b.ms - a.ms)
+    .map((a) => slowLine(a, total, folded));
+}
+
+function slowLine(a: Again, total: number, folded: Folded): string {
+  const clocks = a.by.filter((n) => isClock(folded.end.params[n]));
+  const carried = a.by.filter((n) => !clocks.includes(n));
+  const when = [
+    ...(clocks.length === 0
+      ? []
+      : [
+          `because it reads the clock${clocks.length > 1 ? "s" : ""} ${quoted(clocks)}`,
+        ]),
+    ...(carried.length === 0
+      ? []
+      : [`while an animate carries ${quoted(carried)}, which it reads`]),
+  ].join(", and ");
+  const parts = [
+    { ms: phoneMs({ ticks: a.ticks, cells: 0, size: 0 }), n: a.ticks },
+    { ms: phoneMs({ ticks: 0, cells: a.cells, size: 0 }), n: a.cells },
+    { ms: phoneMs({ ticks: 0, cells: 0, size: a.size }), n: a.size },
+  ];
+  const work = [
+    ...(a.ticks > 0 ? [`${count(a.ticks)} steps of its code`] : []),
+    ...(a.cells > 0 ? [`${count(a.cells)} raster cells`] : []),
+    ...(parts[2]!.ms >= a.ms / 10
+      ? [`a drawing of ${count(a.size)} numbers`]
+      : []),
+  ].join(", ");
+  // What to cut: each kind of work that is a large share of the cost.
+  const large = (k: number) => parts[k]!.n > 0 && parts[k]!.ms >= a.ms / 4;
+  const cut = [
+    ...(large(0) ? ["compute less in each render"] : []),
+    ...(large(1)
+      ? [
+          "sample fewer cells (a smooth field needs about 6 across its finest ripple, so show fewer ripples or a smaller field)",
+        ]
+      : []),
+    ...(large(2) ? ["draw fewer or simpler shapes"] : []),
+  ].join(", ");
+  const share =
+    Math.abs(total - a.ms) < 0.05
+      ? ""
+      : `, ${ms(total)} with the other nodes drawn again`;
+  return `node "${a.node}": ${a.use} renders again every frame ${when}, and each render takes about ${ms(a.ms)} on a mid phone (${work})${share}, past the ${ms(RENDER_BUDGET_MS)} a frame leaves for renders at 60 frames a second, so playback stutters; ${cut}, or give what changes every frame a node of its own, so the rest is drawn once`;
+}
+
+function quoted(names: readonly string[]): string {
+  return names.map((n) => `"${n}"`).join(", ");
+}
+
+function ms(v: number): string {
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ms`;
+}
+
+function count(n: number): string {
+  return n >= 1e6
+    ? `${(n / 1e6).toFixed(1)} million`
+    : n.toLocaleString("en-US");
+}

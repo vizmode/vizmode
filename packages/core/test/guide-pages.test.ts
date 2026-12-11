@@ -42,12 +42,12 @@ void suite("guide pages", () => {
     }
     assert.deepEqual(
       TOPICS.filter((t) => guideParts(t).length > 0),
-      ["diagrams", "figures"],
+      ["components", "diagrams", "figures"],
     );
     assert.ok(GUIDE_PAGES.includes("diagrams/sequence"));
     assert.throws(
       () => page("diagrams/nothing"),
-      /no guide "diagrams\/nothing"; the guides are components, diagrams, diagrams\/layout/,
+      /no guide "diagrams\/nothing"; the guides are components, components\/writing, components\/changing, diagrams, diagrams\/layout/,
     );
   });
 
@@ -95,7 +95,7 @@ void suite("guide pages", () => {
       assert.match(diagrams, new RegExp(`\\n {2}diagrams/${p.name}: `));
     }
     assert.doesNotMatch(diagrams, /COMPONENTS|\nLAYOUT\n/);
-    for (const topic of ["diagrams", "figures"]) {
+    for (const topic of ["components", "diagrams", "figures"]) {
       const n = page(topic).length;
       assert.ok(n < 3_000, `${topic}'s contents are ${n} characters`);
     }

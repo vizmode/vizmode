@@ -29,16 +29,21 @@ const made = new Set<string>();
 
 /** A new temporary folder, removed when this process ends. */
 export async function tempDir(prefix: string): Promise<string> {
+  // Hooked before the folder is made. A signal while it is made, here
+  // where that is asynchronous, may still leave it to with-temp.ts.
+  hook();
   return kept(await fs.promises.mkdtemp(path.join(os.tmpdir(), prefix)));
 }
 
 /** {@link tempDir}, made at once. */
 export function tempDirSync(prefix: string): string {
+  // Hooked first, so no signal ends the process between making the
+  // folder and keeping it.
+  hook();
   return kept(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
 }
 
 function kept(dir: string): string {
-  hook();
   made.add(dir);
   return dir;
 }

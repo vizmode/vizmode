@@ -10,8 +10,9 @@
  * and the fonts, cut to the characters the story needs (storyText),
  * since subsetting a font takes a tool each host runs its own way.
  *
- * This module imports nothing at run time, so the viewer can read its
- * constants without carrying the core.
+ * It imports little at run time (data.ts, which imports none of the
+ * session), so the viewer can read its constants without carrying the
+ * core.
  */
 
 import type { ScriptFonts } from "@vizmode/scene/font-files";
@@ -20,6 +21,7 @@ import {
   scriptFaceDraws,
   scriptsIn,
 } from "@vizmode/scene/font-files";
+import { runnable } from "./data.ts";
 import type { BeatEntry, LibraryVersion, Session } from "./session.ts";
 
 /** A story as an exported page plays it. */
@@ -41,6 +43,8 @@ export interface StoryBundle {
   /**
    * The library versions the beats render with, compiled code only: a
    * viewer runs nothing else, and the sources would double their size.
+   * The story's data is in it as the modules that give its JSON
+   * (data.ts's runnable), so a page needs nothing else to run them.
    */
   readonly libraries: readonly LibraryVersion[];
   /** Each line's narration audio by asset key, base64. */
@@ -148,7 +152,11 @@ export async function storyBundle(session: Session): Promise<StoryBundle> {
   const used = new Set(beats.map((b) => b.library));
   const libraries = record.libraries
     .filter((v) => used.has(v.version))
-    .map((v) => ({ version: v.version, sources: {}, compiled: v.compiled }));
+    .map((v) => ({
+      version: v.version,
+      sources: {},
+      compiled: runnable(v.compiled, session.dataJson),
+    }));
   const poster = session.poster();
   return {
     ...(record.title === undefined ? {} : { title: record.title }),
@@ -340,7 +348,10 @@ export interface StoryContent {
   /** The moment that stands for the story until it is played. */
   readonly poster?: { readonly beat: string; readonly at: string };
   readonly beats: readonly BeatEntry[];
-  /** The library versions the beats render with, compiled code only. */
+  /**
+   * The library versions the beats render with, compiled code only, its
+   * data the modules that give its JSON, as an exported page has them.
+   */
   readonly libraries: readonly LibraryVersion[];
 }
 
@@ -348,7 +359,8 @@ export interface StoryContent {
  * A story's content from its beats and library, as a session or a
  * public form holds them, and the poster it resolves to: only the
  * versions its beats render with, without their sources, as a page
- * carries them.
+ * carries them. `json` gives the JSON of the story's data by the key
+ * it is stored under (Session.dataJson), which the content carries.
  */
 export function storyContent(
   story: {
@@ -358,6 +370,7 @@ export function storyContent(
     readonly libraries: readonly LibraryVersion[];
   },
   poster: { readonly beat: string; readonly at: string } | undefined,
+  json: (key: string) => string | undefined = () => undefined,
 ): StoryContent {
   const used = new Set(story.beats.map((b) => b.library));
   return {
@@ -371,7 +384,11 @@ export function storyContent(
     beats: story.beats,
     libraries: story.libraries
       .filter((v) => used.has(v.version))
-      .map((v) => ({ version: v.version, sources: {}, compiled: v.compiled })),
+      .map((v) => ({
+        version: v.version,
+        sources: {},
+        compiled: runnable(v.compiled, json),
+      })),
   };
 }
 

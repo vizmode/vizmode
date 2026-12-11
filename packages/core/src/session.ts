@@ -39,6 +39,8 @@ import {
   findBeatWord,
   foldBeat,
   formatIssue,
+  isComponentName,
+  isDataName,
   isModuleName,
   moduleImports,
   splitPart,
@@ -66,6 +68,7 @@ import type { TurnTimes } from "./order.ts";
 import type {
   Alignment,
   Host,
+  SessionStore,
   Pronunciation,
   Speech,
   SpeechGrant,
@@ -79,6 +82,22 @@ import { VOICES, inVoice, resolveVoice, voiceCacheName } from "./voices.ts";
 import type { VoiceFailure, VoiceStep } from "./voicing.ts";
 import { voiceFailure, voiceLines } from "./voicing.ts";
 import { compileLibrary, resolveEdits, sourceHash } from "./library.ts";
+import {
+  DATA_TYPE,
+  dataEntry,
+  dataGiven,
+  dataHash,
+  dataKey,
+  dataKeys,
+  dataNameOf,
+  dataNameProblem,
+  dataOf,
+  dataPathProblem,
+  dataSizeProblem,
+  runnable,
+  servedVersion,
+  sizeLabel,
+} from "./data.ts";
 import { beatText, editBeat, resolvePatch } from "./patch.ts";
 import {
   captionAlignment,
@@ -964,6 +983,12 @@ const FOLD_ROUNDS = 32;
 export class Session {
   /** Pictures as data: URLs by asset key, read once; see imageHrefs. */
   readonly #hrefs = new Map<string, string>();
+  /**
+   * The JSON of the story's data by the key it is stored under
+   * (data.ts), read from the store when the session opens and kept as
+   * data is taken in, so that whatever runs components has it at once.
+   */
+  readonly #json = new Map<string, string>();
   readonly host: Host;
   readonly record: SessionRecord;
   readonly #libraries = new Map<number, Library>();
@@ -1108,8 +1133,175 @@ export class Session {
     const session = new Session(host, record);
     session.#carried = { ...(await host.store.loadCarried?.()) };
     session.#drafts = [...((await host.store.loadDrafts?.()) ?? [])];
+    await session.#loadData();
     await session.#prepare();
     return session;
+  }
+
+  /**
+   * Reads the JSON of every data key the story's versions, drafts and
+   * carried entries name, so components that import it can run.
+   */
+  async #loadData(): Promise<void> {
+    const keys = new Set(dataKeys(this.record.libraries));
+    const entries = [
+      ...Object.entries(this.#carried),
+      ...this.#drafts.flatMap((d) =>
+        isPlainObject(d.beat.library) ? Object.entries(d.beat.library) : [],
+      ),
+    ];
+    for (const [name, key] of entries) {
+      if (isDataName(name) && typeof key === "string") {
+        keys.add(key);
+      }
+    }
+    for (const key of keys) {
+      await this.#readData(key);
+    }
+  }
+
+  /** Whether the JSON stored under a key is to hand, read if need be. */
+  async #readData(key: string): Promise<boolean> {
+    if (this.#json.has(key)) {
+      return true;
+    }
+    const asset = await this.host.store.getAsset(key);
+    if (asset === null) {
+      return false;
+    }
+    this.#json.set(key, new TextDecoder().decode(asset.bytes));
+    return true;
+  }
+
+  /** The JSON the story's data stores under a key, if it holds it. */
+  readonly dataJson = (key: string): string | undefined => this.#json.get(key);
+
+  /**
+   * A library version as it leaves the server, for a view or a page:
+   * its data the JSON itself, never the key (data.ts's servedVersion).
+   */
+  served(version: LibraryVersion): LibraryVersion {
+    return servedVersion(version, this.dataJson);
+  }
+
+  /** Every library version, as views and pages take them (served). */
+  servedLibraries(): LibraryVersion[] {
+    return this.record.libraries.map((v) => this.served(v));
+  }
+
+  /**
+   * Takes in a beat's "data": each name's JSON, given as it is or, where
+   * the host reads the person's files, as {"file": "/abs/coasts.json"},
+   * stored by its content (data.ts), and put in the beat's library as
+   * "data:<name>" by the key it is stored under; null as null, which
+   * removes it from the beat on. The input comes back without "data",
+   * so a draft, a replacement and a commit take it as they take the
+   * library. A name given data in "library" itself is refused: it goes
+   * in "data". Errors name the data and say what went wrong and what
+   * to send; never a file's contents.
+   */
+  async #takeData(
+    input: unknown,
+  ): Promise<{ input: unknown } | { errors: string[] }> {
+    if (!isPlainObject(input)) {
+      return { input };
+    }
+    const errors: string[] = [];
+    const sentLibrary = input.library;
+    if (isPlainObject(sentLibrary)) {
+      for (const name of Object.keys(sentLibrary)) {
+        if (isDataName(name)) {
+          errors.push(
+            `library.${name}: the story's data goes in "data" beside "library", {"data": {"${dataNameOf(name)}": …}}, and a component imports it as "${name}"`,
+          );
+        }
+      }
+    }
+    if (!("data" in input)) {
+      return errors.length > 0 ? { errors } : { input };
+    }
+    const files = this.host.dataFiles;
+    const { data, ...rest } = input;
+    if (!isPlainObject(data)) {
+      return {
+        errors: [
+          ...errors,
+          `data: an object from each name to its JSON, {"coasts": [[-70.1, 41.2], …]}${files === undefined ? "" : `, or to its file, {"coasts": {"file": "/abs/coasts.json"}}`}, and null to remove one`,
+        ],
+      };
+    }
+    if (sentLibrary !== undefined && !isPlainObject(sentLibrary)) {
+      return { errors };
+    }
+    const library: Record<string, unknown> = { ...sentLibrary };
+    for (const [name, value] of Object.entries(data)) {
+      const at = `data.${name}`;
+      const problem = dataNameProblem(name);
+      if (problem !== null) {
+        errors.push(`${at}: ${problem}`);
+        continue;
+      }
+      const given = dataGiven(value);
+      if (given.kind === "remove") {
+        library[dataEntry(name)] = null;
+        continue;
+      }
+      let text: string;
+      if (given.kind === "file") {
+        const path = given.path;
+        if (files === undefined) {
+          errors.push(
+            `${at}: this server can't read your computer, so it can't read ${path}; send the JSON itself, {"data": {"${name}": <the JSON>}}`,
+          );
+          continue;
+        }
+        const wrong = dataPathProblem(path);
+        if (wrong !== null) {
+          errors.push(`${at}: ${path} could not be used: ${wrong}`);
+          continue;
+        }
+        let read: string;
+        try {
+          read = (await files.read(path)).text;
+        } catch (err) {
+          errors.push(
+            `${at}: ${path} could not be used: ${(err as Error).message}`,
+          );
+          continue;
+        }
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(read);
+        } catch (err) {
+          errors.push(`${at}: ${path} ${notJson(err)}`);
+          continue;
+        }
+        text = JSON.stringify(parsed);
+      } else {
+        text = JSON.stringify(given.value);
+      }
+      const bytes = new TextEncoder().encode(text);
+      const big = dataSizeProblem(bytes.length);
+      if (big !== null) {
+        errors.push(`${at}: ${big}`);
+        continue;
+      }
+      const key = dataKey(await digest(text));
+      if (!(await this.#readData(key))) {
+        await this.host.store.putAsset(key, bytes, DATA_TYPE);
+        this.#json.set(key, text);
+      }
+      library[dataEntry(name)] = key;
+    }
+    if (errors.length > 0) {
+      return { errors };
+    }
+    return {
+      input:
+        Object.keys(library).length === 0 && sentLibrary === undefined
+          ? rest
+          : { ...rest, library },
+    };
   }
 
   /**
@@ -1225,9 +1417,15 @@ export class Session {
   }
 
   /** A beat's commit, in its turn in the queue; see submit. */
-  async #submitInTurn(input: unknown): Promise<SubmitResult> {
+  async #submitInTurn(given: unknown): Promise<SubmitResult> {
     const before = JSON.stringify(this.#carried);
     this.#landed = undefined;
+    const took = await this.#takeData(given);
+    if ("errors" in took) {
+      this.#lastRejected = true;
+      return rejected(took.errors);
+    }
+    const input = took.input;
     const drawn = draftOnly(input);
     if (drawn.length > 0) {
       this.#lastRejected = true;
@@ -1371,9 +1569,14 @@ export class Session {
 
   /** A draft, in its turn in the queue; see draft. */
   async #draftInTurn(
-    input: unknown,
+    given: unknown,
     options: PictureOptions,
   ): Promise<DraftResult> {
+    const took = await this.#takeData(given);
+    if ("errors" in took) {
+      return rejected(took.errors);
+    }
+    const input = took.input;
     if (!isPlainObject(input)) {
       return rejected([
         `draft: send a beat as a JSON object with "draft": true, or {"draft": "<id>", "edits": [...]} to revise a draft`,
@@ -1747,7 +1950,12 @@ export class Session {
     }
     const own = this.#sourcesFor(undefined);
     for (const [name, entry] of Object.entries(library)) {
-      if (entry !== null && !(name in own) && !(name in this.#carried)) {
+      if (
+        entry !== null &&
+        !isDataName(name) &&
+        !(name in own) &&
+        !(name in this.#carried)
+      ) {
         this.#unkept.add(name);
       }
     }
@@ -2205,7 +2413,7 @@ export class Session {
       // Its own components it draws, each the current one already: as
       // committed, or carried on to it by a bare replace of an earlier
       // beat, which brings the beats after it along.
-      const own = [...seen].filter((name) => !isModuleName(name));
+      const own = [...seen].filter(isComponentName);
       const why =
         own.length === 0
           ? "it draws none of the story's own components"
@@ -2813,7 +3021,7 @@ export class Session {
       return done.beats;
     }
     fresh.splice(made);
-    const components = names.filter((name) => !isModuleName(name));
+    const components = names.filter(isComponentName);
     return {
       differs: "differs" in done ? done.differs : beats[at]!.id,
       names: components.length > 0 ? components : names,
@@ -2931,7 +3139,7 @@ export class Session {
     const which = older
       .map(
         (name) =>
-          `${name} ${sourceHash(mine[name]!)}, where the current one is ${sourceHash(current[name]!)}`,
+          `${name} ${entryMark(name, mine[name]!)}, where the current one is ${entryMark(name, current[name]!)}`,
       )
       .join("; ");
     return [
@@ -3169,11 +3377,26 @@ export class Session {
     }
     const version = this.record.libraries.length + fresh.length + 1;
     const made: LibraryVersion = { version, ...compiled.version };
+    // Its data is to hand, as stored with the story, or it is said.
+    const lost: string[] = [];
+    for (const { name, key } of dataOf(made.sources)) {
+      if (!(await this.#readData(key))) {
+        lost.push(
+          `data.${name}: the story's store no longer holds it (${key}); send it again in "data"`,
+        );
+      }
+    }
+    if (lost.length > 0) {
+      return { errors: lost };
+    }
     // The load check: every module loads and exports a component.
     const before = this.#jobLibraries(fresh);
     const loaded = await this.#engine.library(version, {
       library: (v) => before.library(v),
-      compiled: (v) => (v === version ? made.compiled : before.compiled(v)),
+      compiled: (v) =>
+        v === version
+          ? runnable(made.compiled, this.dataJson)
+          : before.compiled(v),
       latest: () => version,
     });
     if ("errors" in loaded) {
@@ -3423,7 +3646,9 @@ export class Session {
     // A component draws differently when a module it imports, or one
     // those import, changes, though its own source is the same.
     const through = new Map<string, string>();
-    const modules = new Set(edited.filter(isModuleName));
+    const modules = new Set(
+      edited.filter((name) => isModuleName(name) || isDataName(name)),
+    );
     if (modules.size > 0) {
       const reaches = (name: string, seen: Set<string>): string | undefined => {
         for (const m of moduleImports(made.compiled[name] ?? "")) {
@@ -3441,16 +3666,13 @@ export class Session {
         return undefined;
       };
       for (const name of Object.keys(made.sources)) {
-        const m = isModuleName(name) ? undefined : reaches(name, new Set());
+        const m = isComponentName(name) ? reaches(name, new Set()) : undefined;
         if (m !== undefined && !edited.includes(name)) {
           through.set(name, m);
         }
       }
     }
-    const changed = [
-      ...edited.filter((name) => !isModuleName(name)),
-      ...through.keys(),
-    ];
+    const changed = [...edited.filter(isComponentName), ...through.keys()];
     if (changed.length === 0) {
       return [];
     }
@@ -3534,6 +3756,13 @@ export class Session {
         continue;
       }
       delete sent[name];
+      if (isDataName(name)) {
+        const held = Object.keys(own).filter(isDataName).map(dataNameOf);
+        errors.push(
+          `data.${dataNameOf(name)}: null removes data the story holds, and it holds no "${dataNameOf(name)}" (${held.length === 0 ? "it holds no data" : `its data: ${held.join(", ")}`})`,
+        );
+        continue;
+      }
       const carried = Object.keys(this.#carried);
       errors.push(
         `library.${name}: null drops a committed component, or one scene_new carried in, and there is no ${name}${carried.length === 0 ? "" : ` (carried: ${carried.join(", ")})`}${Object.keys(own).length === 0 ? "" : ` (committed: ${Object.keys(own).join(", ")})`}`,
@@ -3627,10 +3856,25 @@ export class Session {
    * Takes components and modules from another story of the user's as
    * carried (scene_new's `library`, fork.ts's Carried): the next draft
    * or beat draws with them, edits apply to them, and the next beat
-   * commits them, unless it names them.
+   * commits them, unless it names them. The data they import comes with
+   * them by its key, its JSON copied from `from`, the other story's
+   * store, where this story's does not hold it.
    */
-  carry(sources: Readonly<Record<string, string>>): Promise<void> {
+  carry(
+    sources: Readonly<Record<string, string>>,
+    from?: Pick<SessionStore, "getAsset">,
+  ): Promise<void> {
     const run = this.#queue.then(async () => {
+      for (const [name, key] of Object.entries(sources)) {
+        if (!isDataName(name) || (await this.#readData(key))) {
+          continue;
+        }
+        const asset = await from?.getAsset(key);
+        if (asset !== undefined && asset !== null) {
+          await this.host.store.putAsset(key, asset.bytes, DATA_TYPE);
+          this.#json.set(key, new TextDecoder().decode(asset.bytes));
+        }
+      }
       const carried = { ...this.#carried, ...sources };
       // Stored before it is taken, and a failure said: what is carried
       // is not sent again.
@@ -3696,6 +3940,10 @@ export class Session {
   currentSource(
     name: string,
   ): { readonly source: string; readonly carried: boolean } | undefined {
+    // Data has no source to read: scene_library names it, never shows it.
+    if (isDataName(name)) {
+      return undefined;
+    }
     const carried = this.#carried[name];
     if (carried !== undefined) {
       return { source: carried, carried: true };
@@ -3705,14 +3953,47 @@ export class Session {
   }
 
   /**
+   * The data a component's current source imports, each as the readout
+   * names it, "coasts 21.4 KB #a1b2c3", or said to be missing: for
+   * scene_library, which never shows the data itself.
+   */
+  dataImports(name: string): string[] {
+    const src = this.currentSource(name);
+    if (src === undefined) {
+      return [];
+    }
+    const held = { ...this.#sourcesFor(undefined), ...this.#carried };
+    return sourceImports(src.source)
+      .filter(isDataName)
+      .map((entry) => {
+        const key = held[entry];
+        return key === undefined
+          ? `${dataNameOf(entry)} (the story holds none by that name)`
+          : this.#dataLabel(dataNameOf(entry), key);
+      });
+  }
+
+  /** Data as a readout names it: "coasts 21.4 KB #a1b2c3". */
+  #dataLabel(name: string, key: string): string {
+    const json = this.#json.get(key);
+    const size =
+      json === undefined
+        ? ""
+        : ` ${sizeLabel(new TextEncoder().encode(json).length)}`;
+    return `${name}${size} ${dataHash(key)}`;
+  }
+
+  /**
    * One line on the state of each of the session's own components, as
    * a readout states them, grouped: committed; committed with a carried
    * version the next beat takes; carried in, not yet committed; a
    * draft's own, which commit with it; or sent but not kept.
    */
   componentStates(): string {
-    const own = Object.keys(this.#sourcesFor(undefined));
-    const carried = this.carried();
+    const own = Object.keys(this.#sourcesFor(undefined)).filter(
+      (name) => !isDataName(name),
+    );
+    const carried = this.carried().filter((name) => !isDataName(name));
     const drafted = new Map<string, string[]>();
     for (const d of this.#drafts) {
       if (d.committed !== undefined || !isPlainObject(d.beat.library)) {
@@ -3722,6 +4003,7 @@ export class Session {
         .filter(
           ([name, source]) =>
             typeof source === "string" &&
+            !isDataName(name) &&
             !own.includes(name) &&
             !(name in this.#carried),
         )
@@ -3733,7 +4015,10 @@ export class Session {
     const inDrafts = new Set([...drafted.values()].flat());
     const unkept = [...this.#unkept].filter(
       (name) =>
-        !own.includes(name) && !(name in this.#carried) && !inDrafts.has(name),
+        !isDataName(name) &&
+        !own.includes(name) &&
+        !(name in this.#carried) &&
+        !inDrafts.has(name),
     );
     const group = (names: readonly string[], state: string): string[] =>
       names.length === 0 ? [] : [`${names.join(", ")} ${state}`];
@@ -3810,7 +4095,7 @@ export class Session {
     ]);
     return [...names].some(
       (name) =>
-        !isModuleName(name) &&
+        isComponentName(name) &&
         new RegExp(`(?<![\\w$])${escapeRegExp(name)}(?![\\w$])`).test(error),
     );
   }
@@ -3884,10 +4169,13 @@ export class Session {
     return {
       library: (version) => this.#libraryOf(version, fresh),
       compiled: (version) =>
-        (
-          fresh.find((f) => f.version.version === version)?.version ??
-          this.#stored(version)
-        ).compiled,
+        runnable(
+          (
+            fresh.find((f) => f.version.version === version)?.version ??
+            this.#stored(version)
+          ).compiled,
+          this.dataJson,
+        ),
       latest: () =>
         Math.max(
           this.record.libraries.length,
@@ -4074,7 +4362,7 @@ export class Session {
         this.host.channel.broadcast({
           type: "replace",
           entries: restamped,
-          libraries: [...versions].map((v) => this.#stored(v)),
+          libraries: [...versions].map((v) => this.served(this.#stored(v))),
         });
       } catch (err) {
         this.#fault("telling viewers the restamped beats", err);
@@ -5154,13 +5442,13 @@ export class Session {
         this.host.channel.broadcast({
           type: "replace",
           entries: upgraded,
-          libraries: [...versions].map((v) => this.#stored(v)),
+          libraries: [...versions].map((v) => this.served(this.#stored(v))),
         });
       }
       this.host.channel.broadcast({
         type: "beat",
         entry,
-        library: this.#stored(entry.library),
+        library: this.served(this.#stored(entry.library)),
       });
     });
     this.#after(faults, "speech", () => {
@@ -5279,7 +5567,7 @@ export class Session {
       this.host.channel.broadcast({
         type: "replace",
         entries: changed,
-        libraries: [...versions].map((v) => this.#stored(v)),
+        libraries: [...versions].map((v) => this.served(this.#stored(v))),
       });
     });
     this.#after(faults, "speech", () => {
@@ -6278,6 +6566,12 @@ export class Session {
       pictures: new Map(
         pictures.map(([name, e]) => [name, `${name} (${e.width}×${e.height})`]),
       ),
+      data: new Map(
+        dataOf(this.#sourcesFor(undefined)).map(({ name, key }) => [
+          name,
+          this.#dataLabel(name, key),
+        ]),
+      ),
       sources: new Map(
         Object.entries(r.sources ?? {}).map(([id, e]) => [
           id,
@@ -6313,6 +6607,7 @@ export class Session {
       lists: lists ?? {
         pronounced: new Map(),
         pictures: new Map(),
+        data: new Map(),
         sources: new Map(),
         sourcesTail: "",
       },
@@ -6406,7 +6701,8 @@ export class Session {
         const whole = listLines(now);
         const changed = listLines(now, before!.lists);
         const length = (l: ListLines) =>
-          [...l.pronounced, ...l.pictures, ...l.sources].join("\n").length;
+          [...l.pronounced, ...l.pictures, ...l.data, ...l.sources].join("\n")
+            .length;
         return { changed, saved: length(whole) - length(changed) };
       } catch (err) {
         this.#fault("the readout's changes", err);
@@ -6524,11 +6820,12 @@ export class Session {
     const own = (): ListLines => listed ?? listLines(this.#lists());
     const said = line("pronounced", () => own().pronounced.join("\n"));
     const held = line("pictures", () => own().pictures.join("\n"));
+    const data = line("data", () => own().data.join("\n"));
     const sources = line("sources", () => own().sources.join("\n"));
     const unread = "line" in events ? `\n${events.line}` : "";
     const versions = line("versions", () => this.componentVersions());
     const drafts = line("drafts", () => this.draftsLine());
-    return `session: ${this.record.id}\n${story}${series}${poster}${voice}${forked}${shelf}${told}${said}${held}${sources}${versions}${drafts}${"line" in body ? body.line : body.value}${unread}`;
+    return `session: ${this.record.id}\n${story}${series}${poster}${voice}${forked}${shelf}${told}${said}${held}${data}${sources}${versions}${drafts}${"line" in body ? body.line : body.value}${unread}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */
@@ -7399,6 +7696,8 @@ interface Named {
 interface StoryLists {
   readonly pronounced: Entries;
   readonly pictures: Entries;
+  /** The data the latest beat's components may import, by name. */
+  readonly data: Entries;
   readonly sources: Entries;
   readonly sourcesTail: string;
 }
@@ -7407,6 +7706,7 @@ interface StoryLists {
 interface ListLines {
   readonly pronounced: readonly string[];
   readonly pictures: readonly string[];
+  readonly data: readonly string[];
   readonly sources: readonly string[];
   /** Entries that read as they did, counted: `2 pronunciations`. */
   readonly unchanged: readonly string[];
@@ -7431,6 +7731,12 @@ function listLines(now: StoryLists, was?: StoryLists): ListLines {
           : [
               `pictures (Image "src"): ${[...now.pictures.values()].join(" · ")}`,
             ],
+      data:
+        now.data.size === 0
+          ? []
+          : [
+              `data (import "data:<name>"): ${[...now.data.values()].join(" · ")}`,
+            ],
       sources:
         cited.length === 0
           ? []
@@ -7440,10 +7746,12 @@ function listLines(now: StoryLists, was?: StoryLists): ListLines {
   }
   const pronounced = entryChanges(was.pronounced, now.pronounced);
   const pictures = entryChanges(was.pictures, now.pictures);
+  const data = entryChanges(was.data, now.data);
   const sources = entryChanges(was.sources, now.sources);
   return {
     pronounced: changedLines("pronounced", pronounced),
     pictures: changedLines("pictures", pictures),
+    data: changedLines("data", data),
     sources: [
       ...changedLines("sources", sources),
       ...(now.sourcesTail === was.sourcesTail || now.sourcesTail === ""
@@ -7455,6 +7763,7 @@ function listLines(now: StoryLists, was?: StoryLists): ListLines {
         [pronounced.unchanged, "pronunciation"],
         [sources.unchanged, "source"],
         [pictures.unchanged, "picture"],
+        [data.unchanged, "data set"],
       ] as const
     )
       .filter(([n]) => n > 0)
@@ -7813,17 +8122,38 @@ function hasComponents(
 }
 
 /**
- * The session modules a component's or module's source imports, as
- * written: `from "./palette"` (moduleImports reads compiled code).
+ * The session modules and data a component's or module's source
+ * imports, as written: `from "./palette"` and `from "data:coasts"`
+ * (moduleImports reads compiled code).
  */
 function sourceImports(source: string): string[] {
   const out = new Set<string>();
   for (const m of source.matchAll(
-    /\bfrom\s+["']\.\/([a-z][A-Za-z0-9]*)(?:\.ts)?["']/g,
+    /\bfrom\s+["'](?:\.\/([a-z][A-Za-z0-9]*)(?:\.ts)?|(data:[A-Za-z0-9][A-Za-z0-9._-]*))["']/g,
   )) {
-    out.add(m[1]!);
+    out.add(m[1] ?? m[2]!);
   }
   return [...out];
+}
+
+/**
+ * A mark of a library entry's source, as notes compare two: a
+ * component's or module's digest of its text (sourceHash), and data's
+ * of its JSON (data.ts's dataHash), as the readout gives it.
+ */
+function entryMark(name: string, source: string): string {
+  return isDataName(name) ? dataHash(source) : sourceHash(source);
+}
+
+/**
+ * Why a file's text is not JSON, from what JSON.parse said, as where in
+ * the file, never with any of its text.
+ */
+function notJson(err: unknown): string {
+  const message = err instanceof Error ? err.message : "";
+  const place = /line (\d+) column (\d+)/.exec(message);
+  const at = /position (\d+)/.exec(message);
+  return `is not JSON${place !== null ? `: it breaks at line ${place[1]}, column ${place[2]}` : at !== null ? `: it breaks at character ${at[1]}` : ""}; data is read as one JSON value`;
 }
 
 /**
