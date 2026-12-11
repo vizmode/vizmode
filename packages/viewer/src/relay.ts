@@ -677,8 +677,9 @@ export function serveRelay(
     /** The person started the story playing (said once per play). */
     readonly onPlaying?: () => void;
     /**
-     * Makes the story's video when the view's Download menu asks.
-     * Without it, the view offers none.
+     * Makes the story's video when the view's Share asks, and tells the
+     * view where it stands, which its Share shows. Without it, the view
+     * offers none.
      */
     readonly video?: VideoHost;
     /**

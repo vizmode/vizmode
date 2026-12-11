@@ -10,12 +10,14 @@
  * the controls; one play button (pause, play on, or replay the
  * finished story), mute, for the story's owner the quiet pill of their
  * voice minutes while they matter (MinutesPill), a scrubber over the
- * whole story (Scrubber.tsx), captions, the chapters, downloads in a
- * browser window, Share for a story the site holds (SharePopover.tsx
- * in Claude; on the site, its page's own share sheet), and fullscreen.
- * A story that asks closes on a card of its sources, over its last
- * picture. A scene's own controls are nodes of the scene, drawn with it
- * (see controls.ts).
+ * whole story (Scrubber.tsx), captions, the sources, the chapters,
+ * Share, and fullscreen. Share holds the downloads too: in Claude it is
+ * a popover (SharePopover.tsx); on the site, its page's own share
+ * sheet, which has them; anywhere else a menu of sharing on the site,
+ * where the site holds the story, and of its files (ShareMenu). A story
+ * that asks closes on a card of its sources, over its last picture. A
+ * scene's own controls are nodes of the scene, drawn with it (see
+ * controls.ts).
  */
 
 import {
@@ -27,7 +29,6 @@ import {
   ChevronRight,
   ListVideo,
   CaptionsOff,
-  Download,
   ExternalLink,
   Film,
   Globe,
@@ -43,7 +44,12 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type { ComponentPropsWithRef, ReactNode } from "react";
+import type {
+  ComponentPropsWithRef,
+  MouseEvent,
+  ReactElement,
+  ReactNode,
+} from "react";
 import {
   useEffect,
   useLayoutEffect,
@@ -557,10 +563,11 @@ export function PlayerBar({
         )}
         <div className="transport" role="toolbar" aria-label="Playback">
           {/* As video players order them: play and volume, the timeline,
-              then captions, chapters, downloading, sharing, and
-              fullscreen at the far edge. The play button says what pressing it does: Pause,
-              Play (which goes on from where the story is), or Replay,
-              once the story is finished (transport.ts). */}
+              then captions, sources, chapters, Share (downloads too),
+              and fullscreen at the far edge. The play button says what
+              pressing it does: Pause, Play (which goes on from where the
+              story is), or Replay, once the story is finished
+              (transport.ts). */}
           <IconButton
             label={
               s.face === "pause"
@@ -609,44 +616,32 @@ export function PlayerBar({
             windowUrl={s.windowUrl}
             actions={actions}
           />
-          {s.downloads === null && s.video === null ? null : (
-            <DownloadMenu
-              downloads={s.downloads}
-              video={s.video}
-              disabled={s.turns.length === 0}
-              actions={actions}
-            />
-          )}
-          {s.share === null ? null : s.share.by === "view" ? (
+          {s.share?.by === "view" ? (
+            // In Claude, which has no files of its own to download: the
+            // popover, whose "Open on vizmode.ai" leads to them.
             <SharePopover
               site={s.share.site}
               disabled={s.turns.length === 0}
               actions={actions}
             />
-          ) : s.share.by === "page" ? (
+          ) : s.share?.by === "page" ? (
             // The view plays in a page of the site that has its own share
-            // sheet: this is that page's one Share, and opens it here.
-            <IconButton
-              label="Share"
-              tipSide="top"
+            // sheet, downloads and all: this is that page's one Share, and
+            // opens it here.
+            shareButton(s.video, s.turns.length === 0, (e) =>
+              actions.sharePage(e.currentTarget.getBoundingClientRect()),
+            )
+          ) : s.share?.by === "asking" ||
+            (s.share === null &&
+              s.downloads === null &&
+              s.video === null) ? null : (
+            <ShareMenu
+              site={s.share?.site ?? null}
+              downloads={s.downloads}
+              video={s.video}
               disabled={s.turns.length === 0}
-              onClick={(e) =>
-                actions.sharePage(e.currentTarget.getBoundingClientRect())
-              }
-            >
-              <Share2 />
-            </IconButton>
-          ) : (
-            // Anywhere else, sharing is done on the site, so the button
-            // names the site it leaves for.
-            <IconButton
-              label={`Share on ${s.share.site}`}
-              tipSide="top"
-              disabled={s.turns.length === 0}
-              onClick={() => actions.openShareSite()}
-            >
-              <Share2 />
-            </IconButton>
+              actions={actions}
+            />
           )}
           {s.fullscreen === null ? null : (
             <IconButton
@@ -862,7 +857,7 @@ function TurnsMenu({
   );
 }
 
-/** What the Download button says of a video on its way. */
+/** What Share says of a video on its way. */
 function makingWords(video: PlayerVideo): string | null {
   if (video.state !== "making") {
     return null;
@@ -875,22 +870,100 @@ function makingWords(video: PlayerVideo): string | null {
 }
 
 /**
- * The story to keep: as a web page that plays it anywhere, or as a
- * video, where the server makes one (a plain link it answers with a
- * file) or where the page around the view makes one in this browser,
- * as on VizMode's site. A video being made shows its progress here, as
- * a line of the menu, and under the button, with Stop, as the site's
- * share sheet does; done, it downloads by itself.
+ * The bar's Share, a button to give a menu or a popover as its trigger,
+ * or with `onClick` of its own. A video on its way shows its progress
+ * under the icon and in the button's name, wherever it was asked for:
+ * here, or in the share sheet of the site's page around the view, which
+ * makes the same video.
  */
-function DownloadMenu({
+function shareButton(
+  video: PlayerVideo | null,
+  disabled: boolean,
+  onClick?: (e: MouseEvent<HTMLButtonElement>) => void,
+): ReactElement {
+  const making = video === null ? null : makingWords(video);
+  const pending =
+    video?.state === "making" &&
+    (video.stage === "loading" || video.stage === "finishing");
+  return (
+    <IconButton
+      label={making === null ? "Share" : `Share: making the video, ${making}`}
+      tip={making === null ? "Share" : `Making the video: ${making}`}
+      tipSide="top"
+      disabled={disabled}
+      {...(onClick === undefined ? {} : { onClick })}
+      {...(making === null ? {} : { "data-busy": "" })}
+    >
+      <Share2 />
+      {video?.state !== "making" ? null : (
+        <Progress
+          fraction={video.fraction}
+          pending={pending}
+          size="sm"
+          decorative
+        />
+      )}
+    </IconButton>
+  );
+}
+
+/**
+ * Share where the view shares nothing itself: a menu of sharing the
+ * story on the site, where the site holds it, which leaves for its page
+ * there, and of the story's files to download, where the view has any.
+ */
+function ShareMenu({
+  site,
   downloads,
   video,
   disabled,
   actions,
 }: {
+  /** The site the story is shared on, as "vizmode.ai"; null for none. */
+  site: string | null;
   downloads: { readonly html: string; readonly video?: string } | null;
   video: PlayerVideo | null;
   disabled: boolean;
+  actions: UiActions;
+}): ReactNode {
+  const files = downloads !== null || video !== null;
+  return (
+    <Menu
+      side="top"
+      outsidePress="closes"
+      trigger={shareButton(video, disabled)}
+    >
+      {site === null ? null : (
+        <MenuAction
+          icon={<Share2 aria-hidden />}
+          onSelect={() => actions.openShareSite()}
+        >
+          Share on {site}
+        </MenuAction>
+      )}
+      {site !== null && files ? <MenuSeparator /> : null}
+      {files ? (
+        <DownloadItems downloads={downloads} video={video} actions={actions} />
+      ) : null}
+    </Menu>
+  );
+}
+
+/**
+ * The story to keep: as a web page that plays it anywhere, or as a
+ * video, where the server makes one (a plain link it answers with a
+ * file) or where the page around the view makes one in this browser,
+ * as on VizMode's site. A video being made shows its progress here, as
+ * a line of the menu, and under Share, with Stop, as the site's share
+ * sheet does; done, it downloads by itself.
+ */
+function DownloadItems({
+  downloads,
+  video,
+  actions,
+}: {
+  downloads: { readonly html: string; readonly video?: string } | null;
+  video: PlayerVideo | null;
   actions: UiActions;
 }): ReactNode {
   const making = video === null ? null : makingWords(video);
@@ -899,33 +972,7 @@ function DownloadMenu({
     (video.stage === "loading" || video.stage === "finishing");
   const fraction = video?.state === "making" ? video.fraction : 0;
   return (
-    <Menu
-      side="top"
-      outsidePress="closes"
-      trigger={
-        <IconButton
-          label={
-            making === null
-              ? "Download"
-              : `Download: making the video, ${making}`
-          }
-          tip={making === null ? "Download" : `Making the video: ${making}`}
-          tipSide="top"
-          disabled={disabled}
-          {...(making === null ? {} : { "data-busy": "" })}
-        >
-          <Download />
-          {making === null ? null : (
-            <Progress
-              fraction={fraction}
-              pending={pending}
-              size="sm"
-              decorative
-            />
-          )}
-        </IconButton>
-      }
-    >
+    <>
       <MenuLabel>Download the story as</MenuLabel>
       {/* A file of another origin's, as it is for a viewer in a
           sandboxed frame (relay.ts), opens in a tab of its own, which
@@ -995,7 +1042,7 @@ function DownloadMenu({
               : "Video (MP4)"}
         </MenuAction>
       )}
-    </Menu>
+    </>
   );
 }
 

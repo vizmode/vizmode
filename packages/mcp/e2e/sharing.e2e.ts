@@ -549,7 +549,8 @@ void suite(
       await voice.arrayBuffer();
 
       // In Chrome: the gallery's player is this build's, plays the
-      // reviewed story, and makes its video from its own Download menu.
+      // reviewed story, and its Share opens the page's share sheet, which
+      // makes its video; the player's Share shows it being made.
       const viewing = await launchChromium();
       try {
         const context = await viewing.newContext({ acceptDownloads: true });
@@ -576,40 +577,48 @@ void suite(
           "the gallery plays this build's player",
         );
         await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
-        await inner.locator('.transport button[aria-label="Download"]').click();
+        // The bar has no Download of its own: the files are Share's.
+        assert.equal(
+          await inner
+            .locator('.transport button[aria-label^="Download"]')
+            .count(),
+          0,
+        );
+        await openStoryShare(tab);
+        await tab.getByRole("button", { name: /^Download/ }).click();
         const downloaded = tab.waitForEvent("download", { timeout: 180_000 });
         // Should a step below fail, the browser closes and this wait fails
         // too, unawaited: handled here, so the test reports that step and
         // not this (as it did on the runner, twice).
         downloaded.catch(() => undefined);
-        await inner.getByRole("menuitem", { name: "Video (MP4)" }).click();
+        const video = tab.getByRole("button", { name: /^Video/ });
+        await video.waitFor({ timeout: 30_000 });
+        await video.click();
+        // Its progress under the player's Share, and its Stop in the sheet.
         await inner
           .locator(".transport button[data-busy]")
           .waitFor({ timeout: 30_000 });
-        // Its progress and Stop, in the menu opened again.
-        await inner.locator(".transport button[data-busy]").click();
         const shots = process.env["VIZMODE_E2E_OUT"];
         try {
-          await inner
-            .getByRole("menuitem", { name: "Stop" })
+          await tab
+            .getByRole("button", { name: "Stop" })
             .waitFor({ timeout: 10_000 });
         } catch (error) {
-          // What the bar and its menu showed instead, and a picture.
+          // What the bar and the sheet showed instead, and a picture.
           if (shots !== undefined) {
             await tab.screenshot({ path: `${shots}/sharing-no-stop.png` });
           }
-          const shown = await inner.evaluate(() => ({
-            bar: [...document.querySelectorAll(".transport button")].map(
+          const bar = await inner.evaluate(() =>
+            [...document.querySelectorAll(".transport button")].map(
               (b) =>
                 `${b.getAttribute("aria-label")}${b.hasAttribute("data-busy") ? " (busy)" : ""}`,
             ),
-            menu: [...document.querySelectorAll("[role=menuitem]")].map(
-              (m) => m.textContent,
-            ),
-          }));
-          throw new Error(`no Stop in the menu: ${JSON.stringify(shown)}`, {
-            cause: error,
-          });
+          );
+          const sheet = await tab.getByRole("dialog").innerText();
+          throw new Error(
+            `no Stop in the sheet: ${JSON.stringify({ bar, sheet })}`,
+            { cause: error },
+          );
         }
         if (shots !== undefined) {
           await tab.screenshot({

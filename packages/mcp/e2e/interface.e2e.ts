@@ -18,8 +18,8 @@
  * - My stories, its More menu, its Edit details dialog, and the question
  *   Delete asks; a published story's details, saying review sees them
  *   first, and a title past the limit;
- * - the player's bar, its Chapters, Sources and Download menus, and a
- *   video being made.
+ * - the player's bar, with no Download of its own (its Share opens the
+ *   page's sheet, which has the downloads), and its Chapters menu.
  *
  * axe-core, at WCAG 2.2 AA and its best practices, finds nothing in any
  * of them. The player is audited inside its own frame.
@@ -836,25 +836,18 @@ void suite(
           await player.getByRole("menu").waitFor();
           await look(tab, at("player-chapters"), player);
           await tab.keyboard.press("Escape");
-          await player
-            .getByRole("button", { name: "Download", exact: true })
-            .click();
-          await player.getByRole("menu").waitFor();
-          await look(tab, at("player-download"), player);
-          const making = player.getByRole("menuitem", {
-            name: "Video (MP4)",
-          });
-          if ((await making.count()) > 0) {
-            await making.click();
+          // The files are Share's, in the page's sheet above: the bar has
+          // no Download of its own.
+          assert.deepEqual(
             await player
-              .getByRole("button", { name: /^Download: making/ })
-              .click();
-            await player.getByRole("menuitem", { name: "Stop" }).waitFor();
-            await look(tab, at("player-download-making"), player);
-            await player.getByRole("menuitem", { name: "Stop" }).click();
-          } else {
-            await tab.keyboard.press("Escape");
-          }
+              .locator(".transport button")
+              .evaluateAll((bs) =>
+                bs
+                  .map((b) => b.getAttribute("aria-label") ?? "")
+                  .filter((l) => l.startsWith("Download")),
+              ),
+            [],
+          );
 
           // Signed out, a thumb asks them to sign in.
           await clickUntil(

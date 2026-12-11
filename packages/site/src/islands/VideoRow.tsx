@@ -14,8 +14,8 @@
  * lives in video.ts, not in the sheet: closing the sheet leaves it
  * running, the file downloads when it is done, and the sheet opened
  * again shows where it has got (`useVideoJob`, which the Download row
- * on the sheet's first level reads too). A player's own Download menu
- * on the page shares the job. Stopping it returns the row to ready,
+ * on the sheet's first level reads too). A player's own Share on the
+ * page shows the same job. Stopping it returns the row to ready,
  * without a word: the person chose it.
  */
 

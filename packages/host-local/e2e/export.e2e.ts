@@ -3,9 +3,9 @@
  * as one HTML file and opened from disk with no server running. It must
  * show its poster under its name, stay silent until a click, then play
  * the whole story through with its voice and captions, asking nothing
- * of the network. And the browser window's Download menu must hand over
- * the same page, and its bar's menus must open to a finger, in WebKit
- * as on an iPad. Needs Playwright's Chromium.
+ * of the network. And the browser window's Share must hand over the
+ * same page, as a download, and its bar's menus must open to a finger,
+ * in WebKit as on an iPad. Needs Playwright's Chromium.
  *
  *     node --test packages/host-local/e2e/export.e2e.ts
  *
@@ -499,7 +499,7 @@ void suite("an exported story", () => {
     }
   });
 
-  void test("the browser window's Download menu hands over the page", async () => {
+  void test("the browser window's Share hands over the page", async () => {
     const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const root = path.join(home, "sessions");
@@ -513,13 +513,15 @@ void suite("an exported story", () => {
         acceptDownloads: true,
       });
       await page.goto(`${url}/s/download`);
-      const button = page.locator('.transport button[aria-label="Download"]');
+      const button = page.locator('.transport button[aria-label="Share"]');
       await button.waitFor();
-      // Among the bar's buttons: after the chapters, before fullscreen.
+      // Among the bar's buttons: after the chapters, before fullscreen,
+      // and no Download of its own: the files are Share's.
       const order = await page.$$eval(".transport button", (bs) =>
         bs.map((b) => b.getAttribute("aria-label")),
       );
-      assert.deepEqual(order.slice(-3), ["Chapters", "Download", "Fullscreen"]);
+      assert.deepEqual(order.slice(-3), ["Chapters", "Share", "Fullscreen"]);
+      assert.ok(!order.includes("Download"), order.join(", "));
       await button.click();
       await page.waitForSelector(".vm-menu");
       const items = await page.$$eval(".vm-menu a", (as) =>
@@ -529,7 +531,7 @@ void suite("an exported story", () => {
         ["Web page (HTML)", `${url}/api/sessions/download/export.html`],
         ["Video (MP4)", `${url}/api/sessions/download/export.mp4`],
       ]);
-      await page.screenshot({ path: path.join(out, "download-menu.png") });
+      await page.screenshot({ path: path.join(out, "share-menu.png") });
       const [download] = await Promise.all([
         page.waitForEvent("download"),
         page.click("text=Web page (HTML)"),
@@ -566,7 +568,7 @@ void suite("an exported story", () => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(`${url}/s/tapped`);
-      const menus = ["Chapters", "Download", "Sources"];
+      const menus = ["Chapters", "Share", "Sources"];
       /** Each menu, tapped on its button and just beside it: open, then closed. */
       const tapEach = async (mode: string) => {
         for (const name of menus) {
