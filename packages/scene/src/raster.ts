@@ -92,7 +92,7 @@ function colorValues(
     out[4 * i] = table[k]!;
     out[4 * i + 1] = table[k + 1]!;
     out[4 * i + 2] = table[k + 2]!;
-    out[4 * i + 3] = 255;
+    out[4 * i + 3] = table[k + 3]!;
   }
   return out;
 }
@@ -424,7 +424,7 @@ function placeData(p: RasterProps, s: Sampled, x: number, y: number): Vec {
 
 export const Raster = component({
   describe:
-    'Per-pixel color: a field f(x, y) sampled to a grid of cells, or "values", rows of numbers from the top (an image of values), colored through a colormap. f is a formula in x, y and the scene\'s params ("exp(-(x^2 + y^2) / (4 * t + 0.1))"); animating a param it reads moves the field. x and y are the data\'s ranges; grid the cells along each side (64; up to 200), or [across, down]. width (4) sizes it; height keeps the data\'s proportions unless given. colormap: "viridis" (dark purple to yellow), "magma" (black through red to pale yellow), "diverging" (blue below zero, light at zero, red above) or "diverging-dark" (light blue below zero, black at zero, orange above, so a wave\'s troughs and crests both stand out from where it is still); colors, your own, in place of the colormap: [[-1, "#3b6fd1"], [0, "#000"], [1, "#ffb347"]] puts each at its value, plain colors spread over the range. range fixes the values the colors span, so a field that decays dims rather than rescaling, and a Colorbar with the same colormap or colors and range reads it. smooth blends cells (on for f, off for values, where each cell is a square). Each cell costs about 0.7 microseconds on a phone each time the field is sampled again, which is every frame while a param f reads moves: a field a clock moves wants few cells: smooth, about 6 across its finest ripple, and fewer ripples; a still one may have up to 200 a side. Values that are not finite are clear. points: named points in data coordinates, each an anchor (@heat.probe). Keyed parts: field, border.',
+    'Per-pixel color: a field f(x, y) sampled to a grid of cells, or "values", rows of numbers from the top (an image of values), colored through a colormap. f is a formula in x, y and the scene\'s params ("exp(-(x^2 + y^2) / (4 * t + 0.1))"); animating a param it reads moves the field. x and y are the data\'s ranges; grid the cells along each side (64; up to 200), or [across, down]. width (4) sizes it; height keeps the data\'s proportions unless given. colormap: "viridis" (dark purple to yellow), "magma" (black through red to pale yellow) or "diverging" (blue below zero, orange above, clear at zero and more opaque the larger the value, so where the field is nothing the page, or what lies beneath, shows: place a panel behind it for a ground of your own); colors, your own, in place of the colormap: [[-1, "#3b6fd1"], [0, "transparent"], [1, "#ffb347"]] puts each at its value, plain colors spread over the range; "transparent" or a color with alpha fades, keeping its neighbor\'s hue. range fixes the values the colors span, so a field that decays dims rather than rescaling, and a Colorbar with the same colormap or colors and range reads it. smooth blends cells (on for f, off for values, where each cell is a square). Each cell costs about 0.7 microseconds on a phone each time the field is sampled again, which is every frame while a param f reads moves: a field a clock moves wants few cells: smooth, about 6 across its finest ripple, and fewer ripples; a still one may have up to 200 a side. Values that are not finite are clear. points: named points in data coordinates, each an anchor (@heat.probe). Keyed parts: field, border.',
   props: rasterProps,
   render: (p, ctx) => {
     const s = sample(p, ctx);
@@ -624,7 +624,7 @@ function labelEl(label: string, at: Vec, size: number): Element {
 
 export const Colorbar = component({
   describe:
-    'The key to a Raster\'s colors: its colormap as a bar over a range of values, with ticks. Give it the same colormap and range as the Raster, or the same colors; colors at values need no range. orient "vertical" (default) or "horizontal"; length (3) and thickness (0.24) in scene units. ticks: about how many (5), or the values to tick. label: plain text, or TeX in dollars. marker: a pointer at a value, such as a probe\'s reading; read a param in it and it slides as the param moves. Keyed parts: bar, frame, ticks, label, marker.',
+    'The key to a Raster\'s colors: its colormap as a bar over a range of values, with ticks. Give it the same colormap and range as the Raster, or the same colors; colors at values need no range. Its frame marks its ends, so a clear middle, as "diverging" has, shows the page within it. orient "vertical" (default) or "horizontal"; length (3) and thickness (0.24) in scene units. ticks: about how many (5), or the values to tick. label: plain text, or TeX in dollars. marker: a pointer at a value, such as a probe\'s reading; read a param in it and it slides as the param moves. Keyed parts: bar, frame, ticks, label, marker.',
   props: colorbarProps,
   render: (p) => {
     const vertical = p.orient === "vertical";
