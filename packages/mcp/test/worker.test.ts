@@ -1128,6 +1128,17 @@ void suite(
           next.text,
           /· standard: \d+ components, as listed before \(scene_library lists them\)/,
         );
+        // A later beat's readout, from the isolate, lists what changed
+        // against the story's end before it, here nothing (#179).
+        assert.match(
+          next.text,
+          /^unchanged: 1 node; scene_get shows the whole$/m,
+        );
+        assert.doesNotMatch(next.text, /^ {2}r +Ring /m);
+        assert.match(
+          (await call(client, "scene_get", { session: id })).text,
+          /^ {2}r +Ring /m,
+        );
         // An unknown component lists them all, from the story's own
         // library (the object has none of its own).
         const unknown = await call(client, "scene_beat", {
@@ -1283,11 +1294,14 @@ void suite(
           ],
         });
         assert.equal(next.isError, false, next.text);
+        assert.match(next.text, /^ {2}n +Text .*cites guide, verified/m);
+        // The commit lists what changed, and counts the source as
+        // unchanged (#179); scene_get gives the sources line whole.
+        assert.match(next.text, /^unchanged: 1 source; /m);
         assert.match(
-          next.text,
+          (await call(client, "scene_get", { session: id })).text,
           /a citation that says nothing is verified · the story closes on a card of them/,
         );
-        assert.match(next.text, /^ {2}n +Text .*cites guide, verified/m);
       } finally {
         await client.close();
       }

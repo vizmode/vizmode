@@ -2551,3 +2551,86 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 - **Pictures redrawn** (`r2-*.png`): the slits clean, with "source" straight; chambers, truss and bowline as before.
 - **Regression sample, again:** the 238 beats drafted on main and the branch: 2,410 node boxes, none moved; no warning added or removed. And, finer, every Callouts label's words, leader and dot at each beat's end (651 of them): none moved.
 - **Checks:** pnpm build, check and lint exit 0. The unit suite ran 3,463 tests: 3,460 passed, 1 skipped, and 2 in `cli.test.ts` were cancelled at its 120-second limit on the loaded machine; alone it passes 6 of 6.
+
+## Readouts that say what changed (#179; 2026-12-11)
+
+From the 13 agents' feedback of 2026-12-08 (2 of 13): every commit's readout repeated the whole scene, its params, its pronunciations and every node's line. #157 trimmed the fixed text; this trims the scene. Branch `issue-179-readout-diffs`, from 2e90a33f (with #194's layout-box readout).
+
+**What a readout gives now:**
+- **Whole:** a story's first commit, scene_get, scene_new and scene_open, as before (#157 still decides which of these give the fixed text in full).
+- **What changed:** every later commit, replacement, committed draft (`{"commit": "d…"}`) and removal, against the story as the call found it (`Session.#found`, taken in the queue before the call runs):
+  - nodes added, as whole lines, in draw order; nodes changed, as whole lines as they now read, so a line is never rebuilt from a diff; nodes removed, by id;
+  - params, pronunciations, sources and pictures new or changed (as they now read) and removed (by name);
+  - camera and focus lines that changed, and earlier scenes whose listing changed;
+  - the scene opened, if one was: `scene "rows" after b2 (2 beats), new since before this call, in place of "main"; it carried top1, low1`;
+  - then one line: `unchanged: 30 nodes, 2 params, 7 pronunciations; scene_get shows the whole`.
+- **Never trimmed:** the session, story, poster, voice, category, audience, versions and drafts lines, the scene and library lines, the issues, what the viewer did, and any part that could not be read out (an unreadable node line is never counted as unchanged). The tool's own text (the commit's words, warnings, errors, notes, a draft's id and basis, the beats a replacement checked again) is outside the readout and unchanged. A draft's own answer has no readout (a verdict and a picture), so it has nothing to trim.
+
+**Decisions:**
+- **"Changed" is by the line as the readout gives it**, compared as text, at the story's end before and after. A node moved by another reads differently, so it is shown; a prop cut to 57 characters in the readout is compared as cut, since the readout never showed more. A derived param whose value moved is shown, as its line says the value.
+- **A replacement** compares the story's end before and after, not the beat replaced: a change to b1 that b2 overrides lists nothing. The commit's words already name the later beats checked again (`b2 to b7 were checked again after it and still work`) and the story's span; the readout adds nothing to that.
+- **Removals list what changed too.** The decision named commits, replacements and drafts; a removal is the same kind of call (a change to the story's end), so it follows the same rule. Removing the only beat gives the (empty) whole.
+- **A scene opened names what it carried and what it took the place of.** A node that left with the scene is named once, under earlier scenes, and only counted where removals are: `nodes removed: the 24 that earlier scenes now list`, then `earlier scenes new or changed: main: gaul, tArverni, …`. Listing both put the same ids in one readout twice.
+- **Earlier scenes are listed scene by scene,** each shown when its listing changed and counted otherwise, as nodes are. Before this, each new scene repeated every earlier one.
+- **Where what changed is no shorter than the whole, the whole is given** (`snapshot()` builds both and takes the shorter, counting what the session's own lines save). This departs from the decision as given, on the evidence: with diffs always, 43 of 147 later commits in the replay below grew, by a median of 101 characters and at most 204, almost all beats that open a new scene or redraw nearly every node, where every line is listed anyway and the diff adds its section heads, the removed ids and the count. In those cases the whole says more (every node, not only what changed) for less. The model loses only the names of what was removed, which its own beat named.
+- **How it is built:** the engine's readout job takes the story's end before (`ReadoutJob.against`: the folded scene and its library) and evaluates both ends, so hosted readouts get the same, from the isolate; the session's own lists (pronounced, pictures, sources) are diffed in the session, and their counts and saving travel with the job. A fold or a drawing of the before state that fails leaves the readout whole, the safe side.
+
+**Measured** as #157 did, in characters (tokens estimated at 3.5 characters each, not counted, since that would need the API). The 43 local sessions were copied into a temporary home and each replayed into a new story beat by beat, the beat's library changes sent with it and the story's fields on b1. After each commit, its readout was recorded as it is now and as it was (the full readout on b1, #157's brief whole after). Beats today's checks reject stop their story's replay, so 181 commits of 34 stories were measured:
+
+| commit readouts | calls | before | after | saved |
+|---|---|---|---|---|
+| all | 181 | 416,741 (~119k tokens) | 342,252 (~98k) | 17.9% |
+| later commits (b2 on) | 147 | 322,493 | 248,004 | 23.1% |
+| later, in the same scene | 73 | 174,367 | 106,700 | 38.8% |
+| later, opening a scene | 74 | 148,126 | 141,304 | 4.6% |
+
+Per later commit, the median saving is 139 characters (7.2%) and the mean 507; among the 104 given as what changed, the median is 350 (17.9%), at most 3,509. In the same scene, the median is 683 characters (36.7%). These early test stories open a new scene on half their beats; a story that builds one picture over many beats saves most. "How the 6502 works", the story #157 measured, went from 27,678 to 13,510 characters over its 7 commits (−51%): b2 from 4,530 to 1,260.
+
+A second count covered every stored beat without checking any again: all 238 beats of the 43 sessions, opened as stored, each end's scene part read whole and against the beat before (`snapshot()` directly, without the session's lines). Later beats: 351,442 to 279,517 characters (−20.5%); in the same scene −37.8%, median per beat −27.8%; none grew.
+
+scene_get is unchanged, so a conversation's whole share is smaller than the commit readouts'. No readout grew.
+
+**Read, as a model would read them,** five diff readouts from five stories (6502 b4, Vercingetorix b5, hen to egg b8, paper crane b5, major scale b4). Each can be carried on from alone: every node a next beat would place against was either listed whole or unchanged since a readout the conversation already holds; changed values (the 6502's registers, the crane's fold step) read in full; the scene opened says what came with it. What a model cannot do from a diff alone is find the box of an unchanged node it has not seen in this conversation; the count line says where the whole is. Two:
+
+```
+session: replay-20261205-193755-69db
+story: "How the 6502 works"
+poster: b4's end, the latest beat's, until one is chosen
+category: none; set "story": {"category"} to the one that fits, one of those scene_beat's "story" lists
+scene "main" after b4 (4 beats)
+library v0: none of its own · standard: 78 components, as listed before (scene_library lists them)
+nodes added (in draw order):
+  alu     Shape points:[[-1,0.6],[-0.3,0.6],[0,0.25],[0.3,0.6],[1,0.6],[0.5,-0.6],…7 items] closed:true color:"green" fill:"#1f3326" · origin at 2.6,-1.75 · box 1.6,-2.4..3.6,-1.1
+  aluLbl  Text text:"ALU" size:0.36 weight:"bold" color:"green-light" · centered at 2.6,-1.85 · box 2.2,-2.1..3,-1.6
+nodes changed, as they now read:
+  regA     Box label:"$08" caption:"A" width:1.1 color:"yellow" · box -7.2,-1.4..-6.1,-0.3
+  regPC    Box label:"$0604" caption:"PC" width:1.5 color:"orange" · box -1.8,-1.4..-0.3,-0.3
+  m2       Box label:"69" caption:"$0602" width:0.98 color:"teal" · box -4.1,2.8..-3.1,4
+  m4       Box label:"8D" caption:"$0604" width:0.98 color:"orange" · box -1.9,2.8..-0.9,4
+  decoder  Box label:"ADC  immediate" width:2.6 color:"pink" · inside cpu at topRight offset 0,-0.7 · box 4.6,-1.8..7.2,-0.3
+  abusVal  Text text:"$0604" size:0.36 weight:"bold" color:"orange" font:"mono" · left of abus gap 0.2 · box -5.3,1.5..-4.2,2
+unchanged: 30 nodes; scene_get shows the whole
+issues:
+  warning: node "decoder": prop "label": its label "ADC  immediate" wraps to 2 lines in a width of 2.6; a width of 3.1 keeps it from wrapping
+```
+
+```
+session: replay-20261205-202501-04ae
+story: "Folding a paper crane"
+poster: b5's end, the latest beat's, until one is chosen
+category: none; set "story": {"category"} to the one that fits, one of those scene_beat's "story" lists
+scene "main" after b5 (5 beats)
+library v1: Crane #18ec0cf9 (461 lines) · standard: 78 components, as listed before (scene_library lists them)
+params new or changed: k=13 (0..19, "fold")
+nodes changed, as they now read:
+  s3     Text text:"3  Kite creases" size:0.34 color:"gray-dark" weight:"regular" · box -7.3,1..-4.9,1.4
+  s4     Text text:"4  Petal folds" size:0.34 color:"gold" weight:"semibold" · box -7.3,0.3..-5.2,0.7
+  crane  Crane k:=k yaw:=yaw pitch:=pitch · at frame center offset 1.7,0.5 · box -2.5,-2.9..5.9,3.9 (drawn 0.5,-2.5..2.9,3.5)
+unchanged: 6 nodes, 2 params; scene_get shows the whole
+```
+
+**Docs.** The manual's WORKFLOW line on scene_get now says it returns the whole scene, and "a change's readout, after the first beat, lists only what changed"; paid for by tightening two lines nearby (44,686 to 44,723 characters, under 45,000). scene_get's description says it reads the whole and that a change's readout lists only what it changed. scene_beat's description says nothing of the readout, so it is unchanged.
+
+**Tests:** `host-local/test/readout-changes.test.ts` (7): the first commit whole and a later one's nodes added, changed (whole lines, equal to scene_get's) and removed, params and pronunciations new, changed and removed, the count, and scene_get whole; a node moved by another shown; a scene opened, what it carried and earlier scenes; an issue on an unchanged node and an unreadable node line given every time; a replacement compared at the story's end (hidden by a later beat, and shown); a committed draft and a removal; and the whole given where it is shorter. `readouts.test.ts`' later commit now pins `nodes added` and the count line. `mcp/test/worker.test.ts` sees a hosted later beat's readout, from the engine's isolate after the story's object was evicted, count its one unchanged node and leave its line to scene_get.
+
+**Checks:** pnpm build, check and lint exit 0. The unit suite ran 3,471 tests: 3,468 passed, 1 was skipped, and 1 failed, `worker.test.ts`' "a story's confidence and its sources card outlast its object's eviction", which read the sources line from a later commit's readout; that line is now counted as unchanged there, so the test reads it from scene_get, and asserts the count. The cli suite's video export timed out under the suite's load and passed alone. `worker.test.ts` and `cli.test.ts` alone: 32 of 32. No test reached ElevenLabs or Anthropic.
