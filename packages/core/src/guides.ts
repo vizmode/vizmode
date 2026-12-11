@@ -215,6 +215,35 @@ const DIAGRAM_PARTS: readonly Part[] = [
   },
 ];
 
+const COMPONENT_PARTS: readonly Part[] = [
+  {
+    name: "writing",
+    when: "writing your own component: its shape, keyed parts, a mechanism driven by one param, one thing through states, phases, a tool that changes what it passes over, scattering, detail up close",
+    sections: [
+      "YOUR OWN COMPONENTS",
+      "LABELS BESIDE LINES",
+      "ONE THING THROUGH STATES",
+      "MECHANISMS",
+      "PHASES THAT HAND OVER",
+      "A TOOL THAT CHANGES WHAT IT PASSES OVER",
+      "SCATTERING",
+      "DETAIL UP CLOSE",
+    ],
+    components: [],
+  },
+  {
+    name: "changing",
+    when: "how often render runs and what a frame can afford, changing a committed component, code shared between components, and data a story stores for its components to import",
+    sections: [
+      "HOW OFTEN RENDER RUNS",
+      "CHANGING A COMMITTED COMPONENT",
+      "SHARED CODE",
+      "DATA",
+    ],
+    components: [],
+  },
+];
+
 const FIGURE_PARTS: readonly Part[] = [
   {
     name: "bodies",
@@ -1329,6 +1358,7 @@ PITFALLS
   components: {
     when: "drawing the thing you are explaining as your own component in TypeScript: its shape, parts keyed so the script can label, move and animate them, a mechanism driven by one param, a cutaway into its inside, one drawing carried through stages, an exploded view",
     components: [],
+    parts: COMPONENT_PARTS,
     body: String.raw`YOUR OWN COMPONENTS
 Draw what you are explaining as a component of your own, and use it like any other node. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
 Always draw every keyed part, at opacity 0 while it is absent, rather than leaving it out of the drawing: a part drawn only sometimes is missing whenever it is not drawn, and every label, focus, pulse or relation that names it is then an error, while a part at opacity 0 is still there to name, and fades in where it stands.
