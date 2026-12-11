@@ -1054,3 +1054,55 @@ What it says:
 - Build, check, lint (exit 0), the viewer's 251 unit tests, and the e2e files mcp interface (14), sharing (4), share-view (5), host-local export (6) and app (27), none failing.
 
 **Not verified:** a real iPhone (Playwright has no notch, so the insets are simulated, and `viewport-fit` changes nothing there), whether claude.ai's frame grants fullscreen or sends `availableDisplayModes`, a real swipe on the held page (Playwright's mobile WebKit takes no wheel or touch scroll), and the bar's menus as sheets from the bottom while filled, which may still reach under the home bar.
+
+## The player waits on the server's word of each line's voice, not a clock (2026-12-10)
+
+**Why:** the user twice saw beats play without their voice. Production voices a beat in about 3.6 s at the median, and in over 4 s about 1 time in 5 (`notebooks/hosting.md`, "Narration latency after the voice gate", 2026-12-10). The player waited at most `NARRATION_WAIT`, 4 s, for a fresh beat's audio, then played it with captions. It also took a beat committed more than 30 s ago as having no voice to come. Both were timers guessing state, which the project's rule forbids. The user's decision: the player waits on the server's state of each line, and a line that won't be voiced plays with captions at once.
+
+**The server's word: `speaking`.** A session now keeps the lines whose voice is on its way (`Session.speaking()`, as `beat/line`). A line enters when its beat's speech starts and leaves when its audio is stored and told (`line`), its speech fails, or the meter holds it back. Lines the meter holds back already, while voice is paused, never enter: they play with captions from the start. With no TTS (`VIZMODE_TTS=off`, a request to `/unvoiced`), nothing enters. Counted per key, since a beat removed while it is voiced and the beat committed after it under the same id may voice a line by the same name.
+- **From the moment the beat can be read.** A commit or a replacement claims its lines as it puts the beat in the record, before storing it (`#claim`), and its speech takes the claim when it starts. A claim no speech took, because the save failed or the speech step faulted, is let go (`#unclaim`). The first version claimed when speech started, after the save. The live e2e caught a view reading the state in between: it got the beat with nothing on its way and played it with captions 206 ms after the commit.
+- **Views are told** with a new message, `{ type: "speaking", lines }`, whenever the set changes. A beat's claim is told before the beat is broadcast. A line's `line` message goes before the `speaking` that drops it.
+- **Views read it** in the state as `speaking`, from all three servers: the local server's `/api/sessions/<id>` (a session not live there voices nothing), `scene_view_state` (for the session itself, and in its stamp, so a look sees a line fail), and the hosted story's `viewerState`, read after `opened()`, which may set lines voicing.
+
+**The player** (`playback.ts`). `NARRATION_WAIT` and the 30-second freshness test are gone.
+- A play waits while any line of its turn has no audio and is on its way, however long that takes, saying "narration is on its way…". It looks again whenever something it depends on changes: the set, a line's audio arriving, the turn replaced or removed, the play superseded (pause, resume, another play), or the sound muted (`recheck`). Then it waits for the audio in hand to load or fail, with no cap.
+- A run at a turn's end holds for the next turn's voice the same way, for as long as it is on its way.
+- A line without audio that is not on its way plays with captions at once.
+
+**Every context:**
+- **Local browser window:** the socket and the state. The socket closing is the connection lost (`Source.listen`'s new `onLost`), so the view takes nothing to be on its way, and a waiting beat plays with captions at once. Reconnected, it catches up from the state.
+- **The site's live owner page:** the same `Connection`, held by the page around the sandboxed player. The relay carries `onLost` across as a `lost` live event (`relay.ts`).
+- **Claude's in-chat view, local or hosted:** the state tool. A look that fails is the connection lost. The next look answered catches up even if its stamp is unchanged, since what changed meanwhile went unheard.
+- **A shared, published or embedded story** (`ContentSource`), **an exported page** (`StaticSource`), and **`vizmode view`** of a session on disk: their state has no `speaking`. A line's audio exists or it doesn't, so nothing waits on a voice; audio in hand still loads before its turn plays.
+- A failed `catchUp` (the state not answered) counts as lost too.
+
+**The speech path:** a line's audio and its timing (`<key>.json`) are now stored at once (`Session.#store`), not one after the other. They aren't wholly independent: the timing is what a later lookup finds speech made before by. So where the timing landed and the audio didn't, the timing is overwritten with `null`, which a lookup reads as nothing made. A key whose speech is held in memory (`#made`, made but not stored) skips the lookup and is stored whole. Either way, the line's speech is stored on the next try without asking the voice again. The bucket and the auth record's region are unchanged.
+
+**Tests:**
+- **The fake voice** gains `delay` (ms before it answers each line) and `refusing` (a 400, which is not tried again). Delayed answers are let go when the voice closes, or when the server that asked has gone.
+- **`host-local/e2e/live.e2e.ts`**, three new tests in Chromium:
+  - a beat whose voice takes 6.5 s shows "narration is on its way…", has not played at 5.5 s, and plays voiced (`sound: "on"`) once it lands;
+  - a beat whose voice is refused after 6 s plays with captions on the refusal, not before it (the old player played at 4 s), and a session with no voice plays its beat at once;
+  - with the voice a minute away, closing the page's socket from the server side (`routeWebSocket`) plays the waiting beat with captions at once.
+  - The bounds on "at once" are loose (seconds), since the machine ran at a load average of 60 to 110 from other work; each test is built so that the old player fails it on its lower bound or on its order.
+- **`viewer/test/playback.test.ts`**, a new suite: waits past 6 s and plays voiced; a line not on its way plays at once with no status; the set emptied (failed, held, or lost) ends the wait; muting ends it; a run holds at a turn's end past 6 s, then plays the next turn voiced; a pause ends the wait and a play waits again.
+- **`viewer/test/mcp-source.test.ts`:** a failed look says lost once, and the next look answered catches up with the same stamp.
+- **`host-local/test/speaking.test.ts`:**
+  - the set is told before the beat and again after each line;
+  - a beat being stored (its save held) is already read with its lines on their way;
+  - a failed line leaves it;
+  - a partial grant drops the rest once admitted, and a paused meter claims nothing;
+  - no TTS tells nothing;
+  - the two writes start together;
+  - an audio write that fails clears its timing, and the next `narrate` stores both with one request to the voice.
+
+**Verified** (local; nothing pushed or deployed), at the final commit:
+- `pnpm build`, `check` and `lint` exit 0.
+- `pnpm test`: 3,211 tests, 3,210 pass and 1 skipped.
+- e2e, the last run of each: live 22 of 22, app 27 of 27, share-view 5 of 5, interface 15 of 15, voice-minutes 6 of 6, unvoiced 1 of 1.
+- Flakes on the way, all under load averages of 60 to 295 from other work on the machine, and all passing when run again:
+  - live's "played notes" and "a turn that arrives while the window waits" timed out waiting 15 s for the Play overlay, in sessions with no voice;
+  - axe found the sheet's link low in contrast mid-animation, in unvoiced (phone light WebKit) and in voice-minutes (desktop dark WebKit);
+  - voice-minutes' 5-second wait for the "voicing" pill ran out once.
+
+**Not verified:** production. The in-chat view learns a change at its next look, every half second for 20 s after any change and every 4 s after that, so it plays a voiced beat up to a look later than the socket's views do.
