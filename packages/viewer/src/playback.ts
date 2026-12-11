@@ -369,6 +369,8 @@ export class Playback {
   }
 
   add(entry: BeatEntry, library: LibraryVersion | undefined): void {
+    // A new turn is a need for any script's fonts that failed to load.
+    this.player.retryFonts();
     this.#timeline = null;
     this.entries.push(entry);
     this.#pictures(entry);

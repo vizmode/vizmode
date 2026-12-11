@@ -65,7 +65,7 @@ import {
 import type { Painted } from "./organic.ts";
 import { exploded } from "./explode.ts";
 import type { Shaped, Shaper } from "./shape.ts";
-import { PendingError, ShapeError } from "./shape.ts";
+import { FONT_LOAD_FAILED, PendingError, ShapeError } from "./shape.ts";
 import { FONT_RANGES, SCRIPT_FONTS, scriptOf } from "./font-files.ts";
 
 /** Default stroke width, in scene units: about 4 px on a 1600 px frame. */
@@ -637,6 +637,12 @@ export function flatten(
         const shaped = shape(el, env.shaper);
         if (shaped.missing !== undefined && el.kind === "text") {
           env.warn?.(missingWarning(String(el.text), shaped.missing));
+        }
+        if (shaped.unloaded !== undefined && el.kind === "text") {
+          // Drawn without them, and said, until a later need loads them.
+          env.warn?.(
+            `text "${String(el.text).slice(0, 40)}": ${FONT_LOAD_FAILED} (${shaped.unloaded.join(", ")})`,
+          );
         }
         const offset = alignOffset(
           shaped.box,

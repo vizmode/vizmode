@@ -1,44 +1,27 @@
 /**
  * The fonts of the scripts text draws beyond the faces every player
- * carries (scene's SCRIPT_FONTS), whole, by file name, as the engine
- * and exporter isolates take them: modules the Worker Loader hands
- * them (isolates.ts's fontModules), since an isolate has no network
- * and no file system. Bundled into an isolate, each import stays a
- * module of its own.
+ * carries (scene's SCRIPT_FONTS), as the engine and exporter isolates
+ * get them: fetched from the service's static assets only once a story
+ * draws from them, through a binding the service gives each isolate
+ * (`FONTS`, the ScriptFontFiles entrypoint), and kept in the isolate
+ * from then on. Bundled as modules instead, they would sit in every
+ * isolate's memory, 13 MB of them, whether a story used them or not.
+ *
+ * The engine draws from the chunks the players load (packages/viewer's
+ * build-chunks.ts), by digest, so it shapes exactly as they do and
+ * holds no more of a script than they would. The exporter cuts the
+ * whole files, as the local export does, so its pages are the same
+ * bytes.
  */
 
-import arabic from "./fonts/NotoSansArabic-Regular.ttf";
-import bengali from "./fonts/NotoSansBengali-Regular.ttf";
-import cjk from "./fonts/NotoSansCJK-Regular.otf";
-import cuneiform from "./fonts/NotoSansCuneiform-Regular.ttf";
-import devanagari from "./fonts/NotoSansDevanagari-Regular.ttf";
-import hieroglyphs from "./fonts/NotoSansEgyptianHieroglyphs-Regular.ttf";
-import gujarati from "./fonts/NotoSansGujarati-Regular.ttf";
-import gurmukhi from "./fonts/NotoSansGurmukhi-Regular.ttf";
-import hebrew from "./fonts/NotoSansHebrew-Regular.ttf";
-import kannada from "./fonts/NotoSansKannada-Regular.ttf";
-import malayalam from "./fonts/NotoSansMalayalam-Regular.ttf";
-import oriya from "./fonts/NotoSansOriya-Regular.ttf";
-import phoenician from "./fonts/NotoSansPhoenician-Regular.ttf";
-import notoSans from "./fonts/NotoSans-Regular.ttf";
-import tamil from "./fonts/NotoSansTamil-Regular.ttf";
-import telugu from "./fonts/NotoSansTelugu-Regular.ttf";
-
-export const SCRIPT_FONT_FILES: Readonly<Record<string, ArrayBuffer>> = {
-  "NotoSans-Regular.ttf": notoSans,
-  "NotoSansArabic-Regular.ttf": arabic,
-  "NotoSansBengali-Regular.ttf": bengali,
-  "NotoSansCJK-Regular.otf": cjk,
-  "NotoSansCuneiform-Regular.ttf": cuneiform,
-  "NotoSansDevanagari-Regular.ttf": devanagari,
-  "NotoSansEgyptianHieroglyphs-Regular.ttf": hieroglyphs,
-  "NotoSansGujarati-Regular.ttf": gujarati,
-  "NotoSansGurmukhi-Regular.ttf": gurmukhi,
-  "NotoSansHebrew-Regular.ttf": hebrew,
-  "NotoSansKannada-Regular.ttf": kannada,
-  "NotoSansMalayalam-Regular.ttf": malayalam,
-  "NotoSansOriya-Regular.ttf": oriya,
-  "NotoSansPhoenician-Regular.ttf": phoenician,
-  "NotoSansTamil-Regular.ttf": tamil,
-  "NotoSansTelugu-Regular.ttf": telugu,
-};
+/** The binding an isolate fetches a script's font file through. */
+export interface ScriptFontsBinding {
+  /**
+   * A file of the service's static assets, by its path: a script's
+   * whole font (`/fonts/NotoSansHebrew-Regular.ttf`) or a chunk of the
+   * player's (`/viewer/lib/hebrew-<digest>.bin`). Null for one there is
+   * not; throws when the assets could not be read, so the caller may
+   * try again at its next need.
+   */
+  file(path: string): Promise<ArrayBuffer | null>;
+}
