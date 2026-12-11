@@ -199,7 +199,14 @@ void suite("lean readouts", () => {
       );
       assert.match(second.text, BRIEF);
       assert.doesNotMatch(second.text, STEPS);
-      assert.match(second.text, /^nodes \(in draw order\):$/m);
+      // A later commit lists what it changed (#179), without the
+      // legend of the boxes.
+      assert.match(second.text, /^nodes added \(in draw order\):$/m);
+      assert.match(
+        second.text,
+        /^unchanged: 1 node; scene_get shows the whole$/m,
+      );
+      assert.doesNotMatch(second.text, /boxes are x0,y0/);
       assert.match(second.text, /^story: "A pipeline"$/m);
       assert.match(
         second.text,

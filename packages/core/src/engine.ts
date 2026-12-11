@@ -408,6 +408,26 @@ export async function runReadout(
   } catch {
     frame = undefined;
   }
+  // The story's end before the call, drawn as it was, to list what
+  // changed against it; one that fails to draw leaves the readout whole.
+  const against =
+    job.against === undefined
+      ? undefined
+      : {
+          scene: job.against.scene,
+          frame: ((): Frame | undefined => {
+            try {
+              return evaluateScene(
+                job.against.scene,
+                library(job.against.library.version),
+                shaper,
+                job.images === undefined ? {} : { images: job.images },
+              );
+            } catch {
+              return undefined;
+            }
+          })(),
+        };
   return snapshot({
     scene: job.scene,
     frame,
@@ -417,6 +437,9 @@ export async function runReadout(
     events: job.events,
     edits: job.edits,
     ...(job.full === true ? { full: true } : {}),
+    ...(against === undefined ? {} : { against }),
+    ...(job.unchanged === undefined ? {} : { unchanged: job.unchanged }),
+    ...(job.saved === undefined ? {} : { saved: job.saved }),
     ...(job.faults === undefined ? {} : { faults: job.faults }),
   });
 }

@@ -4,7 +4,9 @@
  * One line per node, props inline, placement in words, a coarse box so
  * Claude can reason about space, and never raw geometry. Then params,
  * the library, warnings, and what the viewer did since Claude last
- * looked. Dense and stable: the same scene always reads the same.
+ * looked. Dense and stable: the same scene always reads the same. A
+ * change's readout after the story's first beat lists what it changed,
+ * line by line as each reads, and counts the rest (#179).
  */
 
 import type {
@@ -52,6 +54,26 @@ export interface SnapshotInput {
    * gets of it (#157); every other readout says where they are.
    */
   readonly full?: boolean;
+  /**
+   * The story's end as it stood before the call this readout answers,
+   * evaluated: given, the readout lists what changed against it, line by
+   * line as each reads, and counts the rest (#179). Absent, or with no
+   * frame to compare, the readout is whole.
+   */
+  readonly against?: {
+    readonly scene: Scene;
+    readonly frame: Frame | undefined;
+  };
+  /**
+   * What the session's own lines left unchanged, counted for the line
+   * that counts the rest: `2 pronunciations`.
+   */
+  readonly unchanged?: readonly string[];
+  /**
+   * How many characters the session's own lines save by listing what
+   * changed, which the choice of the shorter readout counts.
+   */
+  readonly saved?: number;
   /**
    * Parts of the readout to fail on purpose, by name (READOUT_PARTS):
    * for the tests that prove each part is built on its own. Never set
@@ -133,13 +155,26 @@ export function standardLine(full: boolean): string {
 /**
  * The nodes of earlier scenes that are not on screen, each under the
  * latest scene that ended with it, which is where a carry takes it
- * from: `intro: glass, tag · abstract: abs`.
+ * from, each as the readout lists it: `intro: glass, tag`. Keyed by
+ * the scene's name, and its place among scenes of that name after the
+ * first; with every id they list.
  */
-function earlierScenes(scene: Scene): string {
+function earlierScenes(scene: Scene): {
+  readonly entries: Entries;
+  readonly ids: ReadonlySet<string>;
+} {
+  const pasts = scene.past ?? [];
+  const named = new Map<string, number>();
+  const keys = pasts.map((p) => {
+    const n = (named.get(p.name) ?? 0) + 1;
+    named.set(p.name, n);
+    return n === 1 ? p.name : `${p.name}#${n}`;
+  });
   const here = new Set(scene.nodes.map((n) => n.id));
   const taken = new Set<string>();
-  const out: string[] = [];
-  for (const past of [...(scene.past ?? [])].reverse()) {
+  const listed: [string, string][] = [];
+  for (let i = pasts.length - 1; i >= 0; i--) {
+    const past = pasts[i]!;
     const ids = past.nodes
       .map((n) => n.id)
       .filter((id) => !here.has(id) && !taken.has(id));
@@ -147,32 +182,237 @@ function earlierScenes(scene: Scene): string {
       taken.add(id);
     }
     if (ids.length > 0) {
-      out.unshift(`${past.name}: ${ids.join(", ")}`);
+      listed.unshift([keys[i]!, `${past.name}: ${ids.join(", ")}`]);
     }
   }
-  return out.join(" · ");
+  return { entries: new Map(listed), ids: taken };
+}
+
+/**
+ * What a readout lists entry by entry, by key, each as it reads: the
+ * nodes, the params, and a story's pronunciations, sources and
+ * pictures.
+ */
+export type Entries = ReadonlyMap<string, string>;
+
+/** How a list of entries changed between two readouts (entryChanges). */
+export interface EntryChanges {
+  /** Entries new since, as they now read, in their order now. */
+  readonly added: readonly (readonly [string, string])[];
+  /** Entries that read otherwise now, as they now read, in their order now. */
+  readonly changed: readonly (readonly [string, string])[];
+  /** Entries new or changed, in their order now. */
+  readonly shown: readonly (readonly [string, string])[];
+  /** Keys gone since, in their order before. */
+  readonly removed: readonly string[];
+  /** How many read as they did. */
+  readonly unchanged: number;
+}
+
+/**
+ * What changed in a list of entries, each compared as it reads. An
+ * entry that could not be read out is always shown, as changed.
+ */
+export function entryChanges(before: Entries, now: Entries): EntryChanges {
+  const added: [string, string][] = [];
+  const changed: [string, string][] = [];
+  const shown: [string, string][] = [];
+  let unchanged = 0;
+  for (const [key, text] of now) {
+    const was = before.get(key);
+    if (was === undefined) {
+      added.push([key, text]);
+      shown.push([key, text]);
+    } else if (was !== text || text.endsWith(UNREADABLE)) {
+      changed.push([key, text]);
+      shown.push([key, text]);
+    } else {
+      unchanged++;
+    }
+  }
+  const removed = [...before.keys()].filter((k) => !now.has(k));
+  return { added, changed, shown, removed, unchanged };
+}
+
+/** A count as the readout says it: `14 nodes`, `1 param`. */
+export function counted(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/**
+ * The line that ends what changed: what reads as it did, counted, and
+ * where the whole is (#179).
+ */
+export function unchangedLine(counts: readonly string[]): string {
+  return `unchanged: ${counts.length === 0 ? "nothing" : counts.join(", ")}; scene_get shows the whole`;
+}
+
+/**
+ * The lines a list of entries gives when only what changed is listed:
+ * `params new or changed: …` and `params removed: …`.
+ */
+export function changedLines(label: string, changes: EntryChanges): string[] {
+  return [
+    ...(changes.shown.length === 0
+      ? []
+      : [
+          `${label} new or changed: ${changes.shown.map(([, t]) => t).join(" · ")}`,
+        ]),
+    ...(changes.removed.length === 0
+      ? []
+      : [`${label} removed: ${changes.removed.join(", ")}`]),
+  ];
+}
+
+/** Each param as the readout lists it, by name, in the scene's order. */
+function paramEntries(scene: Scene, frame: Frame | undefined): Entries {
+  return new Map(
+    Object.entries(scene.params).map(([name, p]) => [
+      name,
+      describeParam(name, p, frame),
+    ]),
+  );
+}
+
+/**
+ * Each node's line as the readout gives it, less its id, by id, in draw
+ * order. One that cannot be described reads UNREADABLE, and leaves the
+ * others their lines.
+ */
+function nodeEntries(
+  scene: Scene,
+  frame: Frame | undefined,
+  faults: readonly string[] | undefined,
+): Entries {
+  return new Map(
+    scene.nodes.map((node): [string, string] => {
+      try {
+        if (faults?.includes(`node ${node.id}`) === true) {
+          throw new Error(`a fault made on purpose in node ${node.id}`);
+        }
+        return [node.id, describeNode(node, frame)];
+      } catch {
+        return [node.id, UNREADABLE];
+      }
+    }),
+  );
+}
+
+/** Nodes' lines as the readout lists them, their ids padded to one width. */
+function nodeLines(entries: readonly (readonly [string, string])[]): string[] {
+  const width = Math.max(...entries.map(([id]) => id.length));
+  return entries.map(([id, text]) =>
+    text === UNREADABLE
+      ? `  node ${id}: ${UNREADABLE}`
+      : `  ${id.padEnd(width)}  ${text}`,
+  );
+}
+
+/** The camera's line, when the scene sets it. */
+function cameraLine(scene: Scene, frame: Frame | undefined): string[] {
+  const cam = scene.camera;
+  if (
+    cam.focus === undefined &&
+    cam.zoom === undefined &&
+    cam.center === undefined
+  ) {
+    return [];
+  }
+  if (frame === undefined) {
+    throw new Error("the scene was not evaluated");
+  }
+  const v = frame.view;
+  return [
+    `camera: ${cam.focus !== undefined ? `focus ${[cam.focus].flat().join(", ")} · ` : ""}center ${num(v.center[0])},${num(v.center[1])} · zoom ${num(v.zoom)}`,
+  ];
+}
+
+/** The focus line, when the scene dims all but some nodes. */
+function focusLine(scene: Scene): string[] {
+  return scene.focus === undefined
+    ? []
+    : [`focus: ${scene.focus.join(", ")} (everything else dimmed)`];
+}
+
+/**
+ * A line of the readout that is there or not, where only what changed
+ * is listed: as it now reads if it changed, or, gone, the words `gone`
+ * gives.
+ */
+function lineChange(
+  before: readonly string[],
+  now: readonly string[],
+  gone: string,
+): string[] {
+  if (before.join("\n") === now.join("\n")) {
+    return [];
+  }
+  return now.length === 0 ? [gone] : [...now];
 }
 
 /**
  * The readout, each part built on its own (readoutPart), so a part that
- * fails reads as one line saying so and the rest still shows.
+ * fails reads as one line saying so and the rest still shows. Given the
+ * story's end before the call (`against`), the scene's parts list what
+ * changed and count the rest, unless that is no shorter than the whole,
+ * which then says more for less; the issues and what the viewer did are
+ * always whole.
  */
 export function snapshot(s: SnapshotInput): string {
+  const whole = readout(s, undefined);
+  // What changed is told only where both ends were drawn: compared
+  // against what could not be read out, it would say nothing true.
+  const before = s.against?.frame;
+  if (
+    s.against === undefined ||
+    before === undefined ||
+    s.frame === undefined
+  ) {
+    return whole;
+  }
+  const changed = readout(s, { scene: s.against.scene, frame: before });
+  return changed.length - (s.saved ?? 0) < whole.length ? changed : whole;
+}
+
+/**
+ * The readout whole, or, given the story's end before the call drawn
+ * (`was`), what changed against it.
+ */
+function readout(
+  s: SnapshotInput,
+  was: { readonly scene: Scene; readonly frame: Frame } | undefined,
+): string {
   const part = (name: string, build: () => readonly string[]) =>
     readoutPart(name, s.faults, build);
   const frame = s.frame;
-  const drawn = (): Frame => {
-    if (frame === undefined) {
-      throw new Error("the scene was not evaluated");
-    }
-    return frame;
-  };
+  // What reads as it did, counted as each part finds it.
+  let sameNodes = 0;
+  let sameParams = 0;
+  let sameScenes = 0;
   return [
-    ...part("scene", () => [
-      s.beat === null
-        ? "empty session: no beats yet"
-        : `scene "${s.scene.name}" after ${s.beat} (${s.beats} beat${s.beats === 1 ? "" : "s"})`,
-    ]),
+    ...part("scene", () => {
+      if (s.beat === null) {
+        return ["empty session: no beats yet"];
+      }
+      const at = `scene "${s.scene.name}" after ${s.beat} (${s.beats} beat${s.beats === 1 ? "" : "s"})`;
+      const opened =
+        was !== undefined &&
+        (was.scene.name !== s.scene.name ||
+          (was.scene.past?.length ?? 0) !== (s.scene.past?.length ?? 0));
+      if (!opened) {
+        return [at];
+      }
+      const seen = new Set([
+        ...was.scene.nodes.map((n) => n.id),
+        ...(was.scene.past ?? []).flatMap((p) => p.nodes.map((n) => n.id)),
+      ]);
+      const carried = s.scene.nodes
+        .map((n) => n.id)
+        .filter((id) => seen.has(id));
+      return [
+        `${at}, new since before this call, in place of "${was.scene.name}"${carried.length === 0 ? "" : `; it carried ${carried.join(", ")}`}`,
+      ];
+    }),
     ...part("library", () => {
       const names = Object.keys(s.library.sources);
       // Each with a mark of its source and its length, so a copy the
@@ -196,58 +436,105 @@ export function snapshot(s: SnapshotInput): string {
     // need: its absence is said once, here.
     ...(frame === undefined ? [`drawing: ${UNREADABLE}`] : []),
     ...part("params", () => {
-      const params = Object.entries(s.scene.params);
-      return params.length === 0
-        ? []
-        : [
-            `params: ${params.map(([name, p]) => describeParam(name, p, frame)).join(" · ")}`,
-          ];
-    }),
-    ...part("camera", () => {
-      const cam = s.scene.camera;
-      if (
-        cam.focus === undefined &&
-        cam.zoom === undefined &&
-        cam.center === undefined
-      ) {
-        return [];
+      const params = paramEntries(s.scene, frame);
+      if (was === undefined) {
+        return params.size === 0
+          ? []
+          : [`params: ${[...params.values()].join(" · ")}`];
       }
-      const v = drawn().view;
-      return [
-        `camera: ${cam.focus !== undefined ? `focus ${[cam.focus].flat().join(", ")} · ` : ""}center ${num(v.center[0])},${num(v.center[1])} · zoom ${num(v.zoom)}`,
-      ];
+      const changes = entryChanges(paramEntries(was.scene, was.frame), params);
+      sameParams = changes.unchanged;
+      return changedLines("params", changes);
     }),
+    ...part("camera", () =>
+      was === undefined
+        ? cameraLine(s.scene, frame)
+        : lineChange(
+            cameraLine(was.scene, was.frame),
+            cameraLine(s.scene, frame),
+            "camera: none set now",
+          ),
+    ),
     ...part("focus", () =>
-      s.scene.focus === undefined
-        ? []
-        : [`focus: ${s.scene.focus.join(", ")} (everything else dimmed)`],
+      was === undefined
+        ? focusLine(s.scene)
+        : lineChange(
+            focusLine(was.scene),
+            focusLine(s.scene),
+            "focus: none now, so nothing is dimmed",
+          ),
     ),
     ...part("nodes", () => {
-      if (s.scene.nodes.length === 0) {
-        return [];
+      const nodes = nodeEntries(s.scene, frame, s.faults);
+      if (was === undefined) {
+        return nodes.size === 0
+          ? []
+          : [
+              s.full === true
+                ? "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centered on 0,0):"
+                : "nodes (in draw order):",
+              ...nodeLines([...nodes]),
+            ];
       }
-      const width = Math.max(...s.scene.nodes.map((n) => n.id.length));
+      const changes = entryChanges(
+        nodeEntries(was.scene, was.frame, undefined),
+        nodes,
+      );
+      sameNodes = changes.unchanged;
+      // A node that left with its scene is named where earlier scenes
+      // now list it, and only counted here.
+      const before = earlierScenes(was.scene).ids;
+      const stored = new Set(
+        [...earlierScenes(s.scene).ids].filter((id) => !before.has(id)),
+      );
+      const gone = changes.removed.filter((id) => !stored.has(id));
+      const left = changes.removed.length - gone.length;
+      const removed = [
+        ...gone,
+        ...(left === 0
+          ? []
+          : [
+              `${gone.length === 0 ? "" : "and "}the ${left === 1 ? "one" : left} that earlier scenes now ${left === 1 ? "lists" : "list"}`,
+            ]),
+      ];
       return [
-        s.full === true
-          ? "nodes (in draw order; boxes are x0,y0..x1,y1 in a 16×9 frame centered on 0,0):"
-          : "nodes (in draw order):",
-        // A node that cannot be described leaves the others their lines.
-        ...s.scene.nodes.flatMap((node) =>
-          readoutPart(
-            `node ${node.id}`,
-            s.faults,
-            () => [`  ${node.id.padEnd(width)}  ${describeNode(node, frame)}`],
-            "  ",
-          ),
-        ),
+        ...(changes.added.length === 0
+          ? []
+          : ["nodes added (in draw order):", ...nodeLines(changes.added)]),
+        ...(changes.changed.length === 0
+          ? []
+          : [
+              "nodes changed, as they now read:",
+              ...nodeLines(changes.changed),
+            ]),
+        ...(removed.length === 0
+          ? []
+          : [`nodes removed: ${removed.join(", ")}`]),
       ];
     }),
     ...part("earlier scenes", () => {
-      const earlier = earlierScenes(s.scene);
-      return earlier === ""
-        ? []
-        : [`earlier scenes, whose nodes "carry" can bring back: ${earlier}`];
+      const earlier = earlierScenes(s.scene).entries;
+      if (was === undefined) {
+        return earlier.size === 0
+          ? []
+          : [
+              `earlier scenes, whose nodes "carry" can bring back: ${[...earlier.values()].join(" · ")}`,
+            ];
+      }
+      const changes = entryChanges(earlierScenes(was.scene).entries, earlier);
+      sameScenes = changes.unchanged;
+      return changedLines("earlier scenes", changes);
     }),
+    ...(was === undefined
+      ? []
+      : [
+          unchangedLine([
+            ...(sameNodes === 0 ? [] : [counted(sameNodes, "node")]),
+            ...(sameParams === 0 ? [] : [counted(sameParams, "param")]),
+            ...(sameScenes === 0 ? [] : [counted(sameScenes, "earlier scene")]),
+            ...(s.unchanged ?? []),
+          ]),
+        ]),
     ...part("issues", () => {
       const warnings = (frame?.issues ?? []).map(
         (i) => `${i.severity}: ${formatIssue(i)}`,

@@ -163,6 +163,19 @@ export interface ReadoutJob {
   readonly images?: ImageTable;
   /** Whether to give the fixed parts in full (snapshot.ts). */
   readonly full?: boolean;
+  /**
+   * The story's end before the call the readout answers, and the
+   * library it was drawn with: given, the readout lists what changed
+   * against it (snapshot.ts, #179).
+   */
+  readonly against?: {
+    readonly scene: Scene;
+    readonly library: LibraryVersion;
+  };
+  /** What the session's own lines left unchanged, counted (snapshot.ts). */
+  readonly unchanged?: readonly string[];
+  /** What the session's own lines save by listing what changed (snapshot.ts). */
+  readonly saved?: number;
   /** Parts of the readout to fail on purpose: tests only (snapshot.ts). */
   readonly faults?: readonly string[];
 }
@@ -447,6 +460,9 @@ export function jobVersions(
     }
   } else if ("scene" in job) {
     out.add(job.library.version);
+    if (job.against !== undefined) {
+      out.add(job.against.library.version);
+    }
   } else {
     for (const c of job.chapters ?? []) {
       out.add(c.library);

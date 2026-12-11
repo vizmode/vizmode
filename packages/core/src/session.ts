@@ -114,7 +114,15 @@ import {
   pictureHow,
   renameSrcs,
 } from "./images.ts";
-import { UNREADABLE, readoutPart, unreadParts } from "./snapshot.ts";
+import type { Entries } from "./snapshot.ts";
+import {
+  UNREADABLE,
+  changedLines,
+  counted,
+  entryChanges,
+  readoutPart,
+  unreadParts,
+} from "./snapshot.ts";
 import { faultLine, recordFault, workLimitOf } from "./faults.ts";
 import type { SeriesDone, SeriesPlan, SeriesWeighed } from "./series.ts";
 import { applySeries, planSeries, seriesAsk, seriesLine } from "./series.ts";
@@ -1010,6 +1018,11 @@ export class Session {
    */
   #landed: string | undefined;
   /**
+   * The story as the change in hand found it (submit, remove), which its
+   * readout lists what changed against (#179).
+   */
+  #before: Before | undefined;
+  /**
    * What the beat in hand's "story": {"series"} will do once it is
    * stored, weighed before (planSeries), and what doing it came to.
    */
@@ -1138,7 +1151,12 @@ export class Session {
     this.#waiting.add(waiting);
     const run = this.#queue.then(async (): Promise<SubmitResult> => {
       this.#waiting.delete(waiting);
-      return this.#behind(await this.#submitInTurn(input));
+      this.#before = this.#found();
+      try {
+        return this.#behind(await this.#submitInTurn(input));
+      } finally {
+        this.#before = undefined;
+      }
     });
     this.#queue = run.catch(() => undefined);
     return run;
@@ -4005,12 +4023,15 @@ export class Session {
     }
   }
 
-  /** The readout, and the faults it says it has, as an answer carries them. */
+  /**
+   * A change's readout, and the faults it says it has, as an answer
+   * carries them: what the change did, unless `full` (#179).
+   */
   async #answer(
     faults: readonly string[],
     full = false,
   ): Promise<{ snapshot: string; faults?: readonly string[] }> {
-    const snapshot = await this.snapshot({ full });
+    const snapshot = await this.#readout({ full, changes: true });
     const all = [
       ...faults,
       ...unreadParts(snapshot).map((p) => `the readout's ${p}`),
@@ -5119,6 +5140,7 @@ export class Session {
   remove(beat: string): Promise<RemoveResult> {
     const run = this.#queue.then(async (): Promise<RemoveResult> => {
       this.#landed = undefined;
+      this.#before = this.#found();
       try {
         const result = await this.#remove(beat);
         if (result.ok) {
@@ -5141,6 +5163,7 @@ export class Session {
         return failed;
       } finally {
         this.#landed = undefined;
+        this.#before = undefined;
       }
     });
     this.#queue = run.catch(() => undefined);
@@ -5864,9 +5887,21 @@ export class Session {
    * (snapshot.ts's readoutPart). The host's `faults` makes a part fail
    * on purpose, for the tests.
    */
-  async snapshot(
+  snapshot(
     options: { markSeen?: boolean; full?: boolean } = {},
   ): Promise<string> {
+    return this.#readout(options);
+  }
+
+  /**
+   * The readout, or with `changes`, a change's: what it changed against
+   * the story as it found it (#found), and the rest counted (#179).
+   */
+  async #readout(options: {
+    markSeen?: boolean;
+    full?: boolean;
+    changes?: boolean;
+  }): Promise<string> {
     try {
       return await this.#snapshot(options);
     } catch (err) {
@@ -5876,13 +5911,90 @@ export class Session {
     }
   }
 
+  /**
+   * The story's own lists as the readout gives them, entry by entry:
+   * its pronunciations, its pictures, and its sources, with what the
+   * sources line says of them all after them.
+   */
+  #lists(): StoryLists {
+    const r = this.record;
+    const images = Object.entries(r.images ?? {});
+    // A picture an older story holds under its address goes unsaid
+    // once it has a name, which a beat giving the address is given.
+    const pictures = images.filter(
+      ([name, e]) =>
+        !isImageUrl(name) ||
+        !images.some(([other, o]) => !isImageUrl(other) && o.from === e.from),
+    );
+    return {
+      pronounced: new Map(
+        Object.entries(r.pronounce ?? {}).map(([word, as]) => [
+          word,
+          `${word} as "${as}"`,
+        ]),
+      ),
+      pictures: new Map(
+        pictures.map(([name, e]) => [name, `${name} (${e.width}×${e.height})`]),
+      ),
+      sources: new Map(
+        Object.entries(r.sources ?? {}).map(([id, e]) => [
+          id,
+          `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`,
+        ]),
+      ),
+      sourcesTail: [
+        ...(r.confidence === undefined
+          ? []
+          : [`a citation that says nothing is ${r.confidence}`]),
+        ...(r.sourcesCard === true
+          ? ["the story closes on a card of them"]
+          : []),
+      ].join(" · "),
+    };
+  }
+
+  /**
+   * The story as a change finds it, for its readout to list what the
+   * change did (#179): its beats, which fold to its end, and its lists.
+   * A list that cannot be read leaves them empty, and the readout
+   * whole.
+   */
+  #found(): Before {
+    let lists: StoryLists | undefined;
+    try {
+      lists = this.#lists();
+    } catch {
+      lists = undefined;
+    }
+    return {
+      beats: lists === undefined ? [] : [...this.record.beats],
+      lists: lists ?? {
+        pronounced: new Map(),
+        pictures: new Map(),
+        sources: new Map(),
+        sourcesTail: "",
+      },
+    };
+  }
+
   async #snapshot(options: {
     markSeen?: boolean;
     full?: boolean;
+    changes?: boolean;
   }): Promise<string> {
     // What reads the same on every readout is said in full only on the
     // first a conversation gets of the story (#157).
     const full = options.full === true;
+    // A change's readout lists what changed against the story as the
+    // change found it, when it had a beat and has one still (#179).
+    const before =
+      options.changes === true &&
+      !full &&
+      this.#before !== undefined &&
+      this.#before.beats.length > 0 &&
+      this.record.beats.length > 0
+        ? this.#before
+        : undefined;
     const faults = this.host.faults;
     const line = (name: string, build: () => string): string =>
       readoutPart(name, faults, () => {
@@ -5924,6 +6036,41 @@ export class Session {
       }
       return fresh;
     });
+    // The story's end as the change found it, and what of the story's
+    // own lists changed since; a fold that fails leaves it all whole.
+    const against = await (async () => {
+      if (before === undefined) {
+        return undefined;
+      }
+      try {
+        const library = before.beats.at(-1)!.library;
+        const scene = await this.#folding(() =>
+          sceneOf(before.beats, (v) => this.library(v)),
+        );
+        return { scene, library: this.#stored(library) };
+      } catch (err) {
+        this.#fault("the readout's changes", err);
+        return undefined;
+      }
+    })();
+    // The story's own lists, whole and as what changed, and what giving
+    // only what changed saves, for the readout to give the shorter.
+    const lists = (() => {
+      if (against === undefined) {
+        return undefined;
+      }
+      try {
+        const now = this.#lists();
+        const whole = listLines(now);
+        const changed = listLines(now, before!.lists);
+        const length = (l: ListLines) =>
+          [...l.pronounced, ...l.pictures, ...l.sources].join("\n").length;
+        return { changed, saved: length(whole) - length(changed) };
+      } catch (err) {
+        this.#fault("the readout's changes", err);
+        return undefined;
+      }
+    })();
     // Where each node is drawn takes evaluating the scene: the engine's.
     const body =
       "line" in scene
@@ -5939,11 +6086,27 @@ export class Session {
                 edits: this.record.edits ?? [],
                 images: this.images(),
                 ...(full ? { full: true } : {}),
+                ...(against === undefined
+                  ? {}
+                  : {
+                      against,
+                      unchanged: lists?.changed.unchanged ?? [],
+                      saved: lists?.saved ?? 0,
+                    }),
                 ...(faults === undefined ? {} : { faults }),
               },
               this.#jobLibraries(),
             ),
           );
+    // The story's own lists give what changed only where the scene's
+    // parts did: a readout the engine gave whole, because the scene
+    // could not be compared or what changed was no shorter, is whole.
+    const listed =
+      lists !== undefined &&
+      "value" in body &&
+      /^unchanged: .*; scene_get shows the whole$/m.test(body.value)
+        ? lists.changed
+        : undefined;
     // Named first, so a conversation resumed against a restarted server
     // can find its session again in its own history.
     // What the person named stays theirs, so the model is asked only
@@ -6015,31 +6178,11 @@ export class Session {
         ? ""
         : `audience: ${this.record.audience} · ${audienceAdvice(this.record.audience)}`,
     );
-    const said = line("pronounced", () => {
-      const lexicon = Object.entries(this.record.pronounce ?? {});
-      return lexicon.length === 0
-        ? ""
-        : `pronounced: ${lexicon.map(([word, as]) => `${word} as "${as}"`).join(" · ")}`;
-    });
-    const held = line("pictures", () => {
-      const all = Object.entries(this.record.images ?? {});
-      // A picture an older story holds under its address goes unsaid
-      // once it has a name, which a beat giving the address is given.
-      const pictures = all.filter(
-        ([name, e]) =>
-          !isImageUrl(name) ||
-          !all.some(([other, o]) => !isImageUrl(other) && o.from === e.from),
-      );
-      return pictures.length === 0
-        ? ""
-        : `pictures (Image "src"): ${pictures.map(([name, e]) => `${name} (${e.width}×${e.height})`).join(" · ")}`;
-    });
-    const sources = line("sources", () => {
-      const cited = Object.entries(this.record.sources ?? {});
-      return cited.length === 0
-        ? ""
-        : `sources (cite by id): ${cited.map(([id, e]) => `${id} = ${sourceLabel(e)}, "${e.title}"${e.url === undefined ? "" : ` <${e.url}>`}`).join(" · ")}${this.record.confidence === undefined ? "" : ` · a citation that says nothing is ${this.record.confidence}`}${this.record.sourcesCard === true ? " · the story closes on a card of them" : ""}`;
-    });
+    // The story's own lists: whole, or what changed in each (#179).
+    const own = (): ListLines => listed ?? listLines(this.#lists());
+    const said = line("pronounced", () => own().pronounced.join("\n"));
+    const held = line("pictures", () => own().pictures.join("\n"));
+    const sources = line("sources", () => own().sources.join("\n"));
     const unread = "line" in events ? `\n${events.line}` : "";
     const versions = line("versions", () => this.componentVersions());
     const drafts = line("drafts", () => this.draftsLine());
@@ -6908,6 +7051,95 @@ interface Named {
   /** The sources card was turned on or off, restamping every beat. */
   readonly carded: boolean;
   readonly warnings: string[];
+}
+
+/**
+ * The story's own lists as its readout gives them, entry by entry
+ * (Session's #lists), and what the sources line says of them all.
+ */
+interface StoryLists {
+  readonly pronounced: Entries;
+  readonly pictures: Entries;
+  readonly sources: Entries;
+  readonly sourcesTail: string;
+}
+
+/** The readout's lines for the story's own lists (listLines). */
+interface ListLines {
+  readonly pronounced: readonly string[];
+  readonly pictures: readonly string[];
+  readonly sources: readonly string[];
+  /** Entries that read as they did, counted: `2 pronunciations`. */
+  readonly unchanged: readonly string[];
+}
+
+/**
+ * The readout's lines for the story's own lists: whole, or, given the
+ * lists as a change found them, what changed in each (#179).
+ */
+function listLines(now: StoryLists, was?: StoryLists): ListLines {
+  if (was === undefined) {
+    const cited = [...now.sources.values()];
+    const tail = now.sourcesTail === "" ? [] : [now.sourcesTail];
+    return {
+      pronounced:
+        now.pronounced.size === 0
+          ? []
+          : [`pronounced: ${[...now.pronounced.values()].join(" · ")}`],
+      pictures:
+        now.pictures.size === 0
+          ? []
+          : [
+              `pictures (Image "src"): ${[...now.pictures.values()].join(" · ")}`,
+            ],
+      sources:
+        cited.length === 0
+          ? []
+          : [`sources (cite by id): ${[...cited, ...tail].join(" · ")}`],
+      unchanged: [],
+    };
+  }
+  const pronounced = entryChanges(was.pronounced, now.pronounced);
+  const pictures = entryChanges(was.pictures, now.pictures);
+  const sources = entryChanges(was.sources, now.sources);
+  return {
+    pronounced: changedLines("pronounced", pronounced),
+    pictures: changedLines("pictures", pictures),
+    sources: [
+      ...changedLines("sources", sources),
+      ...(now.sourcesTail === was.sourcesTail || now.sourcesTail === ""
+        ? []
+        : [`sources: ${now.sourcesTail}`]),
+    ],
+    unchanged: (
+      [
+        [pronounced.unchanged, "pronunciation"],
+        [sources.unchanged, "source"],
+        [pictures.unchanged, "picture"],
+      ] as const
+    )
+      .filter(([n]) => n > 0)
+      .map(([n, one]) => counted(n, one)),
+  };
+}
+
+/** The story as a change found it, for its readout (Session's #found). */
+interface Before {
+  /** Its beats; none when its lists could not be read. */
+  readonly beats: readonly BeatEntry[];
+  readonly lists: StoryLists;
+}
+
+/** The scene after the given beats, each folded with its own library. */
+function sceneOf(
+  beats: readonly BeatEntry[],
+  library: (version: number) => Library,
+): Scene {
+  let scene = EMPTY_SCENE;
+  for (const entry of beats) {
+    scene = foldBeat(scene, entry.beat, library(entry.library)).end;
+  }
+  return scene;
 }
 
 /** What a commit changes in memory before its save (Session's #kept). */
