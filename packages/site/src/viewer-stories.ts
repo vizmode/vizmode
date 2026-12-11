@@ -56,6 +56,7 @@ function mine(e: ExplainerSummary): MyStory {
     audience: "general",
     beats: e.beats,
     voiced: null,
+    narration: null,
     category: null,
     categoryChosen: false,
     createdAt: e.created,

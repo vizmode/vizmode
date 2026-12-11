@@ -22,6 +22,7 @@ import {
 import {
   audienceLabel,
   duration,
+  narrationWords,
   publishRequirements,
   statuses,
 } from "../src/present.ts";
@@ -252,5 +253,21 @@ void suite("install links", () => {
       { code: false, text: " to sign in." },
     ]);
     assert.deepEqual(textParts("`a`"), [{ code: true, text: "a" }]);
+  });
+});
+
+void suite("how much of a story is narrated, as its page says it", () => {
+  void test("all, some, none, and before its studio knew the counts", () => {
+    const say = (
+      narration: { lines: number; narrated: number } | null,
+      voiced: boolean | null = null,
+    ) => narrationWords({ voiced, narration });
+    assert.equal(say({ lines: 12, narrated: 12 }), "Narrated");
+    assert.equal(say({ lines: 12, narrated: 9 }), "9 of 12 lines narrated");
+    assert.equal(say({ lines: 12, narrated: 0 }), "Captions only");
+    assert.equal(say({ lines: 0, narrated: 0 }), null);
+    assert.equal(say(null, true), "Narrated");
+    assert.equal(say(null, false), "Not all narrated");
+    assert.equal(say(null), null);
   });
 });

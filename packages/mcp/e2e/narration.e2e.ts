@@ -396,6 +396,29 @@ void suite(
         );
         await cleanAll(page, frame, `voiced, ${setting.name}, ${b.name}`);
         await snap(page, named("player", "voiced", setting, b));
+        // The page says it is narrated, and its downloads hold narration.
+        await page.getByText("Narrated", { exact: true }).first().waitFor();
+        await push(player.getByRole("button", { name: "Share" }));
+        const share = page.getByRole("dialog", { name: "Share" });
+        await share.waitFor();
+        await landed(page);
+        await push(share.getByRole("button", { name: /^Download/ }));
+        const download = page.getByRole("dialog", { name: "Download" });
+        await download
+          .getByText("Plays offline, narration and captions")
+          .waitFor();
+        assert.equal(
+          await download
+            .getByText("Lines with no narration download with captions.", {
+              exact: false,
+            })
+            .count(),
+          0,
+        );
+        await clean(page, `voiced download, ${setting.name}, ${b.name}`);
+        await snap(page, named("player", "voiced-download", setting, b));
+        await page.keyboard.press("Escape");
+        await download.waitFor({ state: "detached" });
         const popover = await captionsOf({ page, player }, setting.phone);
         await popover.getByRole("switch", { name: /^Captions/ }).waitFor();
         assert.equal(await popover.locator(".narration-section").count(), 0);
@@ -580,6 +603,11 @@ void suite(
           .waitFor({ timeout: 60_000 });
         await cleanAll(page, frame, `out, ${setting.name}, ${b.name}`);
         await snap(page, named("player", "out", setting, b));
+        // The page says how much is narrated.
+        await page
+          .getByText(/^\d+ of \d+ lines narrated$/)
+          .first()
+          .waitFor();
         // Download narrates nothing: the owner's share sheet says the
         // lines download with captions, and how to narrate them first.
         await push(player.getByRole("button", { name: "Share" }));
@@ -594,6 +622,7 @@ void suite(
             "Lines with no narration download with captions. To narrate them first, use the captions button on the player.",
           )
           .waitFor();
+        await download.getByText("Plays offline", { exact: true }).waitFor();
         await clean(page, `out download, ${setting.name}, ${b.name}`);
         await snap(page, named("player", "out-download", setting, b));
         await page.keyboard.press("Escape");

@@ -359,6 +359,11 @@ export function listingOf(record: SessionRecord): Studio.ExplainerNote {
     category: record.category?.id ?? null,
     categoryChosen: record.category?.by === "person",
     voiced: unvoiced(record) === 0,
+    lines: record.beats.reduce((n, b) => n + b.lines.length, 0),
+    narrated: record.beats.reduce(
+      (n, b) => n + b.lines.filter((l) => l.audio !== undefined).length,
+      0,
+    ),
     opening: openingOf(record.beats),
   };
 }
