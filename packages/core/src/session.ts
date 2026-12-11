@@ -847,6 +847,8 @@ export interface FilmOptions {
   /** The sheet's width in pixels. */
   readonly width?: number;
   readonly params?: ParamValues;
+  /** Draws each frame as the viewer's light theme shows it, on white. */
+  readonly light?: boolean;
 }
 
 export interface Film {
@@ -6230,6 +6232,7 @@ export class Session {
       {
         width: options.width ?? 1600,
         columns: options.columns ?? sheetColumns(times.length),
+        ...(options.light === true ? { light: true } : {}),
       },
     );
     return {

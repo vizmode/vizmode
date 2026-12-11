@@ -209,3 +209,13 @@ Eight entries for what reached production after the backfill: fullscreen on an i
 - The wait: the local window, a real server on a scratch home speaking through the e2e's fake voice (`host-local/e2e/fake-voice.ts`) with the network guard's environment. Beat 1 voiced at once and played; then the voice was slowed to 2 minutes, beat 2 committed, and the window shot once it said "narration is on its way…". An 800×450 window at 2x, so the status reads at the column's width.
 - iPhone: production's story page in Playwright's WebKit at 844×390, `isMobile`, told it has no fullscreen of an element as the e2e does, then Fullscreen tapped and the timeline clicked into the story. Playwright has no notch, so the picture shows the fill without insets.
 - The docs and the Share sheet: production at 1024×640 in Chromium at 2x, stored 1600 wide.
+
+## Curve labels and motion whose speed changes (2026-12-11)
+
+Two entries for the deploy that carried #196 and #197 (`b7132787`, "vizmode deploy: done" at 02:48:55), so they share a time and the page orders them by title. #193's lint and the drafts redesign (#209) are left out: they change how Claude writes and checks a beat, and nobody watching a story notices them.
+
+**How the pictures were made:**
+- Curve labels: a story made for the purpose in a scratch `VIZMODE_HOME`, drawn with `vizmode frame --width 1600`, with and without `--light`. The first try at 6% made "real value" and "prices" nearly coincide, which hid the order the entry is about; 2% separates the three curves and makes the story's own point.
+- Motion: a single frame of a moving thing shows no speed, so the picture is a multiple exposure of real frames. One charge on a loop, filmed with `vizmode film --frames 12 --columns 1 --width 1600` from "close" to "open", cut into its frames; the charge's pixels from each earlier frame are laid, fading, over the last frame (ImageMagick, `-fuzz 12% +opaque <its color>`). The alt text says it is twelve moments. `film` had no light theme, so it gained `--light` (the session's `FilmOptions.light` and the contact sheet's `light`), with a test that a light film draws on white.
+
+**Seen on the way:** a Toggle's knob is drawn in "ink", so in the light theme it is near-black on the blue track, in stills and the viewer alike: legible and consistent, but not the white knob switches conventionally have. Filed as #213 rather than changed tonight.

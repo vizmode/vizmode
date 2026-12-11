@@ -12,6 +12,8 @@ import type { Frame, PlayFrame, Shaper } from "@vizmode/scene";
 import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
+  LIGHT,
+  LIGHT_BACKGROUND,
   frameToSvg,
   paths,
   wordsOf,
@@ -35,6 +37,11 @@ export interface SheetOptions {
    * width, its height following the region's shape (region.ts).
    */
   readonly region?: Region;
+  /**
+   * Each frame as the viewer's light theme shows it, on white. The
+   * sheet's gutters and labels stay as they are.
+   */
+  readonly light?: boolean;
 }
 
 // Kept beside the jobs that draw sheets, which load without the evaluator.
@@ -90,6 +97,9 @@ export function contactSheet(
         ids: `t${i}`,
         nested: true,
         ...(options.images === undefined ? {} : { images: options.images }),
+        ...(options.light === true
+          ? { look: LIGHT, background: LIGHT_BACKGROUND }
+          : {}),
       }).replace(
         /^<svg [^>]*>/,
         `<svg x="${x}" y="${y}" width="${tileW}" height="${tileH}" viewBox="${shown.map((n) => +n.toFixed(3)).join(" ")}">`,

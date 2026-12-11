@@ -266,8 +266,9 @@ export interface DrawJob {
    */
   readonly parts?: readonly string[];
   /**
-   * Draws a tile alone as the viewer's light theme shows it: on white,
-   * its colors restated (scene's `onLight`). A sheet is always dark.
+   * Draws each tile as the viewer's light theme shows it: on white, its
+   * colors restated (scene's `onLight`). A sheet's gutters and labels
+   * stay dark.
    */
   readonly light?: boolean;
   /**

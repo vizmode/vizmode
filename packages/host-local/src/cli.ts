@@ -59,7 +59,7 @@
  *         --yes, say what that would delete
  *     vizmode film [-o sheet.png] [--beat b2] [--fps 4 | --frames 8]
  *                  [--from word] [--to word] [--sequence] [--columns 6]
- *                  [--param name=value ...] [-s session]
+ *                  [--param name=value ...] [--light] [-s session]
  *         a contact sheet of a beat's frames over time, to check motion
  *     vizmode export html [-o story.html] [-s session]
  *         the whole story as one web page that plays with no server
@@ -392,6 +392,7 @@ async function runCommand(): Promise<void> {
           columns,
           width: Number(values.width ?? columns * 320),
           ...paramOption(),
+          ...(values.light === true ? { light: true } : {}),
         }),
       );
       const out = await outPath("film.png");

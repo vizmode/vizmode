@@ -508,6 +508,7 @@ export async function runDraw(
             columns: job.columns ?? tiles.length,
             images,
             ...(job.region === undefined ? {} : { region: job.region }),
+            ...(job.light === true ? { light: true } : {}),
           },
           shaper,
         );
