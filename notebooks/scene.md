@@ -1083,3 +1083,48 @@ The first two fail on main. No golden drawing hash draws a Toggle or Slider, so 
 - Build, check and lint are clean.
 - `pnpm test` ran 3,514 tests: 3,512 passed, 1 was skipped, and 1 was cancelled. The cancelled test was in host-local's `cli.test.ts`, a video export stopped by the suite's 120 s timeout under the full run's load. Run alone, the file passed 6 of 6.
 - No test reached ElevenLabs or Anthropic.
+
+## A region drawn as its own picture, and what resvg can reach (#214, 2026-12-11)
+
+`frame --region`, a draft's or scene_frame's `"region"`, and regions in sheets panicked resvg whenever a blurred or glowing mark lay well outside the region. A Sun at the left and a region at the right was enough. `frameToSvg` culled against the whole frame, and `cropSvg` narrowed the viewBox afterward, so a filter was written far outside the picture resvg drew.
+
+**What resvg cannot draw, measured.** resvg 2.6 sizes every layer (a group with a filter, a clip, a mask or an opacity) and cuts it to a box: twice the canvas's width and height on every side of the canvas, in the coordinates of the layer around it (`render_group` and `max_bbox` in its render.rs). There are two panics:
+
+- **`filter/composite.rs:26` and `:27`.** A filter's layer is cut to that box, but its region is not, so the filter's images and its source differ in size. On a canvas alone, a glow's filter draws when its region starts no more than 2 widths left of or above the canvas's corner and ends no more than 2 widths past it, so 1 width past its right or bottom edge. It panics at 2.01 and 1.01. This holds at 400 and 1,280 pixels. A plain blur never panicked; the glow's arithmetic composite does.
+- **`geom.rs:27:61`, `fit_to_rect`.** A layer inside another that starts out of that box, measured from the outer layer's corner, cannot be cut to it. A film's tile was a nested `<svg>`, a clip layer the size of everything it held, clip or none. A close-up's marks reach far, so the tile's corner was pushed out and every layer inside it fell out of reach.
+
+The hosted rasterizer is the same resvg built to WebAssembly. Its panic traps with `RuntimeError: unreachable`, and the isolate draws the next picture.
+
+**The fix:**
+
+- **A region is the picture.** `frameToSvg` takes the region (`region`, and `regionBox`), and everything is culled and cut against it: marks, effects, safe groups. Its SVG's viewBox is the region. `cropSvg` is gone. A sheet draws each tile against the region in the same way.
+- **Filters stay in reach.** `filterLimit` keeps a filter's region within 1.5 viewports left of and above the picture and 0.75 right of and below it, a quarter short of resvg's limits. It applies with or without a region, so a close camera on a glow no longer panics a plain frame either. The viewer uses the same writer, so it cuts the same way.
+- **Filter edges round to a hundredth.** They were rounded to whole units. resvg rounds a region out to whole pixels, so where a unit is a pixel, the picture is unchanged.
+- **A tile is a group, not a picture.** In a sheet, a tile is a `<g transform>` placed in the sheet (`nested: {x, y}`), and only the marks that reach past its frame are clipped to it, each by a clip of its own. A filtered mark takes its clip on the element that carries the filter, so it is one layer rather than a clip's layer holding a filter's. `safeGroups` needs no nested case any more: a tile's groups are reckoned as a single picture's are.
+- **A failure is told, not thrown.** `Session.#png` catches any rasterizer failure. It records the renderer's words on the error log, and throws `Undrawn` (faults.ts), whose message names the picture and its region: "the picture of b1 at its end, after all 2 steps, region [6, 3, 8, 4.5], could not be drawn: the renderer failed on it, a fault in VizMode and not in the scene. Nothing was changed. Draw another region of it, or the whole frame; …". A draft returns it as a fault, and nothing is kept. The local rasterizer's own message no longer carries resvg's source path; that goes in its `cause`. The hosted `IsolateRasterizer` moves to a new isolate after any failure, since a trap leaves resvg's memory taken.
+
+**Pixels, before and after.** I compared main's way (the whole frame, viewBox narrowed) with this branch's, at 1,280 wide. There were five scenes: a Sun, a large blue Sun, glows and blurs with a translucent group and glowing text, the same at camera zoom 6, and a Toggle and Slider with their gradient shadows. Each was drawn at 16 regions, with text partly inside the region in the Sun scene.
+
+- **Whole frames:** identical in all five.
+- **Toggles and Sliders:** identical at every region.
+- **Regions main could draw:** the Sun differs by at most 1 level in 24 channels. The glow scenes differ by at most 14 to 28 levels in 81 to 1,889 channels of 3.7 to 7.4 million. Changing a glow's filter region by any amount moves those same few pixels by up to 14 levels on its own; this is resvg's blur rounding, not lost light. Against the truth (the whole frame at twice the width, with the region's pixels taken from it), branch and main are as far off as each other: 8 to 15 levels.
+- **Regions main could not draw:** 54 of 80 pictures. The branch draws all of them.
+- **The limit's cost:** at zoom 6, half the frame wide, the halo loses light from beyond 0.75 viewports. That is up to 27 levels over 16% of the channels. Main panicked on every one of those pictures.
+- **Sheets:** 81 sheets of regions (three scenes, 9 regions, one, two and four columns) all draw; 53 of them panicked first with the filter limit alone, before tiles became groups. Whole-frame films compared with main's layout differ by at most 1 level in under 200 channels, from tile-edge clips. The zoomed film differs by up to 29 levels in 246 channels at a tile's right edge, where the limit cuts a glow reaching far off it.
+- **Time:** a close-up of a glow is costly, because the blur's deviation grows with the enlargement. A 0.6-unit region at 800 wide takes 1.2 s, and four such tiles take 4.7 s. Wider regions take a few hundred milliseconds.
+
+**Tests:**
+
+- `scene/test/region-svg.test.ts`, 6 tests: the region's box and size; a glowing mark outside the region is left out; close-up glows and a close camera keep every filter within resvg's limits; a nested tile is a placed group whose crossing marks are clipped, the filtered one on its own element; text partly inside is kept. The close-up and camera tests fail on main's effects writer.
+- `composite.test.ts`: a nested tile's groups are now a single picture's.
+- `host-local/test/pictures.test.ts`: a Sun with regions far from it and right beside it draws, as stills, a swept sheet and three drafts (still, at words, swept); this failed on main with a real panic. A forced rasterizer failure is an `Undrawn` naming the picture and region, the same through `toModel`, with no resvg path, for frames, films and drafts, and resvg's words are on the error log.
+- `rasterizer.test.ts`: a real panic's message no longer names resvg's files, and its cause does.
+- `mcp/test/worker.test.ts`: in workerd, a Sun beat's frames at a far region and a close one draw.
+
+**Checks:**
+
+- Build, check and lint are clean.
+- `pnpm test` ran 3,539 tests: 3,537 passed, 1 was skipped, and 1 failed. The failure was in auth's `auth.test.ts`: a sign-in page answered with another page under the full run's load. It is unrelated to drawing. Run alone, the file passed 17 of 17.
+- No test reached ElevenLabs or Anthropic.
+
+**Left:** a filter's halo in a close-up loses light from beyond `filterLimit`. Drawing that light would mean drawing the picture on a larger canvas and cutting it afterward. The hosted path has no forced-failure test in workerd: the session's handling is shared core code, tested locally with a failing rasterizer, and workerd draws the Sun regions that trapped.

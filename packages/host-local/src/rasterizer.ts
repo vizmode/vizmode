@@ -107,10 +107,13 @@ export class ResvgRasterizer implements Rasterizer {
       if (this.#child === child) {
         this.#child = null;
       }
+      // resvg's own words name its source files, which no model reads:
+      // they are the error's cause, for the error log (#214).
       const why =
         /panicked at ([^\n]*)/.exec(stderr)?.[0] ?? `exit ${signal ?? code}`;
       const err = new Error(
-        `the picture could not be drawn: the renderer failed on this scene (${why}). Nothing was lost; try a different moment, or tell VizMode with scene_feedback`,
+        `the picture could not be drawn: the renderer failed on this scene. Nothing was lost; try a different moment, or tell VizMode with scene_feedback`,
+        { cause: new Error(`resvg: ${why}`) },
       );
       for (const p of this.#pending.values()) {
         p.reject(err);
