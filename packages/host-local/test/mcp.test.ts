@@ -1120,7 +1120,7 @@ export default component({ props: z.object({}), render: () => circle(0.3) });`,
         await after.callTool({ name: "scene_get", arguments: {} }),
       );
       assert.doesNotMatch(empty, new RegExp(name));
-      assert.match(empty, /reopen that session with scene_open/);
+      assert.match(empty, /reopen that story with scene_open/);
 
       const missing = await after.callTool({
         name: "scene_open",

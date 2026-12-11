@@ -7,7 +7,8 @@
  * The Worker chooses the explainer (service.ts): the one a tool call
  * names in its `session` argument, which every tool here takes, or the
  * one its conversation is working on; scene_open is routed to the
- * explainer it names, whose session then opens as itself.
+ * explainer of the person's it names, by name, link or title words
+ * (open-ops.ts), whose session then opens as itself.
  */
 
 import {
@@ -43,6 +44,7 @@ import * as StoryClient from "../story/story-client.ts";
 import {
   CARRIED_HEADER,
   NEW_HEADER,
+  OPENED_HEADER,
   ORIGIN_HEADER,
   SANDBOX_HEADER,
   VIEWS_HEADER,
@@ -102,6 +104,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       // pictures as data alone.
       const sandbox = requestInfo?.headers.get(SANDBOX_HEADER) === "1";
       const made = requestInfo?.headers.get(NEW_HEADER) === session.record.id;
+      const opened = requestInfo?.headers.get(OPENED_HEADER);
       // What the Worker carried into it from the story the conversation
       // was on (fork-ops.ts), said only of a story it made for this call.
       const carried = made
@@ -109,10 +112,15 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         : undefined;
       const sessions: Sessions = {
         current: session,
-        // The Worker routed a scene_open naming another explainer of the
-        // person's to that one; any other name is not theirs.
+        // The Worker found the story a scene_open names among the
+        // person's, by name, link or title words, and routed the call to
+        // it (open-ops.ts); any other name is not theirs.
         open: (id) =>
-          Promise.resolve(id === session.record.id ? session : null),
+          Promise.resolve(
+            id === session.record.id || opened === session.record.id
+              ? session
+              : null,
+          ),
         // The Worker made a new explainer for a scene_new, copied from
         // the story it names if it names one, and routed the call to it
         // (service.ts, fork-ops.ts): this one is new already. A call it

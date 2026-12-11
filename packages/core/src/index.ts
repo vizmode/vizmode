@@ -27,6 +27,7 @@ export * from "./unvoiced.ts";
 export * from "./images.ts";
 export * from "./data.ts";
 export * from "./fork.ts";
+export * from "./find-story.ts";
 export * from "./story.ts";
 export * from "./video.ts";
 export * from "./review.ts";
