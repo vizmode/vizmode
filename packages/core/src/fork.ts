@@ -229,6 +229,7 @@ function publicLine(l: LineEntry): LineEntry {
   return {
     id: l.id,
     text: l.text,
+    ...(l.say === undefined ? {} : { say: l.say }),
     ...(l.audio === undefined ? {} : { audio: l.audio }),
     ...(l.alignment === undefined ? {} : { alignment: l.alignment }),
   };
@@ -593,9 +594,11 @@ export function readPublicStory(value: unknown): PublicStory {
         (l): LineEntry => {
           const line = objectOr(l, () => fail(`a line of ${id}`));
           const audio = line["audio"];
+          const say = line["say"];
           if (
             typeof line["id"] !== "string" ||
             typeof line["text"] !== "string" ||
+            (say !== undefined && typeof say !== "string") ||
             (audio !== undefined &&
               (typeof audio !== "string" || !isAssetKey(audio)))
           ) {
@@ -605,6 +608,7 @@ export function readPublicStory(value: unknown): PublicStory {
           return {
             id: line["id"],
             text: line["text"],
+            ...(typeof say === "string" ? { say } : {}),
             ...(typeof audio === "string" ? { audio } : {}),
             ...(alignment !== undefined && isAlignment(alignment)
               ? { alignment }

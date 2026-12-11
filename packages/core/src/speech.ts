@@ -287,6 +287,9 @@ export function queuedSpeech(
   };
   return {
     voiceKey: tts.voiceKey,
+    ...(tts.pronunciation === undefined
+      ? {}
+      : { pronunciation: tts.pronunciation }),
     speak(text, context): Promise<Speech> {
       const since = Date.now();
       return queue.run(() =>

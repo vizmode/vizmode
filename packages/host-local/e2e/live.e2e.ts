@@ -23,10 +23,17 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { Page } from "playwright-core";
+import { DEFAULT_MODEL, DEFAULT_VOICE } from "@vizmode/core";
 import type { Beat } from "@vizmode/scene";
-import { EMPTY_SCENE, foldBeat, notesOf, schedule } from "@vizmode/scene";
+import {
+  EMPTY_SCENE,
+  foldBeat,
+  notesOf,
+  schedule,
+  timingFromAlignment,
+} from "@vizmode/scene";
 import { autoplayPolicy } from "./autoplay.ts";
-import { FAKE_KEY, fakeVoice } from "./fake-voice.ts";
+import { FAKE_KEY, fakeTiming, fakeVoice } from "./fake-voice.ts";
 import * as Launch from "./launch.ts";
 import { PRELOAD, refused, serverEnv, watch } from "./offline.ts";
 import { press as pressKey } from "./press.ts";
@@ -387,6 +394,106 @@ void suite("live loop", () => {
     } finally {
       await browser.close();
       await client.close();
+    }
+  });
+
+  void test("a word said otherwise by <say> is captioned as written, and a step at it starts as the voice begins it", async () => {
+    const live = await liveSession("say", true);
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(live.url);
+      await page.waitForSelector(".status:not([hidden])");
+      const say =
+        'An old sign, the star: its Sumerian word was <say ipa="ɑːn" as="ahn">an</say>, meaning sky.';
+      const caption =
+        "An old sign, the star: its Sumerian word was an, meaning sky.";
+      const beat = {
+        script: [
+          { say },
+          {
+            add: {
+              id: "sky",
+              use: "Text",
+              props: { text: "an = sky", size: 0.5 },
+            },
+            at: "an#2",
+          },
+        ],
+      };
+      await live.beat(beat);
+      // While the line plays, the viewer captions the text inside the
+      // markup, never the markup.
+      await page.waitForFunction(
+        () =>
+          (document.querySelector(".caption")?.textContent ?? "").includes(
+            "Sumerian",
+          ),
+        null,
+        { timeout: 15_000 },
+      );
+      assert.equal(
+        await page.evaluate(
+          () => document.querySelector(".caption")?.textContent ?? "",
+        ),
+        caption,
+      );
+      await live.until("b1 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b1"),
+      );
+      // The voice, ElevenLabs' own client talking to the fake, was sent
+      // the IPA in slashes inside double quotes, as v4 Turbo takes it.
+      const sent =
+        'An old sign, the star: its Sumerian word was "/ɑːn/", meaning sky.';
+      assert.deepEqual(
+        voice.spoken.filter((l) => l.text.startsWith("An old sign")),
+        [{ voice: DEFAULT_VOICE, model: DEFAULT_MODEL, text: sent }],
+      );
+      // The step at the caption's second "an" starts when the voice
+      // begins what it was sent for it, the opening quote.
+      const record = JSON.parse(
+        await fs.readFile(
+          path.join(live.home, "sessions", "say", "session.json"),
+          "utf8",
+        ),
+      ) as {
+        beats: {
+          lines: {
+            id: string;
+            text: string;
+            say?: string;
+            audio?: string;
+            alignment?: { chars: string[]; starts: number[]; ends: number[] };
+          }[];
+        }[];
+      };
+      const line = record.beats[0]!.lines[0]!;
+      assert.equal(line.text, caption);
+      assert.equal(line.say, say);
+      assert.notEqual(line.audio, undefined);
+      const folded = foldBeat(EMPTY_SCENE, beat);
+      const timed = schedule(
+        folded,
+        new Map([[line.id, timingFromAlignment(line.text, line.alignment!)]]),
+      );
+      const quote = fakeTiming(sent).starts[sent.indexOf('"/ɑːn/"')]!;
+      assert.ok(
+        Math.abs(timed.changes[0]!.start - (timed.lines[0]!.start + quote)) <
+          1e-6,
+        `the step starts ${timed.changes[0]!.start.toFixed(3)} s in; the voice begins the word at ${quote.toFixed(3)} s of its line, which starts ${timed.lines[0]!.start.toFixed(3)} s in`,
+      );
+      // And not on the first "an", the article that opens the line.
+      assert.ok(quote > fakeTiming(sent).starts[sent.indexOf("An")]! + 2);
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
     }
   });
 

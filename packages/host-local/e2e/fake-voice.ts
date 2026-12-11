@@ -83,6 +83,27 @@ export async function fakeVoice(): Promise<FakeVoice> {
   };
 }
 
+/**
+ * When the fake voice says each character of `text`, as its answer
+ * times them: about 2.9 words a second, which is about 16 characters a
+ * second, with a pause after punctuation; and when it is done.
+ */
+export function fakeTiming(
+  text: string,
+  speed = 1,
+): { starts: number[]; ends: number[]; end: number } {
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let t = 0.05;
+  for (const c of Array.from(text)) {
+    const d = (/[.,;:!?]/.test(c) ? 0.25 : 0.062) / speed;
+    starts.push(round(t));
+    ends.push(round(t + d));
+    t += d;
+  }
+  return { starts, ends, end: t };
+}
+
 interface Alignment {
   characters: string[];
   character_start_times_seconds: number[];
@@ -99,16 +120,7 @@ function answer(
   speed = 1,
 ): { audio_base64: string; alignment: Alignment | null }[] {
   const chars = Array.from(text);
-  const starts: number[] = [];
-  const ends: number[] = [];
-  let t = 0.05;
-  for (const c of chars) {
-    // 2.9 words a second is about 16 characters a second.
-    const d = (/[.,;:!?]/.test(c) ? 0.25 : 0.062) / speed;
-    starts.push(round(t));
-    ends.push(round(t + d));
-    t += d;
-  }
+  const { starts, ends, end: t } = fakeTiming(text, speed);
   const audio = silence(t + 0.15);
   const third = Math.ceil(audio.length / FRAME / 3) * FRAME;
   const half = Math.ceil(chars.length / 2);
