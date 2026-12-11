@@ -2208,3 +2208,61 @@ Branch `issue-197-integrating-motion`.
   - the new live test passed;
   - so did the three live tests that drive sliders, clicks and Buttons through the same `Playback.setParam`.
 - No test reached ElevenLabs or Anthropic.
+
+## Lint gaps inside a component, past its bounds, into the title, and declared overlap (#193; 2026-12-11)
+
+From four hosted reports of 2026-12-11 UTC, all acknowledged already:
+- "Four chambers" (50ec5fcb);
+- "Why water is bent" (ff54d23e);
+- "How a Bill Becomes Law" (07f964e1);
+- "How Birds Descended" (97ce0b52, cffdcff7).
+
+Branch `issue-193-lint-overlap`, from main at 53bd3bdd (#192). Each case is rebuilt in a few small beats in `host-local/test/overlap.test.ts`, with what main said written above what it says now.
+
+**How the false positives were measured.** Every committed beat of the 43 local sessions (238 beats, about 50 components of their own) was checked again with `--replace`, each from a fresh copy of its session in a temporary home, on main and on the branch, and the warnings compared line by line. The script stayed in the scratchpad.
+
+**Within one component: words, not layering.** The principle the cross-node lint keeps is that shapes may lie over shapes, since figures layer, and that words must be read. Between nodes the one shape-on-shape warning is a drawing *mostly* hidden, and a closed outline cutting across the box a node's words sit in. Within one node, the order a component draws in is its own choice, so only what keeps its words from being read is held against it.
+- **Tried and dropped: a keyed part mostly hidden under another keyed part.** On the local sessions it gave 213 new warnings, 157 with parts in one keyed group counted as one thing. Every one read was layering on purpose: a dog's far legs and neck behind its body and head, an origami crane's folds, a prey's bones under its fur, the feed dogs over a sewing machine's plate hole, a meter's fill under its frame, the curds in a pan. Standard figures (Person, Dog, Rodent, Bird) and a Sequence's note over a busy bar failed their own tests with it.
+- **Tried and dropped: a part's outline across the box its own words sit in.** Story components gave none on the local sessions, but the standard Keyboard gave 31, every black key across the white key whose letter it holds, and a dog of the test's own with its near leg drawn over its named body warned too. Both are layering on purpose.
+- **Kept: marks over the component's own words** (`lintOwnFills`). It had three gaps, found by drawing a disc of radius 0.04 to 0.15 over "Right ventricle", before the words and after, in one node and in two:
+  - between nodes all ten warned; within one, only four did;
+  - a dot set among the letters, between the points a letter is sampled at, was missed: it now warns where its middle lies among them, as another node's dot does;
+  - a shape drawn after the words, over them, needed two sample points of a letter, as one beneath them does; one now counts, since a shape over a letter hides part of it. A thin band along the row (less than 0.3 of the text's size), a strike, is left alone;
+  - a shape drawn after the words that held their middle was taken for their box, as the "Four chambers" heart's large dot and the water molecule's lobe over "H" were. A box is drawn before what it holds, so `holderOf` now takes only shapes drawn before the words; one drawn over them is a covering.
+- **Before and after:**
+  - The heart: no warning, at radius 0.04, 0.08 or 0.15. Now `node "heart": its "dTri0" lies over its own text "Right ventricle" (2 of 14 letters), so the two run together; move one of them apart in its drawing`.
+  - The water: `node "w": its text "H" runs 0.08 past the edge of "w.lobe1", the shape it sits in; …`. Now `node "w": its "lobe1" lies over its own text "H" (1 letter), so the two run together; …` ("all 1 letters" now reads "1 letter").
+  - The committee: a pile of bills with no outline laid over a seat's name gave nothing. Now `its "pile" lies over its own text "Ann" …`. A pile over seats with no words is not warned of, by the principle above.
+- **Local sessions:** no new warning from this, and none taken away.
+
+**A drawing past its declared bounds()** (`lint.ts`' `lintBounds`, called where `evaluate.ts` reads bounds()).
+- **What.** For a component of the story's own, each side the drawing runs past, by more than 0.08 in the component's units (as far as a fit leaves room for strokes), names the part reaching farthest and the bound that would hold it. Only what shows counts, so a part kept at opacity 0 reaches nowhere.
+- **When.** Every frame the check draws, so the values an animate passes through are sampled, and the worst frame per side is the one told.
+- **Standard components are left out:** their bounds are the library's, and the author can set only props.
+- The dinosaur rebuilt: no warning before; now `node "dino": its drawing runs 0.3 past the left of its bounds(), x0 -3.8, at its "tail"; placing and fitting go by bounds(), so make x0 -4.1, or draw within them`.
+- **Local sessions: 22 new warnings, all of this kind, in 11 components.** Read one by one, each is a true overshoot:
+  - Spacetime's turned and tilted sheet (9, up to 2.17 past), StrainMap's plane (2), a WaveTube (1) and a turned world grid (2): bounds set for one pose, which the guide already says to draw within;
+  - a Dog's tail (2, 1.1 past), a SecantPlot's x label (0.31), a Poster's title (0.52), a toilet's cloth (0.18), a Harmonics label (0.17), an Interferometer mirror (0.12);
+  - a Script span 0.08 past, at the threshold: true, and small.
+
+**A fitted node keeps under the scene's title** (`layout.ts`' `solveLayout`, `fitToFrame`).
+- **Why it grew.** A fit is room measured from where the node is placed. Moving a centered Graph's offset from -0.2 up to 0.15 took room above it and gave room below, where the captions bound it, so it grew; the title was no bound.
+- **Now.** The scene's title (the fixed node "title") is the top of the frame for a fitted or filled node it stands across: solved once, any such node whose top comes within 0.33 of the title's foot and which overlaps it across is solved again with that foot as its ceiling, a strong constraint like the frame's edges. A node beside the title, not under it, may rise beside it.
+- The Graph rebuilt at -0.2, 0.15 and 0.8: its top stays at least 0.25 under the title's foot, and no warning names the title.
+- **Local sessions:** no warning changed.
+- The diagrams guide's paragraph on fit now says it.
+
+**Declared intended overlap** (`beat.ts`' `SetStep.overlap`, `AddStep.overlap`, `checkOverlap`, `withOverlap`; `lint.ts`' `meant`).
+- **The shape.** `"overlap"` on a set: a node id or a list of them, as Callouts' `"open"` names what its leaders may cross. `{"set": "bill", "place": {"inside": "hopper"}, "overlap": "hopper"}`. The reports' `"over"` and `"into"` were taken: `"over"` is every step's span, `"into"` an add's layout.
+- **On an add too**, for a node added already tucked in, a bill added inside the hopper: `{"add": {"id": "bill", …}, "overlap": "hopper"}`, on the step beside "add", as on a set. Same rules: stored on each node added, carried until a set places it anew or sets `null`, checked alike. Written inside the added node, it is refused with where it goes. Of several nodes one add or set names, each may be named for the others and leaves itself out, as two copies added as one are.
+- **Its span: the step, and where it lands the node.** It holds from the step until a later set gives the node a new place, or sets `"overlap": null`. A change that leaves the node where it is keeps it. This departs from "the step's span only" on purpose: a tuck's warnings are mostly of the state it lands in (the report's `its outline cuts across the box of "bill"` was at rest), so a declaration ending with the motion would leave every tuck warned of.
+- **What it quiets.** Every warning, from the lint of each frame, on one of the two nodes that names the other, whole or by a part: words on words, a fill over words, a line through them, an outline across a box, a drawing hidden, contrast, crowding. The hidden-drawing check takes the pairs as it takes a rider and its mount (`mounted`). A travel's "crosses … where there are words" is built from the frame's warnings, so it goes too.
+- **Refused:** a name that is no node (with a suggestion), a part (`name the whole node, "hopper", since what it quiets is between nodes`), the node itself where it is the only one the step names, and anything but an id or a list of ids (`beat-shape.ts`).
+- **Stored** on the node as `SceneNode.overlap`, as `within` is, so it carries across beats with the node and every reader of the scene sees it. It is no key of a node, only of the step.
+- The bill rebuilt: dropped into the hopper, the warnings between the two are given without `"overlap"` and none with it; the House and Senate copies flown onto one another likewise; a later set that moves the bill ends it, and a set with `null` ends it sooner.
+- **Documented** in one sentence in the diagrams guide's pitfalls, beside "A later node draws over an earlier one". The manual is at its budget and does not list it.
+- **Offered by the warnings it quiets** (`meantClause`), since the manual has no room for it: an outline across another's box, words or a drawing hidden under another, and a travel over another's words now end `; if it is meant to, "overlap": "hopper" on the step that places it says so`, an add or a set, since both take it. Only those, which name the other node and which "overlap" quiets; the pinned messages in `lint.test.ts`, `labels.test.ts`, `validate.test.ts` and `overlap.test.ts` say it.
+
+**Tests:** `overlap.test.ts` has 14, two of them an add's overlap. Two fixtures drew past their own bounds() and now say so, so their bounds were widened to hold the drawing: the tube in `causes.test.ts`, whose label ran 0.26 past, and the swinging corner in `session.test.ts`, whose bounds now hold the whole swing. No pinned message changed.
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,383 tests: 3,381 passed, 1 was skipped, and 1 failed, `view-limit.test.ts`'s "Claude's calls past MCP_LIMIT are refused", a rate-limit test under the suite's load ("MCP_LIMIT refused some"). It passed alone, 2 of 2, and in the run before. No test reached ElevenLabs or Anthropic.

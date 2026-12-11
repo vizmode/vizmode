@@ -416,7 +416,7 @@ export default component({
     line([0, -2], [0, 0], { key: 'wall', color: 'blue', width: 0.5, cap: 'butt' }),
     text('from body', { key: 'name', at: [0, ${0.25 + gap}], size: 0.3 }),
   ]),
-  bounds: () => [-1.2, -2, 1.2, 1],
+  bounds: () => [-1.2, -2, 1.6, 1],
 });`,
     },
     script: [
