@@ -25,7 +25,7 @@ import {
 } from "../src/review/review-upload.ts";
 import { inOneWindow } from "../../auth/test/limit-window.ts";
 import { FileStore } from "../../host-local/src/store.ts";
-import { MODEL, VOICE, recordSession } from "./narration.ts";
+import { recordSession } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import { MCP, built, refused, stack } from "./stack.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
@@ -359,8 +359,6 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: {
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: TOKEN,
         },
       });

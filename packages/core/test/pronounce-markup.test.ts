@@ -9,12 +9,8 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { timingFromAlignment, wordsOf } from "@vizmode/scene";
 import { checkBeatShape } from "../src/beat-shape.ts";
-import {
-  DEFAULT_MODEL,
-  ElevenLabs,
-  pronunciationOn,
-} from "../src/elevenlabs.ts";
-import type { Alignment, Speech, TTSProvider } from "../src/host.ts";
+import { ElevenLabs, pronunciationOn } from "../src/elevenlabs.ts";
+import type { Alignment } from "../src/host.ts";
 import {
   captionAlignment,
   lexiconErrors,
@@ -22,6 +18,7 @@ import {
   spokenForm,
 } from "../src/pronounce.ts";
 import { SpeechQueue, queuedSpeech, speechCharacters } from "../src/speech.ts";
+import { resolveVoice } from "../src/voices.ts";
 
 const LINE =
   'It is an old sign, and its Sumerian word was <say ipa="ɑːn" as="ahn">an</say>.';
@@ -146,7 +143,9 @@ void suite("timing what was sent onto the caption", () => {
 
 void suite("the model choice", () => {
   void test("v4 and v4 Turbo take IPA; every other model a respelling", () => {
-    assert.equal(DEFAULT_MODEL, "eleven_v4_turbo");
+    const voice = resolveVoice(undefined);
+    assert.equal(voice.model, "eleven_v4_turbo");
+    assert.equal(voice.pronunciation, "ipa");
     assert.equal(pronunciationOn("eleven_v4_turbo"), "ipa");
     assert.equal(pronunciationOn("eleven_v4"), "ipa");
     for (const model of [
@@ -157,42 +156,24 @@ void suite("the model choice", () => {
     ]) {
       assert.equal(pronunciationOn(model), "respelling", model);
     }
-    const voice = new ElevenLabs({
-      apiKey: "k",
-      voice: "v",
-      model: "eleven_v4",
-    });
-    assert.equal(voice.pronunciation, "ipa");
   });
 
-  void test("the voice is sent exactly the text made for it, and a queue keeps its choice", async () => {
+  void test("the voice is sent exactly the text made for it, through a queue too", async () => {
     const sent: string[] = [];
     const fetcher = ((_url: string, init: RequestInit) => {
       sent.push((JSON.parse(init.body as string) as { text: string }).text);
       const line = JSON.stringify({ audio_base64: btoa("x"), alignment: null });
       return Promise.resolve(new Response(`${line}\n`));
     }) as typeof fetch;
-    const voice = new ElevenLabs({
-      apiKey: "k",
-      voice: "v",
-      model: DEFAULT_MODEL,
-      fetch: fetcher,
-    });
+    const eleven = new ElevenLabs({ apiKey: "k", fetch: fetcher });
+    const voice = resolveVoice(undefined);
     const said = spokenForm(LINE, {}, voice.pronunciation);
-    await voice.speak(said.text, {});
+    await eleven.speak(said.text, { voice });
+    await queuedSpeech(eleven, new SpeechQueue(1)).speak(said.text, { voice });
     assert.deepEqual(sent, [
       'It is an old sign, and its Sumerian word was "/ɑːn/".',
+      'It is an old sign, and its Sumerian word was "/ɑːn/".',
     ]);
-    const queued = queuedSpeech(voice, new SpeechQueue(1));
-    assert.equal(queued.pronunciation, "ipa");
-    const plain: TTSProvider = {
-      voiceKey: "plain",
-      speak: () => Promise.resolve({} as Speech),
-    };
-    assert.equal(
-      queuedSpeech(plain, new SpeechQueue(1)).pronunciation,
-      undefined,
-    );
   });
 
   void test("a line costs every character sent, the pronunciation's included", () => {

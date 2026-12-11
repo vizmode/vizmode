@@ -34,7 +34,6 @@ const UNAVAILABLE =
 
 /** A voice that records each line it speaks, or fails as told. */
 class Voice implements TTSProvider {
-  readonly voiceKey = `test:voicing-voice-${++counter}`;
   readonly spoken: string[] = [];
   fail: (() => Error) | undefined;
   speak(text: string): Promise<Speech> {
@@ -287,7 +286,6 @@ void suite("narration that fails", () => {
     let release: () => void = () => undefined;
     const held = new Promise<void>((r) => (release = r));
     const slow: TTSProvider = {
-      voiceKey: voice.voiceKey,
       speak: async (text) => {
         await held;
         return voice.speak(text);

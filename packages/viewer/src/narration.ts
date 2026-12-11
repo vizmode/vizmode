@@ -86,6 +86,15 @@ export interface NarrationParts {
   readonly action: NarrationAction | null;
 }
 
+/**
+ * Lines narrated in a voice other than the story's, which play, and
+ * which narrating the story narrates again in its voice: the owner's
+ * alone.
+ */
+export function otherVoiceOf(n: NarrationState): number {
+  return n.who === "owner" ? (n.voice?.otherVoice ?? 0) : 0;
+}
+
 /** Lines with no narration, as the view should count them. */
 export function missingOf(n: NarrationState): number {
   return n.who === "owner" && n.voice !== null ? n.voice.missing : n.missing;
@@ -115,13 +124,18 @@ export function narrationParts(n: NarrationState): NarrationParts | null {
     };
   }
   const missing = missingOf(n);
-  if (missing === 0) {
+  const other = otherVoiceOf(n);
+  if (missing === 0 && other === 0) {
     return null;
   }
   const whole = missing >= n.lines;
+  // Lines with no narration first; lines in another voice play, so they
+  // are said only where nothing lacks narration.
   const state = whole
     ? "This story is captions-only"
-    : `${missing} ${missing === 1 ? "line has" : "lines have"} no narration`;
+    : missing > 0
+      ? `${missing} ${missing === 1 ? "line has" : "lines have"} no narration`
+      : `${other} ${other === 1 ? "line is" : "lines are"} in another voice`;
   if (n.who === "sandbox") {
     return {
       state,
@@ -140,7 +154,7 @@ export function narrationParts(n: NarrationState): NarrationParts | null {
       action: null,
     };
   }
-  const reason = reasonOf(mainReason(v), whole, missing);
+  const reason = missing === 0 ? null : reasonOf(mainReason(v), whole, missing);
   const m = v.minutes;
   if (m === undefined) {
     return { state, reason, action: { kind: "narrate", cost: null } };

@@ -3,10 +3,10 @@
  * VIZMODE_TEST_FAULTS), taken only where the tests' network guard is
  * on, which no deployed Worker has:
  *
- * - `test-voice`: a voice made in the Worker, keyed as ElevenLabs' is,
- *   since the guard lets no request reach ElevenLabs; with
- *   `voice-ms:N`, each line takes N ms to say, so a story being voiced
- *   stays so long enough to be seen;
+ * - `test-voice`: a speech service made in the Worker, speaking in the
+ *   story's voice as ElevenLabs does, since the guard lets no request
+ *   reach ElevenLabs; with `voice-ms:N`, each line takes N ms to say,
+ *   so a story being voiced stays so long enough to be seen;
  * - `put-audio:N`: the first N puts of narration audio fail as R2 fails
  *   when it is unavailable for a moment (10043);
  * - `voice-retry-ms:N`: the story voices failed lines again N ms after
@@ -19,7 +19,6 @@
  */
 
 import type { Speech, TTSProvider } from "@vizmode/core/hosted";
-import { DEFAULT_MODEL, pronunciationOn } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
 
 type Guarded = Pick<Env, "VIZMODE_NO_NETWORK" | "VIZMODE_TEST_FAULTS">;
@@ -44,16 +43,12 @@ export function testCount(env: Guarded, name: string): number | undefined {
   return Number.isInteger(value) && value >= 0 ? value : undefined;
 }
 
-/** The test voice's key, as the hosted service keys ElevenLabs' voice. */
-export const TEST_VOICE = "elevenlabs:test-voice:test-model";
-
 /**
- * A voice that says each line as its own bytes, a tenth of a second a
- * character. It takes pronunciations as the service's own model does.
+ * A speech service that says each line as its own bytes, a tenth of a
+ * second a character, in whichever voice the story names: its audio is
+ * cached under that voice's name, as ElevenLabs' is.
  */
 export const testVoice: TTSProvider = {
-  voiceKey: TEST_VOICE,
-  pronunciation: pronunciationOn(DEFAULT_MODEL),
   speak: (text): Promise<Speech> => {
     const chars = Array.from(text);
     return Promise.resolve({
@@ -71,8 +66,6 @@ export const testVoice: TTSProvider = {
 /** The test voice, each line taking `ms` to say (`voice-ms:N`). */
 export function slowTestVoice(ms: number): TTSProvider {
   return {
-    voiceKey: TEST_VOICE,
-    pronunciation: pronunciationOn(DEFAULT_MODEL),
     speak: async (text, context) => {
       await new Promise((r) => setTimeout(r, ms));
       return testVoice.speak(text, context);

@@ -61,14 +61,7 @@ import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import type { Fetch } from "../../auth/test/browser.ts";
 import { runReview } from "../scripts/review.ts";
-import {
-  MODEL,
-  VOICE,
-  narrated,
-  recordNarration,
-  replay,
-  seed,
-} from "../test/narration.ts";
+import { narrated, recordNarration, replay, seed } from "../test/narration.ts";
 import type { Violation } from "../test/axe.ts";
 import { audit as axeOf } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
@@ -222,8 +215,6 @@ void suite(
             vars: {
               VIZMODE_NO_NETWORK: "1",
               VIZMODE_TTS: "",
-              VIZMODE_VOICE: VOICE,
-              VIZMODE_MODEL: MODEL,
               // Views counted, and the gallery ranked, within a second.
               VIZMODE_RANK_EVERY_MS: "300",
             },

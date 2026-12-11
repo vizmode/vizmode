@@ -26,7 +26,6 @@ let counter = 0;
 
 /** A voice that records each line it was asked to speak. */
 class Recorder implements TTSProvider {
-  readonly voiceKey = "test:meter-voice";
   readonly spoken: string[] = [];
   speak(text: string): Promise<Speech> {
     this.spoken.push(text);
@@ -229,9 +228,8 @@ void suite("metered speech", () => {
   });
 
   void test("a pronunciation costs every character the voice is sent, and is voiced as sent", async () => {
-    const tts = new (class extends Recorder {
-      readonly pronunciation = "ipa" as const;
-    })();
+    // In the default voice, which takes IPA.
+    const tts = new Recorder();
     const meter = new TestMeter((asked) => asked);
     const s = await session(tts, meter);
     const r = await s.submit({

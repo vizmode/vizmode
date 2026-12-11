@@ -63,7 +63,6 @@ export default component({
 
 /** A voice that says each line as silence, keyed as no real one is. */
 const QUIET: TTSProvider = {
-  voiceKey: "test:quiet",
   speak: (text) =>
     Promise.resolve({
       audio: new Uint8Array([1, 2, 3, text.length % 256]),

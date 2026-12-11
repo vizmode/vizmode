@@ -37,8 +37,6 @@ import type { Submission, SubmissionPage } from "../scripts/review.ts";
 import type { SeriesShown } from "../scripts/review-series.ts";
 import { FileStore } from "../../host-local/src/store.ts";
 import {
-  MODEL,
-  VOICE,
   narrated,
   recordNarration,
   recordSession,
@@ -277,8 +275,6 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: {
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: TOKEN,
           // The agent's fixture, so auto mode can be set; in shadow,
           // the default, it records verdicts and decides nothing.

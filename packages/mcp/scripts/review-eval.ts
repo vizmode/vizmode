@@ -42,12 +42,11 @@ import { promisify } from "node:util";
 import { Resvg } from "@resvg/resvg-js";
 import type { PictureHold, ReviewInput } from "@vizmode/core";
 import {
-  DEFAULT_MODEL,
   Session,
   drawReview,
-  pronunciationOn,
   publicContent,
   publicStory,
+  resolveVoice,
   reviewInput,
 } from "@vizmode/core";
 import { STANDARDS } from "@vizmode/core/standards";
@@ -298,7 +297,8 @@ async function draw(
       forkedFrom: null,
       pronounce: form.pronounce ?? {},
     },
-    pronunciationOn(DEFAULT_MODEL),
+    // What the story's voice is sent, as the service's review takes it.
+    resolveVoice(form.voice).pronunciation,
   );
   const drawn = await drawReview(
     content,
