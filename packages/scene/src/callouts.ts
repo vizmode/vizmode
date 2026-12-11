@@ -196,6 +196,11 @@ const PAD = 0.08;
  */
 const APART = 1;
 
+/** The room two labels keep side by side, at their size, and never less than PAD. */
+function besides(p: Pick<Style, "size">): number {
+  return Math.max(PAD, APART * p.size);
+}
+
 /** The leader's last stretch, level with its label, so it reads as joined. */
 const TAIL = 0.2;
 
@@ -680,7 +685,7 @@ function alone(
   taken: readonly Box[],
 ): Placement {
   if ("inside" in choice) {
-    const spot = chooseInside(it, drawing, taken, true);
+    const spot = chooseInside(it, drawing, taken, true, besides(p));
     if (spot !== undefined) {
       return { inside: true, at: middle(spot.box), along: spot.along };
     }
@@ -735,7 +740,13 @@ function arrange(
   items.forEach((it, i) => {
     const choice = choices[i]!;
     if ("inside" in choice) {
-      const spot = chooseInside(it, drawing, taken, choice.inside === "within");
+      const spot = chooseInside(
+        it,
+        drawing,
+        taken,
+        choice.inside === "within",
+        besides(p),
+      );
       if (spot !== undefined) {
         taken.push(spot.box);
         boxes[i] = spot.box;
@@ -1018,7 +1029,52 @@ function resolve(
       break;
     }
   }
+  // The moves the layout no longer needs are undone: a label moved
+  // early, to clear one that has since moved itself, would keep a bent
+  // leader for nothing. Each label off its first place tries that again,
+  // then places nearer it along the side it took, and takes the first
+  // with which no label misleads more than it does now.
+  for (let i = 0; i < items.length; i++) {
+    const now = choices[i]!;
+    for (const back of backToward(first[i]!, now)) {
+      const trial = arrange(
+        items,
+        choices.map((c, k) => (k === i ? back : c)),
+        p,
+        drawing,
+      );
+      if (trial.costs.every((c, k) => c <= best.costs[k]!)) {
+        choices[i] = back;
+        best = trial;
+        break;
+      }
+    }
+  }
   return best;
+}
+
+/**
+ * The places nearer a label's first than where the search left it,
+ * nearest first: its first place, then along the side it took, slid
+ * less far. None when it stands where it was first asked to.
+ */
+function backToward(first: Choice, now: Choice): Choice[] {
+  if (sameChoice(first, now)) {
+    return [];
+  }
+  const out: Choice[] = [first];
+  if ("side" in now) {
+    const nearer = SLIDES.filter(
+      (s) => Math.abs(s) < Math.abs(now.slide) && s * now.slide >= 0,
+    ).sort((a, b) => Math.abs(a) - Math.abs(b));
+    for (const slide of nearer) {
+      const c: Choice = { side: now.side, slide };
+      if (!sameChoice(c, first)) {
+        out.push(c);
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -1034,7 +1090,7 @@ function soloCost(
   drawing: Drawing,
 ): number {
   if ("inside" in choice) {
-    return chooseInside(it, drawing, [], choice.inside === "within") ===
+    return chooseInside(it, drawing, [], choice.inside === "within", 0) ===
       undefined
       ? Infinity
       : 0;
@@ -1356,16 +1412,19 @@ function touchOf(at: Vec, b: Box): Vec {
  * axes: the nearest place, along the part from its middle out, within
  * the figure and the frame, where the label and its short leader touch
  * no line, letter or shape of the drawing, and no label set inside
- * before it. Not `within`, the nearest such place inside the figure or
- * out of it. Undefined when none near the part is clear. A label to
- * several parts stands beside the middle of them, its leaders from
- * each meeting where its own would touch it, each clear as its own is.
+ * before it, nor comes nearer one than `apart` beside it, the room
+ * labels on one line keep, so two never read as one phrase. Not
+ * `within`, the nearest such place inside the figure or out of it.
+ * Undefined when none near the part is clear. A label to several parts
+ * stands beside the middle of them, its leaders from each meeting where
+ * its own would touch it, each clear as its own is.
  */
 function chooseInside(
   it: Pick<Item, "end" | "ends" | "w" | "h" | "figure">,
   drawing: Drawing,
   taken: readonly Box[],
   within: boolean,
+  apart: number,
 ): Spot | undefined {
   const { end, w, h, figure } = it;
   const several = it.ends.length > 1;
@@ -1431,7 +1490,7 @@ function chooseInside(
           b.x1 > ROOM.x1 ||
           b.y0 < ROOM.y0 ||
           b.y1 > ROOM.y1 ||
-          taken.some((t) => overlaps(b, t, PAD))
+          taken.some((t) => overlaps(b, t, apart))
         ) {
           continue;
         }
