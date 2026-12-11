@@ -32,7 +32,7 @@ import StoryVote from "../../../islands/StoryVote.tsx";
 import Layout from "../../../layouts/Layout.astro";
 import { videoRights } from "../../../license.ts";
 import { profilePath } from "../../../contract/handles.ts";
-import { audienceLabel, beats, day, duration, received, titleOf, views } from "../../../present.ts";
+import { audienceLabel, beats, day, duration, narrationWords, received, titleOf, views } from "../../../present.ts";
 import { canSeries } from "../../../series.ts";
 import { signInUrl, visitorOf } from "../../../session.ts";
 import { storyCardAlt, storyCardPath } from "../../../social.ts";
@@ -117,6 +117,8 @@ const changedSincePublished =
       own.publication.change?.submittedAt ?? own.publication.submittedAt,
     );
 const ownCategory = own?.category == null ? undefined : categoryOf(own.category);
+// How much of it is narrated, for its owner: "9 of 12 lines narrated".
+const narrated = own === null ? null : narrationWords(own);
 // The owner's totals, once anyone else could have watched it, or did.
 const ownReceived = own !== null && received(own);
 
@@ -206,9 +208,7 @@ const byline =
         meta={[
           ...(ownCategory === undefined ? [] : [{ text: ownCategory.label }]),
           { text: beats(view.story.beats) },
-          ...(view.story.voiced === null
-            ? []
-            : [{ text: view.story.voiced ? "Voiced" : "Not voiced" }]),
+          ...(narrated === null ? [] : [{ text: narrated }]),
           { text: `Made ${day(view.story.createdAt)}` },
         ]}
         sources={view.sources}
