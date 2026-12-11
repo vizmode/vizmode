@@ -100,7 +100,7 @@ for (const inProcess of [false, true]) {
       assert.deepEqual(r.pending, ["Pipeline"]);
       assert.equal(fills(s), "b1:red b2:red");
       assert.match(
-        r.warnings.join("\n"),
+        (r.notes ?? []).join("\n"),
         /Pipeline: b2 had a copy of Pipeline of its own, older than this one; from b1 on every beat draws this Pipeline/,
       );
       // Nothing was lost: the latest beat has it, so nothing is pending,
@@ -166,7 +166,7 @@ for (const inProcess of [false, true]) {
       );
       assert.match(
         b3.snapshot,
-        /\nversions: Pipeline is older in b1–b2 than the current one \(b3\); \{"replace": "b1"\} alone brings a beat to the current one\n/,
+        /\nversions: Pipeline is older in b1–b2 than the current one \(b3\); each beat draws as it was committed, and \{"from": "start"\} alone brings every beat to the current ones\n/,
       );
       ok(await s.submit({ script: [{ say: "Last." }] }));
       // A fix from b2 on, with no change to b2's script: b3's copy

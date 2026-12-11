@@ -217,6 +217,9 @@ async function runCommand(): Promise<void> {
         for (const w of result.warnings) {
           console.log(`warning: ${w}`);
         }
+        for (const n of result.notes ?? []) {
+          console.log(`note: ${n}`);
+        }
         console.log(`\n${result.snapshot}`);
         // Let speech for the beat land before exiting.
         await session.speech(result.beat);
@@ -275,6 +278,9 @@ async function runCommand(): Promise<void> {
         );
         if (result.parts !== undefined) {
           console.log(result.parts);
+        }
+        for (const n of result.notes ?? []) {
+          console.log(`note: ${n}`);
         }
       } else {
         for (const e of result.errors) {

@@ -1722,3 +1722,55 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 - The existing tests' readouts now carry ids. The parity tests (`remote.test.ts`, `model-text.test.ts`) compare two sessions' answers, so they leave the random id out.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,227 tests: 3,226 passed and 1 was skipped. Under full load, three timing tests (cli, census, view-limit) failed once; they pass alone, and passed in the run before. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e passed 27 of 27. The hosted e2e suites that commit beats (my-stories, pictures, publish, share-view, work-account, site-security, voice-minutes, unvoiced) passed 28 of 28.
+
+## Component edits that reach earlier beats (#187; 2026-12-10)
+
+Four hosted reports from 2026-12-11 UTC: "How a Bill Becomes Law" (117e22ed), "Plate tectonics" (353a691c), "Why water is bent" (5b969063) and "Double Slit" (792ed284). Branch `issue-187-library-upgrades`, from 70cb18e1.
+
+**What it cost.** A beat that changed a component left every earlier beat on the version it was committed with. That is right for a change they would show, and the session said so with a warning: "Bill changes in b2: b1 keeps the Bill it was committed with; to change how b1 draws it, send {"replace": "b1"} alone". Three things went wrong with it:
+- It was a warning, so a library edit beside `"checked": true` was held as a warning the check never gave. "Bill" paid a second identical call each time, then a bare replace for each earlier beat: 4 extra calls for 2 small tweaks.
+- It fired for changes no earlier beat could show. "Why water is bent" added a prop with a default, and every readout after that said Water was older in b1–b4.
+- A replace with "edits" or "story" kept the beat's older component, as designed, but its answer said nothing. Only the readout's `versions:` line, unchanged, showed it ("Double Slit").
+
+**The design.**
+- **Earlier beats that would draw the same take the change without a word** (`#upgradeUnseen`). The beats that had the source this beat changes until now are rebuilt, from the first of them, with the new source (`#recheckLater`, `same`). If every one of them draws the same, they move to the new versions in the same commit: one save, then a `replace` to viewers for them before the `beat`. Otherwise none moves. It is all or nothing, so no beat draws a newer version than a later beat.
+- **"Draws the same" is decided by structure, not pixels** (`#sameDrawing`, and engine.ts's `runDiffers` with `exact`):
+  - The fold must be the same JSON: script, states, lines, cues and issues. So no node id, step, line or timing can change, and nor can what a layout or `arrivals` makes of the steps.
+  - Each frame must be the same `frameKey`: every mark in drawing order, by its key path, with its path, matrix, paint, opacity and layers; the camera; and each node's box, anchors, parts and handles. Numbers count to a millionth. So no part key changes either, which the old comparison (SVG at 320 px) could not see.
+  - The frames compared are every state the beat shows, the quarter, half and three-quarter points of each param it animates (`statesShown`, as before), and, where it ends, the values the viewer can move its params to. That means each slider, drag, click and orbit across its range at five points, true and false for toggles, and each clock 0.5 to 16 s on.
+- **Where the comparison stops.** Structure is compared exactly. What is sampled is continuous: a change seen only between two sample points of a slider is missed, and so is one seen only partway through a `set` that a component `blends` (`between`), which a fold's states do not hold. What such a miss costs is a beat drawing, between samples, the version the author just wrote, never a broken state: a commit's own validation samples no more densely. I judged that sound enough for a silent change. A beat whose comparison fails for any reason, including a recompile, stays on its version.
+- **Otherwise it is a note, never a warning.** Plan results carry `notes` beside `warnings`. They go to a check's and a commit's answers as `note:` lines, and the checked-commit guard counts only warnings. The note says which beats would look different, and how to bring them: "Bill changes in b2, and b1 would look different with the new one, so it keeps the Bill it was committed with. To bring every beat from Bill's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it". The old wording that a later beat's own copy "gave way" (`supersededNote`) is a note now too. If only a control's range or a part's name differs, the SVG note finds nothing to say, and `unlikeNote` says so instead.
+- **`"from": "start"`**, a top-level key beside `"library"`, with the same shape as `"replace"`. The components the call changes hold from each one's first use, as if written that way from the start (`#reachStart`):
+  - With a `"script"`, the committed beats are rebuilt first, from the first that has an older source. Each beat that brought a component in has its own copy made the new one (`withSets`), and later copies give way. Then the beat goes on over the scene and version they now leave (`#ahead`).
+  - Without one, `{"library": …, "from": "start"}` changes the components alone. The first beat it reaches is committed again with its own copies made new, and the beats after it are rechecked, as a replacement's are.
+  - `{"from": "start"}` alone brings every component, pending ones included, to the current source. It is the readout's `versions:` line's advice now, in place of a bare replace of the earliest beat.
+  - Every beat it reaches is validated again. A failure refuses the call whole, as `b1, as committed: … node "w": Water: prop "r": Too small`, with a line saying what "from" did and how to keep the change to one beat. Not with `"replace"`. `"checked"` takes it beside it.
+  - Each component starts from its own first use, not the earliest of the call's, so a component is never brought into beats that never had it.
+- **A replacement that keeps an older component says so** (`#keptOlder`): "b1 keeps the version of SlitLab it was committed with, older than the current one (SlitLab #…, where the current one is #…): a replacement keeps its beat's components unless it sends them. {"replace": "b1"} alone brings b1 to the current ones, and the beats after it; {"from": "start"} alone brings every beat". Only components it draws or holds a copy of are named. A bare replace brings those, so it says nothing. I kept the behavior rather than making every replace of the earliest older beat take the current component, as "Double Slit" proposed: a fix to a script must not redraw a beat its author did not ask to redraw.
+- **Identity.** An upgrade changes only a beat's `library` and, where it held one, its own copy of the component. Scripts, lines, ids and commit times stay, except that `{"library", "from": "start"}` alone commits its first beat again and takes the time of the change, as a replacement does. A silent upgrade is gated on the same fold and the same key paths. Every beat reached by "from" is revalidated, so a part a beat names that the new version drops refuses the call.
+- **Versions.** A rebuild that comes to the same sources as a version this plan already made reuses it (`#version`), so the beats an upgrade reaches share the new beat's version, not copies of it.
+
+**Before and after, as the model reads them**, for "Bill": before as its report and the old tests have it, after as `reach.test.ts` reads it over MCP.
+- Before: `error: checked: what this call changed brings a warning check c… did not give, so nothing was committed: "Bill changes in b2: b1 keeps the Bill it was committed with; to change how b1 draws it, send {"replace": "b1"} alone…"`, then `{"checked": "c…"}`, then `{"replace": "b1"}`.
+- After: `ok: committed b2. … note: Bill changes in b2, and b1 would look different with the new one, …` in one call, or nothing at all when b1 draws the same. To bring b1 along, the same call with `"from": "start"`, or `{"from": "start"}` after it: `ok: Bill now holds from its first use, as if written that way from the start: b1 to b2 were checked again with it and still work; no beat was added.`
+
+**The manual and descriptions.** The BEAT block and scene_beat's schema describe `"from"`. The components guide's paragraph on committed beats now describes the silent reach, the note, the three calls with "from", and what a replacement keeps.
+
+**Tests:**
+- `reach.test.ts`:
+  - a prop with a default reaches b1–b2 silently, ids, mark keys, scripts, lines and commit times unchanged, and viewers get `replace b1 b2` then `beat`;
+  - a visible edit beside `"checked": true` commits with a note;
+  - a change only a slider reaches is no silent change;
+  - "from" with a beat, with a library alone, and alone, each with ids and keys unchanged;
+  - "from" refused whole, the record byte for byte unchanged;
+  - "from"'s own refusals;
+  - a replacement's note, and a bare replace's silence;
+  - over MCP, a note line and the "from" answer.
+- The existing tests that pinned the warning now pin the note: `session.test.ts` (two of them also check what reached the earlier beats), `refresh.test.ts`, `checked.test.ts` (the held commit now commits) and `current-source.test.ts`.
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,283 tests: 3,279 passed, 1 was skipped, and 3 failed.
+- The hosted `worker.test.ts` still read "warning: Ring: b2 had a copy…", which is a note now. It is fixed.
+- Two cli tests timed out under full load, as they have before.
+- With the fix, cli, worker and reach run alone pass 42 of 42.
+
+No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e and the hosted e2e suites that commit beats (my-stories, pictures, publish, share-view, work-account, site-security, voice-minutes, unvoiced) passed 55 of 55. The four reports were acknowledged already at triage, so `review feedback ack` had nothing to do.

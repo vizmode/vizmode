@@ -1382,7 +1382,11 @@ A component you are still writing needs its whole source only once: scene_check 
   scene_beat   {"script": […]}   ← commits Gear with 16 teeth
 A commit takes every pending component it does not name; "Gear": null discards Gear's pending changes instead, and the committed Gear stays.
 "Gear": null on a committed component with nothing pending drops it from that beat on, once nothing draws with it: no node on screen or added by the beat, and no component's use("Gear"); while one does, the beat is refused and names it. Earlier beats keep it, and replay as they did.
-Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it, and an earlier beat only when that beat is committed again: {"replace": "b4"} alone, which carries the new one on through the beats after b4 too, so the earliest beat the readout's "versions:" line names brings them all.
+Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it. It reaches the earlier beats that have the component too when none of them would look different with it, as when it adds a prop with a default; otherwise they keep their version, and a note says which would change. A note never stops a beat. To have a change hold from the component's first use, as if written that way from the start, put "from": "start" beside "library":
+  scene_beat  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "from": "start", "script": […]}
+  scene_beat  {"library": {"Gear": {"edits": […]}}, "from": "start"}   ← no new beat: the components alone
+  scene_beat  {"from": "start"}   ← every beat to the components as they are now, which the readout's "versions:" line names
+Every beat it reaches is checked again with the change, and the call is refused whole, naming the beat, if any would fail. A replacement keeps the components its beat had unless it sends them, and its answer says when they are older than the current ones; {"replace": "b4"} alone brings b4 and the beats after it to the current ones.
 
 SHARED CODE
 Code several components need, a palette, a projection, a helper, goes in a module of its own: a library entry with a camelCase name, which exports what it likes and is imported as "./name". It runs once per library version, shared by every component that imports it, and changing it changes them all from that beat on. A module may import "vizmode" and other modules, but not components: draw those with use("Name", props).
