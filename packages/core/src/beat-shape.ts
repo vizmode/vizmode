@@ -60,6 +60,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
     "confidence",
     "link",
     "via",
+    "overlap",
     ...TIMING_KEYS,
   ],
   remove: ["remove", ...TIMING_KEYS],
@@ -882,6 +883,15 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       ) {
         errors.push(
           `${where}.via: how the node travels to its new place: "arc" to hop over, or a list of connectors, arrows, nodes or parts ("golgi.trans") to travel along, in order`,
+        );
+      }
+      if (
+        step.overlap !== undefined &&
+        step.overlap !== null &&
+        !isIdList(step.overlap)
+      ) {
+        errors.push(
+          `${where}.overlap: the nodes it passes over or into on purpose, an id or a list of them, or null to end it`,
         );
       }
       numbersShape(step, where, errors);

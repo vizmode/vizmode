@@ -73,7 +73,8 @@ import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
 import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
 import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
-import { lint } from "./lint.ts";
+import { isStandard, lint, lintBounds } from "./lint.ts";
+import { TITLE } from "./beat.ts";
 import { citeMarks } from "./cite.ts";
 import type {
   Clip,
@@ -1395,6 +1396,8 @@ function evaluatePass(
   };
   const unblended = new Set<string>();
   const placed = new Map<string, Placed>();
+  // The scene's title, which nodes sized to their room keep under.
+  const title = byId.get(TITLE)?.fixed === true ? TITLE : undefined;
   const nodeMarks = new Map<string, Mark[]>();
   const badges = new Map<string, Mark[]>();
   const painted = new Map<string, Painted | undefined>();
@@ -1584,6 +1587,9 @@ function evaluatePass(
           );
         }
         box = { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! };
+        if (options.lint !== false && !isStandard(node.use, library)) {
+          lintBounds(id, marks, box, issues);
+        }
       }
       let lens: Lens | undefined;
       if (comp.lens !== undefined && d.versions === undefined) {
@@ -2107,6 +2113,7 @@ function evaluatePass(
         }),
         placed,
         [],
+        title,
       );
       let changed = false;
       for (const [id] of free) {
@@ -2132,7 +2139,7 @@ function evaluatePass(
         entries = entriesOf();
       }
     }
-    let transforms = solveLayout(entries, placed, issues);
+    let transforms = solveLayout(entries, placed, issues, title);
     // Nodes caught mid-move are pinned where they are along the way,
     // and the layer is solved again around them, so whatever is placed
     // against them, or arranged by them, follows them there.
@@ -2180,6 +2187,7 @@ function evaluatePass(
           entries.map((e) => ({ ...e, places: pins.get(e.id) ?? e.places })),
           placed,
           [],
+          title,
         );
       }
     }

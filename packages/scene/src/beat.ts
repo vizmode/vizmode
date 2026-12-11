@@ -171,6 +171,14 @@ export interface SetStep extends Timing {
    * across by default.
    */
   readonly via?: "arc" | readonly string[];
+  /**
+   * Nodes it passes over or into on purpose, as Callouts' "open" names
+   * what its leaders may cross: a bill dropped into a hopper, a copy
+   * flown onto the one it merges with. The warnings of the two
+   * overlapping are off from this step until a later set gives the node
+   * a new place; null ends it sooner.
+   */
+  readonly overlap?: string | readonly string[] | null;
 }
 
 export interface RemoveStep extends Timing {
@@ -1377,6 +1385,9 @@ export function applyChange(
     if (step.via !== undefined) {
       checkVia(step, ids);
     }
+    if (step.overlap !== undefined && step.overlap !== null) {
+      checkOverlap(step, ids);
+    }
     const nodes = scene.nodes.map((n) =>
       targets.includes(n.id) ? setNode(n, step, library) : n,
     );
@@ -1851,6 +1862,43 @@ function checkVia(step: SetStep, ids: ReadonlySet<string>): void {
 }
 
 /**
+ * What a set says its node passes over or into on purpose: other nodes
+ * in the scene, whole, since the warnings it quiets are between nodes.
+ */
+function checkOverlap(step: SetStep, ids: ReadonlySet<string>): void {
+  const named = step.overlap;
+  if (
+    !(typeof named === "string" || Array.isArray(named)) ||
+    asList(named as string | readonly string[]).some(
+      (v) => typeof v !== "string",
+    )
+  ) {
+    throw new BeatError(
+      `"overlap" names the nodes it passes over or into on purpose, an id or a list of them: {"set": "bill", "place": {"inside": "hopper"}, "overlap": "hopper"}`,
+    );
+  }
+  for (const name of asList(named as string | readonly string[])) {
+    const { node, part } = splitPart(name);
+    if (!ids.has(node)) {
+      throw new BeatError(
+        `"overlap" names "${name}", but there is no node "${node}"${suggest(node, [...ids])}`,
+        node,
+      );
+    }
+    if (part !== undefined) {
+      throw new BeatError(
+        `"overlap" names "${name}", a part; name the whole node, "${node}", since what it quiets is between nodes`,
+      );
+    }
+    if (asList(step.set).includes(node)) {
+      throw new BeatError(
+        `"overlap" names "${name}", which is the node it is set on; name the others it passes over or into`,
+      );
+    }
+  }
+}
+
+/**
  * A set's change to a list of labels or notes, item by item rather
  * than the list sent again whole: {"add": [...], "drop": ["albumen"]}.
  * Only an object with nothing but those two keys is one, so no prop
@@ -2084,6 +2132,17 @@ function setNode(n: SceneNode, step: SetStep, library: Library): SceneNode {
     out = rest;
   } else if (step.within !== undefined) {
     out = { ...out, within: step.within };
+  }
+  // An overlap declared holds through the step and where it lands the
+  // node, until a later set sends it somewhere else.
+  if (
+    step.overlap === null ||
+    (step.overlap === undefined && step.place !== undefined)
+  ) {
+    const { overlap: _, ...rest } = out;
+    out = rest;
+  } else if (step.overlap !== undefined) {
+    out = { ...out, overlap: asList(step.overlap) };
   }
   if (step.backdrop !== undefined) {
     out = { ...out, backdrop: step.backdrop };
