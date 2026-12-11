@@ -624,11 +624,10 @@ void suite("the review command's arguments", () => {
     ]);
     assert.deepEqual(
       positionalsLast(["hold", "--reason", "-- not yet", "-a", "--yes"]),
-      ["--reason", "-- not yet", "--yes", "--", "hold", "-a"],
+      ["--reason=-- not yet", "--yes", "--", "hold", "-a"],
     );
     assert.deepEqual(positionalsLast(["page", "-x", "-o", "s.html"]), [
-      "-o",
-      "s.html",
+      "--out=s.html",
       "--",
       "page",
       "-x",
@@ -638,5 +637,29 @@ void suite("the review command's arguments", () => {
       "--",
       "list",
     ]);
+  });
+
+  // A gallery id as an option's value: one in 64 begins with "-", and
+  // parseArgs refused it as ambiguous, so `import --into` of such a
+  // story was a usage error (exit 2) before anything ran (#210).
+  void test("a gallery id that begins with a dash is an option's value", async () => {
+    assert.deepEqual(
+      positionalsLast(["import", "dots-2", "--into", "-qw9bZYowFL0", "--yes"]),
+      ["--into=-qw9bZYowFL0", "--yes", "--", "import", "dots-2"],
+    );
+    let err = "";
+    const code = await runReview(
+      ["import", "dots-2", "--into", "-qw9bZYowFL0", "--yes"],
+      {
+        fetch: () => Promise.reject(new Error("nothing is sent")),
+        origin: MCP,
+        token: TOKEN,
+        out: () => undefined,
+        err: (t) => (err += t),
+        sessions: await tempDir("vizmode-import-args-"),
+      },
+    );
+    assert.equal(code, 1, err);
+    assert.match(err, /^no session dots-2 in /);
   });
 });

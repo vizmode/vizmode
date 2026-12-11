@@ -2026,3 +2026,27 @@ Not changed: scene_export's description, for the portal's suggestion to "referen
 - **`mcp/test/annotations.test.ts`** lists both endpoints' tools to Claude Code and to claude.ai.
 - **`mcp/e2e/unvoiced.e2e.ts`** drives `/unvoiced` as claude.ai and mounts its view in Claude's host harness, in Chromium and WebKit, desktop and phone, light and dark. It checks the pill, the sheet, the one button opening `/mcp#narration`, and the root's view showing no pill, with axe clean.
 - **The whole run** (local; nothing deployed): `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,197 tests, 3,196 pass and 1 skipped. The unvoiced, interface, voice-minutes and share-view e2e suites: 27 of 27. The production deploy's dry run bundles vizmode-mcp with `nodejs_als`.
+
+## The hosted viewers' races, and numbered messages (#210, 2026-12-11)
+
+#210 found three races in the local window (notebooks/viewer.md). Fixes 1 and 2 are in the shared viewer. Fix 3 numbered the messages only on host-local's channel. So the question was which of the three the hosted path has.
+
+**The owner's page** (the site's player, or this Worker's `/s/:id` in development) uses the same `Connection` as the local window. It reads `/api/sessions/:id`: viewer-api.ts → StoryDomain.viewerState. Its socket is `/api/sessions/:id/live`: viewer-api.ts → StoryDomain.fetch → `ViewerOps.accept` → `acceptWebSocket`. The read and the socket are separate events to the story's object, and the object doesn't hold one off while the other runs. Input gates hold events back only while storage is awaited, and these paths await RPC:
+- **The word that a voice is on its way, before its turn: possible.** Core's commit tells `speaking` as it claims the lines (session.ts, `#claim` after `beats.push`). It tells `beat` only after `await this.host.store.save(...)` and `await this.#seriesAfter(...)`. Here `save` awaits `MediaOps.hold` (story-ops.ts's `storeOf`), an RPC to the asset shard (media-ops.ts's `AssetClient.holdAssets`) whenever the record names a key the story doesn't hold yet, such as a new picture or speech cached from another story. And `#seriesAfter` RPCs to the series when the beat names one. A socket accepted in that gap hears the turn without the word.
+- **A turn lost between the read and the socket: possible.** `viewerState` read the record from SQL and then awaited `#sessionOf` and `session.opened()`, which asks the usage meter by RPC. A commit, and its messages, could land between the read and the socket's accept. The shared viewer's fix 1 covers it.
+- **A catch-up against live messages: possible.** It is the same split as locally: the state comes by one route and the messages by another. Fix 2 in the shared viewer covers the turn taken away. Undoing a newer word needs the numbers.
+- **And the state contradicted itself.** `viewerState` took its beats from the record read first, and the lines on their way after the waits.
+
+**Claude's in-chat views** (`McpSource`) don't listen: they look with `scene_view_state`, so no message can be missed or reordered. But that tool (core's tools.ts) read the lines on their way, then awaited the story's events, then sent the beats as they were by then. A beat committed in that wait was sent without its lines on their way, and the view played it at once, with captions. This is the same in a local MCP app. Now the beats and the lines on their way are read at one moment, after the last wait, and so is the stamp. host-local's `speaking.test.ts` holds `readEvents` and commits meanwhile: without the change the state's `speaking` is missing.
+
+**The remedy here, as on host-local:**
+- The viewer aspect numbers every message: viewer-ops.ts's `SocketChannel` and viewer-sql.ts's `ViewerSeq`, a new migration in `migrations/viewer`.
+- The count is kept in the story's SQLite, not in memory: the object leaves memory with its sockets open, and a count started again at 1 would have a view drop every message as already held.
+- `viewerState` reads the session's record, the lines on their way and the count at one moment, after its last wait (story-ops.ts's `viewerState` takes them from a function it calls then).
+
+**The test** (`mcp/test/live-numbers.test.ts`, the test voice taking 1.5 s a line, behind the network guard):
+- Messages are numbered one by one, on from the count the state held when it was read, and the word comes before its turn.
+- A state read at any moment holds the beat with its line on its way until the audio is in. One read once all is told says the last message's number.
+- After the object is evicted with its sockets hibernated, the next message is numbered on, for the socket kept and for a new one.
+
+Without the numbering, the state has no count and the test fails at its first assertion. With a count kept in memory, the eviction would start it again.
