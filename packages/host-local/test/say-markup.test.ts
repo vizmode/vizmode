@@ -8,9 +8,6 @@
  */
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { suite, test } from "node:test";
 import type { Pronunciation, Speech, TTSProvider } from "@vizmode/core";
 import { Session } from "@vizmode/core";
@@ -22,9 +19,10 @@ import {
 } from "@vizmode/scene";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-say-"));
+const root = await tempDir("vizmode-say-");
 let counter = 0;
 
 /** A voice that takes `pronunciation`, a tenth of a second a character. */
