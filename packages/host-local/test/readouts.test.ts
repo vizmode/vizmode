@@ -115,13 +115,13 @@ void suite("lean readouts", () => {
       const sent = JSON.stringify(beat).length;
       const checked = await s.check(beat);
       assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
-      const r = await s.submit({ checked: true });
+      const r = await s.submit({ checked: checked.check });
       assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
       const full = await s.snapshot({ full: true });
       const brief = await s.snapshot();
       assert.ok(brief.length < full.length);
       before += sent + sent + full.length + full.length;
-      now += sent + JSON.stringify({ checked: true }).length;
+      now += sent + JSON.stringify({ checked: checked.check }).length;
       now += r.snapshot.length + brief.length;
       if (r.beat === "b1") {
         assert.match(r.snapshot, FULL);
@@ -178,15 +178,18 @@ void suite("lean readouts", () => {
       assert.equal(checked.isError, false, checked.text);
       // Clean, it says how to commit it; with warnings, how to fix it
       // in place (mcp.test.ts pins the clean one's words).
-      assert.match(
-        checked.text,
-        /Commit it: scene_beat \{"checked": true\}\.|^Fix it without resending it: /m,
-      );
-      const second = await call("scene_beat", { checked: true });
+      const id =
+        /(?:Commit it: scene_beat \{"checked": |^Fix it without resending it: "checked": )"(c[0-9a-f]{6})"/m.exec(
+          checked.text,
+        )?.[1];
+      assert.ok(id !== undefined, checked.text);
+      const second = await call("scene_beat", { checked: id });
       assert.equal(second.isError, false, second.text);
       assert.match(
         second.text,
-        /^ok: committed b2\. It is the beat the last scene_check sent\. /,
+        new RegExp(
+          `^ok: committed b2\\. It is check ${id}'s beat, which begins "Then comes fetch, the stage that does its share\\."\\. `,
+        ),
       );
       assert.match(second.text, BRIEF);
       assert.doesNotMatch(second.text, STEPS);
@@ -214,7 +217,7 @@ void suite("lean readouts", () => {
       });
       assert.match(
         bad.text,
-        /^Fix it without resending it: "checked": true with "edits" to this beat, in scene_check or scene_beat\.$/m,
+        /^Fix it without resending it: "checked": "c[0-9a-f]{6}" with "edits" to this beat, in scene_check or scene_beat\.$/m,
       );
       // Edits to it that are refused are not kept, and it says so.
       const refusedEdit = await call("scene_check", {
@@ -224,7 +227,7 @@ void suite("lean readouts", () => {
       assert.equal(refusedEdit.isError, true);
       assert.match(
         refusedEdit.text,
-        /^Nothing this call sent was kept: the checked beat and the pending components are as they were before it, /m,
+        /^Nothing this call sent was kept: check c[0-9a-f]{6} and the pending components are as they were before it, /m,
       );
       const fixed = await call("scene_beat", {
         checked: true,
@@ -233,7 +236,7 @@ void suite("lean readouts", () => {
       assert.equal(fixed.isError, false, fixed.text);
       assert.match(
         fixed.text,
-        /^ok: committed b3\. It is the beat the last scene_check sent, with 1 edit\. /,
+        /^ok: committed b3\. It is check c[0-9a-f]{6}'s beat, with 1 edit, which begins "x"\. /,
       );
 
       // scene_new and scene_open are a conversation's first readout of

@@ -124,11 +124,10 @@ function storeOf(context: Story.Context): SessionStore {
       StorySql.replacePending(context.storage, ref, pending);
       return Promise.resolve();
     },
-    // The latest check's beat likewise, for scene_beat's "checked".
-    loadChecked: () =>
-      Promise.resolve(StorySql.selectChecked(context.sql, ref)),
-    saveChecked: (checked) => {
-      StorySql.replaceChecked(context.sql, ref, checked);
+    // The checks held likewise, for scene_beat's "checked".
+    loadChecks: () => Promise.resolve(StorySql.selectChecks(context.sql, ref)),
+    saveChecks: (checks) => {
+      StorySql.replaceChecks(context.storage, ref, checks);
       return Promise.resolve();
     },
   };
