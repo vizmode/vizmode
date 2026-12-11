@@ -32,7 +32,6 @@ let counter = 0;
 
 /** A voice that answers each line when the test lets it, or fails it. */
 class HeldVoice implements TTSProvider {
-  readonly voiceKey = "test:held-voice";
   readonly asked: string[] = [];
   readonly #waiting = new Map<
     string,
@@ -65,7 +64,6 @@ class HeldVoice implements TTSProvider {
 
 /** A voice that answers at once. */
 const prompt: TTSProvider = {
-  voiceKey: "test:prompt-voice",
   speak(text) {
     const chars = Array.from(text);
     return Promise.resolve({
@@ -303,7 +301,6 @@ void suite("a line's audio stored", () => {
     let down = true;
     const asked: string[] = [];
     const voice: TTSProvider = {
-      voiceKey: "test:stored-voice",
       speak(text, context) {
         asked.push(text);
         return prompt.speak(text, context);

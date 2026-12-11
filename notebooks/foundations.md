@@ -261,3 +261,75 @@ Haiku 5.5, the production reviewer, ran 3 times on it and on the lexicon's `spok
   - The live e2e passed 18 of 20, the new `<say>` test among them. Its two sound tests timed out waiting for audio on a loaded machine. Each passed twice when run again, and the click test also passed on the branch's base.
   - The hosted voice-minutes, publish and unvoiced e2e passed 9 of 10. An axe color-contrast finding on the unvoiced sheet, phone, dark, WebKit, cleared when it was run again.
 - **No test reached ElevenLabs or Anthropic.** The one deliberate model run was the review eval above.
+
+## Voices as keys of ours, and a voice for each story (2026-12-11)
+
+**Why.** The user asked to remove every hard-coded notion of one voice and to give each story a voice of its own, falling back to a default. The list of voices is not chosen and there is no control for it yet, so this is groundwork. The coordinator decided the design, and I made the smaller calls below. Branch `voices-groundwork`.
+
+**Was there ever another voice?** No. Every line VizMode has voiced was made by Elise (`EST9Ui6982FZPSi7gCHi`) on `eleven_v4_turbo`:
+- `DEFAULT_VOICE` and `DEFAULT_MODEL` held those two values from the commit that added them (`dde47d28`, 2026-12-05) until this change, and no commit changed them;
+- no `wrangler.jsonc` ever set `VIZMODE_VOICE` or `VIZMODE_MODEL` (`git log -S` finds only `VIZMODE_VOICE_CONCURRENCY`), and the production worker's secrets are `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY` and `VIZMODE_REVIEW_TOKEN` (`wrangler secret list --env production`);
+- `.mcp.json` passes only the key, and George and Alice (above) were voiced only by the probe scripts.
+
+Until now the hosted tests set `VIZMODE_VOICE=test-voice`, but only behind the network guard, and only for recorded narration; they no longer set it, and their recordings are cached under Elise's name as the service's are. So audio with no voice recorded is taken as Elise's on v4 Turbo, and that is true.
+
+**The catalog.** `core/src/voices.ts` maps keys of ours to a provider, its voice id, its model, a name, and how the voice takes a pronunciation (`pronunciationOn(model)`, so the measurement above still decides it). Its one entry is `"elise"`, which is also the default. `resolveVoice(key)` gives the default for no key. A key the catalog lacks, such as a voice since retired, also gets the default, with one note on the server's log per session, and never fails. Stored data names voices only by our key:
+- `SessionRecord.voice`, absent for the default;
+- each line's `voice` and `model`, set when its audio is stored and cleared with it;
+- `PublicStory.voice` and `StoryBundle.voice`, so forks and exported pages carry it;
+- the hosted `Story.voice` column (migration story/0011).
+
+No provider id is stored anywhere. A line with audio and no `voice` was made by `LEGACY_VOICE`, Elise on v4 Turbo.
+
+**The speech client takes no voice.** `TTSProvider` is now only `speak(text, {voice, previous, next, speed})`, and `voiceKey` and `pronunciation` are gone from it. The session resolves the story's voice through the host's catalog (`Host.voices`, the module's `VOICES` unless a test or `VIZMODE_VOICE` gives another) and names it on every request. `ElevenLabs` sends that voice's id in the URL and its model as `model_id`. Pronunciation follows the story's voice too: `#pronunciation()` is the voice's own, and still "respelling" where the host voices nothing. The review workflow and `review-eval` take the pronunciation from the story's voice in its public form, not from the service's model.
+
+**The audio cache.** An audio key is the digest of the voice's cache name, the neighbors, the text sent and the pace. `voiceCacheName` is `voice:<key>:<model>`, so two voices, or one voice on two models, never share audio. Elise on v4 Turbo keeps the name its audio was always cached under, `elevenlabs:EST9Ui6982FZPSi7gCHi:eleven_v4_turbo`. That name is a fixed string now, not built from the catalog's id. So every key already stored, locally and in R2, is found again, and no line is paid for twice. I chose this over a clean break, which would have voiced again, at the owner's cost, every line a lexicon revert, an audience change back or a re-added line would otherwise have found.
+
+**A line in another voice.** `inVoice(line, voice)` compares only our keys. A voice moved to a newer model keeps its lines, since the model is not the voice. `Session.otherVoiceLines()` lists the lines narrated in a voice other than the story's. `Session.voice()` counts them in `held`, as lines waiting for narration, and also reports them as `otherVoice`, absent when there are none. Nothing voices them again on its own:
+- `revoice`, `opened` and `narrate` still take only lines with no audio;
+- `#speak` asks only for lines with no audio;
+- a replacement keeps a kept line's audio and the voice that made it.
+
+The tests check each of these paths.
+
+**Setting a story's voice.** `Session.setStoryVoice(key | null)` is the only way. It checks the key against the catalog, refuses one the catalog lacks in words, stores the change, and tells the views the voice state. No tool, parameter or view sets it. The smallest future surfaces would be:
+- `"story": {"voice": "<key>"}` on `scene_beat`, checked like `audience`, with the readout saying which lines are now in another voice;
+- an owner-only choice in the captions popover, through the story's own route, calling `setStoryVoice`.
+
+**`VIZMODE_VOICE` kept, `VIZMODE_MODEL` removed.** Locally, `VIZMODE_VOICE` names a catalog key (`voicesFromEnv`, `withDefaultVoice`) that tells every story with no voice of its own in that voice. It is the one way to hear a catalog voice end to end before anything can choose it. A provider id there is refused with a note, and the default stays. A model is part of a voice's entry, so `VIZMODE_MODEL` would only make lines labeled Elise on a model the catalog doesn't pair with her; it is gone. The hosted service takes neither: its `Env` has no voice variables, and every story's voice is its own.
+
+**Left for the narration-on-request branch.** Its code should read three things:
+- `Session.otherVoiceLines()` for which lines to offer, and `voice().otherVoice` for how many;
+- `held - (otherVoice ?? 0)` for lines that play with captions, since `minutes.ts`'s "Captions only" reads `held` and other-voice lines play in their old voice;
+- `inVoice(line, session.storyVoice())` per line.
+
+To narrate such lines again on request, it must give `#speak` those lines as wanted, or clear their speech the way `#pronounce` does. The new audio then records the story's voice. Nothing here voices them.
+
+**Tests.** `core/test/voices.test.ts` covers:
+- resolving a key, and falling back with a note for one the catalog lacks;
+- `VIZMODE_VOICE`'s default;
+- `LEGACY_VOICE` for old audio;
+- that a model is not a voice;
+- cache names by voice and model, Elise's kept;
+- that ElevenLabs is sent each voice's id and model;
+- the voice in a public form and a fork.
+
+`host-local/test/story-voice.test.ts` covers:
+- a story with no voice told in Elise;
+- a story with a voice sending its id and model, stored by key only and kept on reopening;
+- refusal of a key the catalog lacks;
+- a retired voice falling back with one note;
+- audio keys that differ by voice and match within one;
+- old audio counting as Elise's;
+- other-voice lines among `held`, and never voiced again by `opened`, `revoice`, `narrate`, a later beat or a replacement;
+- the voice in an export;
+- a story with no speech.
+
+The speech fakes lost `voiceKey`. The ones that set `pronunciation` now give a catalog of one voice. The hosted tests no longer set `VIZMODE_VOICE` or `VIZMODE_MODEL`.
+
+**Checks:**
+- build, check and lint exit 0;
+- the unit suite ran 3,563 tests, with 3,562 passed and 1 skipped;
+- the hosted e2e passed 65 of 65, with recorded narration behind the network guard;
+- host-local's e2e, the live one among them, passed 93 of 93 through the fake voice;
+- no test reached ElevenLabs or Anthropic.

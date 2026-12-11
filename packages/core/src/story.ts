@@ -34,6 +34,11 @@ export interface StoryBundle {
    * shows it until the story is played.
    */
   readonly poster?: { readonly beat: string; readonly at: string };
+  /**
+   * The voice the story is told in, by our key (voices.ts); absent for
+   * the default. Each line's audio says which voice made it.
+   */
+  readonly voice?: string;
   readonly beats: readonly BeatEntry[];
   /**
    * The library versions the beats render with, compiled code only: a
@@ -161,6 +166,7 @@ export async function storyBundle(session: Session): Promise<StoryBundle> {
     ...(poster === undefined
       ? {}
       : { poster: { beat: poster.beat, at: poster.at } }),
+    ...(record.voice === undefined ? {} : { voice: record.voice }),
     beats,
     libraries,
     audio,

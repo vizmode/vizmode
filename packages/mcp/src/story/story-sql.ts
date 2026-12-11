@@ -22,6 +22,7 @@ import migration0007 from "../../migrations/story/0007-named.sql";
 import migration0008 from "../../migrations/story/0008-checked.sql";
 import migration0009 from "../../migrations/story/0009-held-checks.sql";
 import migration0010 from "../../migrations/story/0010-drafts.sql";
+import migration0011 from "../../migrations/story/0011-voice.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Story from "./story.ts";
@@ -37,6 +38,7 @@ const storyMigrations: readonly Migration[] = [
   { aspect: "story", version: 8, name: "checked", sql: migration0008 },
   { aspect: "story", version: 9, name: "held-checks", sql: migration0009 },
   { aspect: "story", version: 10, name: "drafts", sql: migration0010 },
+  { aspect: "story", version: 11, name: "voice", sql: migration0011 },
 ];
 
 interface StoryRow {
@@ -56,6 +58,7 @@ interface StoryRow {
   readonly confidence: string | null;
   readonly sourcesCard: number | null;
   readonly named: string | null;
+  readonly voice: string | null;
 }
 
 function selectStory(sql: SqlStorage): Story.Val | undefined {
@@ -89,7 +92,7 @@ function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
     sql,
     "SELECT storyId, studioId, created, title, description, poster, " +
       "eventsSeen, replies, pronounce, sources, audience, category, " +
-      "forkedFrom, confidence, sourcesCard, named " +
+      "forkedFrom, confidence, sourcesCard, named, voice " +
       "FROM Story WHERE storyId = ?",
     ref.storyId,
   );
@@ -173,6 +176,7 @@ function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
           >,
         }),
     ...(row.sourcesCard === 1 ? { sourcesCard: true } : {}),
+    ...(row.voice === null ? {} : { voice: row.voice }),
     ...(row.named === null
       ? {}
       : {
@@ -254,7 +258,8 @@ function writeRecord(sql: SqlStorage, record: SessionRecord): void {
     "UPDATE Story SET title = ?, description = ?, poster = ?, " +
       "eventsSeen = ?, replies = ?, pronounce = ?, sources = ?, " +
       "audience = ?, category = ?, forkedFrom = ?, confidence = ?, " +
-      "sourcesCard = ?, named = ?, everCommitted = MAX(everCommitted, ?) " +
+      "sourcesCard = ?, named = ?, voice = ?, " +
+      "everCommitted = MAX(everCommitted, ?) " +
       "WHERE storyId = ?",
     record.title ?? null,
     record.description ?? null,
@@ -269,6 +274,7 @@ function writeRecord(sql: SqlStorage, record: SessionRecord): void {
     record.confidence ?? null,
     record.sourcesCard === true ? 1 : null,
     record.named === undefined ? null : JSON.stringify(record.named),
+    record.voice ?? null,
     record.beats.length > 0 ? 1 : 0,
     id,
   );

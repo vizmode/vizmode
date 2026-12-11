@@ -378,9 +378,9 @@ export default component({
   void test("speaks each line with its neighbors as context and tells viewers", async () => {
     const calls: { text: string; previous?: string; next?: string }[] = [];
     const fake: TTSProvider = {
-      voiceKey: "fake",
       speak: (text, context): Promise<Speech> => {
-        calls.push({ text, ...context });
+        const { voice: _, ...around } = context;
+        calls.push({ text, ...around });
         const chars = Array.from(text);
         return Promise.resolve({
           audio: new Uint8Array([1, 2, 3]),
@@ -421,7 +421,6 @@ export default component({
     let open = 0;
     let refused = 0;
     const strict: TTSProvider = {
-      voiceKey: "strict",
       async speak(text): Promise<Speech> {
         if (open >= 2) {
           refused++;
@@ -1146,9 +1145,9 @@ async function threeBeats(tts: TTSProvider | null = null) {
 function recordingTts() {
   const calls: { text: string; previous?: string; next?: string }[] = [];
   const tts: TTSProvider = {
-    voiceKey: "fake",
     speak: (text, context): Promise<Speech> => {
-      calls.push({ text, ...context });
+      const { voice: _, ...around } = context;
+      calls.push({ text, ...around });
       const n = text.length;
       return Promise.resolve({
         audio: new TextEncoder().encode(text),

@@ -22,7 +22,6 @@ const root = path.join(home, "sessions");
 
 /** A voice that says each line as its own bytes, a tenth of a second a character. */
 const tts: TTSProvider = {
-  voiceKey: "fake",
   speak: (text): Promise<Speech> => {
     const chars = Array.from(text);
     return Promise.resolve({

@@ -27,8 +27,6 @@ import { localHost } from "../../host-local/src/host.ts";
 import { FileStore } from "../../host-local/src/store.ts";
 import type { Recorded } from "./narration.ts";
 import {
-  MODEL,
-  VOICE,
   narrated,
   recordNarration,
   replay,
@@ -114,8 +112,6 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: {
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
         },
       });
       await seed(s, recorded);

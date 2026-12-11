@@ -24,7 +24,6 @@ import { localHost } from "../src/host.ts";
 
 /** Speech that says each line as a quiet tone, a tenth of a second a character. */
 const tts: TTSProvider = {
-  voiceKey: "tone",
   speak: (text): Promise<Speech> => {
     const chars = Array.from(text);
     return Promise.resolve({

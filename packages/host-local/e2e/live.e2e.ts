@@ -22,7 +22,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { Page } from "playwright-core";
-import { DEFAULT_MODEL, DEFAULT_VOICE } from "@vizmode/core";
+import { VOICES } from "@vizmode/core";
 import type { Beat } from "@vizmode/scene";
 import {
   EMPTY_SCENE,
@@ -545,12 +545,14 @@ void suite("live loop", () => {
         log.some((e) => e.kind === "ended" && e.beat === "b1"),
       );
       // The voice, ElevenLabs' own client talking to the fake, was sent
-      // the IPA in slashes inside double quotes, as v4 Turbo takes it.
+      // the IPA in slashes inside double quotes, as v4 Turbo takes it, in
+      // the default voice's id on its model, from the catalog.
+      const elise = VOICES.voices[VOICES.default]!;
       const sent =
         'An old sign, the star: its Sumerian word was "/ɑːn/", meaning sky.';
       assert.deepEqual(
         voice.spoken.filter((l) => l.text.startsWith("An old sign")),
-        [{ voice: DEFAULT_VOICE, model: DEFAULT_MODEL, text: sent }],
+        [{ voice: elise.id, model: elise.model, text: sent }],
       );
       // The step at the caption's second "an" starts when the voice
       // begins what it was sent for it, the opening quote.
