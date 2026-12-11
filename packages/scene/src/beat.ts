@@ -2725,7 +2725,24 @@ function findWord(
       `"${ref}" names a word, but there is no line yet; put the change after a say`,
     );
   }
-  return findAmong(ref, text, [line], `line ${line.id}`);
+  // A word the step's own line never says but another line does: say
+  // which, and how to name it there.
+  const said = (l: Line) => l.words.some((w) => w.text === bare(text));
+  const others =
+    colon > 0 || said(line) ? [] : [...lines.values()].filter(said);
+  return findAmong(
+    ref,
+    text,
+    [line],
+    `line ${line.id}`,
+    others.map((l) => l.id),
+  );
+}
+
+/** A word as a line has it, without "#n" or capitals. */
+function bare(text: string): string {
+  const hash = text.lastIndexOf("#");
+  return (hash > 0 ? text.slice(0, hash) : text).toLowerCase();
 }
 
 /**
@@ -2745,12 +2762,16 @@ export function findBeatWord(
   return findAmong(ref, ref, lines, "the beat's narration");
 }
 
-/** Finds `word` or `word#n` in some lines, or says what words there are. */
+/**
+ * Finds `word` or `word#n` in some lines, or says what words there are,
+ * or, for a word found nowhere there, which `elsewhere` lines say it.
+ */
 function findAmong(
   ref: string,
   word: string,
   lines: readonly Line[],
   where: string,
+  elsewhere: readonly string[] = [],
 ): { line: Line; word: number } {
   let text = word;
   let occurrence = 1;
@@ -2821,6 +2842,12 @@ function findAmong(
   if (forms.length > 1) {
     throw new BeatError(
       `"${text}" is not a word of ${where}, which says ${forms.length === 2 ? "both " : ""}${quoteWords(forms)}; name the one you mean`,
+    );
+  }
+  if (elsewhere.length > 0) {
+    const names = elsewhere.slice(0, 3).map((id) => `"${id}:${word}"`);
+    throw new BeatError(
+      `"${text}" is not a word of ${where}; it is in ${elsewhere.slice(0, 3).join(" and ")}, so write ${names.join(" or ")} to time it there`,
     );
   }
   const words = [...new Set(lines.flatMap((l) => l.words.map((w) => w.text)))];

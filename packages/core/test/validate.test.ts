@@ -210,7 +210,7 @@ void suite("validating the order steps play in", () => {
     ]);
     assert.match(
       errors.join("\n"),
-      /as played, after step 4 \(add "row"\): node "row": prop "items": arranges "p1", but there is no such node; it plays before step 2 \(add "p1"\) and step 3 \(add "p2"\), written ahead of it/,
+      /as played, after step 4 \(add "row"\): node "row": prop "items": arranges "p1", but there is no such node; it starts as l1 begins, so it plays before step 2 \(add "p1"\) at "do" \(word 6 of l1\) and step 3 \(add "p2"\) at "re" \(word 7 of l1\), written ahead of it/,
     );
     // Written in the order they play, it is fine.
     const inOrder = await check([
@@ -250,7 +250,7 @@ void suite("validating the order steps play in", () => {
     const { errors } = await said("effort");
     assert.match(
       errors.join("\n"),
-      /it plays before step 4 \(add "c"\), written ahead of it\. "effort" is the first "effort" in line l1, before it; write "effort#2" for the one after\. Time it later, or move what it needs earlier/,
+      /it starts at "effort" \(word 1 of l1\), so it plays before step 4 \(add "c"\) at "connector" \(word 6 of l1\), written ahead of it\. "effort" is the first "effort" in line l1, before it; write "effort#2" for the one after\. Time it later, or move what it needs earlier/,
     );
     // Written so, it plays in order.
     assert.deepEqual((await said("effort#2")).errors, []);

@@ -616,7 +616,7 @@ void suite("text against text, outlines, and boxes", () => {
       // box stood taller than the slab and none was found to hold it.
       assert.match(
         warnings(slab(angle, long - 0.4, tall + 0.1)),
-        /node "s": its text "a leaning slab" runs 0\.2\d? past the edge of "s\.body", the shape it sits in; shorten it, make it smaller, or widen the shape/,
+        /node "s": its text "a leaning slab" runs 0\.2\d? past the edge of "s\.slab\.body", the shape it sits in; shorten it, make it smaller, or widen the shape/,
         `${angle}°`,
       );
     }

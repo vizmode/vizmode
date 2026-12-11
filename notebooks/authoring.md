@@ -1974,3 +1974,90 @@ From three reports, all acknowledged already: "How to tie a bowline" (699cbdc2, 
 - A Knot or Rope helper, and the Writing report's Glyph component. Strokes drawn on in order can now be strands, each with a progress staggered off one param.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,337 tests: 3,336 passed and 1 was skipped. The new tests cover progress and the tip anchors, stretch colors, the bowline's crossing on shared points with its exact points, crossings along vertical segments, and the warning. No test reached ElevenLabs or Anthropic.
+
+## Warnings and errors that name the cause and the fix (#192; 2026-12-11)
+
+Seven gaps from nine hosted reports of 2026-12-11 UTC:
+- "Compound interest vs. inflation" (0ef5b0ad, 0fe0318c);
+- "Double Slit" (2410af47);
+- "How Birds Descended" (cffdcff7);
+- "How a Bill Becomes Law" (a9d6f862);
+- "From flashlight to transistor switch" (f08d3782);
+- "Seasons" (d96b8433);
+- "Four chambers" (4c07d5e3);
+- "bridge truss" (b106e504).
+
+Each cost one to three check rounds. Branch `issue-192-cause-and-fix`. Every case is rebuilt in a few small beats in `host-local/test/causes.test.ts`, with the message main gave written above what it says now.
+
+**A layout warning names the node whose change caused it** (`core/src/causes.ts`). `validateStates` calls it on every frame whose warnings it keeps: the end, each resting state as played, and each animation's samples.
+- **The victim.** Each node a warning names, its own and those quoted in it, is tried in turn.
+  - No step may have changed it since it was placed (`#placedAt`: the last step whose state holds another spec of it, or the beat's start).
+  - Its box must have moved since that state, without changing size. A node whose own content changed, as a counter's text grows, changes size, and is a cause, never a victim.
+- **What moved it.** Something its place depends on must have moved too (`#dependsOn`): what it is drawn from or placed against (`Frame.drawnFrom`), and the layouts that arrange it, with their other items.
+- **The cause** is followed back through those (`#roots`, four links at most). It ends at a node a step changed or added since, or at one that changed with nothing it depends on changing, as a plot does when a param it reads animates.
+- **The cause's change** is read from the frames of the script's states: the steps in whose states its box changed (none named past two), and how it changed ("grew 0.72 taller", "moved 0.5 left", "was added").
+- **Which part grew it.** Most of the cause's elements may keep their size and shift alike, as a plot's axes and ticks shift together when its place moves it. Where they do, that shift says where the old box went, and a text of the cause that now lies past the old box is named, with how far.
+- **Callouts.** A node that keeps clear of its neighbors (`neighbors: true`) changes size as its labels move, so it is held to more:
+  - the same labels must be drawn;
+  - its labels must have moved;
+  - either what they label moved ("follows") or a node now comes near where they stood ("makes room for"), never both.
+- **Unsaid:** a cause found nowhere, a victim that changed itself, and both kinds of change near a set of labels.
+- **Before and after:**
+  - "Compound interest", rebuilt: `node "title": its text "Compound interest vs. inflation" comes within 0.14 of the text of "eq" one above the other, so the two read as one; move them at least 0.05 further apart` now ends `; "eq" moved 0.72 up because "plot" grew 0.04 wider and 0.72 taller in step 2 (animate "r"), its text "real value" now 0.66 below its old box`.
+  - "Double Slit", rebuilt: `node "names": extends 1.14 past the left edge of the camera's view, cutting its text "two slits"; move it in or make it smaller` now ends `; "names" makes room for "count", which was added in step 2 (add "count") and changed in step 3 (animate "n")`.
+  - A box that grows: `…; "eq" moved 3.75 up because "chart" grew 3.75 taller in step 2 (set "chart")`.
+
+**A word in another line** (`beat.ts`' `findWord`): a word the step's own line never says, but another line does.
+- Before: `step 3 (add "time"): "Anchiornis" is not a word of line l2. Its words: all, this, came, before, flight`.
+- After: `step 3 (add "time"): "Anchiornis" is not a word of line l2; it is in l1, so write "l1:Anchiornis" to time it there`.
+
+**Ordering errors name both words** (`validate.ts`' `playOrderErrors`, `startedAt`). The step, and each step written ahead of it that it plays before, is named with its word, the word's place in its line, and the line.
+- Before: `as played, after step 3 (add "refers"): node "refers": is placed relative to "committee", but there is no such node; it plays before step 2 (add "committee"), written ahead of it. Time it later, or move what it needs earlier`.
+- After: `…; it starts at "refers" (word 3 of l1), so it plays before step 2 (add "committee") at "committee" (word 7 of l1), written ahead of it. Time it later, or move what it needs earlier`.
+
+**A remove ahead of the set that re-places a node on it** (`placedOnRemoved`). The report asked for "time the remove later", but run, that does not fix it.
+- **Why.** Steps on one word play in the order written, and the script's own states are checked in that order too. A remove written ahead of the set leaves a state between them with the node placed against nothing, however late the remove is timed.
+- **The fix the message gives** is the one that works: write the set first, on the remove's word or an earlier one.
+- **The other order.** A set written first but timed after the remove gives the as-played error above, whose "Time it later" is then the remove's.
+- Before: `after step 2 (remove "names"): node "swToggle": is placed relative to "names", but there is no such node`.
+- After: `…; step 3 (set "swToggle") places it anew, but is written after this remove; write that set before the remove, at the remove's word or an earlier one`.
+- With no set to re-place it: `…; place "swToggle" against another node in a step before this remove, or remove it too`.
+
+**A bare value in a check's "params"** (`beat-shape.ts`). The wording follows main's, where scene_check's "sweep" draws the end at each value. A value written bare, the shape scene_frame's "params" take, gets the pointer.
+- Before: `params.t: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others`.
+- After: `…. A beat's "params" declare them; to draw it at other values without changing it, a check takes "sweep": {"t": [0.5]}`.
+- The drafts redesign (#209) changes the check's API. When it merges, this line should name whatever draws a draft at other values.
+
+**xStep beside xTicks** (`std.ts`). A set merges props, so an old xStep stays. `…; leave it out` is now `…; leave it out, or drop it with a set's "xStep": null`, on a log axis too.
+
+**Crossings say how far the words clear the line** (`lint.ts`' `clearance`).
+- **The measure.** The lint measures against the text's row, shrunk by the margin it forgives and grown by half the stroke's width. For each of the four ways the words could move, the least move that leaves every point of the line outside that box, counting the points it would meet on its way. The least of the four is said.
+- **Two letters.** Where the line only ran through two letters in the forgiven margin, the measure is from the whole row.
+- **Unsaid** when no way clears within 2.
+- Before: `node "heart": its "ivc.wall" runs through its own text "from body"; move one of them apart in its drawing`.
+- After: `…runs through its own text "from body", which clears it 0.07 higher; …`. The test moves it 0.07 and the warning goes.
+
+**A butt cap paints nothing past its end.** This is why "Four chambers" saw nothing touch.
+- **The bug.** A stroke's sample points were padded by half its width every way, so a butt-capped tube's end reached that far past its paint: 0.25 for that tube.
+- **The fix.** For a butt cap, the samples of an open subpath now stop half the width short of each end (`strokeSamples`' `trim`). Only the crossings lint pads them, so only it trims.
+- **Rebuilt:** a label clear of the end of the wall's paint warned before, and does not now.
+
+**Part paths, one form everywhere.**
+- **The canonical name** is a part's whole path from its node, "truss.webs.d10", as `listParts` nests them and the own-text warnings already wrote them.
+- **Where it changed:**
+  - the Callouts leader warnings (`nameOf`, `partName`), where a part beside the labeled one in its group was "truss.d10" while the label read "truss.webs.d9";
+  - the shape a text runs out of (`lintOverflow`), which gave its last key alone.
+- **Callouts' "open" takes paths.** It matched one key only (`isOpen`), so the paths a warning gave could not open anything. It now matches a path's keys in order, each inside the one before, as `elementEnd` does.
+- Before: `…runs through "truss.d10" and "truss.d11", … add "truss.d10", "truss.d11" to the Callouts' "open"…`.
+- After: `…runs through "truss.webs.d10" and "truss.webs.d11", … add "truss.webs.d10", "truss.webs.d11" to the Callouts' "open"…`. With those in "open", the warning goes.
+
+**Left alone:** tools.ts, primer.ts and session.ts, which #209 changes. Every change is in the scene's lint, fold and plot, and in core's validate and beat shape.
+
+**One warning, whatever the frame.** A warning with no measure is reported once by its words (`Warnings`). Its cause and its clearance can differ from one frame of a motion to the next, so its key leaves both out (`asLinted`, `CLEARANCE_CLAUSE`). A crossing seen at the end and at the samples of an animation is still one line.
+
+**Tests:** `causes.test.ts` has 12. Pinned messages that now say more were updated:
+- the play-order cases in `validate.test.ts`;
+- the crossings in `own-collisions.test.ts` and `labels.test.ts`;
+- the slab's "s.slab.body" in `lint.test.ts`, its whole path.
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). On main at eb0607f4, the unit suite ran 3,371 tests: 3,370 passed and 1 was skipped. An earlier run on c812b4b5 had one failure, `import-into.test.ts`'s refusal of a story outside the curated studio, which got exit code 2 for 1 under load. It passed alone, 6 of 6, and in every other run. No test reached ElevenLabs or Anthropic.

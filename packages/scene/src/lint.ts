@@ -1133,8 +1133,8 @@ function lintLeaders(
         : marks.find((m) => m.node === target && inElement(m, part));
     const keyed = own !== undefined;
     // The keys above the labeled part: a part beside it in the same
-    // group, the intestine beside the gizzard, is named by its own key
-    // rather than by the group they share.
+    // group, the intestine beside the gizzard, is named by its path to
+    // its own key rather than by the group they share.
     const chain =
       own === undefined
         ? []
@@ -1147,7 +1147,7 @@ function lintLeaders(
           k++;
         }
         if (k > 0 && ks[k] !== undefined) {
-          return `${m.node}.${ks[k]}`;
+          return `${m.node}.${ks.slice(0, k + 1).join(".")}`;
         }
       }
       return partName(m, keyOf(m), keys);
@@ -1283,7 +1283,8 @@ function lintLeaders(
 
 /**
  * Whether a mark is in what the leaders may cross: a node named whole,
- * or a part of one, "owl.inside", whose keyed element it is drawn under.
+ * or a part of one, "owl.inside", whose keyed element it is drawn under,
+ * or one named by its path through nested groups, "truss.webs.d9".
  */
 export function isOpen(
   open: readonly string[],
@@ -1292,10 +1293,23 @@ export function isOpen(
 ): boolean {
   return open.some((name) => {
     const named = splitPart(name);
-    return (
-      named.node === node &&
-      (named.part === undefined || key.split("/").includes(named.part))
-    );
+    if (named.node !== node) {
+      return false;
+    }
+    if (named.part === undefined) {
+      return true;
+    }
+    // Each key of the path inside the one before, as a part's path
+    // names it (parts.ts, elementEnd).
+    const keys = key.split("/");
+    let at = -1;
+    for (const k of named.part.split(".")) {
+      at = keys.indexOf(k, at + 1);
+      if (at < 0) {
+        return false;
+      }
+    }
+    return true;
   });
 }
 
@@ -1490,9 +1504,13 @@ function partName(
   first: string | undefined,
   keys: ReadonlyMap<string, Set<string>>,
 ): string {
-  return first === undefined || (keys.get(m.node)?.size ?? 0) < 2
-    ? m.node
-    : `${m.node}.${first}`;
+  if (first === undefined || (keys.get(m.node)?.size ?? 0) < 2) {
+    return m.node;
+  }
+  // By its whole path, as every part is named, so a key inside a
+  // cutaway is named with the cutaway's.
+  const ks = elementKeys(m);
+  return `${m.node}.${ks.slice(0, ks.indexOf(first) + 1).join(".")}`;
 }
 
 /** The box around a run of points. */
@@ -1764,6 +1782,21 @@ function textRuns(
     });
   }
   return runs;
+}
+
+/**
+ * Each text a frame's marks draw, by the key its glyphs share: what it
+ * says, as the lint quotes it, and its box.
+ */
+export function textsOf(
+  marks: readonly Mark[],
+): { key: string; node: string; text: string; box: Box }[] {
+  return textRuns(marks, marks.map(markBox), new Map()).map((run) => ({
+    key: run.key,
+    node: run.node,
+    text: quote(run),
+    box: run.box,
+  }));
 }
 
 /** A run's text, cut short for a message. */
@@ -2376,7 +2409,8 @@ function lintOverflow(
     }
     const over = Math.max(across, up);
     if (over > 0.02) {
-      const named = elementKeys(shape).at(-1);
+      const keys = elementKeys(shape);
+      const named = keys.length === 0 ? undefined : keys.join(".");
       const edge =
         named === undefined
           ? shape.node === run.node
@@ -2693,7 +2727,9 @@ function lintCrossings(
     const pad = dot ? 0 : m.width / 2;
     const pts: readonly (readonly [number, number])[] = dot
       ? [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]]
-      : strokeSamples(m).filter(([x, y]) => visible(m, x, y));
+      : strokeSamples(m, m.cap === "butt" ? pad : 0).filter(([x, y]) =>
+          visible(m, x, y),
+        );
     // A wide stroke that a clip cuts, as a lens cuts the walls it
     // enlarges, paints nothing past the clip: it reaches a box only
     // where the box's point nearest it is inside.
@@ -2778,18 +2814,20 @@ function lintCrossings(
       ) {
         continue;
       }
-      if (
-        pts.some(
-          ([x, y]) =>
-            x > box.x0 - pad &&
-            x < box.x1 + pad &&
-            y > box.y0 - pad &&
-            y < box.y1 + pad &&
-            !opaque.hides(i, x, y) &&
-            reaches(x, y, box),
-        ) ||
-        (!dot && strikes(run))
-      ) {
+      const inBox = pts.some(
+        ([x, y]) =>
+          x > box.x0 - pad &&
+          x < box.x1 + pad &&
+          y > box.y0 - pad &&
+          y < box.y1 + pad &&
+          !opaque.hides(i, x, y) &&
+          reaches(x, y, box),
+      );
+      if (inBox || (!dot && strikes(run))) {
+        // How far the words must go to clear the line, as measured: from
+        // the box it entered, or, where it only ran through two letters
+        // in the margin the box forgives, from the whole row.
+        const clears = clearance(pts, grown(inBox ? box : row, pad));
         if (own) {
           reported.add(`own ${key}`);
           // A component that checks its own labels has said it, by prop.
@@ -2813,7 +2851,7 @@ function lintCrossings(
             message:
               meets === "frame"
                 ? `its text "${text}" runs out of ${part === "" ? "the outline drawn round it" : `its "${part}", the outline drawn round it`}; ${ownFix(component, library, "shorten it, make it smaller, or widen the outline")}`
-                : `${part === "" ? "a line of it" : `its "${part}"`} runs through its own text "${text}"; ${ownFix(component, library)}`,
+                : `${part === "" ? "a line of it" : `its "${part}"`} runs through its own text "${text}"${clears}; ${ownFix(component, library)}`,
             measure: { subject: `crosses ${key}`, excess: 1 },
           });
           continue;
@@ -2837,11 +2875,71 @@ function lintCrossings(
                   ? `a line of it, ${round(m.width)} wide, runs through the text "${text}" of "${node}", wider than the ${round(halo)} its halo paints out; make the line thinner, or move one of them`
                   : dot
                     ? `dots it draws lie on the text of "${node}"; move one of them, or, if the dots are only texture, mark "${m.node}" "backdrop": true${beneath ? "" : ` and ${lower}`}`
-                    : `a line of it runs through the text "${text}" of "${node}"; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : b.x1 - b.x0 <= MARKER && b.y1 - b.y0 <= MARKER ? `, or draw the words over it: ${lower}, and give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
+                    : `a line of it runs through the text "${text}" of "${node}"${clears}; move one of them${beneath ? `, route the line around (an Arrow's bend), or, where text must sit over lines, as a map's names over its rivers, give the text a "halo"` : b.x1 - b.x0 <= MARKER && b.y1 - b.y0 <= MARKER ? `, or draw the words over it: ${lower}, and give the text a "halo"` : ", or route the line around (an Arrow's bend)"}`,
         });
       }
     }
   }
+}
+
+/** The farthest the words of a crossing are said to need to move. */
+const CLEAR_REACH = 2;
+
+/**
+ * The clause a crossing's warning says its clearance in, which differs
+ * from frame to frame of a motion while the warning is the same.
+ */
+export const CLEARANCE_CLAUSE =
+  /, which clears it [\d.]+ (?:higher|lower|further left|further right)/;
+
+/**
+ * How far a box must move to hold none of a line's points, said as a
+ * clause after the warning, `, which clears it 0.12 higher`: the least
+ * of the four ways it can go, each the least move that leaves every
+ * point outside, those it reaches on the way too. Empty when no way
+ * clears it within CLEAR_REACH, as words a line runs the length of.
+ */
+function clearance(
+  points: readonly (readonly [number, number])[],
+  box: Box,
+): string {
+  // The least move along one axis, by `sign`, that leaves no point of
+  // those in the box's span across it inside the box.
+  const shift = (axis: 0 | 1, sign: 1 | -1): number => {
+    const across = axis === 0 ? 1 : 0;
+    const lo = axis === 0 ? box.x0 : box.y0;
+    const hi = axis === 0 ? box.x1 : box.y1;
+    const [from, to] = across === 0 ? [box.x0, box.x1] : [box.y0, box.y1];
+    const on = points
+      .filter((p) => p[across] > from && p[across] < to)
+      .map((p) => p[axis]);
+    let d = 0;
+    for (let tries = 0; tries <= on.length; tries++) {
+      const inside = on.filter((c) => c > lo + sign * d && c < hi + sign * d);
+      if (inside.length === 0) {
+        return d;
+      }
+      // Past the farthest point inside, in the way it moves.
+      d =
+        sign > 0
+          ? Math.max(...inside.map((c) => c - lo))
+          : Math.max(...inside.map((c) => hi - c));
+      if (d > CLEAR_REACH) {
+        return Infinity;
+      }
+    }
+    return Infinity;
+  };
+  const ways = [
+    { d: shift(1, 1), said: "higher" },
+    { d: shift(1, -1), said: "lower" },
+    { d: shift(0, -1), said: "further left" },
+    { d: shift(0, 1), said: "further right" },
+  ].sort((a, b) => a.d - b.d);
+  const best = ways[0]!;
+  return Number.isFinite(best.d) && best.d > 0
+    ? `, which clears it ${round(best.d + 0.01)} ${best.said}`
+    : "";
 }
 
 /**
@@ -3189,11 +3287,17 @@ function lintWrappedBoxes(
   }
 }
 
-/** Points along a stroke in scene space. */
-function strokeSamples(m: Mark): [number, number][] {
+/**
+ * Points along a stroke in scene space. `trim` takes that much off both
+ * ends of each open subpath: a butt cap ends its paint square across
+ * the path's end, so a point there padded by half the stroke's width
+ * would reach past the paint by as much.
+ */
+function strokeSamples(m: Mark, trim = 0): [number, number][] {
   const out: [number, number][] = [];
   for (const sub of m.path) {
     const p = sub.pts;
+    const own: [number, number][] = [];
     for (let i = 2; i + 5 < p.length; i += 6) {
       // Space samples about 0.08 units apart along the control polygon,
       // so no label is small enough to fall between two of them.
@@ -3215,11 +3319,55 @@ function strokeSamples(m: Mark): [number, number][] {
           3 * u * u * t * p[i + 1]! +
           3 * u * t * t * p[i + 3]! +
           t * t * t * p[i + 5]!;
-        out.push([...apply(m.matrix, x, y)]);
+        own.push([...apply(m.matrix, x, y)]);
       }
     }
+    out.push(...(trim > 0 && !sub.closed ? trimmed(own, trim) : own));
   }
   return out;
+}
+
+/**
+ * Points along a polyline less `d` at either end, by length along it,
+ * with a point where each cut falls; its middle alone when it is no
+ * longer than the two cuts.
+ */
+function trimmed(
+  pts: readonly [number, number][],
+  d: number,
+): [number, number][] {
+  const along = [0];
+  for (let k = 1; k < pts.length; k++) {
+    along.push(
+      along[k - 1]! +
+        Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]),
+    );
+  }
+  const length = along.at(-1) ?? 0;
+  // The point at a length along the polyline.
+  const at = (s: number): [number, number] => {
+    const k = Math.max(
+      1,
+      along.findIndex((a) => a >= s),
+    );
+    const a = along[k - 1]!;
+    const span = along[k]! - a;
+    const t = span > 0 ? (s - a) / span : 0;
+    const [x0, y0] = pts[k - 1]!;
+    const [x1, y1] = pts[k]!;
+    return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+  };
+  if (pts.length < 2) {
+    return [...pts];
+  }
+  if (length <= 2 * d) {
+    return [at(length / 2)];
+  }
+  return [
+    at(d),
+    ...pts.filter((_, k) => along[k]! > d && along[k]! < length - d),
+    at(length - d),
+  ];
 }
 
 /**
