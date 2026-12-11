@@ -1109,7 +1109,7 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("calls sent together reach the story's object at once, and a commit by id takes exactly its check (#185)", async () => {
+    void test("calls sent together reach the story's object at once, and true never commits a check its author had not read (#185)", async () => {
       const { client } = await person(s, "ada@example.com", true);
       try {
         const id = sessionOf((await call(client, "scene_get")).text);
@@ -1130,29 +1130,28 @@ void suite(
         const december = idOf(
           (await call(client, "scene_check", beat("In December.", -1))).text,
         );
-        // One batch: the next beat's check, and true, which cannot know
-        // which check it will find.
-        const [next, refusedTrue] = await Promise.all([
+        // One batch: the next beat's check, and true. The object runs
+        // them in the order they arrive, and the check may even answer
+        // before true arrives, as it did on CI. Whatever the order, true
+        // never commits the day-length beat: it is refused, naming both,
+        // or, arriving before the second check, commits December.
+        const [next, sent] = await Promise.all([
           call(client, "scene_check", beat("Day length.", 1)),
           call(client, "scene_beat", { session: id, checked: true }),
         ]);
         assert.equal(next.isError, false, next.text);
         const day = idOf(next.text);
-        // The object runs them in turn, in the order they arrive. The
-        // check first: true is refused, naming both. The commit first:
-        // it commits December, the latest it could have seen.
-        if (refusedTrue.isError) {
-          assert.match(
-            refusedTrue.text,
-            new RegExp(
-              `error: checked: true stands for the latest scene_check, and one ran after this call arrived.*Send "checked": "${december}" or "checked": "${day}"`,
+        if (sent.isError) {
+          assert.ok(
+            sent.text.includes(
+              `error: checked: true stands for the one check held since the latest commit, and 2 are held: ${december} ("In December.", as the first beat), ${day} ("Day length.", as the first beat). Send the id of the one to commit, as "checked": "${day}"`,
             ),
+            sent.text,
           );
-          const [check, commit] = await Promise.all([
-            call(client, "scene_check", beat("Day length, again.", 1)),
-            call(client, "scene_beat", { session: id, checked: december }),
-          ]);
-          assert.equal(check.isError, false, check.text);
+          const commit = await call(client, "scene_beat", {
+            session: id,
+            checked: december,
+          });
           assert.equal(commit.isError, false, commit.text);
           assert.ok(
             commit.text.includes(
@@ -1162,12 +1161,35 @@ void suite(
           );
         } else {
           assert.ok(
-            refusedTrue.text.includes(`It is check ${december}'s beat`),
-            refusedTrue.text,
+            sent.text.includes(`It is check ${december}'s beat`),
+            sent.text,
           );
         }
         const b1 = await call(client, "scene_get", { session: id, beat: "b1" });
         assert.match(b1.text, /"say":"In December\."/);
+        assert.match(
+          (await call(client, "scene_get", { session: id })).text,
+          /after b1 \(1 beat\)/,
+        );
+        // The order CI ran, made certain: both checks answered before
+        // true is sent. Two are held, so true is refused.
+        const march = idOf(
+          (await call(client, "scene_check", beat("In March.", 2))).text,
+        );
+        const april = idOf(
+          (await call(client, "scene_check", beat("In April.", 3))).text,
+        );
+        const both = await call(client, "scene_beat", {
+          session: id,
+          checked: true,
+        });
+        assert.equal(both.isError, true, both.text);
+        assert.ok(
+          both.text.includes(
+            `and 2 are held: ${march} ("In March.", after b1), ${april} ("In April.", after b1)`,
+          ),
+          both.text,
+        );
         assert.match(
           (await call(client, "scene_get", { session: id })).text,
           /after b1 \(1 beat\)/,
