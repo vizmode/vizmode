@@ -55,11 +55,11 @@ Params last across scenes until removed. To let the user move a param, add a Sli
 Steps:
   {"say": "one or two sentences, spoken aloud", "cite"?: "festinger", "confidence"?: "verified"|"reported"|"contested"}   ← where a claim comes from and how sure it is, marked on screen, never spoken; in a story built on research, mark every claim (guide: sources)
   {"add": node | [nodes]}
-  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "click"?: {…} | null, "within"?: id | null, "space"?: name | null, "versions"?: […] | null}   ← a new place moves the node there; "via" says how (guide: motion)
+  {"set": id | [ids], "props"?: {…merged; null deletes}, "place"?, "via"?, "use"?, "opacity"?, "z"?, "rotate"?, "fixed"?, "backdrop"?, "drag"?: {…} | null, "orbit"?: {…} | null, "click"?: {…} | null, "within"?: id | null, "space"?: name | null, "versions"?: […] | null}   ← a new "place" moves it, "via" says how (guide: motion); "props": {"labels": {"ears": {"show": 1}}} merges into one keyed item
   {"remove": id | [ids]}   ← "toilet.brush" removes only that keyed part; {"add": "toilet.brush"} brings it back (guide: motion)
   {"animate": "param", "to": value}   ← everything that reads the param moves with it; "to": [3, 4, 5] goes through several, "times": 3 goes there and back, "t.rate" slows a clock (guide: motion)
   {"camera": {"focus"?: id | [ids], "zoom"?, "center"?: [x, y], "pad"?}}
-  {"focus": id | [ids] | null}   ← dims everything else until the focus changes, but a "fixed": true node such as the title; null shows all again
+  {"focus": id | [ids] | null}   ← dims all else until the focus changes, but a "fixed": true node such as the title; null shows all
   {"pulse": id | [ids]}   ← the node swells and settles: "this one", without changing it
   Focus and pulse also take a part of a node, "nucleus.nucleolus" (guide: diagrams).
   {"flow": [connector or arrow ids], "color"?, "shape"?, "label"?}   ← a packet travels them in order: a request walking the diagram; give it "over" to set its pace. "label": "A9" carries a value instead

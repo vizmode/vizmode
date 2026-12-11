@@ -1222,3 +1222,403 @@ function pointsOf(m: Mark): Vec[] {
     return out;
   });
 }
+
+/** Each line a path draws, as the points it passes through, in scene space. */
+function linesOf(m: Mark): Vec[][] {
+  const at = (x: number, y: number): Vec => [
+    m.matrix[0] * x + m.matrix[2] * y + m.matrix[4],
+    m.matrix[1] * x + m.matrix[3] * y + m.matrix[5],
+  ];
+  return m.path.map((sub) => {
+    const out: Vec[] = [at(sub.pts[0]!, sub.pts[1]!)];
+    for (let i = 2; i + 5 < sub.pts.length; i += 6) {
+      out.push(at(sub.pts[i + 4]!, sub.pts[i + 5]!));
+    }
+    return out;
+  });
+}
+
+/** How far a point lies from a polyline. */
+function offLine(p: Vec, points: readonly Vec[]): number {
+  let best = Infinity;
+  for (let k = 1; k < points.length; k++) {
+    const [a, b] = [points[k - 1]!, points[k]!];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const t = Math.max(
+      0,
+      Math.min(
+        1,
+        ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1),
+      ),
+    );
+    best = Math.min(
+      best,
+      Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]),
+    );
+  }
+  return best;
+}
+
+function within(p: Vec, b: Box, pad = 0.05): boolean {
+  return (
+    p[0] >= b.x0 - pad &&
+    p[0] <= b.x1 + pad &&
+    p[1] >= b.y0 - pad &&
+    p[1] <= b.y1 + pad
+  );
+}
+
+function middleOf(b: Box): Vec {
+  return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+}
+
+void suite("Callouts to several parts, and to a point (#191)", () => {
+  /** A wall with two slits and a bar between them, and a source off to the left. */
+  const Slits = component({
+    props: z.object({ hide: z.boolean().default(false) }),
+    render: (p) => [
+      circle(0.25, { key: "source", at: [-3, 0], fill: "#fd6", stroke: null }),
+      rect(0.2, 1.6, { key: "top", at: [0, 1.6], fill: "#889", stroke: null }),
+      rect(0.2, 0.7, { key: "bar", at: [0, 0], fill: "#889", stroke: null }),
+      rect(0.2, 1.6, {
+        key: "bottom",
+        at: [0, -1.6],
+        fill: "#889",
+        stroke: null,
+      }),
+      rect(0.2, 0.3, {
+        key: "a",
+        at: [0, 0.6],
+        fill: null,
+        color: "#ccd",
+        width: 0.015,
+      }),
+      rect(0.2, 0.3, {
+        key: "b",
+        at: [0, -0.6],
+        fill: null,
+        color: "#ccd",
+        width: 0.015,
+        ...(p.hide ? { opacity: 0 } : {}),
+      }),
+    ],
+  });
+  /** Three posts in a row, as a truss's diagonals lie along it. */
+  const Posts = component({
+    props: z.object({}),
+    render: () =>
+      [-2, 0, 2].map((x, i) =>
+        rect(0.1, 0.6, {
+          key: `p${i}`,
+          at: [x, 0],
+          fill: "#889",
+          stroke: null,
+        }),
+      ),
+  });
+  /** Two beads a clock jitters, a rod between them that holds still. */
+  const Beads = component({
+    props: z.object({ t: z.number().default(0) }),
+    render: (p) => [
+      rect(4, 0.04, { key: "rod", at: [0, 0], fill: "gray" }),
+      circle(0.1, {
+        key: "a",
+        at: [-1, 0.4 * Math.sin(p.t * 3.1)],
+        fill: "teal",
+        stroke: null,
+      }),
+      circle(0.1, {
+        key: "b",
+        at: [1, 0.4 * Math.cos(p.t * 2.3)],
+        fill: "teal",
+        stroke: null,
+      }),
+    ],
+    bounds: () => [-2, -0.6, 2, 0.6],
+  });
+  const lib = new Map<string, Component>([
+    ...LIBRARY,
+    ["Slits", Slits],
+    ["Posts", Posts],
+    ["Beads", Beads],
+  ]);
+  const draw = (
+    nodes: SceneNode[],
+    params: Scene["params"] = {},
+    at: Record<string, number> = {},
+  ) => evaluateScene({ ...scene(nodes), params }, lib, shaper, { params: at });
+  const wall: SceneNode = { id: "w", use: "Slits", place: { origin: [0, 0] } };
+  const slits = { to: ["w.a", "w.b"], text: "two slits", key: "slits" };
+
+  void test("a label to several parts draws a leader to each, meeting on the way to it, clear of them all", () => {
+    const f = draw([wall, callouts([slits], { around: "w" })]);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    // A leader from each slit, fanned or combed: either way each line
+    // meets another, so they read as one leader, split.
+    const lines = linesOf(marksOf(f, "labels/slits/leader")[0]!);
+    const parts = [boxOf(marksOf(f, "w/a")), boxOf(marksOf(f, "w/b"))];
+    parts.forEach((part, k) => {
+      const from = lines[k]![0]!;
+      assert.ok(within(from, part), `leader ${k} starts at ${from.join(", ")}`);
+    });
+    lines.forEach((l, k) => {
+      assert.ok(
+        lines.some(
+          (o, j) =>
+            j !== k &&
+            (offLine(l[0]!, o) < 1e-6 || offLine(l.at(-1)!, o) < 1e-6),
+        ),
+        `line ${k} meets another`,
+      );
+    });
+    // A dot on each part.
+    assert.equal(marksOf(f, "labels/slits/dot").length, 1);
+    assert.equal(marksOf(f, "labels/slits/dot1").length, 1);
+    // The words clear the wall.
+    const words = boxOf(marksOf(f, "labels/slits/text"));
+    for (const part of ["top", "bar", "bottom", "a", "b"]) {
+      assert.equal(overlapArea(words, boxOf(marksOf(f, `w/${part}`))), 0, part);
+    }
+  });
+
+  void test("a label to several parts, or to a point, needs a key, and the error writes one", () => {
+    const f = draw([
+      wall,
+      callouts([{ to: ["w.a", "w.b"], text: "two slits" }], { around: "w" }),
+    ]);
+    assert.deepEqual(errors(f), [
+      'node "labels": prop "labels[0]": a label to several parts has no one part to be keyed by, so give it a "key" of its own, for focus, pulse and a set to name it: {"to": ["w.a","w.b"], "text": "two slits", "key": "both"}',
+    ]);
+    const g = draw([wall, callouts([{ to: [1, 1], text: "here" }])]);
+    assert.match(
+      errors(g)[0]!,
+      /a label to a point has no one part to be keyed by/,
+    );
+  });
+
+  void test("parts in a row along its side are met by a comb, a tooth square to each", () => {
+    const f = draw([
+      { id: "r", use: "Posts", place: { origin: [0, 0] } },
+      callouts(
+        [
+          {
+            to: ["r.p0", "r.p1", "r.p2"],
+            text: "posts",
+            key: "posts",
+            side: "above",
+          },
+        ],
+        { around: "r" },
+      ),
+    ]);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    const lines = linesOf(marksOf(f, "labels/posts/leader")[0]!);
+    // Three teeth, the spine and the tail.
+    assert.equal(lines.length, 5);
+    [-2, 0, 2].forEach((x, k) => {
+      const [from, to] = lines[k]!;
+      assert.ok(
+        Math.abs(from![0] - x) < 1e-6 && Math.abs(to![0] - x) < 1e-6,
+        `tooth ${k}: ${JSON.stringify(lines[k])}`,
+      );
+      assert.ok(
+        Math.abs(from![1] - 0.3) < 0.05,
+        `tooth ${k} meets its post's top`,
+      );
+    });
+    const words = boxOf(marksOf(f, "labels/posts/text"));
+    assert.ok(words.y0 > lines[3]![0]![1], "the words stand above the spine");
+  });
+
+  void test("a label to a point ends its leader there, with no node to name, crossing the shape it lies in", () => {
+    const f = draw([
+      organ,
+      callouts([{ to: [-3.5, 0.3], text: "here", key: "here" }]),
+    ]);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    const [line] = linesOf(marksOf(f, "labels/here/leader")[0]!);
+    assert.deepEqual(line![0], [-3.5, 0.3]);
+    const dot = boxOf(marksOf(f, "labels/here/dot"));
+    assert.ok(within([-3.5, 0.3], dot, 0), "its dot is on the point");
+    // It stands off the drawing the point lies in, the organ.
+    const words = boxOf(marksOf(f, "labels/here/text"));
+    assert.equal(overlapArea(words, boxOf(marksOf(f, "organ"))), 0);
+  });
+
+  void test("an anchor names a point to label, as a Connector reads it", () => {
+    const f = draw([organ, callouts([{ to: "organ.tip", text: "tip" }])]);
+    assert.deepEqual(errors(f), []);
+    const [line] = linesOf(marksOf(f, "labels/tip/leader")[0]!);
+    assert.deepEqual(line![0], [-2, 0]);
+  });
+
+  const clock: Scene["params"] = { t: { value: 0, clock: true } };
+  const readings = Array.from({ length: 12 }, (_, i) => i * 0.37);
+
+  void test("a label to a point a clock moves holds still, and its leader follows the point", () => {
+    const words = new Set<string>();
+    const starts = new Set<string>();
+    for (const t of readings) {
+      const f = draw(
+        [
+          organ,
+          callouts([
+            {
+              to: { $: "[-3.4 + 0.3 * cos(t * 2), 0.3 * sin(t * 2)]" },
+              text: "here",
+              key: "here",
+            },
+          ]),
+        ],
+        clock,
+        { t },
+      );
+      assert.deepEqual(errors(f), []);
+      words.add(JSON.stringify(boxOf(marksOf(f, "labels/here/text"))));
+      starts.add(
+        JSON.stringify(linesOf(marksOf(f, "labels/here/leader")[0]!)[0]![0]),
+      );
+    }
+    assert.equal(words.size, 1, "the label holds still");
+    assert.ok(starts.size > 1, "its leader follows the point");
+  });
+
+  void test("a label to several parts a clock moves holds still, and only its leaders follow them", () => {
+    const words = new Set<string>();
+    const starts = new Set<string>();
+    for (const t of readings) {
+      const f = draw(
+        [
+          {
+            id: "f",
+            use: "Beads",
+            props: { t: { $: "t" } },
+            place: { origin: [0, 0] },
+          },
+          callouts([
+            {
+              to: ["f.a", "f.b"],
+              text: "the beads",
+              key: "beads",
+              side: "above",
+            },
+          ]),
+        ],
+        clock,
+        { t },
+      );
+      assert.deepEqual(errors(f), []);
+      words.add(JSON.stringify(boxOf(marksOf(f, "labels/beads/text"))));
+      starts.add(
+        JSON.stringify(
+          linesOf(marksOf(f, "labels/beads/leader")[0]!).map((l) => l[0]),
+        ),
+      );
+    }
+    assert.equal(words.size, 1, "the label holds still");
+    assert.ok(starts.size > 1, "its leaders follow the beads");
+  });
+
+  void test("a set merged into one label at a word fades it in there, a label on its side sliding along to make room", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: lib,
+      beat: {
+        script: [
+          { add: organ },
+          {
+            add: callouts([
+              { to: "organ.core", text: "core", show: 0 },
+              { to: "organ.tip", text: "tip", side: "right" },
+            ]),
+          },
+          { say: "Inside it sits the core, which does the work." },
+          {
+            set: "labels",
+            props: { labels: { core: { show: 1 } } },
+            at: "core",
+          },
+        ],
+      },
+    });
+    const line = p.schedule(0).lines[0]!;
+    const shown = (t: number) => {
+      const f = p.frame(0, t, "alone");
+      const words = f.marks.filter(
+        (m) => m.key.startsWith("labels/core/") && m.glyph !== undefined,
+      );
+      return {
+        opacity: Math.max(0, ...words.map((m) => m.opacity)),
+        tip: boxOf(marksOf(f, "labels/tip/text")),
+      };
+    };
+    const before = shown(line.start + 0.05);
+    const after = shown(line.end + 1);
+    assert.ok(before.opacity < 0.05, `${before.opacity} before its word`);
+    assert.ok(after.opacity > 0.95, `${after.opacity} once said`);
+    const between = [0.3, 0.4, 0.5, 0.6, 0.7].map(
+      (share) => shown(line.start + share * (line.end - line.start)).opacity,
+    );
+    assert.ok(
+      between.some((o) => o > 0.05 && o < 0.95),
+      `it fades in: ${between.join(", ")}`,
+    );
+    // The other label, on the same side, slides along it to make room,
+    // as for an "add", and no further.
+    const [was, now] = [before.tip, after.tip];
+    assert.equal(was.x0, now.x0, "the other label keeps to its side");
+    assert.ok(Math.abs(was.y0 - now.y0) < 0.5, `${was.y0} to ${now.y0}`);
+  });
+
+  void test("a set merged into a label on another side leaves the others where they stood", () => {
+    const f = (show: number) =>
+      draw([
+        organ,
+        callouts([
+          { to: "organ.core", text: "core", show, side: "right" },
+          { to: "organ.tip", text: "tip", side: "above" },
+        ]),
+      ]);
+    assert.deepEqual(
+      boxOf(marksOf(f(0), "labels/tip/text")),
+      boxOf(marksOf(f(1), "labels/tip/text")),
+    );
+  });
+
+  void test("the check reads each part of a label to several: one unseen is named", () => {
+    const f = draw([
+      { ...wall, props: { hide: true } },
+      callouts([slits], { around: "w" }),
+    ]);
+    const unseen = warnings(f, "labels").filter((w) =>
+      w.includes("cannot be seen"),
+    );
+    assert.equal(unseen.length, 1, unseen.join("\n"));
+    assert.match(unseen[0]!, /its label "slits" points at "w\.b"/);
+  });
+
+  void test("numbered: a label to several parts puts its badge on each, listed once", () => {
+    const f = draw([wall, callouts([slits], { around: "w", numbered: true })]);
+    assert.deepEqual(errors(f), []);
+    const a = boxOf(marksOf(f, "labels/slits/badge"));
+    const b = boxOf(marksOf(f, "labels/slits/badge1"));
+    assert.ok(
+      within(middleOf(a), boxOf(marksOf(f, "w/a")), 0.2),
+      "a badge on the upper slit",
+    );
+    assert.ok(
+      within(middleOf(b), boxOf(marksOf(f, "w/b")), 0.2),
+      "a badge on the lower slit",
+    );
+    assert.equal(
+      marksOf(f, "labels/slits/entry").length,
+      1,
+      "one line in the legend",
+    );
+  });
+});
