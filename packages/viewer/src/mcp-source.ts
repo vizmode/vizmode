@@ -170,11 +170,17 @@ export class McpSource implements Source {
    *
    * The first look always has the viewer catch up, since the viewer
    * read its state at some moment before it, and something may have
-   * changed in between.
+   * changed in between. A look that fails loses the connection, which
+   * the viewer is told, and the next that answers has it catch up.
    */
-  listen(_onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
+  listen(
+    _onMessage: (m: ViewerMessage) => void,
+    onOpen: () => void,
+    onLost?: () => void,
+  ): void {
     onOpen();
     let seen: string | undefined;
+    let lost = false;
     let busyUntil = Date.now() + POLL_FOR;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let onScreen = true;
@@ -192,17 +198,25 @@ export class McpSource implements Source {
         });
         const stamp = (r.structuredContent as { stamp?: unknown } | undefined)
           ?.stamp;
-        if (typeof stamp === "string" && stamp !== seen) {
+        if (r.isError === true) {
+          throw new Error(textOf(r));
+        }
+        if (typeof stamp === "string" && (stamp !== seen || lost)) {
           if (seen !== undefined) {
             busyUntil = Date.now() + POLL_FOR;
           }
           seen = stamp;
+          lost = false;
           onOpen();
         }
         backoff = 0;
       } catch {
         // The host may be busy, or the service may have refused: the
         // next look tries again, later each time it fails.
+        if (!lost) {
+          lost = true;
+          onLost?.();
+        }
         backoff = Math.min(
           backoff === 0 ? 2 * POLL_EVERY : 2 * backoff,
           BACKOFF_MOST,

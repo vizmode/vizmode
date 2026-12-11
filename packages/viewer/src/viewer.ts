@@ -336,6 +336,7 @@ export function startViewer(o: ViewerOptions): void {
     const now = store.get();
     if (now.captionsOn !== p.captionsOn || now.muted !== p.muted) {
       narration.muted = p.muted;
+      playback?.recheck();
       store.set({ captionsOn: p.captionsOn, muted: p.muted });
       savePrefs(storage, p);
     }
@@ -517,6 +518,12 @@ export function startViewer(o: ViewerOptions): void {
       if (p === undefined) {
         return;
       }
+      if (p.waitingForVoice) {
+        takeOver();
+        void narration.unlock();
+        p.playNow();
+        return;
+      }
       takeOver();
       endScrub();
       void narration.unlock();
@@ -526,6 +533,15 @@ export function startViewer(o: ViewerOptions): void {
     togglePlay: () => {
       const p = playback;
       if (p === undefined || tr === null) {
+        return;
+      }
+      if (p.waitingForVoice) {
+        // Play, pressed while a voice is on its way: at once, with
+        // captions. The play is already under way, so the play state
+        // has nothing to change.
+        takeOver();
+        void narration.unlock();
+        p.playNow();
         return;
       }
       takeOver();
@@ -581,6 +597,8 @@ export function startViewer(o: ViewerOptions): void {
     },
     setMuted: (muted) => {
       narration.muted = muted;
+      // Muted, a play waiting for its voice waits no longer.
+      playback?.recheck();
       store.set({ muted });
       sharePrefs({ captionsOn: store.get().captionsOn, muted });
       if (muted) {
@@ -893,6 +911,9 @@ export function startViewer(o: ViewerOptions): void {
         }
       },
       timeline: (tl) => store.set({ timeline: tl, own: ownRange(p) }),
+      // While a voice is on its way nothing plays, so the button says
+      // Play, which plays at once; once playing, Pause.
+      waiting: () => show(p),
       rested: (index, at) =>
         dispatch({ type: "end", turn: index, away: awayAt(at) }),
     });
@@ -917,6 +938,10 @@ export function startViewer(o: ViewerOptions): void {
     source.listen(
       (m) => (ready ? onMessage(p, m) : queued.push(m)),
       () => void (ready ? catchUp(p) : undefined),
+      // Lost, the view hears nothing more of the server until it is
+      // back, so no voice is on its way as far as it can know: a beat
+      // waiting for one plays with captions at once.
+      () => lost(p),
     );
     const state = await source.state();
     // A story that may typeset asks for MathJax now, ahead of its
@@ -1229,7 +1254,7 @@ export function startViewer(o: ViewerOptions): void {
     }
     const sourcesCard = !cardClosed && closing(tr, p);
     store.set({
-      face: face(tr),
+      face: playback?.waitingForVoice === true ? "play" : face(tr),
       prompt: shown,
       sourcesCard,
       upNextCard:
@@ -1584,6 +1609,7 @@ export function startViewer(o: ViewerOptions): void {
   function merge(p: Playback, state: SessionState): void {
     replies = state.replies ?? [];
     voice = state.voice ?? null;
+    p.speaking = state.speaking ?? [];
     for (const v of state.libraries) {
       libraries.set(v.version, v);
     }
@@ -1661,7 +1687,14 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   async function catchUp(p: Playback): Promise<void> {
-    const state = await source.state();
+    let state: SessionState;
+    try {
+      state = await source.state();
+    } catch {
+      // Not answered: as lost as a socket closing.
+      lost(p);
+      return;
+    }
     checkBuild(state);
     o.onStory?.(state);
     store.set({ title: state.title ?? null });
@@ -1670,6 +1703,11 @@ export function startViewer(o: ViewerOptions): void {
     hear(state);
     merge(p, state);
     grew(p, state);
+  }
+
+  /** The connection to the server was lost: nothing is on its way. */
+  function lost(p: Playback): void {
+    p.speaking = [];
   }
 
   /**
@@ -1802,6 +1840,10 @@ export function startViewer(o: ViewerOptions): void {
         showVoice(p);
         break;
       }
+      case "speaking": {
+        p.speaking = m.lines;
+        break;
+      }
       case "reset":
         location.reload();
         break;
@@ -1821,8 +1863,7 @@ export function startViewer(o: ViewerOptions): void {
       const p = playback;
       const entry = p?.entries[p.current];
       const silent =
-        entry !== undefined &&
-        entry.lines.find((l) => l.id === c.line)?.audio === undefined;
+        entry !== undefined && p?.captionsOnly(entry.id, c.line) === true;
       if (
         now === null ||
         now.text !== c.text ||

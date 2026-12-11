@@ -73,7 +73,11 @@ export class Connection implements Source {
     this.#post(JSON.stringify({ report: message }));
   }
 
-  listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
+  listen(
+    onMessage: (m: ViewerMessage) => void,
+    onOpen: () => void,
+    onLost?: () => void,
+  ): void {
     const url = new URL(
       `${this.base}/api/sessions/${encodeURIComponent(this.session)}/live`,
       location.href,
@@ -92,7 +96,8 @@ export class Connection implements Source {
       onMessage(JSON.parse(String(e.data)) as ViewerMessage);
     socket.onclose = () => {
       this.#socket = null;
-      setTimeout(() => this.listen(onMessage, onOpen), this.#retry);
+      onLost?.();
+      setTimeout(() => this.listen(onMessage, onOpen, onLost), this.#retry);
       this.#retry = Math.min(this.#retry * 2, 8000);
     };
   }

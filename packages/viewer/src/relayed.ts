@@ -407,9 +407,9 @@ function withPageKeptPrefs(source: Source): Source {
     audio: (key) => source.audio(key),
     image: (key) => source.image(key),
     picture: (key) => source.picture(key),
-    listen: (onMessage, onOpen) => {
+    listen: (onMessage, onOpen, onLost) => {
       heard = onMessage;
-      source.listen(onMessage, onOpen);
+      source.listen(onMessage, onOpen, onLost);
       if (last !== null) {
         tell(onMessage, last);
       }

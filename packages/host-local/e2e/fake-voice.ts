@@ -31,12 +31,44 @@ export interface FakeVoice {
   readonly url: string;
   /** Every line it said, in order. */
   readonly spoken: readonly Spoken[];
+  /**
+   * How long it takes to answer each line, in ms, from when it was
+   * asked: 0, at once, unless a test slows it, as ElevenLabs and the
+   * storing after it are on a slow day.
+   */
+  delay: number;
+  /**
+   * Whether it refuses each line, as ElevenLabs refuses a request it
+   * won't take (400), which is not tried again: the line has no voice.
+   */
+  refusing: boolean;
+  /**
+   * Whether it stalls each line, as a request that hangs: "silent"
+   * sends nothing at all, "headers" sends its answer's headers and then
+   * nothing. It holds the request open until the caller gives up.
+   */
+  stalling: false | "silent" | "headers";
+  /** How long it waits between the pieces of its answer, in ms: 0 unless set. */
+  pace: number;
   close(): Promise<void>;
 }
 
 /** Starts a fake voice on a free port of 127.0.0.1. */
 export async function fakeVoice(): Promise<FakeVoice> {
   const spoken: Spoken[] = [];
+  const controls: {
+    delay: number;
+    refusing: boolean;
+    stalling: FakeVoice["stalling"];
+    pace: number;
+  } = {
+    delay: 0,
+    refusing: false,
+    stalling: false,
+    pace: 0,
+  };
+  /** Answers held back by `delay`, let go when the voice closes. */
+  const pending = new Set<ReturnType<typeof setTimeout>>();
   const server = http.createServer((req, res) => {
     const m =
       /^\/v1\/text-to-speech\/([^/]+)\/stream\/with-timestamps(?:\?|$)/.exec(
@@ -63,11 +95,67 @@ export async function fakeVoice(): Promise<FakeVoice> {
         model: asked.model_id,
         text: asked.text,
       });
-      res.writeHead(200, { "content-type": "application/json" });
-      for (const chunk of answer(asked.text, asked.voice_settings?.speed)) {
-        res.write(`${JSON.stringify(chunk)}\n`);
+      const reply = () => {
+        if (controls.stalling === "headers") {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.flushHeaders();
+          return;
+        }
+        if (controls.stalling === "silent") {
+          return;
+        }
+        if (controls.refusing) {
+          res.writeHead(400, { "content-type": "application/json" });
+          res.end(
+            JSON.stringify({
+              detail: { status: "invalid_request", message: "refused" },
+            }),
+          );
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        const pieces = answer(asked.text, asked.voice_settings?.speed);
+        const pace = controls.pace;
+        if (pace === 0) {
+          for (const chunk of pieces) {
+            res.write(`${JSON.stringify(chunk)}\n`);
+          }
+          res.end();
+          return;
+        }
+        // A piece now, then one every `pace` ms, as a slow stream.
+        res.flushHeaders();
+        const next = (i: number) => {
+          if (res.destroyed) {
+            return;
+          }
+          if (i === pieces.length) {
+            res.end();
+            return;
+          }
+          res.write(`${JSON.stringify(pieces[i])}\n`);
+          const timer = setTimeout(() => {
+            pending.delete(timer);
+            next(i + 1);
+          }, pace);
+          pending.add(timer);
+        };
+        next(0);
+      };
+      if (controls.delay > 0) {
+        const timer = setTimeout(() => {
+          pending.delete(timer);
+          reply();
+        }, controls.delay);
+        pending.add(timer);
+        // Asked by a server gone since, it answers no one.
+        res.on("close", () => {
+          clearTimeout(timer);
+          pending.delete(timer);
+        });
+      } else {
+        reply();
       }
-      res.end();
     });
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -75,8 +163,36 @@ export async function fakeVoice(): Promise<FakeVoice> {
   return {
     url: `http://127.0.0.1:${port}`,
     spoken,
+    get delay() {
+      return controls.delay;
+    },
+    set delay(ms: number) {
+      controls.delay = ms;
+    },
+    get refusing() {
+      return controls.refusing;
+    },
+    set refusing(on: boolean) {
+      controls.refusing = on;
+    },
+    get pace() {
+      return controls.pace;
+    },
+    set pace(ms: number) {
+      controls.pace = ms;
+    },
+    get stalling() {
+      return controls.stalling;
+    },
+    set stalling(how: FakeVoice["stalling"]) {
+      controls.stalling = how;
+    },
     close: () =>
       new Promise<void>((r) => {
+        for (const timer of pending) {
+          clearTimeout(timer);
+        }
+        pending.clear();
         server.closeAllConnections();
         server.close(() => r());
       }),
