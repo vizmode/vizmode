@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { STANDARD_COMPONENTS } from "@vizmode/scene";
+import { STANDARD_COMPONENTS, offered } from "@vizmode/scene";
 import {
   GUIDE_ANSWER_BUDGET,
   GUIDE_PAGES,
@@ -19,7 +19,7 @@ import {
   guideSections,
   guideText,
 } from "../src/guides.ts";
-import { manual } from "../src/primer.ts";
+import { CORE, manual } from "../src/primer.ts";
 
 const page = (name: string) => guidePage(name, STANDARD_COMPONENTS);
 
@@ -116,10 +116,29 @@ void suite("guide pages", () => {
     assert.equal(guidePageFor("Belt"), "motion");
   });
 
-  void test("the manual points each component at the page that covers it", () => {
+  void test("the manual lists each component under the page that covers it", () => {
     const m = manual(STANDARD_COMPONENTS);
-    assert.match(m, /^ {2}Sequence: .* \(diagrams\/sequence\)$/m);
-    assert.match(m, /^ {2}Quadruped: .* \(figures\/animals\)$/m);
-    assert.match(m, /^ {2}Plot: .* \(math\)$/m);
+    const index = m.slice(m.indexOf("\nMore, under"), m.indexOf("\nYour own"));
+    // Each page's heading, then its components, a line each.
+    const under = new Map<string, string>();
+    let page = "";
+    for (const line of index.split("\n").slice(2)) {
+      const heading = /^([a-z0-9/]+):$/.exec(line);
+      if (heading !== null) {
+        page = heading[1]!;
+        continue;
+      }
+      const name = /^ {2}([A-Z]\w*)\(/.exec(line)?.[1];
+      assert.ok(name !== undefined, `not a component's line: ${line}`);
+      under.set(name, page);
+    }
+    for (const name of offered(STANDARD_COMPONENTS)) {
+      if (!CORE.includes(name)) {
+        assert.equal(under.get(name), guidePageFor(name), name);
+      }
+    }
+    assert.equal(under.get("Sequence"), "diagrams/sequence");
+    assert.equal(under.get("Quadruped"), "figures/animals");
+    assert.equal(under.get("Plot"), "math");
   });
 });

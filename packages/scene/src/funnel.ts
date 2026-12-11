@@ -312,7 +312,7 @@ function tint(color: string, strength: number): string {
 
 export const Funnel = component({
   describe:
-    'Lays out nodes as stacked bands, top to bottom, inside one outline that tapers ("shape": "funnel"), narrows to a waist and widens again ("hourglass"), or widens ("pyramid"); "narrow" is the narrowest band\'s share of the widest (default 0.45), or "widths" gives each band\'s share. The width is found from the items, so the outline clears everything in the narrow bands; "width" sets it wider. "colors" fills each band; "labels": [{"text": "Introduction", "items": ["ctx", "gap"], "side"?: "left"}] names a band or a run of them outside the outline, with a bracket along a run. Each band is a part, "funnel.band2", lighting its item with it; labels are keyed label1, label2 (or "name").',
+    'Lays out nodes as stacked bands, top to bottom, inside one outline that tapers ("shape": "funnel"), narrows to a waist and widens again ("hourglass"), or widens ("pyramid"). "narrow" is the narrowest band\'s share of the widest (default 0.45), or "widths" gives each band\'s share. The width is found from the items, so the outline clears everything in the narrow bands; "width" sets it wider. "colors" fills each band; "labels": [{"text": "Introduction", "items": ["ctx", "gap"], "side"?: "left"}] names a band or a run of them outside the outline, with a bracket along a run. Each band is a part, "funnel.band2", lighting its item with it; labels are keyed label1, label2 (or "name").',
   props: funnelProps,
   arranges: "items",
   arrange: (p, sizes, ctx) => {

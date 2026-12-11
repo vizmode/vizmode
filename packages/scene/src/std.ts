@@ -1440,7 +1440,7 @@ const KAPPA = 0.5523;
 
 const Brace = component({
   describe:
-    'A curly brace along one side of a node or a part of one, with a label beyond its tip, as a lecture marks a term: {"to": "eq.w", "label": "weights ≥ 0"} sets a brace under the TeX term keyed w. side: "below" (default), "above", "left" or "right". A label in dollars is TeX: "$w_i \\\\ge 0$". It reads where its term is, so it follows the term when the formula changes. Takes no place: it draws where its term is.',
+    'A curly brace along one side of a node or a part of one, with a label beyond its tip, as a lecture marks a term. {"to": "eq.w", "label": "weights ≥ 0"} sets a brace under the TeX term keyed w. side: "below" (default), "above", "left" or "right". A label in dollars is TeX: "$w_i \\\\ge 0$". It reads where its term is, so it follows the term when the formula changes. Takes no place: it draws where its term is.',
   props: z.object({
     /** What the brace spans: "node.part" (a TeX term, a keyed element) or a node. */
     to: z.string(),
@@ -1604,7 +1604,7 @@ function ringPoint(
 
 const Arc = component({
   describe:
-    'An arc along a ring from one of its parts to another, following the ring: a curved "bracket" beside the parts it spans (the default), an "arrow" running from one to the other, or a "sector", a band over them. {"from": "clock.F", "to": "clock.G", "label": "I–IV–V"} brackets F, C and G on a circle of fifths; {"kind": "arrow", "from": "clock.C", "to": "clock.A", "label": "add a sharp"} runs clockwise outside it. It goes "clockwise" from "from" to "to" (default), "counterclockwise", or the "shorter" way; "side": "outside" (default) or "inside" the ring. The ring\'s center is the middle of the node "from" names, or of "around". Works on any ring: a PitchClock, a Dial, a Cycle. Takes no place: it follows the ring as it moves. Keyed parts: arc, head, ends, band, label.',
+    'An arc along a ring from one of its parts to another, following the ring. It is a curved "bracket" beside the parts it spans (the default), an "arrow" running from one to the other, or a "sector", a band over them. {"from": "clock.F", "to": "clock.G", "label": "I–IV–V"} brackets F, C and G on a circle of fifths; {"kind": "arrow", "from": "clock.C", "to": "clock.A", "label": "add a sharp"} runs clockwise outside it. It goes "clockwise" from "from" to "to" (default), "counterclockwise", or the "shorter" way; "side": "outside" (default) or "inside" the ring. The ring\'s center is the middle of the node "from" names, or of "around". Works on any ring: a PitchClock, a Dial, a Cycle. Takes no place: it follows the ring as it moves. Keyed parts: arc, head, ends, band, label.',
   props: z.object({
     /** Where it starts: a part ("clock.F") or an anchor of a node. */
     from: z.string(),
@@ -3860,7 +3860,7 @@ function roundedRoute(points: readonly Vec[], radius: number): P.PathBuilder {
 
 const Connector = component({
   describe:
-    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code): it leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn, and around a node in the way ("route": "elbow" for a Z through the middle, "straight" for the diagonal). "enter": "top", "bottom", "left" or "right" sets the side of "to" it comes in by. An end that draws a closed shape, a Blob or a keyed element ("cell.core"), ends on its outline rather than its box; a keyed element drawn at opacity 0 for lines to meet gives its outline too. "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
+    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code). It leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn, and around a node in the way ("route": "elbow" for a Z through the middle, "straight" for the diagonal). "enter": "top", "bottom", "left" or "right" sets the side of "to" it comes in by. An end that draws a closed shape, a Blob or a keyed element ("cell.core"), ends on its outline rather than its box; a keyed element drawn at opacity 0 for lines to meet gives its outline too. "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
   props: z.object({
     from: z.string(),
     to: z.string(),
@@ -4534,7 +4534,7 @@ function cellSizes(
 
 const Grid = component({
   describe:
-    'Lays out other nodes in a grid, row by row (null in "items" leaves a cell empty), columns wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size. Its rows and columns are parts, "table.row2" and "table.col3", counted from 1: focus or pulse a whole row, or point a Connector at it.',
+    'Lays out other nodes in a grid, row by row (null in "items" leaves a cell empty). Its columns are wide enough for their widest item and rows tall enough for their tallest, each item centered in its cell. "align" lines a column up instead: "start" (left), "end" (right) or "center", one for every column or a list with one per column, such as ["end", "start"] for labels right-aligned beside left-aligned text. Place the Grid like any node, and a size on it, {"scale": 0.5}, scales its items too; its items take no place of their own but a size. Its rows and columns are parts, "table.row2" and "table.col3", counted from 1: focus or pulse a whole row, or point a Connector at it.',
   props: gridProps,
   arranges: "items",
   render: () => [],

@@ -56,7 +56,10 @@ import {
   EXPLAINER_FREE_TOOLS,
   MAX_BODY,
   MAX_PICTURE_BODY,
+  NAME_THE_SHOWN,
   NEW_STORY_TOOL,
+  SHOW_TOOL,
+  VIEWED_WORK_TOOLS,
 } from "./mcp/mcp-ops.ts";
 import {
   CALLER_HEADER,
@@ -380,7 +383,11 @@ function moved(url: URL): Response {
  * - A tool call from a 2026-protocol client that names none: a new
  *   explainer. It is a conversation's first call, or one that forgot
  *   the name; sending it to the person's latest would join two
- *   conversations started together on one explainer.
+ *   conversations started together on one explainer. For a client that
+ *   shows views, a beat, check or picture naming none within an hour
+ *   of a scene_show that named none is refused instead, and told to
+ *   name the explainer that scene_show's view plays: started apart, it
+ *   would play in no view.
  * - Anything else (discovery, lists, the view's page, and the guides,
  *   EXPLAINER_FREE_TOOLS): the person's default conversation's
  *   explainer, since these read nothing of one.
@@ -560,7 +567,16 @@ async function mcp(
       ).storyId;
     }
   } else if (message?.method === "tools/call" && !explainerFree(message)) {
-    storyId = await s.start();
+    // A first reply's scene_show, naming none, started the explainer its
+    // view plays; a beat after it naming none would start another, which
+    // no view plays, so it is told to name the shown one instead.
+    const tool = toolName(message);
+    const views =
+      rendersViews || (client !== undefined && clientViews(undefined, client));
+    if (views && VIEWED_WORK_TOOLS.has(tool ?? "") && (await s.shownLately())) {
+      return toolError(message, NAME_THE_SHOWN);
+    }
+    storyId = await s.start(views && tool === SHOW_TOOL);
   } else {
     const c = await s.conversation({
       conversationId: DEFAULT_CONVERSATION,
@@ -804,8 +820,14 @@ function newStory(message: RpcMessage | undefined):
 
 /** Whether a tool call is to a tool that reads nothing of an explainer. */
 function explainerFree(message: RpcMessage): boolean {
+  const name = toolName(message);
+  return name !== undefined && EXPLAINER_FREE_TOOLS.has(name);
+}
+
+/** The tool a tool call calls. */
+function toolName(message: RpcMessage): string | undefined {
   const name = (message.params as { name?: unknown } | undefined)?.name;
-  return typeof name === "string" && EXPLAINER_FREE_TOOLS.has(name);
+  return typeof name === "string" ? name : undefined;
 }
 
 /** The explainer a tool call names, if it names one. */
