@@ -579,6 +579,16 @@ export interface CheckedBeat {
   /** The beat it was committed as, once a scene_beat committed it. */
   readonly committed?: string;
   /**
+   * The check that checked its beat again, changed or not: held still,
+   * by its id, but no longer a candidate for `"checked": true`.
+   */
+  readonly replacedBy?: string;
+  /**
+   * A beat was removed after it, so it is no candidate for `"checked":
+   * true` (#retireChecks), though it may stand again by id.
+   */
+  readonly retired?: true;
+  /**
    * The warnings it gave its beat, so a "checked" that changes the beat
    * can tell the warnings its change brings. Absent from a check kept
    * before they were.
@@ -947,8 +957,8 @@ export class Session {
   #checks: CheckedBeat[] = [];
   /**
    * The latest check held when the latest scene_check or scene_beat
-   * answered: the one `"checked": true` can mean in a call that arrives
-   * now, whose author has seen no later one.
+   * answered: a call that arrives now was sent without reading the
+   * answer of any check kept after it (#chosenCheck).
    */
   #answered: string | undefined;
   /** The calls that arrived and wait their turn, by tool (Behind). */
@@ -1093,8 +1103,8 @@ export class Session {
    * rather than after the latest, as `#plan` describes.
    */
   submit(input: unknown): Promise<SubmitResult> {
-    // What "checked": true can mean is fixed as the call arrives: the
-    // latest check answered by then, never one that runs before it.
+    // What "checked": true can mean is bounded as the call arrives: a
+    // check kept after the latest answer then was never read.
     const seen = this.#answered;
     const waiting = { tool: "scene_beat" } as const;
     this.#waiting.add(waiting);
@@ -1283,6 +1293,11 @@ export class Session {
       pending: this.#pendingDigests(),
       warnings: result.warnings,
     });
+    // A check of a held check's beat, changed or not, takes its place
+    // for "checked": true: one beat, checked again, is one candidate.
+    if (from.fromCheck !== undefined) {
+      await this.#changeCheck(from.fromCheck.id, { replacedBy: id });
+    }
     return { ...result, basis, ...fromCheck, check: id };
   }
 
@@ -1456,10 +1471,14 @@ export class Session {
   }
 
   /**
-   * The held check `"checked"` names: by its id, or, for `true`, the
-   * latest. `true` is refused when a check ran after the call arrived,
-   * since its author cannot have seen that one's answer and may mean the
-   * one before (#185); the refusal names both, by id.
+   * The held check `"checked"` names: by its id, or, for `true`, the one
+   * check that would commit now. `true` never guesses (#185): it is
+   * refused, naming each by id, when more than one would, as when a
+   * batch checks the next beat before the commit of the one before
+   * arrives. A check of a held check's beat takes that one's place, so
+   * check, check again with edits, then true, still commits. It is
+   * refused, too, when that one check ran after the call arrived, since
+   * its author had not read its answer.
    */
   #chosenCheck(
     checked: unknown,
@@ -1487,7 +1506,7 @@ export class Session {
     if (checked !== true) {
       return {
         errors: [
-          `checked: the id of a check, as its scene_check answer gives it ("checked": "c3f9a2b"), or true for the latest check; or leave it out`,
+          `checked: the id of a check, as its scene_check answer gives it ("checked": "c3f9a2b"), or true for the one check held since the latest commit; or leave it out`,
         ],
       };
     }
@@ -1499,27 +1518,37 @@ export class Session {
         ],
       };
     }
-    if (latest.id === seen) {
+    // The checks true could mean: those made since the latest commit
+    // that would commit now, less those a later check of the same beat
+    // took the place of.
+    const candidates = this.#checks.filter(
+      (c) =>
+        c.replacedBy === undefined && c.retired !== true && this.#stands(c),
+    );
+    const verb = use === "commit" ? "commit" : "check again";
+    if (candidates.length > 1) {
+      return {
+        errors: [
+          `checked: true stands for the one check held since the latest commit, and ${candidates.length} are held: ${candidates.map((c) => this.#checkNamed(c)).join(", ")}. Send the id of the one to ${verb}, as "checked": "${candidates.at(-1)!.id}"`,
+        ],
+      };
+    }
+    const only = candidates[0];
+    if (only === undefined) {
+      // None would commit: the latest says why, as an id would.
       return { check: latest };
     }
-    const at = this.#checks.findIndex((c) => c.id === seen);
-    const later = this.#checks.slice(at + 1);
-    const before = at < 0 ? undefined : this.#checks[at];
-    const ids = [...(before === undefined ? [] : [before]), ...later].map(
-      (c) => `"checked": "${c.id}"`,
-    );
-    const one = later.length === 1;
-    const earlier =
-      before !== undefined
-        ? `The latest before it arrived was ${this.#checkNamed(before)}`
-        : seen === undefined
-          ? "No check had answered before it arrived"
-          : `The latest before it arrived, ${seen}, is no longer held`;
-    return {
-      errors: [
-        `checked: true stands for the latest scene_check, and ${one ? "one" : `${later.length} checks`} ran after this call arrived, so ${one ? "its answer" : "their answers"} cannot have been read when it was sent: ${later.map((c) => this.#checkNamed(c)).join(", ")}. ${earlier}. Send ${ids.length === 1 ? ids[0] : `${ids.slice(0, -1).join(", ")} or ${ids.at(-1)}`}, naming the beat to ${use === "commit" ? "commit" : "check again"}`,
-      ],
-    };
+    // One, but kept after this call arrived, so its author had not read
+    // its answer when sending true.
+    const read = this.#checks.findIndex((c) => c.id === seen);
+    if (this.#checks.indexOf(only) > read) {
+      return {
+        errors: [
+          `checked: true stands for the one check held since the latest commit, and that one, ${this.#checkNamed(only)}, ran after this call arrived, so its answer cannot have been read when it was sent. Send "checked": "${only.id}" to ${verb} it once its answer shows it is the beat meant`,
+        ],
+      };
+    }
+    return { check: only };
   }
 
   /**
@@ -1572,6 +1601,19 @@ export class Session {
       c.id === id ? { ...c, ...change } : c,
     );
     await this.#storeChecks();
+  }
+
+  /**
+   * Retires every held check from `"checked": true`, as a removal does:
+   * one made before the beat removed was committed stands again, since
+   * the beats are as they were then, but it predates a commit, and true
+   * means a check made since the latest one. Each is still held by id.
+   */
+  async #retireChecks(): Promise<void> {
+    if (this.#checks.length > 0) {
+      this.#checks = this.#checks.map((c) => ({ ...c, retired: true }));
+      await this.#storeChecks();
+    }
   }
 
   /** Forgets every held check, as a reset does. */
@@ -3372,6 +3414,7 @@ export class Session {
           pending: this.#pendingDigests(),
           warnings: now,
         });
+        await this.#changeCheck(guard.from, { replacedBy: id });
         const result: Rejected = {
           ok: false,
           errors: [
@@ -4629,12 +4672,14 @@ export class Session {
         const result = await this.#remove(beat);
         if (result.ok) {
           this.#lastRejected = false;
+          await this.#retireChecks();
         }
         return result;
       } catch (err) {
         if (this.#landed !== undefined) {
           // It was removed, and something after failed.
           this.#lastRejected = false;
+          await this.#retireChecks();
           this.#fault("remove", err);
           return {
             ok: true,

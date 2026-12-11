@@ -402,7 +402,7 @@ const beatInput = (pronounce: string) =>
         .union([z.string(), z.boolean()])
         .optional()
         .describe(
-          'A check\'s id, as its scene_check answer gives it ("c3f9a2b"), for the beat that check sent, instead of sending it again: scene_beat commits exactly that beat, scene_check checks it again. true stands for the latest check, and is refused when a check ran after this call arrived. "edits" change the beat first; "library" and "story" may come too. Refused, saying why, if anything was committed since that check.',
+          'A check\'s id, as its scene_check answer gives it ("c3f9a2b"), for the beat that check sent, instead of sending it again: scene_beat commits exactly that beat, scene_check checks it again. true commits the one check held since the latest commit, and is refused, naming each, when more are held. "edits" change the beat first; "library" and "story" may come too. Refused, saying why, if anything was committed since that check.',
         ),
     })
     // Unknown keys go through to the beat's own check, which names them

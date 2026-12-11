@@ -362,6 +362,9 @@ void suite('scene_beat with "checked": true', () => {
       errorsOf(await s.submit({ checked: true })),
       new RegExp(`^checked: b2 was removed after check ${third.check}`),
     );
+    // The check made after b1 stands again, the beats being as they
+    // were, but it predates b2's commit: by its id only, never by true.
+    assert.equal(ok(await s.submit({ checked: next.check })).beat, "b2");
     // A reset forgets it.
     assert.ok((await s.check({ script: [{ say: "Third." }] })).ok);
     await s.reset();
@@ -516,7 +519,7 @@ void suite('scene_beat with "checked": true', () => {
     );
     assert.equal(
       errorsOf(await s.submit({ checked: 1 })),
-      `checked: the id of a check, as its scene_check answer gives it ("checked": "c3f9a2b"), or true for the latest check; or leave it out`,
+      `checked: the id of a check, as its scene_check answer gives it ("checked": "c3f9a2b"), or true for the one check held since the latest commit; or leave it out`,
     );
     // None of that was a check, so the latest check still commits.
     ok(await s.submit({ checked: true }));
@@ -623,6 +626,8 @@ void suite("calls sent together (#185)", () => {
   };
   const firstLines = (s: Session) =>
     s.record.beats.map((b) => (b.beat.script[0] as { say: string }).say);
+  const bothHeld = (dec?: string, day?: string) =>
+    `checked: true stands for the one check held since the latest commit, and 2 are held: ${dec} ("In December the north leans away.", as the first beat), ${day} ("The tilt changes day length too.", as the first beat). Send the id of the one to commit, as "checked": "${day}"`;
 
   void test("a check that runs before a checked commit sent beside it never takes its place", async () => {
     const s = await session();
@@ -639,11 +644,8 @@ void suite("calls sent together (#185)", () => {
     assert.ok(next.ok);
     assert.deepEqual(next.behind, ["scene_beat"]);
     assert.deepEqual(firstLines(s), []);
-    // true is refused, naming both checks and what to send for each.
-    assert.equal(
-      errorsOf(commit),
-      `checked: true stands for the latest scene_check, and one ran after this call arrived, so its answer cannot have been read when it was sent: ${next.check} ("The tilt changes day length too.", as the first beat). The latest before it arrived was ${dec.check} ("In December the north leans away.", as the first beat). Send "checked": "${dec.check}" or "checked": "${next.check}", naming the beat to commit`,
-    );
+    // true is refused, naming both checks: it never guesses.
+    assert.equal(errorsOf(commit), bothHeld(dec.check, next.check));
     // Each is still held: the id commits exactly the one it names...
     const r = ok(await s.submit({ checked: dec.check }));
     assert.equal(r.fromCheck?.line, "In December the north leans away.");
@@ -696,15 +698,67 @@ void suite("calls sent together (#185)", () => {
     assert.equal(s.record.beats.length, 0);
   });
 
-  void test("true still means the latest check when calls come one after another", async () => {
+  void test("true is refused with two checks held, even when both answered before it arrived", async () => {
+    // The third order of the batch, which CI ran: the day-length check
+    // answered before the commit arrived, so nothing tells the two
+    // apart but that two are held.
     const s = await session();
-    assert.ok((await s.check(december)).ok);
-    // A second check, of a fixed beat, answered before the commit is
-    // sent: true is that one.
-    assert.ok((await s.check(days)).ok);
+    const dec = await s.check(december);
+    const day = await s.check(days);
+    assert.equal(
+      errorsOf(await s.submit({ checked: true })),
+      bothHeld(dec.check, day.check),
+    );
+    assert.deepEqual(firstLines(s), []);
+    // scene_check with true is refused the same way.
+    assert.match(
+      errorsOf(await s.check({ checked: true })),
+      /^checked: true stands for the one check held since the latest commit, and 2 are held: .*Send the id of the one to check again/,
+    );
+    ok(await s.submit({ checked: dec.check }));
+    // The other is stale now, so one check stands: a new one.
+    const next = await s.check({
+      script: [{ say: "Then March." }, dot("m", 2)],
+    });
     const r = ok(await s.submit({ checked: true }));
-    assert.deepEqual(firstLines(s), ["The tilt changes day length too."]);
+    assert.equal(r.fromCheck?.id, next.check);
     assert.equal(r.behind, undefined);
+  });
+
+  void test("a check of a held check's beat takes its place, so true commits it", async () => {
+    const s = await session();
+    const dec = await s.check(december);
+    // Checked again with edits, by true or by id, then again bare.
+    const fixed = await s.check({
+      checked: true,
+      edits: [{ old: "leans away", new: "tilts away" }],
+    });
+    assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
+    const again = await s.check({ checked: fixed.check, sweep: undefined });
+    assert.ok(again.ok);
+    const r = ok(await s.submit({ checked: true }));
+    assert.equal(r.fromCheck?.id, again.check);
+    assert.deepEqual(firstLines(s), ["In December the north tilts away."]);
+    // The ones it took the place of are still held, by id.
+    assert.match(
+      errorsOf(await s.submit({ checked: dec.check })),
+      /^checked: b1 was committed after check /,
+    );
+  });
+
+  void test("true is refused when the one check held ran after it arrived", async () => {
+    const s = await session();
+    // Nothing held when the commit was sent: the check beside it is the
+    // only one, but its answer was never read.
+    const [check, commit] = await Promise.all([
+      s.check(december),
+      s.submit({ checked: true }),
+    ]);
+    assert.equal(
+      errorsOf(commit),
+      `checked: true stands for the one check held since the latest commit, and that one, ${check.check} ("In December the north leans away.", as the first beat), ran after this call arrived, so its answer cannot have been read when it was sent. Send "checked": "${check.check}" to commit it once its answer shows it is the beat meant`,
+    );
+    assert.deepEqual(firstLines(s), []);
   });
 
   void test(`the latest ${HELD_CHECKS} checks are held, and an older id is refused`, async () => {

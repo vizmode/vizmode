@@ -1722,3 +1722,23 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 - The existing tests' readouts now carry ids. The parity tests (`remote.test.ts`, `model-text.test.ts`) compare two sessions' answers, so they leave the random id out.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,227 tests: 3,226 passed and 1 was skipped. Under full load, three timing tests (cli, census, view-limit) failed once; they pass alone, and passed in the run before. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e passed 27 of 27. The hosted e2e suites that commit beats (my-stories, pictures, publish, share-view, work-account, site-security, voice-minutes, unvoiced) passed 28 of 28.
+
+### `true` never guesses (2026-12-10, later)
+
+**What CI found.** Once merged (`70cb18e1`), main's CI failed the hosted batch test. On CI the day-length check answered before the batched `{"checked": true}` arrived, so the arrival rule above saw nothing amiss, and `true` committed "Day length." as b1. That is the Seasons loss again. The test assumed a batch has two orders; it has a third, in which the check both runs and answers first. This is the case the entry above called undetectable, and it is not rare.
+
+**The rule now:** `true` commits only when exactly one check is a candidate. A candidate is a check that would commit now (it stands), made since the latest commit, and not taken over by a later check of its beat.
+- **A check of a held check's beat takes its place.** That is a scene_check with `"checked"` (true or an id), with or without "edits", or the guard's held beat. The new check records itself on its parent (`replacedBy`), so check, check again with edits, then `true` still commits.
+- **Two or more candidates:** `true` is refused, naming each by id, first line and place: `checked: true stands for the one check held since the latest commit, and 2 are held: c… ("In December…", as the first beat), c… ("The tilt…", as the first beat). Send the id of the one to commit, as "checked": "c…"`. That is an occasional extra round trip, in exchange for never committing the wrong beat silently.
+- **One candidate kept after the call arrived:** still refused. The arrival rule stays only here, where counting alone cannot tell: a batch of a check and `true` with nothing held before, or of a re-check with edits and `true`.
+- **A removal retires every held check from `true`** (`retired`). A check made after b1, before b2 was committed, stands again once b2 is removed, since the beats are as they were. But it predates a commit, so only its id commits it.
+- **The manual and descriptions** say `true` commits only when one check is held since the latest commit, that a check of a check's beat takes its place, and that with two or more `true` is refused and the id is the answer.
+
+**Tests:**
+- `checked.test.ts`:
+  - the batch, check first: refused, naming both;
+  - the third order, made certain by checking both before sending `true`: refused, naming both, by scene_beat and scene_check alike; then a new check after the commit is the one candidate;
+  - a re-check with edits, then a bare re-check by id, then `true`: commits the latest re-check;
+  - a lone check that ran after `true` arrived: refused;
+  - after a removal, a check that stands again commits by id, never by `true`.
+- `worker.test.ts` (hosted): the batch, in whatever order the object runs it, either refuses `true`, naming both, or commits December, never "Day length."; then two checks answered before `true` is sent, refused. It passed five runs in a row.
