@@ -123,8 +123,6 @@ export interface Env {
   readonly VIZMODE_CLOSE_RETRY_MS?: string;
   /** "off" silences speech, as VIZMODE_TTS does locally. */
   readonly VIZMODE_TTS?: string;
-  readonly VIZMODE_VOICE?: string;
-  readonly VIZMODE_MODEL?: string;
   /**
    * The ElevenLabs account's requests open at once, until ElevenLabs
    * says the account's own (gate/): 10 unless set.

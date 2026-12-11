@@ -74,6 +74,8 @@ import type {
 } from "./host.ts";
 import { voiceRetryDelay } from "./retry.ts";
 import { speechCharacters } from "./speech.ts";
+import type { Voice, VoiceCatalog } from "./voices.ts";
+import { VOICES, inVoice, resolveVoice, voiceCacheName } from "./voices.ts";
 import type { VoiceFailure, VoiceStep } from "./voicing.ts";
 import { voiceFailure, voiceLines } from "./voicing.ts";
 import { compileLibrary, resolveEdits, sourceHash } from "./library.ts";
@@ -157,6 +159,13 @@ export interface LineEntry {
    * reason was committed before reasons were kept, or is being voiced.
    */
   unnarrated?: Unnarrated;
+  /**
+   * The voice that made the audio, by our key (voices.ts), and the model
+   * it spoke with: set with the audio, and gone with it. Audio from
+   * before lines recorded these was made by LEGACY_VOICE (voiceOfLine).
+   */
+  voice?: string;
+  model?: string;
 }
 
 export interface BeatEntry {
@@ -369,6 +378,11 @@ export interface SessionRecord {
   sourcesCard?: boolean;
   /** Who the story is told to; absent for a general audience. */
   audience?: Audience;
+  /**
+   * The voice the story is told in, by our key (voices.ts); absent for
+   * the catalog's default. Set only by Session.setStoryVoice, so far.
+   */
+  voice?: string;
   /**
    * The gallery shelf the story belongs on (categories.ts), and who
    * chose it: the model, with "story": {"category"} on a beat, or the
@@ -1001,6 +1015,8 @@ export class Session {
    * to begin with, so a host that meters nothing never says any.
    */
   #voiceTold = "null";
+  /** What the log was told of a voice the catalog lacks, so it is told once. */
+  readonly #voiceNoted = new Set<string>();
   /** Lines whose speech is being made now, by `beat/line`, and since when. */
   readonly #inFlight = new Map<string, number>();
   /**
@@ -2256,11 +2272,99 @@ export class Session {
   }
 
   /**
-   * How the host's voice takes a pronunciation (host.ts). A host with
-   * none sends nothing, and a readout shows the respelling.
+   * How the story's voice takes a pronunciation (voices.ts). A host with
+   * no speech sends nothing, and a readout shows the respelling.
    */
   #pronunciation(): Pronunciation {
-    return this.host.tts?.pronunciation ?? "respelling";
+    return this.host.tts === null
+      ? "respelling"
+      : this.storyVoice().pronunciation;
+  }
+
+  /** The voices the host offers: its own, or VizMode's catalog. */
+  #catalog(): VoiceCatalog {
+    return this.host.voices ?? VOICES;
+  }
+
+  /**
+   * The voice the story is told in: its own, or the catalog's default
+   * where it names none. One the catalog no longer has, as a voice
+   * retired, is told in the default, and the server's log says so once
+   * a session.
+   */
+  storyVoice(): Voice {
+    return resolveVoice(this.record.voice, this.#catalog(), (line) => {
+      if (!this.#voiceNoted.has(line)) {
+        this.#voiceNoted.add(line);
+        this.host.log?.(`${this.record.id}: ${line}`);
+      }
+    });
+  }
+
+  /**
+   * Tells the story in another voice of the catalog's, by its key, or in
+   * the default with null. Validated against the catalog; a key it lacks
+   * is refused, in words for whoever asked. The lines already narrated
+   * keep their audio, and are never voiced again because of it: those in
+   * another voice than the story's count among the lines waiting for
+   * narration (voice(), otherVoiceLines()) until the owner asks for them
+   * to be narrated again. Internal so far: no tool or view sets it.
+   */
+  async setStoryVoice(
+    key: string | null,
+  ): Promise<{ ok: true; changed: boolean } | { ok: false; error: string }> {
+    const catalog = this.#catalog();
+    if (key !== null && !Object.hasOwn(catalog.voices, key)) {
+      return {
+        ok: false,
+        error: `"${key}" is not a voice VizMode has; the voices are ${Object.keys(
+          catalog.voices,
+        )
+          .map((k) => `"${k}"`)
+          .join(", ")}`,
+      };
+    }
+    const run = this.#queue.then(async () => {
+      const before = this.record.voice;
+      if ((key ?? undefined) === before) {
+        return { ok: true as const, changed: false };
+      }
+      if (key === null) {
+        delete this.record.voice;
+      } else {
+        this.record.voice = key;
+      }
+      try {
+        await this.host.store.save(this.record);
+      } catch (err) {
+        if (before === undefined) {
+          delete this.record.voice;
+        } else {
+          this.record.voice = before;
+        }
+        throw err;
+      }
+      this.#tellVoice();
+      return { ok: true as const, changed: true };
+    });
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
+   * The lines narrated in a voice other than the story's, as
+   * `{beat, line}`, in story order: their audio plays as it was made,
+   * and they wait for the owner to ask for them to be narrated again.
+   * Audio from before lines recorded their voice counts as LEGACY_VOICE's
+   * (voices.ts).
+   */
+  otherVoiceLines(): { readonly beat: string; readonly line: string }[] {
+    const voice = this.storyVoice();
+    return this.record.beats.flatMap((b) =>
+      b.lines
+        .filter((l) => l.audio !== undefined && !inVoice(l, voice))
+        .map((l) => ({ beat: b.id, line: l.id })),
+    );
   }
 
   async #planned(input: unknown, o: PlanOptions): Promise<Plan | Rejected> {
@@ -4157,9 +4261,7 @@ export class Session {
       carried: { ...this.#carried },
       audio: r.beats.flatMap((entry) =>
         entry.lines.flatMap((line) =>
-          line.audio === undefined
-            ? []
-            : [{ line, audio: line.audio, alignment: line.alignment }],
+          line.audio === undefined ? [] : [{ line, speech: speechOf(line) }],
         ),
       ),
     };
@@ -4180,12 +4282,9 @@ export class Session {
       this.#libraries.delete(v.version);
     }
     this.#carried = was.carried;
-    for (const { line, audio, alignment } of was.audio) {
+    for (const { line, speech } of was.audio) {
       if (line.audio === undefined) {
-        line.audio = audio;
-        if (alignment !== undefined) {
-          line.alignment = alignment;
-        }
+        putSpeech(line, speech);
       }
     }
   }
@@ -4451,8 +4550,7 @@ export class Session {
       if (respeak) {
         for (const line of entry.lines) {
           if (line.audio !== undefined) {
-            delete line.audio;
-            delete line.alignment;
+            clearSpeech(line);
             this.#owed.add(line);
             cleared = true;
           }
@@ -4483,8 +4581,7 @@ export class Session {
           spokenForm(writtenOf(line), before, voice).text !==
             spokenForm(writtenOf(line), after, voice).text
         ) {
-          delete line.audio;
-          delete line.alignment;
+          clearSpeech(line);
           this.#owed.add(line);
           cleared = true;
         }
@@ -5364,11 +5461,16 @@ export class Session {
       return { voice: this.voice(), done: this.#request.done };
     }
     const on = new Set(this.speaking());
+    const story = this.storyVoice();
+    // Lines with no narration, and those narrated in another voice,
+    // which keep their audio, and play it, until the new lands.
     const keys = new Set(
       this.record.beats.flatMap((b) =>
         b.lines.flatMap((l) => {
           const k = `${b.id}/${l.id}`;
-          return l.audio === undefined && !on.has(k) && !this.#inFlight.has(k)
+          return (l.audio === undefined || !inVoice(l, story)) &&
+            !on.has(k) &&
+            !this.#inFlight.has(k)
             ? [k]
             : [];
         }),
@@ -5383,7 +5485,7 @@ export class Session {
       done: Promise.resolve(),
     };
     this.#request = request;
-    request.done = this.#narrateWhere((k) => keys.has(k), true)
+    request.done = this.#narrateWhere((k) => keys.has(k), true, true)
       .catch((err: unknown) => this.#fault("narration", err))
       .finally(() => {
         if (this.#request === request) {
@@ -5438,6 +5540,7 @@ export class Session {
   async #narrateWhere(
     only: (key: string, line: LineEntry) => boolean,
     asked: boolean,
+    otherVoice = false,
   ): Promise<void> {
     await Promise.all(
       this.record.beats.map(async (entry) => {
@@ -5449,8 +5552,10 @@ export class Session {
           const now = this.#speech.get(entry.id);
           pending = now === pending ? undefined : now;
         }
+        const story = this.storyVoice();
         const wanted = (l: LineEntry) =>
-          l.audio === undefined && only(`${entry.id}/${l.id}`, l);
+          (l.audio === undefined || (otherVoice && !inVoice(l, story))) &&
+          only(`${entry.id}/${l.id}`, l);
         if (this.host.tts === null || !entry.lines.some(wanted)) {
           return;
         }
@@ -5471,21 +5576,32 @@ export class Session {
     const on = new Set(this.speaking());
     const lexicon = this.record.pronounce ?? {};
     const said = this.#pronunciation();
+    const story = this.storyVoice();
     let missing = 0;
+    let otherVoice = 0;
     let characters = 0;
     const why: Partial<Record<Unnarrated | "unknown", number>> = {};
+    const cost = (l: LineEntry) =>
+      speechCharacters(spokenForm(writtenOf(l), lexicon, said).text);
     for (const b of this.record.beats) {
       for (const l of b.lines) {
         const k = `${b.id}/${l.id}`;
-        if (l.audio !== undefined || on.has(k) || this.#inFlight.has(k)) {
+        if (on.has(k) || this.#inFlight.has(k)) {
+          continue;
+        }
+        if (l.audio !== undefined) {
+          // Narrated, but not in the story's voice: it plays, and is
+          // narrated again only when the owner asks.
+          if (!inVoice(l, story)) {
+            otherVoice++;
+            characters += cost(l);
+          }
           continue;
         }
         missing++;
         const reason = l.unnarrated ?? "unknown";
         why[reason] = (why[reason] ?? 0) + 1;
-        characters += speechCharacters(
-          spokenForm(writtenOf(l), lexicon, said).text,
-        );
+        characters += cost(l);
       }
     }
     const minutes = this.host.meter?.minutes?.();
@@ -5494,6 +5610,7 @@ export class Session {
       speaks: this.host.tts !== null,
       missing,
       why,
+      ...(otherVoice === 0 ? {} : { otherVoice }),
       characters,
       ...(request === undefined
         ? {}
@@ -5799,6 +5916,11 @@ export class Session {
       return;
     }
     const index = this.record.beats.indexOf(entry);
+    // The lines are spoken in the story's voice, as the catalog has it
+    // now, and their audio is cached under that voice's name, so two
+    // voices never share audio (voices.ts).
+    const speaker = this.storyVoice();
+    const cacheName = voiceCacheName(speaker);
     // The voice is given each line, and its neighbors for context, as
     // its markup and the story's lexicon say them, in the form its model
     // takes; the caption keeps the line as written. A line neither
@@ -5823,8 +5945,10 @@ export class Session {
       this.#unvoiced.set(`${at.beat}/${at.line}`, voiceFailure(at, step, err));
       line.unnarrated = "failed";
     };
+    // At its commit, the lines without audio; asked for (`only`), the
+    // lines it names, which may be narrated in another voice already.
     const wanted = entry.lines.flatMap((line, i) =>
-      line.audio === undefined && only(line)
+      (line.audio === undefined || ask.only !== undefined) && only(line)
         ? [{ line, i, spoken: spokenForm(writtenOf(line), lexicon, voice) }]
         : [],
     );
@@ -5869,7 +5993,7 @@ export class Session {
         wanted.map(async ({ line, i, spoken }) => {
           const previous = i === 0 ? prior : said(entry.lines[i - 1]);
           const next = said(entry.lines[i + 1]) ?? following;
-          const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000") + paced)}`;
+          const key = `audio/${await digest([cacheName, previous ?? "", spoken.text, next ?? ""].join("\u0000") + paced)}`;
           let cached: Alignment | null = null;
           let lookup: { readonly err: unknown } | undefined;
           // Speech made but not stored is stored again whole, whatever
@@ -5969,6 +6093,7 @@ export class Session {
               if (speech === undefined) {
                 step = "making the speech";
                 speech = await tts.speak(spoken.text, {
+                  voice: speaker,
                   ...(previous === undefined ? {} : { previous }),
                   ...(next === undefined ? {} : { next }),
                   ...(speed === 1 ? {} : { speed }),
@@ -5995,10 +6120,15 @@ export class Session {
             ) {
               return;
             }
+            // The audio says which voice made it, the story's when it was
+            // asked for: should the story's voice have changed meanwhile,
+            // the line is narrated in another voice, and says so.
             line.audio = key;
             line.alignment = captionAlignment(line.text, spoken, alignment);
             delete line.unnarrated;
             this.#owed.delete(line);
+            line.voice = speaker.key;
+            line.model = speaker.model;
             this.#unvoiced.delete(k);
             this.#retimed.add(entry.id);
             this.host.channel.broadcast({
@@ -7356,9 +7486,8 @@ interface Kept {
   readonly libraries: number;
   readonly carried: Record<string, string>;
   readonly audio: readonly {
-    readonly line: BeatEntry["lines"][number];
-    readonly audio: NonNullable<BeatEntry["lines"][number]["audio"]>;
-    readonly alignment: BeatEntry["lines"][number]["alignment"];
+    readonly line: LineEntry;
+    readonly speech: LineSpeech;
   }[];
 }
 
@@ -7785,7 +7914,9 @@ function sameComponents(
  * before them renumbers them. A kept line keeps its audio even when a
  * neighbor changed: neighbors only shape the prosody at the joins, and
  * speaking it again would cost a request and change a reading the user
- * has already heard, for a difference that is hard to hear.
+ * has already heard, for a difference that is hard to hear. It keeps
+ * the voice that made it too, even one that is no longer the story's:
+ * a line is never voiced again because the story's voice changed.
  */
 function keepSpeech(
   old: readonly LineEntry[],
@@ -7798,14 +7929,38 @@ function keepSpeech(
     // speech, though its caption is the same.
     const i = spoken.findIndex((o) => writtenOf(o) === writtenOf(line));
     const kept = i < 0 ? undefined : spoken.splice(i, 1)[0];
-    if (kept?.audio !== undefined) {
-      out.audio = kept.audio;
-      if (kept.alignment !== undefined) {
-        out.alignment = kept.alignment;
-      }
+    if (kept !== undefined) {
+      putSpeech(out, speechOf(kept));
     }
     return out;
   });
+}
+
+/** A line's speech: its audio, its timing, and the voice that made them. */
+type LineSpeech = Pick<LineEntry, "audio" | "alignment" | "voice" | "model">;
+
+/** The speech a line has, as fields present only where it has them. */
+function speechOf(line: LineEntry): LineSpeech {
+  return {
+    ...(line.audio === undefined ? {} : { audio: line.audio }),
+    ...(line.alignment === undefined ? {} : { alignment: line.alignment }),
+    ...(line.voice === undefined ? {} : { voice: line.voice }),
+    ...(line.model === undefined ? {} : { model: line.model }),
+  };
+}
+
+/** Gives a line the speech of another, whole. */
+function putSpeech(line: LineEntry, speech: LineSpeech): void {
+  clearSpeech(line);
+  Object.assign(line, speech);
+}
+
+/** Takes a line's speech away, whole, to be voiced again. */
+function clearSpeech(line: LineEntry): void {
+  delete line.audio;
+  delete line.alignment;
+  delete line.voice;
+  delete line.model;
 }
 
 /** A folded line as the record keeps it, before it has speech. */

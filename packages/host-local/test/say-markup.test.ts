@@ -9,7 +9,12 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { Pronunciation, Speech, TTSProvider } from "@vizmode/core";
+import type {
+  Pronunciation,
+  Speech,
+  TTSProvider,
+  VoiceCatalog,
+} from "@vizmode/core";
 import { Session } from "@vizmode/core";
 import {
   EMPTY_SCENE,
@@ -25,13 +30,27 @@ const shaper = await loadShaper();
 const root = await tempDir("vizmode-say-");
 let counter = 0;
 
-/** A voice that takes `pronunciation`, a tenth of a second a character. */
+/**
+ * A speech service saying a tenth of a second a character, with a
+ * catalog of one voice that takes `pronunciation`, as its model would.
+ */
 class Recorder implements TTSProvider {
-  readonly voiceKey = "test:say-voice";
   readonly spoken: string[] = [];
-  readonly pronunciation: Pronunciation;
+  readonly voices: VoiceCatalog;
   constructor(pronunciation: Pronunciation) {
-    this.pronunciation = pronunciation;
+    this.voices = {
+      voices: {
+        test: {
+          key: "test",
+          name: "Test",
+          provider: "elevenlabs",
+          id: "test-id",
+          model: "test-model",
+          pronunciation,
+        },
+      },
+      default: "test",
+    };
   }
   speak(text: string): Promise<Speech> {
     this.spoken.push(text);
@@ -48,11 +67,18 @@ class Recorder implements TTSProvider {
   }
 }
 
-async function session(tts: TTSProvider | null): Promise<Session> {
+async function session(tts: Recorder | null): Promise<Session> {
   const id = `say${++counter}`;
   return Session.open(
     id,
-    localHost({ session: id, shaper, channel: new NullChannel(), tts, root }),
+    localHost({
+      session: id,
+      shaper,
+      channel: new NullChannel(),
+      tts,
+      ...(tts === null ? {} : { voices: tts.voices }),
+      root,
+    }),
   );
 }
 

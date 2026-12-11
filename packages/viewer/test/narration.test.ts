@@ -104,6 +104,24 @@ void suite("the captions popover's narration", () => {
     );
   });
 
+  void test("lines in another voice, where none lacks narration: said so, and narrated by hand", () => {
+    assert.deepEqual(
+      narrationParts(
+        owner({ missing: 0, why: {}, otherVoice: 2 }, { missing: 0 }),
+      ),
+      {
+        state: "2 lines are in another voice",
+        reason: null,
+        action: { kind: "narrate", cost: "About 2 min of your 38" },
+      },
+    );
+    // Where lines lack narration too, those are said.
+    assert.equal(
+      narrationParts(owner({ otherVoice: 2 }))?.state,
+      "4 lines have no narration",
+    );
+  });
+
   void test("while it is narrated: its progress, and the badge stays", () => {
     assert.deepEqual(
       narrationParts(owner({ missing: 0, narrating: { done: 1, total: 4 } })),

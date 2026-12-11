@@ -42,7 +42,7 @@ import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
 import type { UiActions, UiState } from "./ui/store.ts";
 import { captionsForced } from "./ui/store.ts";
 import type { NarrationState, NarrationWho } from "./narration.ts";
-import { missingOf } from "./narration.ts";
+import { missingOf, otherVoiceOf } from "./narration.ts";
 import { SceneControls } from "./controls.ts";
 import type {
   Effect,
@@ -1445,7 +1445,9 @@ export function startViewer(o: ViewerOptions): void {
       badge:
         latest &&
         who !== "visitor" &&
-        (missingOf(next) > 0 || next.voice?.narrating !== undefined),
+        (missingOf(next) > 0 ||
+          otherVoiceOf(next) > 0 ||
+          next.voice?.narrating !== undefined),
     };
     if (JSON.stringify(store.get().narration) !== JSON.stringify(badged)) {
       store.set({ narration: badged });

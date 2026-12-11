@@ -100,7 +100,7 @@ Paste a link to a story shared on [vizmode.ai](https://vizmode.ai) and the AI st
 | Variable | Effect |
 |---|---|
 | `ELEVENLABS_API_KEY` | Turns on narration. Read only by the server; never sent to a viewer. |
-| `VIZMODE_VOICE`, `VIZMODE_MODEL` | Choose the ElevenLabs voice and model. |
+| `VIZMODE_VOICE` | The voice a story is told in when it names none of its own, by its key in VizMode's voice catalog (`packages/core/src/voices.ts`); `elise` unless this says otherwise. |
 | `VIZMODE_TTS=off` | Silences speech even with a key. |
 | `VIZMODE_TTS_CONCURRENCY` | How many speech requests the server has open at once (default 5). ElevenLabs allows more or fewer at once by plan and model; more wait their turn, and a request refused as one too many is retried. |
 | `VIZMODE_HOME` | Moves the sessions directory. |

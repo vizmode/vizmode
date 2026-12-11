@@ -91,7 +91,12 @@ import { writePage } from "./export.ts";
 import { FileTriage } from "./feedback-store.ts";
 import { runFeedback } from "./feedback-triage.ts";
 import { loadShaper } from "./fonts.ts";
-import { localEngineProcess, localHost, ttsFromEnv } from "./host.ts";
+import {
+  localEngineProcess,
+  localHost,
+  ttsFromEnv,
+  voicesFromEnv,
+} from "./host.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
 import { FileSeries } from "./series.ts";
@@ -151,6 +156,7 @@ async function open(): Promise<Session> {
     session: sessionId,
     shaper,
     tts: values["no-speech"] === true ? null : ttsFromEnv(),
+    voices: voicesFromEnv(process.env, (line) => console.error(line)),
     // A fault in VizMode, stack and all, for whoever drives it by hand.
     fault: (line) => console.error(line),
   });

@@ -33,14 +33,7 @@ import { runReview } from "../scripts/review.ts";
 import type { SubmissionPage } from "../scripts/review.ts";
 /** What a purge logs where there is no zone to purge (purge.ts). */
 const PURGE_LOGGED = "vizmode purge:";
-import {
-  MODEL,
-  VOICE,
-  narrated,
-  recordNarration,
-  replay,
-  seed,
-} from "./narration.ts";
+import { narrated, recordNarration, replay, seed } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import {
   LICENSED,
@@ -205,8 +198,6 @@ void suite("the read model", { skip: !built && "run pnpm build first" }, () => {
       speechKey: "a-key-the-network-guard-never-lets-out",
       mcpVars: {
         VIZMODE_TTS: "",
-        VIZMODE_VOICE: VOICE,
-        VIZMODE_MODEL: MODEL,
         VIZMODE_REVIEW_TOKEN: TOKEN,
         VIZMODE_COUNT_DO: "1",
       },

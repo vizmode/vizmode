@@ -36,7 +36,12 @@ import type { Sessions } from "@vizmode/core";
 import { writePage } from "./export.ts";
 import { forkInto, siteOrigin } from "./fork.ts";
 import { loadShaper } from "./fonts.ts";
-import { localEngineProcess, localHost, ttsFromEnv } from "./host.ts";
+import {
+  localEngineProcess,
+  localHost,
+  ttsFromEnv,
+  voicesFromEnv,
+} from "./host.ts";
 import { LocalServer, VIEWER_DIST, log as logLine } from "./server.ts";
 import { FileStore } from "./store.ts";
 import { writeVideo } from "./video.ts";
@@ -83,6 +88,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   const viewer = (sid: string, beat?: string) =>
     `${url}/s/${sid}${beat === undefined ? "" : `?beat=${beat}`}`;
   const tts = ttsFromEnv();
+  const voices = voicesFromEnv(process.env, logLine);
   const shaper = await loadShaper();
   // The engine's process, where components run (child-engine.ts),
   // started now and kept warm, so the first beat doesn't wait for it.
@@ -95,6 +101,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       shaper,
       channel: server.channel(sid),
       tts,
+      voices,
       log: logLine,
       fault: logFault,
       ...(options.open === false
@@ -197,10 +204,11 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   log(
     `session ${id}, viewer at ${viewer(id)}${tts === null ? " (no speech: captions only)" : ""}`,
   );
-  // The first request for a voice after a while is slow; pay that now.
+  // The first request for a voice after a while is slow; pay that now,
+  // in the voice of the story this server opens with.
   if (tts !== null) {
     void tts
-      .speak("Ready.", {})
+      .speak("Ready.", { voice: session.storyVoice() })
       .catch((err: unknown) => log(`voice warm-up failed: ${String(err)}`));
   }
 

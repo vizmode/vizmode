@@ -1,8 +1,8 @@
 /**
  * Stories narrated from a recording, for the integration tests that
  * need voiced stories: the steps are first played through a local
- * session whose voice is a tone, keyed as the hosted service keys its
- * voice, and the audio and timing it made are put in the hosted
+ * session whose voice is a tone, in the default voice as the hosted
+ * service tells it, and the audio and timing it made are put in the hosted
  * service's bucket. The hosted service then finds every line spoken
  * already and asks its voice for none, which the network guard would
  * refuse and log.
@@ -21,16 +21,12 @@ import type { person } from "./stack.ts";
 import { MCP, call, sessionOf } from "./stack.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
 
-/** The hosted voice as the tests configure it, and so its cache key. */
-export const VOICE = "test-voice";
-export const MODEL = "test-model";
-
 /**
  * Speech that says each line as a quiet tone, a tenth of a second a
- * character, keyed as the hosted service keys ElevenLabs' voice.
+ * character. Its audio is cached under the story's voice, the default
+ * here as on the hosted service, so the service finds every line.
  */
 export const TONE: TTSProvider = {
-  voiceKey: `elevenlabs:${VOICE}:${MODEL}`,
   speak: (text): Promise<Speech> => {
     const chars = Array.from(text);
     return Promise.resolve({

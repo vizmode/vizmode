@@ -29,14 +29,7 @@ import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import type { Browser } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
-import {
-  MODEL,
-  VOICE,
-  narrated,
-  recordNarration,
-  replay,
-  seed,
-} from "../test/narration.ts";
+import { narrated, recordNarration, replay, seed } from "../test/narration.ts";
 import type { Stack } from "../test/stack.ts";
 import {
   AUTH,
@@ -100,8 +93,6 @@ void suite(
             vars: {
               VIZMODE_NO_NETWORK: "1",
               VIZMODE_TTS: "",
-              VIZMODE_VOICE: VOICE,
-              VIZMODE_MODEL: MODEL,
             },
             secrets: {
               ELEVENLABS_API_KEY: "a-key-the-network-guard-never-lets-out",

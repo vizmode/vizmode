@@ -56,14 +56,7 @@ import type { Browser, Fetch } from "../../auth/test/browser.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
 import { runReview } from "../scripts/review.ts";
 import { audit } from "../test/axe.ts";
-import {
-  MODEL,
-  VOICE,
-  narrated,
-  recordNarration,
-  replay,
-  seed,
-} from "../test/narration.ts";
+import { narrated, recordNarration, replay, seed } from "../test/narration.ts";
 import type { Stack } from "../test/stack.ts";
 import {
   AUTH,
@@ -280,8 +273,6 @@ void suite(
             vars: {
               VIZMODE_NO_NETWORK: "1",
               VIZMODE_TTS: "",
-              VIZMODE_VOICE: VOICE,
-              VIZMODE_MODEL: MODEL,
               VIZMODE_RANK_EVERY_MS: "200",
               // The agent's fixture, in shadow mode: it decides nothing,
               // and one review a day is all a person has, so a series'

@@ -325,7 +325,6 @@ void suite("narration on request", () => {
     let failing = true;
     const tts = new Recorder();
     const flaky: TTSProvider = {
-      voiceKey: tts.voiceKey,
       speak: (text) =>
         failing && text === LINES[0]
           ? Promise.reject(new Error("503 Service Unavailable"))

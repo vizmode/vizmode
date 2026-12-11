@@ -12,6 +12,7 @@ import type { Shaper } from "@vizmode/scene";
 import type { Engine } from "./jobs.ts";
 import type { SeriesKeeper } from "./series.ts";
 import type { Concurrency } from "./speech.ts";
+import type { Voice, VoiceCatalog } from "./voices.ts";
 import type {
   Draft,
   SessionRecord,
@@ -114,27 +115,31 @@ export interface Speech {
  */
 export type Pronunciation = "ipa" | "respelling" | "none";
 
-/** Speaks a line. Context lines shape the prosody across the join. */
-export interface TTSProvider {
-  /** Identifies voice and model, so cached audio is keyed by them. */
-  readonly voiceKey: string;
+/** What a line is spoken with, besides its text. */
+export interface SpeechContext {
   /**
-   * How the voice takes a pronunciation, as its model does; absent is
-   * "respelling", which any voice reads as plain words.
+   * The voice to speak in, the story's, from the voice catalog
+   * (voices.ts): the provider is asked for its id on its model.
    */
-  readonly pronunciation?: Pronunciation;
-  speak(
-    text: string,
-    context: {
-      previous?: string;
-      next?: string;
-      /**
-       * How fast to speak, as a multiple of the voice's own pace: below
-       * 1 slower, for a young audience. Absent is 1.
-       */
-      speed?: number;
-    },
-  ): Promise<Speech>;
+  readonly voice: Voice;
+  /** The lines either side, which shape the prosody across the joins. */
+  readonly previous?: string;
+  readonly next?: string;
+  /**
+   * How fast to speak, as a multiple of the voice's own pace: below
+   * 1 slower, for a young audience. Absent is 1.
+   */
+  readonly speed?: number;
+}
+
+/**
+ * Speaks a line, in whichever voice the request names: a speech
+ * service, with none of its own. Which voice a story is told in, how
+ * that voice takes a pronunciation, and the name its audio is cached
+ * under are the catalog's (voices.ts).
+ */
+export interface TTSProvider {
+  speak(text: string, context: SpeechContext): Promise<Speech>;
 }
 
 /**
@@ -234,7 +239,16 @@ export interface ViewerVoice {
    * before reasons were kept.
    */
   readonly why: Readonly<Partial<Record<Unnarrated | "unknown", number>>>;
-  /** What narrating them would send the voice, in characters. */
+  /**
+   * Lines narrated in a voice other than the story's, as after its voice
+   * changed; absent for none. They play, in the voice that made them,
+   * and are narrated again in the story's only when the owner asks.
+   */
+  readonly otherVoice?: number;
+  /**
+   * What narrating the lines with none, and those in another voice,
+   * would send the voice, in characters.
+   */
   readonly characters: number;
   /** The owner's request to narrate the story, while it is under way. */
   readonly narrating?: { readonly done: number; readonly total: number };
@@ -332,6 +346,13 @@ export interface Host {
    * told nothing of voice from it.
    */
   readonly sandbox?: boolean;
+  /**
+   * The voices a story may be told in, and the default for a story that
+   * names none: VizMode's catalog (voices.ts's VOICES) unless given. A
+   * local developer's VIZMODE_VOICE gives the catalog another default,
+   * and tests give voices of their own.
+   */
+  readonly voices?: VoiceCatalog;
   /**
    * What new speech is admitted against, where voice is metered; undefined
    * where it is not, or not for the request at hand.

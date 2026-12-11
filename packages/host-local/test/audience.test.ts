@@ -12,7 +12,6 @@ let counter = 0;
 
 /** A voice that records the speed it was asked for, a second a line. */
 class Recorder implements TTSProvider {
-  readonly voiceKey = "test:voice";
   readonly speeds: (number | undefined)[] = [];
   speak(
     text: string,
