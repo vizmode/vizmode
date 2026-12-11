@@ -18,6 +18,7 @@
  */
 
 import { formatColor, lerpColor, parseColor } from "./color.ts";
+import { FormatError, formatAs, numberFormat } from "./format.ts";
 import type { SeriesOptions } from "./interp.ts";
 import { readSeries, seriesProblem } from "./interp.ts";
 import {
@@ -465,6 +466,25 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
   fixed: (v, d) => {
     const text = num(v, "fixed").toFixed(num(d, "fixed"));
     return /^-0(\.0*)?$/.test(text) ? text.slice(1) : text;
+  },
+  // As Intl.NumberFormat writes it for "en-US" (format.ts), the same in
+  // every viewer and on the server.
+  format: (v, options) => {
+    if (typeof counted(v) !== "number") {
+      throw new ExprError(
+        `format(x, options) writes one number, such as format(balance, {style: 'currency', digits: 0}); its x is ${describe(v)}`,
+      );
+    }
+    try {
+      return formatAs(
+        num(v, "format"),
+        numberFormat(options === undefined ? {} : options),
+      );
+    } catch (err) {
+      throw err instanceof FormatError
+        ? new ExprError(`format(): ${err.message}`)
+        : err;
+    }
   },
   // Mixed in Oklab, as a set between two colors blends, so a mix
   // through the middle keeps its lightness rather than going muddy. The
@@ -987,6 +1007,7 @@ const TEXT_FUNCTIONS: ReadonlySet<string> = new Set([
   "signature",
   "str",
   "fixed",
+  "format",
   "mix",
 ]);
 

@@ -996,3 +996,56 @@ A second brief from the agents building stories on vizmode.ai. Branch `component
 By rule, a story also changes where it has: a node whose props blend while it travels to a new place and changes size; a Connector to a part the other end lies above or below with nothing of its node in the way (the three Connectors to parts on disk are not); a Connector from a node that paints only lines whose route ended off them; a named Person narrower than its name; a message to itself with a label wider than its gap.
 
 **Tests:** an opening's set done under the cut and a set after the first line not, a node placed against one the opening adds standing in its place from the start, alone too; a node pinned to the top edge keeping it while it travels and grows, and an unblendable one setting out from its center; numbered Callouts' badges on their parts clear of letters and each other, the legend beside the drawing in order, below a wide one in a row, and holding still when one hides; "at": "edge" and a box point; the warning naming inside, numbered and open; six Connectors into a wide bar each by its segment's top with no warning, "enter", a line of code still met from the side, and a Cycle's Connector starting on its ring; Group's titleSide, Grid's empty cell and a Person's name in a Row; a self-message label wrapped; Table's header band and cell fill; Bar's show; mapProjection matching the map's anchors and inverting in both projections, a Pacific view and a center at 180; Map record edits by name, and a drop of a missing name.
+
+## Numbers as people read them: format(), a Slider's format and reverse, a Plot's tick formats (#195, 2026-12-10)
+
+Four reports asked for it. "Compound interest" showed its balance as "$43.2k" when "$43,219" was wanted, and its rate sliders as "0.050" for 5%. "Four chambers" showed a cycle slider's raw "3.00", and "Seasons" a time of year as "0.50" instead of a month. "Plate tectonics" had a slider on age that ran 0 to 200 left to right, against a time bar running 200 to 0. Branch `fix/195-number-format`, from main at a972a821.
+
+**One implementation, not Intl.** `format(x, options)` writes what `Intl.NumberFormat("en-US", …)` writes, through code of its own (`scene/src/format.ts`).
+- **Measured:** Node 26.8, Playwright's Chromium 159 and WebKit 27.2 agreed on all 21 lines of a probe: currencies, percentages, compact notation at every unit boundary, rounding, NaN and ±∞.
+- **Why not call Intl, then:** Intl's output follows the CLDR data each engine ships, and that changes between versions. A story is drawn by the viewer, by the server's checks, frames, posters and videos, and by an exported page in whatever browser opens it, years later. A label's width also decides layout and the checks' warnings, so a different string is a different picture.
+- **What it reads instead:** the number's shortest decimal form, `Number.prototype.toString`, which the language fixes. It rounds that decimal half away from zero, as ICU does, so 1.005 reads "$1.01" where `toFixed` gives "1.00".
+- **Checked against Node's Intl:** 161,160 cases agreed (4,029 values, among them 4,000 random ones from 1e-8 to 1e13, × 8 styles × 5 digit settings). The script stayed in the scratchpad, not the suite, so a CLDR change in a future Node cannot fail the build. The unit tests pin the outputs instead.
+- **One deliberate difference:** a negative value that rounds to zero reads "0", never Intl's "-0" or "-$0.00", as `fixed()` already does.
+- **No `locale`:** its own implementation makes a locale anything but free, so one is refused with a sentence that says numbers are written in American English.
+
+**The options.**
+- `style` is "number", "currency" or "percent".
+- `digits` is the digits after the point, exactly.
+- `compact: true` writes K, M, B and T. It rounds as Intl does: whole numbers from 10 up, 2 significant digits below, 999,999 as "1M", and grouping only from five digits ("1200T").
+- `currency` takes 12 codes, case aside (USD unless given). A currency given with no style makes the style "currency".
+- **Defaults are Intl's:** up to 3 digits for a number, none for a percentage, the currency's own for money (2, or 0 for yen and won). Compact money rounds as any compact number does, "$43K".
+- **Refusals name what to write instead:** a style of "compact" or "decimal"; Intl's own `maximumFractionDigits` or `notation`; a currency beside a style that is not money; `digits` outside 0 to 20; options given as a string. In an expression they read `format(): …`. In a prop they read `prop "yFormat": …`.
+
+**Slider.**
+- **`format` as an object** writes the number in a style. Its digits default to those the step shows, scaled for a percentage: a rate stepped by 0.001 reads "5.0%", money stepped by 1000 "$43,000".
+- **`format` as a string** is the words for the value, usually an expression of the param (a month's name, "120 Ma"). It differs from `readout: {"text"}` only in being where an author looks for it. The two together warn, as does a format with `readout: "none"`. A format shows the value between poles too, where none shows by default.
+- **A style written as a word** (`"format": "percent"`) is refused: it would show the word, so the error gives the object to write.
+- **`valueText`:** the Control carries the formatted value, and the viewer says it as `aria-valuetext`, "5.0%" or "March".
+- **`reverse: true`** puts max at the left. The `start` and `end` anchors are now where min and max lie, so the viewer, which maps the pointer from start to end, needed no change for dragging. Left and right arrow keys follow the screen, so right lowers a reversed slider; up still raises it. The stops, mid tick and colored stretch (from min to the thumb) mirror, and the low pole's name goes under the right end.
+- **`formatStep` fixed in passing:** it took its digits from the step's order of magnitude, so a step of 0.25 read "0.8". It now counts the step's own decimals. No step on disk (0.001, 0.01, 0.05, 0.1, 1) and no default `niceStep` (1, 2 or 5 times a power of ten) reads differently.
+
+**Plot.** `xFormat` and `yFormat` write the ticks' numbers with the same options: on step ticks with the step's digits, and on chosen ticks without a label and on log ticks with the style's own. A chosen tick's own label still wins. `{"style": "currency", "compact": true}` reads "$20K", "$40K", and a percent axis stepped by 0.025 reads "2.5%", "5.0%", …
+
+**Docs.** The manual's list of expression-only functions names `format(x, {style, digits, compact, currency})`. The math guide gains a section, "NUMBERS AS PEOPLE READ THEM", and a line on tick formats. The interaction guide gains "HOW THE VALUE READS, AND WHICH WAY IT RUNS", with a month-name example. The Slider and Plot descriptions carry the new props.
+
+**Seen.** A temporary story in a scratch `VIZMODE_HOME`, never `~/.vizmode`, drawn by the CLI: a balance readout "Balance $43,219"; a Plot whose y ticks read $20K to $80K; a rate slider at "5.0%"; and an age slider reversed, from Pangaea at 200 on the left to now at 0 on the right. A sweep over the rate (0.012, 0.1) and the age (0, 200) read "1.2%" and "10.0%", "$14,303" and "$174,494", with the age's thumb at the right for 0 Ma and at the left for 200 Ma.
+
+**Tests.**
+- `scene/test/format.test.ts`, 20 tests:
+  - the outputs: numbers, rounding of the decimal, money in six currencies, percentages, compact at the unit boundaries, negatives, NaN and ∞;
+  - each refusal;
+  - `format()` in an expression and its errors;
+  - a Slider's styled and expression formats, its digits from the step, its `valueText`, its value between poles, the refused word and both warnings;
+  - a reversed Slider's anchors, thumb, stop, stretch and poles;
+  - a Plot's step, chosen and log ticks formatted, a chosen label winning, and a refused option.
+- `host-local/e2e/export.e2e.ts`, in Playwright's Chromium and WebKit: an exported page's formatted slider says "5.0%", then "10.0%" after End. Its reversed slider is set to 150 ± 2 by a press a quarter of the way from its left end. ArrowRight lowers it by one, ArrowUp raises it, and it says "<n> Ma".
+
+**Checks:**
+- Build, check and lint are clean (lint exits 0).
+- `pnpm test` ran 3,238 tests: 3,235 passed, 1 was skipped, and 2 were cancelled. The cancelled two were in host-local's `cli.test.ts` (a session's deletion and a video export), stopped by its 120 s suite timeout under the full run's load. Run alone, the file passed 6 of 6.
+- In Playwright's browsers:
+  - `export.e2e.ts` passed 7 of 7;
+  - the four `live.e2e.ts` tests that drive sliders passed (snapping to stops, a Tone following its slider, a turn following one that plays, a beat over MCP);
+  - `app.e2e.ts`'s scene_show view passed.
+- No test reached ElevenLabs or Anthropic.

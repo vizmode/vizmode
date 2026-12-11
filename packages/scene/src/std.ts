@@ -58,6 +58,14 @@ import { Sheet } from "./sheet.ts";
 import { clip, reflect, rotateAbout } from "./origami.ts";
 import { Stem, bend, hairs, ribbon } from "./growth.ts";
 import { Tone } from "./tone.ts";
+import type { NumberFormat } from "./format.ts";
+import {
+  FormatError,
+  decimalsOf,
+  formatAs,
+  numberFormat,
+  stepDigits,
+} from "./format.ts";
 import { component, niceStep, setStandardLibrary, z } from "./component.ts";
 import {
   between,
@@ -730,6 +738,12 @@ export interface AxesOptions {
    */
   readonly xTicks?: readonly TickSpec[];
   readonly yTicks?: readonly TickSpec[];
+  /**
+   * How each tick's number is written, "$20K" or "5%", in place of the
+   * plain number; a chosen tick's own label still wins.
+   */
+  readonly xFormat?: NumberFormat;
+  readonly yFormat?: NumberFormat;
 }
 
 /** Where an axis crosses the other's range. */
@@ -839,7 +853,15 @@ export function axes(o: AxesOptions): {
         ),
       );
       if (numbered && major) {
-        ticks.push(number(axis, logLabel(value), `${key}n`, p));
+        const format = o[`${axis}Format`];
+        ticks.push(
+          number(
+            axis,
+            format === undefined ? logLabel(value) : formatAs(value, format),
+            `${key}n`,
+            p,
+          ),
+        );
       }
     }
   };
@@ -882,8 +904,14 @@ export function axes(o: AxesOptions): {
           { key, width: 0.025 },
         ),
       );
+      const format = o[`${axis}Format`];
       const words =
-        label ?? (log ? logLabel(value) : String(Number(value.toPrecision(6))));
+        label ??
+        (format !== undefined
+          ? formatAs(value, format)
+          : log
+            ? logLabel(value)
+            : String(Number(value.toPrecision(6))));
       if (words !== "") {
         ticks.push(number(axis, words, `${key}n`, p));
       }
@@ -919,8 +947,16 @@ export function axes(o: AxesOptions): {
         ),
       );
       if (numbered) {
+        const format = o[`${axis}Format`];
         ticks.push(
-          number(axis, String(Number(value.toPrecision(6))), `${axis}${i}n`, p),
+          number(
+            axis,
+            format === undefined
+              ? String(Number(value.toPrecision(6)))
+              : formatAs(value, steppedFormat(format, step)),
+            `${axis}${i}n`,
+            p,
+          ),
         );
       }
     }
@@ -2028,13 +2064,16 @@ const plotProps = z.object({
   yAxisAt: z.union([z.enum(["left", "right"]), z.number()]).optional(),
   xTicks: z.array(tickSchema).optional(),
   yTicks: z.array(tickSchema).optional(),
+  /** How the ticks' numbers are written, as format() takes it. */
+  xFormat: z.record(z.string(), z.unknown()).optional(),
+  yFormat: z.record(z.string(), z.unknown()).optional(),
   asymptotes: z.array(plotAsymptote).optional(),
   bars: z.array(plotBar).optional(),
 });
 
 const Plot = component({
   describe:
-    'Axes with curves plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "name"?, "color"?, "from"?, "to"?, "dash"?, "width"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end; "steps": true draws a step function such as "primepi(x)" with its jumps exact. Instead of "f", an entry may be a curve in t, {"x": "cos(t)", "y": "sin(t)", "t": [0, 6.283]} or {"xy": "zeta([0.5, t])", "t": [0, 40]}, whose from and to are values of t; or a series of points computed elsewhere, {"data": [[1, 0.5], [2, 1.2], …], "steps"?, "dots"?: true or a radius, "line"?: false}. regions (by name) shade the plot in its own x and y: {"x": [0, 1]} a strip, {"y": [a, b]} a band, {"above": 3} or {"below": "x^2"} one side of a value, formula or series, {"between": ["sin(x)", 0]} the area between two; limits given together all hold; "color", "opacity" (0.25), "label", "labelAt" [x, y]. xLog or yLog: true make an axis logarithmic, with ticks at powers of ten. xTicks and yTicks place ticks at chosen values, [7, {"value": 365, "label": "1 year"}]. xAxisAt ("bottom", "top" or a y) and yAxisAt ("left", "right" or an x) move an axis off 0. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; a point with "on": a curve\'s name and an "x" sits on that curve, its y read as the curve is drawn; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). asymptotes: [{"y": -400, "label"?}] are dashed lines, and one off the range is drawn past the edge across a break in the axis. bars: [{"y": 2, "to": 90, "label"?, "from"?, "name"?}] run across from the y axis (or {"x", "to"} up from the x axis), from the low end of a log axis. Parts: each point, bar and asymptote by name. Anchors: origin, and each point by name (@plot.a).',
+    'Axes with curves plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "name"?, "color"?, "from"?, "to"?, "dash"?, "width"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end; "steps": true draws a step function such as "primepi(x)" with its jumps exact. Instead of "f", an entry may be a curve in t, {"x": "cos(t)", "y": "sin(t)", "t": [0, 6.283]} or {"xy": "zeta([0.5, t])", "t": [0, 40]}, whose from and to are values of t; or a series of points computed elsewhere, {"data": [[1, 0.5], [2, 1.2], …], "steps"?, "dots"?: true or a radius, "line"?: false}. regions (by name) shade the plot in its own x and y: {"x": [0, 1]} a strip, {"y": [a, b]} a band, {"above": 3} or {"below": "x^2"} one side of a value, formula or series, {"between": ["sin(x)", 0]} the area between two; limits given together all hold; "color", "opacity" (0.25), "label", "labelAt" [x, y]. xLog or yLog: true make an axis logarithmic, with ticks at powers of ten. xTicks and yTicks place ticks at chosen values, [7, {"value": 365, "label": "1 year"}]. xFormat and yFormat write the numbers on the ticks as format() does: {"style": "currency", "compact": true} reads "$20K", {"style": "percent"} "5%"; "style" is "number", "currency" or "percent", "digits" after the point (those the step shows unless given), "compact": true, "currency" ("USD"). xAxisAt ("bottom", "top" or a y) and yAxisAt ("left", "right" or an x) move an axis off 0. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; a point with "on": a curve\'s name and an "x" sits on that curve, its y read as the curve is drawn; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). asymptotes: [{"y": -400, "label"?}] are dashed lines, and one off the range is drawn past the edge across a break in the axis. bars: [{"y": 2, "to": 90, "label"?, "from"?, "name"?}] run across from the y axis (or {"x", "to"} up from the x axis), from the low end of a log axis. Parts: each point, bar and asymptote by name. Anchors: origin, and each point by name (@plot.a).',
   props: plotProps,
   render: (p, ctx) => {
     for (const axis of ["x", "y"] as const) {
@@ -2293,6 +2332,12 @@ function axesOptions(p: PlotProps): AxesOptions {
     ...(p.yAxisAt === undefined ? {} : { yAxisAt: p.yAxisAt }),
     ...(p.xTicks === undefined ? {} : { xTicks: p.xTicks }),
     ...(p.yTicks === undefined ? {} : { yTicks: p.yTicks }),
+    ...(p.xFormat === undefined
+      ? {}
+      : { xFormat: formatProp(p.xFormat as Value, "xFormat") }),
+    ...(p.yFormat === undefined
+      ? {}
+      : { yFormat: formatProp(p.yFormat as Value, "yFormat") }),
   };
 }
 
@@ -2903,13 +2948,34 @@ function controlParam(
   return { def, value: ctx.params[name] ?? def.value };
 }
 
-/** A value shown to the precision its step allows. */
+/**
+ * A value shown to the precision its step allows: as many digits after
+ * the point as the step has, so a step of 0.25 reads "0.75", not "0.8".
+ */
 function formatStep(v: number, step: number): string {
-  const decimals = Math.min(
-    4,
-    Math.max(0, -Math.floor(Math.log10(step) + 1e-9)),
-  );
-  return v.toFixed(decimals);
+  return v.toFixed(Math.min(4, decimalsOf(step)));
+}
+
+/**
+ * A format whose digits, left out, are those its step shows, so a
+ * percentage stepped by 0.001 reads "5.1%". Compact notation rounds as
+ * it does whatever the step.
+ */
+function steppedFormat(format: NumberFormat, step: number): NumberFormat {
+  const digits = stepDigits(step, format);
+  return digits === undefined ? format : { ...format, digits };
+}
+
+/** A format's options as a prop gives them, refused in the prop's name. */
+function formatProp(options: Value, prop: string): NumberFormat {
+  try {
+    return numberFormat(options);
+  } catch (err) {
+    throw new RenderError(
+      err instanceof FormatError ? err.message : messageOf(err),
+      prop,
+    );
+  }
 }
 
 const SLIDER_TRACK = 0.06;
@@ -3005,20 +3071,25 @@ function poleDrop(stops: readonly z.infer<typeof sliderStop>[] | undefined) {
     : STOP_DROP;
 }
 
-/** A pole's name, wrapped to its half of the track. */
+/**
+ * A pole's name, wrapped to its half of the track: the low end's under
+ * the left end, unless the slider runs the other way.
+ */
 function poleText(
   label: string,
-  side: "low" | "high",
+  pole: "low" | "high",
   width: number,
   y: number,
   color: string,
+  reverse = false,
 ): TextElement {
+  const left = (pole === "low") !== reverse;
   return text(label, {
-    key: side,
+    key: pole,
     size: POLE_TEXT,
     color,
-    at: [side === "low" ? 0 : width, y],
-    align: side === "low" ? "left" : "right",
+    at: [left ? 0 : width, y],
+    align: left ? "left" : "right",
     valign: "top",
     maxWidth: Math.max(0.5, width / 2 - POLE_GAP / 2),
   });
@@ -3043,6 +3114,47 @@ const sliderReadout = z.union([
   z.enum(["number", "stop", "none"]),
   z.object({ text: z.string() }),
 ]);
+
+/**
+ * A Slider's "format", checked: words to show for its value, as an
+ * expression of the param computes them, or how to write the number.
+ */
+function sliderFormat(
+  format: string | Readonly<Record<string, unknown>> | undefined,
+): string | NumberFormat | undefined {
+  if (format === undefined) {
+    return undefined;
+  }
+  if (typeof format !== "string") {
+    return formatProp(format as Value, "format");
+  }
+  const style = format.trim();
+  const styles: Readonly<Record<string, readonly [string, string]>> = {
+    number: ["as a number", '{"style": "number"}'],
+    currency: ["as money", '{"style": "currency"}'],
+    percent: ["as a percentage", '{"style": "percent"}'],
+    compact: ["short, as 43K", '{"compact": true}'],
+  };
+  const meant = styles[style];
+  if (meant !== undefined) {
+    throw new RenderError(
+      `"${style}" would show the word "${style}" as the value; to write the number ${meant[0]}, give an object, ${meant[1]}`,
+      "format",
+    );
+  }
+  return format;
+}
+
+/** The words a Slider's format gives at a value, if it has a format. */
+function formattedValue(
+  format: string | NumberFormat | undefined,
+  value: number,
+  step: number,
+): string | undefined {
+  return format === undefined || typeof format === "string"
+    ? format
+    : formatAs(value, steppedFormat(format, step));
+}
 
 /**
  * What a Slider plays when it lands, checked: the chord it sounds there.
@@ -3073,7 +3185,7 @@ function sliderPlay(play: unknown): ResolvedChord | undefined {
 
 const Slider = component({
   describe:
-    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). "stops" marks values on the track as ticks, named ones labeled beneath it, and the thumb snaps to a stop dragged near it: [{"value": 0.3, "label": "square base"}, 0.5]. "snap": true lands it only on a stop, though it moves freely while dragged, so a param read between stops turns smoothly under the finger and settles on one. "poles": ["low end", "high end"] names its two ends beneath them, a scale between two opposites, each name lit as the thumb leans its way; it then has a tick at the middle and colors from there to the thumb, and shows no number unless "readout" asks. "mid" moves that neutral tick to a value, true puts it at the middle on any slider, false takes it away. "readout" is what shows at its right end: "number" (default without poles), "stop" (the name of the stop it rests on), "none", or {"text": …}, which may be an expression. "play": {"notes": […]} sounds a chord each time the user lets the thumb land, its notes read at the new value. Anchors: start and end of the track, thumb, and mid when it has one.',
+    'A slider the user drags to set a number param, drawn and placed like any node; it appears and leaves with the script, and its thumb moves when the param animates. The range, step and label come from the param\'s declaration ("min", "max" required). "stops" marks values on the track as ticks, named ones labeled beneath it, and the thumb snaps to a stop dragged near it: [{"value": 0.3, "label": "square base"}, 0.5]. "snap": true lands it only on a stop, though it moves freely while dragged, so a param read between stops turns smoothly under the finger and settles on one. "poles": ["low end", "high end"] names its two ends beneath them, a scale between two opposites, each name lit as the thumb leans its way; it then has a tick at the middle and colors from there to the thumb, and shows no number unless "readout" asks. "mid" moves that neutral tick to a value, true puts it at the middle on any slider, false takes it away. "readout" is what shows at its right end: "number" (default without poles), "stop" (the name of the stop it rests on), "none", or {"text": …}, which may be an expression. "format" writes the number: {"style": "percent"} shows 0.05 as a percentage, with "style" "number", "currency" or "percent", "digits" after the point (those the step shows unless given), "compact": true for 43K, and "currency" ("USD"); or it is the words for the value, an expression of the param such as a month\'s name. "reverse": true runs the track from max at its left to min at its right. "play": {"notes": […]} sounds a chord each time the user lets the thumb land, its notes read at the new value. Anchors: start (at min) and end (at max) of the track, thumb, and mid when it has one.',
   props: z.object({
     param: z.string(),
     /** Overrides the param's own label. */
@@ -3091,8 +3203,12 @@ const Slider = component({
       .optional(),
     /** Its neutral tick: true at the middle of the range, a value, or false for none. */
     mid: z.union([z.boolean(), z.number()]).optional(),
-    /** "number" unless it has poles, then "none". */
+    /** "number" unless it has poles and no format, then "none". */
     readout: sliderReadout.optional(),
+    /** How the number is written, or the words for the value. */
+    format: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
+    /** Max at the left end, min at the right. */
+    reverse: z.boolean().default(false),
     /** A chord sounded where the thumb lands, as a click's "play" is written. */
     play: z.unknown().optional(),
   }),
@@ -3102,22 +3218,17 @@ const Slider = component({
     const max = def.max!;
     const step = def.step ?? niceStep(max - min);
     const v = typeof value === "number" ? value : min;
-    const t = Math.min(1, Math.max(0, (v - min) / (max - min)));
-    const x = t * p.width;
+    const xOf = sliderX(min, max, p.width, p.reverse);
+    const x = xOf(Math.min(max, Math.max(min, v)));
     const above = SLIDER_THUMB + 0.1;
     sliderPlay(p.play);
     const listed = sliderStops(p.stops, def, p.param);
     const { poles, neutral } = sliderPoles(p, def, p.param);
-    const readoutMode = p.readout ?? (poles === undefined ? "number" : "none");
-    const xOf = (n: number) => ((n - min) / (max - min)) * p.width;
-    const stops = stopMarks(
-      listed,
-      v,
-      step,
-      (s) => ((s - min) / (max - min)) * p.width,
-      p.width,
-      ctx,
-    );
+    const format = sliderFormat(p.format);
+    const readoutMode =
+      p.readout ??
+      (poles === undefined || format !== undefined ? "number" : "none");
+    const stops = stopMarks(listed, v, step, xOf, p.width, ctx);
     // What shows at the right end, and everything it might show, so the
     // label keeps clear of the widest whatever the thumb does.
     const readout = (n: number): string => {
@@ -3134,8 +3245,21 @@ const Slider = component({
               (s) => s.label !== undefined && Math.abs(s.value - n) <= step / 2,
             )
           : undefined;
-      return stop?.label ?? formatStep(n, step);
+      return (
+        stop?.label ?? formattedValue(format, n, step) ?? formatStep(n, step)
+      );
     };
+    if (format !== undefined && typeof p.readout === "object") {
+      ctx.warn(
+        `"format" goes unused beside "readout": {"text": …}, which gives the words itself; leave one out`,
+        "format",
+      );
+    } else if (format !== undefined && p.readout === "none") {
+      ctx.warn(
+        `"format" writes the value, and "readout": "none" hides it; leave one out`,
+        "format",
+      );
+    }
     if (p.snap && listed.length === 0) {
       ctx.warn(
         `"snap" lands the thumb on the nearest stop, and there are none; give "stops", or leave "snap" out`,
@@ -3210,8 +3334,8 @@ const Slider = component({
           : Math.min(1, Math.max(0, (v - center) / (end - center)));
       const lit = (t: number) => mix("gray", "ink", 0.15 + 0.85 * t);
       between.push(
-        poleText(poles[0], "low", p.width, y, lit(lean(min))),
-        poleText(poles[1], "high", p.width, y, lit(lean(max))),
+        poleText(poles[0], "low", p.width, y, lit(lean(min)), p.reverse),
+        poleText(poles[1], "high", p.width, y, lit(lean(max)), p.reverse),
       );
       // Each name has half the track, on up to two lines; past that the
       // two would run into each other, as the box is fixed.
@@ -3257,14 +3381,14 @@ const Slider = component({
           }),
       xm === undefined
         ? poles === undefined
-          ? line([0, 0], [Math.max(x, 1e-3), 0], {
+          ? line([xOf(min), 0], [nudged(xOf(min), x), 0], {
               key: "range",
               color: p.color,
               width: SLIDER_TRACK,
               cap: "round",
             })
           : null
-        : line([xm, 0], [Math.abs(x - xm) < 1e-3 ? xm + 1e-3 : x, 0], {
+        : line([xm, 0], [nudged(xm, x), 0], {
             key: "range",
             color: p.color,
             width: SLIDER_TRACK,
@@ -3310,15 +3434,15 @@ const Slider = component({
     const min = def.min!;
     const max = def.max!;
     const v = typeof value === "number" ? value : min;
-    const t = Math.min(1, Math.max(0, (v - min) / (max - min)));
+    const xOf = sliderX(min, max, p.width, p.reverse);
     const { neutral } = sliderPoles(p, def, p.param);
+    // The viewer maps the pointer from start to end, min to max, so a
+    // reversed slider starts at its right end.
     return {
-      start: [0, 0],
-      end: [p.width, 0],
-      thumb: [t * p.width, 0],
-      ...(neutral === undefined
-        ? {}
-        : { mid: [((neutral - min) / (max - min)) * p.width, 0] }),
+      start: [xOf(min), 0],
+      end: [xOf(max), 0],
+      thumb: [xOf(Math.min(max, Math.max(min, v))), 0],
+      ...(neutral === undefined ? {} : { mid: [xOf(neutral), 0] }),
     };
   },
   control: (p, ctx) => {
@@ -3326,14 +3450,18 @@ const Slider = component({
     const stops = sliderStops(p.stops, def, p.param);
     const play = sliderPlay(p.play);
     const { poles } = sliderPoles(p, def, p.param);
+    const v = typeof value === "number" ? value : def.min!;
+    const step = def.step ?? niceStep(def.max! - def.min!);
+    const words = formattedValue(sliderFormat(p.format), v, step);
     return {
       kind: "slider",
       param: p.param,
-      value: typeof value === "number" ? value : def.min!,
+      value: v,
       min: def.min!,
       max: def.max!,
-      step: def.step ?? niceStep(def.max! - def.min!),
+      step,
       label: p.label ?? def.label ?? p.param,
+      ...(words === undefined ? {} : { valueText: words }),
       ...(stops.length === 0 ? {} : { stops }),
       ...(p.snap && stops.length > 0 ? { snap: true } : {}),
       ...(poles === undefined ? {} : { poles }),
@@ -3349,6 +3477,30 @@ const Slider = component({
     };
   },
 });
+
+/**
+ * Where a value falls along a Slider's track, from its left end: min at
+ * the left, or at the right when it runs the other way.
+ */
+function sliderX(
+  min: number,
+  max: number,
+  width: number,
+  reverse: boolean,
+): (v: number) => number {
+  return (v) => {
+    const t = (v - min) / (max - min);
+    return (reverse ? 1 - t : t) * width;
+  };
+}
+
+/**
+ * The far end of a stretch drawn from `from` to `to`, kept a hair from
+ * its start, so a stretch of no length still draws, as a dot.
+ */
+function nudged(from: number, to: number): number {
+  return Math.abs(to - from) < 1e-3 ? from + (to < from ? -1e-3 : 1e-3) : to;
+}
 
 /**
  * A Slider's stops, drawn: a tick across the track at each, and each

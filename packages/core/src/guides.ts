@@ -667,9 +667,18 @@ Give the figures once, as a derived param, draw them as a named series, and read
   "f": [{"name": "cooling", "data": {"$": "cooling"}}], "points": {"now": {"x": {"$": "d"}, "on": "cooling"}}
 A point "on" a named curve sits on it at its x, a formula's value or the series as drawn. interp(points, x) reads straight between points and holds the end values past them; interp(x, xs, ys), numpy's order, takes the xs and ys as two lists. On a log axis add {xLog: true} (or yLog), so the readout says what the line under the point says. For the readout, dual(T, 'F', 'C', 0) writes "-100 °F (-73 °C)", and convert(v, 'mi', 'km') converts length, mass, time, speed, energy, power, pressure, volume and area.
 
+NUMBERS AS PEOPLE READ THEM
+format(x, options) writes a number as Intl.NumberFormat writes it in American English, the same in every viewer and on the server:
+  format(b, {style: 'currency', digits: 0})   "$43,219"
+  format(r, {style: 'percent', digits: 1})    "5.0%" for 0.05
+  format(n, {compact: true})                  "43K", "1.2M"; with style 'currency', "$43K"
+  format(n)                                   "43,219.5": grouped by thousands, up to 3 digits after the point
+"style" is 'number', 'currency' or 'percent'; "digits" fixes the digits after the point (money has 2 unless given); "currency" is a code such as 'EUR' or 'JPY' ('USD' unless given). Use it, not fixed(), for money, rates and counts a reader reads; fixed(x, 2) stays for a measurement. A Slider's "format" and a Plot's "xFormat" and "yFormat" take the same options.
+
 AXES, TICKS AND ASYMPTOTES
 "xAxisAt": "bottom" keeps the x axis under data that runs below zero, rather than through it ("top", or a y; "yAxisAt": "left", "right" or an x).
 "xTicks": [1, {"value": 7, "label": "1 week"}, {"value": 365, "label": "1 year"}] puts ticks at chosen values, labeled in words, in place of the step or the powers of ten.
+"yFormat": {"style": "currency", "compact": true} writes the y ticks' numbers "$20K", "$40K", and "xFormat": {"style": "percent"} the x ticks' "5%", with the digits the step shows; a chosen tick's own label still wins. The options are format()'s.
 "asymptotes": [{"y": -400, "label": "−400 °F floor", "name": "floor"}] draws a dashed level a curve approaches; one off the range sits past the plot's edge, across a break in the axis, so a floor far below the curve still shows.
 
 BARS ON A PLOT'S AXES
@@ -739,6 +748,11 @@ NAMED STOPS
 "stops" marks landmarks on a Slider's track, named ones labeled under it; the thumb snaps to a stop dragged near it, and Page Up and Page Down step between them:
   {"use": "Slider", "props": {"param": "fold", "stops": [{"value": 0.4, "label": "square base"}, {"value": 1, "label": "bird base"}]}}
 "snap": true lands it only on its stops: it moves freely under the finger, so whatever reads the param turns smoothly, and settles on the nearest stop when let go; the arrow keys go stop to stop. The number at its right end can go: "readout": "stop" shows the name of the stop it rests on, "none" nothing, and {"text": {"$": "names[key]"}} whatever you compute.
+
+HOW THE VALUE READS, AND WHICH WAY IT RUNS
+"format" writes the value as the story speaks of it, as format() does (guide: math): {"style": "percent"} shows a rate of 0.05 as "5.0%", {"style": "currency", "digits": 0} a balance as "$43,000", with the digits the step shows unless "digits" says. Or give the words for the value, as an expression of its param, a month's name rather than "0.25":
+  {"use": "Slider", "props": {"param": "t", "format": {"$": "['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][floor(wrap(t) * 12)]"}}}
+"reverse": true puts max at the left end and min at the right, so dragging right goes back in time beside a time bar that runs 200 Ma to now.
 
 BETWEEN TWO POLES
 "poles" turns a Slider into a scale between two opposites: the low end's name under its left end, the high end's under its right, each lit as the thumb leans its way. A tick marks the neutral middle and the stretch from it to the thumb is colored, so the user sees how far, and which way, they lean; no number shows unless "readout" asks for one. Declare the param's range with the neutral value in the middle:

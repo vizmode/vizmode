@@ -17,7 +17,8 @@ import type { Voice } from "./sound.ts";
 /**
  * What makes a node a control the viewer lets the user move: which param
  * it sets, and how. A slider's node also has `start` and `end` anchors,
- * the ends of its track, which the viewer maps the pointer along.
+ * the ends of its track where min and max lie, which the viewer maps the
+ * pointer along.
  */
 export type Control =
   | {
@@ -28,6 +29,8 @@ export type Control =
       readonly max: number;
       readonly step: number;
       readonly label: string;
+      /** The value as its "format" writes it, for a screen reader. */
+      readonly valueText?: string;
       /** Named values the thumb snaps to when dragged near them. */
       readonly stops?: readonly SliderStop[];
       /**
