@@ -209,6 +209,26 @@ void suite("beats", () => {
     ]);
   });
 
+  void test('dropping a label by its whole "to" says its key is the part\'s own, without the node', () => {
+    const script = (drop: string) => [
+      { add: { id: "tab", use: "Box" } },
+      {
+        add: {
+          id: "l",
+          use: "Callouts",
+          props: { labels: [{ to: "tab.tokens", text: "tokens" }] },
+        },
+      },
+      { set: "l", props: { labels: { drop: [drop] } } },
+    ];
+    assert.deepEqual(messages({ script: script("tab.tokens") }), [
+      'step 3 (set "l"): node "l": prop "labels": "drop" names "tab.tokens", but no item of "labels" is keyed so (an item to a part is keyed by the part\'s own key, its "to" without the node: "tokens"); its keys are "tokens"',
+    ]);
+    // As the labels guide says: the key is "tokens".
+    const f = foldBeat(EMPTY_SCENE, { script: script("tokens") });
+    assert.deepEqual(f.end.nodes[1]!.props!.labels, []);
+  });
+
   void test("sets a node's container, and clears it with null", () => {
     const f = foldBeat(EMPTY_SCENE, {
       script: [

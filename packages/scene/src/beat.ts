@@ -1863,8 +1863,14 @@ function editList(
       const at = keys.findIndex((k, i) => k === name && !dropped.has(i));
       if (at < 0) {
         const have = keys.filter((k): k is string => k !== undefined);
+        // "tab.tokens" for the item whose "to" it is, keyed "tokens".
+        const own = name.slice(name.indexOf(".") + 1);
+        const hint =
+          name.includes(".") && have.includes(own)
+            ? ` (an item to a part is keyed by the part's own key, its "to" without the node: "${own}")`
+            : suggest(name, have);
         throw new BeatError(
-          `${where}: "drop" names "${name}", but no item of "${prop}" is keyed so${suggest(name, have)}; ${have.length > 0 ? `its keys are ${have.map((k) => `"${k}"`).join(", ")}` : items.length === 0 ? "it is empty" : "none of its items has a key"}`,
+          `${where}: "drop" names "${name}", but no item of "${prop}" is keyed so${hint}; ${have.length > 0 ? `its keys are ${have.map((k) => `"${k}"`).join(", ")}` : items.length === 0 ? "it is empty" : "none of its items has a key"}`,
         );
       }
       dropped.add(at);
