@@ -1049,3 +1049,37 @@ Four reports asked for it. "Compound interest" showed its balance as "$43.2k" wh
   - the four `live.e2e.ts` tests that drive sliders passed (snapping to stops, a Tone following its slider, a turn following one that plays, a beat over MCP);
   - `app.e2e.ts`'s scene_show view passed.
 - No test reached ElevenLabs or Anthropic.
+
+## A switch's knob stays white in the light theme (#213, 2026-12-11)
+
+A Toggle drew its knob in "ink", and a Slider its thumb. The light theme restates ink as #222, so on a light page an "on" switch showed a near-black knob on its blue track. This was true in light stills, light posters and the viewer's light theme, since the viewer's switch is the scene's own drawing under an invisible HTML control. Switches conventionally keep a white knob in both themes and let the track carry the state.
+
+**How "white in both themes" is said.** `onLight` maps colors, not names, so no palette name can escape the flip. The palette's own "white" (#f1efe8) is the same color as ink, and turns near-black too. The principled tool already exists: `trueColor` on an element keeps the color as written, as a thing's own color. A piano's white keys use it (music.ts), and a switch's knob is the same kind of thing. A shared helper, `grip` in std.ts, draws the knob and the thumb as #ffffff with `trueColor`. Nothing in the light mapping knows about knobs.
+
+**Setting it off.** On the light theme's pale off track (gray-dark restated to #bababa) and on the white page, where a Slider's thumb overhangs its track, a white disc needs an edge:
+
+- a hairline of black at 14%;
+- a soft shadow beneath (`knobShadow`, `thumbShadow`): a circle 1.2 times the knob's radius, set 0.14 r lower, filled with a radial gradient from 30% black to clear, `trueColor` and `spill` (shade outside the node's box).
+
+On the dark background both hardly show. The dark theme's knob moves from #f1efe8 to #ffffff, which can just be seen.
+
+**Why not a blur.** The first shadow was a blurred circle. It drew well, but `frame --region` then crashed resvg (`geom.rs:27` panics) on any scene with a Toggle outside the region. The bug was already there: a glowing Sun outside the region crashes it the same way on main. `frameToSvg` culls marks against the whole frame, and `cropSvg` narrows the viewBox afterward. A filtered mark far outside the new viewBox then panics resvg. The gradient avoids filters altogether, which also spares the viewer a filter on each frame the knob glides. The crash itself is left for its own fix, which is to cull against the region.
+
+**The off track.** I left it as it was. Restated, it measures 1.93:1 against the white page, and on the dark background it measures 2.08:1. It is darker than iOS's pale off track, plainly there, neutral, and nothing like a disabled control: the label stays full strength, and the knob is crisp with its shadow.
+
+**Seen.** A temporary story in a scratch home: a Toggle off, one on, one half way through a glide (a number param at 0.5), and a Slider. It was drawn with `frame --width 1600`, with and without `--light`, before and after, and enlarged with `--region`. The live viewer was screenshotted in Playwright's Chromium with both color schemes, and it matches the stills. The half-way track still blends from gray to blue under the white knob.
+
+**Tests.** `scene/test/knob.test.ts`, 4 tests:
+
+- the knobs (off, on, mid-glide) and the thumb paint #ffffff under both looks;
+- each has an edge and a shadow, the shadow beneath it and lower;
+- the light off track's contrast with the white page is at least `FAINT_CONTRAST` and within 10% of the dark theme's, and it is neutral;
+- mid-glide, the knob lies between its ends and the track's color differs from both.
+
+The first two fail on main. No golden drawing hash draws a Toggle or Slider, so none changed.
+
+**Checks:**
+
+- Build, check and lint are clean.
+- `pnpm test` ran 3,514 tests: 3,512 passed, 1 was skipped, and 1 was cancelled. The cancelled test was in host-local's `cli.test.ts`, a video export stopped by the suite's 120 s timeout under the full run's load. Run alone, the file passed 6 of 6.
+- No test reached ElevenLabs or Anthropic.

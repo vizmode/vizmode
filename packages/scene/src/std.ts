@@ -2873,6 +2873,43 @@ const SLIDER_TRACK = 0.06;
 const SLIDER_THUMB = 0.13;
 const CONTROL_TEXT = 0.26;
 
+/**
+ * What a hand moves on a control, a Toggle's knob or a Slider's thumb:
+ * white in both themes, as a switch's knob is, so the track alone says
+ * where it stands. It is the control's own color, kept as written on a
+ * light background (`trueColor`), as a piano's white keys are: restated
+ * like ink, it turned near-black on a light page (#213). A hairline
+ * edge and a soft shadow beneath set it off from a pale track or the
+ * page; on the dark background they hardly show. The shadow is a
+ * gradient, not a blur: a filter would cost the viewer every frame the
+ * knob glides.
+ */
+function grip(key: string, r: number, at: [number, number]): Element[] {
+  const reach = r * 1.2;
+  return [
+    circle(reach, {
+      key: `${key}Shadow`,
+      at: [at[0], at[1] - r * 0.14],
+      fill: radial([0, 0], reach, [
+        [0, "rgba(0, 0, 0, 0.3)"],
+        [r / reach - 0.06, "rgba(0, 0, 0, 0.24)"],
+        [1, "rgba(0, 0, 0, 0)"],
+      ]),
+      stroke: null,
+      trueColor: true,
+      spill: true,
+    }),
+    circle(r, {
+      key,
+      at,
+      fill: "#ffffff",
+      stroke: "rgba(0, 0, 0, 0.14)",
+      width: 0.008,
+      trueColor: true,
+    }),
+  ];
+}
+
 /** The size of a Slider stop's label, and how far below the track it hangs. */
 const STOP_TEXT = 0.22;
 const STOP_DROP = SLIDER_THUMB + 0.08;
@@ -3285,12 +3322,7 @@ const Slider = component({
             width: SLIDER_TRACK,
             cap: "round",
           }),
-      circle(SLIDER_THUMB, {
-        key: "thumb",
-        at: [x, 0],
-        fill: "ink",
-        stroke: null,
-      }),
+      ...grip("thumb", SLIDER_THUMB, [x, 0]),
       shown === "" ? null : labelText(shown),
       readoutMode === "none"
         ? null
@@ -3522,12 +3554,7 @@ const Toggle = component({
               : mix("gray-dark", p.color, on),
         stroke: null,
       }),
-      circle(r - 0.04, {
-        key: "knob",
-        at: [r + (TOGGLE_W - 2 * r) * on, 0],
-        fill: "ink",
-        stroke: null,
-      }),
+      ...grip("knob", r - 0.04, [r + (TOGGLE_W - 2 * r) * on, 0]),
       text(p.label ?? def.label ?? p.param, {
         key: "label",
         size: CONTROL_TEXT + 0.02,
