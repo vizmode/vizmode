@@ -27,6 +27,7 @@ import {
   arrangedProp,
   describeIssues,
   heldItems,
+  makesSteady,
   niceStep,
   offered,
   z,
@@ -681,7 +682,7 @@ function steadyFor(
   shaper: Shaper,
   options: EvaluateOptions,
 ): Steady | undefined {
-  if (!scene.nodes.some((n) => library.get(n.use)?.steady === true)) {
+  if (!scene.nodes.some((n) => makesSteady(library.get(n.use), n.props))) {
     return undefined;
   }
   const clocks = Object.keys(scene.params).filter((name) =>
@@ -1823,7 +1824,7 @@ function evaluatePass(
           shapeOf,
           inkOf,
           ...(steady === undefined ||
-          comp.steady !== true ||
+          !makesSteady(comp, node.props) ||
           node.versions !== undefined
             ? {}
             : {

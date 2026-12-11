@@ -99,7 +99,7 @@ void suite("a layout warning names the node whose change caused it", () => {
     );
   });
 
-  void test("a plot whose curve label grows its box as a param animates", async () => {
+  void test("a plot whose curve labels close in as a param animates keeps its box, so nothing it stands under moves", async () => {
     const { warnings } = await lastSaid([
       {
         params: { r: { value: 0.07, min: 0, max: 0.1 } },
@@ -153,12 +153,14 @@ void suite("a layout warning names the node whose change caused it", () => {
         ],
       },
     ]);
-    // Before: node "title": its text "Compound interest vs. inflation"
-    // comes within 0.14 of the text of "eq" one above the other, so the
-    // two read as one; move them at least 0.05 further apart
-    assert.match(
-      line(warnings, /"title".* of "eq" one above the other/),
-      /; "eq" moved [\d.]+ up because "plot" grew [\d.]+ wider and [\d.]+ taller in step 2 \(animate "r"\), its text "real value" now [\d.]+ below its old box$/,
+    // Before #196, "real value" went under the x axis, the plot grew
+    // taller, and "eq" moved up into the title, which this warning
+    // traced. The plot now holds the room beside its axes where its
+    // curve labels stand from the start, so its box holds and there is
+    // nothing to trace.
+    assert.deepEqual(
+      warnings.filter((w) => /"eq"|moved .* because "plot"/.test(w)),
+      [],
     );
   });
 
