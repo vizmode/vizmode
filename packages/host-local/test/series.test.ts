@@ -11,7 +11,6 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -21,6 +20,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { SERIES_LIMIT, SERIES_STORY_LIMIT } from "@vizmode/core";
 import { FileSeries } from "../src/series.ts";
+import { tempDir } from "./temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const run = promisify(execFile);
@@ -108,13 +108,12 @@ void suite("series over MCP on this computer", () => {
   };
 
   before(async () => {
-    home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-series-"));
+    home = await tempDir("vizmode-series-");
     client = await connect();
   });
 
   after(async () => {
     await client?.close();
-    await fs.rm(home, { recursive: true, force: true });
   });
 
   void test("a beat makes a series, the next ones join it, and the readout says where each stands", async () => {

@@ -21,8 +21,6 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { publicStory } from "@vizmode/core";
 import type { StoryContent } from "@vizmode/core/story";
@@ -59,6 +57,7 @@ import {
   stack,
   viewPage,
 } from "./stack.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 /** The maintainer's token, as the Worker's secret holds it. */
 const TOKEN = "review-token-for-import-into-0123456789abcdef";
@@ -261,7 +260,7 @@ void suite(
     let adaStory: string;
 
     before(async () => {
-      home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-into-"));
+      home = await tempDir("vizmode-into-");
       await recordSession(FIRST, home, "dots-1");
       await recordSession(SECOND, home, "dots-2");
       await recordSession(REWORDED, home, "dots-reworded");

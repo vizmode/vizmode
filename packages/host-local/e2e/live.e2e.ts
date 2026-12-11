@@ -15,7 +15,6 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import net from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { after, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -30,6 +29,7 @@ import { FAKE_KEY, fakeVoice } from "./fake-voice.ts";
 import * as Launch from "./launch.ts";
 import { PRELOAD, refused, serverEnv, watch } from "./offline.ts";
 import { press as pressKey } from "./press.ts";
+import { tempDir } from "../test/temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const run = promisify(execFile);
@@ -90,7 +90,7 @@ interface LoggedEvent {
  * for something to show up in that log, and a way to commit beats.
  */
 async function liveSession(name: string, speech = false) {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+  const home = await tempDir("vizmode-e2e-");
   const port = await freePort();
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -183,7 +183,7 @@ void suite("live loop", () => {
   });
 
   void test("a server here can reach neither ElevenLabs nor Anthropic, and the attempt is written down", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const dir = await tempDir("vizmode-e2e-");
     const log = path.join(dir, "refused.log");
     const probe = `
       const https = await import("node:https");
@@ -226,8 +226,7 @@ void suite("live loop", () => {
 
   void test("a beat committed over MCP plays in an open viewer", async () => {
     const home =
-      process.env.VIZMODE_E2E_HOME ??
-      (await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-")));
+      process.env.VIZMODE_E2E_HOME ?? (await tempDir("vizmode-e2e-"));
     const out = process.env.VIZMODE_E2E_OUT ?? home;
     const port1 = await freePort();
     const transport = new StdioClientTransport({
@@ -391,7 +390,7 @@ void suite("live loop", () => {
   });
 
   void test("a turn committed while one plays follows it, without cutting it off", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const port2 = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -757,7 +756,7 @@ export default component({
   });
 
   void test("an open viewer shows a replaced beat in place, keeping its place, and drops a removed one", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const port = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -911,7 +910,7 @@ export default component({
   });
 
   void test("a page running an older viewer build says nothing while it draws the story, and meeting a turn it can't, reloads once, then says so in its bar", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const stamp = fileURLToPath(
       new URL("../../viewer/.build-id", import.meta.url),
     );
@@ -1145,7 +1144,7 @@ export default component({
   });
 
   void test("the Play overlay goes whenever sound is unlocked, not only by its own button", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const port = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -1345,7 +1344,7 @@ export default component({
   // captions button says why it is held. Remembering captions off, with
   // a voice, is export.e2e.ts's two-frame test.
   void test("sound stays as the user left it across a reload, and captions held on say why", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+    const home = await tempDir("vizmode-e2e-");
     const port = await freePort();
     const transport = new StdioClientTransport({
       command: process.execPath,

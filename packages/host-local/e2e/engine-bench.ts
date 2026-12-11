@@ -14,12 +14,11 @@
  */
 
 import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { parseArgs } from "node:util";
 import { Session } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { localEngineProcess, localHost } from "../src/host.ts";
+import { tempDir } from "../test/temp.ts";
 
 const { values } = parseArgs({
   options: { runs: { type: "string" }, "in-process": { type: "boolean" } },
@@ -65,7 +64,7 @@ const next = {
   ],
 };
 
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-bench-"));
+const root = await tempDir("vizmode-bench-");
 const shaper = await loadShaper();
 // As `vizmode serve` does as it starts: the engine process, warmed.
 const tw = performance.now();

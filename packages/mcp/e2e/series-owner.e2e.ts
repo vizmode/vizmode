@@ -40,7 +40,6 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type {
@@ -78,6 +77,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { awake } from "./island.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -264,7 +264,7 @@ void suite(
       if (shots !== undefined) {
         fs.mkdirSync(shots, { recursive: true });
       }
-      home = await fsp.mkdtemp(path.join(os.tmpdir(), "vizmode-owner-e2e-"));
+      home = await tempDir("vizmode-owner-e2e-");
       const recorded = new Map(
         (
           await Promise.all(

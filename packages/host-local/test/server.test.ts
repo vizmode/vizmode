@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
 import http from "node:http";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { LocalServer, refused } from "../src/server.ts";
 import { FileStore } from "../src/store.ts";
+import { tempDir } from "./temp.ts";
 
 /** A GET with exactly these headers, as a browser would send them. */
 function get(
@@ -44,10 +43,7 @@ void suite("the local server and other sites' requests", () => {
   let server: LocalServer;
   let port: number;
   before(async () => {
-    root = path.join(
-      await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-server-")),
-      "sessions",
-    );
+    root = path.join(await tempDir("vizmode-server-"), "sessions");
     await new FileStore("private", root).save({
       id: "private",
       beats: [],

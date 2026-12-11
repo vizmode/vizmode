@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { suite, test } from "node:test";
 import { FileStore } from "../src/store.ts";
+import { tempDir } from "./temp.ts";
 
 void suite("FileStore", () => {
   void test("keeps viewer events in the order they arrive, from any store of the session", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-store-"));
+    const root = await tempDir("vizmode-store-");
     const a = new FileStore("s", root);
     const b = new FileStore("s", root);
     const sent = Array.from({ length: 200 }, (_, i) => ({
@@ -23,7 +21,7 @@ void suite("FileStore", () => {
   });
 
   void test("saves the record whole when saves overlap, the last one winning", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-store-"));
+    const root = await tempDir("vizmode-store-");
     const a = new FileStore("s", root);
     const b = new FileStore("s", root);
     const record = (n: number) => ({

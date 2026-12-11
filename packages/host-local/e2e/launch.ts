@@ -18,9 +18,11 @@
 
 import type { ChildProcess } from "node:child_process";
 import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs/promises";
 import type { Socket } from "node:net";
 import type { Browser, BrowserType, LaunchOptions } from "playwright-core";
 import { chromium, webkit } from "playwright-core";
+import { tempDir } from "../test/temp.ts";
 
 /** Launch options, with no way to name an installed browser. */
 export type Options = Omit<LaunchOptions, "channel" | "executablePath">;
@@ -69,10 +71,27 @@ async function launch(
       "tests launch Playwright's own browsers, never an installed one",
     );
   }
+  // Chrome on macOS keeps its profile's lock, a socket, in a folder of
+  // its own in the temporary directory, which it finds through
+  // MAC_CHROMIUM_TMPDIR and not TMPDIR, and leaves the folder behind
+  // when Playwright closes it: one a launch (#184). Each Chromium is
+  // given a folder, removed when the browser goes.
+  const temp =
+    channel === undefined ? undefined : await tempDir("vizmode-chrome-");
   let browser: Browser;
   try {
     browser = await type.launch(
-      channel === undefined ? options : { ...options, channel },
+      channel === undefined || temp === undefined
+        ? options
+        : {
+            ...options,
+            channel,
+            env: {
+              ...environment(),
+              ...options.env,
+              MAC_CHROMIUM_TMPDIR: temp,
+            },
+          },
     );
   } catch (e) {
     if (e instanceof Error && e.message.includes("Executable doesn't exist")) {
@@ -90,8 +109,22 @@ async function launch(
     for (const pid of pids) {
       release(pid);
     }
+    if (temp !== undefined) {
+      fs.rm(temp, { recursive: true, force: true }).catch(() => undefined);
+    }
   });
   return browser;
+}
+
+/** This process's environment, as a browser's launch takes it. */
+function environment(): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (v !== undefined) {
+      env[k] = v;
+    }
+  }
+  return env;
 }
 
 /** Browser processes started from this one, each its group's leader. */

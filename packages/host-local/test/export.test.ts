@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { promisify } from "node:util";
@@ -13,11 +12,12 @@ import { exportPage } from "../src/export.ts";
 import { FONT_DIR, loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
+import { tempDir } from "./temp.ts";
 
 const run = promisify(execFile);
 const cli = new URL("../src/cli.ts", import.meta.url).pathname;
 const shaper = await loadShaper();
-const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-export-"));
+const home = await tempDir("vizmode-export-");
 const root = path.join(home, "sessions");
 
 /** A voice that says each line as its own bytes, a tenth of a second a character. */
@@ -223,7 +223,7 @@ void suite("exporting a story as a web page", () => {
 
   void test("vizmode export html writes the page where asked, or in a new temporary folder", async () => {
     await story("cli");
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cwd-"));
+    const cwd = await tempDir("vizmode-cwd-");
     const vizmode = async (...args: string[]) =>
       (
         await run(process.execPath, [cli, ...args, "-s", "cli"], {
@@ -247,8 +247,6 @@ void suite("exporting a story as a web page", () => {
       vizmode("export", "pdf"),
       /usage: vizmode export html/,
     );
-    for (const dir of [cwd, path.dirname(temp)]) {
-      await fs.rm(dir, { recursive: true });
-    }
+    await fs.rm(path.dirname(temp), { recursive: true });
   });
 });

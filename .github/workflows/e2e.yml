@@ -96,7 +96,7 @@ jobs:
             escaped=$(printf '%s' "$name" | sed 's/[][\.*^$()+?{}|/]/\\&/g')
             skips+=("--test-skip-pattern=^${escaped}\$")
           done < .github/e2e-quarantine.txt
-          node --test --test-timeout=300000 "${skips[@]}" 'packages/${{ matrix.package }}/e2e/**/*.e2e.ts'
+          node packages/host-local/test/with-temp.ts --test --test-timeout=300000 "${skips[@]}" 'packages/${{ matrix.package }}/e2e/**/*.e2e.ts'
 
       - name: Upload screenshots on failure
         if: failure()

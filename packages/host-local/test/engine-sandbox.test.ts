@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import fs from "node:fs/promises";
 import os from "node:os";
-import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -14,10 +12,11 @@ import {
 } from "../src/child-engine.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const run = promisify(execFile);
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-sandbox-"));
+const root = await tempDir("vizmode-sandbox-");
 let counter = 0;
 
 async function session() {

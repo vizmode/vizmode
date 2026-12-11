@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -16,9 +15,10 @@ import {
   feedbackPrimer,
 } from "@vizmode/core";
 import { annotationProblems } from "../../core/test/annotations.ts";
+import { tempDir } from "./temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
-const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+const home = await tempDir("vizmode-mcp-");
 
 type Content = { type: string; text?: string; data?: string };
 
@@ -1140,7 +1140,7 @@ export default component({ props: z.object({}), render: () => circle(0.3) });`,
   });
 
   void test("checks a mechanism over several values, and edits a component in place", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+    const home = await tempDir("vizmode-mcp-");
     const t = new StdioClientTransport({
       command: process.execPath,
       args: [cli, "serve", "--no-open", "--port", "0"],
@@ -1255,7 +1255,7 @@ export default component({
   });
 
   void test("a beat's keys arrive as sent: unknown ones named, not dropped, and ones that differ only in case kept apart", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+    const home = await tempDir("vizmode-mcp-");
     const t = new StdioClientTransport({
       command: process.execPath,
       args: [cli, "serve", "--no-open", "--port", "0"],
@@ -1294,7 +1294,7 @@ export default component({
   });
 
   void test("exports the story as a web page, never over an existing file", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+    const home = await tempDir("vizmode-mcp-");
     const t = new StdioClientTransport({
       command: process.execPath,
       args: [cli, "serve", "--no-open", "--port", "0"],
@@ -1346,7 +1346,7 @@ export default component({
   });
 
   void test("exports the story as a video, telling of its progress", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-mcp-"));
+    const home = await tempDir("vizmode-mcp-");
     const t = new StdioClientTransport({
       command: process.execPath,
       args: [cli, "serve", "--no-open", "--port", "0"],

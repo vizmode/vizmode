@@ -19,9 +19,6 @@
  */
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import type { Browser, Frame, Page } from "playwright-core";
 import * as Launch from "./launch.ts";
@@ -39,6 +36,7 @@ import {
   storyFrames,
   sum,
 } from "./visibility.ts";
+import { tempDir } from "../test/temp.ts";
 
 let server: Awaited<ReturnType<typeof serve>>;
 let chromium: Browser;
@@ -47,7 +45,7 @@ let chromium: Browser;
 const CPU = Number(process.env.VIZMODE_E2E_CPU ?? "1");
 
 before(async () => {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-e2e-"));
+  const home = await tempDir("vizmode-e2e-");
   server = await serve(await stories(home));
   chromium = watch(
     await Launch.launchChromium(
