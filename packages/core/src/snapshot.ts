@@ -266,11 +266,24 @@ export function changedLines(label: string, changes: EntryChanges): string[] {
 
 /** Each param as the readout lists it, by name, in the scene's order. */
 function paramEntries(scene: Scene, frame: Frame | undefined): Entries {
+  const dropped = droppedParams(scene, frame);
   return new Map(
-    Object.entries(scene.params).map(([name, p]) => [
-      name,
-      describeParam(name, p, frame),
-    ]),
+    Object.entries(scene.params)
+      .filter(([name]) => !dropped.includes(name))
+      .map(([name, p]) => [name, describeParam(name, p, frame)]),
+  );
+}
+
+/**
+ * The params the scene dropped as it opened (#178), but one the drawing
+ * reads after all, through a component's formula, say.
+ */
+function droppedParams(
+  scene: Scene,
+  frame: Frame | undefined,
+): readonly string[] {
+  return (scene.dropped ?? []).filter(
+    (name) => frame?.paramsRead.has(name) !== true,
   );
 }
 
@@ -350,6 +363,22 @@ function lineChange(
   return now.length === 0 ? [gone] : [...now];
 }
 
+/** How many of the dropped params the scene line names before "and N more". */
+const DROPPED_NAMED = 6;
+
+/**
+ * What the scene line says of the params the scene dropped as it
+ * opened, briefly: a few names, and how many more.
+ */
+function droppedLine(dropped: readonly string[]): string {
+  if (dropped.length === 0) {
+    return "";
+  }
+  const named = dropped.slice(0, DROPPED_NAMED).join(", ");
+  const more = dropped.length - DROPPED_NAMED;
+  return ` · dropped as it opened, read by nothing here: ${named}${more > 0 ? ` and ${more} more` : ""} (declare one to use it again)`;
+}
+
 /**
  * The readout, each part built on its own (readoutPart), so a part that
  * fails reads as one line saying so and the rest still shows. Given the
@@ -399,6 +428,9 @@ function readout(
         was !== undefined &&
         (was.scene.name !== s.scene.name ||
           (was.scene.past?.length ?? 0) !== (s.scene.past?.length ?? 0));
+      if (was === undefined) {
+        return [`${at}${droppedLine(droppedParams(s.scene, frame))}`];
+      }
       if (!opened) {
         return [at];
       }
@@ -444,7 +476,19 @@ function readout(
       }
       const changes = entryChanges(paramEntries(was.scene, was.frame), params);
       sameParams = changes.unchanged;
-      return changedLines("params", changes);
+      // Those the scene dropped as it opened are said so, apart from
+      // those a beat removed, so the model knows it may declare them again.
+      const dropped = droppedParams(s.scene, frame);
+      const removed = changes.removed.filter((n) => !dropped.includes(n));
+      const left = changes.removed.filter((n) => dropped.includes(n));
+      return [
+        ...changedLines("params", { ...changes, removed }),
+        ...(left.length === 0
+          ? []
+          : [
+              `params dropped as the scene opened, read by nothing here: ${left.join(", ")} (declare one to use it again)`,
+            ]),
+      ];
     }),
     ...part("camera", () =>
       was === undefined

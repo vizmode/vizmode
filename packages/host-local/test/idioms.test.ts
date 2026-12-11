@@ -98,7 +98,9 @@ void suite("idioms the guides teach", () => {
     );
     const p = s.player();
     const schedule = p.schedule(1);
-    const [back, again] = schedule.changes.filter((c) => c.cue.param === "s");
+    const [back, again] = schedule.changes.filter(
+      (c) => c.cue.params?.includes("s") === true,
+    );
     assert.ok(back !== undefined && again !== undefined);
     // At once on its word, then the second runs from 0.
     const mid = (back.start + again.start) / 2;
@@ -135,7 +137,9 @@ void suite("idioms the guides teach", () => {
       }),
     );
     const p = s.player();
-    const change = p.schedule(0).changes.find((c) => c.cue.param === "ph")!;
+    const change = p
+      .schedule(0)
+      .changes.find((c) => c.cue.params?.includes("ph") === true)!;
     const at = (k: number) => change.start + (change.end - change.start) * k;
     const shown = (t: number) =>
       p
@@ -164,7 +168,9 @@ void suite("idioms the guides teach", () => {
     });
     ok(r);
     const p = s.player();
-    const change = p.schedule(0).changes.find((c) => c.cue.param === "lit")!;
+    const change = p
+      .schedule(0)
+      .changes.find((c) => c.cue.params?.includes("lit") === true)!;
     const alpha = (t: number) =>
       Math.max(
         ...p

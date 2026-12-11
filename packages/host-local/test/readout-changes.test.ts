@@ -207,6 +207,13 @@ void suite("readouts that say what changed (#179)", () => {
       /^scene "rows" after b2 \(2 beats\), new since before this call, in place of "main"; it carried top1, top2, top3, top4, low1, low2$/m,
     );
     assert.match(r.snapshot, /^nodes added \(in draw order\):\n {2}more /m);
+    // The params nothing in the new scene reads are said to be dropped
+    // with it, once, and not as removed (#178).
+    assert.match(
+      r.snapshot,
+      /^params dropped as the scene opened, read by nothing here: speed, depth \(declare one to use it again\)$/m,
+    );
+    assert.doesNotMatch(r.snapshot, /^params removed:/m);
     // The nodes left behind are named once, where a carry finds them.
     assert.match(
       r.snapshot,
@@ -216,7 +223,11 @@ void suite("readouts that say what changed (#179)", () => {
       r.snapshot,
       /^earlier scenes new or changed: main: low3, low4$/m,
     );
-    assert.match(r.snapshot, /^unchanged: 6 nodes, 2 params, /m);
+    // Both params went with the old scene, so none is counted unchanged.
+    assert.match(
+      r.snapshot,
+      /^unchanged: 6 nodes, 1 pronunciation; scene_get shows the whole$/m,
+    );
   });
 
   void test("issues, and a part that could not be read out, are always whole", async () => {
