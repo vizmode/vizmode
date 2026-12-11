@@ -515,7 +515,7 @@ PITFALLS
 - A Box sizes to its label; long labels make wide boxes. Give "width" to keep a row even, and it wraps the label. A "height" too short for the wrapped lines draws a warning: leave height out and the box fits them.
 - Keep the bottom 1.1 of the frame clear: captions cover it.
 - A later node draws over an earlier one: a title added before a large filled drawing is hidden wherever they meet, and so is a drawing, a dog, a person, under a box added after it. Add it after, or give it a higher "z". Groups, the other layouts and Bands are the exception: they always draw behind the nodes of their z.
-- Where a node passes over or into another on purpose, a bill dropped into its hopper or a copy flown onto the one it merges with, the set that moves it says so, {"set": "bill", "place": {"inside": "hopper"}, "overlap": "hopper"}, and the warnings between the two are off from that step until a later set places it anew.
+- Where a node lies over or in another on purpose, a bill dropped into its hopper or a copy flown onto the one it merges with, the add or set that places it says so, {"set": "bill", "place": {"inside": "hopper"}, "overlap": "hopper"}, and the warnings between the two are off from that step until a later set places it anew.
 - The check looks at every state the narration rests on, not only the end: a label added on one word and taken away on a later one must not land on something meanwhile.`,
   },
   stages: {

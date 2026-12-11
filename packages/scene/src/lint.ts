@@ -119,7 +119,7 @@ export function viewBox(view: View): Box {
  * or through its own words, and its shapes out of its own boxes. And
  * the small checks (lint-small.ts): dashes too fine, a label at its
  * arrowhead, a lit part of no size, connectors out of their group or
- * run together. Two nodes a set declared to overlap ("overlap") are
+ * run together. Two nodes a step declared to overlap ("overlap") are
  * not warned of for lying on each other (`meant`). `backdrops` are the
  * nodes that are background, by their component or their own
  * "backdrop": texture that may run off the frame and lie under text.
@@ -296,11 +296,11 @@ export function meantClause(other: string | readonly string[]): string {
   const named = JSON.stringify(
     typeof other === "string" || other.length > 1 ? other : other[0],
   );
-  return `; if it is meant to, "overlap": ${named} on the set that places it says so`;
+  return `; if it is meant to, "overlap": ${named} on the step that places it says so`;
 }
 
 /**
- * Each node's partners in an overlap a set declared ("overlap"), both
+ * Each node's partners in an overlap a step declared ("overlap"), both
  * ways: the nodes it passes over or into on purpose, and those passing
  * over or into it.
  */
@@ -321,7 +321,7 @@ function overlapping(scene: Scene): Map<string, Set<string>> {
 }
 
 /**
- * Takes out the warnings, from `start` on, between two nodes a set
+ * Takes out the warnings, from `start` on, between two nodes a step
  * declared to overlap: those on one that name the other, whole or by a
  * part. A bill dropped into its hopper, or a copy flown onto the one it
  * merges with, overlaps by design, and every warning of the two lying
