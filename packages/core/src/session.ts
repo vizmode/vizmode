@@ -61,7 +61,7 @@ import type {
 } from "./jobs.ts";
 import { ASSET_HREF, sheetColumns } from "./jobs.ts";
 import type { Region } from "./region.ts";
-import { cropSvg } from "./region.ts";
+import { cropSvg, regionProblem } from "./region.ts";
 import type { TurnTimes } from "./order.ts";
 import type {
   Alignment,
@@ -632,8 +632,9 @@ export type DraftResult = (
       readonly parts?: string;
       /**
        * What it tells beside its warnings, and never counts with them:
-       * the pictures from files or data it stored under a name, and
-       * where an anchor said twice in its line bound.
+       * the pictures from files or data it stored under a name, where
+       * an anchor said twice in its line bound, and what it was asked
+       * to draw and could not, which the picture leaves out.
        */
       readonly notes?: readonly string[];
       /**
@@ -648,6 +649,8 @@ export type DraftResult = (
       readonly warnings: readonly string[];
       /** VizMode failed, not the beat: `errors` says so in words. */
       readonly fault?: true;
+      /** What it was asked to draw and could not, said apart. */
+      readonly notes?: readonly string[];
     }
 ) & {
   /** What it was checked against, once its beat could be read. */
@@ -1442,9 +1445,16 @@ export class Session {
     }
     let beat: Record<string, unknown> = body;
     if (sent.edits !== undefined) {
+      // A commit's edits change the draft as it is, every edit sent
+      // beside its id before already in it, so one sent again misses:
+      // the error says the draft holds it, and how to commit as it is.
       const edited = editBeat(draftText(body), sent.edits, {
+        beat: `draft ${d.id}`,
         what: `draft ${d.id}'s JSON`,
-        read: `it is draft ${d.id}'s beat as its latest answer showed it, one step per line`,
+        read:
+          use === "commit"
+            ? `Edits beside "commit" change draft ${d.id} as it now is, which holds every edit already sent beside its id: {"commit": "${d.id}"} alone commits it as it is`
+            : `it is draft ${d.id}'s beat as its latest answer showed it, one step per line`,
       });
       if ("errors" in edited) {
         return edited;
@@ -1717,24 +1727,40 @@ export class Session {
       }
       body = patched.input;
       const whole = body;
+      // What the draft is asked to draw never decides whether the beat
+      // holds: a word, param, node or region it cannot draw is said in
+      // a note, never a warning or an error, and the picture is drawn
+      // without it, so the edits and components sent beside it are
+      // kept, and nothing of it counts against the draft's commit (#188).
       const words = checkWords(at);
       const listed = partNames(parts);
-      const asked = [
-        ...("errors" in words ? words.errors : []),
-        ...("errors" in listed ? listed.errors : []),
-        ...(sweep !== undefined && "words" in words
-          ? [
-              `"at" and "sweep" each choose what the draft's picture draws; give one of them`,
-            ]
+      const unseen = [
+        ...words.told,
+        ...("errors" in listed
+          ? listed.errors.map((e) => `${e}, so no parts are listed`)
           : []),
       ];
+      if (sweep !== undefined && words.words.length > 0) {
+        unseen.push(
+          `"at" and "sweep" each choose what the draft's picture draws, so it is drawn at the words and not swept; give one of them`,
+        );
+        sweep = undefined;
+      }
+      const problem =
+        options.region === undefined
+          ? undefined
+          : regionProblem(options.region);
+      if (problem !== undefined) {
+        unseen.push(`${problem}, so the picture shows the whole frame`);
+      }
+      const region = problem === undefined ? options.region : undefined;
       const taken = await this.#takeImages(body);
       if ("errors" in taken) {
-        return rejected([...asked, ...taken.errors]);
+        return { ...rejected([...taken.errors]), ...noted(unseen) };
       }
       body = taken.input;
-      // What the draft was asked to draw is told with what the beat
-      // has wrong, in one answer, not one a call.
+      // What the draft could not draw is told with what the beat has
+      // wrong, in one answer, not one a call.
       const planned = await this.#plan(body, {
         resolved: (library) => {
           if (isPlainObject(whole)) {
@@ -1743,15 +1769,12 @@ export class Session {
         },
       });
       if (!planned.ok) {
-        return { ...planned, errors: [...asked, ...planned.errors] };
-      }
-      if (asked.length > 0) {
-        return rejected(asked);
+        return { ...planned, ...noted(unseen) };
       }
       // Its series is weighed as a commit weighs it, and nothing done.
       const series = await this.#weighSeries(body);
       if ("errors" in series) {
-        return rejected([...series.errors]);
+        return { ...rejected([...series.errors]), ...noted(unseen) };
       }
       const v =
         series.warnings.length === 0
@@ -1791,12 +1814,11 @@ export class Session {
       const spoken = said.length === 0 ? {} : { spoken: said };
       // Pictures taken in under a name, and where an anchor said twice
       // bound, told beside the warnings.
-      const noted = [
+      const notes = [
         ...v.notes,
         ...taken.notes,
         ...(v.folded.notes ?? []).map((n) => n.message),
       ];
-      const notes = noted.length === 0 ? {} : { notes: noted };
       const drawing = await this.#engine.draw(
         {
           tiles: [end({})],
@@ -1808,26 +1830,48 @@ export class Session {
       );
       const listing =
         drawing.parts === undefined ? {} : { parts: drawing.parts };
-      if ("words" in words) {
-        return await this.#checkMoments(v, words.words, {
+      // Each word as the viewer plays it alone; a word the beat lacks is
+      // left out of the sheet, and said.
+      const moments: { word: string; t: number }[] = [];
+      for (const word of words.words) {
+        try {
+          moments.push({
+            word,
+            t: momentOf(word, v.folded, timeline, last, "at"),
+          });
+        } catch (err) {
+          const why = err instanceof Error ? err.message : String(err);
+          unseen.push(`${why}; so the picture leaves "${word}" out`);
+        }
+      }
+      if (moments.length > 0) {
+        return await this.#checkMoments(v, moments, {
           timeline,
           end: end({}, "its end"),
           had: drawing.issues[0]!,
           images,
           libraries,
-          extra: { ...spoken, ...listing, ...notes },
+          extra: { ...spoken, ...listing },
+          notes: [...notes, ...unseen],
           audience,
           ...(options.columns === undefined
             ? {}
             : { columns: options.columns }),
-          ...(options.region === undefined ? {} : { region: options.region }),
+          ...(region === undefined ? {} : { region }),
         });
       }
-      if (sweep === undefined) {
+      const tiles =
+        sweep === undefined
+          ? undefined
+          : sweepTiles(sweep, beatParams(v.folded));
+      for (const e of tiles?.errors ?? []) {
+        unseen.push(
+          `${e}; so ${tiles!.tiles.length > 0 ? "the sheet leaves it out" : "the picture is the beat's end alone"}`,
+        );
+      }
+      if (tiles === undefined || tiles.tiles.length === 0) {
         const png = await this.#png(
-          options.region === undefined
-            ? drawing.svg
-            : cropSvg(drawing.svg, options.region),
+          region === undefined ? drawing.svg : cropSvg(drawing.svg, region),
         );
         return {
           ok: true,
@@ -1835,12 +1879,8 @@ export class Session {
           png,
           ...spoken,
           ...listing,
-          ...notes,
+          ...noted([...notes, ...unseen]),
         };
-      }
-      const tiles = sweepTiles(sweep, beatParams(v.folded));
-      if ("errors" in tiles) {
-        return { ok: false, errors: tiles.errors, warnings: v.warnings };
       }
       const sheet = await this.#engine.draw(
         {
@@ -1849,7 +1889,7 @@ export class Session {
           columns: options.columns ?? sheetColumns(tiles.tiles.length),
           images,
           sides: true,
-          ...(options.region === undefined ? {} : { region: options.region }),
+          ...(region === undefined ? {} : { region }),
         },
         libraries,
       );
@@ -1879,7 +1919,7 @@ export class Session {
         sweep: tiles.tiles.map((t) => t.label),
         ...spoken,
         ...listing,
-        ...notes,
+        ...noted([...notes, ...unseen]),
       };
     } catch (err) {
       return this.#failed("draft", err);
@@ -1894,7 +1934,7 @@ export class Session {
    */
   async #checkMoments(
     v: Plan,
-    words: readonly string[],
+    moments: readonly { readonly word: string; readonly t: number }[],
     o: {
       readonly timeline: Timeline;
       readonly end: DrawTile;
@@ -1902,25 +1942,19 @@ export class Session {
       readonly images: ImageTable;
       readonly libraries: Libraries;
       readonly extra: Partial<Extract<DraftResult, { ok: true }>>;
+      /** Its notes, what it was asked to draw and could not among them. */
+      readonly notes: readonly string[];
       readonly audience: Audience | undefined;
       readonly columns?: number;
       readonly region?: Region;
     },
   ): Promise<DraftResult> {
-    const last = o.timeline.length - 1;
-    const tiles: DrawTile[] = [];
-    const errors: string[] = [];
-    for (const word of words) {
-      try {
-        const t = momentOf(word, v.folded, o.timeline, last, "at");
-        tiles.push({ chapter: v.index, t, mode: "alone" });
-      } catch (err) {
-        errors.push(err instanceof Error ? err.message : String(err));
-      }
-    }
-    if (errors.length > 0) {
-      return { ok: false, errors, warnings: v.warnings };
-    }
+    const words = moments.map((m) => m.word);
+    const tiles: DrawTile[] = moments.map(({ t }) => ({
+      chapter: v.index,
+      t,
+      mode: "alone",
+    }));
     tiles.push(o.end);
     const chapters: JobChapter[] = [
       ...this.#chapters(v.index),
@@ -1966,6 +2000,7 @@ export class Session {
       moments: [...words.map((w) => `"${w}"`), "its end"],
       ...(sheet.labels === undefined ? {} : { labels: sheet.labels }),
       ...o.extra,
+      ...noted(o.notes),
     };
   }
 
@@ -6058,7 +6093,7 @@ export class Session {
     const entry = this.record.beats[index]!;
     const { folded: swept } = await this.#committed(index);
     const tiles = sweepTiles(options.sweep, beatParams(swept));
-    if ("errors" in tiles) {
+    if (tiles.errors.length > 0) {
       throw new Error(tiles.errors.join("\n"));
     }
     const sheet: DrawTile[] = [];
@@ -6669,19 +6704,20 @@ export const SWEEP_LIMIT = 24;
  * gives each param, the last param varying fastest, each labeled with
  * its values. Each param must be one the beat has, and each value one
  * the param takes, as for a frame's params. A clock may be swept too:
- * its value replaces what it reads at the beat's end.
+ * its value replaces what it reads at the beat's end. The tiles are
+ * those of the params given well, and the errors say what was not:
+ * a frame refuses on any, a draft draws what it can and warns.
  */
 function sweepTiles(
   sweep: unknown,
   defs: Readonly<Record<string, ParamDef>>,
-):
-  | {
-      tiles: {
-        label: string;
-        params: Readonly<Record<string, number | boolean>>;
-      }[];
-    }
-  | { errors: string[] } {
+): {
+  tiles: {
+    label: string;
+    params: Readonly<Record<string, number | boolean>>;
+  }[];
+  errors: string[];
+} {
   const usage = `sweep: {"param": [value, …]}, such as {"st": [3.5, 3.56, 3.8]}: the beat's end is drawn at each value`;
   if (
     typeof sweep !== "object" ||
@@ -6689,7 +6725,7 @@ function sweepTiles(
     Array.isArray(sweep) ||
     Object.keys(sweep).length === 0
   ) {
-    return { errors: [usage] };
+    return { tiles: [], errors: [usage] };
   }
   const names = Object.keys(defs);
   const errors: string[] = [];
@@ -6731,16 +6767,18 @@ function sweepTiles(
     }
     axes.push({ name, values: values as (number | boolean)[] });
   }
-  if (errors.length > 0) {
-    return { errors };
-  }
   const count = axes.reduce((n, a) => n * a.values.length, 1);
   if (count > SWEEP_LIMIT) {
     return {
+      tiles: [],
       errors: [
+        ...errors,
         `sweep: ${axes.map((a) => a.values.length).join(" × ")} = ${count} pictures; ask for at most ${SWEEP_LIMIT}`,
       ],
     };
+  }
+  if (axes.length === 0) {
+    return { tiles: [], errors };
   }
   let tiles: { label: string; params: Record<string, number | boolean> }[] = [
     { label: "", params: {} },
@@ -6753,7 +6791,7 @@ function sweepTiles(
       })),
     );
   }
-  return { tiles };
+  return { tiles, errors };
 }
 
 /** A library version made while planning a commit, not yet stored. */
@@ -6995,6 +7033,11 @@ function escapeRegExp(name: string): string {
   return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Notes as a result carries them: none when there are none. */
+function noted(notes: readonly string[]): { notes?: readonly string[] } {
+  return notes.length === 0 ? {} : { notes };
+}
+
 function rejected(errors: string[]): Rejected {
   return { ok: false, errors, warnings: [] };
 }
@@ -7135,11 +7178,13 @@ const MOMENTS_LIMIT = 11;
  * The words a draft is asked to draw the beat at: none, one word as a
  * step's "at" names it, or a list of them.
  */
-function checkWords(
-  at: unknown,
-): { words: readonly string[] } | { errors: string[] } | {} {
+function checkWords(at: unknown): {
+  words: readonly string[];
+  /** Why some or all were not taken, as warnings. */
+  told: string[];
+} {
   if (at === undefined) {
-    return {};
+    return { words: [], told: [] };
   }
   const usage = `at: a word of the beat's narration, as a step's "at" names it ("spiral", "spiral#2", "l2:spiral", "start", "end"), or a list of them, such as ["opens", "cut"]: the draft's picture is the beat as each begins, then its end`;
   const words = typeof at === "string" ? [at] : at;
@@ -7148,16 +7193,22 @@ function checkWords(
     words.length === 0 ||
     !words.every((w) => typeof w === "string" && w !== "")
   ) {
-    return { errors: [`${usage}; got ${JSON.stringify(at)}`] };
-  }
-  if (words.length > MOMENTS_LIMIT) {
     return {
-      errors: [
-        `at: ${words.length} words; ask for at most ${MOMENTS_LIMIT}, and film the beat once it is committed to see more of its motion`,
+      words: [],
+      told: [
+        `${usage}; got ${JSON.stringify(at)}, so the picture is the beat's end alone`,
       ],
     };
   }
-  return { words: words as string[] };
+  if (words.length > MOMENTS_LIMIT) {
+    return {
+      words: (words as string[]).slice(0, MOMENTS_LIMIT),
+      told: [
+        `at: ${words.length} words, so the picture is drawn at the first ${MOMENTS_LIMIT}; ask for at most ${MOMENTS_LIMIT}, and film the beat once it is committed to see more of its motion`,
+      ],
+    };
+  }
+  return { words: words as string[], told: [] };
 }
 
 /** The nodes a draft or frame is asked to list the parts of. */

@@ -177,14 +177,27 @@ void suite("Drafting a beat at chosen words", () => {
     }
   });
 
-  void test("a word the narration lacks is an error naming it and the words there are", async () => {
+  void test("a word the narration lacks is a note naming it, and the sheet draws the rest", async () => {
     const s = await session();
-    const r = await s.draft({ ...BEAT, draft: true, at: ["stretched"] });
-    assert.equal(r.ok, false);
-    assert.match(r.ok ? "" : r.errors.join("\n"), /^at: .*"stretched"/);
+    const r = await s.draft({
+      ...BEAT,
+      draft: true,
+      at: ["stretched", "closes"],
+    });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(r.moments, ['"closes"', "its end"]);
+    assert.match(
+      (r.notes ?? []).join("\n"),
+      /^at: .*"stretched".*; so the picture leaves "stretched" out$/m,
+    );
+    // With no word it can draw, the picture is the beat's end.
+    const none = await s.draft({ ...BEAT, draft: true, at: "stretched" });
+    assert.ok(none.ok);
+    assert.equal(none.moments, undefined);
+    assert.ok(none.png.length > 1000);
   });
 
-  void test("refuses at with sweep, and an at that is no word, saying what it takes", async () => {
+  void test("at with sweep, or an at that is no word, is a note saying what it takes", async () => {
     const s = await session();
     const both = await s.draft({
       ...BEAT,
@@ -192,15 +205,18 @@ void suite("Drafting a beat at chosen words", () => {
       at: "part",
       sweep: { o: [0, 1] },
     });
-    assert.equal(both.ok, false);
+    assert.ok(both.ok);
+    assert.deepEqual(both.moments, ['"part"', "its end"]);
+    assert.equal(both.sweep, undefined);
     assert.match(
-      both.ok ? "" : both.errors.join("\n"),
-      /"at" and "sweep" each choose what the draft's picture draws; give one of them/,
+      (both.notes ?? []).join("\n"),
+      /"at" and "sweep" each choose what the draft's picture draws, so it is drawn at the words and not swept; give one of them/,
     );
     const bad = await s.draft({ ...BEAT, draft: true, at: [3] });
+    assert.ok(bad.ok);
     assert.match(
-      bad.ok ? "" : bad.errors.join("\n"),
-      /^at: a word of the beat's narration, as a step's "at" names it/,
+      (bad.notes ?? []).join("\n"),
+      /^at: a word of the beat's narration, as a step's "at" names it.*; got \[3\], so the picture is the beat's end alone$/m,
     );
     // A commit draws no picture, so it takes no "at" or "parts".
     const committed = await s.submit({ ...BEAT, at: "part" });

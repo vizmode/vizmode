@@ -2449,30 +2449,44 @@ void suite("Drafting a beat over several param values", () => {
     assert.equal(s.record.beats.length, 0, "nothing is committed");
   });
 
-  void test("refuses a sweep of what the beat does not have, or of values it cannot take", async () => {
+  void test("notes a sweep of what the beat does not have, or of values it cannot take, and draws the rest", async () => {
     const { s } = await session();
+    const alone = "; so the picture is the beat's end alone";
     const check = async (sweep: unknown) => {
       const r = await s.draft({ ...beat, draft: true, sweep });
-      assert.equal(r.ok, false);
-      return r.ok ? [] : r.errors;
+      assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+      assert.equal(r.sweep, undefined);
+      assert.deepEqual(r.warnings, []);
+      return r.notes ?? [];
     };
     assert.deepEqual(await check({ sr: [1] }), [
-      'sweep: the beat has no param "sr"; its params: st',
+      `sweep: the beat has no param "sr"; its params: st${alone}`,
     ]);
     assert.deepEqual(await check({ st: [0.5, 2, "x"] }), [
-      'sweep.st: 2, "x" are not numbers from 0 to 1, the range of "st"',
+      `sweep.st: 2, "x" are not numbers from 0 to 1, the range of "st"${alone}`,
     ]);
     assert.deepEqual(await check({ st: [] }), [
-      "sweep.st: a list of values, such as [1, 1.5, 2]",
+      `sweep.st: a list of values, such as [1, 1.5, 2]${alone}`,
     ]);
     assert.deepEqual(
       await check({ st: Array.from({ length: 25 }, (_, i) => i / 25) }),
-      ["sweep: 25 = 25 pictures; ask for at most 24"],
+      [`sweep: 25 = 25 pictures; ask for at most 24${alone}`],
     );
     assert.match(
       (await check([1, 2])).join(""),
       /^sweep: \{"param": \[value, …\]\}/,
     );
+    // A param it has is swept, and the one it lacks left out.
+    const some = await s.draft({
+      ...beat,
+      draft: true,
+      sweep: { st: [0, 0.5], sr: [1] },
+    });
+    assert.ok(some.ok);
+    assert.deepEqual(some.sweep, ["st = 0", "st = 0.5"]);
+    assert.deepEqual(some.notes, [
+      `sweep: the beat has no param "sr"; its params: st; so the sheet leaves it out`,
+    ]);
     // A commit draws no picture, so it takes no sweep.
     assert.match(
       errorsOf(await s.submit({ ...beat, sweep: { st: [1] } })).join("\n"),
