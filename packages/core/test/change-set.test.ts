@@ -77,7 +77,6 @@ void suite("reading a change set", () => {
       refused({ remove: "adc", script: [] }),
       /^script: "remove" takes "remove" alone/,
     );
-    assert.match(refused({ move: "adc" }), /^move: give "before"/);
     assert.match(
       refused({ replace: "adc", before: "chip", script: [] }),
       /^before: a replacement takes the place of the beat it replaces/,
@@ -124,6 +123,22 @@ void suite("the order a change set leaves", () => {
       }),
       ["chip", "new1", "new2", "fetch", "load", "adc*", "store", "new3"],
     );
+    // Without "before", to the end, after any appends sent before it.
+    assert.deepEqual(order({ move: "chip" }), [
+      "fetch",
+      "load",
+      "adc",
+      "store",
+      "chip",
+    ]);
+    assert.deepEqual(order({ beats: [{ script: [] }, { move: "fetch" }] }), [
+      "chip",
+      "load",
+      "adc",
+      "store",
+      "new1",
+      "fetch",
+    ]);
     // A move before a beat that moves too: each to the other's slot.
     assert.deepEqual(
       order({
@@ -157,6 +172,7 @@ void suite("the order a change set leaves", () => {
       refused({ move: "load", before: "adc" }),
       /load is just before adc already/,
     );
+    assert.match(refused({ move: "store" }), /store is the last beat already/);
   });
 });
 

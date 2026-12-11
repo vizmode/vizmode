@@ -510,8 +510,8 @@ void suite("names, and taking a beat out and bringing it back", () => {
       /load is just before adc already, so nothing would move/,
     );
     assert.match(
-      refused(await s.submit({ move: "load" })),
-      /move: give "before", the beat it goes in front of/,
+      refused(await s.submit({ move: "stack" })),
+      /stack is the last beat already, so nothing would move/,
     );
     assert.match(
       refused(await s.submit({ beats: [{ undo: true }] })),
@@ -519,6 +519,114 @@ void suite("names, and taking a beat out and bringing it back", () => {
     );
   });
 });
+
+void suite(
+  "moving to the end, lists of drafts edited, and one cause said once",
+  () => {
+    void test('a move without "before" takes the beat to the end', async () => {
+      const s = await blank();
+      for (const [name, x] of [
+        ["one", -2],
+        ["two", 0],
+        ["three", 2],
+      ] as const) {
+        ok(
+          await s.submit({
+            id: name,
+            script: [
+              { say: `Dot ${name}.` },
+              { add: { id: name, use: "Dot", props: { at: [x, 0] } } },
+            ],
+          }),
+        );
+      }
+      const r = ok(await s.submit({ move: "one" }));
+      assert.equal(r.set?.did, "moved one to the end");
+      assert.deepEqual(ids(s), ["two", "three", "one"]);
+      // In the 6502 story, chip brings what every beat after it uses.
+      const t = await story();
+      assert.match(
+        refused(await t.submit({ move: "chip" })),
+        /^fetch, as committed: /,
+      );
+    });
+
+    void test("a listed draft takes edits to its JSON, each to the operation that holds it, and an ambiguous one names the operations and steps", async () => {
+      const s = await story();
+      const d = await s.draft({
+        draft: true,
+        beats: [
+          {
+            replace: "load",
+            edits: [{ old: "$0602", new: "$0802", all: true }],
+          },
+          {
+            replace: "store",
+            edits: [{ old: "$0605", new: "$0805", all: true }],
+          },
+        ],
+      });
+      assert.ok(d.ok, d.ok ? "" : d.errors.join("\n"));
+      const id = d.draft!.id;
+      const ambiguous = await s.draft({
+        draft: id,
+        edits: [{ old: "all", new: "every" }],
+      });
+      assert.match(
+        ambiguous.ok ? "" : ambiguous.errors.join("\n"),
+        /^edits\[0\]: "old" occurs in beats\[0\] \("replace": "load"\); beats\[1\] \("replace": "store"\): include more of the text around it/,
+      );
+      const revised = await s.draft({
+        draft: id,
+        edits: [{ old: '"new":"$0805"', new: '"new":"$0905"' }],
+      });
+      assert.ok(revised.ok, revised.ok ? "" : revised.errors.join("\n"));
+      ok(await s.submit({ commit: id }));
+      assert.match(JSON.stringify(s.record.beats[4]!.beat), /\$0905/);
+      assert.match(JSON.stringify(s.record.beats[2]!.beat), /\$0802/);
+    });
+
+    void test("beats that fail only for want of what a refused new beat adds are said once, with its operation", async () => {
+      const s = await blank();
+      ok(
+        await s.submit({
+          id: "one",
+          script: [{ say: "One." }, { add: { id: "a", use: "Dot" } }],
+        }),
+      );
+      ok(
+        await s.submit({
+          id: "two",
+          script: [{ say: "Two." }, { set: "a", props: { color: "red" } }],
+        }),
+      );
+      ok(
+        await s.submit({
+          id: "three",
+          script: [{ say: "Three." }, { pulse: "a" }],
+        }),
+      );
+      const why = refused(
+        await s.submit({
+          beats: [
+            { remove: "one" },
+            {
+              id: "zero",
+              before: "two",
+              script: [{ say: "Zero." }, { add: { id: "a", use: "Dott" } }],
+            },
+          ],
+        }),
+      );
+      assert.match(why, /Dott/);
+      assert.match(
+        why,
+        /^two, three use "a", which beats\[1\] \(a new beat "zero" inserted before two\) adds: they hold once that operation does$/m,
+      );
+      assert.doesNotMatch(why, /two, as committed: .*"a"/);
+    });
+  },
+);
 
 void suite("story fields alone", () => {
   void test('{"story": {…}} sets the title and poster with no beat committed again, and nothing replays', async () => {

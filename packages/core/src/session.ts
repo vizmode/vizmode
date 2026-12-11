@@ -107,6 +107,7 @@ import {
   sizeLabel,
 } from "./data.ts";
 import { beatText, editBeat, resolvePatch } from "./patch.ts";
+import { itemsOf, placesOfOld } from "./edits.ts";
 import {
   captionAlignment,
   numbersReadByVoice,
@@ -1602,17 +1603,23 @@ export class Session {
       was = found.draft;
       const listed = isPlainObject(was.beat) && "beats" in was.beat;
       if (listed || "beats" in sent) {
-        // A list is revised by sending it again, whole.
-        const other = Object.keys(sent).filter((k) => k !== "beats");
-        if (!("beats" in sent) || other.length > 0) {
-          return {
-            ...rejected([
-              `draft: draft ${was.id} holds a list of operations, revised by sending the list again, fixed: {"draft": "${was.id}", "beats": [...]}`,
-            ]),
-            draft: unchangedFrom(was),
-          };
+        // A list is revised by edits to its JSON, or sent again whole.
+        const keys = Object.keys(sent);
+        const revised =
+          listed && keys.length === 1 && keys[0] === "edits"
+            ? listEdits(was, sent.edits)
+            : "beats" in sent && keys.length === 1
+              ? { input: sent, edits: 0 }
+              : {
+                  errors: [
+                    `draft: draft ${was.id} holds a list of operations, revised by "edits" to its JSON beside its id, or by the list sent again: {"draft": "${was.id}", "beats": [...]}`,
+                  ],
+                };
+        if ("errors" in revised) {
+          return { ...rejected(revised.errors), draft: unchangedFrom(was) };
         }
-        body = sent;
+        body = revised.input;
+        edits = revised.edits;
       } else {
         const revised = this.#revised(was, sent, "draft");
         if ("errors" in revised) {
@@ -4487,6 +4494,14 @@ export class Session {
     const written = new Map<string, number>();
     const rechecked: string[] = [];
     const stories: { input: unknown; id: string }[] = [];
+    // New beats refused, with the nodes each would have added, and the
+    // later beats that fail only for want of them.
+    const cascades: {
+      op: number;
+      ids: Set<string>;
+      beats: Set<string>;
+      used: Set<string>;
+    }[] = [];
     for (let i = first; i < slots.length; i++) {
       const slot = slots[i]!;
       if (slot.kind === "kept") {
@@ -4501,17 +4516,39 @@ export class Session {
           fresh,
           sets,
         );
-        if (checked.errors.length > 0) {
+        // What fails only because a refused new beat never added it is
+        // said once, with that beat's operation (cascades, below).
+        const own = checked.errors.filter((issue) => {
+          const named = [...issue.message.matchAll(/"([^"]+)"/g)].map(
+            (m) => m[1]!,
+          );
+          const cause = cascades.find((c) => named.some((n) => c.ids.has(n)));
+          if (cause === undefined) {
+            return true;
+          }
+          cause.beats.add(entry.id);
+          for (const n of named) {
+            if (cause.ids.has(n)) {
+              cause.used.add(n);
+            }
+          }
+          return false;
+        });
+        if (own.length > 0) {
           errors.push(
-            ...this.#keptErrors(entry, checked, {
-              ops,
-              slots,
-              at: i,
-              working,
-              original,
-              scenes,
-              label,
-            }),
+            ...this.#keptErrors(
+              entry,
+              { ...checked, errors: own },
+              {
+                ops,
+                slots,
+                at: i,
+                working,
+                original,
+                scenes,
+                label,
+              },
+            ),
           );
         }
         warnings.push(...checked.warnings);
@@ -4558,6 +4595,30 @@ export class Session {
       });
       if (!plan.ok) {
         errors.push(...plan.errors.map((e) => `${label(slot.op)}: ${e}`));
+        if (old === undefined && isPlainObject(input)) {
+          const added = new Set(
+            (Array.isArray(input.script) ? input.script : []).flatMap(
+              (step: unknown) =>
+                isPlainObject(step) && "add" in step
+                  ? [step.add]
+                      .flat()
+                      .flatMap((n: unknown) =>
+                        isPlainObject(n) && typeof n.id === "string"
+                          ? [n.id]
+                          : [],
+                      )
+                  : [],
+            ),
+          );
+          if (added.size > 0) {
+            cascades.push({
+              op: slot.op,
+              ids: added,
+              beats: new Set(),
+              used: new Set(),
+            });
+          }
+        }
         if (old !== undefined) {
           // Checked on as it was, so the beats after it say only what
           // this call's other operations do to them.
@@ -4605,6 +4666,14 @@ export class Session {
       };
       working.push(entry);
       scene = plan.folded.end;
+    }
+    for (const c of cascades) {
+      if (c.beats.size > 0) {
+        const beats = [...c.beats];
+        errors.push(
+          `${beats.join(", ")} ${beats.length === 1 ? "uses" : "use"} ${listOf([...c.used].map((n) => `"${n}"`))}, which ${label(c.op)} adds: ${beats.length === 1 ? "it holds" : "they hold"} once that operation does`,
+        );
+      }
     }
     ops.ops.forEach((op, k) => {
       if (op.kind === "story") {
@@ -8713,6 +8782,86 @@ function draftBody(
     (isPlainObject(library) && Object.keys(library).length === 0)
     ? rest
     : { ...rest, library };
+}
+
+/**
+ * A listed draft's operations with text edits applied, as edits apply to
+ * one beat's JSON: each edit goes to the operation whose JSON holds its
+ * "old" ("step" scoping it within that operation's beat), to every one
+ * with "all": true, and is refused, naming each operation and step it
+ * matched, when several do. Refused whole when one misses.
+ */
+function listEdits(
+  d: Draft,
+  edits: unknown,
+): { input: Record<string, unknown>; edits: number } | { errors: string[] } {
+  const list = (d.beat as { beats: unknown[] }).beats.map((op) =>
+    isPlainObject(op) ? op : {},
+  );
+  if (!Array.isArray(edits) || edits.length === 0) {
+    return {
+      errors: [
+        `edits: a list of {"old": "exact text of draft ${d.id}'s JSON", "new": "…"}, as for one beat; each goes to the operation whose JSON holds it`,
+      ],
+    };
+  }
+  const read = readOps({ beats: list });
+  const label = (k: number): string =>
+    "errors" in read ? `beats[${k}]` : opLabel(read.ops[k]!, k, true, []);
+  const textOf = (op: Record<string, unknown>): string => draftText(op);
+  const errors: string[] = [];
+  const now = [...list];
+  edits.forEach((edit: unknown, e) => {
+    const names = (k: number) => ({
+      beat: `${label(k)} of draft ${d.id}`,
+      what: `${label(k)}'s JSON`,
+      read: `it is draft ${d.id}'s list as its answer gave it, one operation each`,
+    });
+    const tried = now.map((op, k) => editBeat(textOf(op), [edit], names(k)));
+    const hit = tried.flatMap((r, k) =>
+      "errors" in r && !r.errors.some((x) => /occurs \d+ times/.test(x))
+        ? []
+        : [k],
+    );
+    const all = isPlainObject(edit) && edit.all === true;
+    if (hit.length === 0) {
+      errors.push(
+        `edits[${e}]: "old" is in no operation of draft ${d.id}: ${(tried[0] as { errors?: string[] }).errors?.[0]?.replace(/^edits\[0\]: /, "") ?? "it misses"}`,
+      );
+      return;
+    }
+    if (hit.length > 1 && !all) {
+      const where = hit.map((k) => {
+        const old =
+          isPlainObject(edit) && typeof edit.old === "string" ? edit.old : "";
+        const text = textOf(now[k]!);
+        const items = itemsOf(text, "script") ?? [];
+        const steps = placesOfOld(text, old, "json")
+          .map(
+            (at) => items.findIndex((it) => at >= it.start && at < it.end) + 1,
+          )
+          .filter((n) => n > 0);
+        return `${label(k)}${steps.length === 0 ? "" : `, in step ${[...new Set(steps)].join(", ")}`}`;
+      });
+      errors.push(
+        `edits[${e}]: "old" occurs in ${where.join("; ")}: include more of the text around it to say which, or give "all": true to change every one`,
+      );
+      return;
+    }
+    for (const k of hit) {
+      const r = tried[k]!;
+      if ("errors" in r) {
+        errors.push(
+          ...r.errors.map((x) => x.replace(/^edits\[0\]/, `edits[${e}]`)),
+        );
+      } else {
+        now[k] = r.value;
+      }
+    }
+  });
+  return errors.length > 0
+    ? { errors }
+    : { input: { beats: now }, edits: edits.length };
 }
 
 /**

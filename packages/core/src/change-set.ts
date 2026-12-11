@@ -9,7 +9,7 @@
  * - insert: `{"before": "chip", …a beat}`;
  * - replace: `{"replace": "fetch", …a beat}` or `{"replace": "fetch", "edits": […]}`;
  * - remove: `{"remove": "adc"}`;
- * - move: `{"move": "stack", "before": "fetch"}`;
+ * - move: `{"move": "stack", "before": "fetch"}`, or to the end without "before";
  * - undo: `{"undo": true}`, alone;
  * - story fields alone: `{"story": {…}}`.
  *
@@ -37,7 +37,12 @@ export type Op =
       readonly body: BeatInput;
     }
   | { readonly kind: "remove"; readonly target: string }
-  | { readonly kind: "move"; readonly target: string; readonly before: string }
+  | {
+      readonly kind: "move";
+      readonly target: string;
+      /** The beat it goes in front of; absent, it goes to the end. */
+      readonly before?: string;
+    }
   | { readonly kind: "story"; readonly story: unknown }
   | { readonly kind: "undo" };
 
@@ -159,13 +164,9 @@ function readOp(item: unknown, at: string): { op: Op } | { errors: string[] } {
     const before = "before" in o ? id(o.before, "before") : undefined;
     const errors = [
       ...(typeof target === "string" ? [] : [target.error]),
-      ...(before === undefined
-        ? [
-            `${at}move: give "before", the beat it goes in front of, as {"move": "${typeof o.move === "string" ? o.move : "stack"}", "before": "fetch"}; to put a beat last, move the beats after it in front of it`,
-          ]
-        : typeof before === "string"
-          ? []
-          : [before.error]),
+      ...(before === undefined || typeof before === "string"
+        ? []
+        : [before.error]),
       ...extra(["move", "before"]),
     ];
     return errors.length > 0
@@ -174,7 +175,7 @@ function readOp(item: unknown, at: string): { op: Op } | { errors: string[] } {
           op: {
             kind: "move",
             target: target as string,
-            before: before as string,
+            ...(before === undefined ? {} : { before: before as string }),
           },
         };
   }
@@ -266,7 +267,9 @@ export function opLabel(
           : op.kind === "remove"
             ? `"remove": "${op.target}"`
             : op.kind === "move"
-              ? `"move": "${op.target}", "before": "${op.before}"`
+              ? op.before === undefined
+                ? `"move": "${op.target}"`
+                : `"move": "${op.target}", "before": "${op.before}"`
               : op.kind === "story"
                 ? `"story"`
                 : `"undo"`;
@@ -432,6 +435,17 @@ export function placeOps(
         break;
       case "move": {
         claim(op.target);
+        if (op.before === undefined) {
+          // To the end, as a beat with no place appends.
+          if (beats.at(-1) === op.target) {
+            errors.push(
+              `${label(k)}: ${op.target} is the last beat already, so nothing would move; "before" names the beat it should go in front of`,
+            );
+            break;
+          }
+          appended.push(k);
+          break;
+        }
         if (op.before === op.target) {
           errors.push(
             `${label(k)}: a beat cannot go before itself; name the beat it should go in front of`,
@@ -511,7 +525,9 @@ export function describeSet(ops: Ops): string {
         case "remove":
           return `removed ${op.target}`;
         case "move":
-          return `moved ${op.target} before ${op.before}`;
+          return op.before === undefined
+            ? `moved ${op.target} to the end`
+            : `moved ${op.target} before ${op.before}`;
         case "story":
           return "set the story's fields";
         case "undo":

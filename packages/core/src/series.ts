@@ -465,8 +465,6 @@ export interface SeriesChangeAsk {
   readonly title?: string | undefined;
   readonly description?: string | undefined;
   readonly order?: readonly string[] | undefined;
-  readonly add?: boolean | undefined;
-  readonly remove?: boolean | undefined;
 }
 
 /**
@@ -539,7 +537,7 @@ export async function seriesRead(
   const held = await findNamed(keeper, name);
   if (held === null) {
     return refusal(
-      `series: the user has no series ${idIn(name) === undefined ? `called "${name}"` : `with the id "${idIn(name)}"`}; scene_series with nothing lists theirs, and scene_series_change with "add": true and a new title makes one with this story`,
+      `series: the user has no series ${idIn(name) === undefined ? `called "${name}"` : `with the id "${idIn(name)}"`}; scene_series with nothing lists theirs, and scene_beat's {"story": {"series": "a new title"}} makes one with this story`,
     );
   }
   return { text: listing(held, current) };
@@ -547,11 +545,9 @@ export async function seriesRead(
 
 /**
  * scene_series_change, on every host: with `series`, `title` and
- * `description` rename and describe it, `order` reorders it, `add` puts
- * the current story at its end (making it, if no series has that
- * title), and `remove` takes the current story out; `remove` alone
- * takes it out of whatever series it is in. Each change is weighed
- * whole before any is made.
+ * `description` rename and describe it, and `order` reorders it. A
+ * story joins or leaves a series with its own "story": {"series"}, on
+ * scene_beat. Each change is weighed whole before any is made.
  */
 export async function seriesChange(
   keeper: SeriesKeeper | undefined,
@@ -561,37 +557,23 @@ export async function seriesChange(
   if (keeper === undefined) {
     return refusal("this VizMode host keeps no series");
   }
-  const story = current.id;
-  if (ask.add === true && current.beats === 0) {
-    return refusal(
-      `add: this story has no beats yet; name the series on its first beat instead, "story": {"series": "${ask.series?.trim() ?? "a title"}"}`,
-    );
-  }
   const name =
     ask.series === undefined ? undefined : withoutControls(ask.series).trim();
   const changes =
     ask.title !== undefined ||
     ask.description !== undefined ||
-    ask.order !== undefined ||
-    ask.add === true;
-  if (!changes && ask.remove !== true) {
+    ask.order !== undefined;
+  if (!changes) {
     return refusal(
       'nothing to change: give "title", "description" or "order"; a story joins or leaves a series with scene_beat\'s {"story": {"series": …}}, and scene_series lists the user\'s series and their stories',
     );
   }
   if (name === undefined || name === "") {
-    if (name === "") {
-      return refusal("series: a series' title or id; this one is empty");
-    }
-    if (changes) {
-      return refusal(
-        '"series": name the series to change, by its title or id; scene_series lists them',
-      );
-    }
-    return leaveAny(keeper, story);
-  }
-  if (ask.add === true && ask.remove === true) {
-    return refusal('"add" and "remove": give one of them');
+    return refusal(
+      name === ""
+        ? "series: a series' title or id; this one is empty"
+        : '"series": name the series to change, by its title or id; scene_series lists them',
+    );
   }
   const problems = [
     ...(ask.title === undefined ? [] : [titleError(ask.title, "title")]),
@@ -600,90 +582,19 @@ export async function seriesChange(
   if (problems.length > 0) {
     return refusal(...problems);
   }
-  let held = await findNamed(keeper, name);
+  const held = await findNamed(keeper, name);
   const warnings: string[] = [];
   const done: string[] = [];
   if (held === null) {
-    if (ask.add !== true || idIn(name) !== undefined) {
-      return refusal(
-        `series: the user has no series ${idIn(name) === undefined ? `called "${name}"` : `with the id "${idIn(name)}"`}; scene_series lists theirs${ask.add === true ? "" : ', and "add": true with a new title makes one with this story'}`,
-      );
-    }
-    if (ask.title !== undefined || ask.order !== undefined) {
-      return refusal(
-        `"title" and "order" change a series that exists; "series": "${name}" with "add": true makes it, with this story as its first`,
-      );
-    }
-    const titled = titleError(name, "series");
-    if (titled !== undefined) {
-      return refusal(titled);
-    }
-    // Made as a beat's "story": {"series"} makes it, by the same rules.
-    const weighed = await planSeries(keeper, story, {
-      name,
-      ...(ask.description === undefined
-        ? {}
-        : { description: withoutControls(ask.description).trim() }),
-    });
-    if ("errors" in weighed) {
-      return refusal(...weighed.errors.map(scrub));
-    }
-    if (weighed.plan === null) {
-      return refusal(...weighed.warnings.map(scrub));
-    }
-    const r = await applySeries(keeper, story, weighed.plan);
-    held = await findNamed(keeper, name);
-    return answer(
-      r.notes,
-      r.warnings.map(scrub),
-      held === null ? null : listing(held, current),
+    return refusal(
+      `series: the user has no series ${idIn(name) === undefined ? `called "${name}"` : `with the id "${idIn(name)}"`}; scene_series lists theirs, and scene_beat's {"story": {"series": "${name}"}} makes one with this story`,
     );
   }
   // Weighed whole before anything changes.
   if (ask.order !== undefined) {
-    const ordered = orderProblem(held, ask.order, story, ask.add === true);
+    const ordered = orderProblem(held, ask.order);
     if (ordered !== undefined) {
       return refusal(ordered);
-    }
-  }
-  if (ask.remove === true) {
-    const now = await keeper.of(story);
-    if (now?.series.id !== held.id) {
-      return refusal(
-        `remove: this story is not in "${held.title}"${now === null ? "" : `; it is in "${now.series.title}"`}`,
-      );
-    }
-    if (now.placedBy === "person") {
-      return refusal(
-        `remove: the user put this story in "${held.title}", so it stays there`,
-      );
-    }
-  }
-  if (ask.add === true) {
-    const now = await keeper.of(story);
-    if (now?.series.id !== held.id) {
-      if (now?.placedBy === "person") {
-        return refusal(
-          `add: the user put this story in "${now.series.title}", so it stays there`,
-        );
-      }
-      if (held.count >= SERIES_STORY_LIMIT) {
-        return refusal(
-          `add: "${held.title}" holds ${held.count} stories, the most a series holds`,
-        );
-      }
-      const placed = await keeper.place(story, held.id);
-      if (!placed.ok) {
-        return refusal(`add: ${placed.problem}`);
-      }
-      done.push(
-        `this story joined "${held.title}" at its end${now === null ? "" : `, leaving "${now.series.title}"`}.`,
-      );
-      if (now !== null) {
-        done.push(...(await tidy(keeper, now.series)));
-      }
-    } else {
-      done.push(`this story is in "${held.title}" already.`);
     }
   }
   if (ask.title !== undefined || ask.description !== undefined) {
@@ -737,33 +648,12 @@ export async function seriesChange(
     }
     done.push("put its stories in the order given.");
   }
-  if (ask.remove === true) {
-    const left = await keeper.place(story, null);
-    if (!left.ok) {
-      return answer(done, [...warnings, `remove: ${left.problem}`], null);
-    }
-    done.push(`this story left "${held.title}".`);
-    const gone = await tidy(keeper, held);
-    if (gone.length > 0) {
-      return answer([...done, ...gone], warnings, null);
-    }
-  }
   const after = await keeper.find(held.id);
   return answer(
     done,
     warnings,
     after === null ? null : listing(after, current),
   );
-}
-
-/**
- * A warning of applySeries, as scene_series_change says it, with no
- * beat.
- */
-function scrub(warning: string): string {
-  return warning
-    .replace("story.series: the beat is committed, but ", "")
-    .replace(/^story\.series: /, "");
 }
 
 /**
@@ -795,19 +685,13 @@ function sentence(note: string): string {
 
 /**
  * What is wrong with a new order for a series, if anything: it must
- * name every story of the series, each once, with the current story
- * too when it is being added.
+ * name every story of the series, each once.
  */
 function orderProblem(
   held: SeriesHeld,
   order: readonly string[],
-  story: string,
-  adding: boolean,
 ): string | undefined {
   const have = held.stories.map((e) => e.session);
-  if (adding && !have.includes(story)) {
-    have.push(story);
-  }
   const same =
     order.length === have.length &&
     new Set(order).size === order.length &&
@@ -836,26 +720,4 @@ async function listAll(
       ),
     ].join("\n"),
   };
-}
-
-/** Takes the current story out of whatever series it is in. */
-async function leaveAny(
-  keeper: SeriesKeeper,
-  story: string,
-): Promise<SeriesToolAnswer> {
-  const now = await keeper.of(story);
-  if (now === null) {
-    return { text: "ok: this story is in no series." };
-  }
-  if (now.placedBy === "person") {
-    return refusal(
-      `remove: the user put this story in "${now.series.title}", so it stays there`,
-    );
-  }
-  const left = await keeper.place(story, null);
-  if (!left.ok) {
-    return refusal(`remove: ${left.problem}`);
-  }
-  const gone = await tidy(keeper, now.series);
-  return answer([`this story left "${now.series.title}".`, ...gone], [], null);
 }
