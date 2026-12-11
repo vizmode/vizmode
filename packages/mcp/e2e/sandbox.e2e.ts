@@ -198,6 +198,7 @@ void suite(
               (await pill.getAttribute("aria-label")) ?? "",
               /^Captions only/,
             );
+            await landed(v.host);
             const found = await audit(v.view);
             assert.deepEqual(
               found,
@@ -214,6 +215,9 @@ void suite(
             const sheet = v.view.getByRole("dialog", { name: "Captions only" });
             await sheet.waitFor();
             await sheet.getByText(SHEET).waitFor();
+            // Contrast is measured once the sheet has finished fading in,
+            // not on a color halfway through its transition.
+            await landed(v.host);
             const inSheet = await audit(v.view);
             assert.deepEqual(
               inSheet,
