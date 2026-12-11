@@ -2326,11 +2326,18 @@ export default component({
       );
       const play = log.filter((e) => e.kind === "play").at(-1)!;
       assert.equal(play.sound, "on", JSON.stringify(play));
-      // The server's log holds the page's account of its audio.
-      const report = await fs.readFile(
-        path.join(live.home, "logs", "server.log"),
-        "utf8",
-      );
+      // The server's log holds the page's account of its audio, which
+      // reaches it apart from the play, and may come after it.
+      const logged = path.join(live.home, "logs", "server.log");
+      const deadline = Date.now() + STATE_MS;
+      let report = await fs.readFile(logged, "utf8");
+      while (!/a fresh context replaced one/.test(report)) {
+        if (Date.now() > deadline) {
+          break;
+        }
+        await page.waitForTimeout(200);
+        report = await fs.readFile(logged, "utf8");
+      }
       assert.match(report, /view webkit: ready: .*audio /);
       assert.match(
         report,
