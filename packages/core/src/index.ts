@@ -13,6 +13,7 @@ export * from "./library.ts";
 export * from "./manifest.ts";
 export * from "./remote.ts";
 export * from "./session.ts";
+export * from "./change-set.ts";
 export * from "./snapshot.ts";
 export * from "./validate.ts";
 export * from "./signature.ts";

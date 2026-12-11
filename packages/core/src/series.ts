@@ -576,7 +576,7 @@ export async function seriesChange(
     ask.add === true;
   if (!changes && ask.remove !== true) {
     return refusal(
-      'nothing to change: give "title", "description", "order", "add": true or "remove": true; scene_series lists the user\'s series and their stories',
+      'nothing to change: give "title", "description" or "order"; a story joins or leaves a series with scene_beat\'s {"story": {"series": …}}, and scene_series lists the user\'s series and their stories',
     );
   }
   if (name === undefined || name === "") {

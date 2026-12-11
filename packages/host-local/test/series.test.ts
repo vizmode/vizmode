@@ -235,13 +235,16 @@ void suite("series over MCP on this computer", () => {
     });
     assert.doesNotMatch(again.text, /^(note|warning):/m);
 
-    // scene_series_change's remove closes the rest up.
+    // "story": {"series": null}, alone, takes a story out, and the rest
+    // close up.
     const a = await story("Waves 1", "Waves");
     const b = await story("Waves 2", "Waves");
     const c = await story("Waves 3", "Waves");
     await call("scene_open", { session: b.session });
-    const removed = await call("scene_series_change", { remove: true });
-    assert.equal(removed.text, 'ok: This story left "Waves".');
+    const removed = await call("scene_beat", { story: { series: null } });
+    assert.equal(removed.isError, false, removed.text);
+    assert.match(removed.text, /^ok: set the story's fields, as one change\./);
+    assert.match(removed.text, /^note: this story left "Waves"\.$/m);
     const waves = (await book()).series.find((s) => s.title === "Waves")!;
     assert.deepEqual(
       waves.stories.map((e) => e.session),
@@ -252,14 +255,23 @@ void suite("series over MCP on this computer", () => {
       (await call("scene_get")).text,
       /^series: "Waves" · 2 of 2, private$/m,
     );
-    // And add puts it back, at the end.
+    // And the series named again puts it back, at the end.
     await call("scene_open", { session: b.session });
-    const added = await call("scene_series_change", {
+    const added = await call("scene_beat", { story: { series: "Waves" } });
+    assert.equal(added.isError, false, added.text);
+    assert.deepEqual(
+      (await book()).series
+        .find((s) => s.title === "Waves")!
+        .stories.map((e) => e.session),
+      [a.session, c.session, b.session],
+    );
+    // scene_series_change no longer adds or removes, and says where to.
+    const old = await call("scene_series_change", {
       series: "Waves",
       add: true,
     });
-    assert.match(added.text, /^ok: This story joined "Waves" at its end\.$/m);
-    assert.match(added.text, /^3\. "Waves 2" · session .* ← this story$/m);
+    assert.ok(old.isError);
+    assert.match(old.text, /\{"story": \{"series": "Title"\}\}/);
   });
 
   void test("what cannot be is refused whole: nothing committed, nothing changed", async () => {
@@ -343,18 +355,6 @@ void suite("series over MCP on this computer", () => {
       [{}, /^error: nothing to change: /m],
       [{ series: "Waves" }, /^error: nothing to change: /m],
       [{ title: "x" }, /^error: "series": name the series to change/m],
-      [
-        { series: "Fractions, from halves up", add: true, remove: true },
-        /"add" and "remove": give one of them/,
-      ],
-      [
-        { series: "Fractions, from halves up", remove: true },
-        /^error: remove: this story is not in "Fractions, from halves up"$/m,
-      ],
-      [
-        { series: "New one", add: true, title: "x" },
-        /"title" and "order" change a series that exists/,
-      ],
     ] as const) {
       const r = await call("scene_series_change", args);
       assert.ok(r.isError, JSON.stringify(args));
@@ -364,14 +364,11 @@ void suite("series over MCP on this computer", () => {
 
     // An empty story joins on its first beat, not before.
     await call("scene_new");
-    const empty = await call("scene_series_change", {
-      series: "Waves",
-      add: true,
-    });
+    const empty = await call("scene_beat", { story: { series: "Waves" } });
     assert.ok(empty.isError);
     assert.match(
       empty.text,
-      /^error: add: this story has no beats yet; name the series on its first beat instead, "story": \{"series": "Waves"\}$/m,
+      /^error: story\.series: the story has no beats, so it joins a series with its first beat/m,
     );
   });
 

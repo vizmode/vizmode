@@ -21,8 +21,6 @@ import {
   NEW_PRIMER,
   PICTURE_PRIMER,
   PICTURE_PRIMER_DATA,
-  REMOVE_PRIMER,
-  RESET_PRIMER,
   SERIES_FIELD_PRIMER,
   SERIES_CHANGE_PRIMER,
   SERIES_PRIMER,
@@ -42,8 +40,7 @@ import type {
   DraftBasis,
   DraftResult,
   FromDraft,
-  Reach,
-  ResetResult,
+  SetDone,
   Session,
   ViewerEvent,
 } from "./session.ts";
@@ -88,14 +85,14 @@ export const BEAT_META = "vizmode.ai/beat";
  * to call one (notebooks/hosting.md, 2026-12-10).
  */
 export const SERVER_INSTRUCTIONS =
-  "VizMode explains by drawing: a live, narrated, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support. It suits an explanation that a picture would carry better than text, or a request to see something. The manual, scene_guide with no topic, gives the beat format and the components, and is what a first beat in a conversation is written from; each kind of visual has its own guide. scene_beat commits a beat, or keeps a larger one as a draft the user does not see, with a picture of it, to fix before it commits. Where scene_show is available, it opens the view in which one reply's beats play, once per reply that commits beats. While a scene is open, scene_get reports what the user did in the viewer since it was last read.";
+  "VizMode explains by drawing: a live, narrated, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support. It suits an explanation that a picture would carry better than text, or a request to see something. The manual, scene_guide with no topic, gives the beat format and the components, and is what a first beat in a conversation is written from; each kind of visual has its own guide. scene_beat commits a beat or any change to the story's beats, or keeps a larger change as a draft the user does not see, with a picture of it. Where scene_show is available, it opens the view in which one reply's beats play, once per reply that commits beats. While a scene is open, scene_get reports what the user did in the viewer since it was last read.";
 
 /**
  * The server's instructions where it voices nothing (`ToolOptions.unvoiced`):
  * the narration is shown as captions, and nothing promises a voice.
  */
 export const SERVER_INSTRUCTIONS_UNVOICED =
-  "VizMode explains by drawing: a live, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support, and its narration shown as captions. It suits an explanation that a picture would carry better than text, or a request to see something. The manual, scene_guide with no topic, gives the beat format and the components, and is what a first beat in a conversation is written from; each kind of visual has its own guide. scene_beat commits a beat, or keeps a larger one as a draft the user does not see, with a picture of it, to fix before it commits. Where scene_show is available, it opens the view in which one reply's beats play, once per reply that commits beats. While a scene is open, scene_get reports what the user did in the viewer since it was last read.";
+  "VizMode explains by drawing: a live, animated scene of the thing being explained, its parts and what they do, with labels, charts and equations in support, and its narration shown as captions. It suits an explanation that a picture would carry better than text, or a request to see something. The manual, scene_guide with no topic, gives the beat format and the components, and is what a first beat in a conversation is written from; each kind of visual has its own guide. scene_beat commits a beat or any change to the story's beats, or keeps a larger change as a draft the user does not see, with a picture of it. Where scene_show is available, it opens the view in which one reply's beats play, once per reply that commits beats. While a scene is open, scene_get reports what the user did in the viewer since it was last read.";
 
 /**
  * The most characters a text the model reads before calling a tool may
@@ -384,12 +381,6 @@ const REGION = FOUR.optional()
   })
   .describe(REGION_PRIMER);
 
-/**
- * A draft's region: one outside the frame is the session's warning, and
- * the whole frame is drawn, so the edits beside it are kept (#188).
- */
-const DRAFT_REGION = FOUR.optional().describe(REGION_PRIMER);
-
 /** What a beat's "story": {"pronounce"} says, where the host voices. */
 const PRONOUNCE_PRIMER =
   'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "ver-sin-jet-or-ix", "π": "pi", "-p": "dash p"}. The voice reads what you give it as written, and capitals as letters. Captions show the words as written; null drops an entry. For one occurrence, mark the line instead: <say ipa="ɑːn">an</say>. Code needs no entry to be read aloud: write --model, /fast, scene_beat or src/tools.ts as code.';
@@ -471,17 +462,47 @@ const beatInput = (pronounce: string) =>
         .describe(
           "The story's name, a sentence on what it explains, its category, and its poster: the one moment that shows it best. The name titles its page.",
         ),
+      id: z
+        .string()
+        .optional()
+        .describe(
+          'A new beat\'s name for good: a short slug, lowercase letters, digits and hyphens, as "fetch" or "memory-map". Every operation then names the beat by it. Without one, it is the next "bN".',
+        ),
       replace: z
         .string()
         .optional()
         .describe(
-          'A committed beat to put this one in place of, such as "b6", to fix it: the whole beat, or "edits" to it. Leave out to add a beat after the latest.',
+          'A beat to put this one in place of, such as "fetch", to fix it: the whole beat, or "edits" to it. The beat keeps its id.',
         ),
-      from: z
-        .literal("start")
+      before: z
+        .string()
         .optional()
         .describe(
-          'Beside "library": the components it changes hold from each one\'s first use, as if written that way from the start, and every beat from there is checked again with them; refused whole if any would fail. With a "script", the beat goes on after them; without one, {"library": {...}, "from": "start"} changes the components alone, and {"from": "start"} alone brings every beat to the current ones. Not with "replace".',
+          'With a beat: insert it in front of this one, such as "chip". With "move": where the moved beat goes. Leave out to add a beat after the latest.',
+        ),
+      remove: z
+        .string()
+        .optional()
+        .describe(
+          "Alone: take this beat out of the story; the beats after it are checked again.",
+        ),
+      move: z
+        .string()
+        .optional()
+        .describe(
+          'With "before": move this beat, as committed, in front of that one; the beats from the earlier of the two on are checked again.',
+        ),
+      undo: z
+        .literal(true)
+        .optional()
+        .describe(
+          "Alone: take back the latest change set committed, whole, bringing back what it replaced or removed, audio and all. Again takes back the one before.",
+        ),
+      beats: z
+        .array(z.record(z.string(), z.unknown()))
+        .optional()
+        .describe(
+          'Several operations committed as one: each a beat, or {"before"}, {"replace"}, {"remove"}, {"move"} or {"story"} as above. Ids name the beats as the story stood before the call; the whole set is checked and committed together or not at all, so changes valid only together go here.',
         ),
       edits: z
         .array(BEAT_EDIT)
@@ -493,7 +514,7 @@ const beatInput = (pronounce: string) =>
         .union([z.literal(true), z.string()])
         .optional()
         .describe(
-          'true keeps this beat as a draft instead of committing it: checked as a commit is, with a picture of where it ends, and invisible to the user. Its answer gives its id, "d3f9a2b". A draft\'s id with "edits" (and "library", "story", "params") revises that draft in place and draws it again. "sweep", "at", "parts", "large" and "region" come only with "draft".',
+          'true keeps this change instead of committing it: checked as a commit is, with a picture of where it ends, and invisible to the user. Its answer gives its id, "d3f9a2b", which scene_frame and scene_film draw. A draft\'s id with "edits" (and "library", "story", "params") revises it in place, or with "beats", a list sent again.',
         ),
       commit: z
         .string()
@@ -501,20 +522,6 @@ const beatInput = (pronounce: string) =>
         .describe(
           'A draft\'s id, instead of a beat: commits exactly that draft, "edits" beside it changing it first; never send again edits it holds. A draft the story changed under since (a beat committed, replaced or removed) is checked again, and refused with the reasons if it no longer holds, or if the commit brings a warning the draft did not show.',
         ),
-      large: LARGE,
-      region: DRAFT_REGION,
-      sweep: SWEEP.describe(
-        'With "draft": draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
-      ),
-      at: z
-        .union([z.string(), z.array(z.string()).min(1)])
-        .optional()
-        .describe(
-          'With "draft": draw the beat as each of these words of its narration begins, then its end, as one contact sheet, to see its middle before committing: ["opens", "l2:cut"]. Words as a step\'s "at" names them; up to 11. Timed by an estimate of the narration. Not with "sweep".',
-        ),
-      parts: PARTS.describe(
-        'With "draft": list every keyed element these nodes draw where the beat ends, each with the middle and size of what it draws (and depth, for 3D), and their anchors: "helix" or ["helix", "cell"]. For finding what to name, label and point at in a component.',
-      ),
     })
     // Unknown keys go through to the beat's own check, which names them
     // and says what a beat has. Stripped here, they would vanish silently.
@@ -642,7 +649,7 @@ function storyNow(beats: readonly string[] | undefined): string {
   }
   return beats.length === 1
     ? ` ${beats[0]} is the story's only beat.`
-    : ` The story is ${beats[0]} to ${beats.at(-1)}, and ${beats.at(-1)} is the latest.`;
+    : ` beats: ${beats.join(", ")}.`;
 }
 
 /**
@@ -866,32 +873,25 @@ function draftAnswer(
   // Where it goes, as drafted: a revised draft goes where it did.
   const replacing = r.basis?.replacing ?? beat.replace;
   const ok = `${
-    replacing === undefined
-      ? `ok: ${name} would commit with no warnings${against}.`
-      : `ok: ${name} would replace ${replacing} with no warnings, and the beats after it still work with it${against}.`
+    r.outline !== undefined
+      ? `ok: ${name} would commit with no warnings, and leave the story as ${r.outline.join(", ")}.`
+      : replacing === undefined
+        ? `ok: ${name} would commit with no warnings${against}.`
+        : `ok: ${name} would replace ${replacing} with no warnings, and the beats after it still work with it${against}.`
   }${kept === undefined ? "" : ` ${commitDraft(kept)}`}${carried}`;
   // How the voice says a line is nothing to a host that voices none.
   const end = `${
     r.spoken === undefined || unvoiced
       ? ""
       : `As the voice is sent each line that it says otherwise than written (code read aloud, <say> markup, the story's "pronounce"), or that holds numbers it reads as it judges, which "pronounce" can settle ({"1956": "nineteen fifty-six"}); captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
-  }${r.parts === undefined ? "" : `Parts where it ends:\n${r.parts}\n`}${
-    r.moments !== undefined
-      ? `The beat at ${r.moments.join(", ")}, left to right and top to bottom, each labeled with its time, line and word, timed by an estimate of the narration (${ESTIMATE_ERROR}):`
-      : r.sweep === undefined
-        ? "Its end:"
-        : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
-  }`;
+  }Its end:`;
   // Told, not warned: they never stop a beat or count as warnings.
   const notes = [
     ...(r.notes ?? []).map((n) => `note: ${n}`),
     ...storyHeld(beat.story, kept),
     ...behindNote(r),
   ];
-  const plain =
-    (r.spoken === undefined || unvoiced) &&
-    r.parts === undefined &&
-    notes.length === 0;
+  const plain = (r.spoken === undefined || unvoiced) && notes.length === 0;
   return {
     content: [
       text(
@@ -935,11 +935,10 @@ export function registerTools(
     },
     async (args) => {
       if (args.draft !== undefined) {
-        const { large, region, ...beat } = args;
         return draftAnswer(
           sessions.current,
-          await sessions.current.draft(beat, pictures(large, region, 1024)),
-          beat,
+          await sessions.current.draft(args, { width: 1024 }),
+          args,
           unvoiced,
         );
       }
@@ -971,7 +970,7 @@ export function registerTools(
       try {
         const id = sessions.current.record.id;
         const url = options.viewerUrl(id, r.beat);
-        const committed = `${committedWhat(r.beat, r.replaced, r.reach)}${storyNow(r.replaced?.beats)}${committedDraftNote(r.draft)}${carriedNote(r.carried, "it took")}`;
+        const committed = `${r.set === undefined ? `${committedWhat(r.beat, r.replaced)}${storyNow(r.replaced?.beats)}` : setWhat(r.set)}${committedDraftNote(r.draft)}${carriedNote(r.carried, "it took")}`;
         const link = options.storyLink?.(id);
         // Where views render, the beat plays in the view scene_show
         // opened. A reply that forgot to open one has its beats played
@@ -981,11 +980,22 @@ export function registerTools(
         const note =
           link === undefined
             ? `${committed}${options.viewsRender?.() === true ? " It plays in the view this reply's scene_show opened; if this reply has not called scene_show, call it now, before the next beat." : ""} The user is watching it play now, and it says everything. ${IN_CHAT}`
-            : r.beat === "b1" && r.replaced === undefined
+            : sessions.current.record.beats.length === 1 &&
+                r.replaced === undefined &&
+                r.set === undefined
               ? `${committed} ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of drafts, no list of next steps. ${PAGE_LINK}${link}`
               : `${committed} It plays on the story's page, at the link the user was given, and it says everything. ${IN_CHAT}`;
-        const faults = faultNote(r.beat, "committed", r.faults);
+        const faults =
+          r.set === undefined
+            ? faultNote(r.beat, "committed", r.faults)
+            : faultNote("the change", "stored", r.faults);
         const notes = [
+          ...(r.set?.seams === undefined || r.set.seams.length === 0
+            ? []
+            : [
+                "Read each join as the listener hears it; a line that leans on what is no longer before it is fixed in the next change set:",
+                ...r.set.seams,
+              ]),
           ...(r.notes ?? []).map((n) => `note: ${n}`),
           ...behindNote(r),
         ];
@@ -1025,7 +1035,7 @@ export function registerTools(
           .string()
           .optional()
           .describe(
-            'A committed beat, such as "b3": read its JSON as committed, which "edits" change, instead of the scene.',
+            'A committed beat, such as "fetch": read its JSON as committed, which "edits" change, instead of the scene.',
           ),
       }),
       annotations: {
@@ -1228,38 +1238,29 @@ export function registerTools(
     {
       title: "Change a series",
       description: SERIES_CHANGE_PRIMER,
-      inputSchema: z.object({
-        series: z
-          .string()
-          .optional()
-          .describe(
-            'The series to change, by its title or id. Leave it out only with "remove": true, to take this story out of whatever series it is in.',
-          ),
-        title: z.string().optional().describe("A new title for the series."),
-        description: z
-          .string()
-          .optional()
-          .describe(
-            'A sentence or two on what the whole series covers; "" for none.',
-          ),
-        order: z
-          .array(z.string().min(1))
-          .max(100)
-          .optional()
-          .describe(
-            "Every story of the series by its session name, each once, in the new order.",
-          ),
-        add: z
-          .boolean()
-          .optional()
-          .describe(
-            "true puts this story at the series' end, making the series if none has that title.",
-          ),
-        remove: z
-          .boolean()
-          .optional()
-          .describe("true takes this story out of its series."),
-      }),
+      inputSchema: z
+        .object({
+          series: z
+            .string()
+            .optional()
+            .describe("The series to change, by its title or id."),
+          title: z.string().optional().describe("A new title for the series."),
+          description: z
+            .string()
+            .optional()
+            .describe(
+              'A sentence or two on what the whole series covers; "" for none.',
+            ),
+          order: z
+            .array(z.string().min(1))
+            .max(100)
+            .optional()
+            .describe(
+              "Every story of the series by its session name, each once, in the new order.",
+            ),
+        })
+        // "add" and "remove" reach the handler, which says where they went.
+        .loose(),
       annotations: {
         title: "Change a series",
         readOnlyHint: false,
@@ -1269,6 +1270,16 @@ export function registerTools(
     },
     async (ask) => {
       const s = sessions.current;
+      if ("add" in ask || "remove" in ask) {
+        return {
+          isError: true,
+          content: [
+            text(
+              'add, remove: a story joins or leaves a series with its own "story" field, sent to scene_beat alone or with a beat: {"story": {"series": "Title"}} puts it at that series\' end, making the series if none has the title, and {"story": {"series": null}} takes it out. This tool changes a series\' title, description and order.',
+            ),
+          ],
+        };
+      }
       try {
         const r = await seriesChange(s.host.series, seriesStory(s), ask);
         return {
@@ -1293,16 +1304,21 @@ export function registerTools(
         beat: z
           .string()
           .optional()
-          .describe("A committed beat, such as b3. Defaults to the latest."),
+          .describe(
+            'A beat, such as "fetch", or a draft\'s id, such as "d3f9a2b", to draw the beat it writes as it would commit now. Defaults to the latest.',
+          ),
         step: z
           .number()
           .int()
           .positive()
           .optional()
           .describe("Show the state after this step, counted from 1."),
-        at: WORD.optional().describe(
-          'Show the picture as this word of the beat\'s narration begins: "spiral", "spiral#2", "l2:spiral", "start" or "end". Instead of step.',
-        ),
+        at: z
+          .union([WORD, z.array(WORD).min(1)])
+          .optional()
+          .describe(
+            'Show the picture as this word of the beat\'s narration begins: "spiral", "spiral#2", "l2:spiral", "start" or "end". Instead of step. A list of up to 11 draws a sheet of the beat as each begins, then its end, to see its middle at once: ["opens", "l2:cut"].',
+          ),
         params: PARAMS,
         sweep: SWEEP.describe(
           'Draw the moment at each of these param values, as one contact sheet: {"k": [3, 7, 12]}. Several params give every combination, up to 24 pictures.',
@@ -1341,9 +1357,11 @@ export function registerTools(
         return {
           content: [
             text(
-              still.parts === undefined
-                ? `${still.label}.`
-                : `${still.label}.\n${still.parts}`,
+              [
+                `${still.label}.`,
+                ...(still.warnings ?? []).map((w) => `warning: ${w}`),
+                ...(still.parts === undefined ? [] : [still.parts]),
+              ].join("\n"),
             ),
             image(still.png),
           ],
@@ -1368,7 +1386,9 @@ export function registerTools(
         beat: z
           .string()
           .optional()
-          .describe("A committed beat, such as b3. Defaults to the latest."),
+          .describe(
+            'A beat, such as "fetch", or a draft\'s id, such as "d3f9a2b", to draw the beat it writes as it would commit now. Defaults to the latest.',
+          ),
         frames: z
           .number()
           .int()
@@ -1798,50 +1818,6 @@ export function registerTools(
   );
 
   server.registerTool(
-    "scene_remove_beat",
-    {
-      title: "Take back the latest beat",
-      description: REMOVE_PRIMER,
-      inputSchema: z.object({
-        beat: z
-          .string()
-          .describe("The latest committed beat, such as b7, named to be sure."),
-      }),
-      annotations: {
-        title: "Take back the latest beat",
-        readOnlyHint: false,
-        destructiveHint: true,
-        openWorldHint: false,
-      },
-    },
-    async ({ beat }) => {
-      const r = await sessions.current.remove(beat);
-      if (!r.ok) {
-        return {
-          isError: true,
-          content: [text(r.errors.map((e) => `error: ${e}`).join("\n"))],
-        };
-      }
-      try {
-        return {
-          content: [
-            text(
-              [
-                `ok: removed ${r.beat}; the viewer no longer shows it, and the next beat you commit becomes ${r.beat}.`,
-                ...faultNote(r.beat, "removed", r.faults),
-                "",
-                r.snapshot,
-              ].join("\n"),
-            ),
-          ],
-        };
-      } catch (err) {
-        return afterCommit(sessions.current, r.beat, "removed", err);
-      }
-    },
-  );
-
-  server.registerTool(
     PICTURE_TOOL,
     {
       title: "Add a picture",
@@ -1896,50 +1872,7 @@ export function registerTools(
       };
     },
   );
-
-  server.registerTool(
-    "scene_reset",
-    {
-      title: "Start over",
-      description: RESET_PRIMER,
-      annotations: {
-        title: "Start over",
-        readOnlyHint: false,
-        destructiveHint: true,
-        openWorldHint: false,
-      },
-    },
-    async () => {
-      const s = sessions.current;
-      let r: ResetResult;
-      try {
-        r = await s.reset();
-      } catch (err) {
-        // Not stored, so not reset (Session's reset).
-        recordFault(s.host, faultLine(`fault in ${s.record.id}: reset`, err));
-        return { isError: true, content: [text(RESET_FAILED)] };
-      }
-      return {
-        content: [
-          text(
-            [
-              "reset: the scene and its components are gone; the viewer is empty",
-              ...(r.faults.length === 0
-                ? []
-                : [
-                    `note: the reset is stored, but after it VizMode failed at ${r.faults.join("; ")}. That is a fault in VizMode: do not reset again.`,
-                  ]),
-            ].join("\n"),
-          ),
-        ],
-      };
-    },
-  );
 }
-
-/** What scene_reset answers when the reset could not be stored. */
-export const RESET_FAILED =
-  "VizMode could not store the reset, so nothing was reset: the scene is as it was. That is a fault in VizMode: try once more; if it fails again, report it with scene_feedback.";
 
 /** What is in a video, as an export's result tells it. */
 function describeVideo(v: VideoFile): string {
@@ -1982,7 +1915,7 @@ function committedBeat(
         text(
           beats.length === 0
             ? `beat: nothing has been committed yet, so there is no beat "${id}"`
-            : `beat: there is no beat "${id}"; the beats are b1 to ${beats.at(-1)!.id}`,
+            : `beat: there is no beat "${id}"; the beats are ${beats.map((b) => b.id).join(", ")}`,
         ),
       ],
     };
@@ -2044,30 +1977,28 @@ function carriedNote(
 }
 
 /** What a commit did, as its result opens: "committed b3." */
+/**
+ * What a change set's answer says it did: the operations, the beats it
+ * checked again, the story's outline now, and what is left to undo.
+ */
+function setWhat(set: SetDone): string {
+  const again =
+    set.rechecked.length === 0
+      ? ""
+      : ` ${set.rechecked.join(", ")} ${set.rechecked.length === 1 ? "was" : "were"} checked again where ${set.rechecked.length === 1 ? "it now goes, and still works" : "they now go, and still work"}.`;
+  const left =
+    set.undone === true
+      ? ` ${set.left === 0 ? "Nothing is left to undo." : `${set.left} more ${set.left === 1 ? "change set" : "change sets"} can be undone, one a call.`}`
+      : "";
+  return `${set.did}, as one change.${again} beats: ${set.beats.length === 0 ? "none" : set.beats.join(", ")}.${left}`;
+}
+
 function committedWhat(
   beat: string,
   replaced:
     | { readonly later: readonly string[]; readonly carried: boolean }
     | undefined,
-  reach?: Reach,
 ): string {
-  if (reach !== undefined) {
-    const one = reach.components.length === 1;
-    const it = one ? "it" : "them";
-    const span =
-      reach.beats.length === 1
-        ? `${reach.beats[0]} was`
-        : `${reach.beats[0]} to ${reach.beats.at(-1)} were`;
-    const names = reach.components;
-    const list =
-      names.length === 1
-        ? names[0]!
-        : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
-    const brought = `${list} now ${one ? "holds" : "hold"} from ${one ? "its" : "their"} first use, as if written that way from the start: ${span} checked again with ${it} and still work`;
-    return replaced === undefined
-      ? `committed ${beat}, and ${brought}.`
-      : `${brought}; no beat was added.`;
-  }
   if (replaced === undefined) {
     return `committed ${beat}.`;
   }
@@ -2078,7 +2009,7 @@ function committedWhat(
   const one = later.length === 1;
   const which = one
     ? `${later[0]} was checked again after it and still works`
-    : `${later[0]} to ${later.at(-1)} were checked again after it and still work`;
+    : `${later.join(", ")} were checked again after it and still work`;
   const carried = replaced.carried
     ? `, and its component changes carry on into ${one ? "it" : "them"}, as if ${beat} had been committed this way`
     : "";
@@ -2091,7 +2022,7 @@ function committedWhat(
  */
 function faultNote(
   beat: string,
-  done: "committed" | "removed",
+  done: "committed" | "removed" | "stored",
   faults: readonly string[] | undefined,
 ): string[] {
   if (faults === undefined || faults.length === 0) {

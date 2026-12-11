@@ -200,8 +200,6 @@ void suite("vizmode serve over MCP", () => {
         "scene_new",
         "scene_open",
         "scene_picture",
-        "scene_remove_beat",
-        "scene_reset",
         "scene_series",
         "scene_series_change",
       ]);
@@ -390,8 +388,8 @@ void suite("vizmode serve over MCP", () => {
       assert.deepEqual(Object.keys(warned._meta ?? {}), [BEAT_META]);
       assert.equal(committedOf(warned).beat, "b2");
       await client.callTool({
-        name: "scene_remove_beat",
-        arguments: { beat: "b2" },
+        name: "scene_beat",
+        arguments: { remove: "b2" },
       });
 
       // Feedback says where it went: kept on this computer, reaching the
@@ -584,7 +582,7 @@ void suite("vizmode serve over MCP", () => {
       // The manual teaches when to edit, and the beat's shape shows how.
       assert.match(
         textOf(await client.callTool({ name: "scene_guide", arguments: {} })),
-        /Append to continue\. To fix a committed beat, or change it as the user asks, send it corrected with "replace": "b6"[\s\S]*"replace"\?: "b6"/,
+        /EDITING\n[\s\S]*\{"replace": "fetch", …beat\}   ← in its place, keeping its id[\s\S]*\{"undo": true\}/,
       );
       const beat = (say: string, x: number) => ({
         script: [
@@ -641,7 +639,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(replaced),
-        /^ok: replaced b2, which keeps its id\. b3 to b4 were checked again after it and still work\. The story is b1 to b4, and b4 is the latest\. The user is watching it play now/,
+        /^ok: replaced b2, which keeps its id\. b3, b4 were checked again after it and still work\. beats: b1, b2, b3, b4\. The user is watching it play now/,
       );
       assert.equal(committedOf(replaced).beat, "b2");
       assert.match(textOf(replaced), /d2 +Dot at:\[4,0\]/);
@@ -656,19 +654,20 @@ void suite("vizmode serve over MCP", () => {
         /^rejected; nothing was committed\. Fix these and resubmit:\nerror: b4, as committed: after step 2 \(add "label"\): node "label": is placed relative to "d0", but there is no such node\nerror: the beats after b1 stay as they were committed/,
       );
 
+      // b1's dot is what b4's label stands beside, so b1 cannot go.
       const early = await client.callTool({
-        name: "scene_remove_beat",
-        arguments: { beat: "b3" },
+        name: "scene_beat",
+        arguments: { remove: "b1" },
       });
       assert.equal(early.isError, true);
-      assert.match(textOf(early), /To fix b3, replace it/);
+      assert.match(textOf(early), /error: b4, as committed: /);
       const removed = await client.callTool({
-        name: "scene_remove_beat",
-        arguments: { beat: "b4" },
+        name: "scene_beat",
+        arguments: { remove: "b4" },
       });
       assert.match(
         textOf(removed),
-        /^ok: removed b4; the viewer no longer shows it, and the next beat you commit becomes b4\.\n\nsession: edit\nstory: untitled[^\n]*\ncategory: none; [^\n]*\ndrafts \(the user sees none\): d[0-9a-f]{6} \("Another, further right\.", in place of b2; b2 was replaced and b4 was removed since, so its commit checks it again\); [^\n]*\nscene "main" after b3 \(3 beats\)/,
+        /^ok: removed b4, as one change\. beats: b1, b2, b3\. [^\n]*\nRead each join as the listener hears it;[^\n]*\nseam b3→\(end\): [^\n]*\n\nsession: edit\nstory: untitled[^\n]*\ncategory: none; [^\n]*\nbeats: b1, b2, b3\ndrafts \(the user sees none\): d[0-9a-f]{6} \("Another, further right\.", in place of b2; b2 was replaced and b4 was removed since, so its commit checks it again\); [^\n]*\nscene "main" after b3 \(3 beats\)/,
       );
     } finally {
       await client.close();
@@ -728,7 +727,7 @@ void suite("vizmode serve over MCP", () => {
       assert.equal(missing.isError, true);
       assert.equal(
         textOf(missing),
-        'beat: there is no beat "b4"; the beats are b1 to b1',
+        'beat: there is no beat "b4"; the beats are b1',
       );
       // Drafted, then committed with the same edits sent again.
       const patch = {
@@ -1188,7 +1187,7 @@ export default component({
         },
       });
       assert.equal(committed.isError ?? false, false, textOf(committed));
-      // A sweep draws a draft's picture; a commit draws none.
+      // A sweep is scene_frame's; a beat has none.
       const unswept = await c.callTool({
         name: "scene_beat",
         arguments: {
@@ -1199,25 +1198,9 @@ export default component({
       assert.equal(unswept.isError, true);
       assert.match(
         textOf(unswept),
-        /^error: sweep: draws a draft's picture, and a commit draws none; send it beside "draft": true/m,
+        /^error: beat: unknown key "sweep"; .*"sweep" goes to scene_frame/m,
       );
-      const sweep = await c.callTool({
-        name: "scene_beat",
-        arguments: {
-          draft: true,
-          script: [{ say: "It turns." }],
-          sweep: { s: [0.1, 0.35, 0.6] },
-        },
-      });
-      assert.match(
-        textOf(sweep),
-        /Its end at s = 0\.1; s = 0\.35; s = 0\.6, left to right/,
-      );
-      assert.ok(
-        ((sweep.content ?? []) as Content[]).some((x) => x.type === "image"),
-      );
-      // The middle of a beat, and the parts a node draws, before commit.
-      const moments = await c.callTool({
+      const drafted = await c.callTool({
         name: "scene_beat",
         arguments: {
           draft: true,
@@ -1225,13 +1208,37 @@ export default component({
             { say: "It turns once, and stops." },
             { animate: "s", to: 1, over: "line" },
           ],
-          at: ["once", "stops"],
-          parts: "k",
         },
+      });
+      const id = /draft (d[0-9a-f]{6})/.exec(textOf(drafted))?.[1];
+      assert.ok(id !== undefined, textOf(drafted));
+      const sweep = await c.callTool({
+        name: "scene_frame",
+        arguments: { beat: id, sweep: { s: [0.1, 0.35, 0.6] } },
+      });
+      assert.match(
+        textOf(sweep),
+        /at each of s = 0\.1; s = 0\.35; s = 0\.6, as it would commit now/,
+      );
+      assert.ok(
+        ((sweep.content ?? []) as Content[]).some((x) => x.type === "image"),
+      );
+      // The middle of a draft, and the parts a node draws, before commit.
+      const moments = await c.callTool({
+        name: "scene_frame",
+        arguments: { beat: id, at: ["once", "stops"] },
       });
       assert.match(
         textOf(moments),
-        /Parts where it ends:\n"k" \(Crank\): its keyed elements[^]*\n {2}arm {2}at [^]*The beat at "once", "stops", its end, left to right/,
+        /as each of "once", "stops" begins, then its end, left to right/,
+      );
+      const parts = await c.callTool({
+        name: "scene_frame",
+        arguments: { beat: id, parts: "k" },
+      });
+      assert.match(
+        textOf(parts),
+        /\n"k" \(Crank\): its keyed elements[^]*\n {2}arm {2}at /,
       );
       const edited = await c.callTool({
         name: "scene_beat",

@@ -1,0 +1,1925 @@
+{
+  "id": "story-6502",
+  "created": "2026-12-06T03:37:55.237Z",
+  "beats": [
+    {
+      "id": "chip",
+      "beat": {
+        "script": [
+          {
+            "say": "The 6502 is an eight-bit processor from 1975, the chip inside the Apple Two, the Commodore 64 and the NES."
+          },
+          {
+            "add": [
+              {
+                "id": "cpu",
+                "use": "Box",
+                "props": {
+                  "width": 15,
+                  "height": 4.1,
+                  "color": "blue",
+                  "fill": "#18232f"
+                },
+                "place": [
+                  {
+                    "at": "bottom",
+                    "margin": 0.5,
+                    "offset": [0, 0.65]
+                  }
+                ]
+              },
+              {
+                "id": "cpuTitle",
+                "use": "Text",
+                "props": {
+                  "text": "6502",
+                  "size": 0.45,
+                  "weight": "bold",
+                  "color": "blue-light"
+                },
+                "place": [
+                  {
+                    "inside": "cpu",
+                    "at": "topLeft",
+                    "pad": 0.25
+                  }
+                ]
+              }
+            ],
+            "at": "processor",
+            "style": "draw"
+          },
+          {
+            "say": "Inside are just a few registers: the accumulator A, where arithmetic happens, and two index registers, X and Y."
+          },
+          {
+            "add": [
+              {
+                "id": "regA",
+                "use": "Box",
+                "props": {
+                  "label": "$00",
+                  "caption": "A",
+                  "width": 1.1,
+                  "color": "yellow"
+                }
+              },
+              {
+                "id": "regX",
+                "use": "Box",
+                "props": {
+                  "label": "$00",
+                  "caption": "X",
+                  "width": 1.1,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "regY",
+                "use": "Box",
+                "props": {
+                  "label": "$00",
+                  "caption": "Y",
+                  "width": 1.1,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "regSP",
+                "use": "Box",
+                "props": {
+                  "label": "$FF",
+                  "caption": "SP",
+                  "width": 1.1,
+                  "color": "purple"
+                }
+              },
+              {
+                "id": "regPC",
+                "use": "Box",
+                "props": {
+                  "label": "$0600",
+                  "caption": "PC",
+                  "width": 1.5,
+                  "color": "orange"
+                }
+              },
+              {
+                "id": "regs",
+                "use": "Row",
+                "props": {
+                  "items": ["regA", "regX", "regY", "regSP", "regPC"],
+                  "gap": 0.25
+                },
+                "place": [
+                  {
+                    "inside": "cpu",
+                    "at": "topLeft",
+                    "offset": [0, -0.7]
+                  }
+                ]
+              }
+            ],
+            "at": ["accumulator", "X", "Y", "l3:stack", "l3:program"]
+          },
+          {
+            "say": "Then the stack pointer, the program counter, which holds the address of the next instruction, and a byte of status flags."
+          },
+          {
+            "add": [
+              {
+                "id": "fN",
+                "use": "Box",
+                "props": {
+                  "label": "N",
+                  "caption": "0",
+                  "width": 0.62,
+                  "size": 0.3,
+                  "pad": 0.1,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "fV",
+                "use": "Box",
+                "props": {
+                  "label": "V",
+                  "caption": "0",
+                  "width": 0.62,
+                  "size": 0.3,
+                  "pad": 0.1,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "fX",
+                "use": "Box",
+                "props": {
+                  "label": "-",
+                  "caption": "1",
+                  "width": 0.62,
+                  "size": 0.3,
+                  "pad": 0.1,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "fB",
+                "use": "Box",
+                "props": {
+                  "label": "B",
+                  "caption": "0",
+                  "width": 0.62,
+                  "size": 0.3,
+                  "pad": 0.1,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "fD",
+                "use": "Box",
+                "props": {
+                  "label": "D",
+                  "caption": "0",
+                  "width": 0.62,
+                  "size": 0.3,
+                  "pad": 0.1,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "fI",
+                "use": "Box",
+                "props": {
+                  "label": "I",
+                  "caption": "1",
+                  "width": 0.62,
+                  "size": 0.3,
+                  "pad": 0.1,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "fZ",
+                "use": "Box",
+                "props": {
+                  "label": "Z",
+                  "caption": "0",
+                  "width": 0.62,
+                  "size": 0.3,
+                  "pad": 0.1,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "fC",
+                "use": "Box",
+                "props": {
+                  "label": "C",
+                  "caption": "0",
+                  "width": 0.62,
+                  "size": 0.3,
+                  "pad": 0.1,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "flags",
+                "use": "Row",
+                "props": {
+                  "items": ["fN", "fV", "fX", "fB", "fD", "fI", "fZ", "fC"],
+                  "gap": 0.1
+                },
+                "place": [
+                  {
+                    "beside": "regs",
+                    "side": "below",
+                    "gap": 0.5,
+                    "align": "start"
+                  }
+                ]
+              },
+              {
+                "id": "flagsLbl",
+                "use": "Text",
+                "props": {
+                  "text": "P (status flags)",
+                  "size": 0.28,
+                  "color": "gray-light"
+                },
+                "place": [
+                  {
+                    "beside": "flags",
+                    "side": "right",
+                    "gap": 0.3
+                  }
+                ]
+              }
+            ],
+            "at": "flags"
+          },
+          {
+            "say": "Outside the chip is sixty-four kilobytes of memory, reached over a sixteen-bit address bus and an eight-bit data bus."
+          },
+          {
+            "add": [
+              {
+                "id": "m0",
+                "use": "Box",
+                "props": {
+                  "label": "A9",
+                  "caption": "$0600",
+                  "width": 0.98,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "m1",
+                "use": "Box",
+                "props": {
+                  "label": "05",
+                  "caption": "$0601",
+                  "width": 0.98,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "m2",
+                "use": "Box",
+                "props": {
+                  "label": "69",
+                  "caption": "$0602",
+                  "width": 0.98,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "m3",
+                "use": "Box",
+                "props": {
+                  "label": "03",
+                  "caption": "$0603",
+                  "width": 0.98,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "m4",
+                "use": "Box",
+                "props": {
+                  "label": "8D",
+                  "caption": "$0604",
+                  "width": 0.98,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "m5",
+                "use": "Box",
+                "props": {
+                  "label": "00",
+                  "caption": "$0605",
+                  "width": 0.98,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "m6",
+                "use": "Box",
+                "props": {
+                  "label": "02",
+                  "caption": "$0606",
+                  "width": 0.98,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "mDots",
+                "use": "Text",
+                "props": {
+                  "text": "…",
+                  "size": 0.42,
+                  "color": "teal-light"
+                }
+              },
+              {
+                "id": "mS",
+                "use": "Box",
+                "props": {
+                  "label": "00",
+                  "caption": "$0200",
+                  "width": 0.98,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "mem",
+                "use": "Row",
+                "props": {
+                  "items": [
+                    "m0",
+                    "m1",
+                    "m2",
+                    "m3",
+                    "m4",
+                    "m5",
+                    "m6",
+                    "mDots",
+                    "mS"
+                  ],
+                  "gap": 0.12
+                },
+                "place": [
+                  {
+                    "at": "top",
+                    "margin": 0.5
+                  },
+                  {
+                    "align": "left",
+                    "with": "cpu",
+                    "offset": 1.2
+                  }
+                ]
+              },
+              {
+                "id": "memLbl",
+                "use": "Text",
+                "props": {
+                  "text": "memory",
+                  "size": 0.3,
+                  "color": "teal-light"
+                },
+                "place": [
+                  {
+                    "beside": "mem",
+                    "side": "left",
+                    "gap": 0.2
+                  }
+                ]
+              }
+            ],
+            "at": "memory"
+          },
+          {
+            "add": [
+              {
+                "id": "abus",
+                "use": "Arrow",
+                "props": {
+                  "from": {
+                    "$": "[@mem.center.x - 2.2, @cpu.top.y]"
+                  },
+                  "to": {
+                    "$": "[@mem.center.x - 2.2, @mem.bottom.y]"
+                  },
+                  "color": "orange",
+                  "width": 0.08
+                }
+              },
+              {
+                "id": "abusLbl",
+                "use": "Text",
+                "props": {
+                  "text": "address bus · 16 bits",
+                  "size": 0.3,
+                  "color": "orange-light"
+                },
+                "place": [
+                  {
+                    "beside": "abus",
+                    "side": "right",
+                    "gap": 0.2
+                  }
+                ]
+              },
+              {
+                "id": "dbus",
+                "use": "Arrow",
+                "props": {
+                  "from": {
+                    "$": "[@mem.center.x + 1.8, @cpu.top.y]"
+                  },
+                  "to": {
+                    "$": "[@mem.center.x + 1.8, @mem.bottom.y]"
+                  },
+                  "color": "yellow",
+                  "width": 0.08,
+                  "double": true
+                }
+              },
+              {
+                "id": "dbusLbl",
+                "use": "Text",
+                "props": {
+                  "text": "data bus · 8 bits",
+                  "size": 0.3,
+                  "color": "yellow-light"
+                },
+                "place": [
+                  {
+                    "beside": "dbus",
+                    "side": "right",
+                    "gap": 0.2
+                  }
+                ]
+              }
+            ],
+            "at": ["address", "address", "data", "data"],
+            "style": "draw"
+          }
+        ]
+      },
+      "library": 0,
+      "scene": "main",
+      "committed": "2026-12-06T03:41:31.999Z",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "The 6502 is an eight-bit processor from 1975, the chip inside the Apple Two, the Commodore 64 and the NES."
+        },
+        {
+          "id": "l2",
+          "text": "Inside are just a few registers: the accumulator A, where arithmetic happens, and two index registers, X and Y."
+        },
+        {
+          "id": "l3",
+          "text": "Then the stack pointer, the program counter, which holds the address of the next instruction, and a byte of status flags."
+        },
+        {
+          "id": "l4",
+          "text": "Outside the chip is sixty-four kilobytes of memory, reached over a sixteen-bit address bus and an eight-bit data bus."
+        }
+      ]
+    },
+    {
+      "id": "fetch",
+      "beat": {
+        "script": [
+          {
+            "say": "Here is a tiny program, already sitting in memory at hex six hundred: load five, add three, store the result."
+          },
+          {
+            "add": {
+              "id": "code",
+              "use": "Code",
+              "props": {
+                "lang": "text",
+                "numbers": false,
+                "size": 0.28,
+                "source": "A9 05     LDA #$05\n69 03     ADC #$03\n8D 00 02  STA $0200"
+              },
+              "place": [
+                {
+                  "at": "topRight",
+                  "margin": 0.5
+                }
+              ]
+            },
+            "at": "program"
+          },
+          {
+            "set": "code",
+            "props": {
+              "emphasis": [
+                {
+                  "range": "l1:1-8",
+                  "style": "underline"
+                },
+                {
+                  "range": "l2:1-8",
+                  "style": "underline"
+                },
+                {
+                  "range": "l3:1-8",
+                  "style": "underline"
+                }
+              ]
+            },
+            "at": "load"
+          },
+          {
+            "say": "Every instruction begins with a fetch. The program counter puts its address on the address bus,"
+          },
+          {
+            "set": "code",
+            "props": {
+              "emphasis": []
+            },
+            "at": "Every"
+          },
+          {
+            "add": {
+              "id": "decoder",
+              "use": "Box",
+              "props": {
+                "label": "decoder",
+                "width": 2.6,
+                "color": "pink"
+              },
+              "place": [
+                {
+                  "inside": "cpu",
+                  "at": "topRight",
+                  "offset": [0, -0.7]
+                }
+              ]
+            },
+            "at": "Every"
+          },
+          {
+            "pulse": "regPC",
+            "at": "program"
+          },
+          {
+            "add": {
+              "id": "abusVal",
+              "use": "Text",
+              "props": {
+                "text": "$0600",
+                "size": 0.36,
+                "weight": "bold",
+                "color": "orange",
+                "font": "mono"
+              },
+              "place": [
+                {
+                  "beside": "abus",
+                  "side": "left",
+                  "gap": 0.2
+                }
+              ]
+            },
+            "at": "address#2"
+          },
+          {
+            "set": "m0",
+            "props": {
+              "color": "orange"
+            },
+            "at": "address#2"
+          },
+          {
+            "say": "and memory answers with the byte stored there, A9, on the data bus."
+          },
+          {
+            "add": {
+              "id": "tok",
+              "use": "Box",
+              "props": {
+                "label": "A9",
+                "color": "yellow",
+                "fill": "#3a3420",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": [
+                {
+                  "inside": "m0",
+                  "at": "center"
+                }
+              ],
+              "z": 5
+            },
+            "at": "A9",
+            "style": "grow"
+          },
+          {
+            "set": "tok",
+            "place": [
+              {
+                "align": "centerX",
+                "with": "dbus"
+              },
+              {
+                "align": "centerY",
+                "with": "dbus"
+              }
+            ],
+            "at": "data",
+            "over": "bus"
+          },
+          {
+            "say": "The decoder reads A9 as L D A immediate: load A with the very next byte. So the program counter steps on to fetch it."
+          },
+          {
+            "set": "tok",
+            "place": [
+              {
+                "inside": "decoder",
+                "at": "center"
+              }
+            ],
+            "at": "start",
+            "over": "reads"
+          },
+          {
+            "remove": "tok",
+            "at": "as"
+          },
+          {
+            "set": "decoder",
+            "props": {
+              "label": "LDA  immediate"
+            },
+            "at": "as"
+          },
+          {
+            "set": "code",
+            "props": {
+              "emphasis": [
+                {
+                  "lines": 1,
+                  "style": "band"
+                }
+              ]
+            },
+            "at": "as"
+          },
+          {
+            "set": "regPC",
+            "props": {
+              "label": "$0601"
+            },
+            "at": "steps"
+          },
+          {
+            "set": "m0",
+            "props": {
+              "color": "teal"
+            },
+            "at": "steps"
+          },
+          {
+            "set": "m1",
+            "props": {
+              "color": "orange"
+            },
+            "at": "steps"
+          },
+          {
+            "set": "abusVal",
+            "props": {
+              "text": "$0601"
+            },
+            "at": "steps"
+          }
+        ]
+      },
+      "library": 0,
+      "scene": "main",
+      "committed": "2026-12-06T03:41:53.372Z",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "Here is a tiny program, already sitting in memory at hex six hundred: load five, add three, store the result."
+        },
+        {
+          "id": "l2",
+          "text": "Every instruction begins with a fetch. The program counter puts its address on the address bus,"
+        },
+        {
+          "id": "l3",
+          "text": "and memory answers with the byte stored there, A9, on the data bus."
+        },
+        {
+          "id": "l4",
+          "text": "The decoder reads A9 as L D A immediate: load A with the very next byte. So the program counter steps on to fetch it."
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "beat": {
+        "script": [
+          {
+            "say": "The operand, 05, comes in on the data bus and goes straight into the accumulator."
+          },
+          {
+            "add": {
+              "id": "tok2",
+              "use": "Box",
+              "props": {
+                "label": "05",
+                "color": "yellow",
+                "fill": "#3a3420",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": [
+                {
+                  "inside": "m1",
+                  "at": "center"
+                }
+              ],
+              "z": 5
+            },
+            "at": "05",
+            "style": "grow"
+          },
+          {
+            "set": "tok2",
+            "place": [
+              {
+                "align": "centerX",
+                "with": "dbus"
+              },
+              {
+                "align": "centerY",
+                "with": "dbus"
+              }
+            ],
+            "at": "data",
+            "over": "bus"
+          },
+          {
+            "set": "tok2",
+            "place": [
+              {
+                "inside": "regA",
+                "at": "center"
+              }
+            ],
+            "at": "straight",
+            "over": "accumulator"
+          },
+          {
+            "remove": "tok2",
+            "at": "end"
+          },
+          {
+            "set": "regA",
+            "props": {
+              "label": "$05"
+            },
+            "at": "end"
+          },
+          {
+            "say": "A load also sets two flags: Z, when the value is zero, and N, a copy of its top bit. Five is neither, so both stay clear."
+          },
+          {
+            "pulse": "fZ",
+            "at": "Z"
+          },
+          {
+            "pulse": "fN",
+            "at": "N"
+          },
+          {
+            "focus": ["fZ", "fN", "regA"],
+            "at": "Five"
+          },
+          {
+            "say": "That is one whole instruction, in two clock cycles. The program counter has moved on to the next opcode, hex sixty-nine."
+          },
+          {
+            "focus": null,
+            "at": "start"
+          },
+          {
+            "set": "regPC",
+            "props": {
+              "label": "$0602"
+            },
+            "at": "moved"
+          },
+          {
+            "set": "m1",
+            "props": {
+              "color": "teal"
+            },
+            "at": "moved"
+          },
+          {
+            "set": "m2",
+            "props": {
+              "color": "orange"
+            },
+            "at": "moved"
+          },
+          {
+            "set": "abusVal",
+            "props": {
+              "text": "$0602"
+            },
+            "at": "moved"
+          },
+          {
+            "set": "decoder",
+            "props": {
+              "label": "decoder"
+            },
+            "at": "next"
+          },
+          {
+            "set": "code",
+            "props": {
+              "emphasis": [
+                {
+                  "lines": 2,
+                  "style": "band"
+                }
+              ]
+            },
+            "at": "next"
+          }
+        ]
+      },
+      "library": 0,
+      "scene": "main",
+      "committed": "2026-12-06T03:42:13.728Z",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "The operand, 05, comes in on the data bus and goes straight into the accumulator."
+        },
+        {
+          "id": "l2",
+          "text": "A load also sets two flags: Z, when the value is zero, and N, a copy of its top bit. Five is neither, so both stay clear."
+        },
+        {
+          "id": "l3",
+          "text": "That is one whole instruction, in two clock cycles. The program counter has moved on to the next opcode, hex sixty-nine."
+        }
+      ]
+    },
+    {
+      "id": "adc",
+      "beat": {
+        "script": [
+          {
+            "say": "Sixty-nine decodes as A D C, add with carry. The accumulator, and the next byte, 03, are routed into the arithmetic logic unit."
+          },
+          {
+            "set": "decoder",
+            "props": {
+              "label": "ADC  immediate"
+            },
+            "at": "decodes"
+          },
+          {
+            "set": "regPC",
+            "props": {
+              "label": "$0603"
+            },
+            "at": "carry"
+          },
+          {
+            "set": "m2",
+            "props": {
+              "color": "teal"
+            },
+            "at": "carry"
+          },
+          {
+            "set": "m3",
+            "props": {
+              "color": "orange"
+            },
+            "at": "carry"
+          },
+          {
+            "set": "abusVal",
+            "props": {
+              "text": "$0603"
+            },
+            "at": "carry"
+          },
+          {
+            "add": [
+              {
+                "id": "alu",
+                "use": "Shape",
+                "props": {
+                  "points": [
+                    [-1, 0.6],
+                    [-0.3, 0.6],
+                    [0, 0.25],
+                    [0.3, 0.6],
+                    [1, 0.6],
+                    [0.5, -0.6],
+                    [-0.5, -0.6]
+                  ],
+                  "closed": true,
+                  "color": "green",
+                  "fill": "#1f3326"
+                },
+                "place": {
+                  "origin": [2.6, -1.75]
+                }
+              },
+              {
+                "id": "aluLbl",
+                "use": "Text",
+                "props": {
+                  "text": "ALU",
+                  "size": 0.36,
+                  "weight": "bold",
+                  "color": "green-light"
+                },
+                "place": {
+                  "center": [2.6, -1.85]
+                }
+              }
+            ],
+            "at": "arithmetic",
+            "style": "draw"
+          },
+          {
+            "add": {
+              "id": "tA",
+              "use": "Box",
+              "props": {
+                "label": "05",
+                "color": "yellow",
+                "fill": "#3a3420",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": {
+                "inside": "regA",
+                "at": "center"
+              },
+              "z": 5
+            },
+            "at": "accumulator",
+            "style": "grow"
+          },
+          {
+            "set": "tA",
+            "place": {
+              "center": [1.95, -0.7]
+            },
+            "at": "accumulator",
+            "over": "line"
+          },
+          {
+            "add": {
+              "id": "t3",
+              "use": "Box",
+              "props": {
+                "label": "03",
+                "color": "yellow",
+                "fill": "#3a3420",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": {
+                "inside": "m3",
+                "at": "center"
+              },
+              "z": 5
+            },
+            "at": "03",
+            "style": "grow"
+          },
+          {
+            "set": "t3",
+            "place": [
+              {
+                "align": "centerX",
+                "with": "dbus"
+              },
+              {
+                "align": "centerY",
+                "with": "dbus"
+              }
+            ],
+            "at": "03",
+            "over": "routed"
+          },
+          {
+            "set": "t3",
+            "place": {
+              "center": [3.25, -0.7]
+            },
+            "at": "after",
+            "over": "unit"
+          },
+          {
+            "say": "It adds them, plus the carry flag, which is clear: five plus three plus zero makes eight."
+          },
+          {
+            "pulse": "fC",
+            "at": "carry"
+          },
+          {
+            "set": "regPC",
+            "props": {
+              "label": "$0604"
+            },
+            "at": "start"
+          },
+          {
+            "set": "m3",
+            "props": {
+              "color": "teal"
+            },
+            "at": "start"
+          },
+          {
+            "set": "m4",
+            "props": {
+              "color": "orange"
+            },
+            "at": "start"
+          },
+          {
+            "set": "abusVal",
+            "props": {
+              "text": "$0604"
+            },
+            "at": "start"
+          },
+          {
+            "set": ["tA", "t3"],
+            "place": {
+              "center": [2.6, -1.6]
+            },
+            "at": "five",
+            "over": "zero"
+          },
+          {
+            "remove": ["tA", "t3"],
+            "at": "makes",
+            "style": "fade"
+          },
+          {
+            "add": {
+              "id": "t8",
+              "use": "Box",
+              "props": {
+                "label": "08",
+                "color": "green",
+                "fill": "#1f3326",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": {
+                "center": [2.6, -2.7]
+              },
+              "z": 5
+            },
+            "at": "eight",
+            "style": "grow"
+          },
+          {
+            "say": "Eight goes back into A. There was no carry out, and eight is neither zero nor negative, so C, Z and N all stay clear."
+          },
+          {
+            "set": "t8",
+            "place": {
+              "inside": "regA",
+              "at": "center"
+            },
+            "at": "start",
+            "over": "back"
+          },
+          {
+            "remove": "t8",
+            "at": "A"
+          },
+          {
+            "set": "regA",
+            "props": {
+              "label": "$08"
+            },
+            "at": "A"
+          },
+          {
+            "pulse": ["fC", "fZ", "fN"],
+            "at": "C",
+            "stagger": true,
+            "over": "N"
+          }
+        ]
+      },
+      "library": 0,
+      "scene": "main",
+      "committed": "2026-12-06T03:42:54.950Z",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "Sixty-nine decodes as A D C, add with carry. The accumulator, and the next byte, 03, are routed into the arithmetic logic unit."
+        },
+        {
+          "id": "l2",
+          "text": "It adds them, plus the carry flag, which is clear: five plus three plus zero makes eight."
+        },
+        {
+          "id": "l3",
+          "text": "Eight goes back into A. There was no carry out, and eight is neither zero nor negative, so C, Z and N all stay clear."
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "beat": {
+        "script": [
+          {
+            "say": "Hex 8D is S T A absolute: store A at a full sixteen-bit address, carried in the next two bytes."
+          },
+          {
+            "set": "decoder",
+            "props": {
+              "label": "STA  absolute"
+            },
+            "at": "absolute"
+          },
+          {
+            "set": "code",
+            "props": {
+              "emphasis": [
+                {
+                  "lines": 3,
+                  "style": "band"
+                }
+              ]
+            },
+            "at": "absolute"
+          },
+          {
+            "set": "regPC",
+            "props": {
+              "label": "$0605"
+            },
+            "at": "store"
+          },
+          {
+            "set": "m4",
+            "props": {
+              "color": "teal"
+            },
+            "at": "store"
+          },
+          {
+            "set": "m5",
+            "props": {
+              "color": "orange"
+            },
+            "at": "store"
+          },
+          {
+            "set": "abusVal",
+            "props": {
+              "text": "$0605"
+            },
+            "at": "store"
+          },
+          {
+            "say": "The 6502 is little-endian: the low byte, 00, comes first, then the high byte, 02. Together they spell hex two hundred."
+          },
+          {
+            "add": {
+              "id": "lo",
+              "use": "Box",
+              "props": {
+                "label": "00",
+                "color": "yellow",
+                "fill": "#3a3420",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": {
+                "inside": "m5",
+                "at": "center"
+              },
+              "z": 5
+            },
+            "at": "low",
+            "style": "grow"
+          },
+          {
+            "set": "lo",
+            "place": {
+              "center": [2.95, -0.7]
+            },
+            "at": "00",
+            "over": "first"
+          },
+          {
+            "set": "regPC",
+            "props": {
+              "label": "$0606"
+            },
+            "at": "then"
+          },
+          {
+            "set": "m5",
+            "props": {
+              "color": "teal"
+            },
+            "at": "then"
+          },
+          {
+            "set": "m6",
+            "props": {
+              "color": "orange"
+            },
+            "at": "then"
+          },
+          {
+            "set": "abusVal",
+            "props": {
+              "text": "$0606"
+            },
+            "at": "then"
+          },
+          {
+            "add": {
+              "id": "hi",
+              "use": "Box",
+              "props": {
+                "label": "02",
+                "color": "yellow",
+                "fill": "#3a3420",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": {
+                "inside": "m6",
+                "at": "center"
+              },
+              "z": 5
+            },
+            "at": "high",
+            "style": "grow"
+          },
+          {
+            "set": "hi",
+            "place": {
+              "center": [2.3, -0.7]
+            },
+            "at": "high",
+            "over": "02"
+          },
+          {
+            "set": "regPC",
+            "props": {
+              "label": "$0607"
+            },
+            "at": "Together"
+          },
+          {
+            "set": "m6",
+            "props": {
+              "color": "teal"
+            },
+            "at": "Together"
+          },
+          {
+            "remove": ["lo", "hi"],
+            "at": "spell",
+            "style": "fade"
+          },
+          {
+            "add": {
+              "id": "addr",
+              "use": "Box",
+              "props": {
+                "label": "$0200",
+                "color": "orange",
+                "fill": "#3a2a1a",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": {
+                "center": [2.62, -0.7]
+              },
+              "z": 5
+            },
+            "at": "spell",
+            "style": "grow"
+          },
+          {
+            "say": "Now the chip puts that address on the bus, and sends eight up the data bus the other way: a write."
+          },
+          {
+            "set": "addr",
+            "place": {
+              "inside": "abusVal",
+              "at": "center"
+            },
+            "at": "puts",
+            "over": "address"
+          },
+          {
+            "set": "abusVal",
+            "props": {
+              "text": "$0200"
+            },
+            "at": "bus"
+          },
+          {
+            "remove": "addr",
+            "at": "bus"
+          },
+          {
+            "set": "mS",
+            "props": {
+              "color": "orange"
+            },
+            "at": "bus"
+          },
+          {
+            "add": {
+              "id": "tw",
+              "use": "Box",
+              "props": {
+                "label": "08",
+                "color": "yellow",
+                "fill": "#3a3420",
+                "size": 0.36,
+                "pad": 0.15
+              },
+              "place": {
+                "inside": "regA",
+                "at": "center"
+              },
+              "z": 5
+            },
+            "at": "eight",
+            "style": "grow"
+          },
+          {
+            "set": "tw",
+            "place": [
+              {
+                "align": "centerX",
+                "with": "dbus"
+              },
+              {
+                "align": "centerY",
+                "with": "dbus"
+              }
+            ],
+            "at": "eight",
+            "over": "data"
+          },
+          {
+            "set": "tw",
+            "place": {
+              "inside": "mS",
+              "at": "center"
+            },
+            "at": "other",
+            "over": "write"
+          },
+          {
+            "remove": "tw",
+            "at": "end"
+          },
+          {
+            "set": "mS",
+            "props": {
+              "label": "08"
+            },
+            "at": "end"
+          },
+          {
+            "say": "Five plus three, stored in memory: three instructions, eight clock cycles, about eight millionths of a second."
+          },
+          {
+            "pulse": "mS",
+            "at": "stored"
+          },
+          {
+            "set": "code",
+            "props": {
+              "emphasis": []
+            },
+            "at": "instructions"
+          }
+        ]
+      },
+      "library": 0,
+      "scene": "main",
+      "committed": "2026-12-06T03:43:46.488Z",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "Hex 8D is S T A absolute: store A at a full sixteen-bit address, carried in the next two bytes."
+        },
+        {
+          "id": "l2",
+          "text": "The 6502 is little-endian: the low byte, 00, comes first, then the high byte, 02. Together they spell hex two hundred."
+        },
+        {
+          "id": "l3",
+          "text": "Now the chip puts that address on the bus, and sends eight up the data bus the other way: a write."
+        },
+        {
+          "id": "l4",
+          "text": "Five plus three, stored in memory: three instructions, eight clock cycles, about eight millionths of a second."
+        }
+      ]
+    },
+    {
+      "id": "memory-map",
+      "beat": {
+        "script": [
+          {
+            "say": "Step back, and the sixty-four K address space has a few special neighborhoods."
+          },
+          {
+            "add": [
+              {
+                "id": "rVec",
+                "use": "Box",
+                "props": {
+                  "label": "vectors",
+                  "caption": "$FFFA–$FFFF",
+                  "width": 4.4,
+                  "height": 1,
+                  "color": "red"
+                }
+              },
+              {
+                "id": "rRom",
+                "use": "Box",
+                "props": {
+                  "label": "ROM, I/O, more RAM",
+                  "width": 4.4,
+                  "height": 0.9,
+                  "color": "gray"
+                }
+              },
+              {
+                "id": "rRam",
+                "use": "Box",
+                "props": {
+                  "label": "RAM: our program",
+                  "caption": "$0200 and up",
+                  "width": 4.4,
+                  "height": 1,
+                  "color": "teal"
+                }
+              },
+              {
+                "id": "rStack",
+                "use": "Box",
+                "props": {
+                  "label": "stack",
+                  "caption": "$0100–$01FF",
+                  "width": 4.4,
+                  "height": 1,
+                  "color": "purple"
+                }
+              },
+              {
+                "id": "rZp",
+                "use": "Box",
+                "props": {
+                  "label": "zero page",
+                  "caption": "$0000–$00FF",
+                  "width": 4.4,
+                  "height": 1,
+                  "color": "yellow"
+                }
+              },
+              {
+                "id": "map",
+                "use": "Column",
+                "props": {
+                  "items": ["rVec", "rRom", "rRam", "rStack", "rZp"],
+                  "gap": 0.08
+                },
+                "place": [
+                  {
+                    "at": "left",
+                    "margin": 1
+                  },
+                  {
+                    "at": "top",
+                    "margin": 1.3
+                  }
+                ]
+              }
+            ],
+            "at": "Step",
+            "stagger": true,
+            "over": "neighborhoods"
+          },
+          {
+            "add": {
+              "id": "title",
+              "use": "Text",
+              "props": {
+                "text": "the 64K address space",
+                "size": 0.5,
+                "weight": "semibold"
+              },
+              "place": {
+                "at": "top",
+                "margin": 0.45
+              }
+            },
+            "at": "start"
+          },
+          {
+            "say": "The first two hundred fifty-six bytes are the zero page. An instruction that reads there needs only one address byte, so it is shorter, and a cycle faster."
+          },
+          {
+            "focus": "rZp",
+            "at": "zero"
+          },
+          {
+            "add": {
+              "id": "zpCode",
+              "use": "Code",
+              "props": {
+                "lang": "text",
+                "numbers": false,
+                "size": 0.3,
+                "source": "A5 10     LDA $10     ; 2 bytes, 3 cycles\nAD 34 12  LDA $1234   ; 3 bytes, 4 cycles"
+              },
+              "place": [
+                {
+                  "at": "right",
+                  "margin": 0.8
+                },
+                {
+                  "align": "centerY",
+                  "with": "rZp"
+                }
+              ]
+            },
+            "at": "instruction"
+          },
+          {
+            "set": "zpCode",
+            "props": {
+              "emphasis": [
+                {
+                  "range": "l1:1-5",
+                  "style": "box"
+                }
+              ]
+            },
+            "at": "one"
+          },
+          {
+            "set": "zpCode",
+            "props": {
+              "emphasis": [
+                {
+                  "lines": 1,
+                  "style": "band"
+                }
+              ]
+            },
+            "at": "faster"
+          },
+          {
+            "say": "Programmers treat it like a second bank of registers."
+          },
+          {
+            "focus": null,
+            "at": "start"
+          }
+        ],
+        "scene": {
+          "name": "memory map",
+          "transition": "fade"
+        }
+      },
+      "library": 0,
+      "scene": "memory map",
+      "committed": "2026-12-06T03:44:36.731Z",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "Step back, and the sixty-four K address space has a few special neighborhoods."
+        },
+        {
+          "id": "l2",
+          "text": "The first two hundred fifty-six bytes are the zero page. An instruction that reads there needs only one address byte, so it is shorter, and a cycle faster."
+        },
+        {
+          "id": "l3",
+          "text": "Programmers treat it like a second bank of registers."
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "beat": {
+        "script": [
+          {
+            "say": "Page one is the stack. The stack pointer holds just the low byte of an address there, and it starts at hex FF."
+          },
+          {
+            "remove": "zpCode",
+            "at": "start"
+          },
+          {
+            "focus": "rStack",
+            "at": "stack"
+          },
+          {
+            "add": [
+              {
+                "id": "s0",
+                "use": "Box",
+                "props": {
+                  "label": "--",
+                  "caption": "$01FF",
+                  "width": 1.3,
+                  "height": 1,
+                  "color": "purple"
+                }
+              },
+              {
+                "id": "s1",
+                "use": "Box",
+                "props": {
+                  "label": "--",
+                  "caption": "$01FE",
+                  "width": 1.3,
+                  "height": 1,
+                  "color": "purple"
+                }
+              },
+              {
+                "id": "s2",
+                "use": "Box",
+                "props": {
+                  "label": "--",
+                  "caption": "$01FD",
+                  "width": 1.3,
+                  "height": 1,
+                  "color": "purple"
+                }
+              },
+              {
+                "id": "stackRow",
+                "use": "Row",
+                "props": {
+                  "items": ["s0", "s1", "s2"],
+                  "gap": 0.12
+                },
+                "place": {
+                  "beside": "rStack",
+                  "side": "right",
+                  "gap": 2.4
+                }
+              },
+              {
+                "id": "zoomS",
+                "use": "Connector",
+                "props": {
+                  "from": "rStack",
+                  "to": "stackRow",
+                  "color": "purple",
+                  "dash": [0.12, 0.1]
+                }
+              }
+            ],
+            "at": "stack",
+            "over": "pointer"
+          },
+          {
+            "add": {
+              "id": "spPtr",
+              "use": "Text",
+              "props": {
+                "text": "↑ SP = $FF",
+                "size": 0.36,
+                "weight": "semibold",
+                "color": "purple-light"
+              },
+              "place": {
+                "beside": "s0",
+                "side": "below",
+                "gap": 0.2
+              }
+            },
+            "at": "starts"
+          },
+          {
+            "say": "A subroutine call, J S R, pushes the return address, high byte then low, and the pointer counts down. R T S pops it back off."
+          },
+          {
+            "set": "s0",
+            "props": {
+              "label": "06"
+            },
+            "at": "high"
+          },
+          {
+            "set": "spPtr",
+            "props": {
+              "text": "↑ SP = $FE"
+            },
+            "place": {
+              "beside": "s1",
+              "side": "below",
+              "gap": 0.2
+            },
+            "at": "high"
+          },
+          {
+            "set": "s1",
+            "props": {
+              "label": "12"
+            },
+            "at": "low"
+          },
+          {
+            "set": "spPtr",
+            "props": {
+              "text": "↑ SP = $FD"
+            },
+            "place": {
+              "beside": "s2",
+              "side": "below",
+              "gap": 0.2
+            },
+            "at": "low"
+          },
+          {
+            "pulse": "spPtr",
+            "at": "down"
+          },
+          {
+            "set": "spPtr",
+            "props": {
+              "text": "↑ SP = $FF"
+            },
+            "place": {
+              "beside": "s0",
+              "side": "below",
+              "gap": 0.2
+            },
+            "at": "pops",
+            "over": "off"
+          },
+          {
+            "say": "And at the very top sits the reset vector. At power-on, the chip reads hex FFFC and FFFD, and jumps wherever they point."
+          },
+          {
+            "focus": "rVec",
+            "at": "reset"
+          },
+          {
+            "add": [
+              {
+                "id": "v0",
+                "use": "Box",
+                "props": {
+                  "label": "00",
+                  "caption": "$FFFC",
+                  "width": 1.3,
+                  "height": 1,
+                  "color": "red"
+                }
+              },
+              {
+                "id": "v1",
+                "use": "Box",
+                "props": {
+                  "label": "06",
+                  "caption": "$FFFD",
+                  "width": 1.3,
+                  "height": 1,
+                  "color": "red"
+                }
+              },
+              {
+                "id": "vecRow",
+                "use": "Row",
+                "props": {
+                  "items": ["v0", "v1"],
+                  "gap": 0.12
+                },
+                "place": {
+                  "beside": "rVec",
+                  "side": "right",
+                  "gap": 2.4
+                }
+              },
+              {
+                "id": "zoomV",
+                "use": "Connector",
+                "props": {
+                  "from": "rVec",
+                  "to": "vecRow",
+                  "color": "red",
+                  "dash": [0.12, 0.1]
+                }
+              }
+            ],
+            "at": "reads",
+            "over": "FFFD"
+          },
+          {
+            "add": [
+              {
+                "id": "pcBox",
+                "use": "Box",
+                "props": {
+                  "label": "$0600",
+                  "caption": "PC",
+                  "width": 1.6,
+                  "height": 1,
+                  "color": "orange"
+                },
+                "place": {
+                  "beside": "vecRow",
+                  "side": "right",
+                  "gap": 1.4
+                }
+              },
+              {
+                "id": "jmp",
+                "use": "Connector",
+                "props": {
+                  "from": "vecRow",
+                  "to": "pcBox",
+                  "color": "orange",
+                  "label": "jump"
+                }
+              }
+            ],
+            "at": "jumps"
+          },
+          {
+            "say": "Here, that is hex six hundred: our program. From then on it is fetch, decode, execute, forever."
+          },
+          {
+            "focus": null,
+            "at": "start"
+          },
+          {
+            "pulse": ["pcBox", "rRam"],
+            "at": "program"
+          }
+        ]
+      },
+      "library": 0,
+      "scene": "memory map",
+      "committed": "2026-12-06T03:45:29.051Z",
+      "lines": [
+        {
+          "id": "l1",
+          "text": "Page one is the stack. The stack pointer holds just the low byte of an address there, and it starts at hex FF."
+        },
+        {
+          "id": "l2",
+          "text": "A subroutine call, J S R, pushes the return address, high byte then low, and the pointer counts down. R T S pops it back off."
+        },
+        {
+          "id": "l3",
+          "text": "And at the very top sits the reset vector. At power-on, the chip reads hex FFFC and FFFD, and jumps wherever they point."
+        },
+        {
+          "id": "l4",
+          "text": "Here, that is hex six hundred: our program. From then on it is fetch, decode, execute, forever."
+        }
+      ]
+    }
+  ],
+  "libraries": [],
+  "eventsSeen": 0,
+  "title": "How the 6502 works",
+  "description": "The registers, buses and fetch-decode-execute cycle of the MOS 6502, walked through a three-instruction program."
+}

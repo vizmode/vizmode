@@ -111,12 +111,12 @@ void suite(
           assert.equal(b1.isError, false, b1.text);
           assert.match(b1.text, /^b1 as committed/);
           // And a removal is said as one, whatever fails after it.
-          const removed = await call(client, "scene_remove_beat", {
+          const removed = await call(client, "scene_beat", {
             session: id,
-            beat: "b1",
+            remove: "b1",
           });
           assert.equal(removed.isError, false, removed.text);
-          assert.match(removed.text, /^ok: removed b1;/);
+          assert.match(removed.text, /^ok: removed b1, as one change\./);
           const gone = await call(client, "scene_get", {
             session: id,
             beat: "b1",
