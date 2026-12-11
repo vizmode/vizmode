@@ -25,7 +25,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { after, before, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -37,6 +36,7 @@ import { embedCsp, STORY_CSP, STORY_SANDBOX } from "../../site/src/security.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { launchChromium } from "./launch.ts";
+import { tempDir, tempDirSync } from "../test/temp.ts";
 
 const viewer = fileURLToPath(new URL("../../viewer/", import.meta.url));
 
@@ -168,10 +168,10 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
   const away: string[] = [];
   /** Every chunk asked for that the server did not have. */
   const chunkMisses: string[] = [];
-  const out = process.env["VIZMODE_E2E_OUT"] ?? os.tmpdir();
+  const out = process.env["VIZMODE_E2E_OUT"] ?? tempDirSync("vizmode-shots-");
 
   before(async () => {
-    root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-sandbox-"));
+    root = await tempDir("vizmode-sandbox-");
     const session = await Session.open(
       "probe",
       localHost({

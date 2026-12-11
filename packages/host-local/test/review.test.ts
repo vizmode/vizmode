@@ -12,8 +12,6 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { after, suite, test } from "node:test";
 import type { StoryContent } from "@vizmode/core";
 import {
@@ -30,9 +28,10 @@ import { NullChannel, localHost } from "../src/host.ts";
 import { ResvgRasterizer } from "../src/rasterizer.ts";
 import { localReviewDrawing } from "../src/review.ts";
 import { FileStore, sessionsDir } from "../src/store.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-review-"));
+const root = await tempDir("vizmode-review-");
 const rasterizer = new ResvgRasterizer();
 after(() => rasterizer.close());
 

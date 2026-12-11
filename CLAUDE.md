@@ -31,6 +31,8 @@ The workspace uses:
 - `node --test` for unit tests;
 - oxlint (type-aware) and oxfmt.
 
+Tests, benches and scripts make temporary folders only with `packages/host-local/test/temp.ts`, which removes them however the test or process ends. `pnpm test`, `pnpm test:file` and `pnpm e2e` run under `with-temp.ts`, which gives each run a temporary directory of its own and removes it at the end (#184).
+
 The Cloudflare host decomposes each Durable Object into aspects: one concern per directory, with its own types, storage, routes and operations.
 
 The ElevenLabs key is `ELEVENLABS_API_KEY` in the environment. It is read on the server only and never sent to a viewer.

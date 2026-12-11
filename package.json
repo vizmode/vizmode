@@ -10,9 +10,9 @@
     "check": "pnpm -r --no-bail check",
     "lint": "oxlint && oxfmt --check ./packages/",
     "format": "oxfmt ./packages/",
-    "test": "node --test 'packages/*/test/**/*.test.ts'",
-    "test:file": "node --test",
-    "e2e": "node --test --test-timeout=300000 'packages/*/e2e/**/*.e2e.ts'",
+    "test": "node packages/host-local/test/with-temp.ts --test 'packages/*/test/**/*.test.ts'",
+    "test:file": "node packages/host-local/test/with-temp.ts --test",
+    "e2e": "node packages/host-local/test/with-temp.ts --test --test-timeout=300000 'packages/*/e2e/**/*.e2e.ts'",
     "e2e:browsers": "pnpm --filter @vizmode/host-local exec playwright-core install chromium webkit"
   },
   "devDependencies": {

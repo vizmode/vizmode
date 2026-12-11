@@ -17,9 +17,6 @@
  * it is hidden and runs no animation frames.
  */
 
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import type { Browser, Frame, Page } from "playwright-core";
 import { launchChromium } from "./launch.ts";
 import type { Counts, Layout, StoryName } from "./visibility.ts";
@@ -35,6 +32,7 @@ import {
   storyFrames,
   totals,
 } from "./visibility.ts";
+import { tempDir } from "../test/temp.ts";
 
 const args = process.argv.slice(2);
 function option(name: string, fallback: string): string {
@@ -104,7 +102,7 @@ function cases(): { place: Place; state: State }[] {
   return out.filter((c) => `${c.place}, ${c.state}`.includes(only));
 }
 
-const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-visibility-"));
+const home = await tempDir("vizmode-visibility-");
 const pages = await stories(home);
 const server = await serve(pages);
 const browser = await launchChromium({

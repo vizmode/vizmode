@@ -11,9 +11,8 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
-import { after, suite, test } from "node:test";
+import { suite, test } from "node:test";
 import { promisify } from "node:util";
 import type { ViewerMessage } from "@vizmode/core";
 import {
@@ -25,11 +24,13 @@ import {
 } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const run = promisify(execFile);
 const cli = new URL("../src/cli.ts", import.meta.url).pathname;
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-naming-"));
+// The sessions' folder of a home: the series are kept beside it.
+const root = path.join(await tempDir("vizmode-naming-"), "sessions");
 let counter = 0;
 
 /** A session, and every message its viewers were sent. */
@@ -57,10 +58,6 @@ const DOT = (story?: Record<string, unknown>) => ({
     { say: "A dot." },
     { add: { id: `d${++dots}`, use: "Dot", props: { at: [dots % 5, 0] } } },
   ],
-});
-
-after(async () => {
-  await fs.rm(root, { recursive: true, force: true });
 });
 
 void suite("a story's name", () => {
@@ -253,7 +250,7 @@ void suite("a story's name", () => {
   });
 
   void test("the CLI shows the name, whose each part is, and renames it as the person's", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-name-cli-"));
+    const home = await tempDir("vizmode-name-cli-");
     try {
       const env = { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" };
       const beat = path.join(home, "beat.json");

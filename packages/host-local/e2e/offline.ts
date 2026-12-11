@@ -13,10 +13,10 @@
 
 import fs from "node:fs";
 import net from "node:net";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Browser, BrowserContext, Page } from "playwright-core";
+import { tempDirSync } from "../test/temp.ts";
 
 /** The environment variable naming the log, shared with every child. */
 const LOG = "VIZMODE_E2E_NETWORK_LOG";
@@ -36,10 +36,7 @@ for (const key of KEYS) {
     delete process.env[key];
   }
 }
-process.env[LOG] ??= path.join(
-  fs.mkdtempSync(path.join(os.tmpdir(), "vizmode-offline-")),
-  "refused.log",
-);
+process.env[LOG] ??= path.join(tempDirSync("vizmode-offline-"), "refused.log");
 const log = process.env[LOG];
 
 /** Node's arguments that guard a server this suite starts. */

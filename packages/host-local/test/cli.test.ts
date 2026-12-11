@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { promisify } from "node:util";
 import { findFfmpeg } from "../src/video.ts";
+import { tempDir } from "./temp.ts";
 
 const exec = promisify(execFile);
 /**
@@ -23,8 +23,8 @@ const cli = new URL("../src/cli.ts", import.meta.url).pathname;
 // Each test ends within two minutes, even if a command it runs hangs.
 void suite("the vizmode command", { timeout: 120_000 }, () => {
   void test("check, frame and film write nothing where they run unless asked", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cwd-"));
+    const home = await tempDir("vizmode-cli-");
+    const cwd = await tempDir("vizmode-cwd-");
     const beat = path.join(home, "beat.json");
     await fs.writeFile(
       beat,
@@ -63,17 +63,14 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
       asked,
     );
     assert.deepEqual(await fs.readdir(cwd), ["end.png"]);
-    for (const dir of [
-      home,
-      cwd,
-      ...[checked, framed, filmed].map(path.dirname),
-    ]) {
+    // What the commands made in temporary folders of their own.
+    for (const dir of [checked, framed, filmed].map(path.dirname)) {
       await fs.rm(dir, { recursive: true });
     }
   });
 
   void test("VizMode's home is its user's alone, even one made open before", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
+    const home = await tempDir("vizmode-cli-");
     // As the default umask made ~/.vizmode: open to every user.
     await fs.chmod(home, 0o755);
     await run(
@@ -92,7 +89,6 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
         0,
     );
     assert.equal((await fs.stat(home)).mode & 0o777, 0o700);
-    await fs.rm(home, { recursive: true });
   });
 
   void test("the command ends as its work does, never by process.exit", async () => {
@@ -104,7 +100,7 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
   });
 
   void test("delete takes a session's folder, whole, only with --yes, and nothing else", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
+    const home = await tempDir("vizmode-cli-");
     const beat = path.join(home, "beat.json");
     await fs.writeFile(
       beat,
@@ -168,11 +164,10 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
     );
     assert.ok(await exists(path.join(sessions, "empty")));
     assert.ok(await exists(path.join(sessions, "kept", "session.json")));
-    await fs.rm(home, { recursive: true });
   });
 
   void test("delete takes away what was made of the session elsewhere, and its name in the log", async () => {
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
+    const home = await tempDir("vizmode-cli-");
     const env = { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" };
     const tag = Math.random().toString(36).slice(2, 8);
     const [gone, kept] = [`gone-${tag}`, `gone-${tag}-2`];
@@ -232,7 +227,6 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
       ].join("\n"),
     );
     await vizmode("delete", kept, "--yes");
-    await fs.rm(home, { recursive: true });
   });
 
   void test("exports a video into a temporary folder, with progress on stderr", async (t) => {
@@ -240,8 +234,8 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
       t.skip("ffmpeg is not installed");
       return;
     }
-    const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cli-"));
-    const cwd = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-cwd-"));
+    const home = await tempDir("vizmode-cli-");
+    const cwd = await tempDir("vizmode-cwd-");
     const beat = path.join(home, "beat.json");
     await fs.writeFile(
       beat,
@@ -276,8 +270,6 @@ void suite("the vizmode command", { timeout: 120_000 }, () => {
       usage.stderr,
       /^usage: vizmode export html[^]*\n +vizmode export video \[-o story\.mp4\]/,
     );
-    for (const dir of [home, cwd, path.dirname(file)]) {
-      await fs.rm(dir, { recursive: true });
-    }
+    await fs.rm(path.dirname(file), { recursive: true });
   });
 });

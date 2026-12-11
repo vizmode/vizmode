@@ -16,7 +16,6 @@
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SessionRecord } from "@vizmode/core";
@@ -33,6 +32,7 @@ import { lightPoster } from "../src/poster.ts";
 import { headersFile } from "../src/security.ts";
 import { placeChunks } from "./chunks.ts";
 import { PLAYER_FILE, playerBuild } from "./player-build.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
 const repo = path.join(site, "../..");
@@ -228,7 +228,7 @@ const stale = await Promise.all(
   ]).map((p) => newer(path.join(session, "session.json"), path.join(pub, p))),
 );
 if (stale.some(Boolean)) {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-site-"));
+  const home = await tempDir("vizmode-site-");
   await fs.cp(session, path.join(home, "sessions", CONVERSATION_SESSION), {
     recursive: true,
   });

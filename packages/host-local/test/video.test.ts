@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { promisify } from "node:util";
@@ -12,12 +11,13 @@ import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
 import { exportVideo, findFfmpeg } from "../src/video.ts";
+import { tempDir } from "./temp.ts";
 
 const run = promisify(execFile);
 const ffmpeg = await findFfmpeg().catch(() => null);
 const skip = ffmpeg === null ? "ffmpeg is not installed" : false;
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-video-test-"));
+const root = await tempDir("vizmode-video-test-");
 
 /** Seconds of speech per character, for the fake voice. */
 const PACE = 1 / 16;
