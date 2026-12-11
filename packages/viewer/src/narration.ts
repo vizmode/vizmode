@@ -126,7 +126,7 @@ export function narrationParts(n: NarrationState): NarrationParts | null {
     return {
       state,
       reason:
-        "This version of VizMode doesn’t narrate. Its page on the site can.",
+        "This version of VizMode makes no narration, though narration made with the full VizMode still plays. Narrate this story on its page, or add the full VizMode as a custom connector.",
       action: n.site === null ? null : { kind: "site", site: n.site },
     };
   }

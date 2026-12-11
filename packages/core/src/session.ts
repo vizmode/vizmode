@@ -113,6 +113,7 @@ import {
   isImageUrl,
   pictureError,
   pictureHow,
+  pictureReach,
   renameSrcs,
 } from "./images.ts";
 import type { Entries } from "./snapshot.ts";
@@ -2240,11 +2241,12 @@ export class Session {
    */
   async #plan(input: unknown, o: PlanOptions = {}): Promise<Plan | Rejected> {
     const plan = await this.#planned(input, o);
-    return plan.ok || this.host.imageFiles === undefined
+    const reach = pictureReach(this.host);
+    return plan.ok || (!reach.files && reach.web)
       ? plan
       : {
           ...plan,
-          errors: plan.errors.map((e) => pictureError(e, true)),
+          errors: plan.errors.map((e) => pictureError(e, reach)),
         };
   }
 
@@ -4826,7 +4828,7 @@ export class Session {
   > {
     const given = imageUrls(input);
     const files = this.host.imageFiles;
-    const how = pictureHow(files !== undefined);
+    const how = pictureHow(pictureReach(this.host));
     const wanted = given.filter(
       (src) =>
         addressKind(src) === "web" ||
@@ -4871,7 +4873,7 @@ export class Session {
         if (bytes === undefined) {
           errors.push(
             fetcher === undefined
-              ? `the picture ${src} cannot be fetched here: this server fetches no pictures. What works here: ${how}`
+              ? `the picture ${src} cannot be fetched here: this server fetches nothing from the web, so send the picture as data instead. What works here: ${how}`
               : `the picture ${src} could not be used: ${failure ?? "it was not found"}. What works here: ${how}`,
           );
           continue;
@@ -4895,7 +4897,7 @@ export class Session {
       } else if (kind === "file") {
         if (files === undefined) {
           errors.push(
-            `the picture ${src} cannot be used: this server can't read your computer; give the picture's https address, or its data with scene_picture`,
+            `the picture ${src} cannot be used: this server can't read your computer; give ${this.host.images === undefined ? "its data, as a data: URL or with scene_picture" : "the picture's https address, or its data with scene_picture"}`,
           );
           continue;
         }

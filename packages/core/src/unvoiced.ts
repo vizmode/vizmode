@@ -1,7 +1,8 @@
 /**
  * What a host that voices nothing says in the manual and the guides,
- * as `ToolOptions.unvoiced` chooses (notebooks/hosting.md, 2026-12-10,
- * "The unvoiced endpoint"). Such a host makes no speech: every line
+ * as `ToolOptions.unvoiced` chooses, as the hosted service's sandbox
+ * does (notebooks/hosting.md, 2026-12-11, "The sandbox"). Such a host
+ * makes no speech: every line
  * plays with its caption, and only narration a story already has is
  * heard. So its manual and guides promise no voice. Each passage that
  * does is said here as the manual and the guides write it, with what

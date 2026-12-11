@@ -22,7 +22,7 @@ import type { CreditsView } from "@vizmode/site/billing";
 import type { Stack } from "./stack.ts";
 import {
   MCP,
-  UNVOICED_URL,
+  SANDBOX_URL,
   built,
   call,
   person,
@@ -175,7 +175,7 @@ void suite(
     void test("the sandbox endpoint keeps its lines as made there, and narrates nothing when asked", async () => {
       const { p, story, told } = await begin(
         "sandbox@example.com",
-        UNVOICED_URL,
+        SANDBOX_URL,
       );
       const r = await call(p.client, "scene_beat", {
         session: story,

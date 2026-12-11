@@ -147,7 +147,7 @@ void suite("the captions popover's narration", () => {
       {
         state: "This story is captions-only",
         reason:
-          "This version of VizMode doesn’t narrate. Its page on the site can.",
+          "This version of VizMode makes no narration, though narration made with the full VizMode still plays. Narrate this story on its page, or add the full VizMode as a custom connector.",
         action: { kind: "site", site: "vizmode.ai" },
       },
     );

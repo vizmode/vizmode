@@ -1,7 +1,8 @@
 /**
- * The one resource vizmode-auth issues tokens for, vizmode-mcp's
- * origin, and the values its RPC takes for it: the origin as a client
- * may write it, and nothing under it, the old `/mcp` least of all.
+ * The resources vizmode-auth issues tokens for, vizmode-mcp's
+ * origin, and the sandbox under it, and the values its RPC takes for
+ * them: each as a client may write it, and nothing else under it, the
+ * old `/mcp` least of all.
  */
 
 import assert from "node:assert/strict";
@@ -27,10 +28,24 @@ void suite("the resource", () => {
     }
   });
 
-  void test("is not named by anything under it, nor by another origin", () => {
+  void test("names the sandbox, exactly, as a resource of its own", () => {
+    for (const value of [
+      "https://mcp.vizmode.ai/sandbox",
+      "HTTPS://MCP.VizMode.AI/sandbox",
+      "https://mcp.vizmode.ai:443/sandbox",
+    ]) {
+      assert.equal(
+        canonicalResource(env, value),
+        "https://mcp.vizmode.ai/sandbox",
+      );
+    }
+  });
+
+  void test("is not named by anything else under it, nor by another origin", () => {
     for (const value of [
       "https://mcp.vizmode.ai/mcp",
       "https://mcp.vizmode.ai/mcp/",
+      "https://mcp.vizmode.ai/sandbox/",
       "https://mcp.vizmode.ai//",
       "https://mcp.vizmode.ai/?",
       "https://mcp.vizmode.ai/?a=b",

@@ -38,7 +38,7 @@ import { chunksFrom, shellParts } from "./chunks/loader.ts";
 import { McpSharing, McpSource } from "./mcp-source.ts";
 import { PortTransport, gatePort, gated } from "./port-transport.ts";
 import { hostInsets } from "./insets.ts";
-import { SIGNIN_META, SITE_META, UNVOICED_META, siteOf } from "./share.ts";
+import { SIGNIN_META, SITE_META, SANDBOX_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
 import type { FullscreenHost } from "./fullscreen.ts";
@@ -82,7 +82,7 @@ const SIGNIN =
 const SANDBOX =
   SITE !== null &&
   document
-    .querySelector(`meta[name="${UNVOICED_META}"]`)
+    .querySelector(`meta[name="${SANDBOX_META}"]`)
     ?.getAttribute("content") === "1";
 
 const root = document.getElementById("root")!;
