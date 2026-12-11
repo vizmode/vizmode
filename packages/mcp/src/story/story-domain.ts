@@ -62,9 +62,9 @@ import type { OwnLibrary } from "./story-client.ts";
 import {
   CALLER_HEADER,
   CLIENT_HEADER,
-  UNVOICED_HEADER,
+  SANDBOX_HEADER,
 } from "./story-client.ts";
-import { asRequest } from "./story-unvoiced.ts";
+import { asRequest, guardSandbox } from "../sandbox/sandbox.ts";
 import * as UsageOps from "../usage/usage-ops.ts";
 import * as UsageSql from "../usage/usage-sql.ts";
 import { storyRefused } from "../usage/usage-text.ts";
@@ -91,6 +91,8 @@ export class StoryDomain extends DurableObject<Env> {
     super(ctx, env);
     this.context = undefined;
     guardNetwork(env);
+    // A sandbox request fetches nothing outside the service (sandbox.ts).
+    guardSandbox(env);
   }
 
   /** Makes the explainer; its studio calls this, and nothing else does. */
@@ -188,7 +190,7 @@ export class StoryDomain extends DurableObject<Env> {
     if (poster === null) {
       return null;
     }
-    const session = await this.#sessionOf(context);
+    const session = await this.#sessionOf(context, true);
     const record = session.record;
     const category =
       record.category === undefined
@@ -350,12 +352,12 @@ export class StoryDomain extends DurableObject<Env> {
   async carry(
     caller: Story.Caller,
     sources: Readonly<Record<string, string>>,
-    unvoiced = false,
+    sandbox = false,
   ): Promise<void> {
     const context = this.#check(caller);
-    // Opening the session may voice what it can, which a scene_new to
-    // the unvoiced endpoint asks for none of (story-unvoiced.ts).
-    await asRequest(unvoiced, async () => {
+    // Opening the session may voice what it can, which a scene_new at
+    // the sandbox asks for none of (sandbox.ts).
+    await asRequest(sandbox, async () => {
       const session = await this.#sessionOf(context);
       await session.carry(sources);
     });
@@ -680,12 +682,12 @@ export class StoryDomain extends DurableObject<Env> {
             }
           },
         });
-        // Everything the request sets off runs as it came, unvoiced or
-        // not, so a request to /unvoiced asks for no speech
-        // (story-unvoiced.ts).
+        // Everything the request sets off runs as it came, the
+        // sandbox's or not, so a request to /sandbox asks for no speech
+        // and fetches nothing outside the service (sandbox.ts).
         const mcp = this.#mcp;
         return await asRequest(
-          request.headers.get(UNVOICED_HEADER) === "1",
+          request.headers.get(SANDBOX_HEADER) === "1",
           () => mcp.fetch(request),
         );
       }
@@ -775,7 +777,7 @@ export class StoryDomain extends DurableObject<Env> {
     this.#preparing ??= FreezeOps.drain(
       { context },
       {
-        session: () => this.#sessionOf(context),
+        session: () => this.#sessionOf(context, true),
         page: () => this.#export(context),
         poster: () => this.#drawPoster(),
       },
@@ -800,7 +802,7 @@ export class StoryDomain extends DurableObject<Env> {
     this.#sharing ??= SharedOps.keep(
       { context },
       {
-        session: () => this.#sessionOf(context),
+        session: () => this.#sessionOf(context, true),
         poster: () => this.#drawPoster(),
       },
       (revision, about) =>
@@ -882,7 +884,15 @@ export class StoryDomain extends DurableObject<Env> {
   /** The record of the session open in memory, if one is. */
   #opened: SessionRecord | undefined;
 
-  #sessionOf(context: Story.Context): Promise<Session> {
+  /**
+   * The story's session, opened if it is not open. Opening it for a
+   * person, a play or a call, voices lines without voice where it can;
+   * opening it `quietly`, for the object's own work (a poster, a
+   * snapshot, a share card, the alarm), voices nothing: that work is
+   * no one's play, and a beat committed at the sandbox stays without
+   * voice until someone plays it where voice is made.
+   */
+  #sessionOf(context: Story.Context, quietly = false): Promise<Session> {
     if (this.#session === undefined) {
       const opening = SessionClass.open(
         context.entity.storyId,
@@ -893,7 +903,7 @@ export class StoryDomain extends DurableObject<Env> {
         // Opening is when lines without voice are needed: those a
         // failure left silent, before this object or after, are voiced
         // now (narration.ts).
-        if (!context.deleted) {
+        if (!context.deleted && !quietly) {
           s.revoice();
         }
         return s;
@@ -912,7 +922,7 @@ export class StoryDomain extends DurableObject<Env> {
     if (context === undefined || context.deleted) {
       return Promise.reject(new HttpError(404, "no such explainer"));
     }
-    this.#drawing ??= this.#sessionOf(context)
+    this.#drawing ??= this.#sessionOf(context, true)
       .then((session) => PosterOps.refresh({ context }, session))
       .finally(() => {
         this.#drawing = undefined;

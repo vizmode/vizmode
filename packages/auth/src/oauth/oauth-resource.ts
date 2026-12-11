@@ -19,29 +19,29 @@ export function mcpResource(env: Env): string {
 }
 
 /**
- * The unvoiced endpoint's path on vizmode-mcp's origin, its
- * UNVOICED_PATH: MCP that asks for no speech, for the Connectors
- * Directory (notebooks/hosting.md, 2026-12-10).
+ * The sandbox's path on vizmode-mcp's origin, its SANDBOX_PATH: MCP
+ * that calls no third party and makes no speech, for the Connectors
+ * Directory (notebooks/hosting.md, 2026-12-11, "The sandbox").
  */
-export const UNVOICED_PATH = "/unvoiced";
+export const SANDBOX_PATH = "/sandbox";
 
 /**
- * The unvoiced endpoint as a resource of its own, so a token for it is
- * refused at the root, and a token for the root is refused there.
+ * The sandbox as a resource of its own, so a token for it is refused
+ * at the root, and a token for the root is refused there.
  */
-export function unvoicedResource(env: Env): string {
-  return `${env.VIZMODE_MCP_ORIGIN}${UNVOICED_PATH}`;
+export function sandboxResource(env: Env): string {
+  return `${env.VIZMODE_MCP_ORIGIN}${SANDBOX_PATH}`;
 }
 
 /** Every resource tokens are issued for: the root first, the default. */
 export function mcpResources(env: Env): readonly string[] {
-  return [mcpResource(env), unvoicedResource(env)];
+  return [mcpResource(env), sandboxResource(env)];
 }
 
 /**
  * The resource a value names, if it names one of vizmode-mcp's: the
  * origin, with or without its trailing slash, or the origin and
- * UNVOICED_PATH exactly, its scheme and host in any case and its
+ * SANDBOX_PATH exactly, its scheme and host in any case and its
  * default port written or not, as a URL parser reads them. Anything
  * else with a path, a query, credentials or a fragment, even an empty
  * one, is another resource: `/mcp` included, which tokens were bound to
@@ -55,5 +55,5 @@ export function canonicalResource(env: Env, value: string): string | null {
   if (url.href === `${url.origin}/`) {
     return mcpResource(env);
   }
-  return url.href === unvoicedResource(env) ? unvoicedResource(env) : null;
+  return url.href === sandboxResource(env) ? sandboxResource(env) : null;
 }

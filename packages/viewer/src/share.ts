@@ -247,7 +247,7 @@ export const SHARE_TOOLS = {
 export const SIGNIN_META = "vizmode-signin";
 
 /**
- * The meta tag through which the hosted service's unvoiced endpoint
- * says its view plays with captions only (shell.ts).
+ * The meta tag through which the hosted service's sandbox says its
+ * view makes no narration (shell.ts).
  */
-export const UNVOICED_META = "vizmode-unvoiced";
+export const SANDBOX_META = "vizmode-sandbox";

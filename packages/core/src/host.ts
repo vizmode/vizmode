@@ -334,10 +334,12 @@ export interface Host {
    */
   readonly series?: SeriesKeeper;
   /**
-   * Fetches the pictures beats give by URL. Without it, a beat can show
-   * only pictures added from files.
+   * Fetches the pictures beats give by https address. Without it, or
+   * not for the request at hand (the hosted service's sandbox), a beat
+   * shows pictures given as data or stored by name alone, and the
+   * guides and errors say so (images.ts's pictureReach).
    */
-  readonly images?: ImageFetcher;
+  readonly images?: ImageFetcher | undefined;
   /**
    * Reads pictures from the person's own computer, where the server
    * runs on it: a beat's file: addresses, and the person's

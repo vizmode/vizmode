@@ -194,15 +194,16 @@ export interface CarryAsk {
  * the story the conversation is on. Answers the new explainer's name
  * and what was carried, or the reason, for the model, that nothing was
  * made: every name is found, and a copy checked against them, first.
- * A call to the unvoiced endpoint (`unvoiced`) opens the new story
- * asking for no speech.
+ * A call to the sandbox (`sandbox`) opens the new story asking for no
+ * speech. Every lookup here is the service's own, through bindings: the
+ * read model (D1), R2 and the stories' objects, never a fetch.
  */
 export async function startStory(
   env: Env,
   person: Studio.Ref,
   from: string | undefined,
   carry?: CarryAsk,
-  unvoiced = false,
+  sandbox = false,
 ): Promise<
   | { readonly storyId: string; readonly carried?: Carried }
   | { readonly error: string }
@@ -284,13 +285,7 @@ export async function startStory(
     }
   }
   if (carried !== undefined) {
-    await StoryClient.carry(
-      env,
-      { storyId },
-      person,
-      carried.sources,
-      unvoiced,
-    );
+    await StoryClient.carry(env, { storyId }, person, carried.sources, sandbox);
   }
   return { storyId, ...(carried === undefined ? {} : { carried }) };
 }

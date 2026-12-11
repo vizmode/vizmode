@@ -1,11 +1,12 @@
 /**
- * The unvoiced endpoint's in-chat view, driven as Claude drives it
- * (notebooks/hosting.md, 2026-12-10): a client that shows views adds
- * `/unvoiced`, shows a reply and commits a beat, and Claude's host
- * mounts the view the endpoint serves (claude-view.ts). The player shows
- * "Captions only", whose sheet says narration comes with VizMode added
- * as a custom connector, and whose one button asks the host to open the
- * site's section on it, /mcp#narration. The root's view of the same
+ * The sandbox's in-chat view, driven as Claude drives it
+ * (notebooks/hosting.md, 2026-12-11, "The sandbox"): a client that
+ * shows views adds `/sandbox`, shows a reply and commits a beat, and
+ * Claude's host mounts the view the endpoint serves (claude-view.ts).
+ * The beat's line has no narration, so the player shows "Captions
+ * only", whose sheet says new lines are narrated with the full VizMode
+ * added as a custom connector, and whose one button asks the host to
+ * open the site's section on it, /mcp#narration. The root's view of the same
  * person shows no such pill. In Chromium and WebKit, at a desktop's
  * width and a phone's, light and dark, axe finding nothing.
  *
@@ -24,7 +25,7 @@ import { press } from "../../host-local/e2e/press.ts";
 import { audit } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
 import {
-  UNVOICED_URL,
+  SANDBOX_URL,
   built,
   call,
   person,
@@ -52,7 +53,7 @@ const BEAT = {
 };
 
 const SHEET =
-  "This version of VizMode plays stories with captions. To hear them narrated, add VizMode as a custom connector instead: it takes a minute.";
+  "This version of VizMode makes no narration, so new lines play with captions. Narration recorded with the full VizMode still plays. To hear new lines narrated, add the full VizMode as a custom connector: it takes a minute.";
 
 /** The browsers each setting is looked at in. */
 type Named = { readonly name: "chromium" | "webkit"; readonly b: Chrome };
@@ -116,13 +117,13 @@ async function push(button: Locator): Promise<void> {
 }
 
 void suite(
-  "the unvoiced endpoint's view",
+  "the sandbox's view",
   { skip: !built && "run pnpm build first" },
   () => {
     let s: Stack;
     let browsers: Named[];
     let hostPort: http.Server;
-    let unvoiced: Shown;
+    let sandbox: Shown;
     let voiced: Shown;
 
     before(async () => {
@@ -132,8 +133,8 @@ void suite(
         { name: "webkit", b: await launchWebkit() },
       ];
       hostPort = await hostServer();
-      unvoiced = await reply(
-        await person(s, "ada@example.com", true, "claude-ai", UNVOICED_URL),
+      sandbox = await reply(
+        await person(s, "ada@example.com", true, "claude-ai", SANDBOX_URL),
       );
       voiced = await reply(
         await person(s, "ada@example.com", true, "claude-ai"),
@@ -141,7 +142,7 @@ void suite(
     });
 
     after(async () => {
-      await unvoiced?.client.close();
+      await sandbox?.client.close();
       await voiced?.client.close();
       for (const b of browsers ?? []) {
         await b.b.close();
@@ -181,13 +182,13 @@ void suite(
             const v = await openView(
               b.b,
               hostPort,
-              unvoiced.client,
-              unvoiced.html,
-              unvoiced.shown,
+              sandbox.client,
+              sandbox.html,
+              sandbox.shown,
               o,
             );
             const pill = v.view.locator(
-              '.minutes-pill[data-minutes="unvoiced"]',
+              '.minutes-pill[data-minutes="sandbox"]',
             );
             await pill.waitFor({ timeout: 30_000 });
             if (size === "desktop") {
@@ -208,7 +209,7 @@ void suite(
                 v.host,
                 `chat-${size === "phone" ? "phone-" : ""}${state}-${theme}-${b.name}`,
               );
-            await shot("unvoiced");
+            await shot("sandbox");
             await push(pill);
             const sheet = v.view.getByRole("dialog", { name: "Captions only" });
             await sheet.waitFor();
@@ -219,7 +220,7 @@ void suite(
               [],
               `the sheet, ${where}: ${JSON.stringify(inSheet)}`,
             );
-            await shot("unvoiced-sheet");
+            await shot("sandbox-sheet");
             // Its one button asks the host to open the site's section.
             const buttons = sheet.getByRole("link");
             assert.equal(await buttons.count(), 1);
