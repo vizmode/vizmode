@@ -74,12 +74,15 @@ function which(
  * is `slow`, still being made after longer than usual (waiting its
  * turn, or being retried), then those whose speech failed, one line
  * for each reason, those that may pass first, then those `held` with
- * captions while the meter pauses voice, which it voices once it allows.
+ * captions while the meter pauses voice, which it voices once it allows,
+ * then those `kept` with captions, as for want of minutes, which are
+ * voiced only if the user asks, from the player's captions button.
  */
 export function voiceLines(
   failures: readonly VoiceFailure[],
   slow: readonly { readonly beat: string; readonly line: string }[] = [],
   held: readonly { readonly beat: string; readonly line: string }[] = [],
+  kept: readonly { readonly beat: string; readonly line: string }[] = [],
 ): string[] {
   const waiting =
     held.length === 0
@@ -93,7 +96,13 @@ export function voiceLines(
       : [
           `voice: still being voiced: ${which(slow)}. ${slow.length === 1 ? "It is" : "They are"} taking longer than usual, and ${slow.length === 1 ? "it plays" : "they play"} with captions until the voice lands. Nothing needs to be sent again.`,
         ];
-  return [...making, ...failureLines(failures), ...waiting];
+  const asked =
+    kept.length === 0
+      ? []
+      : [
+          `voice: no narration: ${which(kept)} (voice is paused, as its own voice line says). ${kept.length === 1 ? "It plays" : "They play"} with captions, and VizMode does not voice ${kept.length === 1 ? "it" : "them"} later on its own: the user can narrate the story from the captions button in the player. Nothing needs to be sent or committed again.`,
+        ];
+  return [...making, ...failureLines(failures), ...waiting, ...asked];
 }
 
 function failureLines(failures: readonly VoiceFailure[]): string[] {

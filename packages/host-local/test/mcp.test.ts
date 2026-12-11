@@ -160,6 +160,7 @@ void suite("vizmode serve over MCP", () => {
           "scene_view_chunk",
           "scene_view_event",
           "scene_view_report",
+          "scene_view_narrate",
         ]) {
           assert.equal(names.includes(shown), views, `${name}: ${shown}`);
         }

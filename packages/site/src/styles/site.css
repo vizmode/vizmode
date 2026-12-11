@@ -265,14 +265,55 @@ h3,
 .vm-avatar-button[data-minutes="out"]::after {
   background: var(--vm-attention);
 }
-/* The owner's minutes sheet, the page's own on a phone, over the
-   player's frame (islands/StoryPlayer): two sentences and one button. */
-.minutes-sheet-body p {
+/* The owner's captions popover as the page's own sheet on a phone, over
+   the player's frame (islands/StoryPlayer, the viewer's CaptionsPanel):
+   the captions switch, then what of the story has no narration, why,
+   and one action, as the player's own popover shows them. */
+.captions-panel {
+  display: grid;
+  gap: var(--vm-space-3);
+}
+.narration-section {
+  display: grid;
+  gap: var(--vm-space-1-5);
+  padding-top: var(--vm-space-3);
+  border-top: 1px solid var(--vm-line);
+}
+.narration-state {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-2);
   margin: 0;
+  font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+}
+.narration-state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-notice);
+}
+.narration-reason {
+  margin: 0;
+  color: var(--vm-dim-text);
   text-wrap: pretty;
 }
-.minutes-sheet-body .vm-button {
-  justify-self: start;
+.narration-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vm-space-1-5) var(--vm-space-3);
+  margin-top: var(--vm-space-1-5);
+}
+.narration-action [role="alert"] {
+  flex-basis: 100%;
+  margin: 0;
+}
+.narration-progress {
+  display: grid;
+  gap: var(--vm-space-1-5);
+  margin-top: var(--vm-space-1-5);
 }
 @media (max-width: 760px) {
   .site-header {

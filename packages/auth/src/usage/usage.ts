@@ -54,6 +54,11 @@ export function isLimitedKind(kind: unknown): kind is LimitedKind {
 export interface Work {
   readonly kind: LimitedKind;
   readonly amount: number;
+  /**
+   * Voice the owner asked for by hand ("Narrate this story"), admitted
+   * whatever their "Narrate new beats" says.
+   */
+  readonly asked?: boolean;
 }
 
 /** Why less work was admitted than was asked. */
@@ -61,9 +66,10 @@ export interface Refusal {
   /**
    * `minutes`: the person is out of voice minutes, this month's free
    * ones and any bought;
-   * `rate`: more of this work was asked for lately than its limit.
+   * `rate`: more of this work was asked for lately than its limit;
+   * `off`: the person turned "Narrate new beats" off.
    */
-  readonly reason: "minutes" | "rate";
+  readonly reason: "minutes" | "rate" | "off";
   readonly kind: LimitedKind;
   /**
    * For `minutes`, the characters free each month; for `rate`, the
@@ -141,6 +147,8 @@ export interface Minutes {
   readonly buy: boolean;
   /** About how many typical stories what is left narrates, rounded. */
   readonly stories: number;
+  /** Whether the person's new beats are narrated ("Narrate new beats"). */
+  readonly narrateNew?: boolean;
 }
 
 /** Where minutes stand with `left` characters left. */

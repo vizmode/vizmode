@@ -1176,134 +1176,79 @@ body {
   display: none !important;
 }
 
-/* The owner's voice minutes (ui/Chrome.tsx's MinutesPill): a quiet pill
-   in the bar, beside volume, while they matter to the story, a button
-   that opens their sheet. The bar's dim ink, like the time; its one
-   color is a small dot, so it reads as a status, not an alarm
-   (packages/site/design/upgrade/DECISIONS.md). */
-.minutes-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--vm-space-1-5);
-  flex: none;
-  height: 24px;
-  margin: 0 var(--vm-space-1);
-  padding: 0 var(--vm-space-2-5) 0 var(--vm-space-2);
-  border: 1px solid var(--vm-line-strong);
+/* The captions button (ui/Chrome.tsx's CaptionsButton), which opens its
+   popover: while lines of the owner's story have no narration, it wears
+   a small badge on its shoulder, as the avatar does on the site, ringed
+   in the bar's color. Yellow, a notice rather than an alarm
+   (notebooks/costs.md, 2026-12-11). */
+.captions-button {
+  position: relative;
+}
+.captions-badge {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
   border-radius: var(--vm-radius-pill);
-  background: transparent;
-  color: var(--vm-dim-text);
-  font: 600 var(--vm-size-xs) / 1 var(--vm-text);
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--vm-fast) var(--vm-ease),
-    color var(--vm-fast) var(--vm-ease);
-}
-button.minutes-pill:hover,
-.minutes-pill[data-state="open"] {
-  background: var(--vm-fill-strong);
-  color: var(--vm-ink);
-}
-span.minutes-pill {
-  cursor: default;
-}
-.minutes-pill:focus-visible {
-  outline: 2px solid var(--vm-cue);
-  outline-offset: 2px;
-}
-.minutes-pill svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-/* Out: the attention tone's dot; low, and captions only in a view the
-   unvoiced endpoint sent, where nothing has run out: the cue's. */
-.minutes-dot {
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: var(--vm-radius-pill);
-  background: var(--vm-attention);
-}
-.minutes-pill[data-minutes="low"] .minutes-dot,
-.minutes-pill[data-minutes="unvoiced"] .minutes-dot {
-  background: var(--vm-cue);
-}
-/* Wide, the pill is its words (out leads with its dot); being voiced,
-   after buying, it leads with the voice's icon, in the success tone,
-   until it is done. */
-.minutes-pill .minutes-icon {
-  display: none;
-}
-.minutes-pill[data-minutes="low"] .minutes-dot {
-  display: none;
-}
-.minutes-pill[data-minutes="voicing"] .minutes-icon {
-  display: block;
-  color: var(--vm-success);
-}
-/* Narrow, as on a phone, where the bar's buttons must never wrap: the
-   pill is a button like the others, the voice's icon, with the dot on
-   its shoulder as the avatar's is; its words are its name and its tip,
-   and, being voiced, said though not shown. */
-@container (max-width: 480px) {
-  .minutes-pill {
-    position: relative;
-    justify-content: center;
-    width: var(--vm-icon-button);
-    height: var(--vm-icon-button);
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--vm-radius-md);
-    color: var(--vm-icon-ink);
-  }
-  .minutes-pill .minutes-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .minutes-pill .minutes-icon {
-    display: block;
-    width: 18px;
-    height: 18px;
-  }
-  .minutes-pill .minutes-dot,
-  .minutes-pill[data-minutes="low"] .minutes-dot {
-    display: block;
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    width: 7px;
-    height: 7px;
-    box-shadow: 0 0 0 2px var(--vm-surface);
-  }
-}
-/* Narrower still, as in a reply in Claude on a phone, the pill's button
-   leaves the time too little room, and it was cut mid-figure ("0:3"):
-   there the time gives its place up whole, and the scrubber says where
-   the story is. */
-@container (max-width: 340px) {
-  .transport:has(.minutes-pill) .time {
-    display: none;
-  }
+  background: var(--vm-notice);
+  box-shadow: 0 0 0 2px var(--vm-surface);
+  pointer-events: none;
 }
 
-/* The minutes sheet: the system's popover, opened from the pill, over
-   the scene while open, as Chapters and Share are; the story plays on
-   beneath it. Two sentences and one button, to cover little. */
-.minutes-sheet-title {
-  margin: 0;
-  font: 600 var(--vm-size-body) / var(--vm-leading-snug) var(--vm-text);
+/* Its popover (ui/CaptionsPanel.tsx): the captions switch, then, while
+   lines lack narration, a section on it under a hairline: what holds,
+   why, and one action. Rows, so a choice of voice can join the switch
+   as a row of its own. It opens above the bar, and scrolls rather than
+   run past a short frame. */
+.captions-panel {
+  display: grid;
+  gap: var(--vm-space-3);
 }
-.minutes-sheet-body p {
+.narration-section {
+  display: grid;
+  gap: var(--vm-space-1-5);
+  padding-top: var(--vm-space-3);
+  border-top: 1px solid var(--vm-line);
+}
+.narration-state {
+  display: flex;
+  align-items: center;
+  gap: var(--vm-space-2);
   margin: 0;
+  font: 600 var(--vm-size-ui) / var(--vm-leading-snug) var(--vm-text);
+}
+/* The badge's mark again, beside what it marks. */
+.narration-state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: var(--vm-radius-pill);
+  background: var(--vm-notice);
+}
+.narration-reason {
+  margin: 0;
+  color: var(--vm-dim-text);
   text-wrap: pretty;
 }
-.minutes-sheet-body .vm-button {
-  justify-self: start;
+.narration-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--vm-space-1-5) var(--vm-space-3);
+  margin-top: var(--vm-space-1-5);
+}
+.narration-action .vm-button svg {
+  width: 14px;
+  height: 14px;
+}
+.narration-action [role="alert"] {
+  flex-basis: 100%;
+  margin: 0;
+}
+.narration-progress {
+  display: grid;
+  gap: var(--vm-space-1-5);
+  margin-top: var(--vm-space-1-5);
 }

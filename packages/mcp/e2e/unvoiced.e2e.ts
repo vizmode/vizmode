@@ -1,16 +1,18 @@
 /**
- * The unvoiced endpoint's in-chat view, driven as Claude drives it
- * (notebooks/hosting.md, 2026-12-10): a client that shows views adds
- * `/unvoiced`, shows a reply and commits a beat, and Claude's host
- * mounts the view the endpoint serves (claude-view.ts). The player shows
- * "Captions only", whose sheet says narration comes with VizMode added
- * as a custom connector, and whose one button asks the host to open the
- * site's section on it, /mcp#narration. The root's view of the same
- * person shows no such pill. In Chromium and WebKit, at a desktop's
- * width and a phone's, light and dark, axe finding nothing.
+ * The sandbox endpoint's in-chat view (today's `/unvoiced`), driven as
+ * Claude drives it (notebooks/hosting.md, 2026-12-10; notebooks/costs.md,
+ * 2026-12-11): a client that shows views adds the endpoint, shows a
+ * reply and commits a beat, and Claude's host mounts the view the
+ * endpoint serves (claude-view.ts). The endpoint never voices, so the
+ * story is captions-only, its lines kept as made there; asked to narrate
+ * through it, the server voices nothing. The captions button wears its
+ * badge, and its popover says why and offers one button, the story's
+ * page on the site, where its owner can narrate it, never narration. In
+ * Chromium and WebKit, at a desktop's width and a phone's, light and
+ * dark, axe finding nothing.
  *
- * Needs `pnpm build`. VIZMODE_SHOTS=<dir> keeps a picture of the pill
- * and of its sheet in each setting.
+ * Needs `pnpm build`. VIZMODE_SHOTS=<dir> keeps a picture of the badge
+ * and of the popover in each setting.
  */
 
 import assert from "node:assert/strict";
@@ -51,8 +53,8 @@ const BEAT = {
   ],
 };
 
-const SHEET =
-  "This version of VizMode plays stories with captions. To hear them narrated, add VizMode as a custom connector instead: it takes a minute.";
+const REASON =
+  "This version of VizMode doesn’t narrate. Its page on the site can.";
 
 /** The browsers each setting is looked at in. */
 type Named = { readonly name: "chromium" | "webkit"; readonly b: Chrome };
@@ -116,7 +118,7 @@ async function push(button: Locator): Promise<void> {
 }
 
 void suite(
-  "the unvoiced endpoint's view",
+  "the sandbox endpoint's view",
   { skip: !built && "run pnpm build first" },
   () => {
     let s: Stack;
@@ -150,7 +152,27 @@ void suite(
       await s?.server.close();
     });
 
-    void test("captions only, its sheet, and its one button to the site's section on narration", async () => {
+    void test("captions-only: the badge, and a popover that offers the story's page on the site, never narration", async () => {
+      // Asked to narrate through the sandbox, the server voices nothing.
+      const session = (unvoiced.shown.structured as { session: string })
+        .session;
+      const asked = await call(unvoiced.client, "scene_view_narrate", {
+        session,
+      });
+      assert.equal(asked.isError, false, asked.text);
+      const state = await call(unvoiced.client, "scene_view_state", {
+        session,
+        known: "",
+      });
+      const voice = state.structured?.["voice"] as {
+        speaks: boolean;
+        missing: number;
+        why: Record<string, number>;
+      };
+      assert.deepEqual(
+        { speaks: voice.speaks, missing: voice.missing, why: voice.why },
+        { speaks: false, missing: 2, why: { sandbox: 2 } },
+      );
       for (const b of browsers) {
         for (const [size, mount] of [
           ["desktop", { viewport: { width: 1280, height: 900 }, width: 720 }],
@@ -162,22 +184,6 @@ void suite(
           for (const theme of ["light", "dark"] as const) {
             const o: Mount = { ...mount, theme };
             const where = `${size} ${theme} ${b.name}`;
-            // The root's view shows none.
-            const root = await openView(
-              b.b,
-              hostPort,
-              voiced.client,
-              voiced.html,
-              voiced.shown,
-              o,
-            );
-            await root.view.locator(".transport").waitFor();
-            assert.equal(
-              await root.view.locator(".minutes-pill").count(),
-              0,
-              where,
-            );
-            await root.host.context().close();
             const v = await openView(
               b.b,
               hostPort,
@@ -186,52 +192,51 @@ void suite(
               unvoiced.shown,
               o,
             );
-            const pill = v.view.locator(
-              '.minutes-pill[data-minutes="unvoiced"]',
-            );
-            await pill.waitFor({ timeout: 30_000 });
-            if (size === "desktop") {
-              assert.equal((await pill.innerText()).trim(), "Captions only");
-            }
-            assert.match(
-              (await pill.getAttribute("aria-label")) ?? "",
-              /^Captions only/,
+            const button = v.view.locator(".captions-button[data-badge]");
+            await button.waitFor({ timeout: 30_000 });
+            assert.equal(
+              await button.getAttribute("aria-label"),
+              "Captions and narration: this story is captions-only",
             );
             const found = await audit(v.view);
             assert.deepEqual(
               found,
               [],
-              `the pill, ${where}: ${JSON.stringify(found)}`,
+              `the badge, ${where}: ${JSON.stringify(found)}`,
             );
             const shot = (state: string) =>
               snap(
                 v.host,
                 `chat-${size === "phone" ? "phone-" : ""}${state}-${theme}-${b.name}`,
               );
-            await shot("unvoiced");
-            await push(pill);
-            const sheet = v.view.getByRole("dialog", { name: "Captions only" });
-            await sheet.waitFor();
-            await sheet.getByText(SHEET).waitFor();
-            const inSheet = await audit(v.view);
+            await shot("sandbox");
+            await push(button);
+            const popover = v.view.getByRole("dialog", {
+              name: "Captions and narration",
+            });
+            await popover.waitFor();
+            await popover.getByText("This story is captions-only").waitFor();
+            await popover.getByText(REASON).waitFor();
+            const inPopover = await audit(v.view);
             assert.deepEqual(
-              inSheet,
+              inPopover,
               [],
-              `the sheet, ${where}: ${JSON.stringify(inSheet)}`,
+              `the popover, ${where}: ${JSON.stringify(inPopover)}`,
             );
-            await shot("unvoiced-sheet");
-            // Its one button asks the host to open the site's section.
-            const buttons = sheet.getByRole("link");
-            assert.equal(await buttons.count(), 1);
-            await press(sheet.getByRole("link", { name: "Add narration" }));
-            await v.host.waitForFunction(() =>
-              (window as unknown as { opened: string[] }).opened.some((u) =>
-                u.endsWith("/mcp#narration"),
-              ),
+            await shot("sandbox-popover");
+            // Never narration: one button, to the story's page on the site.
+            assert.equal(
+              await popover.getByRole("button", { name: /Narrate/ }).count(),
+              0,
+            );
+            await press(popover.getByRole("button", { name: /^Open on / }));
+            await v.host.waitForFunction(
+              () =>
+                (window as unknown as { opened: string[] }).opened.length > 0,
             );
             // WebKit reports the view's interpreter trying the host's
             // window as it copies globals (share-view.e2e.ts): nothing
-            // of the pill's.
+            // of the popover's.
             assert.deepEqual(
               v.errors.filter((e) => !/^Blocked a frame at "null"/.test(e)),
               [],

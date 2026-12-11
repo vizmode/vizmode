@@ -12,7 +12,8 @@
     "./prefs": "./src/prefs.ts",
     "./content-source": "./src/content-source.ts",
     "./share": "./src/share.ts",
-    "./minutes": "./src/minutes.ts",
+    "./narration": "./src/narration.ts",
+    "./captions-panel": "./src/ui/CaptionsPanel.tsx",
     "./video": "./src/video/client.ts",
     "./video/rights": "./src/video/rights.ts"
   },
