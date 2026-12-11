@@ -228,6 +228,8 @@ export async function person(
   as?: ClientName,
   /** The endpoint it adds: the root by default, or UNVOICED_URL. */
   endpoint: URL = MCP_URL,
+  /** Calls as sent, never named for the test (connectSignedIn's raw). */
+  raw = false,
 ): Promise<{ client: Client; browser: Browser }> {
   const browser = new Browser(s.fetch);
   const { client } = await connectSignedIn(endpoint, {
@@ -235,6 +237,7 @@ export async function person(
     email,
     fetch: s.fetch,
     modern,
+    raw,
     ...(as === undefined ? {} : { client: as }),
   });
   return { client, browser };

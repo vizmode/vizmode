@@ -295,6 +295,26 @@ export const EXPLAINER_FREE_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Tools that put work into an explainer: a beat, a check's pending
+ * components, a picture. For a client that shows views and has no
+ * conversation of its own, only scene_show (or scene_new) starts an
+ * explainer, so such a call naming none is refused (service.ts).
+ */
+export const VIEWED_WORK_TOOLS: ReadonlySet<string> = new Set([
+  "scene_beat",
+  "scene_check",
+  "scene_picture",
+]);
+
+/**
+ * What such a call naming no explainer is told: the view scene_show
+ * opened plays the explainer its answer names, and one this call
+ * started would play in no view.
+ */
+export const NAME_THE_SHOWN =
+  'session: this call names no explainer, and nothing was done. Pass "session" with the name on the "session:" line of scene_show\'s answer, on this call and every call after it; on a first reply, call scene_show first: it starts the story its view plays.';
+
+/**
  * Makes every tool registered on `server` take the explainer it is for
  * as `session`, the handle by which a conversation names its explainer
  * when its client has no MCP session (the 2026 protocol's way: state

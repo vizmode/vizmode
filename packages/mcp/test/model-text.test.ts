@@ -502,7 +502,7 @@ void suite(
       const manual = hosted.calls[0]![1];
       assert.match(manual, /^VizMode: explain with a live/);
       assert.match(manual, /DRAW THE THING/);
-      assert.match(manual, /Mesh: .*\(3d\)/);
+      assert.match(manual, /^3d:\n(?: {2}.*\n)* {2}Mesh\(points\?: /m);
       assert.match(manual, /^ {2}components: drawing the thing/m);
       assert.match(manual, /^EXAMPLE$/m);
     });
