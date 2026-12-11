@@ -73,6 +73,12 @@ export interface PlaybackView {
   /** A frame was drawn. */
   drawn?(frame: PlayFrame): void;
   /**
+   * Whether playback waits for a voice on its way, a play's first turn
+   * or the next turn of a run: not playing, so Play is what a press
+   * does (`playNow`).
+   */
+  waiting?(on: boolean): void;
+  /**
    * A part of the player a picture needs did not load (it was tried
    * again first): the view says so. What waited on it is either held,
    * or, for a formula, left out of a picture otherwise drawn whole.
@@ -103,6 +109,8 @@ interface Run {
   ended: boolean;
   /** Whether the run holds at a boundary for the next chapter's voice. */
   waiting: boolean;
+  /** Whether the user asked the next chapter to play without waiting. */
+  now: boolean;
 }
 
 export class Playback {
@@ -183,6 +191,22 @@ export class Playback {
   #waits: (() => void)[] = [];
   /** The play whose wait for its voice the view's status shows. */
   #onItsWay: object | null = null;
+  /** The play the user asked to begin without waiting for its voice. */
+  #now: object | null = null;
+  /** What the view was last told of the wait (`waiting`). */
+  #toldWaiting = false;
+  /**
+   * The lines of the chapter playing that began without their audio, as
+   * `beat/line`: it plays them with captions to its end, on the timing
+   * it began with, even once their audio arrives.
+   */
+  #silent = new Set<string>();
+  /**
+   * The timing of lines whose audio arrived while their chapter played
+   * them with captions, as `beat/line`: taken once that chapter is
+   * left, so the next play of it is voiced.
+   */
+  readonly #deferred = new Set<string>();
   /** Whether the story can be seen (`visible`). */
   #visible = true;
   /** The animation frame asked for, until it comes. */
@@ -344,6 +368,67 @@ export class Playback {
     this.#wake();
   }
 
+  /**
+   * Whether playback waits for a voice on its way: a play's first turn,
+   * or the next turn of a run held at the end of the one before.
+   */
+  get waitingForVoice(): boolean {
+    return this.#onItsWay !== null || this.#run?.waiting === true;
+  }
+
+  /**
+   * The user pressed Play while playback waits for a voice: the turn
+   * plays at once, with captions for the lines still without audio, on
+   * the timing it has now. Their voice, once it arrives, plays the next
+   * time the turn plays. Nothing else ends the wait early.
+   */
+  playNow(): void {
+    if (this.#onItsWay !== null) {
+      this.#now = this.#onItsWay;
+      this.#wake();
+    } else if (this.#run?.waiting === true) {
+      this.#run.now = true;
+      // At once, as a frame would find it, seen or not.
+      this.#unseen();
+      this.#tellWaiting();
+    }
+  }
+
+  /** Tells the view whether playback waits for a voice, when that changed. */
+  #tellWaiting(): void {
+    const on = this.waitingForVoice;
+    if (on !== this.#toldWaiting) {
+      this.#toldWaiting = on;
+      this.#view.waiting?.(on);
+    }
+  }
+
+  /** Takes the timing put off while a chapter played its lines silent. */
+  #settleTiming(): void {
+    if (this.#deferred.size === 0) {
+      return;
+    }
+    const keys = [...this.#deferred];
+    this.#deferred.clear();
+    for (const k of keys) {
+      const [beat = "", line = ""] = k.split("/");
+      // No longer played silent, so timing takes it.
+      this.#silent.delete(k);
+      this.timing(beat, line);
+    }
+  }
+
+  /**
+   * Whether line `lineId` of turn `beat` plays now with captions only:
+   * it has no audio, or its chapter began playing before it had.
+   */
+  captionsOnly(beat: string, lineId: string): boolean {
+    const line = this.entries
+      .find((e) => e.id === beat)
+      ?.lines.find((l) => l.id === lineId);
+    return line?.audio === undefined || this.#silent.has(`${beat}/${lineId}`);
+  }
+
   /** Resolves once a chapter's voice may have changed. */
   #changed(): Promise<void> {
     return new Promise((r) => this.#waits.push(r));
@@ -503,6 +588,25 @@ export class Playback {
   timing(beat: string, lineId: string): void {
     const entry = this.entries.find((e) => e.id === beat);
     const line = entry?.lines.find((l) => l.id === lineId);
+    const k = `${beat}/${lineId}`;
+    // The chapter under way: playing, or paused part-way to resume.
+    const playing = this.#run?.index ?? (this.paused ? this.#held : -1);
+    if (
+      line?.alignment !== undefined &&
+      this.#silent.has(k) &&
+      this.entries[playing]?.id === beat
+    ) {
+      // Its chapter plays it with captions, on the timing it began with:
+      // a voice joining part-way would move everything after it.
+      this.#deferred.add(k);
+      if (line.audio !== undefined) {
+        void this.#narration.load(line.audio);
+      }
+      this.#wake();
+      return;
+    }
+    this.#deferred.delete(k);
+    this.#silent.delete(k);
     if (line?.alignment !== undefined) {
       this.#timeline = null;
       this.player.setTiming(
@@ -524,6 +628,7 @@ export class Playback {
    * goes on from there.
    */
   cue(index: number, at = 0): void {
+    this.#settleTiming();
     this.#stop();
     this.#held = index;
     this.#pausedAt = at;
@@ -696,6 +801,7 @@ export class Playback {
 
   /** Shows a chapter's end, with only its clocks moving. */
   hold(index: number): void {
+    this.#settleTiming();
     this.#overrides = {};
     this.#holds = new Map();
     this.#rest(index);
@@ -734,6 +840,8 @@ export class Playback {
    * differ, starting `at` seconds into `from`.
    */
   async play(from: number, to: number = from, at = 0): Promise<void> {
+    // Played again, a turn plays the voice it went without.
+    this.#settleTiming();
     // The turn after the one resting at its end follows on from it, so
     // its clocks carry on from what was shown; any other play starts
     // them afresh. Decided now, since the state changes below.
@@ -789,6 +897,7 @@ export class Playback {
       origin: this.#narration.now() - at,
       ended: false,
       waiting: false,
+      now: false,
     };
     this.#startChapter();
   }
@@ -873,6 +982,7 @@ export class Playback {
    * the last turn's end, where the play button replays.
    */
   seek(t: number): void {
+    this.#settleTiming();
     const tl = this.timeline();
     const { index, offset } = locate(tl, t);
     if (index < 0 || (this.#held < 0 && this.#run === null)) {
@@ -1120,6 +1230,17 @@ export class Playback {
           this.player.duration(run.index, "alone")
         : 0;
     const sched = this.player.schedule(run.index);
+    // Lines without audio as it begins play with captions to its end,
+    // and so do lines whose timing was put off when their audio came
+    // while it played them so (#deferred), until it is left.
+    this.#silent = new Set(
+      entry.lines
+        .filter(
+          (l) =>
+            l.audio === undefined || this.#deferred.has(`${entry.id}/${l.id}`),
+        )
+        .map((l) => `${entry.id}/${l.id}`),
+    );
     const note = { beat: entry.id, sent: false };
     this.#announcing = note;
     // Whether the narration sounds is known once its lines are
@@ -1132,7 +1253,9 @@ export class Playback {
         sched.lines.map((l) => ({
           start: l.start + cut,
           end: l.end + cut,
-          audio: entry.lines.find((x) => x.id === l.id)?.audio,
+          audio: this.#silent.has(`${entry.id}/${l.id}`)
+            ? undefined
+            : entry.lines.find((x) => x.id === l.id)?.audio,
         })),
         run.origin,
         // The turn's notes, on the same clock as its lines.
@@ -1179,17 +1302,22 @@ export class Playback {
    */
   async #awaitNarration(index: number, starting: object): Promise<void> {
     const waiting = () => this.#starting === starting && !this.#quiet(index);
-    while (waiting() && this.#coming(index)) {
+    while (waiting() && this.#now !== starting && this.#coming(index)) {
       this.#onItsWay = starting;
       this.#view.status(ON_ITS_WAY);
+      this.#tellWaiting();
       await this.#changed();
     }
-    if (waiting()) {
+    if (waiting() && this.#now !== starting) {
       await this.#narration.ready(this.#keys(index));
     }
     if (this.#onItsWay === starting) {
       this.#onItsWay = null;
       this.#view.status(null);
+      this.#tellWaiting();
+    }
+    if (this.#now === starting) {
+      this.#now = null;
     }
   }
 
@@ -1204,6 +1332,7 @@ export class Playback {
     }
     this.#run = null;
     this.#follow();
+    this.#tellWaiting();
   }
 
   /**
@@ -1228,11 +1357,14 @@ export class Playback {
       // A turn that just arrived may still be getting its voice: hold
       // the last frame while the server says it is on its way, rather
       // than play it silent.
-      if (!this.#voiced(run.index + 1)) {
+      if (!run.now && !this.#voiced(run.index + 1)) {
         run.waiting = true;
         this.#view.status(ON_ITS_WAY);
+        this.#tellWaiting();
         return true;
       }
+      // Leaving the chapter: the voice it played without plays next time.
+      this.#settleTiming();
       const waited = run.waiting;
       if (waited) {
         this.#view.status(null);
@@ -1246,9 +1378,12 @@ export class Playback {
       run.origin = waited ? this.#narration.now() : run.origin + duration;
       run.ended = false;
       run.waiting = false;
+      run.now = false;
+      this.#tellWaiting();
       this.#startChapter();
       return false;
     }
+    this.#settleTiming();
     this.#rest(run.index);
     // Rested from the moment it ended, not from this tick, which can
     // come late.

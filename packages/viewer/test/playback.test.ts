@@ -71,6 +71,8 @@ function harness() {
   const states: PlayState[] = [];
   /** What the view's status said, in order, null for nothing. */
   const statuses: (string | null)[] = [];
+  /** What the view was told of waiting for a voice, in order. */
+  const waits: boolean[] = [];
   const p = new Playback(
     new Player(shaper),
     narration as unknown as Narration,
@@ -80,6 +82,9 @@ function harness() {
       caption: () => undefined,
       status: (text) => {
         statuses.push(text);
+      },
+      waiting: (on) => {
+        waits.push(on);
       },
       chapter: () => undefined,
       position: (t, _total, state) => {
@@ -106,6 +111,7 @@ function harness() {
     positions,
     states,
     statuses,
+    waits,
     tick,
     narration,
   };
@@ -849,5 +855,88 @@ void suite("Playback, waiting for a voice on its way", () => {
     voiceArrives(p, "b1");
     await again;
     assert.ok(p.playing);
+  });
+});
+
+void suite("Playback, Play pressed while a voice is on its way", () => {
+  void test("plays the turn at once with captions, keeps its timing as it plays, and plays the voice the next time", async () => {
+    const { p, clock, statuses, waits, narration, tick } = harness();
+    p.speech = true;
+    p.add(structuredClone(NEW_B1), undefined);
+    p.speaking = ["b1/l1"];
+    const playing = p.play(0);
+    await flush();
+    assert.equal(p.waitingForVoice, true);
+    assert.deepEqual(waits, [true], "told it waits");
+    const estimated = p.duration(0);
+    p.playNow();
+    await playing;
+    assert.ok(p.playing, "at once");
+    assert.equal(p.waitingForVoice, false);
+    assert.deepEqual(waits, [true, false]);
+    assert.equal(statuses.at(-1), null);
+    assert.deepEqual(narration.voices, [[undefined]], "with captions");
+    // Its voice arrives part-way: it plays on as it began, on the same
+    // timing, its line still captions only.
+    clock.now = 0.3;
+    tick();
+    voiceArrives(p, "b1");
+    assert.equal(p.duration(0), estimated, "the timing it began with");
+    assert.equal(p.captionsOnly("b1", "l1"), true);
+    clock.now = estimated + 0.1;
+    tick();
+    assert.equal(p.playing, false, "to its end");
+    // Played again, it plays its voice, on the voice's timing.
+    await p.play(0);
+    assert.deepEqual(narration.voices.at(-1), ["audio/b1-l1"], "voiced");
+    assert.notEqual(p.duration(0), estimated);
+    assert.equal(p.captionsOnly("b1", "l1"), false);
+  });
+
+  void test("a pause and a resume keep the captions; a seek back plays the voice", async () => {
+    const { p, clock, narration, tick } = harness();
+    p.speech = true;
+    p.add(structuredClone(NEW_B1), undefined);
+    p.speaking = ["b1/l1"];
+    const playing = p.play(0);
+    await flush();
+    p.playNow();
+    await playing;
+    clock.now = 0.2;
+    tick();
+    p.pause();
+    // Its voice arrives while it is paused part-way.
+    voiceArrives(p, "b1");
+    p.resume();
+    assert.deepEqual(narration.voices.at(-1), [undefined], "still captions");
+    p.seek(0);
+    assert.deepEqual(narration.voices.at(-1), ["audio/b1-l1"], "voiced");
+  });
+
+  void test("a run held at a turn's end for the next one's voice plays it at once, with captions", async () => {
+    const { p, clock, sent, narration, waits, tick } = harness();
+    p.speech = true;
+    p.add(structuredClone(NEW_B1), undefined);
+    voiceArrives(p, "b1");
+    await p.play(0, 1);
+    p.add(structuredClone(NEW_B2), undefined);
+    p.speaking = ["b2/l1"];
+    p.extend(1);
+    clock.now = p.duration(0) + 1;
+    tick();
+    assert.equal(p.current, 0, "held");
+    assert.equal(p.waitingForVoice, true);
+    p.playNow();
+    tick();
+    await flush();
+    assert.equal(p.current, 1, "b2 at once");
+    assert.ok(p.playing);
+    assert.equal(p.waitingForVoice, false);
+    assert.deepEqual(waits, [true, false]);
+    assert.deepEqual(narration.voices.at(-1), [undefined], "with captions");
+    assert.deepEqual(
+      sent.map((e) => `${e.kind} ${e.beat}`),
+      ["play b1", "ended b1", "play b2"],
+    );
   });
 });
