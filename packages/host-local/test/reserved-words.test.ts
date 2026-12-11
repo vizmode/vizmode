@@ -144,17 +144,14 @@ void suite("a layout added before its items", () => {
 });
 
 void suite("a draft answers every problem it can find at once", () => {
-  void test("words to draw at, the beat's own errors, component edits and its shape", async () => {
+  void test("the beat's own errors, component edits and its shape", async () => {
     const s = await session();
     const r = await s.draft({
       draft: true,
-      at: [3],
       script: [{ say: "A dot." }, { add: { id: "d", use: "Dott" } }],
     });
     const errors = r.ok ? "" : r.errors.join("\n");
     assert.match(errors, /Dott/);
-    // What it could not draw is a note beside the errors, never one (#188).
-    assert.match((r.notes ?? []).join("\n"), /^at: .*got \[3\]/m);
     assert.ok(
       (
         await s.submit({

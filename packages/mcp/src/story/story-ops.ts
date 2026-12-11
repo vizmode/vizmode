@@ -230,6 +230,7 @@ const LISTED: ReadonlySet<ViewerMessage["type"]> = new Set([
   "beat",
   "replace",
   "remove",
+  "beats",
   "reset",
   "story",
 ]);

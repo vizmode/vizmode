@@ -116,12 +116,13 @@ void suite("pictures to judge text by", () => {
     // and a label under each, 56.
     const swept = await s.frame({ sweep: { k: [1, 2] }, region });
     assert.deepEqual(size(swept.png), [1600, 597 + 56]);
+    const d = await s.draft(
+      { ...beat, replace: "b1", draft: true },
+      { width: 1600, region },
+    );
+    assert.ok(d.ok, d.ok ? "" : d.errors.join("\n"));
     for (const ask of [{}, { at: ["rises"] }, { sweep: { k: [1, 2] } }]) {
-      const d = await s.draft(
-        { ...beat, ...ask, replace: "b1", draft: true },
-        { width: 1600, region },
-      );
-      assert.ok(d.ok, d.ok ? "" : d.errors.join("\n"));
+      await s.frame({ beat: d.draft!.id, ...ask, width: 1600, region });
     }
   });
 
@@ -237,7 +238,7 @@ void suite("pictures to judge text by", () => {
     );
   });
 
-  void test("a draft's sheet, at words or swept, draws the region in each tile", async () => {
+  void test("a draft's sheet at words or swept, drawn by scene_frame, draws the region in each tile", async () => {
     const id = "pictures-sheet";
     const s = await Session.open(
       id,
@@ -261,16 +262,16 @@ void suite("pictures to judge text by", () => {
     // each, and the region, 4 by 2.5 of the frame, 498; a label under
     // each is 56.
     const region = [4, 2, 8, 4.5] as const;
+    const d = await s.draft({ ...beat, draft: true });
+    assert.ok(d.ok, d.ok ? "" : d.errors.join("\n"));
     for (const ask of [{ at: ["appear"] }, { sweep: { k: [1, 2] } }]) {
-      const whole = await s.draft(
-        { ...beat, ...ask, draft: true },
-        { width: 1600 },
-      );
-      const part = await s.draft(
-        { ...beat, ...ask, draft: true },
-        { width: 1600, region },
-      );
-      assert.ok(whole.ok && part.ok, JSON.stringify(ask));
+      const whole = await s.frame({ beat: d.draft!.id, ...ask, width: 1600 });
+      const part = await s.frame({
+        beat: d.draft!.id,
+        ...ask,
+        width: 1600,
+        region,
+      });
       assert.deepEqual(size(whole.png), [1600, 448 + 56], JSON.stringify(ask));
       assert.deepEqual(size(part.png), [1600, 498 + 56], JSON.stringify(ask));
     }

@@ -1695,14 +1695,34 @@ export function startViewer(o: ViewerOptions): void {
     for (const v of state.libraries) {
       libraries.set(v.version, v);
     }
-    const ids = new Set(state.beats.map((b) => b.id));
-    while (p.entries.length > 0 && !ids.has(p.entries.at(-1)!.id)) {
+    mergeBeats(p, state.beats);
+    showVoice(p);
+  }
+
+  /**
+   * Takes the story's beats, in its order: the view's turns from the
+   * first whose id differs from the story's are taken back, last first,
+   * and the story's from there are added, so a beat added before the
+   * end, removed, moved or brought back plays where it now is; a turn
+   * that changed in place is put in place, and a line's voice that came
+   * meanwhile is taken.
+   */
+  function mergeBeats(p: Playback, beats: readonly BeatEntry[]): void {
+    let same = 0;
+    while (
+      same < p.entries.length &&
+      same < beats.length &&
+      p.entries[same]!.id === beats[same]!.id
+    ) {
+      same++;
+    }
+    while (p.entries.length > same) {
       removed(p, p.entries.at(-1)!.id);
     }
     const changes: { entry: BeatEntry; library: LibraryVersion | undefined }[] =
       [];
     const added: BeatEntry[] = [];
-    for (const entry of state.beats) {
+    for (const entry of beats) {
       const have = p.entries.find((e) => e.id === entry.id);
       if (have === undefined) {
         added.push(entry);
@@ -1737,7 +1757,6 @@ export function startViewer(o: ViewerOptions): void {
     for (const entry of added) {
       p.add(copy(entry), libraries.get(entry.library));
     }
-    showVoice(p);
   }
 
   /**
@@ -1956,6 +1975,14 @@ export function startViewer(o: ViewerOptions): void {
       case "remove":
         removed(p, m.beat);
         break;
+      case "beats": {
+        for (const v of m.libraries) {
+          libraries.set(v.version, v);
+        }
+        mergeBeats(p, m.entries);
+        grew(p, null);
+        break;
+      }
       case "line": {
         const entry = p.entries.find((e) => e.id === m.beat);
         const line = entry?.lines.find((l) => l.id === m.line);

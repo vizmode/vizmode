@@ -474,8 +474,14 @@ void suite(
             })
           ).text,
         );
+        // Its only beat taken out, the story is empty again.
         assert.equal(
-          (await call(ada.client, "scene_reset", { session: reset })).isError,
+          (
+            await call(ada.client, "scene_beat", {
+              session: reset,
+              remove: "b1",
+            })
+          ).isError,
           false,
         );
         await viewPage(ada.browser, `/s/${committed}`);

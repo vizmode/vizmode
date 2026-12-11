@@ -112,7 +112,7 @@ export default component({
     assert.ok(passing.ok);
     assert.deepEqual(passing.warnings, []);
     assert.deepEqual(passing.notes, [
-      `Staged changes in b4, and b1 would look different with the new one, so it keeps the Staged it was committed with. To bring every beat from Staged's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it`,
+      `Staged changes in b4, and b1 would look different with the new one, so it keeps the Staged it was committed with. To bring every beat from Staged's first use to the new one, send the change with a "replace" of the beat that first uses it`,
     ]);
     assert.equal(s.record.beats[0]!.library, b3!.library);
   });
@@ -175,7 +175,7 @@ export default component({
     assert.deepEqual(r.warnings, []);
     assert.equal(
       r.notes?.[0],
-      `Disc changes in b3, and b1–b2 would look different with the new one, so they keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition. To bring every beat from Disc's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it`,
+      `Disc changes in b3, and b1–b2 would look different with the new one, so they keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition. To bring every beat from Disc's first use to the new one, send the change with a "replace" of the beat that first uses it`,
     );
     // They do: b1's end draws the disc at its old size, b3's at the new.
     const width = async (beat: string) => {
@@ -218,7 +218,7 @@ export default component({
       return r.notes ?? [];
     };
     const told = (beat: string) =>
-      `Disc changes in ${beat}, and b1–b2 would look different with the new one, so they keep the Disc they were committed with. To bring every beat from Disc's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it`;
+      `Disc changes in ${beat}, and b1–b2 would look different with the new one, so they keep the Disc they were committed with. To bring every beat from Disc's first use to the new one, send the change with a "replace" of the beat that first uses it`;
     assert.deepEqual(await notes(2), [told("b3")]);
     // b1 and b2 were out of step already, and were told so; the beats
     // since, which draw no disc, take each new Disc without a word.
@@ -1081,7 +1081,7 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
     for (const [poster, error] of [
       [
         { beat: "b9" },
-        /story\.poster\.beat: there is no beat "b9"; name a committed beat \(b1, b2\)/,
+        /story\.poster\.beat: there is no beat "b9"; name a beat of the story \(b1, b2\)/,
       ],
       [
         { beat: "b1", at: "glows" },
@@ -1235,7 +1235,7 @@ void suite("Editing committed beats", () => {
     );
     assert.match(
       errors.at(-1)!,
-      /^the beats after b1 stay as they were committed and must still work after it\. Keep in b1 what they use .* remove them from the latest back with scene_remove_beat, replace b1, and commit them again$/,
+      /^the beats after b1 stay as they were committed and must still work after it\. Keep in b1 what they use .* or change them in the same call, which is checked as one: \{"beats": \[\{"replace": "b1", …\}, \{"replace": "<a later beat>", "edits": \[\.\.\.\]\}\]\}$/,
     );
     // A draft says the same, and commits nothing.
     const checked = await s.draft({ ...beat, draft: true });
@@ -1246,11 +1246,11 @@ void suite("Editing committed beats", () => {
     assert.equal(JSON.stringify(stored.record), before);
 
     assert.deepEqual(errorsOf(await s.submit({ replace: "b9", script: [] })), [
-      'replace: there is no beat "b9"; the beats are b1 to b3',
+      'replace: there is no beat "b9"; the beats are b1, b2, b3',
     ]);
     assert.match(
       errorsOf(await s.submit({ replace: 6, script: [] }))[0]!,
-      /^replace: give the id of a committed beat, such as "b6"/,
+      /^replace: the id of a beat, as the outline names it, such as "fetch" or "b3"/,
     );
   });
 
@@ -1367,7 +1367,7 @@ void suite("Editing committed beats", () => {
       errorsOf(
         await s.submit({ replace: "b9", edits: [{ old: "a", new: "b" }] }),
       ),
-      ['replace: there is no beat "b9"; the beats are b1 to b3'],
+      ['replace: there is no beat "b9"; the beats are b1, b2, b3'],
     );
     assert.equal(JSON.stringify(s.record), before);
     assert.equal(channel.sent.length, sent);
@@ -1540,23 +1540,26 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     );
   });
 
-  void test("removes only the latest beat, and the next beat takes its id", async () => {
+  void test("removes any beat whose removal the beats after it survive, and the next beat takes the next bN", async () => {
     const { s, channel } = await threeBeats();
-    assert.deepEqual(await s.remove("b2"), {
-      ok: false,
-      errors: [
-        'b2 is not the latest beat, and only the latest can be removed: b3 builds on it. To fix b2, replace it: scene_beat with "replace": "b2" and the whole beat, or "edits" to it. To take beats back, remove them one at a time from the latest, b3.',
-      ],
-    });
+    // b1 adds what b2 and b3 use, so taking it out is refused whole.
     const first = await s.remove("b1");
-    assert.match(first.ok ? "" : first.errors[0]!, /: b2 to b3 build on it\./);
+    assert.match(
+      first.ok ? "" : first.errors.join("\n"),
+      /^b2, as committed: /,
+    );
     const missing = await s.remove("b7");
     assert.deepEqual(missing.ok ? [] : missing.errors, [
-      'there is no beat "b7"; the latest is b3, and only the latest can be removed',
+      '"remove": "b7": there is no beat "b7"; the beats are b1, b2, b3',
     ]);
     const r = await s.remove("b3");
     assert.ok(r.ok);
-    assert.deepEqual(channel.sent.at(-1), { type: "remove", beat: "b3" });
+    const told = channel.sent.at(-1);
+    assert.ok(told?.type === "beats");
+    assert.deepEqual(
+      told.entries.map((e) => e.id),
+      ["b1", "b2"],
+    );
     assert.deepEqual(
       s.record.beats.map((b) => b.id),
       ["b1", "b2"],
@@ -1596,7 +1599,7 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     const empty = await session();
     assert.deepEqual(await empty.s.remove("b1"), {
       ok: false,
-      errors: ["nothing has been committed yet, so there is no beat to remove"],
+      errors: ['"remove": "b1": there is no beat "b1": the story has none yet'],
     });
   });
 
@@ -2427,69 +2430,55 @@ void suite("Drafting a beat over several param values", () => {
     ],
   };
 
-  void test("draws the end at each value, and names warnings only some show", async () => {
+  /** The beat kept as a draft, and its id, for scene_frame to sweep. */
+  const draftOf = async (s: Session, b: object): Promise<string> => {
+    const r = await s.draft({ ...b, draft: true });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    return r.draft!.id;
+  };
+
+  void test("scene_frame draws a draft's end at each value, and names warnings only some show", async () => {
     const { s } = await session();
-    const r = await s.draft({
-      ...beat,
-      draft: true,
-      sweep: { st: [0, 0.5, 1] },
-    });
-    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
-    if (!r.ok) {
-      return;
-    }
-    assert.deepEqual(r.sweep, ["st = 0", "st = 0.5", "st = 1"]);
+    const id = await draftOf(s, beat);
+    const r = await s.frame({ beat: id, sweep: { st: [0, 0.5, 1] } });
+    assert.match(
+      r.label,
+      /at each of st = 0; st = 0\.5; st = 1, as it would commit now$/,
+    );
     assert.deepEqual([...r.png.subarray(1, 4)], [...Buffer.from("PNG")]);
     // At 1 the dot sits at x = 8, on the frame's right edge; at 0 and
-    // 0.5, and at the beat's own end, it is well inside.
-    const swept = r.warnings.filter((w) => w.startsWith("at "));
-    assert.equal(swept.length, 1, r.warnings.join("\n"));
+    // 0.5 it is well inside.
+    const swept = (r.warnings ?? []).filter((w) => w.startsWith("at "));
+    assert.equal(swept.length, 1, (r.warnings ?? []).join("\n"));
     assert.match(swept[0]!, /^at st = 1: node "d": .*right edge/);
     assert.equal(s.record.beats.length, 0, "nothing is committed");
   });
 
-  void test("notes a sweep of what the beat does not have, or of values it cannot take, and draws the rest", async () => {
+  void test("refuses a sweep of what the beat does not have, or of values it cannot take, saying what it takes", async () => {
     const { s } = await session();
-    const alone = "; so the picture is the beat's end alone";
-    const check = async (sweep: unknown) => {
-      const r = await s.draft({ ...beat, draft: true, sweep });
-      assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-      assert.equal(r.sweep, undefined);
-      assert.deepEqual(r.warnings, []);
-      return r.notes ?? [];
-    };
-    assert.deepEqual(await check({ sr: [1] }), [
-      `sweep: the beat has no param "sr"; its params: st${alone}`,
-    ]);
-    assert.deepEqual(await check({ st: [0.5, 2, "x"] }), [
-      `sweep.st: 2, "x" are not numbers from 0 to 1, the range of "st"${alone}`,
-    ]);
-    assert.deepEqual(await check({ st: [] }), [
-      `sweep.st: a list of values, such as [1, 1.5, 2]${alone}`,
-    ]);
-    assert.deepEqual(
-      await check({ st: Array.from({ length: 25 }, (_, i) => i / 25) }),
-      [`sweep: 25 = 25 pictures; ask for at most 24${alone}`],
+    const id = await draftOf(s, beat);
+    const refused = (sweep: unknown, why: RegExp) =>
+      assert.rejects(s.frame({ beat: id, sweep }), why);
+    await refused(
+      { sr: [1] },
+      /sweep: the beat has no param "sr"; its params: st/,
     );
-    assert.match(
-      (await check([1, 2])).join(""),
-      /^sweep: \{"param": \[value, …\]\}/,
+    await refused(
+      { st: [0.5, 2, "x"] },
+      /sweep\.st: 2, "x" are not numbers from 0 to 1, the range of "st"/,
     );
-    // A param it has is swept, and the one it lacks left out.
-    const some = await s.draft({
-      ...beat,
-      draft: true,
-      sweep: { st: [0, 0.5], sr: [1] },
-    });
-    assert.ok(some.ok);
-    assert.deepEqual(some.sweep, ["st = 0", "st = 0.5"]);
-    assert.deepEqual(some.notes, [
-      `sweep: the beat has no param "sr"; its params: st; so the sheet leaves it out`,
-    ]);
+    await refused(
+      { st: [] },
+      /sweep\.st: a list of values, such as \[1, 1\.5, 2\]/,
+    );
+    await refused(
+      { st: Array.from({ length: 25 }, (_, i) => i / 25) },
+      /sweep: 25 = 25 pictures; ask for at most 24/,
+    );
     // A commit draws no picture, so it takes no sweep.
     assert.match(
       errorsOf(await s.submit({ ...beat, sweep: { st: [1] } })).join("\n"),
-      /^sweep: draws a draft's picture, and a commit draws none; send it beside "draft": true to draft this beat/,
+      /unknown key "sweep".*"sweep" goes to scene_frame/,
     );
   });
 
@@ -2527,17 +2516,10 @@ export default component({
 
   void test("a label's auto side holds across a sweep of the clock", async () => {
     const { s } = await session();
-    const r = await s.draft({
-      ...tub,
-      draft: true,
-      sweep: { t: [0, 1.3, 2.8, 4, 7] },
-    });
-    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
-    if (!r.ok) {
-      return;
-    }
+    const id = await draftOf(s, tub);
+    const r = await s.frame({ beat: id, sweep: { t: [0, 1.3, 2.8, 4, 7] } });
     assert.deepEqual(
-      r.warnings.filter((w) => w.includes("side to side")),
+      (r.warnings ?? []).filter((w) => w.includes("side to side")),
       [],
     );
   });

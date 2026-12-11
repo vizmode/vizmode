@@ -618,7 +618,7 @@ export function readPublicStory(value: unknown): PublicStory {
       const library = b["library"];
       if (
         typeof id !== "string" ||
-        !/^b\d+$/.test(id) ||
+        !/^[a-z][a-z0-9-]{0,63}$/.test(id) ||
         typeof b["scene"] !== "string" ||
         typeof b["committed"] !== "string" ||
         typeof library !== "number" ||

@@ -16,7 +16,7 @@
  * whose source is that key (scene's modules.ts). So it has the rules of
  * components: sending it again replaces it from that beat on, and the
  * beats before keep theirs; a draft holds its own until it commits;
- * `"from": "start"` brings every beat to it. Where components run, the
+ * sent with a replace of an earlier beat, it holds from there. Where components run, the
  * entry is a module giving the JSON (runnable), never the key.
  *
  * Pure: no Node or DOM APIs. Reading files is the host's

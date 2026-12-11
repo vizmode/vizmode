@@ -251,12 +251,27 @@ void suite("a session whose engine is elsewhere", () => {
           },
         },
       ],
-      sweep: { k: [0, 2] },
     };
     const a = await p.here.draft({ ...sweep, draft: true }, { width: 320 });
     const b = await p.there.draft({ ...sweep, draft: true }, { width: 320 });
     assert.ok(a.ok, JSON.stringify(a));
     assert.deepEqual(sameDraft(b), sameDraft(a));
+    // scene_frame sweeps each draft, by its id, the same here and there.
+    const sweptHere = await p.here.frame({
+      beat: a.draft!.id,
+      sweep: { k: [0, 2] },
+      width: 320,
+    });
+    const sweptThere = await p.there.frame({
+      beat: b.draft!.id,
+      sweep: { k: [0, 2] },
+      width: 320,
+    });
+    assert.equal(
+      sweptThere.label.replace(b.draft!.id, "d"),
+      sweptHere.label.replace(a.draft!.id, "d"),
+    );
+    assert.equal(p.svgThere.last, p.svgHere.last);
 
     for (const options of [
       {},
@@ -418,12 +433,16 @@ void suite("a session whose engine is elsewhere", () => {
         at: ["l2:stalls", "l2:expire"],
       },
     ];
-    for (const beat of beats) {
+    for (const { at, ...beat } of beats) {
       const p = await pair();
       const a = await p.here.draft({ ...beat, draft: true }, { width: 320 });
       const b = await p.there.draft({ ...beat, draft: true }, { width: 320 });
       assert.ok(b.ok, b.ok ? "" : b.errors.join("\n"));
       assert.deepEqual(sameDraft(b), sameDraft(a));
+      // The words drawn by scene_frame on each draft, the same both ways.
+      const x = await p.here.frame({ beat: a.draft!.id, at, width: 320 });
+      const y = await p.there.frame({ beat: b.draft!.id, at, width: 320 });
+      assert.deepEqual(y.labels, x.labels);
       assert.equal(p.svgThere.last, p.svgHere.last);
     }
   });
