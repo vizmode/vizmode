@@ -96,12 +96,16 @@ export interface UiState {
    * How Share shares the story, where it does: in the view itself
    * (ui/SharePopover.tsx), as in Claude; by the share sheet of the
    * site's page the view plays in; or, from anywhere else, by opening
-   * the story's page on the site, named here.
+   * the story's page on the site, named here. "asking" while the page
+   * around the view has yet to say whether it has a share sheet, when
+   * the bar shows no Share. Share also holds the story's downloads,
+   * where the view has any and the page has no sheet of its own.
    */
   readonly share:
     | { readonly by: "view"; readonly site: string }
     | { readonly by: "page" }
     | { readonly by: "site"; readonly site: string }
+    | { readonly by: "asking" }
     | null;
   /** The story's sources and the claims citing them; empty when it cites none. */
   readonly sources: StorySources;
