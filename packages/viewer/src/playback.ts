@@ -529,8 +529,9 @@ export class Playback {
   }
 
   add(entry: BeatEntry, library: LibraryVersion | undefined): void {
-    // A new turn is a need for any script's fonts that failed to load.
-    this.player.retryFonts();
+    // A new turn is a need for any part that failed to load: a
+    // script's fonts, MathJax.
+    this.player.retryFailed();
     this.#timeline = null;
     this.entries.push(entry);
     this.#pictures(entry);

@@ -6,5 +6,6 @@ public/
 fixtures/play/
 # Astro's generated types.
 .astro/
-# The live site's player chunks a deploy keeps serving (scripts/chunks.ts).
+# Where deploys before #212 kept the live site's chunks; a deploy now
+# keeps them in its own folder (scripts/build-dir.ts).
 kept-chunks/

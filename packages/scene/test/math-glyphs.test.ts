@@ -6,7 +6,7 @@
  */
 
 import assert from "node:assert/strict";
-import { suite, test } from "node:test";
+import { mock, suite, test } from "node:test";
 import { mathEngine } from "../src/math-engine.ts";
 import { MATH_FONT_FILES } from "../src/shape.ts";
 
@@ -21,55 +21,78 @@ void suite("MathJax's glyph files", () => {
         : import(specifier);
     };
 
-  void test("one that will not load leaves out only the formulas that need it, until it loads", async () => {
+  void test("one that will not load leaves out only the formulas that need it, and stays failed, with no clock, until a real need (#211)", async () => {
     let down = true;
-    const engine = mathEngine(
-      loader("double-struck", () => down),
-      MATH_FONT_FILES,
-      { retries: [0], againAfter: 0 },
-    );
-    await engine.preload();
-    // Other formulas typeset as ever.
-    engine.convert(String.raw`\frac{a}{b} + \mathcal{F}`, true);
-    const unloaded = (tex: string) => {
+    const asked: string[] = [];
+    const timers = mock.method(globalThis, "setTimeout");
+    try {
+      const engine = mathEngine(
+        loader("double-struck", () => down, asked),
+        MATH_FONT_FILES,
+      );
+      await engine.preload();
+      const tried = () =>
+        asked.filter((s) => s.endsWith("/double-struck.js")).length;
+      assert.equal(tried(), 1, "tried once");
+      // Other formulas typeset as ever.
+      engine.convert(String.raw`\frac{a}{b} + \mathcal{F}`, true);
+      const unloaded = (tex: string) => {
+        try {
+          engine.convert(tex, true);
+          return null;
+        } catch (e) {
+          return (e as { name?: string }).name ?? "error";
+        }
+      };
+      // Failed, it stays so, however often or late a formula asks.
+      const now = Date.now;
+      Date.now = () => now() + 3_600_000;
       try {
-        engine.convert(tex, true);
-        return null;
-      } catch (e) {
-        return (e as { name?: string }).name ?? "error";
+        for (let i = 0; i < 5; i++) {
+          assert.equal(unloaded(String.raw`\mathbb{A}`), "GlyphsNotLoaded");
+        }
+      } finally {
+        Date.now = now;
       }
-    };
-    assert.equal(unloaded(String.raw`\mathbb{A}`), "GlyphsNotLoaded");
-    // Back up: the next ask tries again, and once loaded it typesets.
-    down = false;
-    assert.equal(unloaded(String.raw`\mathbb{A}`), "GlyphsNotLoaded");
-    for (let i = 0; i < 50 && unloaded(String.raw`\mathbb{A}`) !== null; i++) {
-      await new Promise((r) => setTimeout(r, 10));
+      down = false;
+      assert.equal(unloaded(String.raw`\mathbb{A}`), "GlyphsNotLoaded");
+      assert.equal(tried(), 1, "no try of its own");
+      assert.equal(timers.mock.callCount(), 0, "no timer set");
+      // A real need: the next formula that needs it tries again, and waits.
+      assert.equal(engine.retry(), true);
+      let waited: unknown;
+      try {
+        engine.convert(String.raw`\mathbb{A}`, true);
+      } catch (e) {
+        waited = (e as { retry?: unknown }).retry;
+      }
+      assert.ok(waited instanceof Promise, "the formula waits for the file");
+      await waited;
+      assert.equal(unloaded(String.raw`\mathbb{A}`), null);
+      assert.equal(tried(), 2);
+      assert.equal(engine.retry(), false, "nothing failed is left");
+      assert.equal(timers.mock.callCount(), 0, "no timer set");
+    } finally {
+      timers.mock.restore();
     }
-    assert.equal(unloaded(String.raw`\mathbb{A}`), null);
   });
 
-  void test("are all loaded before the first formula, each tried again when it fails", async () => {
-    let failures = 2;
+  void test("are all loaded before the first formula, each tried once", async () => {
     const asked: string[] = [];
     const engine = mathEngine(
-      loader("double-struck", () => failures-- > 0, asked),
+      loader("double-struck", () => false, asked),
       MATH_FONT_FILES,
-      { retries: [0, 0, 0] },
     );
     await engine.preload();
-    assert.equal(
-      asked.filter((s) => s.endsWith("/double-struck.js")).length,
-      3,
-      "tried until it loaded",
-    );
     for (const file of MATH_FONT_FILES) {
-      assert.ok(
-        asked.some((s) => s.endsWith(`/${file}.js`)),
-        `${file} loaded`,
+      assert.equal(
+        asked.filter((s) => s.endsWith(`/${file}.js`)).length,
+        1,
+        `${file} loaded once`,
       );
     }
     // Typesetting waits on nothing now.
     engine.convert(String.raw`\mathbb{R} \mathcal{F} \to \sum`, true);
+    assert.equal(engine.retry(), false);
   });
 });

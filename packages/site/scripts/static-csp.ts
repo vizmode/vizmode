@@ -12,10 +12,11 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { headersWithHashes, scriptHashes } from "../src/security.ts";
+import { siteBuildDirs } from "./build-dir.ts";
 
-const client = fileURLToPath(new URL("../dist/client/", import.meta.url));
+/** dist/client, or a build for production's own (build-dir.ts). */
+const client = path.join(siteBuildDirs().out, "client");
 
 /** Every HTML file the build wrote, however deep. */
 async function pages(dir: string): Promise<string[]> {

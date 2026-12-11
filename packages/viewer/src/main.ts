@@ -76,11 +76,16 @@ startViewer({
     html: `${connection.base}/api/sessions/${session}/export.html`,
     video: `${connection.base}/api/sessions/${session}/export.mp4`,
   },
+  // A failure is the view's to say, and to try again at the next real
+  // need (viewer.ts's boot).
   fonts: async () =>
     Object.fromEntries(
       await Promise.all(
         Object.entries(FONT_FILES).map(async ([face, file]) => {
           const res = await fetch(connection.font(file));
+          if (!res.ok) {
+            throw new Error(`the fonts did not load (${res.status})`);
+          }
           return [face, new Uint8Array(await res.arrayBuffer())] as const;
         }),
       ),
@@ -100,7 +105,7 @@ startViewer({
         }
         return new Uint8Array(await res.arrayBuffer());
       });
-      // A failure is the shaper's to retry, a while later.
+      // A failure is the shaper's to retry, at its next need.
       bytes.catch(() => scriptFiles.delete(file));
       scriptFiles.set(file, bytes);
     }
