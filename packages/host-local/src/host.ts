@@ -18,6 +18,7 @@ import {
 import type { Shaper } from "@vizmode/scene";
 import { viewerBuild } from "./build.ts";
 import { EsbuildCompiler } from "./compiler.ts";
+import { FileData } from "./data-files.ts";
 import { FileImages } from "./image-files.ts";
 import { WebImages } from "./images.ts";
 import { ChildProcessEngine, LocalEngine } from "./child-engine.ts";
@@ -145,6 +146,7 @@ export function localHost(o: LocalHostOptions): Host {
     tts: o.tts,
     images: new WebImages(),
     imageFiles: new FileImages(),
+    dataFiles: new FileData(),
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
     ...(o.log === undefined ? {} : { log: o.log }),
     ...(o.fault === undefined ? {} : { fault: o.fault }),

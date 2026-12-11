@@ -5,6 +5,7 @@
  */
 
 import type { Library } from "@vizmode/scene/fold";
+import { isDataName } from "@vizmode/scene/fold";
 import type { Compiler } from "./host.ts";
 import type { TextEdit } from "./edits.ts";
 import { applyEdits, editError, editFailures, isTextEdit } from "./edits.ts";
@@ -138,6 +139,13 @@ export async function compileLibrary(
     if (source === null) {
       delete sources[name];
       delete compiled[name];
+      continue;
+    }
+    // The story's data is held by the key its JSON is stored under
+    // (data.ts), as source and code alike: nothing to compile.
+    if (isDataName(name)) {
+      sources[name] = source;
+      compiled[name] = source;
       continue;
     }
     // A retired name kept only for old stories is free to take: the

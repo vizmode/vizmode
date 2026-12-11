@@ -7,7 +7,12 @@
  */
 
 import type { Beat } from "@vizmode/scene/fold";
-import { isExpression, isModuleName } from "@vizmode/scene/fold";
+import {
+  isDataKey,
+  isDataName,
+  isExpression,
+  isModuleName,
+} from "@vizmode/scene/fold";
 import { audienceError } from "./audience.ts";
 import { categoryError } from "./categories.ts";
 import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
@@ -493,6 +498,16 @@ export function checkBeatShape(
       );
     } else {
       for (const [name, src] of Object.entries(input.library)) {
+        // The story's data, which a beat's "data" puts in its library
+        // under the key it is stored by (data.ts), never sent as such.
+        if (isDataName(name)) {
+          if (src !== null && (typeof src !== "string" || !isDataKey(src))) {
+            errors.push(
+              `library: "${name}" is the story's data, which goes in "data": {"${name.slice(5)}": …} beside "library"`,
+            );
+          }
+          continue;
+        }
         if (!COMPONENT_NAME.test(name) && !isModuleName(name)) {
           errors.push(
             `library: "${name}" is not a component name; use PascalCase for a component, like "LossBowl", or camelCase for a module of code your components share, like "palette"`,

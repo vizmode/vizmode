@@ -9,8 +9,9 @@
  * key, so nothing is voiced again; the component library with its
  * TypeScript sources, so a component can be edited; the story's name,
  * description, category, poster, lexicon, sources, the confidence its
- * citations take, whether it closes on a sources card, and audience; and the
- * pictures the beats show. Never what viewers did, the replies that
+ * citations take, whether it closes on a sources card, and audience; the
+ * pictures the beats show; and the data its components import, which
+ * the libraries name by key (data.ts). Never what viewers did, the replies that
  * showed it, its edit history, its drafts, components carried in and
  * not yet committed, pictures no beat had, or where a picture came from, which may be a
  * file on the author's computer.
@@ -26,9 +27,11 @@ import type { Audience, Confidence } from "@vizmode/scene/fold";
 import {
   AUDIENCES,
   CONFIDENCES,
+  isDataName,
   isModuleName,
   moduleImports,
 } from "@vizmode/scene/fold";
+import { dataKeys, dataNameOf } from "./data.ts";
 import type { CategoryId } from "./categories.ts";
 import { isCategoryId } from "./categories.ts";
 import type { ImageEntry, ImageType } from "./images.ts";
@@ -216,13 +219,16 @@ export function publicStory(record: SessionRecord): PublicStory {
  * of its beats. A word the beat no longer says leaves the player at
  * the beat's end, as it does an exported page.
  */
-export function publicContent(story: PublicStory): StoryContent {
+export function publicContent(
+  story: PublicStory,
+  json: (key: string) => string | undefined = () => undefined,
+): StoryContent {
   const p = story.poster;
   const poster =
     p !== undefined && story.beats.some((b) => b.id === p.beat)
       ? { beat: p.beat, at: p.at ?? "end" }
       : undefined;
-  return storyContent(story, poster);
+  return storyContent(story, poster, json);
 }
 
 function publicLine(l: LineEntry): LineEntry {
@@ -285,8 +291,8 @@ export function forkedRecord(
 /**
  * The assets a public form names, to carry with it to another
  * computer: each line's audio and the timing kept beside it (which
- * lets an edit that leaves a line's words alone keep its voice), and
- * each picture a beat shows.
+ * lets an edit that leaves a line's words alone keep its voice), each
+ * picture a beat shows, and the data its components import.
  */
 export function transferKeys(story: PublicStory): string[] {
   const keys = new Set<string>();
@@ -301,6 +307,9 @@ export function transferKeys(story: PublicStory): string[] {
       keys.add(image.key);
     }
   }
+  for (const key of dataKeys(story.libraries)) {
+    keys.add(key);
+  }
   return [...keys];
 }
 
@@ -309,7 +318,9 @@ export function ownComponents(story: PublicStory): string[] {
   const names = new Set<string>();
   for (const v of story.libraries) {
     for (const name of Object.keys(v.compiled)) {
-      names.add(name);
+      if (!isDataName(name)) {
+        names.add(name);
+      }
     }
   }
   return [...names].sort();
@@ -407,12 +418,14 @@ export function carryLibrary(
 export function carriedLine(c: Omit<Carried, "sources">): string {
   const names = [...c.named, ...c.needed];
   const modules = names.filter(isModuleName).length;
-  const components = names.length - modules;
+  const data = names.filter(isDataName).length;
+  const components = names.length - modules - data;
   const counts = [
     components === 0
       ? ""
       : `${components} ${components === 1 ? "component" : "components"}`,
     modules === 0 ? "" : `${modules} ${modules === 1 ? "module" : "modules"}`,
+    data === 0 ? "" : `${data} data ${data === 1 ? "set" : "sets"}`,
   ]
     .filter((p) => p !== "")
     .join(" and ");
@@ -421,7 +434,7 @@ export function carriedLine(c: Omit<Carried, "sources">): string {
   const needed =
     c.needed.length === 0
       ? ""
-      : `, with ${c.needed.join(", ")}, which ${c.named.length === 1 ? "it uses" : "they use"}`;
+      : `, with ${c.needed.map(nameOf).join(", ")}, which ${c.named.length === 1 ? "it uses" : "they use"}`;
   return `${counts} from ${from}: ${c.named.join(", ")}${needed}. They are carried: the next beat or draft draws with them, edits change them, and the next commit commits them.`;
 }
 
@@ -434,15 +447,23 @@ function drawnComponents(source: string): string[] {
   return [...out];
 }
 
-/** The session modules a source imports, `from "./name"`. */
+/**
+ * The session modules and data a source imports, `from "./name"` and
+ * `from "data:name"`.
+ */
 function sourceImports(source: string): string[] {
   const out = new Set<string>();
   for (const m of source.matchAll(
-    /\b(?:from|import)\s*["']\.\/([a-z][A-Za-z0-9]*)(?:\.ts)?["']/g,
+    /\b(?:from|import)\s*["'](?:\.\/([a-z][A-Za-z0-9]*)(?:\.ts)?|(data:[A-Za-z0-9][A-Za-z0-9._-]*))["']/g,
   )) {
-    out.add(m[1]!);
+    out.add(m[1] ?? m[2]!);
   }
   return [...out];
+}
+
+/** A library entry as a line names it: data as `data "coasts"`. */
+function nameOf(entry: string): string {
+  return isDataName(entry) ? `data "${dataNameOf(entry)}"` : entry;
 }
 
 /**

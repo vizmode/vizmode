@@ -6,6 +6,7 @@
  */
 
 import type { SessionRecord } from "@vizmode/core/hosted";
+import { dataKeys } from "@vizmode/core/hosted";
 import migration0001 from "../../migrations/media/0001-initial.sql";
 import migration0002 from "../../migrations/media/0002-held.sql";
 import type * as Story from "../story/story.ts";
@@ -18,9 +19,10 @@ const mediaMigrations: readonly Migration[] = [
 ];
 
 /**
- * The keys a record names: each line's narration audio, and the
- * pictures in the story's table and in each beat's. A key gets into a
- * record only through the session's own speech and pictures, keyed by
+ * The keys a record names: each line's narration audio, the pictures
+ * in the story's table and in each beat's, and the data its library
+ * versions import (core's data.ts). A key gets into a record only
+ * through the session's own speech, pictures and data, keyed by
  * content it had, so a record names nothing its author did not have.
  */
 function recordKeys(record: SessionRecord): Set<string> {
@@ -37,6 +39,9 @@ function recordKeys(record: SessionRecord): Set<string> {
   }
   for (const image of Object.values(record.images ?? {})) {
     keys.add(image.key);
+  }
+  for (const key of dataKeys(record.libraries)) {
+    keys.add(key);
   }
   return keys;
 }
