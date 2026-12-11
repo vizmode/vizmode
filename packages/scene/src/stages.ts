@@ -462,7 +462,7 @@ function rundownLayout(
 
 export const Checklist = component({
   describe:
-    'Numbered steps, as in a how-to, with the step under way highlighted and a check on each step done, all set by one number: "current", the step under way (1 is the first, 0 before any, one past the last when all are done). Set "current" to move on: the highlight slides to the next row while the check draws in. The numbers sit in badges of one width, so they line up. Each step is a part, s1, s2, … (or its "name"), so "list.s3" can be focused, pulsed or connected to; a step may be "text" or {"text", "name"}. "width" wraps long steps. "direction": "row" runs the steps across in one strip, as a rundown or an agenda does, the highlight sliding along it; with a "width", they share it in equal cells.',
+    'Numbered steps, as in a how-to, with the step under way highlighted and a check on each step done, all set by one number. "current" is the step under way (1 is the first, 0 before any, one past the last when all are done). Set "current" to move on: the highlight slides to the next row while the check draws in. The numbers sit in badges of one width, so they line up. Each step is a part, s1, s2, … (or its "name"), so "list.s3" can be focused, pulsed or connected to; a step may be "text" or {"text", "name"}. "width" wraps long steps. "direction": "row" runs the steps across in one strip, as a rundown or an agenda does, the highlight sliding along it; with a "width", they share it in equal cells.',
   props: checklistProps,
   arrivals: (props) => arrivalNames(props, "steps", "s"),
   render: (p, ctx) => {
@@ -1334,7 +1334,7 @@ function timelineLayout(p: TimelineProps, ctx: RenderContext): TimelineLayout {
 
 export const Timeline = component({
   describe:
-    'Dated events along an axis, their labels alternating above and below it, with a marker on the event reached, earlier ones dimmed, and later ones hidden until reached ("upcoming": "show" to show them). Advance it one step a beat by setting "current" (1 is the first event): the marker slides on and the next event appears. Events are {"date", "label", "when"?, "side"?, "name"?}: "date" is a number (a year, negative for BCE), "when" writes it otherwise. The axis is to scale in time; "breaks": [[from, to]] cuts a long empty stretch out, drawn as a break mark, or "spacing": "even" spaces events evenly. Each event is a part, e1, e2, … (or its "name"); @node.marker is the marker.',
+    'Dated events along an axis, their labels alternating above and below it, with a marker on the event reached. Earlier ones are dimmed, and later ones hidden until reached ("upcoming": "show" to show them). Advance it one step a beat by setting "current" (1 is the first event): the marker slides on and the next event appears. Events are {"date", "label", "when"?, "side"?, "name"?}: "date" is a number (a year, negative for BCE), "when" writes it otherwise. The axis is to scale in time; "breaks": [[from, to]] cuts a long empty stretch out, drawn as a break mark, or "spacing": "even" spaces events evenly. Each event is a part, e1, e2, … (or its "name"); @node.marker is the marker.',
   props: timelineProps,
   arrivals: (props) => arrivalNames(props, "events", "e"),
   render: (p, ctx) => {
@@ -1769,7 +1769,7 @@ function ticksOf(min: number, max: number, step: number): number[] {
 
 export const Bar = component({
   describe:
-    'Bars against a scale from "min" to "max", for a quantity and its floor: each bar grows from the baseline to its "value", or stacks contributions, "stack": [{"value", "label"?, "color"?}], one on another, as size + 2·index. "threshold" draws a dashed line across at a value, {"value", "label"?, "color"?} to label it, or a list of them. A value may read a param, and the bar rises and falls with it. "show" on a bar (true, false, or 0 to 1, often from a param) fades it in its place. Each bar is a part, b1, b2, … (or its "name"), and each stacked piece b1_1, b1_2, … (or its "name"); @node.b1Top is the top of a bar.',
+    'Bars against a scale from "min" to "max", for a quantity and its floor. Each bar grows from the baseline to its "value", or stacks contributions, "stack": [{"value", "label"?, "color"?}], one on another, as size + 2·index. "threshold" draws a dashed line across at a value, {"value", "label"?, "color"?} to label it, or a list of them. A value may read a param, and the bar rises and falls with it. "show" on a bar (true, false, or 0 to 1, often from a param) fades it in its place. Each bar is a part, b1, b2, … (or its "name"), and each stacked piece b1_1, b1_2, … (or its "name"); @node.b1Top is the top of a bar.',
   props: barProps,
   render: (p, ctx) => {
     const g = barLayout(p, ctx);

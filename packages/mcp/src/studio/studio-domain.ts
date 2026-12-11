@@ -160,10 +160,30 @@ export class StudioDomain extends DurableObject<Env> {
     return StudioOps.deleted({ context: required(this) }, storyId);
   }
 
-  async start(): Promise<string> {
+  /**
+   * A new explainer, for a tool call that names none from a client that
+   * has no conversation to say whose it is (service.ts). `shown` says
+   * the call is scene_show, whose view plays the explainer it makes, so
+   * a working call naming none after it can be told to name it instead
+   * of starting another that no view plays (shownLately).
+   */
+  async start(shown = false): Promise<string> {
     const storyId = await StudioOps.start({ context: required(this) });
+    if (shown) {
+      await this.ctx.storage.put(SHOWN, Date.now());
+    }
     await this.#tellCensus();
     return storyId;
+  }
+
+  /**
+   * Whether a scene_show naming no explainer started one within
+   * SHOWN_MS: a first reply's view, playing an explainer that a call
+   * naming none would miss.
+   */
+  async shownLately(): Promise<boolean> {
+    const at = await this.ctx.storage.get<number>(SHOWN);
+    return at !== undefined && Date.now() - at < SHOWN_MS;
   }
 
   has(storyId: string): boolean {
@@ -538,6 +558,16 @@ export class StudioDomain extends DurableObject<Env> {
 
 /** Where a deleted account's last sweep waits (closeLater). */
 const CLOSING = "closing";
+
+/** When a scene_show naming no explainer last started one (start). */
+const SHOWN = "shown";
+
+/**
+ * How long after such a scene_show a working call naming no explainer
+ * is told to name the one its view plays: an hour, longer than a first
+ * reply takes to write its beats.
+ */
+const SHOWN_MS = 60 * 60 * 1000;
 
 /** A last sweep waiting: whose, and how often it has failed. */
 interface Closing {

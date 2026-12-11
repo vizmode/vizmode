@@ -1722,3 +1722,64 @@ Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "P
 - The existing tests' readouts now carry ids. The parity tests (`remote.test.ts`, `model-text.test.ts`) compare two sessions' answers, so they leave the random id out.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,227 tests: 3,226 passed and 1 was skipped. Under full load, three timing tests (cli, census, view-limit) failed once; they pass alone, and passed in the run before. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e passed 27 of 27. The hosted e2e suites that commit beats (my-stories, pictures, publish, share-view, work-account, site-security, voice-minutes, unvoiced) passed 28 of 28.
+
+## Every standard component's key props in the manual, and the gaps feedback named (#198; 2026-12-10)
+
+On branch `issue-198-manual-props`, from main at 70cb18e1. Most of the 12 stories behind #198 guessed props or learned them from warnings: Callouts' `open`, `side` and `size`; Slider's `label`, `width` and format; Connector's and Row's props; Math's `colors` keys; Dial's `value` and `start`; Person's size; the Icon names.
+
+**The component lines.** Each standard component outside the core now has a line `Name(key props): what it is`, under the guide page that teaches it:
+- `KEY_PROPS` (`core/src/key-props.ts`) chooses the names, two to five a component, and an item's keys for a list of objects (`labels{to,text,side}`).
+- Everything else is read from the zod schema: a default (`size=0.3`, `align="center" (center|start|end)`), `?` for one that may be left out, a kind otherwise. Props that name nodes (`nodeProps`, `arranges`, `holds`) read `id` or `ids`.
+- A meaning is written only where the name and kind leave it unclear: Dial's `value` and `start`, Math's `colors`, Callouts' `open` and Icon's `name` ("one figures/things lists", which is how the manual gives the Icon names).
+- Above the list: "Not all: before a component's first use, scene_library {"names": ["Callouts", "Dial"]} gives every prop of each."
+- `core/test/key-props.test.ts` fails when a name or an item key is not in its schema, when a standard component has no entry, or when its line differs from what the schema gives.
+
+A sample:
+
+    diagrams/labels:
+      Callouts(labels: [{to, text, side?}], around?: id|ids, open?: string[] (nodes the leaders may cross), size=0.3): Labels for parts of a drawing: …
+    stages:
+      Dial(stages: [string|{…}], value=0 (turns from the first stage's start), start=90 (where that is, in degrees counterclockwise from the right)): The phase of a repeating cycle: …
+    interaction:
+      Slider(param: string, label?: string, width=3, stops?: [number|{…}], format?: string|{…}): A slider the user drags …
+
+**The budget.** The manual was 44,237 characters, 16,204 tokens (count_tokens, Opus 5.5), against `MANUAL_BUDGET`'s 45,000.
+- The props alone took it to 48,361 characters, 49,617 as the JSON content Claude Code measures.
+- That is too near the cut. This repo's transcripts show the largest scene_guide answer kept inline at 39,509 characters (42,026 as JSON), and the two persisted at 53.9 and 54.5 KB. The budget stays, so room was made:
+  - Each line drops its "(page)" tag, since the lines now sit under their page's heading.
+  - A few figures, effects and 3D props went.
+  - 23 long describes had their first sentence ended sooner, at the colon or semicolon that ran it on, some with a word or two to start the next ("It sets", "Its ports are"). Nothing was dropped, so the guides and `scene_library {"name"}` say what they said. Only the manual's line and scene_library's list, which take the first sentence, got shorter.
+- After: 44,851 characters (46,296 as JSON).
+- Tokens: about 16.4k, scaled from the first count. The props are denser in symbols than prose, so 16.4k to 16.8k is likelier. A second count_tokens call was refused, so the "after" figure is an estimate.
+
+**The gaps.** Each was checked against the code, and most were run, before it was written:
+- **Dial** (stages): `value` 0 is where the first stage begins, and each turn adds 1, whatever the spans. `start` is that place in degrees counterclockwise from the right (90, the top). `clockwise: false` turns the other way.
+- **keyframes()** (components): the ease goes in a third argument, `keyframes(frames, t, { ease: "linear" })`.
+  - A point blends, and so does a flat list of numbers or an object of named points.
+  - A list of points, `[[x, y], …]`, does not blend: it holds, then jumps (keyframes.ts' `between`, run).
+  - The guide says to key the points. Noted on #181, whose ask is to make such lists blend.
+- **Gradients** (components): `linear(from, to, stops)`, `radial(center, radius, stops, { focus? })`, `along(stops)`.
+- **raster()** (components): `{width, height?, colormap?, range?, smooth?, key?, at?, opacity?}`. It is one element with no parts. A Raster node's parts are `field` and `border`.
+- **edge()** (manual EXPRESSIONS, diagrams/graphs): it works in any prop or place that takes a point. Run on a Dot's `at`, a Line's `to` and an `origin`. A derived param cannot read it.
+- **Strands** (3d): `use("Strands", props, { key: "rope" })` gives parts `rope.<strand key>` (s0, s1, … by default) but no crossing anchors, which are the Strands node's own (run with `--parts`). A crossing's heights are read straight between the strand's two points either side of it, so the guide says to give a point at the crossing.
+- **A set of a number prop** (motion): it tweens through every value between. The set blends whole or not at all: a set that changes a word too morphs, the number with it (evaluate.ts' `lerpValue` over all the props). Props a component blends itself (a Person's pose and age) are apart.
+- **Person's size** (figures/people): a grown figure is 3.2 tall and 1.5 wide, a child of 8 is 2.2. It has no size prop, so place it `{"height": 2}` or `{"scale": 0.6}`. Its name shrinks with it, so give `labelSize` more (run: the check warns at 0.16).
+- **Math `colors`** (math): the keys are `\cssId` keys, never symbols. An inner keyed term's color wins, and a key no term has colors nothing (run).
+
+**The first reply's order.** "Why water is bent" asked how scene_show works before any session exists.
+- **Local:** a session is current from the server's start. scene_show writes its first reply on it, and the beats go there. `host-local/test/mcp.test.ts`'s "one view per reply" already asserts it.
+- **Hosted, 2025 protocol:** the conversation binds its explainer on its first working call, scene_show included, and the beat follows.
+- **Hosted, 2026 protocol, the bug:** a probe in workerd showed scene_show naming none started explainer A, and the beat naming none started explainer B. The view played A, which stayed empty, and the readout said the beat played in it. claude.ai's connector speaks 2026-07-28.
+- **The fix** (`service.ts`, `studio-domain.ts`): an unnamed scene_show from a view-showing client records when it started an explainer. For an hour after, an unnamed scene_beat, scene_check or scene_picture from such a client is refused, and nothing is made. The refusal says to pass the name on scene_show's "session:" line, or to call scene_show first.
+- **Unchanged:** clients without views (Claude Code), and calls that read.
+- **The manual** says that on a first reply scene_show comes before any beat and its "session:" line names the story, to pass where tools take a session.
+- **Tests:** `mcp/test/first-reply.test.ts` covers 2025, 2026 (refused, then landing in A), and a Claude Code conversation beside it.
+
+**Left open:**
+- On a later reply, a 2026 model that knows its explainer but calls scene_show unnamed still opens a view on a new, empty one. Its beats, named, go to the old one. The server cannot tell that call from a first reply.
+- A Math `colors` key that no term has is silent. A warning would name it.
+- Strands finds no crossing where two strands meet exactly at a shared point (`x0` is missing, and no gap is cut). It belongs with #204.
+
+**The hosted manual.** The hosted service folds with components made from a manifest, which have no schema. A first run of `model-text.test.ts` showed its lines with names alone. The manifest now carries each component's key props line (`ComponentManifest.keyProps`), as it carries its signature, so both hosts give the same manual.
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,282 tests: 3,281 passed and 1 was skipped. In the first full run, two cli tests timed out under load; they passed alone and in the second run. No test reached ElevenLabs or Anthropic.

@@ -864,7 +864,7 @@ const STRAIGHTEN = 0.25;
 
 export const Graph = component({
   describe:
-    'Lays out a directed graph in layers from its nodes and edges, with no placing by hand: each edge points down a layer or more ("direction": "right" for left to right), each layer is ordered to cross as few edges as it can, and edges are drawn between the layers, around the nodes in their way. Items may be any nodes, Boxes or small Code panels. An edge is "from->to", or {"from", "to", "label"?, "color"?, "dash"?}; an edge that closes a loop is drawn back up. Each edge is a part, "cfg.bb1->bb2", for focus, pulse and flow.',
+    'Lays out a directed graph in layers from its nodes and edges, with no placing by hand. Each edge points down a layer or more ("direction": "right" for left to right), each layer is ordered to cross as few edges as it can, and edges are drawn between the layers, around the nodes in their way. Items may be any nodes, Boxes or small Code panels. An edge is "from->to", or {"from", "to", "label"?, "color"?, "dash"?}; an edge that closes a loop is drawn back up. Each edge is a part, "cfg.bb1->bb2", for focus, pulse and flow.',
   props: graphProps,
   arranges: "items",
   structure: ["edges"],

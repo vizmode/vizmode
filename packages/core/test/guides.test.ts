@@ -78,7 +78,7 @@ void suite("guides", () => {
     const primer = manual(STANDARD_COMPONENTS);
     assert.match(primer, /\{"play": \{"notes": \["C4", "G4"\]/);
     assert.match(primer, /^ {2}sound: making the scene sound/m);
-    assert.match(primer, /^ {2}Tone: A sustained tone .* \(sound\)$/m);
+    assert.match(primer, /^sound:\n {2}Tone\([^\n]*\): A sustained tone /m);
   });
 
   void test("the guides teach what test sessions found missing", () => {
@@ -275,7 +275,7 @@ void suite("bodies", () => {
     );
     assert.match(
       manual(STANDARD_COMPONENTS),
-      /^ {2}Rig: Anything with a body, .* \(figures\/bodies\)$/m,
+      /^figures\/bodies:\n {2}Rig\(plan\?: [^\n]*\): Anything with a body, /m,
     );
   });
 

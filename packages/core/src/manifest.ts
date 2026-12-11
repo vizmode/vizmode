@@ -25,6 +25,7 @@ import type {
   Library,
 } from "@vizmode/scene/fold";
 import { BeatError, component } from "@vizmode/scene/fold";
+import { KEY_PROPS_LINE, keyProps } from "./key-props.ts";
 import { SIGNATURE, signature } from "./signature.ts";
 
 /** The hooks a fold calls, each with the props as the beat writes them. */
@@ -42,6 +43,8 @@ export type HookName = (typeof HOOKS)[number];
 export interface ComponentManifest {
   /** As `signature` writes it, for the primer and scene_library. */
   readonly signature: string;
+  /** As `keyProps` writes it, for the manual's line, if it has one. */
+  readonly keyProps?: string;
   readonly describe?: string;
   readonly arranges?: string;
   readonly holds?: string;
@@ -113,8 +116,10 @@ const PENDING: Readonly<Record<HookName, unknown>> = {
 export function describeLibrary(library: Library): LibraryManifest {
   const out: Record<string, ComponentManifest> = {};
   for (const [name, c] of library) {
+    const key = keyProps(name, c);
     out[name] = {
       signature: signature(name, c),
+      ...(key === undefined ? {} : { keyProps: key }),
       ...(c.describe === undefined ? {} : { describe: c.describe }),
       ...(c.arranges === undefined ? {} : { arranges: c.arranges }),
       ...(c.holds === undefined ? {} : { holds: c.holds }),
@@ -174,8 +179,12 @@ export function manifestLibrary(
 ): Library {
   const out = new Map<string, Component>();
   for (const [name, m] of Object.entries(manifest)) {
-    const spec: ComponentSpec<unknown> & { [SIGNATURE]: string } = {
+    const spec: ComponentSpec<unknown> & {
+      [SIGNATURE]: string;
+      [KEY_PROPS_LINE]?: string;
+    } = {
       [SIGNATURE]: m.signature,
+      ...(m.keyProps === undefined ? {} : { [KEY_PROPS_LINE]: m.keyProps }),
       props: z.unknown(),
       render: () => {
         throw new Error(

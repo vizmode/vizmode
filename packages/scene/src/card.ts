@@ -142,7 +142,7 @@ function layout(p: Props, ctx: RenderContext): CardLayout {
 
 export const Card = component({
   describe:
-    'A card of type in three ranks, left-aligned beside an accent edge: a small "kicker" above (what kind of thing this is), the "headline", and a "deck" under it saying more; only the headline is needed. "width" (6) wraps the lines; "size" (0.5) is the headline\'s, the kicker and deck set in proportion, never below legible; "color" the accent. Change the words with a set: "style": "roll" rolls what changed up into place, "fade" crossfades it where it stands, and with neither a new headline crossfades. "height" holds the panel still as the words change; without it the card fits its text. "card.headline", "card.kicker" and "card.deck" are parts.',
+    'A card of type in three ranks, left-aligned beside an accent edge. It sets a small "kicker" above (what kind of thing this is), the "headline", and a "deck" under it saying more; only the headline is needed. "width" (6) wraps the lines; "size" (0.5) is the headline\'s, the kicker and deck set in proportion, never below legible; "color" the accent. Change the words with a set: "style": "roll" rolls what changed up into place, "fade" crossfades it where it stands, and with neither a new headline crossfades. "height" holds the panel still as the words change; without it the card fits its text. "card.headline", "card.kicker" and "card.deck" are parts.',
   props,
   fixes: { sizes: { kicker: "size", headline: "size", deck: "size" } },
   render: (p, ctx) => {

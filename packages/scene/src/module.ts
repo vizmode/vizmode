@@ -401,7 +401,7 @@ function tint(color: string, strength: number): string {
 
 export const Module = component({
   describe:
-    'A box with named ports on its sides, for architecture diagrams: "ports": {"left": ["http"], "right": ["db", "events"], "top": [...], "bottom": [...]}, each drawn as a small square on its side with its name inside. Each port is a part, "api.db", for Connectors, which meet it head on, and for Graph edges ("api.db->store.sql"). label, caption, color; width and height override the size it takes from its label and ports.',
+    'A box with named ports on its sides, for architecture diagrams. Its "ports" are {"left": ["http"], "right": ["db", "events"], "top": [...], "bottom": [...]}, each drawn as a small square on its side with its name inside. Each port is a part, "api.db", for Connectors, which meet it head on, and for Graph edges ("api.db->store.sql"). label, caption, color; width and height override the size it takes from its label and ports.',
   props: moduleProps,
   render: (p, ctx) => {
     const m = layOut(p, ctx);

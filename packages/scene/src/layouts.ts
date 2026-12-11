@@ -152,7 +152,7 @@ function groupTitle(p: GroupProps): TextElement | null {
 
 export const Group = component({
   describe:
-    'A titled frame around other nodes: lays them out in a row (or "direction": "column"), sizes itself to them plus "pad", and puts the title in its top-left corner ("titleSide": "bottom", or "left" or "right" to run it up or down that side). Nests: an item may be a Grid, a Row or another Group. Its items take no place of their own but a size.',
+    'A titled frame around other nodes. It lays them out in a row (or "direction": "column"), sizes itself to them plus "pad", and puts the title in its top-left corner ("titleSide": "bottom", or "left" or "right" to run it up or down that side). Nests: an item may be a Grid, a Row or another Group. Its items take no place of their own but a size.',
   props: groupProps,
   arranges: "items",
   arrange: (p, sizes, ctx) => {
@@ -249,7 +249,7 @@ function titled(
  */
 export const Bundle = component({
   describe:
-    'Holds other nodes as one layer and draws nothing: its "opacity" fades them all as one picture, with no overlap showing through, a focus on it lights them all, and removing or carrying it takes them along. For nodes placed freely, a figure and its Callouts; they keep their own places and ids. It takes no "place"; its box is theirs, to place others against.',
+    'Holds other nodes as one layer and draws nothing. Its "opacity" fades them all as one picture, with no overlap showing through, a focus on it lights them all, and removing or carrying it takes them along. For nodes placed freely, a figure and its Callouts; they keep their own places and ids. It takes no "place"; its box is theirs, to place others against.',
   props: z.object({
     items: z.array(z.string()),
   }),
@@ -462,7 +462,7 @@ function pairsOf(pairs: readonly [string, string][]): string {
 
 export const Cycle = component({
   describe:
-    'Lays out nodes evenly around a ring, the first at the top, clockwise unless "clockwise": false, with an arrow along the ring from each to the next and the last back to the first ("arrows": false for none). The arrows are keyed arc1, arc2, …; a flow along the Cycle runs once round.',
+    'Lays out nodes evenly around a ring, the first at the top, clockwise unless "clockwise": false. An arrow runs along the ring from each to the next and the last back to the first ("arrows": false for none). The arrows are keyed arc1, arc2, …; a flow along the Cycle runs once round.',
   props: cycleProps,
   arranges: "items",
   arrange: (p, sizes) => ring(p, sizes),
@@ -637,7 +637,7 @@ function quad(p: QuadrantProps, sizes: readonly Size[]): Quad {
 
 export const Quadrant = component({
   describe:
-    'Lays out up to four nodes as a two-by-two in reading order, in equal cells, with axes along the bottom (labeled by "x") and up the left ("y"), each pointing toward more. Cells are as large as the largest item; "width" and "height" make the whole at least that large, the cells growing to fill it.',
+    'Lays out up to four nodes as a two-by-two in reading order, in equal cells. Axes run along the bottom (labeled by "x") and up the left ("y"), each pointing toward more. Cells are as large as the largest item; "width" and "height" make the whole at least that large, the cells growing to fill it.',
   props: quadrantProps,
   arranges: "items",
   arrange: (p, sizes) => quad(p, sizes),
@@ -756,7 +756,7 @@ function stairs(p: StaircaseProps, sizes: readonly Size[]): Stairs {
 
 export const Staircase = component({
   describe:
-    'Lays out nodes as steps rising left to right, each on its own tread a "rise" above the last, with the steps drawn under them ("steps": false for none). The steps are keyed step1, step2, …, each arriving with its item.',
+    'Lays out nodes as steps rising left to right, each on its own tread a "rise" above the last. The steps are drawn under them ("steps": false for none). The steps are keyed step1, step2, …, each arriving with its item.',
   props: staircaseProps,
   arranges: "items",
   arrange: (p, sizes) => stairs(p, sizes),
@@ -837,7 +837,7 @@ const BAND_COLORS = ["teal", "blue", "gray", "purple", "orange", "green"];
 
 export const Bands = component({
   describe:
-    'Full-width bands behind a layered stack, listed top to bottom, each spanning the nodes in its "items" and meeting the next band halfway between, its label in the top-left corner; "line" draws a labeled dashed boundary along its top. Draws behind everything and moves nothing. Each band is a part, named by "name" or band1, band2, ….',
+    'Full-width bands behind a layered stack, listed top to bottom. Each spans the nodes in its "items" and meets the next band halfway between, its label in the top-left corner; "line" draws a labeled dashed boundary along its top. Draws behind everything and moves nothing. Each band is a part, named by "name" or band1, band2, ….',
   props: z.object({
     bands: z.array(bandSchema).min(1),
     pad: z.number().nonnegative().default(0.3),
