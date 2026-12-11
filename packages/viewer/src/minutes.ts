@@ -4,8 +4,8 @@
  * (packages/site/design/upgrade/DECISIONS.md): a quiet pill in the bar
  * while it matters, and its sheet. Plain functions the player's chrome
  * and the site's page, which opens the sheet on a phone, share. The
- * same pill says, in a view the unvoiced endpoint sent, that it plays
- * with captions only (BarPill's "unvoiced").
+ * same pill says, in a view the sandbox sent, that its new lines play
+ * with captions (BarPill's "sandbox").
  *
  * Nothing here guesses: every word is from the state the server sends.
  * Minutes are said whole and rounded down, so nothing promises a minute
@@ -23,16 +23,16 @@ export type MinutesPill = "low" | "out" | "voicing";
 
 /**
  * What the bar's pill shows: the owner's voice minutes, or, in a view
- * the unvoiced endpoint sent, that this version of VizMode plays with
- * captions only, and where its sheet's button leads.
+ * the sandbox sent, that this version of VizMode makes no narration,
+ * and where its sheet's button leads.
  */
 export type BarPill =
   | { readonly pill: MinutesPill; readonly voice: ViewerVoice }
-  | { readonly pill: "unvoiced"; readonly href: string };
+  | { readonly pill: "sandbox"; readonly href: string };
 
 /**
- * Where a view the unvoiced endpoint sent says narration comes from:
- * the site's page about adding VizMode, at its section on narration.
+ * Where a view the sandbox sent says narration comes from: the site's
+ * page about adding VizMode, at its section on narration.
  */
 export const NARRATION_PATH = "/mcp#narration";
 
@@ -42,13 +42,13 @@ export function barParts(b: BarPill): {
   readonly name: string;
   readonly sheet: MinutesSheet | null;
 } {
-  if (b.pill === "unvoiced") {
+  if (b.pill === "sandbox") {
     return {
       label: "Captions only",
-      name: "Captions only: this version of VizMode plays stories with captions",
+      name: "Captions only: this version of VizMode makes no narration",
       sheet: {
         title: "Captions only",
-        text: "This version of VizMode plays stories with captions. To hear them narrated, add VizMode as a custom connector instead: it takes a minute.",
+        text: "This version of VizMode makes no narration, so new lines play with captions. Narration recorded with the full VizMode still plays. To hear new lines narrated, add the full VizMode as a custom connector: it takes a minute.",
         primary: true,
         button: "Add narration",
         href: b.href,
@@ -60,6 +60,20 @@ export function barParts(b: BarPill): {
     name: pillName(b.pill, b.voice),
     sheet: sheetOf(b.pill, b.voice),
   };
+}
+
+/**
+ * Whether a story's turns have a line with no audio, which plays with
+ * captions: what the sandbox's pill is shown for. A story whose every
+ * line has narration, recorded where narration is made, plays it, and
+ * the sandbox's view says nothing.
+ */
+export function hasCaptionedLine(
+  entries: readonly {
+    readonly lines: readonly { readonly audio?: unknown }[];
+  }[],
+): boolean {
+  return entries.some((e) => e.lines.some((l) => l.audio === undefined));
 }
 
 /** The pill the voice state calls for, or null for none. */

@@ -39,7 +39,7 @@ import { McpSharing, McpSource } from "./mcp-source.ts";
 import { PortTransport, gatePort, gated } from "./port-transport.ts";
 import { hostInsets } from "./insets.ts";
 import { NARRATION_PATH } from "./minutes.ts";
-import { SIGNIN_META, SITE_META, UNVOICED_META, siteOf } from "./share.ts";
+import { SANDBOX_META, SIGNIN_META, SITE_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
 import type { FullscreenHost } from "./fullscreen.ts";
@@ -75,15 +75,15 @@ const SIGNIN =
   ) ?? undefined;
 
 /**
- * Where narration comes from, in a view the hosted service's unvoiced
- * endpoint sent, which says so in the page: the site's section on it,
+ * Where narration comes from, in a view the hosted service's sandbox
+ * sent, which says so in the page: the site's section on it,
  * which the player's "Captions only" sheet opens. Undefined elsewhere,
  * and wherever no site is named.
  */
 const CAPTIONS_ONLY =
   SITE !== null &&
   document
-    .querySelector(`meta[name="${UNVOICED_META}"]`)
+    .querySelector(`meta[name="${SANDBOX_META}"]`)
     ?.getAttribute("content") === "1"
     ? { href: new URL(NARRATION_PATH, SITE).toString() }
     : undefined;

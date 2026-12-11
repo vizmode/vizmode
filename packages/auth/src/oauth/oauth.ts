@@ -47,7 +47,7 @@ export function authorizationServer(env: Env): OAuthAuthorizationServer<Env> {
       key,
       server: new OAuthAuthorizationServer<Env>({
         issuer: env.VIZMODE_ISSUER,
-        // The root and the unvoiced endpoint. A client that names none,
+        // The root and the sandbox. A client that names none,
         // and a grant from before there were two, is the root's.
         resources: [...mcpResources(env)],
         defaultResource: mcpResource(env),
