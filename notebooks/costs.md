@@ -574,6 +574,10 @@ The captions (CC) button always opens a popover, as a television's subtitles but
 
 Merged with branch `sandbox-endpoint` (`/unvoiced` became `/sandbox`, commit `6ad02692`). Its mark (`sandbox.ts`'s `sandboxNow`) sets `Host.sandbox` in story-ops.ts's `hostOf`, and its view's meta tag (`SANDBOX_META`) the viewer's `sandbox` option. Its "Captions only" pill and sheet folded into the popover: the reason is its sheet's words, trimmed, and the action is the story's page, where its owner can narrate this story now, rather than the connector, which narrates only new lines. Its two closed paths stay closed: opening a story's session voices nothing for anyone (so the object's own work no longer needs a quiet opening), the alarm retries only `failed` lines, which a sandbox beat never has, and a report that spends no voice starts no auto top-up. `scene_view_narrate` is registered on both endpoints; through the sandbox it voices nothing.
 
+### Voices
+
+Merged with branch `voices-groundwork` (`84765db6`): each story has a voice, and each line records the voice that made it. A line narrated in another voice than the story's plays, in that voice; the story's narration counts it as `otherVoice`, and its cost with the rest. Where no line lacks narration, the popover says "2 lines are in another voice", with no reason, since one voice is all the catalog has. "Narrate this story" narrates those lines too, keeping their old audio, which plays, until the new lands; nothing else voices them.
+
 ### Left open
 
 - **A video download** (`narrate()` before export) still narrates the whole story as asked, spending minutes without showing the cost. It is the owner's own request, but not made where they see the cost.
