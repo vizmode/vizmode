@@ -10,3 +10,4 @@ export { SiteRpc } from "./site/site-rpc.ts";
 export { MemberRpc } from "./account/member-rpc.ts";
 export { ViewerRpc } from "./viewer/viewer-rpc.ts";
 export { ReviewWorkflow } from "./reviewer/review-workflow.ts";
+export { ScriptFontFiles } from "./engine/script-font-files.ts";

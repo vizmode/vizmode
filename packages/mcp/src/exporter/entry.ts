@@ -30,7 +30,7 @@ import cmItalic from "./fonts/NewCM10-BookItalic.otf";
 import wasm from "./harfbuzz.wasm";
 import type { Harfbuzz } from "./subset.ts";
 import { harfbuzz, subsetFont } from "./subset.ts";
-import { SCRIPT_FONT_FILES } from "../engine/script-fonts.ts";
+import type { ScriptFontsBinding } from "../engine/script-fonts.ts";
 
 const FONTS: Readonly<Record<string, ArrayBuffer>> = {
   "Inter-Regular.ttf": interRegular,
@@ -71,15 +71,19 @@ async function subset(text: string): Promise<Record<string, Uint8Array>> {
  */
 async function subsetScripts(
   text: string,
+  files: ScriptFontsBinding | undefined,
 ): Promise<Record<string, Uint8Array>> {
   hb ??= harfbuzz(wasm);
   const h = await hb;
   const out: Record<string, Uint8Array> = {};
   for (const { fonts, face, text: drawn } of storyScriptFaces(text)) {
     const file = fonts.faces[face]!;
-    const font = SCRIPT_FONT_FILES[file] ?? FONTS[file];
+    // The faces every player carries are this isolate's own; a
+    // script's whole font is fetched, only for a story written in it.
+    const font =
+      FONTS[file] ?? (await files?.file(`/fonts/${file}`)) ?? undefined;
     if (font === undefined) {
-      throw new Error(`no font ${file} in the exporter`);
+      throw new Error(`no font ${file} for the exporter`);
     }
     out[`${fonts.name}/${face}`] = subsetFont(
       h,
@@ -91,7 +95,9 @@ async function subsetScripts(
   return out;
 }
 
-export default class Exporter extends WorkerEntrypoint {
+export default class Exporter extends WorkerEntrypoint<{
+  readonly FONTS?: ScriptFontsBinding;
+}> {
   /** The story's page, as UTF-8, from the viewer's export template. */
   async page(template: ArrayBuffer, bundle: StoryBundle): Promise<Uint8Array> {
     const text = storyText(bundle);
@@ -100,7 +106,7 @@ export default class Exporter extends WorkerEntrypoint {
       new TextDecoder().decode(template),
       bundle,
       fonts,
-      await subsetScripts(text),
+      await subsetScripts(text, this.env.FONTS),
     );
     return new TextEncoder().encode(html);
   }

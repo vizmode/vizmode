@@ -94,7 +94,8 @@ export const shellParts: ShellParts = {
   fonts,
   loadMathEngine: math,
   loadMathModule: async (specifier) => (await math()).loadMathModule(specifier),
-  // A failure is the shaper's to retry (scene's shape.ts), a while later.
+  // A failure is the shaper's to retry, at its next need (scene's
+  // shape.ts, retryFonts).
   scriptFace: (scriptFonts, face) => {
     const file = CHUNKS[scriptChunkKey(scriptFonts, face)];
     if (file === undefined) {
@@ -104,7 +105,9 @@ export const shellParts: ShellParts = {
     }
     let load = scriptFaces.get(file);
     if (load === undefined) {
-      load = loadOnce(async () => new Uint8Array(await fetched(file)));
+      // Tried again whenever the shaper asks again (its retryFonts),
+      // with no wait of the loader's own.
+      load = loadOnce(async () => new Uint8Array(await fetched(file)), 0);
       scriptFaces.set(file, load);
     }
     return load();

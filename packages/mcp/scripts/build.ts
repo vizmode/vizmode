@@ -63,6 +63,7 @@ async function isolate(
   name: string,
   entry: string,
   plugins: Plugin[] = [],
+  define: Record<string, string> = {},
 ): Promise<void> {
   await build({
     entryPoints: [path.join(root, entry)],
@@ -84,6 +85,7 @@ async function isolate(
       "./lockup.svg",
     ],
     plugins,
+    define,
     logLevel: "warning",
     legalComments: "none",
     // An isolate's code is held as one string by the Worker that loads
@@ -114,7 +116,16 @@ function asciiOnly(code: string): string {
 }
 
 await fs.mkdir(dist, { recursive: true });
-await isolate("engine", "src/engine/entry.ts", [await mathFonts()]);
+// The engine draws a script from the player's chunk of each face,
+// fetched once a story draws from it (src/engine/script-fonts.ts): it
+// is told this build's chunks, as the players are.
+const chunkManifest = await fs.readFile(
+  path.join(root, "../viewer/dist-chunks/manifest.json"),
+  "utf8",
+);
+await isolate("engine", "src/engine/entry.ts", [await mathFonts()], {
+  __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(JSON.parse(chunkManifest)),
+});
 await isolate("raster", "src/raster/entry.ts");
 await isolate("compiler", "src/compiler/entry.ts");
 await isolate("exporter", "src/exporter/entry.ts");

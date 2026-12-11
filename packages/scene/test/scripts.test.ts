@@ -12,10 +12,8 @@ import { suite, test } from "node:test";
 import { bidiLevels, visualOrder } from "../src/bidi.ts";
 import {
   FONT_FILES,
-  FONT_LOAD_FAILED,
   PendingError,
   SCRIPT_FONTS,
-  ShapeError,
   createShaper,
   scriptFontsFor,
   scriptsIn,
@@ -250,24 +248,51 @@ void suite("shaping a script", () => {
     assert.equal(shaper.text("שלום", STYLE).glyphs.length, 4);
   });
 
-  void test("a face that fails to load leaves the text out for now, saying why", async () => {
+  void test("a face that fails to load stays failed, its letters left out and said, until a need tries again", async () => {
+    let online = false;
+    let asked = 0;
     const shaper = await createShaper({
       loadMathEngine: () => import("../src/math-engine.ts"),
       lazyMath: true,
       fonts,
-      loadScriptFace: () => Promise.reject(new Error("offline")),
+      loadScriptFace: async (s: ScriptFonts, face: string) => {
+        asked++;
+        if (!online) {
+          throw new Error("offline");
+        }
+        return read(s.faces[face]!);
+      },
     });
-    try {
-      shaper.text("שלום", STYLE);
-    } catch (err) {
-      assert.ok(err instanceof PendingError);
-      await err.ready;
-    }
-    assert.throws(
-      () => shaper.text("שלום", STYLE),
-      (err: unknown) =>
-        err instanceof ShapeError && err.message.includes(FONT_LOAD_FAILED),
+    const settled = async (text: string): Promise<Shaped> => {
+      for (;;) {
+        try {
+          return shaper.text(text, STYLE);
+        } catch (err) {
+          assert.ok(err instanceof PendingError);
+          await err.ready;
+        }
+      }
+    };
+    const failed = await settled("Shalom שלום");
+    assert.deepEqual(failed.unloaded, ["Hebrew"]);
+    assert.equal(failed.missing, undefined, "not a script no font draws");
+    assert.deepEqual(
+      failed.glyphs.map((g) => g.text).join(""),
+      "Shalom",
+      "the rest is drawn",
     );
+    // No clock tries again: every later frame draws it the same.
+    const tries = asked;
+    assert.deepEqual(shaper.text("Shalom שלום", STYLE).unloaded, ["Hebrew"]);
+    assert.deepEqual((await settled("עולם")).unloaded, ["Hebrew"]);
+    assert.equal(asked, tries);
+    // The connection's return, or a new turn, is the need that does.
+    online = true;
+    assert.equal(shaper.retryFonts(), true);
+    const drawn = await settled("Shalom שלום");
+    assert.equal(drawn.unloaded, undefined);
+    assert.equal(drawn.glyphs.length, 10);
+    assert.equal(shaper.retryFonts(), false, "nothing failed is left");
   });
 
   void test("without a way to load a script's fonts, its letters are missing", async () => {

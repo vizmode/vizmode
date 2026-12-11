@@ -872,6 +872,10 @@ export function startViewer(o: ViewerOptions): void {
       lazyMath: true,
       ...(o.scriptFace === undefined ? {} : { loadScriptFace: o.scriptFace }),
     });
+    // A script's fonts that failed to load are tried again when the
+    // connection comes back, as at a new turn (Playback's add) and on
+    // a reload: never by a clock.
+    addEventListener("online", () => shaper.retryFonts());
     const p = new Playback(new Player(shaper), narration, renderer, source, {
       caption: showCaption,
       status: (text) => store.set({ status: text }),

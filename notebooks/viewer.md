@@ -1096,7 +1096,8 @@ All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `N
 
 **Loaded only when a story uses them.** `SCRIPT_FONTS` (scene's `font-files.ts`) lists each script's faces and the code points each draws.
 - **Chunks.** Each face is a chunk of its own, cut to its code points and named by its digest, as the fonts and MathJax chunks are (`build-chunks.ts`, 62 chunks).
-- **Loading.** A face loads the first time the shaper needs it. Until then the frame is pending, as it is for MathJax. A face that fails to load leaves its text out for a while and says so (`FONT_LOAD_FAILED`), as a MathJax file does.
+- **Loading.** A face loads the first time the shaper needs it. Until then the frame is pending, as it is for MathJax.
+- **A face that fails to load** stays failed, as state, not on a clock. Its text is drawn without that script's letters, and the frame says so with a warning (`FONT_LOAD_FAILED`), which the player shows as its part-failed status. It is tried again only at a real need (`Shaper.retryFonts`): in a player, a new turn (Playback's `add`), the connection's return (`online`) or a reload; in the hosted engine, the next job. The texts drawn without it are then shaped again. The loaders keep no wait of their own: the chunk loader's `loadOnce` for a face retries at once when asked, and the local window drops a failed fetch. The base fonts and MathJax keep their timed retries, which this change leaves as they were.
 - **Choosing a face.** The shaper picks the face for a character from the ranges each face may draw, before it loads anything. So the choice is the same on the server, which reads whole files, and in every player, which loads the cut chunks. `font-parity.test.ts` now shapes every script both ways and gets the same keys, picture, boxes and issues.
 - **CJK slices.** CJK is too large to load whole (5 MB of brotli), so it comes in slices:
   - kana and punctuation (70 KB brotli);
@@ -1112,7 +1113,7 @@ All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `N
   - the site's player: chunks from the site, which serves and keeps every chunk the manifest names;
   - an exported page: each face the story's text needs, cut to the characters it writes (core's `storyScriptFaces`). A page with no other script carries none;
   - the video: the server's shaper, which draws the burned-in captions too;
-  - the hosted service: its engine and exporter isolates take the whole files as modules.
+  - the hosted service: its engine and exporter isolates fetch a face only when a story uses it, through a binding the service gives them (`env.FONTS`, `ScriptFontFiles` in mcp's `engine/script-font-files.ts`), which reads the service's static assets. The engine fetches the player's chunk by its digest, so it draws as the players do. The exporter fetches the whole file, so its cut is the same bytes as the local export's. Each keeps a face once loaded. A first version bundled the files as modules instead; it is measured below.
 
 **Shaping.**
 - **Right to left.** `bidi.ts` is a compact form of Unicode's bidirectional algorithm. A paragraph runs the way its first strong letter does. Numbers, and Latin inside Hebrew, run left to right. Neutrals take the direction around them. Each line's runs are reordered, and brackets are mirrored. Glyphs keep reading order, so keys and reveals follow the text.
@@ -1139,7 +1140,18 @@ All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `N
 - **First render of a Latin story.** `load-bench.ts` ran the site's player, alternating base and branch three times, five runs each. The bytes on the wire went from 1,211,368 to 1,216,807 (+5.4 KB), all of it the player's own file; no font or chunk more was fetched. The time to the first frame could not be told apart from the machine's noise: its load average was 150 to 200, from other sessions. The base painted in 455, 292 and 635 ms (medians of five), the branch in 283, 538 and 383 ms. A slowed run (`--cpu 4 --net fast4g`) taken earlier under less load painted in 1,996 ms before and 2,029 ms after, on bases a few commits apart.
 - **The cost of shaping Latin.** Measured as CPU time, which the load disturbs less: 2,000 different Latin sentences shaped with the base shaper and with the branch's, alternated ten times. They took 1,513 ms and 1,572 ms (medians), +4%, about 0.03 ms more a text. The new work is the pass that groups a letter with its marks and checks each script's fonts. The bidi and CJK line-break passes are skipped where a paragraph has no right-to-left or CJK letter.
 - **Script chunks, brotli at quality 9.** Phoenician 3 KB, Hebrew 7 KB, Gurmukhi 11 KB, Tamil 15 KB, Malayalam 25 KB, Kannada 31 KB, Telugu, Gujarati and Odia 40 KB each, Bengali 43 KB, Arabic 49 KB, Devanagari 55 KB, kana 70 KB, Greek's regular sans 9 KB, Cyrillic's 22 KB, IPA's 33 KB, common Hangul 191 KB, hieroglyphs 303 KB, cuneiform 346 KB, common ideographs 922 KB.
-- **The hosted Worker.** In the production deploy's dry run, `vizmode-mcp` grew from 27.71 MiB (9.32 MiB gzipped) to 36.67 MiB (15.68 MiB gzipped), of the 64 MiB allowed. That is the Noto files, held as Data modules for the engine and exporter isolates.
+- **The hosted Worker.** In the production deploy's dry run, `vizmode-mcp` is 27.78 MiB (9.34 MiB gzipped), against 27.71 (9.32) before. With the fonts bundled as modules, it was 36.67 MiB (15.68 MiB gzipped).
+- **The hosted isolates' memory** (mcp's `scripts/script-memory.ts`). The stack ran under `wrangler dev`, and workerd's inspector read the heap and buffers. Each story was checked, a frame drawn, then exported, in one explainer, after a full collection unless the reading is a peak. The base is `9e761af`.
+
+  | | base | fonts as modules | fonts on demand |
+  |---|---|---|---|
+  | English story, engine | 17.2 MB heap, 18.3 MB buffers | 17.3, 27.3 | 17.4, 18.4 |
+  | English story, exporter at its peak | 30.3, 18.5 | 30.4, 27.4 | 30.4, 18.5 |
+  | English story, exporter after | 0.5, 4.1 | 0.5, 13.1 | 0.5, 4.1 |
+  | every-script story, engine | 18.1, 18.3 (draws none of them) | 37.9, 27.3 | 27.4, 22.4 |
+  | every-script story, exporter at its peak | 32.8, 18.7 | 37.2, 28.6 | 37.0, 20.2 |
+
+  Data modules are resident: every isolate held the 9 MB of the scripts' fonts whether a story used them or not. Fetched on demand, an English story costs what it did before. The every-script story's check, on demand, raised no font warning, so the engine drew every script; the base's raised one for each.
 - **An exported page.** The every-script test story carries 54 faces, 383 KB (511 KB as base64). Most of it is the extended Latin, IPA, Greek and Cyrillic faces, every weight cut to a few letters, plus Devanagari's and Kannada's layout. Hebrew alone is 2.6 KB.
 
 **Verified.**
@@ -1156,12 +1168,18 @@ All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `N
 - `viewer/test/font-parity.test.ts` checks every script, whole files against cut chunks.
 - Core's `story.test.ts` checks which faces a page carries.
 - mcp's `subset.test.ts` checks that the hosted exporter cuts the scripts' faces to the same bytes as the local export, CJK without its alternates.
+- `scripts.test.ts` checks a face that fails to load: it stays failed, with no further try at later frames or texts, its letters left out and said, until `retryFonts`.
 - `host-local/e2e/scripts.e2e.ts`, in Chromium and WebKit, covers:
   - the local window: the scripts story, and an English one that fetches no script font;
   - an exported page from disk, with no network;
   - an MP4 with burned-in captions, one frame per captioned line.
 - `app.e2e.ts`'s "text in every script, in the in-chat view" covers the local server through the host, in Chromium and WebKit, and the hosted service from the site.
-- Build, check, lint (exit 0, no warnings) and the unit tests: 3,287, none failing. The e2e files `scripts` (3), `live` (20), `app` (30), `export` (7) and `video` (2) pass, none failing. `scripts.e2e.ts` failed twice at first while the machine's load average stood near 200: a press of Play landed while the window was still opening. Its waits now press Play until the story plays, as `app.e2e.ts`'s do.
+- **On the first version:** build, check, lint (exit 0, no warnings) and the unit tests, 3,287, none failing; and the e2e files `scripts` (3), `live` (20), `app` (30), `export` (7) and `video` (2), none failing.
+- **After the fonts on demand and the retry by state**, rebased on main at `9e761af`:
+  - build, check and lint (exit 0, no warnings);
+  - the unit tests: 3,298, the leak check (`temp.test.ts`) among them. Under load, `cli.test.ts` timed out and `voice-gate.test.ts` waited short; both passed when run alone (12 of 12);
+  - the e2e files `scripts` (3), `app` (30, the hosted service's views among them), `export` (7), and mcp's `sharing` (4), `share-view` (5) and `interface` (15), none failing.
+- A production deploy's `--dry-run` builds the site for production, and the unit tests then refuse to run until `pnpm build` is run again. `scripts.e2e.ts` failed twice at first while the machine's load average stood near 200: a press of Play landed while the window was still opening. Its waits now press Play until the story plays, as `app.e2e.ts`'s do.
 - **Looked at**, in every capture: right-to-left order, and numbers and mirrored parentheses in Hebrew and Arabic; Arabic joining; Devanagari's conjuncts (क्ष, न्द) and pre-base vowel signs; Bengali's and Gujarati's pre-base signs; and Kannada's conjunct (ನ್ನ). All of these were checked in the scene and in the captions. A probe of fontkit, before any of this was built, also showed the lam-alef ligature, Devanagari's reph and Tamil's two-part vowel shaped right. The video's Hebrew caption first set its words left to right; it now matches the player's.
 
 **Limits.**
@@ -1169,4 +1187,4 @@ All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `N
 - No Thai, Tibetan, Ethiopic, Georgian, Armenian, Sinhala or CJK Extension A and beyond: they are left out, and the check names them.
 - A right-to-left paragraph keeps the `align` it is given. The manual says to give it `"right"`.
 - An exported page carries only the script letters its story writes. A letter that a component makes as it runs, of a script the story never writes, is left out there.
-- The hosted engine and exporter isolates each hold 13 MB more of fonts as modules. Their memory was not measured.
+- On the hosted service, a face reaches an isolate through one more RPC to the service, the first time a story draws from it.

@@ -58,6 +58,11 @@ export interface Shaped {
   readonly parts: Readonly<Record<string, Box>>;
   /** Characters of text that no bundled font draws, left out. */
   readonly missing?: readonly string[];
+  /**
+   * The scripts whose fonts failed to load, by name, whose characters
+   * are left out until the shaper tries them again (Shaper.retryFonts).
+   */
+  readonly unloaded?: readonly string[];
 }
 
 /** A face chosen for a run of text, and the features it is shaped with. */
@@ -122,11 +127,11 @@ interface Placed {
   readonly slot: readonly [number, number];
 }
 
-/** A face of a script's fonts: loaded, on its way, or failed and when. */
+/** A face of a script's fonts: loaded, on its way, or failed, and why. */
 type FaceState =
   | { readonly font: fontkit.Font | null }
   | { readonly loading: Promise<unknown> }
-  | { readonly failed: string; readonly at: number };
+  | { readonly failed: string };
 
 /**
  * Characters that draw nothing on purpose, which no face needs to
@@ -138,20 +143,19 @@ const INVISIBLE = /^[\p{Cc}\p{Cf}︀-️]$/u;
 const CLUSTERED = /^(?:\p{M}|\u200c|\u200d)$/u;
 
 /**
- * What a text's error says when a script's font did not load: the text
- * is left out, and the rest of the picture drawn, until a later try
- * loads it. A viewer finds it by FONT_LOAD_FAILED, as by LOAD_FAILED.
+ * What a text's warning says when a script's font did not load: the
+ * text is drawn without that script's letters, and the rest of the
+ * picture whole, until a later need tries the font again
+ * (Shaper.retryFonts). A viewer finds it by FONT_LOAD_FAILED, as by
+ * LOAD_FAILED.
  */
 export const FONT_LOAD_FAILED =
-  "a font did not load, so this text is left out for now";
+  "a font did not load, so its letters are left out for now";
 
 /** Whether an issue's message says a part of the player did not load. */
 export function isUnloaded(message: string): boolean {
   return message.includes(LOAD_FAILED) || message.includes(FONT_LOAD_FAILED);
 }
-
-/** How long after a script's font failed to load a text tries again, in ms. */
-const FONT_AGAIN_AFTER = 10_000;
 
 /**
  * The faces of a script's fonts a text set in `o`'s style tries, in
@@ -308,6 +312,10 @@ export class Shaper {
   readonly #loadScriptFace: ShaperOptions["loadScriptFace"];
   /** Faces of script fonts, by script and face name. */
   readonly #scriptFaces = new Map<string, FaceState>();
+  /** The texts shaped without a face that failed, by cache key. */
+  readonly #unloadedTexts = new Set<string>();
+  /** The scripts a face failed for in the text being shaped. */
+  #unloaded = new Set<string>();
 
   /**
    * `loadEngine` makes MathJax's document, on the first formula;
@@ -375,7 +383,34 @@ export class Shaper {
     }
     const shaped = this.#shapeText(text, o);
     this.#textCache.set(id, shaped);
+    if (shaped.unloaded !== undefined) {
+      this.#unloadedTexts.add(id);
+    }
     return shaped;
+  }
+
+  /**
+   * Tries again every face of a script's fonts that failed to load, at
+   * a real need for it: a host calls this when the connection comes
+   * back, when a new turn arrives, or when a new job reaches an engine.
+   * Until then a failed face stays failed, and its texts are drawn
+   * without it, saying so; no clock decides. The texts shaped without
+   * one are shaped again when next asked for. Says whether any had
+   * failed, so the host knows to draw again.
+   */
+  retryFonts(): boolean {
+    let any = false;
+    for (const [key, state] of this.#scriptFaces) {
+      if ("failed" in state) {
+        this.#scriptFaces.delete(key);
+        any = true;
+      }
+    }
+    for (const id of this.#unloadedTexts) {
+      this.#textCache.delete(id);
+    }
+    this.#unloadedTexts.clear();
+    return any;
   }
 
   /** Typesets TeX. Throws {@link ShapeError} or {@link PendingError}. */
@@ -416,6 +451,8 @@ export class Shaper {
   }
 
   #shapeText(text: string, o: TextOptions): Shaped {
+    const unloaded = new Set<string>();
+    this.#unloaded = unloaded;
     const face = this.#face(o.font, o.weight, o.italic);
     const mono = this.#face("mono", o.weight, o.italic);
     // A character the face lacks comes from another bundled face that
@@ -728,18 +765,27 @@ export class Shaper {
       x1: widest,
       y1: ascent,
     };
+    // A letter of a script whose fonts failed is not one no font draws.
+    for (const ch of missing) {
+      const g = scriptFontsFor(ch.codePointAt(0)!);
+      if (g !== null && unloaded.has(g.script)) {
+        missing.delete(ch);
+      }
+    }
     return {
       glyphs,
       box,
       parts: {},
       ...(missing.size === 0 ? {} : { missing: [...missing] }),
+      ...(unloaded.size === 0 ? {} : { unloaded: [...unloaded] }),
     };
   }
 
   /**
    * One face of a script's fonts, loaded on first asking: null where
-   * this shaper has no way to load it. Throws a PendingError while it
-   * loads, and a ShapeError for a while after it failed to.
+   * this shaper has no way to load it, or it failed to load, which the
+   * text being shaped notes (#unloaded). Throws a PendingError while it
+   * loads.
    */
   #scriptFace(fonts: ScriptFonts, name: string): fontkit.Font | null {
     const key = `${fonts.name}/${name}`;
@@ -753,13 +799,8 @@ export class Shaper {
     if ("loading" in state) {
       throw new PendingError(state.loading);
     }
-    if (Date.now() - state.at < FONT_AGAIN_AFTER) {
-      throw new ShapeError(
-        `${FONT_LOAD_FAILED} (${fonts.script}: ${state.failed})`,
-      );
-    }
-    this.#scriptFaces.delete(key);
-    return this.#scriptFace(fonts, name);
+    this.#unloaded.add(fonts.script);
+    return null;
   }
 
   /** Starts loading a face of a script's fonts, unless it has started. */
@@ -775,7 +816,6 @@ export class Shaper {
     }
     const failed = (error: unknown): FaceState => ({
       failed: error instanceof Error ? error.message : String(error),
-      at: Date.now(),
     });
     let state: FaceState;
     try {
