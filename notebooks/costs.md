@@ -556,7 +556,7 @@ The captions (CC) button always opens a popover, as a television's subtitles but
 | Owner, minutes enough | "3 lines have no narration", or "This story is captions-only" | "Your voice minutes ran out when they were made." · "Narration was off when they were made." · "They were made with the captions-only version of VizMode." · "They were made with no voice set up." · "Their narration couldn't be made." (of one line, or the whole story: "it was") | **Narrate this story**, "About 2 min of your 38" |
 | Owner, not enough | the same | the same | **Get more minutes**, "Needs about 6 min. You have 2 left." (nothing where the person can't buy) |
 | Being narrated | "Narrating this story" | — | a progress bar, "1 of 3 lines" |
-| Sandbox view | the same | "This version of VizMode doesn't narrate. Its page on the site can." | **Open on vizmode.ai** (the share popover's sign-in link to the story's page) |
+| Sandbox view | the same | "This version of VizMode makes no narration, though narration made with the full VizMode still plays. Narrate this story on its page, or add the full VizMode as a custom connector." (the sandbox's own sheet's words, trimmed) | **Open on vizmode.ai** (the share popover's sign-in link to the story's page) |
 | Local, no key or `VIZMODE_TTS=off` | the same | "Narration is off on this computer." | none |
 | Local, with a key | the same | its reason | **Narrate this story**, no cost line |
 | Visitor | no badge, no section | — | — |
@@ -570,9 +570,9 @@ The captions (CC) button always opens a popover, as a television's subtitles but
 - **Off,** said once until narration is on again: "off: the user turned off "Narrate new beats" on their account, so new lines show captions and spend no voice minutes. They can narrate this story from the captions button in the player, or turn narration back on at …/account#minutes. Mention it only if the user asks why there is no voice; keep building."
 - **The lines,** while paused: "voice: no narration: b3 l1, l2 (voice is paused, as its own voice line says). They play with captions, and VizMode does not voice them later on its own: the user can narrate the story from the captions button in the player. Nothing needs to be sent or committed again."
 
-### The sandbox endpoint, for the merge
+### The sandbox
 
-The coordinator's other agent is renaming `/unvoiced` to `/sandbox` (branch `sandbox-endpoint`, not pushed when this was built). This keys the `sandbox` reason off today's mark: story-ops.ts's `hostOf` sets `Host.sandbox` from `unvoicedNow()`, and the viewer's `sandbox` option from shell.ts's `UNVOICED_META`. Both are named for the sandbox already; at the merge, only the mark they read changes. `unvoiced.e2e.ts` now drives the sandbox view's popover. `scene_view_narrate` is registered on both endpoints; through the sandbox it voices nothing.
+Merged with branch `sandbox-endpoint` (`/unvoiced` became `/sandbox`, commit `6ad02692`). Its mark (`sandbox.ts`'s `sandboxNow`) sets `Host.sandbox` in story-ops.ts's `hostOf`, and its view's meta tag (`SANDBOX_META`) the viewer's `sandbox` option. Its "Captions only" pill and sheet folded into the popover: the reason is its sheet's words, trimmed, and the action is the story's page, where its owner can narrate this story now, rather than the connector, which narrates only new lines. Its two closed paths stay closed: opening a story's session voices nothing for anyone (so the object's own work no longer needs a quiet opening), the alarm retries only `failed` lines, which a sandbox beat never has, and a report that spends no voice starts no auto top-up. `scene_view_narrate` is registered on both endpoints; through the sandbox it voices nothing.
 
 ### Left open
 
