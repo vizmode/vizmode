@@ -666,20 +666,33 @@ export async function submitted(
   };
 }
 
-/** What a viewer loads first, as the local server answers it. */
+/**
+ * What a viewer loads first, as the local server answers it. `now`
+ * gives the story as it is, read after the last wait, so the beats,
+ * the lines on their way and the count of messages sent are of one
+ * moment (#210).
+ */
 export async function viewerState(
   host: Host,
-  record: SessionRecord,
+  now: () => {
+    readonly record: SessionRecord;
+    readonly speaking: readonly string[];
+    readonly seq: number;
+  },
 ): Promise<Record<string, unknown>> {
   const prefs = await host.prefs?.load();
   const build = host.viewerBuild?.();
   const events = await host.store.readEvents();
-  const transport = sharedTransport(events, record.beats);
+  const { record, speaking, seq } = now();
+  const beats = [...record.beats];
+  const transport = sharedTransport(events, beats);
   return {
     id: record.id,
-    beats: record.beats,
-    libraries: record.libraries,
-    played: playedBeats(events, record.beats),
+    beats,
+    libraries: [...record.libraries],
+    speaking,
+    seq,
+    played: playedBeats(events, beats),
     ...(transport === undefined ? {} : { transport }),
     speech: host.tts !== null,
     // The page downloads as HTML here; a video is made in the browser

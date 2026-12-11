@@ -36,6 +36,7 @@ import {
 import type { ExportKind, FeedbackReach } from "./primer.ts";
 import type { FeedbackSink, SessionStore, ViewerVoice } from "./host.ts";
 import type {
+  BeatEntry,
   Behind,
   DraftBasis,
   DraftResult,
@@ -2322,30 +2323,42 @@ export function registerViewTools(
       // The lines on their way are the session's own: a view waits for
       // them, and for no other line without audio. They are in the
       // stamp, so a view learns at its next look that one has failed.
-      const speaking = own ? sessions.current.speaking() : [];
-      const stamp =
-        beatsStamp(record.beats) +
+      const stampOf = (
+        beats: readonly BeatEntry[],
+        speaking: readonly string[],
+      ): string =>
+        beatsStamp(beats) +
         ` r${record.replies?.length ?? 0}` +
         (speaking.length === 0 ? "" : ` s${speaking.join(",")}`) +
         (prefs === undefined
           ? ""
           : ` c${prefs.captionsOn ? 1 : 0}m${prefs.muted ? 1 : 0}`) +
         (voice === undefined ? "" : ` v${voiceStamp(voice)}`);
-      if (known === stamp) {
+      const said = stampOf(
+        record.beats,
+        own ? sessions.current.speaking() : [],
+      );
+      if (known === said) {
         return {
           content: [text("ok")],
-          structuredContent: { stamp, same: true },
+          structuredContent: { stamp: said, same: true },
         };
       }
       const events = await store.readEvents();
+      // The beats and the lines on their way, read again at one moment,
+      // after the last wait: a beat committed while the events were read
+      // is sent with its lines on their way, never without (#210).
+      const beats = [...record.beats];
+      const speaking = own ? sessions.current.speaking() : [];
+      const stamp = stampOf(beats, speaking);
       const build = sessions.current.host.viewerBuild?.();
-      const transport = sharedTransport(events, record.beats);
+      const transport = sharedTransport(events, beats);
       const state = {
         id: record.id,
-        beats: record.beats,
-        libraries: record.libraries,
-        played: playedBeats(events, record.beats),
-        playback: playbackTimes(events, record.beats),
+        beats,
+        libraries: [...record.libraries],
+        played: playedBeats(events, beats),
+        playback: playbackTimes(events, beats),
         replies: replyViews(events, record.replies),
         ...(transport === undefined ? {} : { transport }),
         speech: sessions.current.host.tts !== null,
