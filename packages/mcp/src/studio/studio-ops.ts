@@ -4,7 +4,8 @@
  * another of the person's explainers, and keep their viewer settings.
  */
 
-import type { ViewerPrefs } from "@vizmode/core/hosted";
+import type { StoryFind, ViewerPrefs } from "@vizmode/core/hosted";
+import { findStories as findAmong } from "@vizmode/core/hosted";
 import { publicDomain } from "../public/public-client.ts";
 import * as SeriesOps from "../series/series-ops.ts";
 import * as QueueSql from "../series-queue/series-queue-sql.ts";
@@ -377,6 +378,20 @@ export async function switchTo(
     client: ask.client ?? had?.client ?? null,
   });
   return true;
+}
+
+/**
+ * The person's stories that scene_open's words name, among those their
+ * list shows (core's findStories): one, several, or none and their
+ * latest. This studio's alone, so no one else's story is ever searched.
+ * Reads only.
+ */
+export function findStories(
+  access: StudioContextAccess,
+  text: string,
+): StoryFind {
+  const { context } = access;
+  return findAmong(StudioSql.selectOpenable(context.sql, context.entity), text);
 }
 
 /**
