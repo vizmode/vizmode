@@ -26,6 +26,7 @@ import {
   isCiteMark,
   isDerived,
   isExpression,
+  isDataName,
   isModuleName,
   isRingMark,
   offered,
@@ -446,7 +447,10 @@ function readout(
       ];
     }),
     ...part("library", () => {
-      const names = Object.keys(s.library.sources);
+      // The story's data has a line of its own (Session's #lists).
+      const names = Object.keys(s.library.sources).filter(
+        (n) => !isDataName(n),
+      );
       // Each with a mark of its source and its length, so a copy the
       // author holds can be seen to differ, and a part of it read by
       // its lines (scene_library).

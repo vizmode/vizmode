@@ -11,6 +11,7 @@ import { isWebAddress } from "@vizmode/core/sources";
 import type {
   ForkOrigin,
   Host,
+  LibraryVersion,
   PrefsStore,
   PublicStory,
   Session,
@@ -544,7 +545,11 @@ export function publicFormOf(record: SessionRecord): PublicStory {
  * StoryContent): for its share link, and for its owner.
  */
 export function contentOf(session: Session): StoryContent {
-  const content = storyContent(session.record, session.poster());
+  const content = storyContent(
+    session.record,
+    session.poster(),
+    session.dataJson,
+  );
   // As it leaves its author: no beat says when it was made.
   return { ...content, beats: undated(content.beats) };
 }
@@ -683,6 +688,8 @@ export async function viewerState(
   host: Host,
   now: () => {
     readonly record: SessionRecord;
+    /** Its library versions as they leave the server (Session.served). */
+    readonly libraries: readonly LibraryVersion[];
     readonly speaking: readonly string[];
     readonly seq: number;
   },
@@ -690,13 +697,13 @@ export async function viewerState(
   const prefs = await host.prefs?.load();
   const build = host.viewerBuild?.();
   const events = await host.store.readEvents();
-  const { record, speaking, seq } = now();
+  const { record, libraries, speaking, seq } = now();
   const beats = [...record.beats];
   const transport = sharedTransport(events, beats);
   return {
     id: record.id,
     beats,
-    libraries: [...record.libraries],
+    libraries: [...libraries],
     speaking,
     seq,
     played: playedBeats(events, beats),

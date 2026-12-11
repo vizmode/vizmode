@@ -1211,6 +1211,81 @@ export default component({
     }
   });
 
+  void test("a component that imports the story's data draws in the view, interpreted, and each beat with its own (#200)", async () => {
+    const app = await appHost("data");
+    try {
+      const shown = await app.call("scene_show");
+      const islands = [
+        [
+          [-3, -1],
+          [-1, -1.5],
+          [-0.5, 1],
+          [-2.5, 1.5],
+        ],
+        [
+          [1, -1],
+          [3, -0.5],
+          [2, 1.5],
+        ],
+      ];
+      await app.call("scene_beat", {
+        library: {
+          Coast: `import coasts from "data:coasts";
+import { component, z, polygon } from "vizmode";
+export default component({
+  props: z.object({}),
+  render: () => coasts.map((c, i) => polygon(c, { key: "c" + i, fill: "teal" })),
+});`,
+        },
+        data: { coasts: islands },
+        script: [
+          { say: "Two islands." },
+          { add: { id: "map", use: "Coast", props: {} } },
+        ],
+      });
+      // Then a third island, from that beat on; the first keeps its two.
+      await app.call("scene_beat", {
+        data: {
+          coasts: [
+            ...islands,
+            [
+              [-1, -3],
+              [1, -3],
+              [0, -2],
+            ],
+          ],
+        },
+        script: [{ say: "And a third rises." }],
+      });
+      const view = await app.mount("reply", shown);
+      const drawn = () =>
+        view.evaluate(
+          () =>
+            [...document.querySelectorAll("svg.stage path")].filter((p) =>
+              /teal|#[0-9a-f]{6}/i.test(p.getAttribute("fill") ?? ""),
+            ).length,
+        );
+      await app.until("b2 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b2"),
+      );
+      await view.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length >= 3,
+      );
+      assert.ok((await drawn()) >= 3, "the third island drawn at b2");
+      await app.page.screenshot({ path: app.shot("app-data.png") });
+      const errors = (await app.events()).filter((e) => e.kind === "error");
+      assert.deepEqual(errors, []);
+      assert.deepEqual(app.errors, []);
+      const log = await fs.readFile(
+        path.join(app.home, "logs", "server.log"),
+        "utf8",
+      );
+      assert.match(log, /components run interpreted/);
+    } finally {
+      await app.close();
+    }
+  });
+
   void test("a view older than its server says nothing of it while it can draw the story", async () => {
     // Claude keeps a conversation's view from when it first showed it;
     // the server has been deployed since, as it is several times a day.

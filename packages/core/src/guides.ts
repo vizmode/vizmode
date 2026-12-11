@@ -1464,7 +1464,10 @@ Code several components need, a palette, a projection, a helper, goes in a modul
   }
 Edits, drafts and scene_library work on modules as on components.
 
-Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
+DATA
+What a component draws from, a coastline's coordinates, a dataset, a table of values, goes beside "library" in "data", never pasted into a source: "data": {"coasts": [[[-70.1, 41.2], …], …]}, which a component imports as frozen JSON, import coasts from "data:coasts". It is stored with the story, so send it once: a fix to the drawing sends only the code, by edits. Sent again, it replaces the data from that beat on, as a changed component does, and the beats before keep theirs until "from": "start"; null removes it; beside a draft's id it joins the draft's own. Where the server runs on the user's computer, {"coasts": {"file": "/abs/coasts.json"}} reads a file, whose bytes never pass through you. The readout lists each by name, size and a mark of its content, and scene_library what a component imports. Up to 8 MB.
+
+Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode", your own modules and "data:name"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
 Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh, Strands and Helix, a Belt for pulleys, for bodies, people, animals and things Rig, Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };

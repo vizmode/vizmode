@@ -41,7 +41,9 @@ export function libraryModules(
   for (const [version, components] of Object.entries(versions)) {
     const named: string[] = [];
     for (const [name, code] of Object.entries(components)) {
-      const path = `lib/v${version}/${name}.cjs`;
+      // A data entry's name, "data:coasts", has a colon, which no
+      // module path takes; a component's or module's has no dot.
+      const path = `lib/v${version}/${name.replace(":", ".")}.cjs`;
       modules[path] = {
         cjs: `module.exports = function (module, exports, require, Math, Date, setTimeout, setInterval) {\n${code}\n};`,
       };

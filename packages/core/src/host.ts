@@ -349,6 +349,14 @@ export interface Host {
    */
   readonly imageFiles?: ImageFileReader;
   /**
+   * Reads a story's data from a file on the person's own computer, a
+   * beat's `"data": {"coasts": {"file": "/abs/coasts.json"}}`, where
+   * the server runs on it, so the data's bytes never pass through the
+   * model. Absent on the hosted service, which refuses a path and asks
+   * for the JSON itself (data.ts).
+   */
+  readonly dataFiles?: DataFileReader;
+  /**
    * Admits one picture that comes in from outside VizMode as data (a
    * beat's data: URL, or scene_picture), where pictures are metered:
    * null, or why not, in words for the model. Without it, every one is
@@ -374,6 +382,20 @@ export interface Host {
  */
 export interface ImageFetcher {
   fetch(url: string): Promise<Uint8Array>;
+}
+
+/**
+ * Reads a story's data a beat gives by a file's absolute path, from
+ * the computer the server runs on, as ImageFileReader reads a picture:
+ * only a regular file no larger than data may be (data.ts's
+ * MAX_DATA_BYTES), read as UTF-8 text, and an Error whose message says
+ * what went wrong in words for Claude, never with the file's contents.
+ * Whether the text is JSON is the session's to check, the same for
+ * every host.
+ */
+export interface DataFileReader {
+  /** The file's text, and its path as this computer writes it. */
+  read(path: string): Promise<{ readonly text: string; readonly path: string }>;
 }
 
 /**

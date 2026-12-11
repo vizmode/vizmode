@@ -149,6 +149,7 @@ export class StoryDomain extends DurableObject<Env> {
     // without audio.
     const state = await StoryOps.viewerState(this.#hostOf(context), () => ({
       record: session.record,
+      libraries: session.servedLibraries(),
       speaking: session.speaking(),
       seq: ViewerSql.selectSeq(context.sql),
     }));
