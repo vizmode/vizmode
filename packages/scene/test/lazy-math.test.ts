@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { suite, test } from "node:test";
+import { mock, suite, test } from "node:test";
 import { evaluateScene } from "../src/evaluate.ts";
 import {
   FONT_FILES,
@@ -108,7 +108,7 @@ void suite("MathJax loaded with the first formula", () => {
     assert.deepEqual(next.issues, []);
   });
 
-  void test("MathJax that failed to load leaves the formula out, and is tried again later", async () => {
+  void test("MathJax that failed to load stays failed, with no clock, until a real need tries again (#211)", async () => {
     let tries = 0;
     const shaper = await createShaper({
       fonts,
@@ -120,30 +120,46 @@ void suite("MathJax loaded with the first formula", () => {
           : import("../src/math-engine.ts");
       },
     });
-    let pending: unknown;
+    const timers = mock.method(globalThis, "setTimeout");
     try {
-      shaper.math("x", 1, true);
-    } catch (err) {
-      pending = err;
-    }
-    assert.ok(pending instanceof PendingError);
-    // The wait ends; it is not the frame's failure, but the formula's.
-    await pending.ready;
-    assert.throws(
-      () => shaper.math("x", 1, true),
-      (e: unknown) =>
+      let pending: unknown;
+      try {
+        shaper.math("x", 1, true);
+      } catch (err) {
+        pending = err;
+      }
+      assert.ok(pending instanceof PendingError);
+      // The wait ends; it is not the frame's failure, but the formula's.
+      await pending.ready;
+      const failed = (e: unknown) =>
         e instanceof ShapeError &&
         e.message.includes(LOAD_FAILED) &&
-        e.message.includes("the math chunk did not load"),
-    );
-    assert.equal(tries, 1, "not again at once");
-    const now = Date.now;
-    Date.now = () => now() + 11_000;
-    try {
-      await settled(shaper, "x");
+        e.message.includes("the math chunk did not load");
+      // Every later frame, however much later, finds it failed, and
+      // tries nothing.
+      const now = Date.now;
+      Date.now = () => now() + 3_600_000;
+      try {
+        for (let frame = 0; frame < 5; frame++) {
+          assert.throws(() => shaper.math("x", 1, true), failed);
+          assert.throws(() => shaper.math("y^2", 1, true), failed);
+        }
+      } finally {
+        Date.now = now;
+      }
+      assert.equal(tries, 1, "tried once");
+      assert.equal(timers.mock.callCount(), 0, "no timer set");
+      // A real need, as a new turn or a press of Play: tried again.
+      assert.equal(shaper.retryFailed(), true, "something had failed");
+      assert.deepEqual(
+        await settled(shaper, "x"),
+        (await testShaper()).math("x", 1, true),
+      );
+      assert.equal(tries, 2);
+      assert.equal(shaper.retryFailed(), false, "nothing failed is left");
+      assert.equal(timers.mock.callCount(), 0, "no timer set");
     } finally {
-      Date.now = now;
+      timers.mock.restore();
     }
-    assert.equal(tries, 2);
   });
 });

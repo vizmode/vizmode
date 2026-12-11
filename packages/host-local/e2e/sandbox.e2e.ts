@@ -168,6 +168,8 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
   const away: string[] = [];
   /** Every chunk asked for that the server did not have. */
   const chunkMisses: string[] = [];
+  /** The families of chunks `/broken-lib/` does not serve, while down. */
+  const down = new Set<string>();
   const out = process.env["VIZMODE_E2E_OUT"] ?? tempDirSync("vizmode-shots-");
 
   before(async () => {
@@ -282,8 +284,9 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
           { "set-cookie": "vizmode-session=secret; Path=/; SameSite=Lax" },
         );
       } else if (url.pathname === "/gallery/formula") {
-        // A story that typesets; `?broken` serves the page's player no
-        // MathJax, as a chunk that never arrives.
+        // A story that typesets; `?broken` serves the page's player its
+        // chunks from /broken-lib/, which lacks the families in `down`,
+        // as chunks that never arrive.
         const chunksAt = url.searchParams.has("broken")
           ? ` data-chunks="/broken-lib/"`
           : "";
@@ -301,7 +304,8 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
         const bytes = lib.get(file);
         if (
           bytes === undefined ||
-          (url.pathname.startsWith("/broken-lib/") && file.startsWith("math-"))
+          (url.pathname.startsWith("/broken-lib/") &&
+            down.has(file.split("-")[0]!))
         ) {
           chunkMisses.push(file);
           send(404, "text/plain", "no such chunk");
@@ -543,11 +547,8 @@ setTimeout(() => fetch("/away-asked"), 300);
     await tab.close();
   });
 
-  void test("a chunk that never arrives leaves no half-drawn picture, and the view says so", async () => {
-    const tab: Page = await browser.newPage({
-      viewport: { width: 960, height: 600 },
-    });
-    await tab.goto(`${origin}/gallery/formula?broken`);
+  /** The player framed by `page`, once the page has made it. */
+  const playerOf = async (tab: Page): Promise<Frame> => {
     let frame: Frame | undefined;
     for (let i = 0; i < 100 && frame === undefined; i++) {
       frame = tab
@@ -556,27 +557,99 @@ setTimeout(() => fetch("/away-asked"), 300);
       await tab.waitForTimeout(50);
     }
     assert.ok(frame !== undefined, "the player");
-    // The page tries each chunk three times, past its cache after the first.
-    await frame
-      .locator(".status", { hasText: "could not be loaded" })
-      .waitFor({ timeout: 30_000 });
-    assert.equal(
-      await frame.locator("svg.stage path").count(),
-      0,
-      "nothing drawn without the formula",
-    );
-    assert.ok(
-      chunkMisses.filter((f) => f.startsWith("math-")).length >= 3,
-      `tried again: ${chunkMisses.join(", ")}`,
-    );
-    // It still tells the page it has settled, so the page shows it.
-    await tab.waitForFunction(
-      () => (window as { painted?: boolean }).painted === true,
-    );
-    await tab.screenshot({
-      path: path.join(out, "sandboxed-chunk-failed.png"),
+    return frame;
+  };
+
+  void test("MathJax that never arrives leaves no half-drawn picture, the view says so, and only a press of Play tries again (#211)", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
     });
-    await tab.close();
+    chunkMisses.length = 0;
+    down.clear();
+    down.add("math");
+    try {
+      await tab.goto(`${origin}/gallery/formula?broken`);
+      const frame = await playerOf(tab);
+      const status = frame.locator(".status", {
+        hasText: "could not be loaded",
+      });
+      await status.waitFor({ timeout: 30_000 });
+      assert.equal(
+        await frame.locator("svg.stage path").count(),
+        0,
+        "nothing drawn without the formula",
+      );
+      const misses = () => chunkMisses.filter((f) => f.startsWith("math-"));
+      // Once, and once more at once past the cache, for each ask.
+      const asked = misses().length;
+      assert.ok(asked >= 2, `tried past the cache: ${chunkMisses.join(", ")}`);
+      // It still tells the page it has settled, so the page shows it.
+      await tab.waitForFunction(
+        () => (window as { painted?: boolean }).painted === true,
+      );
+      await tab.screenshot({
+        path: path.join(out, "sandboxed-chunk-failed.png"),
+      });
+      // No clock tries again: past the 10 s after which MathJax was
+      // once tried again by itself, nothing more was asked.
+      await tab.waitForTimeout(11_000);
+      assert.equal(misses().length, asked, "no try of its own");
+      assert.equal(await status.count(), 1, "still said");
+      // Back, and Play pressed: a real need, so it is tried again, and
+      // the formula is drawn whole.
+      down.clear();
+      await frame.locator('.transport button[aria-label^="Play"]').click();
+      await frame.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length >= 7,
+        undefined,
+        { timeout: 30_000 },
+      );
+      await status.waitFor({ state: "detached", timeout: 10_000 });
+      assert.equal(misses().length, asked, "fetched this time");
+    } finally {
+      down.clear();
+      await tab.close();
+    }
+  });
+
+  void test("fonts that never arrive leave the view saying so, and a press on it tries again (#211)", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    chunkMisses.length = 0;
+    down.clear();
+    down.add("fonts");
+    try {
+      await tab.goto(`${origin}/gallery/formula?broken`);
+      const frame = await playerOf(tab);
+      const status = frame.locator(".status", {
+        hasText: "could not be loaded",
+      });
+      await status.waitFor({ timeout: 30_000 });
+      const misses = () => chunkMisses.filter((f) => f.startsWith("fonts-"));
+      const asked = misses().length;
+      assert.ok(asked >= 2, `tried past the cache: ${chunkMisses.join(", ")}`);
+      await tab.screenshot({
+        path: path.join(out, "sandboxed-fonts-failed.png"),
+      });
+      // Past the 4 s in which the fonts were once tried twice more.
+      await tab.waitForTimeout(6_000);
+      assert.equal(misses().length, asked, "no try of its own");
+      assert.equal(await status.count(), 1, "still said");
+      // Back, and the view pressed: the story opens and draws.
+      down.clear();
+      await frame.locator("body").click();
+      await frame.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length >= 7,
+        undefined,
+        { timeout: 30_000 },
+      );
+      await status.waitFor({ state: "detached", timeout: 10_000 });
+      assert.equal(misses().length, asked, "fetched this time");
+    } finally {
+      down.clear();
+      await tab.close();
+    }
   });
 
   void test("Share asks the page around the frame to open the story's own page on the site", async () => {

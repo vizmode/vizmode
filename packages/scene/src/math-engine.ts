@@ -8,11 +8,12 @@
  * MathJax keeps most glyphs in on-demand files it loads the first time
  * a formula needs one. Here, the files every player carries
  * (font-files.ts's MATH_FONT_FILES) are all loaded before the first
- * formula is typeset (`preload`), each tried again if it fails, and any
- * other file is refused. So typesetting never waits on a file midway,
- * the same formula is drawn or refused wherever it is typeset, and a
- * file that would not load leaves out only the formulas that need it,
- * until a later try loads it.
+ * formula is typeset (`preload`), and any other file is refused. So
+ * typesetting never waits on a file midway, and the same formula is
+ * drawn or refused wherever it is typeset. A file that would not load
+ * stays failed, as state, and leaves out only the formulas that need
+ * it, until a real need tries it again (`retry`, at the shaper's
+ * retryFailed). No clock decides when (#211).
  */
 
 import { mathjax } from "@mathjax/src/js/mathjax.js";
@@ -43,10 +44,16 @@ export interface MathEngine {
   convert(tex: string, display: boolean): LiteElement;
   readonly adaptor: LiteAdaptor;
   /**
-   * Loads every carried glyph file, each tried again before it is given
-   * up. Settles once each has loaded or been given up; never rejects.
+   * Loads every carried glyph file. Settles once each has loaded or
+   * failed; never rejects.
    */
   preload(): Promise<void>;
+  /**
+   * Forgets the glyph files that failed to load, so that the next
+   * formula that needs one tries it again, and waits for it. Says
+   * whether any had failed.
+   */
+  retry(): boolean;
 }
 
 /**
@@ -68,8 +75,8 @@ export class UncarriedGlyphs extends Error {
 
 /**
  * Thrown from typesetting a formula that needs a carried glyph file
- * that did not load. Another try at the file has begun, after a pause,
- * and the formula typesets once it has loaded.
+ * that failed to load. It stays failed until the engine's `retry`, at a
+ * real need, after which the next formula that needs it tries again.
  */
 export class GlyphsNotLoaded extends Error {
   readonly file: string;
@@ -92,35 +99,14 @@ interface FontData {
 }
 
 /**
- * The host's timers: every place the scene runs has them, though the
- * scene's own types, which name no host, do not.
+ * What typesetting throws for a formula whose glyph file is on its way:
+ * MathJax's own shape for a retry (`retry`, the promise to wait for),
+ * which the shaper turns into a pending frame.
  */
-const timers = globalThis as unknown as {
-  setTimeout(f: (value?: unknown) => void, ms?: number): unknown;
-};
-
-/** How long to wait before each further try of a glyph file, in ms. */
-const RETRIES = [250, 1000, 3000];
-
-/** How long after giving a file up the next try may begin, in ms. */
-const AGAIN_AFTER = 10_000;
-
-/** `load`, tried again after each pause in `retries` while it fails. */
-async function retrying(
-  load: (specifier: string) => Promise<unknown>,
-  specifier: string,
-  retries: readonly number[],
-): Promise<unknown> {
-  for (let i = 0; ; i++) {
-    try {
-      return await load(specifier);
-    } catch (error) {
-      if (i >= retries.length) {
-        throw error;
-      }
-      await new Promise((done) => timers.setTimeout(done, retries[i]));
-    }
-  }
+function onItsWay(file: string, loading: Promise<void>): Error {
+  return Object.assign(new Error(`MathJax's ${file} glyphs are loading`), {
+    retry: loading,
+  });
 }
 
 /**
@@ -132,23 +118,16 @@ async function retrying(
 export function mathEngine(
   load: (specifier: string) => Promise<unknown>,
   carried: readonly string[],
-  o: {
-    /** The pauses before each further try of a file, in ms. */
-    readonly retries?: readonly number[];
-    /** How long after giving a file up another try may begin, in ms. */
-    readonly againAfter?: number;
-  } = {},
 ): MathEngine {
-  const retries = o.retries ?? RETRIES;
-  const againAfter = o.againAfter ?? AGAIN_AFTER;
-  mathjax.asyncLoad = (name: string) => retrying(load, name, retries);
+  // One try per need: a file that fails stays failed until `retry`.
+  mathjax.asyncLoad = (name: string) => load(name);
   const adaptor = liteAdaptor();
   RegisterHTMLHandler(adaptor);
   const output = new SVG({ fontCache: "none" });
   const font = output.font as unknown as FontData;
   const allowed = new Set(carried);
-  /** Carried files given up, and when: tried again after AGAIN_AFTER. */
-  const givenUp = new Map<string, number>();
+  /** Carried files that failed to load, until `retry` forgets them. */
+  const failed = new Set<string>();
   const loading = new Map<string, Promise<void>>();
 
   /** Loads a carried file whole, once at a time; records a failure. */
@@ -166,9 +145,9 @@ export function mathEngine(
           undefined;
         await font.loadDynamicFile(dynamic).catch(() => undefined);
         if (dynamic.failed) {
-          givenUp.set(file, Date.now());
+          failed.add(file);
         } else {
-          givenUp.delete(file);
+          failed.delete(file);
         }
       })().finally(() => loading.delete(file));
       loading.set(file, p);
@@ -179,9 +158,10 @@ export function mathEngine(
   /**
    * Refuses, rather than lets MathJax load as it goes, a char or
    * delimiter whose file is not loaded: a file not carried, always; a
-   * carried one that failed, until another try (begun here, no sooner
-   * than AGAIN_AFTER past the last) loads it. MathJax marks such a char
-   * with its file in place of its data.
+   * carried one that failed, until `retry`. A carried one neither
+   * loaded nor failed, as after `retry`, starts loading here, and the
+   * formula waits for it. MathJax marks such a char with its file in
+   * place of its data.
    */
   const check = (entry: unknown): void => {
     if (
@@ -197,11 +177,10 @@ export function mathEngine(
     if (!allowed.has(file)) {
       throw new UncarriedGlyphs(file);
     }
-    const at = givenUp.get(file);
-    if (at === undefined || Date.now() - at >= againAfter) {
-      void loadFile(file);
+    if (failed.has(file)) {
+      throw new GlyphsNotLoaded(file);
     }
-    throw new GlyphsNotLoaded(file);
+    throw onItsWay(file, loadFile(file));
   };
   const getChar = font.getChar.bind(font);
   const getDelimiter = font.getDelimiter.bind(font);
@@ -237,6 +216,11 @@ export function mathEngine(
     convert: (tex, display) => doc.convert(tex, { display }) as LiteElement,
     preload: async () => {
       await Promise.all(carried.map((file) => loadFile(file)));
+    },
+    retry: () => {
+      const any = failed.size > 0;
+      failed.clear();
+      return any;
     },
   };
 }

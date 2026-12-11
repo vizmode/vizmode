@@ -26,6 +26,7 @@ import { pillOf } from "./minutes.ts";
 import type { Prefs } from "./prefs.ts";
 import { loadPrefs, savePrefs } from "./prefs.ts";
 import { mayTypeset } from "./chunks/parts.ts";
+import { Needs, untilLoaded } from "./needs.ts";
 import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
@@ -370,6 +371,21 @@ export function startViewer(o: ViewerOptions): void {
     });
   };
   let playback: Playback | undefined;
+  /** What waits for the next real need of a part that failed to load. */
+  const needs = new Needs();
+  /**
+   * A real need for every part of the player that failed to load: a
+   * press of Play, or the connection's return. A new turn is one too
+   * (Playback's add), and so is a reload. Each tries again what failed,
+   * the fonts the view waits on to open and what a picture left out
+   * (Shaper's retryFailed), and the picture is drawn again with it. No
+   * clock ever does (#211).
+   */
+  const retryFailed = (): void => {
+    needs.now();
+    playback?.player.retryFailed();
+  };
+  addEventListener("online", retryFailed);
   /**
    * A press on the view before it could take one, while it opens: held,
    * never dropped, and played once it is ready (`open`). It is the
@@ -384,6 +400,8 @@ export function startViewer(o: ViewerOptions): void {
     }
     e.preventDefault();
     e.stopPropagation();
+    // A press is a need for the fonts, if they failed to load.
+    retryFailed();
     if (!held) {
       held = true;
       void narration.unlock().catch(() => undefined);
@@ -532,6 +550,7 @@ export function startViewer(o: ViewerOptions): void {
       if (p === undefined) {
         return;
       }
+      retryFailed();
       if (p.waitingForVoice) {
         takeOver();
         void narration.unlock();
@@ -548,6 +567,10 @@ export function startViewer(o: ViewerOptions): void {
       const p = playback;
       if (p === undefined || tr === null) {
         return;
+      }
+      if (face(tr) !== "pause") {
+        // Play, pressed: a need for what a picture left out.
+        retryFailed();
       }
       if (p.waitingForVoice) {
         // Play, pressed while a voice is on its way: at once, with
@@ -885,17 +908,25 @@ export function startViewer(o: ViewerOptions): void {
 
   async function boot(): Promise<void> {
     store.set({ status: LOADING });
+    // The fonts every story draws in, without which nothing is drawn: a
+    // failure is said at once and stays, the view resting as it is,
+    // until the next real need tries again (retryFailed).
+    const fonts = await untilLoaded(() => o.fonts(), needs, {
+      failed: (err) => {
+        store.set({ status: PART_FAILED });
+        source.report(
+          `the fonts did not load: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      },
+      retrying: () => store.set({ status: LOADING }),
+    });
     const shaper = await createShaper({
-      fonts: await o.fonts(),
+      fonts,
       loadMathModule: (specifier) => o.loadMathModule(specifier),
       loadMathEngine: o.loadMathEngine,
       lazyMath: true,
       ...(o.scriptFace === undefined ? {} : { loadScriptFace: o.scriptFace }),
     });
-    // A script's fonts that failed to load are tried again when the
-    // connection comes back, as at a new turn (Playback's add) and on
-    // a reload: never by a clock.
-    addEventListener("online", () => shaper.retryFonts());
     const p = new Playback(new Player(shaper), narration, renderer, source, {
       caption: showCaption,
       status: (text) => store.set({ status: text }),
@@ -1929,12 +1960,13 @@ const SOUND_GRACE = 300;
 const CARD_GRACE = 4000;
 
 /**
- * What the view says when a part of the player a picture needs failed
- * to load, after trying again (relay.ts's fetchChunk, chunks.ts): it
- * keeps what is on screen rather than draw the picture without it.
+ * What the view says when a part of the player failed to load (chunks/
+ * loader.ts): a picture drawn without a formula or a script's letters,
+ * or nothing drawn yet, for want of the fonts. It stays failed until a
+ * real need tries again (retryFailed), and a press of Play is one.
  */
 const PART_FAILED =
-  "Part of this story could not be loaded. Try again in a minute.";
+  "Part of this story could not be loaded. Press play to try again.";
 
 /**
  * What a view in Claude says, in its bar, once it meets a turn its

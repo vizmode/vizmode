@@ -224,18 +224,19 @@ export class Player extends Timeline {
   }
 
   /**
+   * Tries again the parts that failed to load, the scripts' fonts and
+   * MathJax (Shaper's retryFailed), at a real need: a new turn, the
+   * connection's return, a press of Play.
+   */
+  retryFailed(): boolean {
+    return this.#shaper.retryFailed();
+  }
+
+  /**
    * The end of a chapter, settled: what its view holds when it is done.
    * Its clocks run on past the end for as long as `holds` says this
    * chapter has been held there.
    */
-  /**
-   * Tries again the scripts' fonts that failed to load (Shaper's
-   * retryFonts), at a real need: a new turn, the connection's return.
-   */
-  retryFonts(): boolean {
-    return this.#shaper.retryFonts();
-  }
-
   end(
     index: number,
     params?: Readonly<Record<string, number | boolean>>,
