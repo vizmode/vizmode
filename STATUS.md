@@ -70,6 +70,21 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 
 ## In flight
 
+**Live in production since 2026-12-10** (from `git log` on main through `eae674a2`; each change has its notebook entry):
+- **Out of voice minutes:** the player's "Captions only" pill and sheet, the account badge and menu row, the Account page's states, and Claude's one-time line; lines are voiced on the next open or play once minutes return (notebooks/costs.md).
+- **Narration waits for its voice:** the player waits on the server's word of each line instead of a 4-second timer, a stalled speech request fails after 20 s of silence, and Play during the wait plays at once with captions (notebooks/viewer.md).
+- **Pronunciation per occurrence:** `<say ipa="…" as="…">word</say>`, sent as quoted IPA on Eleven v4, with the story lexicon as the fallback (notebooks/foundations.md, the measurement).
+- **Fonts for the world's scripts** (#208), loaded only when a story writes in them, in browsers and on the server; number formatting (#195); Strands drawn partway (#204); Callouts that hold still and resolve crossings (#189, #190); warnings that name the cause (#192); component edits reaching earlier beats (#187); key props in the manual (#198); checks by id with a strict `"checked": true` (#185, #186).
+- **The site:** /changelog with 43 entries; /docs; the header with Add to AI as its button; security.txt; Download moved into Share; iPhone fullscreen; the terms' 14-day notice and refund of unused bought minutes.
+- **The directory:** every tool annotated (read-only unless it changes or loses something the user has), scene_series split, and **`https://mcp.vizmode.ai/unvoiced`**, a captions-only endpoint submitted to Anthropic's Connectors Directory; the full server with narration stays the custom connector. The owner emailed mcp-review@anthropic.com about narration.
+- **Infrastructure:** CI split into six balanced shares (about 2½ minutes); tests leave no temporary folders (#184); every deploy goes through the CI gate or a stated `--skip-ci` reason.
+
+**Running (2026-12-11, overnight backlog):** #209 (drafts on scene_beat, replacing scene_check), #193 (lint gaps), #196 (plot labels), #197 (integrating params). Next: #188, #179, #210, #211, then the standard components (#201–#203, #205–#207).
+
+**The manual sits at its 45,000-character budget** (about 5 characters free after the fonts line): any addition must pay for itself, or move detail into guides.
+
+### Earlier, through 2026-12-09
+
 Updated 2026-12-09, from `git log` on main (through `5b687cd`) and the notebooks. Agents work in worktrees, up to five at a time, and each merges only after review of its pictures and tests. Every merge is recorded in `notebooks/`.
 
 **Live at vizmode.ai:**
@@ -118,7 +133,6 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 
 **Built, not merged or deployed:** `review import <session> --into <gallery id>` and `review series words <page>`, on branch `review-import-into` (notebooks/hosting.md, "Updating a curated story", 2026-12-09). It imports a local session as the new revision of a curated story, keeping its ids, votes, views, series, category, license and credit. The change goes through review as a person's published change does. `--dry-run` says what would change. It needs no migration or new class. It is the way to update the eight "How VizMode works" stories without new addresses. Their redrafts are on branch `how-vizmode-works-update`, not yet voiced.
 
-**Running:** nothing.
 
 **Known:**
 - **WebKit e2e clicks** misplace while this Mac's display sleeps in a mirror set; tests press keys instead.
@@ -130,7 +144,7 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 - **macOS Safari:** allow remote automation (`sudo safaridriver --enable`) to verify #28 there.
 - **Paying for voices (#104):** credits are deployed with billing off: free minutes each month, packs ($5 for 30 minutes, $10 for 70, $20 for 150) through one-time Checkout, and opt-in auto top-up, with no subscription (notebooks/costs.md, 2026-12-08). Needs: the prices and the account page decided, and a Stripe test-mode account and its two keys (packages/auth/README.md, "Billing"). No product or price needs making in Stripe; the webhook endpoint is to be added.
 - **Promo codes:** merged (`b6e0055`): free minutes or a discount on one pack, made with `review promo` in production storage only, redeemed on the Account page (notebooks/costs.md, "Promo codes", 2026-12-08). The code field and discounted packs are to be looked at. Once billing is on, the webhook endpoint also needs `checkout.session.expired` and `checkout.session.async_payment_failed`.
-- **Anthropic's connector directory:** its policy excludes text-to-speech without written permission. Ask Anthropic, or list a voiceless variant.
+- **Anthropic's connector directory:** submitted with the captions-only endpoint `/unvoiced`; awaiting review, and Anthropic's answer on narration.
 - **OpenAI's directory:** forbids upgrade prompts, which VizMode's usage text gives.
 - **A real iPad:** confirming video downloads and Share in claude.ai.
 - **The terms:** the operator's name and jurisdiction, and the lawyer's list in notebooks/hosting.md.
