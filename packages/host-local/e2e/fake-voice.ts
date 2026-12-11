@@ -32,12 +32,6 @@ export interface FakeVoice {
   /** Every line it said, in order. */
   readonly spoken: readonly Spoken[];
   /**
-   * How long it takes to answer each line, in ms, from when it was
-   * asked: 0, at once, unless a test slows it, as ElevenLabs and the
-   * storing after it are on a slow day.
-   */
-  delay: number;
-  /**
    * Whether it refuses each line, as ElevenLabs refuses a request it
    * won't take (400), which is not tried again: the line has no voice.
    */
@@ -50,6 +44,16 @@ export interface FakeVoice {
   stalling: false | "silent" | "headers";
   /** How long it waits between the pieces of its answer, in ms: 0 unless set. */
   pace: number;
+  /**
+   * Holds every answer, to lines asked already and lines asked later,
+   * sending nothing, until {@link release}: a voice slow to come, as
+   * ElevenLabs and the storing after it are on a slow day. It comes when
+   * a test says, not after a time, so the test asserts what happens
+   * before it comes and after, however busy the machine (#210).
+   */
+  hold(): void;
+  /** Lets the held answers go, as `refusing` and `stalling` then say. */
+  release(): void;
   close(): Promise<void>;
 }
 
@@ -57,18 +61,18 @@ export interface FakeVoice {
 export async function fakeVoice(): Promise<FakeVoice> {
   const spoken: Spoken[] = [];
   const controls: {
-    delay: number;
     refusing: boolean;
     stalling: FakeVoice["stalling"];
     pace: number;
   } = {
-    delay: 0,
     refusing: false,
     stalling: false,
     pace: 0,
   };
-  /** Answers held back by `delay`, let go when the voice closes. */
+  /** The pieces of answers paced by `pace`, let go when the voice closes. */
   const pending = new Set<ReturnType<typeof setTimeout>>();
+  /** Answers held until `release`, or null when none are held. */
+  let held: (() => void)[] | null = null;
   const server = http.createServer((req, res) => {
     const m =
       /^\/v1\/text-to-speech\/([^/]+)\/stream\/with-timestamps(?:\?|$)/.exec(
@@ -142,16 +146,12 @@ export async function fakeVoice(): Promise<FakeVoice> {
         };
         next(0);
       };
-      if (controls.delay > 0) {
-        const timer = setTimeout(() => {
-          pending.delete(timer);
-          reply();
-        }, controls.delay);
-        pending.add(timer);
-        // Asked by a server gone since, it answers no one.
-        res.on("close", () => {
-          clearTimeout(timer);
-          pending.delete(timer);
+      if (held !== null) {
+        held.push(() => {
+          // Asked by a server gone since, it answers no one.
+          if (!res.destroyed) {
+            reply();
+          }
         });
       } else {
         reply();
@@ -163,12 +163,6 @@ export async function fakeVoice(): Promise<FakeVoice> {
   return {
     url: `http://127.0.0.1:${port}`,
     spoken,
-    get delay() {
-      return controls.delay;
-    },
-    set delay(ms: number) {
-      controls.delay = ms;
-    },
     get refusing() {
       return controls.refusing;
     },
@@ -187,8 +181,19 @@ export async function fakeVoice(): Promise<FakeVoice> {
     set stalling(how: FakeVoice["stalling"]) {
       controls.stalling = how;
     },
+    hold: () => {
+      held ??= [];
+    },
+    release: () => {
+      const answers = held ?? [];
+      held = null;
+      for (const answer of answers) {
+        answer();
+      }
+    },
     close: () =>
       new Promise<void>((r) => {
+        held = null;
         for (const timer of pending) {
           clearTimeout(timer);
         }
