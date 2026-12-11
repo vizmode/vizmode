@@ -279,7 +279,7 @@ export function speechMeter(
     // beat is voiced.
     if (
       (minutes.left > 0 && latest?.refusal.reason === "minutes") ||
-      (minutes.narrateNew !== false && latest?.refusal.reason === "off")
+      (minutes.narrateNew && latest?.refusal.reason === "off")
     ) {
       latest = undefined;
     }
