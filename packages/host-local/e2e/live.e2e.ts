@@ -215,7 +215,10 @@ function statusOf(page: Page): Promise<string | null> {
  * test holds the voice meanwhile (fake-voice.ts), so it can't come and
  * end the wait first.
  */
-async function untilOnItsWay(page: Page): Promise<void> {
+async function untilOnItsWay(
+  page: Page,
+  events: () => Promise<readonly LoggedEvent[]>,
+): Promise<void> {
   try {
     await page.waitForFunction(
       (text) => document.querySelector(".status")?.textContent === text,
@@ -223,8 +226,20 @@ async function untilOnItsWay(page: Page): Promise<void> {
       { timeout: STATE_MS },
     );
   } catch (err) {
+    // What the page showed instead, and what it told the server.
+    const shown = await page.evaluate(() => ({
+      status: document.querySelector(".status")?.textContent ?? null,
+      start: document.querySelector(".start") !== null,
+      button: document
+        .querySelector(".transport button[aria-label$='(space)']")
+        ?.getAttribute("aria-label"),
+      length: document
+        .querySelector(".scrubber [role=slider]")
+        ?.getAttribute("aria-valuemax"),
+    }));
+    const told = (await events()).map((e) => `${e.kind} ${e.beat}`);
     throw new Error(
-      `never said ${ON_ITS_WAY}, but ${JSON.stringify(await statusOf(page))}`,
+      `never said ${ON_ITS_WAY}: ${JSON.stringify(shown)}, ${JSON.stringify(told)}`,
       { cause: err },
     );
   }
@@ -1336,7 +1351,7 @@ export default component({
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      await untilOnItsWay(page);
+      await untilOnItsWay(page, live.events);
       // Past the 4 s the player once gave up after, and past 9: waiting.
       await page.waitForTimeout(9500);
       assert.deepEqual(plays(await live.events()), [], "still waiting");
@@ -1373,7 +1388,7 @@ export default component({
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      await untilOnItsWay(page);
+      await untilOnItsWay(page, live.events);
       // Nothing plays while it waits, so the button says Play.
       const button = page.locator(".transport button[aria-label$='(space)']");
       assert.match((await button.getAttribute("aria-label")) ?? "", /^Play/);
@@ -1441,7 +1456,7 @@ export default component({
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      await untilOnItsWay(page);
+      await untilOnItsWay(page, live.events);
       await page.waitForTimeout(6000);
       assert.deepEqual(plays(await live.events()), [], "still waiting");
       const refused = Date.now();
@@ -1564,7 +1579,7 @@ export default component({
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      await untilOnItsWay(page);
+      await untilOnItsWay(page, live.events);
       await page.waitForTimeout(1000);
       assert.deepEqual(plays(await live.events()), [], "waiting");
       const lostAt = Date.now();
