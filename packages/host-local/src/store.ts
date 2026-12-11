@@ -7,6 +7,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type {
+  Draft,
   FeedbackEntry,
   FeedbackSink,
   PrefsStore,
@@ -205,6 +206,58 @@ export class FileStore implements SessionStore {
 
   async clearEvents(): Promise<void> {
     await fs.rm(path.join(this.dir, "events.jsonl"), { force: true });
+  }
+
+  /**
+   * The story's drafts, in drafts.json beside its record, so a draft
+   * outlives the server's restart: a conversation resumed after one
+   * commits the draft it named. None when the file is missing.
+   */
+  async loadDrafts(): Promise<readonly Draft[]> {
+    return (await this.#readJson<Draft[]>("drafts.json")) ?? [];
+  }
+
+  saveDrafts(drafts: readonly Draft[]): Promise<void> {
+    return this.#writeJson("drafts.json", drafts);
+  }
+
+  /** What scene_new carried in and no beat has committed, in carried.json. */
+  async loadCarried(): Promise<Record<string, string>> {
+    return (await this.#readJson<Record<string, string>>("carried.json")) ?? {};
+  }
+
+  saveCarried(carried: Readonly<Record<string, string>>): Promise<void> {
+    return this.#writeJson("carried.json", carried);
+  }
+
+  async #readJson<T>(name: string): Promise<T | undefined> {
+    try {
+      return JSON.parse(
+        await fs.readFile(path.join(this.dir, name), "utf8"),
+      ) as T;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+        return undefined;
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Writes a file of the session's whole, through a temporary file, in
+   * turn with the record's saves (save).
+   */
+  #writeJson(name: string, value: unknown): Promise<void> {
+    const write = async () => {
+      await fs.mkdir(this.dir, { recursive: true });
+      const file = path.join(this.dir, name);
+      const tmp = `${file}.${process.pid}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(value));
+      await fs.rename(tmp, file);
+    };
+    const next = (SAVES.get(this.dir) ?? Promise.resolve()).then(write, write);
+    SAVES.set(this.dir, next);
+    return next;
   }
 
   /** Deletes the session and everything in it, as a fork that failed leaves it. */

@@ -538,10 +538,11 @@ export type ViewerMessage =
     };
 
 /**
- * What a check was checked against: the beats as they stood when it
- * ran, which calls sent together may have changed under it.
+ * What a draft was checked against: the beats as they stood when it
+ * was drafted or revised, which calls sent together may have changed
+ * under it.
  */
-export interface CheckBasis {
+export interface DraftBasis {
   /** The beat it would follow; null when it would be the first. */
   readonly after: string | null;
   /** The beat it would replace, when it replaces one. */
@@ -554,69 +555,66 @@ export interface CheckBasis {
 }
 
 /**
- * The beat a check checked, held so that scene_beat with `"checked"`
- * commits it without its author sending it again (#156): `"checked":
- * "<id>"` exactly this one, `true` the latest. A story holds its latest
- * HELD_CHECKS checks, not only the latest one, since calls sent together
- * run in an order their author cannot see: a check that runs before the
- * commit of the one before must not take its place (#185). Each holds
- * the scene as it stood then, so its beat is refused once that has
- * changed. A host whose session can leave memory between a check and its
- * commit keeps them in its store.
+ * A beat the user cannot see yet: scene_beat with `"draft": true`
+ * checks it and keeps it under an id, `"draft": "<id>"` with "edits"
+ * revises it in place, and `"commit": "<id>"` publishes exactly it
+ * (#209). Its components travel with it: its library holds every one
+ * it sets, as whole sources, and nothing else in the story takes them
+ * until it commits. It holds the story as it stood when it was last
+ * checked, so a commit after the story changed checks it again. A story
+ * keeps its latest DRAFTS_KEPT, in its store, so a draft outlives the
+ * server's restart and the hosted object's eviction.
  */
-export interface CheckedBeat {
+export interface Draft {
   /**
-   * What its answer calls it, such as "c3f9a2b": random, so that an id
-   * from before the server started never names another check.
+   * What its answer calls it, such as "d3f9a2b": random, so that an id
+   * from another story or a forgotten draft never names another.
    */
   readonly id: string;
   /**
-   * The beat as checked: a patch resolved to the whole beat, without
-   * what the check only drew ("sweep", "at", "parts"), and without its
-   * library when the check left its components pending, which hold
-   * them. Absent when the check never had a beat, as when its edits
-   * did not apply.
+   * The beat as drafted: a patch resolved to the whole beat, without
+   * what a draft only draws ("sweep", "at", "parts"), its library's
+   * edits applied, and without the carried components it did not name,
+   * which a commit takes as it finds them.
    */
-  readonly beat?: Readonly<Record<string, unknown>>;
-  /** Whether it would have committed. */
+  readonly beat: Readonly<Record<string, unknown>>;
+  /** Whether it would commit as the story stood when it was checked. */
   readonly ok: boolean;
   /** Each committed beat when it was checked, as `b3@<when committed>`. */
   readonly beats: readonly string[];
-  /** The components pending after it, by name, as digests of their sources. */
-  readonly pending: Readonly<Record<string, string>>;
-  /** The beat it was committed as, once a scene_beat committed it. */
+  /** The warnings it had then, which its commit may not add to. */
+  readonly warnings: readonly string[];
+  /** The beat it was committed as, once it was. */
   readonly committed?: string;
-  /**
-   * The check that checked its beat again, changed or not: held still,
-   * by its id, but no longer a candidate for `"checked": true`.
-   */
-  readonly replacedBy?: string;
-  /**
-   * A beat was removed after it, so it is no candidate for `"checked":
-   * true` (#retireChecks), though it may stand again by id.
-   */
-  readonly retired?: true;
-  /**
-   * The warnings it gave its beat, so a "checked" that changes the beat
-   * can tell the warnings its change brings. Absent from a check kept
-   * before they were.
-   */
-  readonly warnings?: readonly string[];
 }
 
-/** A beat taken from a held check: which, and how many edits changed it. */
-export interface FromCheck {
-  /** The check's id. */
+/** A beat committed or drawn from a draft: which, and how it changed. */
+export interface FromDraft {
+  /** The draft's id. */
   readonly id: string;
+  /** How many edits this call made to it. */
   readonly edits: number;
-  /** Its first line of narration, as the beat taken says it; absent if none. */
+  /** Its first line of narration, as it now says it; absent if none. */
   readonly line?: string;
+  /**
+   * What changed in the story since it was last checked, in words
+   * ("b3 was committed"), when anything did: it was checked again.
+   */
+  readonly since?: string;
+  /** This call's edits did not apply, so the draft is as it was. */
+  readonly unchanged?: true;
 }
 
-/** How many checks a story holds for `"checked"`, the latest kept. */
-export const HELD_CHECKS = 8;
+/** How many drafts a story keeps, the oldest going first. */
+export const DRAFTS_KEPT = 8;
 
-export type CheckResult = (
+/**
+ * What only a draft's answer draws, refused anywhere else: a commit
+ * draws no picture.
+ */
+export const DRAFT_ONLY = ["sweep", "at", "parts", "large", "region"] as const;
+
+export type DraftResult = (
   | {
       readonly ok: true;
       readonly warnings: readonly string[];
@@ -652,22 +650,23 @@ export type CheckResult = (
       readonly fault?: true;
     }
 ) & {
-  /** What it was checked against; every check from `check` has it. */
-  readonly basis?: CheckBasis;
-  /** Present when it is a held check's beat again (`"checked"`). */
-  readonly fromCheck?: FromCheck;
-  /** The id it is held as, for `"checked"`; absent when nothing was kept. */
-  readonly check?: string;
+  /** What it was checked against, once its beat could be read. */
+  readonly basis?: DraftBasis;
+  /**
+   * The draft it is: kept new, or revised in place. Absent when nothing
+   * was kept, as when a new draft's edits did not apply.
+   */
+  readonly draft?: FromDraft;
 } & Behind;
 
 /**
- * The calls sent beside one, which arrived while it waited or ran and
- * run after it, by tool, so its answer can say it tells the story as it
+ * How many scene_beat calls sent beside one arrived while it waited or
+ * ran, and run after it, so its answer can say it tells the story as it
  * was before them: in a batch, calls run in an order the author cannot
  * see.
  */
 export interface Behind {
-  readonly behind?: readonly ("scene_beat" | "scene_check")[];
+  readonly behind?: number;
 }
 
 export type SubmitResult = (
@@ -685,14 +684,14 @@ export type SubmitResult = (
         /** Every beat of the story now, in order. */
         readonly beats?: readonly string[];
       };
-      /** Components it took, unnamed, as earlier checks left them. */
-      readonly pending?: readonly string[];
+      /** Components it took, unnamed, as scene_new carried them. */
+      readonly carried?: readonly string[];
       /** What `"from": "start"` brought from each component's first use. */
       readonly reach?: Reach;
       /** What failed after it committed (AfterCommit), which it did. */
       readonly faults?: readonly string[];
-      /** Present when it was a held check's beat (`"checked"`). */
-      readonly fromCheck?: FromCheck;
+      /** Present when it was a draft's beat (`"commit"`). */
+      readonly draft?: FromDraft;
       /**
        * What it did besides, for the model: the pictures from files or
        * data it stored under a name, and what its "story": {"series"}
@@ -706,6 +705,11 @@ export type SubmitResult = (
       readonly warnings: readonly string[];
       /** VizMode failed, not the beat: `errors` says so in words. */
       readonly fault?: true;
+      /**
+       * The draft a refused commit named, as it now stands: revised by
+       * this call's edits when they applied, else as it was.
+       */
+      readonly draft?: FromDraft;
     }
 ) &
   Behind;
@@ -782,7 +786,7 @@ export interface FrameOptions {
   readonly params?: ParamValues;
   /**
    * Draws the moment once for every combination of these values, as a
-   * contact sheet, as scene_check's sweep does: {"k": [3, 7, 12]}.
+   * contact sheet, as a draft's sweep does: {"k": [3, 7, 12]}.
    */
   readonly sweep?: unknown;
   /** In pixels. */
@@ -817,7 +821,7 @@ export interface Still {
 }
 
 /**
- * How a check's pictures are drawn: their width, a sheet's columns, and
+ * How a draft's pictures are drawn: their width, a sheet's columns, and
  * a region, of the single picture or of each tile of a sheet.
  */
 export interface PictureOptions {
@@ -955,22 +959,21 @@ export class Session {
    * beat enters the record until its speech takes them (#speak).
    */
   readonly #claims = new WeakMap<BeatEntry, Set<string>>();
-  /** Where checks and pictures are evaluated; see engine.ts. */
+  /** Where drafts and pictures are evaluated; see engine.ts. */
   readonly #engine: Engine;
   /**
-   * Components as the latest checks and refused beats compiled them,
-   * whole, until a beat commits them; see #keep.
+   * Components and modules scene_new carried in from another story
+   * (carry), whole, until a beat commits them: the next draft or beat
+   * takes each one it does not name (#keep).
    */
-  #pending: Record<string, string> = {};
+  #carried: Record<string, string> = {};
   /**
-   * New components a check or beat sent that were not kept, because it
-   * was refused: neither committed nor pending, so a later beat that
-   * uses one without its source finds it unknown, and is told why. Each
-   * with the source it sent when that compiled, which a held check may
-   * still hold for `"checked"` (#heldForRetry). Kept in memory only, as
-   * a hint.
+   * New components a beat sent that were not kept, because it was
+   * refused: neither committed nor carried, so a later beat that uses
+   * one without its source finds it unknown, and is told why. Kept in
+   * memory only, as a hint.
    */
-  #unkept = new Map<string, string | undefined>();
+  #unkept = new Set<string>();
   /**
    * While a beat sent with `"from": "start"` is planned: the committed
    * beats as the change leaves them, for the beat to go on after, as
@@ -979,30 +982,21 @@ export class Session {
   #ahead:
     | { readonly count: number; readonly scene: Scene; readonly base: number }
     | undefined;
-  /**
-   * Components scene_new carried in (carry), by the source carried: one
-   * still pending with that source is "carried" rather than "as last
-   * checked". In memory only, as a hint for the wording.
-   */
-  #carried: Record<string, string> = {};
   #queue: Promise<unknown> = Promise.resolve();
-  /** The checks held for `"checked"`, oldest first; see CheckedBeat. */
-  #checks: CheckedBeat[] = [];
+  /** The story's drafts, oldest first; see Draft. */
+  #drafts: Draft[] = [];
   /**
-   * The latest check held when the latest scene_check or scene_beat
-   * answered: a call that arrives now was sent without reading the
-   * answer of any check kept after it (#chosenCheck).
+   * The draft whose commit is in hand, which the readout its commit
+   * returns no longer lists (draftsLine).
    */
-  #answered: string | undefined;
-  /** The calls that arrived and wait their turn, by tool (Behind). */
-  readonly #waiting = new Set<{
-    readonly tool: "scene_beat" | "scene_check";
-  }>();
+  #committing: string | undefined;
+  /** The calls that arrived and wait their turn (Behind). */
+  readonly #waiting = new Set<object>();
   /**
-   * Refusals that hold the beat they refused as the checked beat, so
-   * the pending components it changed stay as a check leaves them.
+   * Refused commits of a draft that held for warnings it did not show,
+   * whose draft is kept as passing (#refusedCommit).
    */
-  readonly #holding = new WeakSet<object>();
+  readonly #heldBack = new WeakSet<object>();
   /** The latest beat submitted was rejected, and none committed since. */
   #lastRejected = false;
   /**
@@ -1032,12 +1026,8 @@ export class Session {
       eventsSeen: 0,
     };
     const session = new Session(host, record);
-    session.#pending = { ...(await host.store.loadPending?.()) };
-    // A check stored before checks had ids, the latest alone, takes one.
-    session.#checks = ((await host.store.loadChecks?.()) ?? []).map((c) =>
-      typeof c.id === "string" ? c : { ...c, id: newCheckId([]) },
-    );
-    session.#answered = session.#checks.at(-1)?.id;
+    session.#carried = { ...(await host.store.loadCarried?.()) };
+    session.#drafts = [...((await host.store.loadDrafts?.()) ?? [])];
     await session.#prepare();
     return session;
   }
@@ -1133,80 +1123,67 @@ export class Session {
   /**
    * Validates a beat and commits it, or returns every error found. With
    * `"replace": "b6"` beside the script, the beat goes in place of b6
-   * rather than after the latest, as `#plan` describes.
+   * rather than after the latest, as `#plan` describes. With `"commit":
+   * "<id>"` in place of a beat, it is that draft's beat, changed first
+   * by any "edits", "library", "story", "params" and "from" beside it
+   * (#forCommit), and checked again over the story as it now is.
    */
   submit(input: unknown): Promise<SubmitResult> {
-    // What "checked": true can mean is bounded as the call arrives: a
-    // check kept after the latest answer then was never read.
-    const seen = this.#answered;
-    const waiting = { tool: "scene_beat" } as const;
+    const waiting = {};
     this.#waiting.add(waiting);
     const run = this.#queue.then(async (): Promise<SubmitResult> => {
       this.#waiting.delete(waiting);
-      try {
-        return this.#behind(await this.#submitInTurn(input, seen));
-      } finally {
-        this.#answered = this.#checks.at(-1)?.id;
-      }
+      return this.#behind(await this.#submitInTurn(input));
     });
     this.#queue = run.catch(() => undefined);
     return run;
   }
 
   /** A beat's commit, in its turn in the queue; see submit. */
-  async #submitInTurn(
-    input: unknown,
-    seen: string | undefined,
-  ): Promise<SubmitResult> {
-    const before = JSON.stringify(this.#pending);
+  async #submitInTurn(input: unknown): Promise<SubmitResult> {
+    const before = JSON.stringify(this.#carried);
     this.#landed = undefined;
-    // With "checked", the beat is that check's, or the reason it cannot
+    const drawn = draftOnly(input);
+    if (drawn.length > 0) {
+      this.#lastRejected = true;
+      return rejected(drawn);
+    }
+    // With "commit", the beat is that draft's, or the reason it cannot
     // be.
-    const from = this.#fromChecked(input, "commit", seen);
-    const fromCheck =
-      "fromCheck" in from && from.fromCheck !== undefined
-        ? { fromCheck: from.fromCheck }
-        : {};
-    // The checks that would commit as they stand now, which a
-    // replacement checks again over the beats it leaves.
-    const standing = this.#checks
-      .filter((c) => this.#stands(c))
-      .map((c) => c.id);
-    // Every beat is taken whole or not at all: one refused keeps
-    // nothing it sent, pending components and nulls included.
-    const putBack = this.#holdPending();
-    // A change to a check's beat the check never saw may bring warnings
-    // it did not have: then it is held, not committed (#submit).
-    const held = "changed" in from && from.changed ? from.warnings : undefined;
+    const from =
+      isPlainObject(input) && "commit" in input
+        ? this.#forCommit(input)
+        : { input };
+    if ("errors" in from) {
+      this.#lastRejected = true;
+      return { ...rejected(from.errors), ...from.told };
+    }
+    const commit = "commit" in from ? from.commit : undefined;
+    // The draft's beat as this call leaves it, its library's edits
+    // applied, once its edits are known to apply (#plan).
+    let resolved: Record<string, unknown> | undefined;
+    this.#committing = commit?.was.id;
     try {
-      const result =
-        "errors" in from
-          ? rejected(from.errors)
-          : await this.#submit(
-              from.input,
-              held === undefined || !("fromCheck" in fromCheck)
-                ? undefined
-                : {
-                    from: fromCheck.fromCheck.id,
-                    held,
-                    pendingBefore: before,
-                  },
-            );
+      const result = await this.#submit(from.input, {
+        resolved: (beat) => {
+          resolved = beat;
+        },
+        ...(commit === undefined ? {} : { draft: commit }),
+      });
       this.#lastRejected = !result.ok;
       if (!result.ok) {
-        if (!this.#holding.has(result)) {
-          await putBack();
+        if (commit === undefined) {
+          this.#noteUnkept(from.input);
+          return result;
         }
-        return result;
+        return {
+          ...result,
+          draft: await this.#refusedCommit(result, commit, resolved),
+        };
       }
-      if ("fromCheck" in fromCheck) {
-        await this.#committedCheck(fromCheck.fromCheck.id, result.beat);
+      if (commit !== undefined) {
+        await this.#changeDraft(commit.was.id, { committed: result.beat });
       }
-      const again =
-        result.replaced === undefined
-          ? []
-          : await this.#recheckHeld(result.beat, standing);
-      const notes = [...(result.notes ?? []), ...again];
       return {
         ...result,
         ...(result.replaced === undefined
@@ -1217,8 +1194,7 @@ export class Session {
                 beats: this.record.beats.map((b) => b.id),
               },
             }),
-        ...(notes.length === 0 ? {} : { notes }),
-        ...fromCheck,
+        ...(commit === undefined ? {} : { draft: committedFrom(commit) }),
       };
     } catch (err) {
       const beat = this.#landed;
@@ -1227,8 +1203,8 @@ export class Session {
         // committed, so it is never sent again, and what failed.
         this.#lastRejected = false;
         this.#fault("submit", err);
-        if ("fromCheck" in fromCheck) {
-          await this.#committedCheck(fromCheck.fromCheck.id, beat);
+        if (commit !== undefined) {
+          await this.#changeDraft(commit.was.id, { committed: beat });
         }
         return {
           ok: true,
@@ -1236,24 +1212,55 @@ export class Session {
           warnings: [],
           snapshot: await this.snapshot(),
           faults: [AFTER_COMMIT.answer],
-          ...fromCheck,
+          ...(commit === undefined ? {} : { draft: committedFrom(commit) }),
         };
       }
       // Whatever a beat contains, the answer is a verdict, never a crash.
       this.#lastRejected = true;
-      await putBack();
       return this.#failed("submit", err);
     } finally {
       this.#landed = undefined;
-      await this.#storePending(before);
+      this.#committing = undefined;
+      await this.#storeCarried(before);
     }
   }
 
   /**
-   * Validates a beat without committing it: the same checks as submit,
-   * replacing included, plus a picture of where it would end. Nothing
-   * is stored or shown, but the beat is held under the id the result
-   * gives, for `"checked"`.
+   * A refused commit's draft, as the refusal leaves it: checked over the
+   * story as it now is, with this call's edits when they applied (they
+   * did once the beat could be read), so a commit with its id alone
+   * commits it once it holds. A draft whose beat could not be read again
+   * is as it was.
+   */
+  async #refusedCommit(
+    result: Extract<SubmitResult, { ok: false }>,
+    commit: Committing,
+    resolved: Record<string, unknown> | undefined,
+  ): Promise<FromDraft> {
+    if (resolved === undefined || result.fault === true) {
+      return { ...committedFrom(commit), unchanged: true };
+    }
+    await this.#changeDraft(commit.was.id, {
+      beat: resolved,
+      ok: this.#heldBack.has(result),
+      beats: this.#beatsNow(),
+      warnings: result.warnings,
+    });
+    const line = firstLine(resolved);
+    const { line: _, ...rest } = committedFrom(commit);
+    return { ...rest, ...(line === undefined ? {} : { line }) };
+  }
+
+  /**
+   * Validates a beat without committing it and keeps it as a draft:
+   * the same checks as submit, replacing included, plus a picture of
+   * where it would end. Nothing is shown, and nothing of the story
+   * changes. `"draft": true` keeps the beat as a new draft, under the id
+   * the result gives; `"draft": "<id>"` revises that draft in place,
+   * with "edits" to its JSON and "library", "story", "params" and
+   * "from" beside them, and checks it again over the story as it now
+   * is. A draft keeps its beat whenever its edits apply, errors and all,
+   * so that edits fix it; when they do not apply, nothing changes.
    *
    * With `"sweep": {"st": [3.5, 3.56, 3.8]}` beside the beat, the
    * picture is a contact sheet of the beat's end at each value, and the
@@ -1266,182 +1273,178 @@ export class Session {
    * `"parts": ["helix"]` lists every keyed element of those nodes, with
    * where each is drawn, where the beat ends.
    */
-  check(input: unknown, options: PictureOptions = {}): Promise<CheckResult> {
-    const seen = this.#answered;
-    const waiting = { tool: "scene_check" } as const;
+  draft(input: unknown, options: PictureOptions = {}): Promise<DraftResult> {
+    const waiting = {};
     this.#waiting.add(waiting);
-    const run = this.#queue.then(async (): Promise<CheckResult> => {
+    const run = this.#queue.then(async (): Promise<DraftResult> => {
       this.#waiting.delete(waiting);
-      try {
-        return this.#behind(await this.#checkInTurn(input, options, seen));
-      } finally {
-        this.#answered = this.#checks.at(-1)?.id;
-      }
+      return this.#behind(await this.#draftInTurn(input, options));
     });
     this.#queue = run.catch(() => undefined);
     return run;
   }
 
-  /** A check, in its turn in the queue; see check. */
-  async #checkInTurn(
+  /** A draft, in its turn in the queue; see draft. */
+  async #draftInTurn(
     input: unknown,
     options: PictureOptions,
-    seen: string | undefined,
-  ): Promise<CheckResult> {
-    const from = this.#fromChecked(input, "check", seen);
-    if ("errors" in from) {
-      // Nothing was checked, so no check is held for it.
-      return rejected(from.errors);
+  ): Promise<DraftResult> {
+    if (!isPlainObject(input)) {
+      return rejected([
+        `draft: send a beat as a JSON object with "draft": true, or {"draft": "<id>", "edits": [...]} to revise a draft`,
+      ]);
     }
-    const basis = this.#basis(from.input);
-    const pendingBefore = JSON.stringify(this.#pending);
-    // A check keeps nothing unless it passes: the pending components
-    // stay as they were, so the same edits, the failing one fixed,
-    // apply again. A check of a held check's beat changed holds no new
-    // check, and leaves that one held as it was.
-    const putBack = this.#holdPending();
-    let seenBeat: Record<string, unknown> | undefined;
-    const result = await this.#check(from.input, options, (beat) => {
-      seenBeat = beat;
+    const { draft, ...sent } = input;
+    if ("commit" in sent) {
+      return rejected([
+        `commit: a call drafts or commits, not both: {"commit": "<id>"} commits a draft, with "edits" to change it first, and a beat without "draft" commits at once`,
+      ]);
+    }
+    let was: Draft | undefined;
+    let edits = 0;
+    let body: Record<string, unknown> = sent;
+    if (typeof draft === "string") {
+      const found = this.#draftNamed(draft, "draft");
+      if ("errors" in found) {
+        return rejected(found.errors);
+      }
+      was = found.draft;
+      const revised = this.#revised(was, sent, "draft");
+      if ("errors" in revised) {
+        return { ...rejected(revised.errors), draft: unchangedFrom(was) };
+      }
+      body = revised.input;
+      edits = revised.edits;
+    } else if (draft !== true) {
+      return rejected([
+        `draft: true keeps this beat as a new draft, which the user does not see; a draft's id, such as "d3f9a2b", revises that draft. To commit a beat at once, leave "draft" out`,
+      ]);
+    }
+    const basis = this.#basis(body);
+    let kept: Record<string, unknown> | undefined;
+    const result = await this.#check(body, options, (beat) => {
+      kept = beat;
     });
-    if (!result.ok) {
-      await putBack();
+    if (kept === undefined || (!result.ok && result.fault === true)) {
+      // Its edits did not apply, or VizMode failed: nothing was kept,
+      // and a draft revised is as it was.
+      return {
+        ...result,
+        ...(kept === undefined ? {} : { basis }),
+        ...(was === undefined ? {} : { draft: unchangedFrom(was) }),
+      };
     }
-    const fromCheck =
-      from.fromCheck === undefined ? {} : { fromCheck: from.fromCheck };
-    if (!result.ok && from.fromCheck !== undefined) {
-      return { ...result, basis, ...fromCheck };
-    }
-    const id = await this.#keepCheck({
-      ...(seenBeat === undefined
-        ? {}
-        : {
-            beat: checkedBody(
-              seenBeat,
-              pendingBefore === JSON.stringify(this.#pending),
-            ),
-          }),
+    const fields = {
+      beat: kept,
       ok: result.ok,
       beats: this.#beatsNow(),
-      pending: this.#pendingDigests(),
       warnings: result.warnings,
-    });
-    // A check of a held check's beat, changed or not, takes its place
-    // for "checked": true: one beat, checked again, is one candidate.
-    if (from.fromCheck !== undefined) {
-      await this.#changeCheck(from.fromCheck.id, { replacedBy: id });
+    };
+    let id: string;
+    if (was === undefined) {
+      id = await this.#keepDraft(fields);
+    } else {
+      id = was.id;
+      await this.#changeDraft(id, fields);
     }
-    return { ...result, basis, ...fromCheck, check: id };
+    const line = firstLine(kept);
+    return {
+      ...result,
+      basis,
+      draft: { id, edits, ...(line === undefined ? {} : { line }) },
+    };
   }
 
   /**
-   * A result, with the calls that arrived while it waited or ran and
+   * A result, with how many calls arrived while it waited or ran and
    * now wait behind it (Behind).
    */
   #behind<T extends object>(result: T): T & Behind {
-    const behind = [...this.#waiting].map((w) => w.tool);
-    return behind.length === 0 ? result : { ...result, behind };
+    const behind = this.#waiting.size;
+    return behind === 0 ? result : { ...result, behind };
   }
 
   /**
-   * The beat `"checked"` stands for: the check it names, changed by any
-   * "edits", "library", "story" and "from" that came with it, put where
-   * it was checked; any other input as it came. Refused, with errors
-   * that say why and what to send instead, when there is no such check,
-   * when the scene or the pending components changed after it, when it
-   * was committed already, or, to commit with no edits, when the check
-   * found errors. To check, "sweep", "at" and "parts" may come too.
+   * The beat `"commit"` stands for: the draft it names, changed by any
+   * "edits", "library", "story", "params" and "from" beside it. Refused,
+   * with errors that say why and what to send instead, when the story
+   * has no such draft, when it is committed already, or when what came
+   * beside it does not apply; `told` then names the draft, as it was.
    */
-  #fromChecked(
-    input: unknown,
-    use: "check" | "commit",
-    seen: string | undefined,
+  #forCommit(
+    input: Readonly<Record<string, unknown>>,
   ):
-    | {
-        input: unknown;
-        fromCheck?: FromCheck;
-        /** Whether it is not the beat the check saw. */
-        changed?: boolean;
-        /** The warnings the check gave the beat it saw. */
-        warnings?: readonly string[];
-      }
-    | { errors: string[] } {
-    if (!isPlainObject(input) || !("checked" in input)) {
-      return { input };
-    }
-    const { checked, ...sent } = input;
-    if (checked === false || checked === undefined) {
-      return { input: sent };
-    }
-    const chosen = this.#chosenCheck(checked, use, seen);
-    if ("errors" in chosen) {
-      return chosen;
-    }
-    const last = chosen.check;
-    const name = `check ${last.id}`;
-    if (last.committed !== undefined) {
+    | { input: unknown; commit: Committing }
+    | { errors: string[]; told: { draft?: FromDraft } } {
+    const { commit, ...sent } = input;
+    if ("draft" in sent) {
       return {
         errors: [
-          `checked: ${name} is committed already, as ${last.committed}; check the next beat, or send it whole`,
+          `draft: a call drafts or commits, not both: {"commit": "<id>"} commits a draft, with "edits" to change it first; {"draft": "<id>", "edits": [...]} revises one without committing it`,
         ],
+        told: {},
       };
     }
-    const changed = sceneSince(last.beats, this.record.beats);
-    if (changed !== undefined) {
-      return {
-        errors: [
-          `checked: ${changed} after ${name}, so the scene it was checked against is gone: check the beat again, or send it whole`,
-        ],
-      };
+    const found = this.#draftNamed(commit, "commit");
+    if ("errors" in found) {
+      return { errors: found.errors, told: {} };
     }
-    const moved = pendingSince(last.pending, this.#pendingDigests());
-    if (moved.length > 0) {
-      return {
-        errors: [
-          `checked: a scene_check or scene_beat sent after ${name} changed the pending components (${moved.join(", ")}), so its beat would not commit as checked: check it again, or send it whole`,
-        ],
-      };
+    const was = found.draft;
+    const revised = this.#revised(was, sent, "commit");
+    if ("errors" in revised) {
+      return { errors: revised.errors, told: { draft: unchangedFrom(was) } };
     }
-    if (last.beat === undefined) {
-      return {
-        errors: [
-          `checked: ${name} had no beat to keep, since its edits did not apply: send the beat whole`,
-        ],
-      };
-    }
-    const { replace, library, ...body } = last.beat;
-    const extra = use === "check" ? ["sweep", "at", "parts"] : [];
+    const since = sceneSince(was.beats, this.record.beats);
+    return {
+      input: revised.input,
+      commit: {
+        was,
+        edits: revised.edits,
+        ...(since === undefined ? {} : { since }),
+      },
+    };
+  }
+
+  /**
+   * A draft's beat with what came beside its id: "edits" to its JSON,
+   * "library" entries over its own (edits to one it holds going to its
+   * copy), "story" and "params" fields over its own, "from" in place of
+   * its own, and, to draw it, "sweep", "at" and "parts". "replace", if
+   * it comes, must name where the draft goes already. Refused, naming
+   * what does not apply, so the draft stays as it was.
+   */
+  #revised(
+    d: Draft,
+    sent: Readonly<Record<string, unknown>>,
+    use: "draft" | "commit",
+  ): { input: Record<string, unknown>; edits: number } | { errors: string[] } {
+    const { replace, library, ...body } = d.beat;
+    const beside = `"${use}": "${d.id}"`;
+    const drawn = use === "draft" ? ["sweep", "at", "parts"] : [];
     const errors: string[] = [];
     for (const k of Object.keys(sent)) {
       if (k === "replace") {
         if (sent.replace !== replace) {
           errors.push(
-            `replace: the beat ${name} checked goes ${replace === undefined ? "after the latest" : `in place of ${typeof replace === "string" ? replace : JSON.stringify(replace)}`}, and "checked" puts it there; to put a beat elsewhere, send it whole`,
+            `replace: draft ${d.id} goes ${replace === undefined ? "after the latest beat" : `in place of ${typeof replace === "string" ? replace : JSON.stringify(replace)}`}, and stays there; to put a beat elsewhere, send it whole, with "draft": true for a new draft`,
           );
         }
       } else if (
-        !["edits", "library", "story", "params", "from", ...extra].includes(k)
+        !["edits", "library", "story", "params", "from", ...drawn].includes(k)
       ) {
         errors.push(
-          `${k}: with "checked", change the beat ${name} checked with "edits" to its JSON, not "${k}"; or send the whole beat without "checked"`,
+          `${k}: beside ${beside}, change draft ${d.id}'s beat with "edits" to its JSON, not "${k}"; or send a whole beat with "draft": true for a new draft`,
         );
       }
     }
     if (errors.length > 0) {
       return { errors };
     }
-    if (!last.ok && sent.edits === undefined && use === "commit") {
-      return {
-        errors: [
-          `checked: ${name} found errors in its beat, so it would not commit: fix them with "edits" beside "checked" (scene_check takes the same, to see the fix first), or send the beat whole`,
-        ],
-      };
-    }
     let beat: Record<string, unknown> = body;
     if (sent.edits !== undefined) {
-      const edited = editBeat(checkedText(body), sent.edits, {
-        what: "the checked beat's JSON",
-        read: `it is the beat ${name} checked, one step per line`,
+      const edited = editBeat(draftText(body), sent.edits, {
+        what: `draft ${d.id}'s JSON`,
+        read: `it is draft ${d.id}'s beat as its latest answer showed it, one step per line`,
       });
       if ("errors" in edited) {
         return edited;
@@ -1457,8 +1460,8 @@ export class Session {
                 ? { ...beat.story, ...sent.story }
                 : sent.story,
           };
-    // Params beside "checked" join the beat's own, a param it names
-    // taking the new definition, null removing it, as in any beat.
+    // Params beside the id join the beat's own, a param it names taking
+    // the new definition, null removing it, as in any beat.
     const params =
       sent.params === undefined
         ? {}
@@ -1468,317 +1471,207 @@ export class Session {
                 ? { ...beat.params, ...sent.params }
                 : sent.params,
           };
-    const components =
-      library === undefined && sent.library === undefined
-        ? {}
-        : {
-            library:
-              isPlainObject(library) && isPlainObject(sent.library)
-                ? { ...library, ...sent.library }
-                : (sent.library ?? library),
-          };
-    const drawn = Object.fromEntries(
-      extra.filter((k) => k in sent).map((k) => [k, sent[k]]),
+    // Its own components with what came: edits to one it holds go to its
+    // copy; anything else goes on to the beat's own check, as in any beat.
+    let components: Record<string, unknown> = {};
+    if (sent.library !== undefined && !isPlainObject(sent.library)) {
+      components = { library: sent.library };
+    } else if (library !== undefined || sent.library !== undefined) {
+      const own = isPlainObject(library) ? library : {};
+      const next: Record<string, unknown> = { ...own };
+      for (const [name, entry] of Object.entries(
+        isPlainObject(sent.library) ? sent.library : {},
+      )) {
+        const mine = own[name];
+        if (isPlainObject(entry) && typeof mine === "string") {
+          const done = resolveEdits(
+            { [name]: entry },
+            {},
+            {
+              held: {
+                sources: { [name]: mine },
+                what: () => `draft ${d.id}'s ${name}`,
+                read: () =>
+                  `Edits beside ${beside} go to the draft's own ${name}, as its latest answer had it`,
+              },
+            },
+          );
+          if ("errors" in done) {
+            errors.push(...done.errors);
+            continue;
+          }
+          next[name] = (done.library as Record<string, unknown>)[name];
+        } else {
+          next[name] = entry;
+        }
+      }
+      if (errors.length > 0) {
+        return { errors };
+      }
+      components = { library: next };
+    }
+    const shown = Object.fromEntries(
+      drawn.filter((k) => k in sent).map((k) => [k, sent[k]]),
     );
-    const line = firstLine(beat);
+    const from = sent.from ?? beat.from;
+    const { from: _, ...rest } = beat;
     return {
       input: {
-        ...beat,
+        ...rest,
         ...story,
         ...params,
         ...components,
         ...(replace === undefined ? {} : { replace }),
-        ...(sent.from === undefined ? {} : { from: sent.from }),
-        ...drawn,
+        ...(from === undefined ? {} : { from }),
+        ...shown,
       },
-      fromCheck: {
-        id: last.id,
-        edits: Array.isArray(sent.edits) ? sent.edits.length : 0,
-        ...(line === undefined ? {} : { line }),
-      },
-      changed:
-        (Array.isArray(sent.edits) && sent.edits.length > 0) ||
-        sent.library !== undefined ||
-        sent.story !== undefined ||
-        (sent.from !== undefined && sent.from !== beat.from),
-      ...(last.warnings === undefined ? {} : { warnings: last.warnings }),
+      edits: Array.isArray(sent.edits) ? sent.edits.length : 0,
     };
   }
 
   /**
-   * The held check `"checked"` names: by its id, or, for `true`, the one
-   * check that would commit now. `true` never guesses (#185): it is
-   * refused, naming each by id, when more than one would, as when a
-   * batch checks the next beat before the commit of the one before
-   * arrives. A check of a held check's beat takes that one's place, so
-   * check, check again with edits, then true, still commits. It is
-   * refused, too, when that one check ran after the call arrived, since
-   * its author had not read its answer.
+   * The draft `"draft"` or `"commit"` names, refused, saying why and
+   * what to send instead, when the story has none by that id or it is
+   * committed already.
    */
-  #chosenCheck(
-    checked: unknown,
-    use: "check" | "commit",
-    seen: string | undefined,
-  ): { check: CheckedBeat } | { errors: string[] } {
-    const gone =
-      this.host.store.saveChecks === undefined
-        ? " (this server holds checks in memory only, so one from before it started, or before this story was last opened, is gone; a check of another story never counts)"
-        : " (a check of another story never counts)";
-    if (typeof checked === "string") {
-      const found = this.#checks.find((c) => c.id === checked);
-      if (found !== undefined) {
-        return { check: found };
-      }
-      const held = this.#checks.filter((c) => c.committed === undefined);
+  #draftNamed(
+    id: unknown,
+    key: "draft" | "commit",
+  ): { draft: Draft } | { errors: string[] } {
+    if (typeof id !== "string") {
       return {
         errors: [
-          held.length === 0
-            ? `checked: no scene_check ${JSON.stringify(checked)} is held, and none of this story's is${gone}: check the beat first, or send it whole`
-            : `checked: no scene_check ${JSON.stringify(checked)} is held${gone}; ${held.length === 1 ? "the one held is" : "those held are"} ${held.map((c) => this.#checkNamed(c)).join(", ")}: send ${held.length === 1 ? "its id" : "the id of the one to use"}, or the beat whole`,
+          `${key}: the id of a draft, as its answer gives it, such as "d3f9a2b"${key === "draft" ? `, or true to keep this beat as a new draft` : ""}`,
         ],
       };
     }
-    if (checked !== true) {
+    const found = this.#drafts.find((d) => d.id === id);
+    if (found === undefined) {
+      const open = this.#drafts.filter((d) => d.committed === undefined);
       return {
         errors: [
-          `checked: the id of a check, as its scene_check answer gives it ("checked": "c3f9a2b"), or true for the one check held since the latest commit; or leave it out`,
+          `${key}: this story has no draft "${id}": a story keeps its latest ${DRAFTS_KEPT} drafts, so an older one is gone, and a draft of another story is never this one's. ${open.length === 0 ? "It has no draft now" : `Its drafts now are ${open.map((d) => this.#draftLabel(d)).join(", ")}`}. Send the beat whole, with "draft": true to draft it again, or without it to commit it`,
         ],
       };
     }
-    const latest = this.#checks.at(-1);
-    if (latest === undefined) {
+    if (found.committed !== undefined) {
       return {
         errors: [
-          `checked: no scene_check of this story is held to ${use === "commit" ? "commit" : "check again"}${gone}: check the beat first, or send it whole`,
+          `${key}: draft ${id} is committed already, as ${found.committed}; to change ${found.committed}, send {"replace": "${found.committed}", "edits": [...]}, with "draft": true to see the change first`,
         ],
       };
     }
-    // The checks true could mean: those made since the latest commit
-    // that would commit now, less those a later check of the same beat
-    // took the place of.
-    const candidates = this.#checks.filter(
-      (c) =>
-        c.replacedBy === undefined && c.retired !== true && this.#stands(c),
-    );
-    const verb = use === "commit" ? "commit" : "check again";
-    if (candidates.length > 1) {
-      return {
-        errors: [
-          `checked: true stands for the one check held since the latest commit, and ${candidates.length} are held: ${candidates.map((c) => this.#checkNamed(c)).join(", ")}. Send the id of the one to ${verb}, as "checked": "${candidates.at(-1)!.id}"`,
-        ],
-      };
-    }
-    const only = candidates[0];
-    if (only === undefined) {
-      // None would commit: the latest says why, as an id would.
-      return { check: latest };
-    }
-    // One, but kept after this call arrived, so its author had not read
-    // its answer when sending true.
-    const read = this.#checks.findIndex((c) => c.id === seen);
-    if (this.#checks.indexOf(only) > read) {
-      return {
-        errors: [
-          `checked: true stands for the one check held since the latest commit, and that one, ${this.#checkNamed(only)}, ran after this call arrived, so its answer cannot have been read when it was sent. Send "checked": "${only.id}" to ${verb} it once its answer shows it is the beat meant`,
-        ],
-      };
-    }
-    return { check: only };
+    return { draft: found };
   }
 
   /**
-   * A held check as errors and notes name it: its id, its first line,
-   * and where it goes: `c3f9a2b ("The tilt…", after b4)`.
+   * A draft as errors and readouts name it: its id, its first line, and
+   * where it goes: `d3f9a2b ("The tilt…", after b4)`.
    */
-  #checkNamed(c: CheckedBeat): string {
-    const line = c.beat === undefined ? undefined : firstLine(c.beat);
-    const replace = c.beat?.replace;
-    const after = c.beats.at(-1)?.split("@")[0];
+  #draftLabel(d: Draft): string {
+    const line = firstLine(d.beat);
+    const replace = d.beat.replace;
+    const after = d.beats.at(-1)?.split("@")[0];
     const where =
       typeof replace === "string"
         ? `in place of ${replace}`
         : after === undefined
           ? "as the first beat"
           : `after ${after}`;
-    return `${c.id} (${line === undefined ? "" : `"${quotedLine(line)}", `}${where})`;
+    return `${d.id} (${line === undefined ? "" : `"${quotedLine(line)}", `}${where})`;
   }
 
   /**
-   * Whether a held check would commit as it stands: not committed, and
-   * neither the beats nor the pending components changed since it ran.
+   * The story's drafts not committed, oldest first, each with its id,
+   * first line and where it goes, and what changed in the story since
+   * it was checked: a readout's line, or "" when there are none.
    */
-  #stands(c: CheckedBeat): boolean {
-    return (
-      c.committed === undefined &&
-      sceneSince(c.beats, this.record.beats) === undefined &&
-      pendingSince(c.pending, this.#pendingDigests()).length === 0
+  draftsLine(): string {
+    const open = this.#drafts.filter(
+      (d) => d.committed === undefined && d.id !== this.#committing,
     );
+    if (open.length === 0) {
+      return "";
+    }
+    const named = open.map((d) => {
+      const since = sceneSince(d.beats, this.record.beats);
+      const state = !d.ok
+        ? "; it had errors"
+        : since === undefined
+          ? ""
+          : `; ${since} since, so its commit checks it again`;
+      const label = this.#draftLabel(d);
+      return state === "" ? label : `${label.slice(0, -1)}${state})`;
+    });
+    return `drafts (the user sees none): ${named.join(" · ")}; {"commit": "<id>"} commits one, {"draft": "<id>", "edits": [...]} revises one`;
+  }
+
+  /** The story's drafts, oldest first, committed ones included. */
+  drafts(): readonly Draft[] {
+    return this.#drafts;
   }
 
   /**
-   * Holds a check, the latest, under a new id, which it returns; the
-   * oldest past HELD_CHECKS goes. Kept where the host keeps them, if it
-   * does.
+   * Keeps a new draft under a new id, which it returns; the oldest past
+   * DRAFTS_KEPT goes. Stored where the host stores them.
    */
-  async #keepCheck(checked: Omit<CheckedBeat, "id">): Promise<string> {
-    const id = newCheckId(this.#checks.map((c) => c.id));
-    this.#checks = [...this.#checks, { id, ...checked }].slice(-HELD_CHECKS);
-    await this.#storeChecks();
+  async #keepDraft(fields: Omit<Draft, "id">): Promise<string> {
+    const id = newDraftId(this.#drafts.map((d) => d.id));
+    this.#drafts = [...this.#drafts, { id, ...fields }].slice(-DRAFTS_KEPT);
+    await this.#storeDrafts();
     return id;
   }
 
-  /** Changes a held check in place, keeping its id and its place. */
-  async #changeCheck(
+  /** Changes a draft in place, keeping its id and its place. */
+  async #changeDraft(
     id: string,
-    change: Partial<Omit<CheckedBeat, "id">>,
+    change: Partial<Omit<Draft, "id">>,
   ): Promise<void> {
-    this.#checks = this.#checks.map((c) =>
-      c.id === id ? { ...c, ...change } : c,
+    this.#drafts = this.#drafts.map((d) =>
+      d.id === id ? { ...d, ...change } : d,
     );
-    await this.#storeChecks();
+    await this.#storeDrafts();
   }
 
-  /**
-   * Retires every held check from `"checked": true`, as a removal does:
-   * one made before the beat removed was committed stands again, since
-   * the beats are as they were then, but it predates a commit, and true
-   * means a check made since the latest one. Each is still held by id.
-   */
-  async #retireChecks(): Promise<void> {
-    if (this.#checks.length > 0) {
-      this.#checks = this.#checks.map((c) => ({ ...c, retired: true }));
-      await this.#storeChecks();
-    }
-  }
-
-  /** Forgets every held check, as a reset does. */
-  async #forgetChecks(): Promise<void> {
-    this.#checks = [];
-    this.#answered = undefined;
-    await this.#storeChecks();
-  }
-
-  async #storeChecks(): Promise<void> {
+  async #storeDrafts(): Promise<void> {
     try {
-      await this.host.store.saveChecks?.(this.#checks);
+      await this.host.store.saveDrafts?.(this.#drafts);
     } catch (err) {
-      // Lost only if the session then leaves memory: a later
-      // "checked" is refused, never wrong, since each is stamped.
-      this.host.log?.(`the held checks were not stored: ${String(err)}`);
+      // Lost only if the session then leaves memory: a later commit of
+      // one is refused, saying it is gone, never wrong.
+      this.host.log?.(`the drafts were not stored: ${String(err)}`);
     }
   }
 
-  /** Marks a held check committed, as `beat`. */
-  async #committedCheck(id: string, beat: string): Promise<void> {
-    await this.#changeCheck(id, { committed: beat });
-  }
-
   /**
-   * The pending components as they are now, and what puts them back:
-   * for a call that changes a held check's beat, which a rejection must
-   * leave as it found everything (#keep, #remember and #unkept change
-   * them before the beat is known to pass).
+   * Notes the new components a refused beat sent, which nothing kept,
+   * so a later beat that uses one without its source is told why it is
+   * unknown (#whyUnknown).
    */
-  #holdPending(hint = true): () => Promise<void> {
-    const pending = { ...this.#pending };
-    const unkept = new Map(this.#unkept);
-    return async () => {
-      const now = JSON.stringify(this.#pending);
-      // What the refused call sent that is now neither committed nor
-      // pending is noted, so a later beat that uses it is told why it
-      // is unknown, with the source it compiled, if it did; the rest of
-      // the hints are as they were.
-      const own = this.#sourcesFor(undefined);
-      for (const name of [
-        ...Object.keys(this.#pending),
-        ...this.#unkept.keys(),
-      ]) {
-        if (hint && !(name in pending) && !(name in own)) {
-          unkept.set(name, this.#pending[name] ?? this.#unkept.get(name));
-        }
-      }
-      this.#pending = pending;
-      this.#unkept = unkept;
-      await this.#storePending(now);
-    };
-  }
-
-  /**
-   * After a replacement commits, each held check that would have
-   * committed just before it (`standing`, as #stands tells), checked
-   * again over the beats as they now stand: held still, restamped, so
-   * the replacement costs it nothing when it passes, and edits fix it
-   * when it does not; a note each says which, and the errors it now
-   * has. A check whose beat is committed, or that the scene had moved
-   * past already, is stale, and never offered again (#186); nor is one
-   * that replaced the beat just replaced, or whose pending components
-   * the replacement changed.
-   */
-  async #recheckHeld(
-    replaced: string,
-    standing: readonly string[],
-  ): Promise<string[]> {
-    const notes: string[] = [];
-    for (const id of standing) {
-      const held = this.#checks.find((c) => c.id === id);
-      if (
-        held === undefined ||
-        held.committed !== undefined ||
-        !held.ok ||
-        held.beat === undefined ||
-        held.beat.replace === replaced ||
-        pendingSince(held.pending, this.#pendingDigests()).some(
-          (name) => name in this.#pending,
-        )
-      ) {
-        continue;
-      }
-      const putBack = this.#holdPending(false);
-      try {
-        const plan = await this.#plan(held.beat);
-        await putBack();
-        // Held either way, over the beats as they now stand: one that
-        // fails is held as a failed check is, for edits to fix.
-        await this.#changeCheck(id, {
-          ok: plan.ok,
-          beats: this.#beatsNow(),
-          pending: this.#pendingDigests(),
-        });
-        const named = `check ${this.#checkNamed(held)}`;
-        notes.push(
-          plan.ok
-            ? `${named} still passes over ${replaced} as it now is, and stays held: scene_beat {"checked": "${id}"} commits it`
-            : `${named} no longer passes over ${replaced} as it now is: ${plan.errors.join("; ")}. It stays held: "checked": "${id}" with "edits" to it fixes it, in scene_check or scene_beat`,
-        );
-      } catch (err) {
-        await putBack();
-        this.#fault("checking a held beat again", err);
+  #noteUnkept(input: unknown): void {
+    const library = isPlainObject(input) ? input.library : undefined;
+    if (!isPlainObject(library)) {
+      return;
+    }
+    const own = this.#sourcesFor(undefined);
+    for (const [name, entry] of Object.entries(library)) {
+      if (entry !== null && !(name in own) && !(name in this.#carried)) {
+        this.#unkept.add(name);
       }
     }
-    return notes;
   }
 
-  /** Each committed beat, as a check is stamped with them. */
+  /** Each committed beat, as a draft is stamped with them. */
   #beatsNow(): string[] {
     return this.record.beats.map((b) => `${b.id}@${b.committed}`);
   }
 
-  /** The pending components, by name, as digests of their sources. */
-  #pendingDigests(): Record<string, string> {
-    return Object.fromEntries(
-      Object.entries(this.#pending).map(([name, source]) => [
-        name,
-        sourceDigest(source),
-      ]),
-    );
-  }
-
   /**
-   * What a check is checked against, as the beats stand when it runs:
-   * calls sent together, a beat and then a check, may run in an order,
+   * What a draft is checked against, as the beats stand when it runs:
+   * calls sent together, a beat and then a draft, may run in an order,
    * or with a rejection, that the author did not expect.
    */
-  #basis(input: unknown): CheckBasis {
+  #basis(input: unknown): DraftBasis {
     const beats = this.record.beats;
     const replace =
       typeof input === "object" && input !== null && "replace" in input
@@ -1796,13 +1689,16 @@ export class Session {
     return { after: beats.at(-1)?.id ?? null, ...lost };
   }
 
-  /** The check itself, in its turn in the queue; see check. */
+  /**
+   * The check of a draft, in its turn in the queue (draft): `keep` is
+   * given the beat to keep once its edits, to the beat and to its
+   * library, are known to apply.
+   */
   async #check(
     input: unknown,
     options: PictureOptions,
-    seen: (beat: Record<string, unknown>) => void,
-  ): Promise<CheckResult> {
-    const before = JSON.stringify(this.#pending);
+    keep: (beat: Record<string, unknown>) => void,
+  ): Promise<DraftResult> {
     try {
       let sweep: unknown;
       let at: unknown;
@@ -1820,10 +1716,7 @@ export class Session {
         return rejected(patched.errors);
       }
       body = patched.input;
-      if (isPlainObject(body)) {
-        // Held as this check's beat, for "checked" (CheckedBeat).
-        seen(body);
-      }
+      const whole = body;
       const words = checkWords(at);
       const listed = partNames(parts);
       const asked = [
@@ -1831,7 +1724,7 @@ export class Session {
         ...("errors" in listed ? listed.errors : []),
         ...(sweep !== undefined && "words" in words
           ? [
-              `"at" and "sweep" each choose what the check draws; give one of them`,
+              `"at" and "sweep" each choose what the draft's picture draws; give one of them`,
             ]
           : []),
       ];
@@ -1840,9 +1733,15 @@ export class Session {
         return rejected([...asked, ...taken.errors]);
       }
       body = taken.input;
-      // What the check was asked to draw is told with what the beat
+      // What the draft was asked to draw is told with what the beat
       // has wrong, in one answer, not one a call.
-      const planned = await this.#plan(body);
+      const planned = await this.#plan(body, {
+        resolved: (library) => {
+          if (isPlainObject(whole)) {
+            keep(draftBody(whole, library));
+          }
+        },
+      });
       if (!planned.ok) {
         return { ...planned, errors: [...asked, ...planned.errors] };
       }
@@ -1983,14 +1882,12 @@ export class Session {
         ...notes,
       };
     } catch (err) {
-      return this.#failed("check", err);
-    } finally {
-      await this.#storePending(before);
+      return this.#failed("draft", err);
     }
   }
 
   /**
-   * A check's sheet of a beat at the words asked for, then at its end:
+   * A draft's sheet of a beat at the words asked for, then at its end:
    * each moment as the viewer plays it alone, on estimated timing,
    * with what goes wrong only at some moment reported once, naming the
    * words where it does.
@@ -2004,12 +1901,12 @@ export class Session {
       readonly had: readonly Issue[];
       readonly images: ImageTable;
       readonly libraries: Libraries;
-      readonly extra: Partial<Extract<CheckResult, { ok: true }>>;
+      readonly extra: Partial<Extract<DraftResult, { ok: true }>>;
       readonly audience: Audience | undefined;
       readonly columns?: number;
       readonly region?: Region;
     },
-  ): Promise<CheckResult> {
+  ): Promise<DraftResult> {
     const last = o.timeline.length - 1;
     const tiles: DrawTile[] = [];
     const errors: string[] = [];
@@ -2073,23 +1970,23 @@ export class Session {
   }
 
   /**
-   * Keeps what is pending where the host keeps it, if the host keeps it
-   * anywhere but here and it changed since `before`. A store that fails
-   * costs only the pending components, and only if the session then
-   * leaves memory, so the check or beat it followed still answers.
+   * Keeps the carried components where the host keeps them, if it keeps
+   * them anywhere but here and they changed since `before`. A store that
+   * fails costs them only if the session then leaves memory, so the beat
+   * it followed still answers.
    */
-  async #storePending(before: string): Promise<void> {
+  async #storeCarried(before: string): Promise<void> {
     const store = this.host.store;
     if (
-      store.savePending === undefined ||
-      JSON.stringify(this.#pending) === before
+      store.saveCarried === undefined ||
+      JSON.stringify(this.#carried) === before
     ) {
       return;
     }
     try {
-      await store.savePending({ ...this.#pending });
+      await store.saveCarried({ ...this.#carried });
     } catch (err) {
-      this.host.log?.(`pending components were not stored: ${String(err)}`);
+      this.host.log?.(`carried components were not stored: ${String(err)}`);
     }
   }
 
@@ -2113,8 +2010,8 @@ export class Session {
    * A beat sent again as it is, `{"replace": "b4"}` with no edits or
    * none in the list, as the whole beat it stands for: the beat as
    * committed, with each of its own components it draws that changed
-   * since, by a later beat or a check that left it pending, in its
-   * library as it stands now. Refused when none did, since it would
+   * since, by a later beat or as scene_new carried it, in its library
+   * as it stands now. Refused when none did, since it would
    * commit what is there. With `"library"` beside it, the beat as
    * committed with that library: a component changed from this beat
    * on, in one call. With `"story"` beside it and no library, the beat
@@ -2162,7 +2059,7 @@ export class Session {
       ),
     );
     const was = this.#sourcesFor(replace);
-    const now = { ...this.#sourcesFor(undefined), ...this.#pending };
+    const now = { ...this.#sourcesFor(undefined), ...this.#carried };
     const changed: Record<string, string> = {};
     // Its own components it draws, and the modules they import.
     const seen = new Set<string>();
@@ -2203,11 +2100,11 @@ export class Session {
         ],
       };
     }
-    // A pending one is left out, for the commit to take as pending
+    // A carried one is left out, for the commit to take as carried
     // ones are taken, and its readout to say so.
     const kept = Object.fromEntries(
       Object.entries({ ...entry.beat.library, ...changed }).filter(
-        ([name]) => !(name in this.#pending),
+        ([name]) => !(name in this.#carried),
       ),
     );
     const { library: _, ...rest } = entry.beat;
@@ -2242,8 +2139,8 @@ export class Session {
    * A picture the beat names that the session does not hold is told as
    * this host takes pictures (images.ts's pictureError).
    */
-  async #plan(input: unknown): Promise<Plan | Rejected> {
-    const plan = await this.#planned(input);
+  async #plan(input: unknown, o: PlanOptions = {}): Promise<Plan | Rejected> {
+    const plan = await this.#planned(input, o);
     return plan.ok || this.host.imageFiles === undefined
       ? plan
       : {
@@ -2265,15 +2162,15 @@ export class Session {
     return this.host.tts?.pronunciation ?? "respelling";
   }
 
-  async #planned(input: unknown): Promise<Plan | Rejected> {
+  async #planned(input: unknown, o: PlanOptions): Promise<Plan | Rejected> {
     try {
-      return await this.#plannedIn(input);
+      return await this.#plannedIn(input, o);
     } finally {
       this.#ahead = undefined;
     }
   }
 
-  async #plannedIn(input: unknown): Promise<Plan | Rejected> {
+  async #plannedIn(input: unknown, o: PlanOptions): Promise<Plan | Rejected> {
     let replace: string | undefined;
     let body = input;
     let fromStart = false;
@@ -2302,32 +2199,39 @@ export class Session {
       replace = target;
       body = rest;
     }
-    // What "from": "start" names, as sent, before pending ones join it.
+    // What "from": "start" names, as sent, before carried ones join it.
     const named =
       isPlainObject(body) && isPlainObject(body.library)
         ? Object.keys(body.library)
         : undefined;
-    // Components kept from earlier checks join the beat, and edits to
-    // committed or kept components become whole sources, before
-    // anything else looks at it; see #keep and resolveEdits.
+    // Carried components join the beat, and edits to committed or
+    // carried components become whole sources, before anything else
+    // looks at it; see #keep and resolveEdits.
     let edited: readonly string[] = [];
-    let pending: readonly string[] = [];
-    // What this call sets, whole sources: sent, edited or taken from
-    // pending. A replacement's hold from its beat on (#recheckLater).
+    let carried: readonly string[] = [];
+    let dropped: readonly string[] = [];
+    // What this call sets, whole sources: sent, edited or carried. A
+    // replacement's hold from its beat on (#recheckLater).
     let sets: Readonly<Record<string, string>> = {};
-    // Each component has one current source in a story: the pending
+    // Each component has one current source in a story: the carried
     // one, else the latest beat's. Edits apply to it, whichever beat
-    // they come with, and a commit takes every pending one.
+    // they come with, and a commit takes every carried one.
     const head = this.#sourcesFor(undefined);
     if (typeof body === "object" && body !== null) {
       const sent = this.#keep((body as { library?: unknown }).library, head);
       if ("errors" in sent) {
         return rejected(sent.errors);
       }
+      dropped = sent.dropped;
       if (sent.library !== undefined) {
         const latest = this.record.beats.at(-1)?.id;
         const resolved = resolveEdits(sent.library, head, {
-          pending: this.#pending,
+          held: {
+            sources: this.#carried,
+            what: (name) => `${name}'s carried source`,
+            read: (name) =>
+              `Edits go to a carried component's source, as scene_new brought it, until a beat commits it; scene_library with "name": "${name}" shows it`,
+          },
           ...(latest === undefined ? {} : { latest }),
         });
         if ("errors" in resolved) {
@@ -2335,17 +2239,12 @@ export class Session {
           const { library: _, ...rest } = body as Record<string, unknown>;
           const shaped = checkBeatShape(rest, this.#beatId(replace));
           return rejected([
-            ...resolved.errors.map((e) => {
-              const name = /^library\.([\w$]+): edits change/.exec(e)?.[1];
-              return name !== undefined && this.#unkept.has(name)
-                ? `${e} (the call that sent ${name} before was refused, and a refused call keeps nothing)`
-                : e;
-            }),
+            ...resolved.errors.map((e) => this.#editsWhy(e)),
             ...("errors" in shaped ? shaped.errors : []),
           ]);
         }
         edited = resolved.edited;
-        pending = sent.pending;
+        carried = sent.carried;
         body = { ...body, library: resolved.library };
         if (isPlainObject(resolved.library)) {
           // A replacement that resends a component as its beat already
@@ -2356,11 +2255,27 @@ export class Session {
             Object.entries(resolved.library).filter(
               (e): e is [string, string] =>
                 typeof e[1] === "string" &&
-                (e[1] !== had[e[0]] || sent.pending.includes(e[0])),
+                (e[1] !== had[e[0]] || sent.carried.includes(e[0])),
             ),
           );
         }
       }
+      // A draft keeps its own components, edits applied, and not the
+      // carried ones it did not name, which its commit takes as it
+      // finds them; a carried one it dropped stays dropped.
+      const library = (body as { library?: unknown }).library;
+      o.resolved?.(
+        isPlainObject(library)
+          ? {
+              ...Object.fromEntries(
+                Object.entries(library).filter(
+                  ([name]) => !sent.carried.includes(name),
+                ),
+              ),
+              ...Object.fromEntries(sent.dropped.map((name) => [name, null])),
+            }
+          : library,
+      );
     }
     const fresh: Fresh[] = [];
     // "from": "start": what the call changes holds from each component's
@@ -2499,19 +2414,11 @@ export class Session {
     } else if (beat.library !== undefined && hasComponents(beat.library)) {
       const made = await this.#version(beat.library, base, fresh);
       if ("errors" in made) {
-        for (const name of Object.keys(sets)) {
-          if (!(name in head) && !(name in this.#pending)) {
-            this.#unkept.set(name, undefined);
-          }
-        }
         return rejected(
-          made.errors.map((e) => pendingLines(editedLines(e, edited), pending)),
+          made.errors.map((e) => carriedLines(editedLines(e, edited), carried)),
         );
       }
       version = made.version;
-      // Its components compile and load, so they are worth keeping
-      // whether or not the rest of the beat passes.
-      this.#remember(sets, head);
     }
     const library = this.#libraryOf(version, fresh);
     const stopped = await this.#stops(beat, index, version, fresh);
@@ -2572,7 +2479,8 @@ export class Session {
       later: [],
       upgraded: reached?.beats ?? [],
       carried: false,
-      pending,
+      taken: carried,
+      dropped,
       warnings: [...(reached?.warnings ?? []), ...checked.warnings],
       notes: [],
       standard: checked.standard,
@@ -2712,7 +2620,7 @@ export class Session {
    * call names, by its source once resolved, or every current one when
    * it names none, wherever a committed beat has another; and the index
    * of the first beat that does, -1 for none, with what to say then.
-   * `named` is what "library" named as sent, before pending ones joined
+   * `named` is what "library" named as sent, before carried ones joined
    * it; `library` the library resolved.
    */
   #reachStart(
@@ -2739,7 +2647,7 @@ export class Session {
     }
     const wanted: Record<string, string> =
       named === undefined
-        ? { ...this.#sourcesFor(undefined), ...this.#pending }
+        ? { ...this.#sourcesFor(undefined), ...this.#carried }
         : Object.fromEntries(
             Object.entries(lib).filter(
               (e): e is [string, string] => typeof e[1] === "string",
@@ -3375,36 +3283,40 @@ export class Session {
 
   /**
    * The library a beat goes on with: the components it names, and every
-   * component an earlier check left pending that it does not name and
-   * that differs from the one committed where it goes. So a component
-   * written over several checks needs its whole source only once: each
-   * later check may send edits to it, and the beat that commits it may
-   * leave it out, committing exactly what was checked. `"Gear": null`
-   * leaves Gear out instead, dropping it from pending. A library that is
-   * not an object goes on as sent, for the beat's shape check to name.
+   * component scene_new carried in that it does not name and that
+   * differs from the one committed where it goes. `"Gear": null` leaves
+   * a carried Gear out instead, and the beat's commit drops it. A
+   * library that is not an object goes on as sent, for the beat's shape
+   * check to name. Nothing changes here: the commit does (#submit).
    */
   #keep(
     library: unknown,
     own: Readonly<Record<string, string>>,
-  ): { library: unknown; pending: readonly string[] } | { errors: string[] } {
+  ):
+    | {
+        library: unknown;
+        carried: readonly string[];
+        dropped: readonly string[];
+      }
+    | { errors: string[] } {
     if (
       library !== undefined &&
       (typeof library !== "object" ||
         library === null ||
         Array.isArray(library))
     ) {
-      return { library, pending: [] };
+      return { library, carried: [], dropped: [] };
     }
     const sent: Record<string, unknown> = { ...library };
+    const dropped: string[] = [];
     const errors: string[] = [];
     for (const [name, entry] of Object.entries(sent)) {
       if (entry !== null) {
         continue;
       }
-      this.#unkept.delete(name);
-      if (name in this.#pending) {
+      if (name in this.#carried) {
         delete sent[name];
-        delete this.#pending[name];
+        dropped.push(name);
         continue;
       }
       // A committed component: dropped from this beat on, if nothing
@@ -3413,23 +3325,26 @@ export class Session {
         continue;
       }
       delete sent[name];
-      const held = Object.keys(this.#pending);
+      const carried = Object.keys(this.#carried);
       errors.push(
-        `library.${name}: null drops a committed component, or one an earlier check left pending, and there is no ${name}${held.length === 0 ? "" : ` (pending: ${held.join(", ")})`}${Object.keys(own).length === 0 ? "" : ` (committed: ${Object.keys(own).join(", ")})`}`,
+        `library.${name}: null drops a committed component, or one scene_new carried in, and there is no ${name}${carried.length === 0 ? "" : ` (carried: ${carried.join(", ")})`}${Object.keys(own).length === 0 ? "" : ` (committed: ${Object.keys(own).join(", ")})`}`,
       );
     }
     if (errors.length > 0) {
       return { errors };
     }
-    const pending = Object.keys(this.#pending).filter(
-      (name) => !(name in sent) && this.#pending[name] !== own[name],
+    const carried = Object.keys(this.#carried).filter(
+      (name) =>
+        !(name in sent) &&
+        !dropped.includes(name) &&
+        this.#carried[name] !== own[name],
     );
-    for (const name of pending) {
-      sent[name] = this.#pending[name];
+    for (const name of carried) {
+      sent[name] = this.#carried[name];
     }
-    return library === undefined && pending.length === 0
-      ? { library: undefined, pending }
-      : { library: sent, pending };
+    return library === undefined && carried.length === 0
+      ? { library: undefined, carried, dropped }
+      : { library: sent, carried, dropped };
   }
 
   /**
@@ -3501,18 +3416,17 @@ export class Session {
 
   /**
    * Takes components and modules from another story of the user's as
-   * pending (scene_new's `library`, fork.ts's Carried): the next check
-   * draws with them, edits apply to them, and the next beat commits
-   * them, unless it names them, as it does what a check left.
+   * carried (scene_new's `library`, fork.ts's Carried): the next draft
+   * or beat draws with them, edits apply to them, and the next beat
+   * commits them, unless it names them.
    */
   carry(sources: Readonly<Record<string, string>>): Promise<void> {
     const run = this.#queue.then(async () => {
-      const pending = { ...this.#pending, ...sources };
-      // Stored before it is taken, and a failure said: unlike a check's,
-      // what is carried is not sent again.
-      await this.host.store.savePending?.(pending);
-      this.#pending = pending;
-      this.#carried = { ...this.#carried, ...sources };
+      const carried = { ...this.#carried, ...sources };
+      // Stored before it is taken, and a failure said: what is carried
+      // is not sent again.
+      await this.host.store.saveCarried?.(carried);
+      this.#carried = carried;
       for (const name of Object.keys(sources)) {
         this.#unkept.delete(name);
       }
@@ -3522,13 +3436,13 @@ export class Session {
   }
 
   /**
-   * The components pending now that the next beat would take, so an
+   * The components carried in that the next beat would take, so an
    * answer can say which.
    */
-  pending(): string[] {
+  carried(): string[] {
     const own = this.#sourcesFor(undefined);
-    return Object.keys(this.#pending).filter(
-      (name) => this.#pending[name] !== own[name],
+    return Object.keys(this.#carried).filter(
+      (name) => this.#carried[name] !== own[name],
     );
   }
 
@@ -3567,70 +3481,72 @@ export class Session {
   }
 
   /**
-   * A component's current source, the one edits go to: pending, as a
-   * check left it, or else as the latest beat has it.
+   * A component's current source, the one edits go to: carried, as
+   * scene_new brought it, or else as the latest beat has it.
    */
   currentSource(
     name: string,
-  ): { readonly source: string; readonly pending: boolean } | undefined {
-    const pending = this.#pending[name];
-    if (pending !== undefined) {
-      return { source: pending, pending: true };
+  ): { readonly source: string; readonly carried: boolean } | undefined {
+    const carried = this.#carried[name];
+    if (carried !== undefined) {
+      return { source: carried, carried: true };
     }
     const own = this.#sourcesFor(undefined)[name];
-    return own === undefined ? undefined : { source: own, pending: false };
+    return own === undefined ? undefined : { source: own, carried: false };
   }
 
   /**
    * One line on the state of each of the session's own components, as
-   * a readout states them, grouped: committed; committed with a check's
-   * changes pending; pending as last checked; pending as scene_new
-   * carried them; sent but not kept, and held only by a held check's
-   * beat, for `"checked"`; or sent but not kept at all.
+   * a readout states them, grouped: committed; committed with a carried
+   * version the next beat takes; carried in, not yet committed; a
+   * draft's own, which commit with it; or sent but not kept.
    */
   componentStates(): string {
     const own = Object.keys(this.#sourcesFor(undefined));
-    const pending = this.pending();
-    const fresh = pending.filter((name) => !own.includes(name));
-    const carried = fresh.filter(
-      (name) => this.#carried[name] === this.#pending[name],
-    );
-    const refused = [...this.#unkept.keys()].filter(
-      (name) => !own.includes(name) && !(name in this.#pending),
-    );
-    const holders = new Map<string, string[]>();
-    for (const name of refused) {
-      const by = this.#heldForRetry(name);
-      if (by !== undefined) {
-        holders.set(by.id, [...(holders.get(by.id) ?? []), name]);
+    const carried = this.carried();
+    const drafted = new Map<string, string[]>();
+    for (const d of this.#drafts) {
+      if (d.committed !== undefined || !isPlainObject(d.beat.library)) {
+        continue;
+      }
+      const names = Object.entries(d.beat.library)
+        .filter(
+          ([name, source]) =>
+            typeof source === "string" &&
+            !own.includes(name) &&
+            !(name in this.#carried),
+        )
+        .map(([name]) => name);
+      if (names.length > 0) {
+        drafted.set(d.id, names);
       }
     }
-    const unkept = refused.filter(
-      (name) => ![...holders.values()].some((names) => names.includes(name)),
+    const inDrafts = new Set([...drafted.values()].flat());
+    const unkept = [...this.#unkept].filter(
+      (name) =>
+        !own.includes(name) && !(name in this.#carried) && !inDrafts.has(name),
     );
     const group = (names: readonly string[], state: string): string[] =>
       names.length === 0 ? [] : [`${names.join(", ")} ${state}`];
     const parts = [
       ...group(
-        own.filter((name) => !pending.includes(name)),
+        own.filter((name) => !carried.includes(name)),
         "committed",
       ),
       ...group(
-        own.filter((name) => pending.includes(name)),
-        "committed, a check's changes pending",
+        own.filter((name) => carried.includes(name)),
+        "committed, with the story before's version carried in",
       ),
       ...group(
-        fresh.filter((name) => !carried.includes(name)),
-        "pending as last checked",
+        carried.filter((name) => !own.includes(name)),
+        "carried from the story before",
       ),
-      ...group(carried, "pending, carried from the story before"),
-      ...[...holders].flatMap(([id, held]) => {
-        const one = held.length === 1;
-        return group(
-          held,
-          `kept for "checked": "${id}" (the call that sent ${one ? "it" : "them"} was refused, so ${one ? "it is" : "they are"} not pending, but check ${id} holds ${one ? "its source" : "their sources"} as sent: "checked": "${id}", with "edits" to fix that beat, keeps ${one ? "it" : "them"} without sending ${one ? "it" : "them"} again; a beat sent whole instead must send ${one ? "its" : "each"} whole source again)`,
-        );
-      }),
+      ...[...drafted].flatMap(([id, names]) =>
+        group(
+          names,
+          `draft ${id}'s own, which ${names.length === 1 ? "commits" : "commit"} with it`,
+        ),
+      ),
       ...group(
         unkept,
         `not kept (the call that sent ${unkept.length === 1 ? "it" : "them"} was refused, and a refused call keeps nothing; send ${unkept.length === 1 ? "its" : "each"} whole source again)`,
@@ -3639,43 +3555,40 @@ export class Session {
     if (parts.length === 0) {
       return "components: none of the session's own";
     }
-    return `components: ${parts.join("; ")}${pending.length === 0 ? "" : `. The next check or beat takes what is pending unless it names it`}`;
+    return `components: ${parts.join("; ")}${carried.length === 0 ? "" : `. The next beat or draft takes what is carried unless it names it`}`;
   }
 
   /**
-   * Whether any of the session's own components is pending or was sent
-   * and not kept: what makes the components line worth a readout.
+   * Whether any of the session's own components is carried in, or was
+   * sent and not kept: what makes the components line worth a readout.
    */
   componentsUnsettled(): boolean {
     const own = this.#sourcesFor(undefined);
     return (
-      this.pending().length > 0 ||
-      [...this.#unkept.keys()].some((name) => !(name in own))
+      this.carried().length > 0 ||
+      [...this.#unkept].some((name) => !(name in own))
     );
   }
 
   /**
-   * The latest held check that holds a component a refused call sent,
-   * and that compiled, as it sent it, where `"checked"` takes it: the
-   * check still stands, as #fromChecked requires, and its beat's library
-   * has that very source. Undefined when none does.
+   * The latest draft not committed whose own library holds a component,
+   * whole; undefined when none does.
    */
-  #heldForRetry(name: string): CheckedBeat | undefined {
-    const source = this.#unkept.get(name);
-    if (source === undefined) {
-      return undefined;
-    }
-    return this.#checks.findLast((c) => {
-      const library = c.beat?.library;
+  #draftHolding(name: string): Draft | undefined {
+    return this.#drafts.findLast((d) => {
+      const library = d.beat.library;
       return (
-        this.#stands(c) && isPlainObject(library) && library[name] === source
+        d.committed === undefined &&
+        isPlainObject(library) &&
+        typeof library[name] === "string"
       );
     });
   }
 
   /**
    * Whether an error names one of the session's own components,
-   * committed, pending or not kept, or a component it does not know.
+   * committed, carried, a draft's or not kept, or a component it does
+   * not know.
    */
   namesComponent(error: string): boolean {
     if (/\bunknown component\b/.test(error)) {
@@ -3683,8 +3596,8 @@ export class Session {
     }
     const names = new Set([
       ...Object.keys(this.#sourcesFor(undefined)),
-      ...Object.keys(this.#pending),
-      ...this.#unkept.keys(),
+      ...Object.keys(this.#carried),
+      ...this.#unkept,
     ]);
     return [...names].some(
       (name) =>
@@ -3694,53 +3607,47 @@ export class Session {
   }
 
   /**
-   * An unknown component's error, with why when a refused check sent it:
-   * it was never kept, so it must be sent again whole, unless the beat
-   * the checked beat holds it for is the one to fix.
+   * An unknown component's error, with why: a draft holds it, which
+   * commits it with its own beat, or a refused call sent it, which kept
+   * nothing.
    */
   #whyUnknown(error: string): string {
     const found = /uses unknown component "([^"]+)"/.exec(error);
     const name = found?.[1];
     if (
       name === undefined ||
-      !this.#unkept.has(name) ||
-      name in this.#pending ||
+      name in this.#carried ||
       name in this.#sourcesFor(undefined)
     ) {
       return error;
     }
-    const by = this.#heldForRetry(name);
-    const held =
-      by === undefined
-        ? ""
-        : `; or, to fix the beat check ${by.id} holds, which holds ${name} as sent, send "checked": "${by.id}" with "edits" to it instead of a whole beat`;
-    return `${error}: the call that sent ${name} was refused, and a refused call keeps nothing, so ${name} was not kept; it is neither committed nor pending, so send its whole source in "library"${held}`;
+    const by = this.#draftHolding(name);
+    if (by !== undefined) {
+      return `${error}: ${name} is draft ${by.id}'s own, and a draft's components commit only with it, so no other beat has it; commit ${by.id} with {"commit": "${by.id}"}, or send ${name}'s whole source in "library"`;
+    }
+    if (!this.#unkept.has(name)) {
+      return error;
+    }
+    return `${error}: the call that sent ${name} was refused, and a refused call keeps nothing, so ${name} was not kept; it is neither committed nor carried, so send its whole source in "library"`;
   }
 
   /**
-   * Keeps a beat's components, edits applied, for the checks and the
-   * beat after it; a commit takes them all. Only components that
-   * compiled and loaded are kept: a beat refused for a compile error
-   * changed nothing, so the edits that fix it apply to what was there
-   * before, as its author expects of a refusal.
-   *
-   * A component sent as it is already committed where the beat goes is
-   * not kept, and stops being pending: a replacement that carries an
-   * earlier beat's components unchanged must not hand those older
-   * sources to the next beat, over the changes later beats made.
+   * A library edit's error, with why when it names a component that a
+   * draft holds, whose edits go beside that draft's id, or that a
+   * refused call sent, which kept nothing.
    */
-  #remember(
-    library: Readonly<Record<string, string | null>>,
-    own: Readonly<Record<string, string>>,
-  ): void {
-    for (const [name, source] of Object.entries(library)) {
-      this.#unkept.delete(name);
-      if (source === null || source === own[name]) {
-        delete this.#pending[name];
-      } else {
-        this.#pending[name] = source;
-      }
+  #editsWhy(error: string): string {
+    const name = /^library\.([\w$]+): edits change/.exec(error)?.[1];
+    if (name === undefined) {
+      return error;
     }
+    const by = this.#draftHolding(name);
+    if (by !== undefined) {
+      return `${error} (draft ${by.id} holds a ${name} of its own: {"draft": "${by.id}", "library": {"${name}": {"edits": [...]}}} changes that one)`;
+    }
+    return this.#unkept.has(name)
+      ? `${error} (the call that sent ${name} before was refused, and a refused call keeps nothing)`
+      : error;
   }
 
   /**
@@ -3820,25 +3727,30 @@ export class Session {
 
   async #submit(
     sent: unknown,
-    guard?: {
-      /** The id of the check whose beat this call changed. */
-      readonly from: string;
-      /** The warnings the checked beat had, before this call changed it. */
-      readonly held: readonly string[];
-      /** The pending components before the call, as JSON. */
-      readonly pendingBefore: string;
-    },
+    o: {
+      /** Given the beat as a draft keeps it, once its edits apply. */
+      readonly resolved?: (beat: Record<string, unknown>) => void;
+      /** The draft this beat is, which its commit may not add warnings to. */
+      readonly draft?: Committing;
+    } = {},
   ): Promise<SubmitResult> {
     const patched = await this.#unpatch(sent);
     if ("errors" in patched) {
       return rejected(patched.errors);
     }
-    const taken = await this.#takeImages(patched.input);
+    const whole = patched.input;
+    const taken = await this.#takeImages(whole);
     if ("errors" in taken) {
       return rejected([...taken.errors]);
     }
     const input = taken.input;
-    const plan = await this.#plan(input);
+    const plan = await this.#plan(input, {
+      resolved: (library) => {
+        if (isPlainObject(whole)) {
+          o.resolved?.(draftBody(whole, library));
+        }
+      },
+    });
     if (!plan.ok) {
       return plan;
     }
@@ -3848,36 +3760,32 @@ export class Session {
     if ("errors" in series) {
       return rejected([...series.errors]);
     }
-    // A "checked" that changed the beat commits only if the change
-    // brings no warning its check did not give: warnings never stop a
-    // beat, but a check stands for what it showed, and a commit must not
-    // be the first to show one. The changed beat is held as a check of
-    // its own, as a check of it would hold it, so "checked" with its id
+    // A draft commits only if its commit brings no warning the draft did
+    // not show: warnings never stop a beat, but a draft stands for what
+    // it showed, and a commit must not be the first to show one. Edits
+    // beside its id, or a story changed under it, may bring one; then the
+    // draft keeps the beat as it now is (#refusedCommit), and its id
     // alone commits it once its warnings are seen.
-    if (guard !== undefined) {
+    const d = o.draft;
+    if (d !== undefined) {
       const now = [...plan.warnings, ...series.warnings];
-      const seen = new Set(guard.held.map(warningKey));
+      const seen = new Set(d.was.warnings.map(warningKey));
       const fresh = now.filter((w) => !seen.has(warningKey(w)));
-      if (fresh.length > 0 && isPlainObject(input)) {
-        const id = await this.#keepCheck({
-          beat: checkedBody(
-            input,
-            guard.pendingBefore === JSON.stringify(this.#pending),
-          ),
-          ok: true,
-          beats: this.#beatsNow(),
-          pending: this.#pendingDigests(),
-          warnings: now,
-        });
-        await this.#changeCheck(guard.from, { replacedBy: id });
+      if (fresh.length > 0) {
+        const what =
+          d.edits > 0
+            ? `what this call changed`
+            : d.since !== undefined
+              ? `the story as it now is (${d.since} since draft ${d.was.id} was checked)`
+              : `committing it`;
         const result: Rejected = {
           ok: false,
           errors: [
-            `checked: what this call changed brings ${fresh.length === 1 ? "a warning" : `${fresh.length} warnings`} check ${guard.from} did not give, so nothing was committed: ${fresh.map((w) => `"${w}"`).join("; ")}. The changed beat, this call's edits applied, is held now as check ${id}, and ${guard.from} as it was: "edits" beside "checked": "${id}" change it as it now stands, so never send these edits again. Send {"checked": "${id}"} alone to commit it as it is, or fix it with "edits" beside "checked": "${id}"`,
+            `commit: ${what} brings ${fresh.length === 1 ? "a warning" : `${fresh.length} warnings`} draft ${d.was.id} did not show, so nothing was committed: ${fresh.map((w) => `"${w}"`).join("; ")}. Draft ${d.was.id} now holds the beat as it is${d.edits > 0 ? `, this call's edits applied, so never send them again` : ""}: {"commit": "${d.was.id}"} alone commits it with ${fresh.length === 1 ? "this warning" : "these warnings"}, or "edits" beside it fix it first`,
           ],
           warnings: now,
         };
-        this.#holding.add(result);
+        this.#heldBack.add(result);
         return result;
       }
     }
@@ -3895,10 +3803,11 @@ export class Session {
         this.record.libraries.push(f.version);
         this.#libraries.set(f.version.version, f.library);
       }
-      // The beat took every pending component it did not name, and
+      // The beat took every carried component it did not name, and
       // what it sets holds to the latest beat, so what the latest beat
-      // now has is no longer pending. Only one it named, carrying its
-      // own unchanged, may stay.
+      // now has is no longer carried, nor is one it named, edited or
+      // dropped: the beat committed its own.
+      const own = Object.keys(plan.beat.library ?? {});
       const latest =
         plan.replaced === undefined
           ? plan.version
@@ -3907,11 +3816,17 @@ export class Session {
         plan.fresh.find((f) => f.version.version === latest)?.version.sources ??
         this.record.libraries[latest - 1]?.sources ??
         {};
-      this.#pending = Object.fromEntries(
-        Object.entries(this.#pending).filter(
-          ([name, source]) => source !== now[name],
+      this.#carried = Object.fromEntries(
+        Object.entries(this.#carried).filter(
+          ([name, source]) =>
+            source !== now[name] &&
+            !own.includes(name) &&
+            !plan.dropped.includes(name),
         ),
       );
+      for (const name of Object.keys(now)) {
+        this.#unkept.delete(name);
+      }
       // The story is named first, so the readout the commit returns
       // shows the title, description and poster this beat set.
       named = this.#name(
@@ -4083,7 +3998,7 @@ export class Session {
    * else as a sentence (failedBefore), its stack on the error log.
    */
   #failed(
-    doing: "submit" | "check" | "remove",
+    doing: "submit" | "draft" | "remove",
     err: unknown,
     beat?: string,
   ): Rejected & { fault?: true } {
@@ -4124,7 +4039,7 @@ export class Session {
       },
       beats: [...r.beats],
       libraries: r.libraries.length,
-      pending: { ...this.#pending },
+      carried: { ...this.#carried },
       audio: r.beats.flatMap((entry) =>
         entry.lines.flatMap((line) =>
           line.audio === undefined
@@ -4149,7 +4064,7 @@ export class Session {
     for (const v of r.libraries.splice(was.libraries)) {
       this.#libraries.delete(v.version);
     }
-    this.#pending = was.pending;
+    this.#carried = was.carried;
     for (const { line, audio, alignment } of was.audio) {
       if (line.audio === undefined) {
         line.audio = audio;
@@ -5036,7 +4951,7 @@ export class Session {
       warnings: plan.warnings,
       ...(plan.notes.length === 0 ? {} : { notes: plan.notes }),
       ...(plan.reach === undefined ? {} : { reach: plan.reach }),
-      ...(plan.pending.length === 0 ? {} : { pending: plan.pending }),
+      ...(plan.taken.length === 0 ? {} : { carried: plan.taken }),
       // A story's first beat is the first readout a conversation that
       // went straight to scene_beat gets of it, so it is given in full.
       ...(await this.#answer(faults, this.record.beats.length === 1)),
@@ -5148,7 +5063,7 @@ export class Session {
       warnings: plan.warnings,
       ...(plan.notes.length === 0 ? {} : { notes: plan.notes }),
       ...(plan.reach === undefined ? {} : { reach: plan.reach }),
-      ...(plan.pending.length === 0 ? {} : { pending: plan.pending }),
+      ...(plan.taken.length === 0 ? {} : { carried: plan.taken }),
       replaced: {
         later: plan.later.map((l) => l.id),
         carried: plan.carried,
@@ -5171,14 +5086,12 @@ export class Session {
         const result = await this.#remove(beat);
         if (result.ok) {
           this.#lastRejected = false;
-          await this.#retireChecks();
         }
         return result;
       } catch (err) {
         if (this.#landed !== undefined) {
           // It was removed, and something after failed.
           this.#lastRejected = false;
-          await this.#retireChecks();
           this.#fault("remove", err);
           return {
             ok: true,
@@ -6092,7 +6005,8 @@ export class Session {
     });
     const unread = "line" in events ? `\n${events.line}` : "";
     const versions = line("versions", () => this.componentVersions());
-    return `session: ${this.record.id}\n${story}${series}${poster}${voice}${forked}${shelf}${told}${said}${held}${sources}${versions}${"line" in body ? body.line : body.value}${unread}`;
+    const drafts = line("drafts", () => this.draftsLine());
+    return `session: ${this.record.id}\n${story}${series}${poster}${voice}${forked}${shelf}${told}${said}${held}${sources}${versions}${drafts}${"line" in body ? body.line : body.value}${unread}`;
   }
 
   /** The scene evaluated, where the engine runs in this process. */
@@ -6138,7 +6052,7 @@ export class Session {
         ...(drawing.parts === undefined ? {} : { parts: drawing.parts }),
       };
     }
-    // The same sheet a check's sweep draws, of a committed beat: the
+    // The same sheet a draft's sweep draws, of a committed beat: the
     // moment asked for, once for each combination of values.
     const index = this.#beatIndex(options.beat);
     const entry = this.record.beats[index]!;
@@ -6506,12 +6420,12 @@ export class Session {
         throw new NotStored(err);
       }
       this.#lastRejected = false;
-      const before = JSON.stringify(this.#pending);
-      this.#pending = {};
-      this.#unkept.clear();
+      const before = JSON.stringify(this.#carried);
       this.#carried = {};
-      await this.#storePending(before);
-      await this.#forgetChecks();
+      this.#unkept.clear();
+      await this.#storeCarried(before);
+      this.#drafts = [];
+      await this.#storeDrafts();
       this.#libraries.clear();
       const faults: string[] = [];
       try {
@@ -6634,7 +6548,7 @@ function checkParams(
   const errors: string[] = [];
   for (const [name, value] of Object.entries(given)) {
     // A clock takes a number like any param, and the reading given is
-    // the one drawn, as a check's sweep takes it.
+    // the one drawn, as a draft's sweep takes it.
     const def = defs[name];
     if (def === undefined) {
       errors.push(
@@ -6910,8 +6824,10 @@ interface Plan {
   readonly upgraded: readonly Later[];
   /** Whether a replacement's component changes carry on into later beats. */
   readonly carried: boolean;
-  /** Components it took, unnamed, as earlier checks left them. */
-  readonly pending: readonly string[];
+  /** Components it took, unnamed, as scene_new carried them. */
+  readonly taken: readonly string[];
+  /** Carried components it dropped with null, which its commit forgets. */
+  readonly dropped: readonly string[];
   readonly warnings: string[];
   /**
    * What it tells beside its warnings, which never count with them, so
@@ -6971,7 +6887,7 @@ interface Kept {
   };
   readonly beats: BeatEntry[];
   readonly libraries: number;
-  readonly pending: Record<string, string>;
+  readonly carried: Record<string, string>;
   readonly audio: readonly {
     readonly line: BeatEntry["lines"][number];
     readonly audio: NonNullable<BeatEntry["lines"][number]["audio"]>;
@@ -6992,15 +6908,86 @@ function editedLines(error: string, edited: readonly string[]): string {
 }
 
 /**
- * Notes on a compile error in a component the beat took from an
- * earlier check, unnamed, that it came from there, and how to be rid
- * of it.
+ * Notes on a compile error in a component the beat took as carried,
+ * unnamed, that it came from there, and how to be rid of it.
  */
-function pendingLines(error: string, pending: readonly string[]): string {
-  const name = pending.find((n) => error.startsWith(`library ${n}: `));
+function carriedLines(error: string, carried: readonly string[]): string {
+  const name = carried.find((n) => error.startsWith(`library ${n}: `));
   return name === undefined
     ? error
-    : `${error} (${name} is as an earlier check left it, since this beat did not name it: send edits or its whole source to fix it, or "${name}": null to leave it out)`;
+    : `${error} (${name} is as scene_new carried it, since this beat did not name it: send edits or its whole source to fix it, or "${name}": null to leave it out)`;
+}
+
+/** What a plan is told besides its beat (Session's #plan). */
+interface PlanOptions {
+  /**
+   * Given the beat's library as a draft keeps it once its edits apply:
+   * its own components, edits applied, and null for each carried one it
+   * dropped.
+   */
+  readonly resolved?: (library: unknown) => void;
+}
+
+/** A commit of a draft, as it goes in (Session's #forCommit). */
+interface Committing {
+  /** The draft as it was before this call. */
+  readonly was: Draft;
+  /** How many edits this call made to it. */
+  readonly edits: number;
+  /** What changed in the story since it was last checked, if anything. */
+  readonly since?: string;
+}
+
+/** A draft committed, or refused, as its answer names it. */
+function committedFrom(c: Committing): FromDraft {
+  const line = firstLine(c.was.beat);
+  return {
+    id: c.was.id,
+    edits: c.edits,
+    ...(line === undefined ? {} : { line }),
+    ...(c.since === undefined ? {} : { since: c.since }),
+  };
+}
+
+/** A draft that this call left as it was. */
+function unchangedFrom(d: Draft): FromDraft {
+  const line = firstLine(d.beat);
+  return {
+    id: d.id,
+    edits: 0,
+    ...(line === undefined ? {} : { line }),
+    unchanged: true,
+  };
+}
+
+/**
+ * A beat as a draft keeps it: the beat as sent, a patch resolved, with
+ * its library as the plan resolved it (PlanOptions.resolved), none
+ * when that holds nothing.
+ */
+function draftBody(
+  beat: Readonly<Record<string, unknown>>,
+  library: unknown,
+): Record<string, unknown> {
+  const { library: _, ...rest } = beat;
+  return library === undefined ||
+    (isPlainObject(library) && Object.keys(library).length === 0)
+    ? rest
+    : { ...rest, library };
+}
+
+/**
+ * Why a call that commits may not carry what only a draft's answer
+ * draws, or "draft" itself: none, or an error for each.
+ */
+function draftOnly(input: unknown): string[] {
+  if (!isPlainObject(input)) {
+    return [];
+  }
+  return DRAFT_ONLY.filter((k) => k in input).map(
+    (k) =>
+      `${k}: draws a draft's picture, and a commit draws none; send it beside "draft": true to draft this beat, or beside "draft": "<id>" to look at a draft`,
+  );
 }
 
 /** A name as a pattern that matches it literally. */
@@ -7045,9 +7032,9 @@ function dataLabel(src: string): string {
 }
 
 /**
- * A warning as compared between a check and a commit of its beat: its
- * numbers left out, since a change elsewhere in the beat may move a
- * measurement a little without bringing a fault of its own.
+ * A warning as compared between a draft and its commit: its numbers
+ * left out, since a change elsewhere in the beat may move a measurement
+ * a little without bringing a fault of its own.
  */
 function warningKey(warning: string): string {
   return warning.replace(/-?\d+(\.\d+)?/g, "#");
@@ -7058,29 +7045,14 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * A checked beat as CheckedBeat keeps it. Its library goes only when
- * the check left the pending components as they were: then each entry
- * reads the same again, edits included, as it did for the check. When
- * the check changed them, pending holds what it sent, edits applied,
- * and the entries' edits would apply twice.
+ * A new draft's id, "d" and six hex digits, none of `taken`: random, so
+ * that an id from another story, or of a draft long gone, names no new
+ * one.
  */
-function checkedBody(
-  body: Readonly<Record<string, unknown>>,
-  pendingSame: boolean,
-): Record<string, unknown> {
-  const { library, ...rest } = body;
-  return pendingSame && library !== undefined ? { ...rest, library } : rest;
-}
-
-/**
- * A new check's id, "c" and six hex digits, none of `taken`: random, so
- * that an id a model kept from before a restart, whose checks are gone,
- * names no new one.
- */
-function newCheckId(taken: readonly string[]): string {
+function newDraftId(taken: readonly string[]): string {
   for (;;) {
     const bytes = crypto.getRandomValues(new Uint8Array(3));
-    const id = `c${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+    const id = `d${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
     if (!taken.includes(id)) {
       return id;
     }
@@ -7116,19 +7088,19 @@ export function quotedLine(line: string): string {
 }
 
 /**
- * The text a checked beat's "edits" change: its JSON one step per line,
- * as scene_get shows a committed beat's, or whole, for a beat that never
+ * The text a draft's "edits" change: its JSON one step per line, as
+ * scene_get shows a committed beat's, or whole, for a beat that never
  * had a list of steps.
  */
-function checkedText(body: Readonly<Record<string, unknown>>): string {
+function draftText(body: Readonly<Record<string, unknown>>): string {
   return Array.isArray(body.script)
     ? beatText(body as unknown as Beat)
     : JSON.stringify(body);
 }
 
 /**
- * What changed in the committed beats since a check stamped them
- * (CheckedBeat.beats), in words, or undefined when nothing did.
+ * What changed in the committed beats since a draft was stamped with
+ * them (Draft.beats), in words, or undefined when nothing did.
  */
 function sceneSince(
   then: readonly string[],
@@ -7156,30 +7128,11 @@ function sceneSince(
   return parts.length === 0 ? undefined : parts.join(" and ");
 }
 
-/** The pending components that differ between two sets of digests. */
-function pendingSince(
-  then: Readonly<Record<string, string>>,
-  now: Readonly<Record<string, string>>,
-): string[] {
-  return [...new Set([...Object.keys(then), ...Object.keys(now)])]
-    .filter((name) => then[name] !== now[name])
-    .sort();
-}
-
-/** FNV-1a of a text and its length: tells two sources apart without either. */
-function sourceDigest(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  }
-  return `${text.length.toString(36)}-${(h >>> 0).toString(16)}`;
-}
-
-/** The most words a check draws the beat at. */
+/** The most words a draft draws the beat at. */
 const MOMENTS_LIMIT = 11;
 
 /**
- * The words a check is asked to draw the beat at: none, one word as a
+ * The words a draft is asked to draw the beat at: none, one word as a
  * step's "at" names it, or a list of them.
  */
 function checkWords(
@@ -7188,7 +7141,7 @@ function checkWords(
   if (at === undefined) {
     return {};
   }
-  const usage = `at: a word of the beat's narration, as a step's "at" names it ("spiral", "spiral#2", "l2:spiral", "start", "end"), or a list of them, such as ["opens", "cut"]: the check draws the beat as each begins, then its end`;
+  const usage = `at: a word of the beat's narration, as a step's "at" names it ("spiral", "spiral#2", "l2:spiral", "start", "end"), or a list of them, such as ["opens", "cut"]: the draft's picture is the beat as each begins, then its end`;
   const words = typeof at === "string" ? [at] : at;
   if (
     !Array.isArray(words) ||
@@ -7207,7 +7160,7 @@ function checkWords(
   return { words: words as string[] };
 }
 
-/** The nodes a check or frame is asked to list the parts of. */
+/** The nodes a draft or frame is asked to list the parts of. */
 function partNames(
   parts: unknown,
 ): { names: readonly string[] } | { errors: string[] } | {} {
@@ -7443,13 +7396,13 @@ class NotStored extends Error {
  * fault is VizMode's, and what to do. Never the error itself.
  */
 export function failedBefore(
-  doing: "submit" | "check" | "remove",
+  doing: "submit" | "draft" | "remove",
   stored: boolean,
   beat?: string,
 ): string {
   const report = "if it fails again, report it with scene_feedback";
-  if (doing === "check") {
-    return `VizMode failed while checking this beat, a fault in VizMode and not in the beat; a check commits nothing. Try the change another way, and ${report}.`;
+  if (doing === "draft") {
+    return `VizMode failed while checking this draft, a fault in VizMode and not in the beat; nothing was kept or committed. Try the change another way, and ${report}.`;
   }
   if (doing === "remove") {
     const what = beat ?? "the beat";

@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type {
-  CheckResult,
+  DraftResult,
   EngineTransport,
   Host,
   Rasterizer,
@@ -103,9 +103,11 @@ function same(text: string, p: Pair): string {
     .replaceAll(p.there.record.id, "S");
 }
 
-/** A check's result without its id, which is random, so two differ by it. */
-function sameCheck(r: CheckResult): CheckResult {
-  return { ...r, check: "c······" };
+/** A draft's result without its id, which is random, so two differ by it. */
+function sameDraft(r: DraftResult): DraftResult {
+  return r.draft === undefined
+    ? r
+    : { ...r, draft: { ...r.draft, id: "d······" } };
 }
 
 /** Submits to both and requires the same verdict, warnings and readout. */
@@ -251,10 +253,10 @@ void suite("a session whose engine is elsewhere", () => {
       ],
       sweep: { k: [0, 2] },
     };
-    const a = await p.here.check(sweep, { width: 320 });
-    const b = await p.there.check(sweep, { width: 320 });
+    const a = await p.here.draft({ ...sweep, draft: true }, { width: 320 });
+    const b = await p.there.draft({ ...sweep, draft: true }, { width: 320 });
     assert.ok(a.ok, JSON.stringify(a));
-    assert.deepEqual(sameCheck(b), sameCheck(a));
+    assert.deepEqual(sameDraft(b), sameDraft(a));
 
     for (const options of [
       {},
@@ -418,10 +420,10 @@ void suite("a session whose engine is elsewhere", () => {
     ];
     for (const beat of beats) {
       const p = await pair();
-      const a = await p.here.check(beat, { width: 320 });
-      const b = await p.there.check(beat, { width: 320 });
+      const a = await p.here.draft({ ...beat, draft: true }, { width: 320 });
+      const b = await p.there.draft({ ...beat, draft: true }, { width: 320 });
       assert.ok(b.ok, b.ok ? "" : b.errors.join("\n"));
-      assert.deepEqual(sameCheck(b), sameCheck(a));
+      assert.deepEqual(sameDraft(b), sameDraft(a));
       assert.equal(p.svgThere.last, p.svgHere.last);
     }
   });

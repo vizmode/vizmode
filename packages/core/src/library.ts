@@ -24,16 +24,25 @@ import type { LibraryVersion } from "./session.ts";
  * is stored, compiled, checked again after an edit to an earlier beat,
  * and served to viewers is the same as for any other beat. `sources`
  * are the components as committed, the latest beat's; a component with
- * a source in `pending`, which a check left and the next commit
- * takes, is edited there instead, since that is its
- * current source. Errors name the component, which source the edits
- * went to, the edit and what to do.
+ * a source in `held`, a carried one the next commit takes or a draft's
+ * own, is edited there instead, since that is its current source.
+ * Errors name the component, which source the edits went to, the edit
+ * and what to do.
  */
 export function resolveEdits(
   library: unknown,
   sources: Readonly<Record<string, string>>,
   options: {
-    readonly pending?: Readonly<Record<string, string>>;
+    /**
+     * Sources that edits go to before the committed ones, and how an
+     * edit that misses names them: `what`, the source, and `read`, where
+     * edits go and how to read it.
+     */
+    readonly held?: {
+      readonly sources: Readonly<Record<string, string>>;
+      readonly what: (name: string) => string;
+      readonly read: (name: string) => string;
+    };
     /** The latest beat, which holds the committed sources. */
     readonly latest?: string;
   } = {},
@@ -60,13 +69,13 @@ export function resolveEdits(
       );
       continue;
     }
-    const held = options.pending?.[name];
+    const held = options.held?.sources[name];
     const source = held ?? sources[name];
     if (source === undefined) {
       const own = [
         ...new Set([
           ...Object.keys(sources),
-          ...Object.keys(options.pending ?? {}),
+          ...Object.keys(options.held?.sources ?? {}),
         ]),
       ];
       errors.push(
@@ -88,13 +97,13 @@ export function resolveEdits(
         errors.push(
           editError(`${at}.edits[${failed.index}]`, failed, {
             what:
-              held !== undefined
-                ? `${name}'s pending source`
+              held !== undefined && options.held !== undefined
+                ? options.held.what(name)
                 : `${name}'s source`,
             more: "code",
             read:
-              held !== undefined
-                ? `Edits go to a component's pending source while it has one, as a check left it for the next commit to take; scene_library with "name": "${name}" shows it`
+              held !== undefined && options.held !== undefined
+                ? options.held.read(name)
                 : `Edits go to the committed source${options.latest === undefined ? "" : `, as ${options.latest} has it`}, whichever beat they come with; scene_library with "name": "${name}" shows it`,
           }),
         );

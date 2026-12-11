@@ -193,9 +193,10 @@ void suite(
                   .trim(),
               ];
         });
-    /** A check's errors, each a line without its "error: ", for a story of Ada's. */
+    /** A draft's errors, each a line without its "error: ", for a story of Ada's. */
     const checked = async (session: string, ...srcs: string[]) => {
-      const r = await call(ada.client, "scene_check", {
+      const r = await call(ada.client, "scene_beat", {
+        draft: true,
         session,
         ...showing(...srcs),
       });
@@ -229,9 +230,10 @@ void suite(
       );
     };
 
-    /** A check's errors, as `checked`, for another person's story. */
+    /** A draft's errors, as `checked`, for another person's story. */
     const checked2 = async (p: Person, session: string, ...srcs: string[]) => {
-      const r = await call(p.client, "scene_check", {
+      const r = await call(p.client, "scene_beat", {
+        draft: true,
         session,
         ...showing(...srcs),
       });
@@ -606,7 +608,8 @@ void suite(
         const id = sessionOf(first.text);
         const limit = LIMITS.picture.capacity;
         await leaving(id, 3);
-        const r = await call(bob.client, "scene_check", {
+        const r = await call(bob.client, "scene_beat", {
+          draft: true,
           session: id,
           ...showing(...[0, 1, 2, 3].map((i) => `${WEB}/gone-${i}.png`)),
         });
@@ -621,7 +624,8 @@ void suite(
         assert.ok(!asked().includes(`${WEB}/gone-3.png`));
         assert.ok(asked().includes(`${WEB}/gone-2.png`));
         // Ada's own allowance is her own.
-        const hers = await call(ada.client, "scene_check", {
+        const hers = await call(ada.client, "scene_beat", {
+          draft: true,
           ...showing(`${WEB}/gone-ada.png`),
         });
         assert.match(
@@ -736,14 +740,15 @@ void suite(
       // Its data URL is past 256 KB, and the request within 1 MB.
       const large = noise(300, 300);
       assert.ok(large.length > (256 * 1024 * 3) / 4);
-      const over = await call(ada.client, "scene_check", {
+      const over = await call(ada.client, "scene_beat", {
+        draft: true,
         session: id,
         ...showing(dataUrl(large)),
       });
       assert.equal(over.isError, true);
       assert.match(
         over.text,
-        /^scene_check: this call's arguments are \d+ KB, past the 256 KB one call may carry, so nothing was done\. A picture's data goes in with scene_picture, which takes one up to 8 MB under a name; then give that name as the Image's "src"\.$/m,
+        /^scene_beat: this call's arguments are \d+ KB, past the 256 KB one call may carry, so nothing was done\. A picture's data goes in with scene_picture, which takes one up to 8 MB under a name; then give that name as the Image's "src"\.$/m,
       );
       // The same picture by scene_picture is stored, and shows.
       const stored = await call(ada.client, "scene_picture", {
@@ -752,7 +757,8 @@ void suite(
         image: image(large),
       });
       assert.equal(stored.isError, false, stored.text);
-      const shown = await call(ada.client, "scene_check", {
+      const shown = await call(ada.client, "scene_beat", {
+        draft: true,
         session: id,
         ...showing("noise"),
       });
@@ -779,7 +785,8 @@ void suite(
       // Any other call that large is refused before it is read (its
       // words are security.test.ts's), and nothing changes.
       await assert.rejects(
-        call(ada.client, "scene_check", {
+        call(ada.client, "scene_beat", {
+          draft: true,
           session: id,
           script: [{ say: "word ".repeat(300_000).trim() }],
         }),
@@ -829,7 +836,8 @@ void suite(
           /pictures were added from outside VizMode in the last hour/,
         );
         assert.ok(!asked().includes(`${WEB}/after-limit.png`));
-        const held = await call(cy.client, "scene_check", {
+        const held = await call(cy.client, "scene_beat", {
+          draft: true,
           session: id!,
           ...showing("p0"),
         });
@@ -840,7 +848,8 @@ void suite(
     });
 
     void test("more than so many pictures by address in one call take none", async () => {
-      const r = await call(ada.client, "scene_check", {
+      const r = await call(ada.client, "scene_beat", {
+        draft: true,
         ...showing(
           ...Array.from({ length: 17 }, (_, i) => `${WEB}/many-${i}.png`),
         ),

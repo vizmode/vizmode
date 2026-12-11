@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import type { Speech, TTSProvider } from "@vizmode/core";
+import type { Draft, Speech, TTSProvider } from "@vizmode/core";
 import {
   Session,
   SpeechError,
@@ -133,7 +133,7 @@ export default component({
         { animate: "s", to, over: "line" },
       ],
     });
-    const missing = await s.check(beat("@depot"));
+    const missing = await s.draft({ ...beat("@depot"), draft: true });
     assert.deepEqual(missing.ok ? [] : missing.errors, [
       'step 3 (animate "s"): "to": "@depot" names no point of the drawing; name an anchor, a part or a keyed element, such as "owl.prov"',
     ]);
@@ -351,7 +351,7 @@ export default component({
         ...extra,
       ],
     });
-    const r = await s.check(beat(180));
+    const r = await s.draft({ ...beat(180), draft: true });
     assert.equal(r.ok, true);
     // Named with the value it happens at: the corner reaches lowest
     // halfway, at 90.
@@ -360,13 +360,16 @@ export default component({
     ]);
     // Seen at the end too, it is reported once, from where it is worst,
     // and without "while" when the end is as bad as the way there.
-    const end = await s.check(beat(90));
+    const end = await s.draft({ ...beat(90), draft: true });
     assert.deepEqual(end.warnings, [
       'node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
     ]);
     // Steps that run together are sampled together, as the viewer
     // shows them.
-    const both = await s.check(beat(180, [{ animate: "b", to: 1 }]));
+    const both = await s.draft({
+      ...beat(180, [{ animate: "b", to: 1 }]),
+      draft: true,
+    });
     assert.deepEqual(both.warnings, [
       'while a animates to 180 and b to 1 (steps 3, 4), at a = 90, b = 0.5: node "s": sits 0.5 from the bottom of the view, where the captions cover it; leave at least 1.1',
     ]);
@@ -783,7 +786,7 @@ export default component({
     );
   });
 
-  void test("a frame of a committed beat takes a sweep, as a check does", async () => {
+  void test("a frame of a committed beat takes a sweep, as a draft does", async () => {
     const { s } = await session();
     const r = await s.submit({
       params: { k: { value: 3, min: 0, max: 12 }, on: { value: true } },
@@ -949,7 +952,7 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
       },
       script: [{ add: { id: "c", use: "Consts" } }],
     };
-    const checked = await s.check(beat);
+    const checked = await s.draft({ ...beat, draft: true });
     assert.equal(checked.ok, true, checked.ok ? "" : checked.errors.join("\n"));
     const committed = await s.submit(beat);
     assert.deepEqual(committed.ok ? [] : committed.errors, []);
@@ -1044,7 +1047,8 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
         /story\.poster\.at: "glows" is not a word of the beat's narration/,
       ],
     ] as const) {
-      const r = await s.check({
+      const r = await s.draft({
+        draft: true,
         story: { poster },
         script: [{ say: "More." }],
       });
@@ -1192,8 +1196,8 @@ void suite("Editing committed beats", () => {
       errors.at(-1)!,
       /^the beats after b1 stay as they were committed and must still work after it\. Keep in b1 what they use .* remove them from the latest back with scene_remove_beat, replace b1, and commit them again$/,
     );
-    // A check says the same, and draws nothing.
-    const checked = await s.check(beat);
+    // A draft says the same, and commits nothing.
+    const checked = await s.draft({ ...beat, draft: true });
     assert.deepEqual(checked.ok ? [] : checked.errors, errors);
     assert.equal(JSON.stringify(s.record), before);
     assert.equal(channel.sent.length, sent);
@@ -1209,9 +1213,10 @@ void suite("Editing committed beats", () => {
     );
   });
 
-  void test("checks a replacement in place, with a picture of where it would end", async () => {
+  void test("drafts a replacement in place, with a picture of where it would end", async () => {
     const { s } = await threeBeats();
-    const r = await s.check({
+    const r = await s.draft({
+      draft: true,
       replace: "b2",
       script: [
         { say: "It turns teal." },
@@ -1233,8 +1238,8 @@ void suite("Editing committed beats", () => {
       // Written with spacing the stored JSON does not have.
       edits: [{ old: '"at": [0, 0]', new: '"at": [-3, 2]' }],
     };
-    // A check tries it and keeps nothing.
-    const checked = await s.check(patch);
+    // A draft tries it and commits nothing.
+    const checked = await s.draft({ ...patch, draft: true });
     assert.equal(checked.ok, true, checked.ok ? "" : checked.errors.join("\n"));
     assert.deepEqual(s.record.beats[0]!.beat.script[1], {
       add: { id: "a", use: "Dot", props: { at: [0, 0] } },
@@ -1295,7 +1300,8 @@ void suite("Editing committed beats", () => {
       renamed[0]!,
       /^b2, as committed: step 2 \(set "a"\): there is no node "a"/,
     );
-    const checked = await s.check({
+    const checked = await s.draft({
+      draft: true,
       replace: "b1",
       edits: [{ old: '"id":"a"', new: '"id":"z"' }],
     });
@@ -1778,8 +1784,9 @@ void suite("Pronouncing words the voice would guess at", () => {
     await s.speech("b1");
     const kept = s.record.beats[0]!.lines[0]!.audio;
     calls.length = 0;
-    // A check shows how the beat's lines will be said, and stores nothing.
-    const checked = await s.check({
+    // A draft shows how the beat's lines will be said, and stores nothing of the story.
+    const checked = await s.draft({
+      draft: true,
       story: { pronounce: { Gaul: "Gawl" } },
       script: [{ say: "Gaul fell." }],
     });
@@ -1788,7 +1795,8 @@ void suite("Pronouncing words the voice would guess at", () => {
     assert.equal(s.record.pronounce, undefined);
     // Numbers the voice reads its own way are named, with the line as
     // sent, until "pronounce" settles them; a small count is not.
-    const numbers = await s.check({
+    const numbers = await s.draft({
+      draft: true,
       story: { pronounce: { gaul: "Gawl", "52": "fifty-two" } },
       script: [
         { say: "In 1956, Gaul fell at 3.5 km an hour, 40% of the time." },
@@ -1967,82 +1975,122 @@ void suite("Modules components share", () => {
   });
 });
 
-void suite("Components pending from checks", () => {
+void suite("A draft's own components, and carried ones", () => {
   const disc = (id: string) => ({
     add: { id, use: "Disc", props: { r: 0.5 } },
   });
 
-  void test("a check keeps its components, so the next check sends edits and the commit sends none", async () => {
+  /** The id of a draft that would commit. */
+  function drafted(r: Awaited<ReturnType<Session["draft"]>>): string {
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.match(r.draft?.id ?? "", /^d[0-9a-f]{6}$/);
+    return r.draft!.id;
+  }
+
+  void test("a draft keeps its components, so its revision sends edits and its commit sends none", async () => {
     const { s } = await session();
-    const first = await s.check({
-      library: { Disc: COMPONENT },
-      script: [disc("a")],
-    });
-    assert.ok(first.ok);
-    assert.deepEqual(s.pending(), ["Disc"]);
-    // Edits apply to the checked source, which nothing has committed.
-    const second = await s.check({
+    const id = drafted(
+      await s.draft({
+        draft: true,
+        library: { Disc: COMPONENT },
+        script: [disc("a")],
+      }),
+    );
+    assert.deepEqual(s.carried(), []);
+    assert.equal(
+      s.componentStates(),
+      `components: Disc draft ${id}'s own, which commits with it`,
+    );
+    // Edits beside its id apply to its own source, which nothing has
+    // committed.
+    const second = await s.draft({
+      draft: id,
       library: {
         Disc: { edits: [{ old: 'fill: "teal"', new: 'fill: "orange"' }] },
       },
-      script: [disc("a")],
     });
     assert.ok(second.ok, second.ok ? "" : second.errors.join("\n"));
-    const r = await s.submit({ script: [disc("a")] });
+    assert.equal(second.draft?.id, id);
+    const r = await s.submit({ commit: id });
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-    assert.deepEqual(r.pending, ["Disc"]);
+    assert.equal(r.carried, undefined);
+    assert.equal(r.draft?.id, id);
     assert.equal(
       s.record.libraries[0]!.sources.Disc,
       COMPONENT.replace('fill: "teal"', 'fill: "orange"'),
     );
-    assert.deepEqual(s.pending(), [], "the commit took it");
+    assert.equal(s.componentStates(), "components: Disc committed");
     // The next beat takes nothing it was not sent.
     const next = await s.submit({ script: [{ say: "Still orange." }] });
     assert.ok(next.ok);
-    assert.equal(next.pending, undefined);
+    assert.equal(next.carried, undefined);
     assert.equal(s.libraryVersion, 1);
   });
 
-  void test("a later check can use a component only an earlier check sent", async () => {
+  void test("no other draft or beat can use a component only a draft holds, and each is told whose it is", async () => {
     const { s } = await session();
-    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
-    const r = await s.check({
-      scene: { name: "two" },
+    const id = drafted(
+      await s.draft({
+        draft: true,
+        library: { Disc: COMPONENT },
+        script: [disc("a")],
+      }),
+    );
+    const told = new RegExp(
+      `node "b": uses unknown component "Disc": Disc is draft ${id}'s own, and a draft's components commit only with it, so no other beat has it; commit ${id} with \\{"commit": "${id}"\\}, or send Disc's whole source in "library"`,
+    );
+    const other = await s.draft({
+      draft: true,
       script: [disc("b"), { say: "Another disc." }],
     });
-    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.equal(other.ok, false);
+    assert.match(other.ok ? "" : other.errors.join("\n"), told);
+    assert.match(
+      errorsOf(
+        await s.submit({ script: [disc("b"), { say: "Another disc." }] }),
+      ).join("\n"),
+      told,
+    );
+    assert.equal(s.record.beats.length, 0);
   });
 
-  void test("a component that fails to compile is not kept, so a fix edits what came before", async () => {
+  void test("a draft whose component no longer compiles keeps it, errors and all, so a fix edits what it holds", async () => {
     const { s } = await session();
-    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
-    const broken = await s.check({
+    const id = drafted(
+      await s.draft({
+        draft: true,
+        library: { Disc: COMPONENT },
+        script: [{ say: "A disc." }, disc("a")],
+      }),
+    );
+    const broken = await s.draft({
+      draft: id,
       library: {
         Disc: { edits: [{ old: 'fill: "teal" })', new: 'fill: "teal" ' }] },
       },
-      script: [disc("a")],
     });
     assert.equal(broken.ok, false);
-    assert.equal(s.pending()[0], "Disc");
-    // The edit that fixes it is written against the source before.
+    assert.equal(broken.draft?.id, id);
+    assert.equal(broken.draft?.unchanged, undefined);
+    // The edit that fixes it is written against the broken source.
     const fixed = await s.submit({
+      commit: id,
       library: {
-        Disc: { edits: [{ old: 'fill: "teal"', new: 'fill: "red"' }] },
+        Disc: { edits: [{ old: 'fill: "teal" ', new: 'fill: "red" })' }] },
       },
-      script: [disc("a")],
     });
     assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
     assert.match(s.record.libraries[0]!.sources.Disc!, /fill: "red" \}\)/);
   });
 
-  void test("a new component that never compiled is not kept, and a beat that uses it says why it is unknown", async () => {
+  void test("a new component a refused beat sent is not kept, and a beat that uses it says why it is unknown", async () => {
     const { s } = await session();
-    const broken = await s.check({
+    const broken = await s.submit({
       library: { Disc: COMPONENT.replace("circle(p.r", "circle(p.r,,") },
       script: [disc("a")],
     });
     assert.equal(broken.ok, false);
-    assert.deepEqual(s.pending(), []);
+    assert.deepEqual(s.carried(), []);
     assert.equal(
       s.componentStates(),
       "components: Disc not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again)",
@@ -2050,22 +2098,29 @@ void suite("Components pending from checks", () => {
     const r = await s.submit({ script: [{ say: "A disc." }, disc("a")] });
     assert.match(
       errorsOf(r).join("\n"),
-      /node "a": uses unknown component "Disc": the call that sent Disc was refused, and a refused call keeps nothing, so Disc was not kept; it is neither committed nor pending, so send its whole source in "library"/,
+      /node "a": uses unknown component "Disc": the call that sent Disc was refused, and a refused call keeps nothing, so Disc was not kept; it is neither committed nor carried, so send its whole source in "library"/,
     );
-    // Sent whole again and compiling, it is pending, then committed.
-    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    // Sent whole again in a draft, it is the draft's, then committed.
+    const id = drafted(
+      await s.draft({
+        draft: true,
+        library: { Disc: COMPONENT },
+        script: [{ say: "A disc." }, disc("a")],
+      }),
+    );
     assert.equal(
       s.componentStates(),
-      "components: Disc pending as last checked. The next check or beat takes what is pending unless it names it",
+      `components: Disc draft ${id}'s own, which commits with it`,
     );
-    assert.ok((await s.submit({ script: [{ say: "A disc." }, disc("a")] })).ok);
+    assert.ok((await s.submit({ commit: id })).ok);
     assert.equal(s.componentStates(), "components: Disc committed");
   });
 
-  void test('a new component that compiled in a refused check is kept for its retry with "checked" and its id, and says so', async () => {
+  void test("a refused draft keeps a new component that compiled, so a fix beside its id needs no source, and a beat sent whole is told so", async () => {
     const { s } = await session();
     // Disc compiles; the beat is refused for a prop out of range.
-    const refused = await s.check({
+    const refused = await s.draft({
+      draft: true,
       library: { Disc: COMPONENT },
       script: [
         { say: "A disc." },
@@ -2073,102 +2128,108 @@ void suite("Components pending from checks", () => {
       ],
     });
     assert.equal(refused.ok, false);
-    assert.deepEqual(s.pending(), []);
-    const id = refused.check;
-    const held = `components: Disc kept for "checked": "${id}" (the call that sent it was refused, so it is not pending, but check ${id} holds its source as sent: "checked": "${id}", with "edits" to fix that beat, keeps it without sending it again; a beat sent whole instead must send its whole source again)`;
+    const id = refused.draft?.id;
+    assert.match(id ?? "", /^d[0-9a-f]{6}$/);
+    assert.deepEqual(s.carried(), []);
+    const held = `components: Disc draft ${id}'s own, which commits with it`;
     assert.equal(s.componentStates(), held);
-    assert.doesNotMatch(s.componentStates(), /not kept/);
-    // A beat sent whole is told both ways to go on.
+    // A beat sent whole is told where Disc is.
     assert.match(
       errorsOf(
         await s.submit({ script: [{ say: "A disc." }, disc("a")] }),
       ).join("\n"),
       new RegExp(
-        `so send its whole source in "library"; or, to fix the beat check ${id} holds, which holds Disc as sent, send "checked": "${id}" with "edits" to it instead of a whole beat`,
+        `Disc is draft ${id}'s own, .*commit ${id} with \\{"commit": "${id}"\\}, or send Disc's whole source in "library"`,
       ),
     );
     assert.equal(s.componentStates(), held);
-    // As it says, the retry keeps Disc without its source.
-    const fixed = await s.check({
-      checked: id,
+    // As it says, the fix keeps Disc without its source.
+    const fixed = await s.draft({
+      draft: id,
       edits: [{ old: '"r": -1', new: '"r": 0.5' }],
     });
     assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
-    assert.equal(
-      s.componentStates(),
-      "components: Disc pending as last checked. The next check or beat takes what is pending unless it names it",
-    );
+    assert.equal(s.componentStates(), held);
+    assert.ok((await s.submit({ commit: id })).ok);
+    assert.equal(s.componentStates(), "components: Disc committed");
   });
 
-  void test("a component a refused check sent is kept for a retry while that check stands, and no longer once it does not", async () => {
+  void test("a draft holds its components whatever commits before it, and its commit then checks it again", async () => {
     const { s } = await session();
-    const refused = await s.check({
+    const refused = await s.draft({
+      draft: true,
       library: { Disc: COMPONENT },
       script: [
         { say: "A disc." },
         { add: { id: "a", use: "Disc", props: { r: -1 } } },
       ],
     });
-    const kept = new RegExp(
-      `^components: Disc kept for "checked": "${refused.check}"`,
-    );
-    assert.match(s.componentStates(), kept);
-    // Another check leaves it held, and standing: its id still takes it.
-    await s.check({ script: [{ say: "Nothing." }] });
-    assert.match(s.componentStates(), kept);
-    // A beat committed after it leaves it stale, and nothing holds Disc.
+    const id = refused.draft!.id;
+    const held = `components: Disc draft ${id}'s own, which commits with it`;
+    assert.equal(s.componentStates(), held);
+    // Another draft and a committed beat leave it held.
+    drafted(await s.draft({ draft: true, script: [{ say: "Nothing." }] }));
+    assert.equal(s.componentStates(), held);
     assert.ok((await s.submit({ script: [{ say: "Nothing." }] })).ok);
-    assert.equal(
-      s.componentStates(),
-      "components: Disc not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again)",
-    );
+    assert.equal(s.componentStates(), held);
+    const r = await s.submit({
+      commit: id,
+      edits: [{ old: '"r": -1', new: '"r": 0.5' }],
+    });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.equal(r.beat, "b2");
+    assert.equal(r.draft?.since, "b1 was committed");
+    assert.equal(s.componentStates(), "components: Disc committed");
   });
 
-  void test("the components line states each one: committed, changed by a check, pending, not kept", async () => {
+  void test("the components line states each one: committed, carried, a draft's own, not kept", async () => {
     const { s } = await session();
     assert.equal(s.componentStates(), "components: none of the session's own");
     await s.submit({ library: { Disc: COMPONENT }, script: [disc("a")] });
-    await s.check({
-      library: {
-        Disc: COMPONENT.replace('fill: "teal"', 'fill: "red"'),
-        Ring: COMPONENT,
-      },
-      script: [disc("b")],
-    });
-    await s.check({
+    await s.carry({ Ring: COMPONENT });
+    const id = drafted(
+      await s.draft({
+        draft: true,
+        library: {
+          Disc: COMPONENT.replace('fill: "teal"', 'fill: "red"'),
+          Square: COMPONENT,
+        },
+        script: [disc("b")],
+      }),
+    );
+    await s.submit({
       library: { Bad: "export default nope(" },
       script: [disc("b")],
     });
     assert.equal(
       s.componentStates(),
-      "components: Disc committed, a check's changes pending; Ring pending as last checked; Bad not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again). The next check or beat takes what is pending unless it names it",
+      `components: Disc committed; Ring carried from the story before; Square draft ${id}'s own, which commits with it; Bad not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again). The next beat or draft takes what is carried unless it names it`,
     );
     await s.reset();
     assert.equal(s.componentStates(), "components: none of the session's own");
   });
 
-  void test("carried components read as carried until a check changes them, and errors that name one are told apart", async () => {
+  void test("carried components read as carried until a beat commits them, whatever drafts do, and errors that name one are told apart", async () => {
     const { s } = await session();
     assert.equal(s.componentsUnsettled(), false);
     await s.carry({ Disc: COMPONENT, Ring: COMPONENT });
     assert.equal(s.componentsUnsettled(), true);
-    assert.equal(
-      s.componentStates(),
-      "components: Disc, Ring pending, carried from the story before. The next check or beat takes what is pending unless it names it",
+    const carried =
+      "components: Disc, Ring carried from the story before. The next beat or draft takes what is carried unless it names it";
+    assert.equal(s.componentStates(), carried);
+    // A draft that draws with them, or edits one, leaves them carried.
+    drafted(await s.draft({ draft: true, script: [disc("a")] }));
+    drafted(
+      await s.draft({
+        draft: true,
+        library: {
+          Ring: { edits: [{ old: 'fill: "teal"', new: 'fill: "red"' }] },
+        },
+        script: [disc("a")],
+      }),
     );
-    // A check that draws with them leaves them as carried; one that
-    // edits one makes it its own.
-    await s.check({ script: [disc("a")] });
-    await s.check({
-      library: {
-        Ring: { edits: [{ old: 'fill: "teal"', new: 'fill: "red"' }] },
-      },
-      script: [disc("a")],
-    });
-    assert.equal(
-      s.componentStates(),
-      "components: Ring pending as last checked; Disc pending, carried from the story before. The next check or beat takes what is pending unless it names it",
-    );
+    assert.equal(s.componentStates(), carried);
+    assert.deepEqual(s.carried(), ["Disc", "Ring"]);
     assert.equal(s.namesComponent('node "a" (Disc): prop "r": bad'), true);
     assert.equal(s.namesComponent("library.Ring: edits found nothing"), true);
     assert.equal(s.namesComponent('uses unknown component "Dsc"'), true);
@@ -2179,12 +2240,12 @@ void suite("Components pending from checks", () => {
     assert.equal(s.componentStates(), "components: Disc, Ring committed");
   });
 
-  void test("null drops a pending component, and names what is pending when none was", async () => {
+  void test("null drops a carried component, and names what is carried when none was", async () => {
     const { s } = await session();
-    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    await s.carry({ Disc: COMPONENT });
     assert.match(
       errorsOf(await s.submit({ library: { Ring: null }, script: [] }))[0]!,
-      /^library\.Ring: null drops a committed component, or one an earlier check left pending, and there is no Ring \(pending: Disc\)/,
+      /^library\.Ring: null drops a committed component, or one scene_new carried in, and there is no Ring \(carried: Disc\)/,
     );
     const r = await s.submit({
       library: { Disc: null },
@@ -2192,44 +2253,76 @@ void suite("Components pending from checks", () => {
     });
     assert.ok(r.ok);
     assert.equal(s.libraryVersion, 0, "Disc was left out");
-    assert.deepEqual(s.pending(), []);
+    assert.deepEqual(s.carried(), []);
   });
 
-  void test("a check that resends an earlier beat's components unchanged leaves nothing pending", async () => {
+  void test("a draft that resends an earlier beat's components unchanged commits nothing new of them", async () => {
     const { s } = await session();
     await s.submit({ library: { Disc: COMPONENT }, script: [disc("a")] });
     const orange = COMPONENT.replace('fill: "teal"', 'fill: "orange"');
     await s.submit({ library: { Disc: orange }, script: [] });
     // b1 resent whole, as committed, to fix its script.
-    const r = await s.check({
-      replace: "b1",
-      library: { Disc: COMPONENT },
-      script: [disc("a"), { say: "A disc." }],
-    });
-    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-    assert.deepEqual(s.pending(), []);
+    const id = drafted(
+      await s.draft({
+        draft: true,
+        replace: "b1",
+        library: { Disc: COMPONENT },
+        script: [disc("a"), { say: "A disc." }],
+      }),
+    );
+    const done = await s.submit({ commit: id });
+    assert.ok(done.ok, done.ok ? "" : done.errors.join("\n"));
+    assert.deepEqual(s.carried(), []);
     // So the next beat keeps b2's orange Disc rather than b1's.
     const next = await s.submit({ script: [{ say: "Still orange." }] });
     assert.ok(next.ok);
-    assert.equal(next.pending, undefined);
+    assert.equal(next.carried, undefined);
     assert.equal(
       s.record.libraries[s.libraryVersion - 1]!.sources.Disc,
       orange,
     );
   });
 
-  void test("a reset forgets pending components", async () => {
+  void test("a reset forgets drafts and carried components", async () => {
     const { s } = await session();
-    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    await s.carry({ Ring: COMPONENT });
+    drafted(
+      await s.draft({
+        draft: true,
+        library: { Disc: COMPONENT },
+        script: [disc("a")],
+      }),
+    );
+    assert.notEqual(s.draftsLine(), "");
     await s.reset();
-    assert.deepEqual(s.pending(), []);
+    assert.deepEqual(s.carried(), []);
+    assert.deepEqual(s.drafts(), []);
+    assert.equal(s.draftsLine(), "");
   });
 
-  void test("live in memory here, so a session opened again has none", async () => {
+  void test("the local store keeps them, so a session opened again commits a draft and takes what was carried", async () => {
     const { s } = await session();
-    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    await s.carry({ Ring: COMPONENT });
+    const id = drafted(
+      await s.draft({
+        draft: true,
+        library: { Disc: COMPONENT },
+        script: [disc("a")],
+      }),
+    );
     const reopened = await Session.open(s.record.id, s.host);
-    assert.deepEqual(reopened.pending(), []);
+    assert.deepEqual(reopened.carried(), ["Ring"]);
+    assert.deepEqual(
+      reopened.drafts().map((d) => d.id),
+      [id],
+    );
+    const r = await reopened.submit({ commit: id });
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.deepEqual(r.carried, ["Ring"]);
+    assert.equal(
+      reopened.componentStates(),
+      "components: Disc, Ring committed",
+    );
   });
 
   void test("survive the session leaving memory where the store keeps them", async () => {
@@ -2237,37 +2330,48 @@ void suite("Components pending from checks", () => {
     // is opened again from storage alone, as after an eviction.
     const id = `s${++counter}`;
     const base = localHost({ session: id, shaper, tts: null, root });
-    let kept: Record<string, string> = {};
+    let carried: Record<string, string> = {};
+    let drafts: readonly Draft[] = [];
     const writes: string[][] = [];
     const host = {
       ...base,
       store: Object.assign(Object.create(base.store) as typeof base.store, {
-        loadPending: () => Promise.resolve({ ...kept }),
-        savePending: (p: Readonly<Record<string, string>>) => {
-          kept = { ...p };
+        loadCarried: () => Promise.resolve({ ...carried }),
+        saveCarried: (p: Readonly<Record<string, string>>) => {
+          carried = { ...p };
           writes.push(Object.keys(p));
+          return Promise.resolve();
+        },
+        loadDrafts: () => Promise.resolve([...drafts]),
+        saveDrafts: (d: readonly Draft[]) => {
+          drafts = [...d];
           return Promise.resolve();
         },
       }),
     };
     const s = await Session.open(id, host);
-    await s.check({ library: { Disc: COMPONENT }, script: [disc("a")] });
+    await s.carry({ Disc: COMPONENT });
     assert.deepEqual(writes, [["Disc"]]);
-    // A check that changes nothing pending writes nothing.
-    await s.check({ script: [disc("a")] });
+    // A draft changes nothing carried, and writes nothing of it.
+    const kept = drafted(await s.draft({ draft: true, script: [disc("a")] }));
     assert.equal(writes.length, 1);
+    assert.deepEqual(
+      drafts.map((d) => d.id),
+      [kept],
+    );
 
     const evicted = await Session.open(id, host);
-    assert.deepEqual(evicted.pending(), ["Disc"]);
-    const r = await evicted.submit({ script: [disc("a")] });
+    assert.deepEqual(evicted.carried(), ["Disc"]);
+    const r = await evicted.submit({ commit: kept });
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-    assert.deepEqual(r.pending, ["Disc"], "the commit took the checked one");
+    assert.deepEqual(r.carried, ["Disc"], "the commit took the carried one");
     assert.equal(evicted.record.libraries[0]!.sources.Disc, COMPONENT);
-    assert.deepEqual(kept, {}, "and nothing is pending after it");
+    assert.deepEqual(carried, {}, "and nothing is carried after it");
+    assert.equal(drafts[0]?.committed, "b1");
   });
 });
 
-void suite("Checking a beat over several param values", () => {
+void suite("Drafting a beat over several param values", () => {
   const beat = {
     params: { st: { value: 0, min: 0, max: 1 } },
     script: [
@@ -2284,7 +2388,11 @@ void suite("Checking a beat over several param values", () => {
 
   void test("draws the end at each value, and names warnings only some show", async () => {
     const { s } = await session();
-    const r = await s.check({ ...beat, sweep: { st: [0, 0.5, 1] } });
+    const r = await s.draft({
+      ...beat,
+      draft: true,
+      sweep: { st: [0, 0.5, 1] },
+    });
     assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
     if (!r.ok) {
       return;
@@ -2302,7 +2410,7 @@ void suite("Checking a beat over several param values", () => {
   void test("refuses a sweep of what the beat does not have, or of values it cannot take", async () => {
     const { s } = await session();
     const check = async (sweep: unknown) => {
-      const r = await s.check({ ...beat, sweep });
+      const r = await s.draft({ ...beat, draft: true, sweep });
       assert.equal(r.ok, false);
       return r.ok ? [] : r.errors;
     };
@@ -2323,10 +2431,10 @@ void suite("Checking a beat over several param values", () => {
       (await check([1, 2])).join(""),
       /^sweep: \{"param": \[value, …\]\}/,
     );
-    // A beat commits no sweep.
+    // A commit draws no picture, so it takes no sweep.
     assert.match(
       errorsOf(await s.submit({ ...beat, sweep: { st: [1] } })).join("\n"),
-      /unknown key "sweep".*"sweep" is for scene_check/,
+      /^sweep: draws a draft's picture, and a commit draws none; send it beside "draft": true to draft this beat/,
     );
   });
 
@@ -2364,7 +2472,11 @@ export default component({
 
   void test("a label's auto side holds across a sweep of the clock", async () => {
     const { s } = await session();
-    const r = await s.check({ ...tub, sweep: { t: [0, 1.3, 2.8, 4, 7] } });
+    const r = await s.draft({
+      ...tub,
+      draft: true,
+      sweep: { t: [0, 1.3, 2.8, 4, 7] },
+    });
     assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
     if (!r.ok) {
       return;
@@ -2404,7 +2516,7 @@ export default component({
 });
 
 void suite("a placement relation's keys", () => {
-  void test("one its kind does not take is warned of by scene_check and scene_beat, which still place the node", async () => {
+  void test("one its kind does not take is warned of by a draft and a commit, which still place the node", async () => {
     const { s } = await session();
     const beat = {
       script: [
@@ -2423,7 +2535,7 @@ void suite("a placement relation's keys", () => {
     };
     const warned =
       /^step 2 \(add "tab"\): node "tab": "place"\[1\] \{"centerY":true,"at":"centerY"\}: "centerY" is not a key of an "at" relation, so it is ignored .*; an "at" relation takes "at", "margin" and "offset"$/;
-    const checked = await s.check(beat);
+    const checked = await s.draft({ ...beat, draft: true });
     assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
     assert.equal(checked.warnings.filter((w) => warned.test(w)).length, 1);
     const r = await s.submit(beat);

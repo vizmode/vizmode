@@ -5,7 +5,7 @@
 
 import type {
   BeatEntry,
-  CheckedBeat,
+  Draft,
   EditEntry,
   ImageEntry,
   LibraryVersion,
@@ -21,6 +21,7 @@ import migration0006 from "../../migrations/story/0006-citations.sql";
 import migration0007 from "../../migrations/story/0007-named.sql";
 import migration0008 from "../../migrations/story/0008-checked.sql";
 import migration0009 from "../../migrations/story/0009-held-checks.sql";
+import migration0010 from "../../migrations/story/0010-drafts.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Story from "./story.ts";
@@ -35,6 +36,7 @@ const storyMigrations: readonly Migration[] = [
   { aspect: "story", version: 7, name: "named", sql: migration0007 },
   { aspect: "story", version: 8, name: "checked", sql: migration0008 },
   { aspect: "story", version: 9, name: "held-checks", sql: migration0009 },
+  { aspect: "story", version: 10, name: "drafts", sql: migration0010 },
 ];
 
 interface StoryRow {
@@ -241,8 +243,8 @@ const REPLACED = [
   "Library",
   "Edit",
   "Image",
-  "Pending",
-  "HeldCheck",
+  "Carried",
+  "Draft",
   "Event",
 ] as const;
 
@@ -349,32 +351,32 @@ function deleteEvents(sql: SqlStorage, ref: Story.Ref): void {
   sql.exec("DELETE FROM Event WHERE storyId = ?", ref.storyId);
 }
 
-/** The components checks left pending, by name (core's SessionStore). */
-function selectPending(
+/** The components scene_new carried in, by name (core's SessionStore). */
+function selectCarried(
   sql: SqlStorage,
   ref: Story.Ref,
 ): Record<string, string> {
   return Object.fromEntries(
     rows<{ name: string; source: string }>(
       sql,
-      "SELECT name, source FROM Pending WHERE storyId = ? ORDER BY name",
+      "SELECT name, source FROM Carried WHERE storyId = ? ORDER BY name",
       ref.storyId,
     ).map((r) => [r.name, r.source]),
   );
 }
 
-/** Replaces what is pending, whole, in one transaction. */
-function replacePending(
+/** Replaces what is carried, whole, in one transaction. */
+function replaceCarried(
   storage: DurableObjectStorage,
   ref: Story.Ref,
-  pending: Readonly<Record<string, string>>,
+  carried: Readonly<Record<string, string>>,
 ): void {
   const sql = storage.sql;
   storage.transactionSync(() => {
-    sql.exec("DELETE FROM Pending WHERE storyId = ?", ref.storyId);
-    for (const [name, source] of Object.entries(pending)) {
+    sql.exec("DELETE FROM Carried WHERE storyId = ?", ref.storyId);
+    for (const [name, source] of Object.entries(carried)) {
       sql.exec(
-        "INSERT INTO Pending (storyId, name, source) VALUES (?, ?, ?)",
+        "INSERT INTO Carried (storyId, name, source) VALUES (?, ?, ?)",
         ref.storyId,
         name,
         source,
@@ -383,30 +385,30 @@ function replacePending(
   });
 }
 
-/** The checks the story holds, oldest first (core's SessionStore). */
-function selectChecks(sql: SqlStorage, ref: Story.Ref): CheckedBeat[] {
-  return rows<{ checked: string }>(
+/** The story's drafts, oldest first (core's SessionStore). */
+function selectDrafts(sql: SqlStorage, ref: Story.Ref): Draft[] {
+  return rows<{ draft: string }>(
     sql,
-    "SELECT checked FROM HeldCheck WHERE storyId = ? ORDER BY position",
+    "SELECT draft FROM Draft WHERE storyId = ? ORDER BY position",
     ref.storyId,
-  ).map((r) => JSON.parse(r.checked) as CheckedBeat);
+  ).map((r) => JSON.parse(r.draft) as Draft);
 }
 
-/** Replaces the checks held, whole, in one transaction. */
-function replaceChecks(
+/** Replaces the story's drafts, whole, in one transaction. */
+function replaceDrafts(
   storage: DurableObjectStorage,
   ref: Story.Ref,
-  checks: readonly CheckedBeat[],
+  drafts: readonly Draft[],
 ): void {
   const sql = storage.sql;
   storage.transactionSync(() => {
-    sql.exec("DELETE FROM HeldCheck WHERE storyId = ?", ref.storyId);
-    checks.forEach((checked, position) => {
+    sql.exec("DELETE FROM Draft WHERE storyId = ?", ref.storyId);
+    drafts.forEach((draft, position) => {
       sql.exec(
-        "INSERT INTO HeldCheck (storyId, position, checked) VALUES (?, ?, ?)",
+        "INSERT INTO Draft (storyId, position, draft) VALUES (?, ?, ?)",
         ref.storyId,
         position,
-        JSON.stringify(checked),
+        JSON.stringify(draft),
       );
     });
   });
@@ -429,7 +431,8 @@ interface Contents {
   readonly beats: number;
   readonly libraries: number;
   readonly images: number;
-  readonly pending: number;
+  readonly carried: number;
+  readonly drafts: number;
 }
 
 function selectContents(sql: SqlStorage, ref: Story.Ref): Contents {
@@ -440,9 +443,10 @@ function selectContents(sql: SqlStorage, ref: Story.Ref): Contents {
       "(SELECT COUNT(*) FROM Beat WHERE storyId = ?) AS beats, " +
       "(SELECT COUNT(*) FROM Library WHERE storyId = ?) AS libraries, " +
       "(SELECT COUNT(*) FROM Image WHERE storyId = ?) AS images, " +
-      "(SELECT COUNT(*) FROM Pending WHERE storyId = ?) AS pending " +
+      "(SELECT COUNT(*) FROM Carried WHERE storyId = ?) AS carried, " +
+      "(SELECT COUNT(*) FROM Draft WHERE storyId = ?) AS drafts " +
       "FROM Story WHERE storyId = ?",
-    ...Array<string>(5).fill(ref.storyId),
+    ...Array<string>(6).fill(ref.storyId),
   );
 }
 
@@ -452,10 +456,10 @@ export {
   storyMigrations as migrations,
   touch,
   selectContents,
-  selectPending,
-  replacePending,
-  selectChecks,
-  replaceChecks,
+  selectCarried,
+  replaceCarried,
+  selectDrafts,
+  replaceDrafts,
   selectStory as select,
   insertStory as insert,
   loadRecord,

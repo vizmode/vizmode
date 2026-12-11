@@ -441,11 +441,11 @@ export function checkBeatShape(
           (key === "patch" || key === "timeline"
             ? ` (changes and narration both go in "script", in the order they happen)`
             : key === "sweep"
-              ? ` ("sweep" is for scene_check, to look at the beat's end at several param values before committing)`
+              ? ` ("sweep" goes beside "draft", to look at the beat's end at several param values before committing)`
               : key === "at"
-                ? ` ("at" is for scene_check, to look at the beat at chosen words before committing; a step's "at" goes on the step)`
+                ? ` ("at" goes beside "draft", to look at the beat at chosen words before committing; a step's "at" goes on the step)`
                 : key === "parts"
-                  ? ` ("parts" is for scene_check and scene_frame, to list every keyed part a node draws and where)`
+                  ? ` ("parts" goes beside "draft", or to scene_frame, to list every keyed part a node draws and where)`
                   : ""),
       );
     }
@@ -547,7 +547,7 @@ export function checkBeatShape(
           // frame's "params" do, which a beat's own never do.
           const bare = typeof def === "number" || typeof def === "boolean";
           errors.push(
-            `params.${name}: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others${bare ? `. A beat's "params" declare them; to draw it at other values without changing it, a check takes "sweep": {"${name}": [${JSON.stringify(def)}]}` : ""}`,
+            `params.${name}: {"value": a number or a boolean, …}, or {"$": "expression"} for a param derived from others${bare ? `. A beat's "params" declare them; to draw it at other values without changing it, a draft takes "sweep": {"${name}": [${JSON.stringify(def)}]}` : ""}`,
           );
           continue;
         }

@@ -251,7 +251,8 @@ void suite(
       });
       assert.equal(priv.isError, false, priv.text);
       // Mallory asks her component what it has seen.
-      const probe = await call(mal.client, "scene_check", {
+      const probe = await call(mal.client, "scene_beat", {
+        draft: true,
         session: mal.story,
         script: [
           { say: "Probe." },
@@ -294,26 +295,29 @@ void suite(
     void test("a tool call's arguments are at most 256 KB, and a request at most 1 MB", async () => {
       const fy = await connected("fy-sizes@example.com");
       // Well past the largest beat yet (18 KB), and still under the cap.
-      const large = await call(fy.client, "scene_check", {
+      const large = await call(fy.client, "scene_beat", {
+        draft: true,
         session: fy.story,
         script: [{ say: "word ".repeat(40_000).trim() }],
       });
       assert.doesNotMatch(large.text, /KB one call may carry/);
       // Past it: refused before any work, in words naming the limit.
-      const over = await call(fy.client, "scene_check", {
+      const over = await call(fy.client, "scene_beat", {
+        draft: true,
         session: fy.story,
         script: [{ say: "word ".repeat(60_000).trim() }],
       });
       assert.equal(over.isError, true);
       assert.match(
         over.text,
-        /^scene_check: this call's arguments are 29\d KB, past the 256 KB one call may carry, so nothing was done/,
+        /^scene_beat: this call's arguments are 29\d KB, past the 256 KB one call may carry, so nothing was done/,
       );
       // Past the request's own limit, and no scene_picture call, nothing
       // is done; past a picture's, nothing is even read.
       const huge = await raw(
         fy,
-        tool(fy, "scene_check", {
+        tool(fy, "scene_beat", {
+          draft: true,
           session: fy.story,
           script: [{ say: "word ".repeat(300_000).trim() }],
         }),

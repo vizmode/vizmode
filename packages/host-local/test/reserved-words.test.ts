@@ -29,11 +29,13 @@ void suite("reserved timing words", () => {
   void test('"start#1" is the spoken word "start", and "start#2" past it says so', async () => {
     const s = await session();
     const said = { say: "We start here, and then we wait for it." };
-    const r = await s.check({
+    const r = await s.draft({
+      draft: true,
       script: [said, { add: text("a", "Go"), at: "start#1" }],
     });
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-    const again = await s.check({
+    const again = await s.draft({
+      draft: true,
       script: [said, { add: text("a", "Go"), at: "start#2" }],
     });
     assert.equal(again.ok, false);
@@ -42,7 +44,8 @@ void suite("reserved timing words", () => {
       /"start#2": line l1 has "start" only 1 time\. "start" alone is the line's start, not the word; the spoken "start" is "start#1", counted from 1/,
     );
     // From another line, and for "end" and "after" too.
-    const other = await s.check({
+    const other = await s.draft({
+      draft: true,
       script: [
         { say: "To the end we go, and after." },
         { say: "Then more." },
@@ -53,7 +56,8 @@ void suite("reserved timing words", () => {
       other.ok ? "" : other.errors.join("\n"),
       /the spoken "end" is "l1:end#1", counted from 1/,
     );
-    const ok = await s.check({
+    const ok = await s.draft({
+      draft: true,
       script: [
         { say: "To the end we go, and after." },
         { say: "Then more." },
@@ -78,7 +82,8 @@ void suite("reserved timing words", () => {
         })
       ).ok,
     );
-    const r = await s.check({
+    const r = await s.draft({
+      draft: true,
       script: [
         { say: "It slides all the way to the end, and stops." },
         { animate: "x", to: 1, at: "end", over: "end" },
@@ -95,7 +100,8 @@ void suite("reserved timing words", () => {
 void suite("a layout added before its items", () => {
   void test("is refused once, with the one-step add and a word per item across the lines", async () => {
     const s = await session();
-    const r = await s.check({
+    const r = await s.draft({
+      draft: true,
       script: [
         { say: "Two numbers." },
         { add: { id: "row", use: "Row", props: { items: ["a", "b"] } } },
@@ -117,7 +123,8 @@ void suite("a layout added before its items", () => {
       /node "row": prop "items": arranges "a" and "b", which step 4 \(add "a"\) and step 6 \(add "b"\) add later in this beat, but a layout comes in with its items, never before them\. To bring them in on different lines, add the layout and all its items in one step, one word per item across the lines and none for the layout, which arrives with its first: \{"add": \[\{"id": "a", …\}, \{"id": "b", …\}, \{"id": "row", …\}\], "at": \["l2:ten", "l3:twenty"\]\}/,
     );
     // Written so, it passes.
-    const fixed = await s.check({
+    const fixed = await s.draft({
+      draft: true,
       script: [
         { say: "Two numbers." },
         { say: "Ten comes first." },
@@ -136,10 +143,11 @@ void suite("a layout added before its items", () => {
   });
 });
 
-void suite("a check answers every problem it can find at once", () => {
+void suite("a draft answers every problem it can find at once", () => {
   void test("words to draw at, the beat's own errors, component edits and its shape", async () => {
     const s = await session();
-    const r = await s.check({
+    const r = await s.draft({
+      draft: true,
       at: [3],
       script: [{ say: "A dot." }, { add: { id: "d", use: "Dott" } }],
     });
@@ -156,7 +164,8 @@ void suite("a check answers every problem it can find at once", () => {
         })
       ).ok,
     );
-    const both = await s.check({
+    const both = await s.draft({
+      draft: true,
       library: {
         Disc: {
           edits: [
