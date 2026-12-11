@@ -947,6 +947,7 @@ function CaptionsButton({
           tip={s.narration.badge ? name : "Captions (c)"}
           tipSide="top"
           className="captions-button"
+          data-captions={on ? "on" : "off"}
           {...(s.narration.badge ? { "data-badge": "" } : {})}
         >
           {on ? <Captions /> : <CaptionsOff />}

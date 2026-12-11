@@ -5399,7 +5399,20 @@ export class Session {
    * after their beat's commit, as the hosted story's alarm does.
    */
   retry(): Promise<void> {
-    return this.#narrateWhere((_, l) => l.unnarrated === "failed", false);
+    return this.#narrateWhere((k, l) => this.#mayRetry(k, l), false);
+  }
+
+  /**
+   * Whether a line is one VizMode voices again on its own: its speech
+   * failed, or waited on the hourly limit, and not, as this session
+   * knows, for a reason that trying again would not change.
+   */
+  #mayRetry(key: string, line: LineEntry): boolean {
+    return (
+      line.audio === undefined &&
+      line.unnarrated === "failed" &&
+      this.#unvoiced.get(key)?.passing !== false
+    );
   }
 
   /**
@@ -5410,7 +5423,7 @@ export class Session {
    */
   #narrateOwed(): Promise<void> {
     return this.#narrateWhere(
-      (_, l) => l.unnarrated === "failed" || this.#owed.has(l),
+      (k, l) => this.#mayRetry(k, l) || this.#owed.has(l),
       false,
     );
   }
@@ -5505,11 +5518,23 @@ export class Session {
   /**
    * Takes a beat's lines without audio to be on their way, as its
    * commit begins, unless no speech will be asked for: none with no
-   * voice, and none while the meter holds new lines back, which play
-   * with captions from the start.
+   * voice, whose lines are kept as made so (`sandbox` or `none`), and
+   * none while the meter holds new lines back, which play with captions
+   * from the start.
    */
   #claim(entry: BeatEntry): void {
-    if (this.host.tts === null || this.host.meter?.paused?.() === true) {
+    if (this.host.tts === null) {
+      // No voice here: the lines keep why, stored with their beat, so
+      // the owner's player can say it and nothing voices them unasked.
+      const why: Unnarrated = this.host.sandbox === true ? "sandbox" : "none";
+      for (const line of entry.lines) {
+        if (line.audio === undefined) {
+          line.unnarrated = why;
+        }
+      }
+      return;
+    }
+    if (this.host.meter?.paused?.() === true) {
       return;
     }
     const keys = new Set(
@@ -5568,8 +5593,26 @@ export class Session {
     } catch (err) {
       this.#fault("reading the voice minutes", err);
     }
+    this.#retryFailed();
     this.#tellVoice();
     return this.voice();
+  }
+
+  /**
+   * Voices again, soon, lines whose speech failed (Unnarrated
+   * `failed`), as when the story is opened or played: a session before
+   * this one may have left them so, and its timer went with it. Their
+   * beat was admitted when it was committed; no other line is voiced.
+   */
+  #retryFailed(): void {
+    if (
+      this.host.tts !== null &&
+      this.record.beats.some((b) =>
+        b.lines.some((l) => this.#mayRetry(`${b.id}/${l.id}`, l)),
+      )
+    ) {
+      this.#narrateSoon();
+    }
   }
 
   /**
@@ -5751,24 +5794,6 @@ export class Session {
     const only = ask.only ?? (() => true);
     const tts = this.host.tts;
     if (tts === null) {
-      // No voice here: the lines keep why, so the owner's player can say
-      // it, and nothing voices them later unasked.
-      const why: Unnarrated = this.host.sandbox === true ? "sandbox" : "none";
-      let marked = false;
-      for (const line of entry.lines) {
-        if (
-          line.audio === undefined &&
-          line.unnarrated === undefined &&
-          only(line)
-        ) {
-          line.unnarrated = why;
-          marked = true;
-        }
-      }
-      if (marked && this.#current(entry)) {
-        await this.host.store.save(this.record);
-        this.#tellVoice();
-      }
       return;
     }
     const index = this.record.beats.indexOf(entry);
@@ -6735,6 +6760,9 @@ export class Session {
       return;
     }
     await this.host.store.appendEvent(event);
+    if (event.kind === "play" || event.kind === "replay") {
+      this.#retryFailed();
+    }
   }
 
   /** Starts over: an empty scene and library. Viewers clear. */

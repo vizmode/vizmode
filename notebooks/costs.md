@@ -520,3 +520,61 @@ By an agent, on branch `upgrade-voice-minutes`, from the design the user approve
   - **The low pill's name:** it was "5 voice minutes left this month", which axe refused because a name must hold what the button shows. It is now "Voice minutes: 5 minutes left".
   - **The menu's line on a highlight:** its quieter line failed contrast on the highlight (4.4:1), so on a highlighted menu line it moves a step toward the ink (components.css).
 - **Also run:** the credits, sharing, account, interface and share-view e2e suites. The credits suite lost its auto top-up steps. share-view now takes its host harness from `e2e/claude-view.ts`.
+
+## Narration on request (2026-12-11)
+
+By an agent, on branch `narration-on-request`, from the coordinator's design, which follows the user's principle: **spending voice minutes is the owner's decision, made where they see the cost; only new beats spend automatically.** It replaces the 2026-12-10 entry's revoicing, its pill and its sheet. The "Narrate new beats" switch was built beside it, on branch `narration-switch`, and merged.
+
+### What was removed, and why
+
+- **Voicing on opening and playing.** `Session.revoice`, called from `opened`, from `receive` on a play (after the meter's `recheck`), from the story object's first opening and from the site player's `content()`, voiced every line without audio once minutes were back. It spent minutes the owner never chose to spend, on stories they might never play again. Gone, with `SpeechMeter.recheck`.
+- **The story's alarm voicing lines left for want of minutes.** A refusal for minutes that ended within the hour (the month's turn) set the alarm, which narrated the whole story. Now only the hourly limit sets it, and the alarm voices only lines whose speech failed or waited on that limit (`Session.retry`).
+- **Publishing voicing the story.** Submitting to the gallery called `narrate()` behind the owner's back. Now it says: "Gallery stories are always narrated, and 3 lines have no narration yet. Narrate the story from the captions button on its player, then publish again." (`publishUnvoiced` went with it.)
+- **The pill and its sheets** ("Captions only", "N minutes left", "Voicing this story"), in the bar and as the site's phone sheet, and the sandbox view's "Add narration" sheet. The person's minutes stay where they were: the account badge, the menu's row and Account.
+
+### Where the state lives
+
+- **Why a line has no narration** is kept on the line, in the story's own record, hosted and local alike: `LineEntry.unnarrated`, one of `out` (minutes ran out), `off` ("Narrate new beats" was off), `sandbox` (committed through the sandbox endpoint), `none` (the host had no voice, as a local install without a key) or `failed` (its speech failed, or waited on the hourly limit). It goes once the line is voiced. Lines from before carry none, and nothing voices them unasked either.
+- **What is voiced without asking:** a new beat's lines (a replaced beat is a new commit); lines whose speech failed (`failed`, and not a failure this session knows retrying won't change); and lines a change to the lexicon or the audience took the voice from. Nothing else.
+- **The meter's admission says why** it held lines back (`SpeechGrant.held`: `out`, `off`, or `failed` for the hourly limit), and the lines keep it. The switch is read where admission is decided, in vizmode-auth's `admit`: unasked voice with the switch off is refused as `off`, holding and spending nothing.
+- **The story's narration for its owner** (core's `ViewerVoice`, rebuilt): whether the host speaks, the lines with none and none on their way, how many for each reason, what narrating them would send the voice in characters, a request under way (`narrating: {done, total}`), and the owner's minutes where metered. It reaches the owner's views as before (the site's owner page, Claude's view, its stamp included) and now the local window too, and a `voice` message when it changes. A sandbox request tells the views nothing.
+
+### "Narrate this story"
+
+- **The request:** `Session.narrateStory()` voices every line with no narration and none on its way, admitted and metered as a beat is, but `asked`, so the switch doesn't hold it back. Asked again while under way, it is the same request; each line is voiced once. What the minutes don't cover is left with captions, kept as `out`, and the popover then says so.
+- **How it arrives, always through the owner's authenticated view:** `POST /api/sessions/:id/narrate` (viewer-api.ts, from the app's own origin; host-local's server, from its own page), and the hidden app tool `scene_view_narrate` for Claude's view. Through the sandbox endpoint the host has no voice, so the request voices nothing, and its view never offers it. The site's framed player asks the page, which holds the session's source (relay op `narrate`).
+
+### The captions button and its popover
+
+The captions (CC) button always opens a popover, as a television's subtitles button opens a menu; "c" turns captions on and off directly, as video players' do. Its name is "Captions and narration" (a visitor's, "Captions"). The popover is rows, so a "Voice" row can join the switch later.
+
+- **The captions switch, always.** A line with no narration always shows its words, since they are its narration then; the switch governs the lines that have a voice. Beneath it, where no narration section says so: "Always on for lines with no narration.", or "Always on while muted."
+- **While lines have no narration** (the owner's views, and the sandbox's), a small yellow badge on the button, in the latest view of a conversation only, and the button's name says why: "Captions and narration: 3 lines have no narration". Then a section under a hairline, with the badge's dot beside its state:
+
+| Who and where | State | Reason | Action |
+| --- | --- | --- | --- |
+| Owner, minutes enough | "3 lines have no narration", or "This story is captions-only" | "Your voice minutes ran out when they were made." · "Narration was off when they were made." · "They were made with the captions-only version of VizMode." · "They were made with no voice set up." · "Their narration couldn't be made." (of one line, or the whole story: "it was") | **Narrate this story**, "About 2 min of your 38" |
+| Owner, not enough | the same | the same | **Get more minutes**, "Needs about 6 min. You have 2 left." (nothing where the person can't buy) |
+| Being narrated | "Narrating this story" | — | a progress bar, "1 of 3 lines" |
+| Sandbox view | the same | "This version of VizMode doesn't narrate. Its page on the site can." | **Open on vizmode.ai** (the share popover's sign-in link to the story's page) |
+| Local, no key or `VIZMODE_TTS=off` | the same | "Narration is off on this computer." | none |
+| Local, with a key | the same | its reason | **Narrate this story**, no cost line |
+| Visitor | no badge, no section | — | — |
+
+- **On a phone, on the site,** the owner's popover is the page's own sheet, titled "Captions and narration", as Share's is: its narration is worded from the state the page relayed, its switch turns the frame's captions through the relay, and its button asks the page's source. Elsewhere it is the frame's popover.
+- **Decided against:** a badge for visitors (captions just show); a quiet "Some lines have captions only" line for them (the coordinator's revision gives them the switch alone); the cost on the local button (no minutes are spent there); the switch's hint repeated under a narration section (the popover then overflowed a reply's view on a phone).
+
+### Claude's side
+
+- **Paused (out):** "… Once the free minutes refill on January 1, or the user gets more at …, new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once …".
+- **Off,** said once until narration is on again: "off: the user turned off "Narrate new beats" on their account, so new lines show captions and spend no voice minutes. They can narrate this story from the captions button in the player, or turn narration back on at …/account#minutes. Mention it only if the user asks why there is no voice; keep building."
+- **The lines,** while paused: "voice: no narration: b3 l1, l2 (voice is paused, as its own voice line says). They play with captions, and VizMode does not voice them later on its own: the user can narrate the story from the captions button in the player. Nothing needs to be sent or committed again."
+
+### The sandbox endpoint, for the merge
+
+The coordinator's other agent is renaming `/unvoiced` to `/sandbox` (branch `sandbox-endpoint`, not pushed when this was built). This keys the `sandbox` reason off today's mark: story-ops.ts's `hostOf` sets `Host.sandbox` from `unvoicedNow()`, and the viewer's `sandbox` option from shell.ts's `UNVOICED_META`. Both are named for the sandbox already; at the merge, only the mark they read changes. `unvoiced.e2e.ts` now drives the sandbox view's popover. `scene_view_narrate` is registered on both endpoints; through the sandbox it voices nothing.
+
+### Left open
+
+- **A video download** (`narrate()` before export) still narrates the whole story as asked, spending minutes without showing the cost. It is the owner's own request, but not made where they see the cost.
+- **The changelog** has no entry yet.
