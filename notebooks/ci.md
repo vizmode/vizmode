@@ -395,6 +395,10 @@ The after runs have 29 tests: the three races' tests are new. Between, the branc
 
 **Also:** `app.e2e.ts` and `sandbox.e2e.ts` on the branch, 41 of 41.
 
+**Follow-up, the same day (branch `issue-210-hosted`):**
+- **The hosted path** had all three races, and its in-chat views had a fourth. All are fixed: notebooks/hosting.md, "The hosted viewers' races, and numbered messages".
+- **`import-into.test.ts`'s exit 2 was a bug in the review command, not timing.** `positionalsLast` passed an option's value as a separate word, and Node's `parseArgs` refuses one beginning with a dash as ambiguous (`ERR_PARSE_ARGS_INVALID_OPTION_VALUE`). The test's gallery ids are random base64url, so one in 64 begins with "-", and then `import --into <id>` was a usage error before anything ran. Each value is now joined to its option (`--into=…`). `--reason "-- not yet"` had the same fault. A test in `import.test.ts` covers it.
+- After the fix, `import-into.test.ts` passed 20 of 20 alone and 20 of 20 beside a looping `pnpm test` (load 36–68). A run finds the fault only when its id begins with "-", so 40 passing runs alone can't show the fix; the unit test does.
+
 **What is left:**
-- `import-into.test.ts`'s failure above, seen once.
 - host-local `session.test.ts` asserts verdicts within 5 s and 10 s of the clock, and scene's `lint.test.ts` a lint within 10 s. These were not seen to fail, and were left alone.
