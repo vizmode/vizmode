@@ -3,6 +3,12 @@
 # plus the production deploy's dry run, and it is what
 # packages/mcp/scripts/deploy.ts waits for before it deploys a commit.
 #
+# Its jobs run side by side: the build, type checks and lint in one, the
+# dry run in another, and the unit tests in six shares, split by how
+# long each file takes (packages/mcp/scripts/test-shard.ts). The last
+# job, CI, passes only if every other one did. notebooks/ci.md has the
+# measurements.
+#
 # No secrets: nothing here can reach ElevenLabs, Anthropic or Cloudflare
 # with a key. The browser tests run in e2e.yml, on main and nightly.
 
@@ -21,9 +27,14 @@ concurrency:
 permissions:
   contents: read
 
+# No keys, explicitly.
+env:
+  ELEVENLABS_API_KEY: ""
+  ANTHROPIC_API_KEY: ""
+
 jobs:
   check:
-    name: Build, check, lint, test
+    name: Build, check, lint
     # A branch of this repository is checked on push already, so its pull
     # request runs only for a fork's.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
@@ -31,46 +42,115 @@ jobs:
     # on x86 a few of them differ in the last bits of a float.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
-    # No keys, explicitly.
-    env:
-      ELEVENLABS_API_KEY: ""
-      ANTHROPIC_API_KEY: ""
     # Every action is pinned to a commit, its tag in the comment beside
     # it: a tag can be moved to other code, a commit can't. The checkout
-    # leaves no token in .git/config for later steps to read.
+    # leaves no token in .git/config for later steps to read. The other
+    # jobs repeat these steps by their anchors.
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # host-local's MCP test exports a video, which needs ffmpeg.
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
-
       # pnpm's version comes from package.json's packageManager.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      # The repo runs its .ts files directly on Node 26.
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # The repo runs its .ts files directly on Node 26. pnpm's store is
+      # cached by the lockfile's hash.
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - &install
+        run: pnpm install --frozen-lockfile
 
       # The viewer bundle, the MCP Worker's assets and the site, which
       # the type checks and the tests read.
-      - run: pnpm build
+      - &build
+        run: pnpm build
 
       - run: pnpm check
 
       - run: pnpm lint
 
-      - run: pnpm test
+  test:
+    name: Test ${{ matrix.share }} of 6
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy:
+      # Every share runs to its end, so a run shows all that failed.
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6]
+    steps:
+      - *checkout
+
+      # host-local's MCP and CLI tests export a video, which needs
+      # ffmpeg. apt takes about 20 s, so it installs while the job sets
+      # up and builds, and is waited for before the tests.
+      - name: ffmpeg, in the background
+        run: |
+          (
+            if sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+            then echo 0 > "$RUNNER_TEMP/ffmpeg.status"
+            else echo 1 > "$RUNNER_TEMP/ffmpeg.status"
+            fi
+          ) > "$RUNNER_TEMP/ffmpeg.log" 2>&1 &
+
+      - *pnpm
+      - *node
+      - *install
+
+      # Each share builds for itself: as fast as one build shared as an
+      # artifact, since the build is no longer than a job's own setup.
+      - *build
+
+      - name: ffmpeg, waited for
+        run: |
+          for _ in $(seq 300); do
+            [ -s "$RUNNER_TEMP/ffmpeg.status" ] && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/ffmpeg.log"
+          [ "$(cat "$RUNNER_TEMP/ffmpeg.status")" = 0 ]
+          ffmpeg -version | head -n 1
+
+      - name: Unit tests, share ${{ matrix.share }} of 6
+        run: node packages/mcp/scripts/test-shard.ts ${{ matrix.share }}/6
+
+  dry-run:
+    name: Production deploy, dry run
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
 
       # Builds everything for production, checks each Worker's config
       # against scripts/production.ts and bundles each as wrangler would
       # upload it. With no Cloudflare login it reads no account and
-      # uploads nothing. It runs last because it leaves a production
-      # build of the site, which the tests' stack refuses.
-      - name: Production deploy, dry run
-        run: pnpm --filter @vizmode/mcp deploy:production --dry-run
+      # uploads nothing. It leaves a production build of the site, which
+      # the tests' stack refuses, so it has a job of its own.
+      - run: pnpm --filter @vizmode/mcp deploy:production --dry-run
+
+  # One status for the whole lane: passed only if every job above
+  # passed. A share that failed, was cancelled or never ran fails it.
+  ci:
+    name: CI
+    needs: [check, test, dry-run]
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "check, test shares and dry run: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
