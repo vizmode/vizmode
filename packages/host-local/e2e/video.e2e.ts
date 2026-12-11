@@ -54,7 +54,6 @@ const PACE = 0.06;
  * would take to say, each character in its own slice of it.
  */
 const tts: TTSProvider = {
-  voiceKey: "tone",
   speak: (text): Promise<Speech> => {
     const chars = Array.from(text);
     return Promise.resolve({

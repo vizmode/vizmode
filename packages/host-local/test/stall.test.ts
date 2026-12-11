@@ -10,11 +10,10 @@
 import assert from "node:assert/strict";
 import { after, suite, test } from "node:test";
 import {
-  DEFAULT_MODEL,
-  DEFAULT_VOICE,
   ElevenLabs,
   Session,
   SpeechStalled,
+  resolveVoice,
   whenToRetry,
 } from "@vizmode/core";
 import { FAKE_KEY, fakeVoice } from "../e2e/fake-voice.ts";
@@ -27,13 +26,13 @@ const root = await tempDir("vizmode-stall-");
 const voice = await fakeVoice();
 after(() => voice.close());
 let counter = 0;
+/** The default voice, which each request here names. */
+const elise = resolveVoice(undefined);
 
 /** The client, giving up after `stall` ms with nothing arriving. */
 function client(stall: number): ElevenLabs {
   return new ElevenLabs({
     apiKey: FAKE_KEY,
-    voice: DEFAULT_VOICE,
-    model: DEFAULT_MODEL,
     url: voice.url,
     stall,
   });
@@ -46,7 +45,7 @@ void suite("a speech request with nothing arriving", () => {
       try {
         const started = Date.now();
         await assert.rejects(
-          client(300).speak("A line that never comes.", {}),
+          client(300).speak("A line that never comes.", { voice: elise }),
           (err: unknown) => {
             assert.ok(err instanceof SpeechStalled, String(err));
             assert.match(err.message, /sent nothing for 0\.3 s/);
@@ -70,7 +69,9 @@ void suite("a speech request with nothing arriving", () => {
     voice.pace = 200;
     try {
       const started = Date.now();
-      const speech = await client(300).speak("A line that streams slowly.", {});
+      const speech = await client(300).speak("A line that streams slowly.", {
+        voice: elise,
+      });
       assert.ok(speech.audio.length > 0);
       const took = Date.now() - started;
       assert.ok(took >= 400, `streamed for ${took} ms`);

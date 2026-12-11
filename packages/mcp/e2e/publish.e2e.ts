@@ -42,8 +42,6 @@ import type { Browser, Fetch } from "../../auth/test/browser.ts";
 import { runReview } from "../scripts/review.ts";
 import { audit } from "../test/axe.ts";
 import {
-  MODEL,
-  VOICE,
   narrated,
   recordNarration,
   replay,
@@ -186,8 +184,6 @@ void suite(
             vars: {
               VIZMODE_NO_NETWORK: "1",
               VIZMODE_TTS: "",
-              VIZMODE_VOICE: VOICE,
-              VIZMODE_MODEL: MODEL,
               VIZMODE_TEST_FAULTS: "prepare-waits",
             },
             secrets: {

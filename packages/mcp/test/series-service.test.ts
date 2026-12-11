@@ -24,14 +24,7 @@ import type {
 } from "@vizmode/site/contract";
 import type { MySeries, SeriesOutcome, SeriesView } from "@vizmode/site/series";
 import { runReview } from "../scripts/review.ts";
-import {
-  MODEL,
-  VOICE,
-  narrated,
-  recordNarration,
-  replay,
-  seed,
-} from "./narration.ts";
+import { narrated, recordNarration, replay, seed } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import {
   LICENSED,
@@ -150,8 +143,6 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: {
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: TOKEN,
           VIZMODE_RANK_EVERY_MS: "200",
         },

@@ -22,14 +22,7 @@ import type { MyStory, Outcome, StoryView } from "@vizmode/site/contract";
 import { decodePng, pixelDiff } from "../scripts/png.ts";
 import { runReview } from "../scripts/review.ts";
 import type { SubmissionPage } from "../scripts/review.ts";
-import {
-  MODEL,
-  VOICE,
-  narrated,
-  recordNarration,
-  replay,
-  seed,
-} from "./narration.ts";
+import { narrated, recordNarration, replay, seed } from "./narration.ts";
 import type { Stack } from "./stack.ts";
 import {
   LICENSED,
@@ -173,8 +166,6 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: {
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: TOKEN,
         },
         web: { VIZMODE_EDGE_CACHE: "off" },

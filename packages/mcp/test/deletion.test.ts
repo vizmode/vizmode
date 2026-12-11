@@ -30,8 +30,6 @@ import { storyCards } from "@vizmode/site/contract";
 import { runReview } from "../scripts/review.ts";
 import type { SubmissionPage } from "../scripts/review.ts";
 import {
-  MODEL,
-  VOICE,
   narrated,
   recordNarration,
   replay,
@@ -212,8 +210,6 @@ void suite(
         speechKey: "a-key-the-network-guard-never-lets-out",
         mcpVars: {
           VIZMODE_TTS: "",
-          VIZMODE_VOICE: VOICE,
-          VIZMODE_MODEL: MODEL,
           VIZMODE_REVIEW_TOKEN: TOKEN,
         },
       });
