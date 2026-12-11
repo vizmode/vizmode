@@ -7,15 +7,13 @@
  */
 
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { promisify } from "node:util";
 import { tempDir } from "./temp.ts";
 
-const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const packages = path.join(here, "..", "..");
 const temp = path.join(here, "temp.ts");
@@ -63,7 +61,52 @@ async function exists(p: string): Promise<boolean> {
   );
 }
 
-/** Runs a module in a new Node process; answers what it printed and how it ended. */
+/**
+ * How long a child process may take to end and close its output. Generous,
+ * because a loaded computer starts Node slowly: the bound is there to turn
+ * a hang into a failure, not to time anything.
+ */
+const CHILD_MS = 60_000;
+
+/**
+ * The process groups of the children not yet closed. Each child leads a
+ * group, so a hung one is killed with whatever it started, and none
+ * outlives this file.
+ */
+const groups = new Set<number>();
+process.on("exit", () => {
+  for (const group of groups) {
+    killGroup(group);
+  }
+});
+
+function killGroup(group: number): void {
+  try {
+    process.kill(-group, "SIGKILL");
+  } catch {
+    // Gone already.
+  }
+}
+
+/** A child's arguments as a failure names them: files by name, scripts elided. */
+function named(args: string[]): string {
+  return args
+    .map((a, i) =>
+      args[i - 1] === "-e" || args[i - 1] === "--import"
+        ? "<script>"
+        : path.isAbsolute(a)
+          ? path.basename(a)
+          : a,
+    )
+    .join(" ");
+}
+
+/**
+ * Runs a module in a new Node process; answers what it printed and how it
+ * ended. A process that has not ended and closed its output within
+ * {@link CHILD_MS} is killed with everything it started, and the test fails
+ * naming what it waited for.
+ */
 function node(
   args: string[],
   o: {
@@ -73,15 +116,23 @@ function node(
   } = {},
 ): Promise<{
   out: string;
+  err: string;
   code: number | null;
   signal: NodeJS.Signals | null;
 }> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, args, {
       env: o.env ?? process.env,
-      stdio: ["ignore", "pipe", "inherit"],
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
     });
+    const group = child.pid;
+    if (group !== undefined) {
+      groups.add(group);
+    }
     let out = "";
+    let err = "";
+    let ended: string | undefined;
     child.stdout.on("data", (chunk: Buffer) => {
       const first = out === "";
       out += chunk.toString();
@@ -89,8 +140,44 @@ function node(
         child.kill(o.signal);
       }
     });
-    child.on("error", reject);
-    child.on("close", (code, signal) => resolve({ out, code, signal }));
+    child.stderr.on("data", (chunk: Buffer) => {
+      err += chunk.toString();
+      process.stderr.write(chunk);
+    });
+    child.on("exit", (code, signal) => {
+      ended = signal ?? `code ${code}`;
+    });
+    const timer = setTimeout(() => {
+      if (group !== undefined) {
+        killGroup(group);
+        groups.delete(group);
+      }
+      const sent =
+        o.signal === undefined ? "" : `, sent ${o.signal} at its first output,`;
+      reject(
+        new Error(
+          `node ${named(args)}${sent} did not end and close its output within ${CHILD_MS / 1000} s: ` +
+            (ended === undefined
+              ? "it was still running"
+              : `it ended (${ended}), but a process it started still held its output`) +
+            `. It printed: ${JSON.stringify(out)}`,
+        ),
+      );
+    }, CHILD_MS);
+    const settle = () => {
+      clearTimeout(timer);
+      if (group !== undefined) {
+        groups.delete(group);
+      }
+    };
+    child.on("error", (e) => {
+      settle();
+      reject(e);
+    });
+    child.on("close", (code, signal) => {
+      settle();
+      resolve({ out, err, code, signal });
+    });
   });
 }
 
@@ -205,20 +292,44 @@ void suite("temporary folders", () => {
     assert.deepEqual(await fs.readdir(base), []);
   });
 
-  void test("with-temp.ts passes a signal on and still removes the folder", async () => {
-    const base = await tempDir("vizmode-temp-base-");
-    const r = await node(
-      [
-        withTemp,
-        "--input-type=module",
-        "-e",
-        `console.log((await import("node:os")).tmpdir()); setInterval(() => {}, 1000);`,
-      ],
-      { env: { ...process.env, TMPDIR: base }, signal: "SIGTERM" },
-    );
-    assert.equal(r.signal, "SIGTERM");
-    assert.deepEqual(await fs.readdir(base), []);
-  });
+  /**
+   * Preloaded into with-temp.ts, holds it for a second as soon as it has
+   * started the run, as a loaded computer may: the run prints, and the
+   * signal comes, while with-temp.ts is between the two.
+   */
+  const stall = `data:text/javascript,${encodeURIComponent(`
+    import cp from "node:child_process";
+    import { syncBuiltinESMExports } from "node:module";
+    const spawn = cp.spawn;
+    cp.spawn = (...args) => {
+      const child = spawn(...args);
+      const until = Date.now() + 1000;
+      while (Date.now() < until) {}
+      return child;
+    };
+    syncBuiltinESMExports();
+  `)}`;
+
+  for (const [when, preload] of [
+    ["", []],
+    [" that comes as it starts the run", ["--import", stall]],
+  ] as const) {
+    void test(`with-temp.ts passes a signal${when} on and still removes the folder`, async () => {
+      const base = await tempDir("vizmode-temp-base-");
+      const r = await node(
+        [
+          ...preload,
+          withTemp,
+          "--input-type=module",
+          "-e",
+          `console.log((await import("node:os")).tmpdir()); setInterval(() => {}, 1000);`,
+        ],
+        { env: { ...process.env, TMPDIR: base }, signal: "SIGTERM" },
+      );
+      assert.equal(r.signal, "SIGTERM");
+      assert.deepEqual(await fs.readdir(base), []);
+    });
+  }
 
   void test("with-temp.ts removes the folder a killed run left, and not a running one's", async () => {
     const base = await tempDir("vizmode-temp-base-");
@@ -228,10 +339,10 @@ void suite("temporary folders", () => {
     const running = `vizmode-run-${process.pid}-abcdef`;
     await fs.mkdir(path.join(base, running));
     await fs.mkdir(path.join(base, "something-else"));
-    const r = await run(process.execPath, [withTemp, "-e", ""], {
+    const r = await node([withTemp, "-e", ""], {
       env: { ...process.env, TMPDIR: base },
     });
-    assert.equal(r.stderr, "");
+    assert.equal(r.err, "");
     assert.deepEqual((await fs.readdir(base)).sort(), [
       "something-else",
       running,
