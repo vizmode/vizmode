@@ -425,6 +425,22 @@ void suite("beat shape of motion", () => {
     ]);
   });
 
+  void test("an animate names several params with their values, and a set given params shows that form (#178)", () => {
+    assert.deepEqual(
+      shape([
+        { say: "Reset." },
+        { animate: { a: 1, b: 0.5, on: true }, at: "Reset", ease: "snap" },
+      ]),
+      [],
+    );
+    assert.deepEqual(shape([{ animate: { a: 1 }, to: 1 }]), [
+      'script[0]: "animate" names its params with their values, {"animate": {"a": 1, "b": 0.5}}, so it takes no "to"',
+    ]);
+    assert.deepEqual(shape([{ set: { params: { a: 1 } } }]), [
+      'script[0].set: a node id, or a list of them; a param is set by an animate, several at once by name, {"animate": {"a": 1, "b": 0.5}, "at": "word", "ease": "snap"}',
+    ]);
+  });
+
   void test("a clock's rate is a number, and only a clock has one", () => {
     assert.deepEqual(errors({ t: { value: 0, clock: true, rate: 0.5 } }), []);
     assert.deepEqual(errors({ t: { value: 0, rate: 0.5 } }), [

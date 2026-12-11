@@ -153,6 +153,22 @@ function earlierScenes(scene: Scene): string {
   return out.join(" · ");
 }
 
+/** How many of the dropped params the scene line names before "and N more". */
+const DROPPED_NAMED = 6;
+
+/**
+ * What the scene line says of the params the scene dropped as it
+ * opened, briefly: a few names, and how many more.
+ */
+function droppedLine(dropped: readonly string[]): string {
+  if (dropped.length === 0) {
+    return "";
+  }
+  const named = dropped.slice(0, DROPPED_NAMED).join(", ");
+  const more = dropped.length - DROPPED_NAMED;
+  return ` · dropped as it opened, read by nothing here: ${named}${more > 0 ? ` and ${more} more` : ""} (declare one to use it again)`;
+}
+
 /**
  * The readout, each part built on its own (readoutPart), so a part that
  * fails reads as one line saying so and the rest still shows.
@@ -167,11 +183,16 @@ export function snapshot(s: SnapshotInput): string {
     }
     return frame;
   };
+  // The params this scene dropped as it opened (#178), but one the
+  // drawing reads after all, through a component's formula, say.
+  const dropped = (s.scene.dropped ?? []).filter(
+    (name) => frame?.paramsRead.has(name) !== true,
+  );
   return [
     ...part("scene", () => [
       s.beat === null
         ? "empty session: no beats yet"
-        : `scene "${s.scene.name}" after ${s.beat} (${s.beats} beat${s.beats === 1 ? "" : "s"})`,
+        : `scene "${s.scene.name}" after ${s.beat} (${s.beats} beat${s.beats === 1 ? "" : "s"})${droppedLine(dropped)}`,
     ]),
     ...part("library", () => {
       const names = Object.keys(s.library.sources);
@@ -196,7 +217,9 @@ export function snapshot(s: SnapshotInput): string {
     // need: its absence is said once, here.
     ...(frame === undefined ? [`drawing: ${UNREADABLE}`] : []),
     ...part("params", () => {
-      const params = Object.entries(s.scene.params);
+      const params = Object.entries(s.scene.params).filter(
+        ([name]) => !dropped.includes(name),
+      );
       return params.length === 0
         ? []
         : [

@@ -894,7 +894,14 @@ function checkStep(step: Json, i: number, errors: string[]): void {
     }
     case "set":
       if (!isIdList(step.set)) {
-        errors.push(`${where}.set: a node id, or a list of them`);
+        errors.push(
+          `${where}.set: a node id, or a list of them${
+            // Params are moved by an animate, however many at once.
+            isObject(step.set)
+              ? `; a param is set by an animate, several at once by name, {"animate": {"a": 1, "b": 0.5}, "at": "word", "ease": "snap"}`
+              : ""
+          }`,
+        );
       }
       if (step.props !== undefined && !isObject(step.props)) {
         errors.push(`${where}.props: an object of props to change`);
@@ -954,12 +961,21 @@ function checkStep(step: Json, i: number, errors: string[]): void {
       }
       break;
     case "animate":
-      if (typeof step.animate !== "string") {
+      if (isObject(step.animate)) {
+        // Several params at once, each to one value: the fold says what
+        // is wrong with a value, by the param it is for.
+        if (step.to !== undefined) {
+          errors.push(
+            `${where}: "animate" names its params with their values, {"animate": {"a": 1, "b": 0.5}}, so it takes no "to"`,
+          );
+        }
+      } else if (typeof step.animate !== "string") {
         errors.push(
-          `${where}.animate: the name of a param, or "t.rate" for the rate of clock t`,
+          `${where}.animate: the name of a param, or "t.rate" for the rate of clock t, with "to"; or several params with their values, {"a": 1, "b": 0.5}`,
         );
       }
       if (
+        !isObject(step.animate) &&
         typeof step.to !== "number" &&
         typeof step.to !== "boolean" &&
         !(typeof step.to === "string" && /^@\S+$/.test(step.to)) &&

@@ -8,7 +8,7 @@
  * exporting agree.
  */
 
-import type { AnimateStep, Ease } from "./beat.ts";
+import type { Ease, ParamMove } from "./beat.ts";
 import { animateTargets } from "./beat.ts";
 import type { Vec } from "./geometry.ts";
 import { lerp } from "./geometry.ts";
@@ -22,7 +22,7 @@ import { ease } from "./ease.ts";
  * home again; otherwise it eases from `from` to "to" over its span.
  */
 export function animateValue(
-  step: AnimateStep,
+  step: ParamMove,
   s: ScheduledChange,
   from: number,
   t: number,
@@ -76,7 +76,7 @@ const RATE_SAMPLES = 240;
  */
 export function clockElapsed(
   rate: number,
-  changes: readonly { step: AnimateStep; s: ScheduledChange }[],
+  changes: readonly { step: ParamMove; s: ScheduledChange }[],
   t: number,
 ): number {
   if (t <= 0) {
@@ -126,7 +126,7 @@ export function clockElapsed(
 }
 
 /** Where an animate leaves a value it started at `from`, once it is done. */
-function settled(step: AnimateStep, from: number): number {
+function settled(step: ParamMove, from: number): number {
   if (step.back === true || step.times !== undefined) {
     return from;
   }
