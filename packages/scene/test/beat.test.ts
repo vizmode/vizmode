@@ -209,6 +209,92 @@ void suite("beats", () => {
     ]);
   });
 
+  void test('dropping a label by its whole "to" says its key is the part\'s own, without the node', () => {
+    const script = (drop: string) => [
+      { add: { id: "tab", use: "Box" } },
+      {
+        add: {
+          id: "l",
+          use: "Callouts",
+          props: { labels: [{ to: "tab.tokens", text: "tokens" }] },
+        },
+      },
+      { set: "l", props: { labels: { drop: [drop] } } },
+    ];
+    assert.deepEqual(messages({ script: script("tab.tokens") }), [
+      'step 3 (set "l"): node "l": prop "labels": "drop" names "tab.tokens", but no item of "labels" is keyed so (an item to a part is keyed by the part\'s own key, its "to" without the node: "tokens"); its keys are "tokens"',
+    ]);
+    // As the labels guide says: the key is "tokens".
+    const f = foldBeat(EMPTY_SCENE, { script: script("tokens") });
+    assert.deepEqual(f.end.nodes[1]!.props!.labels, []);
+  });
+
+  void test("warns of a key a placement relation does not take, naming the step, the node and the keys it takes", () => {
+    const warnings = (script: Beat["script"]) =>
+      (foldBeat(EMPTY_SCENE, { script }).warnings ?? []).map((w) => w.message);
+    // As a session wrote it: "centerY" is a value of "at", not a key.
+    assert.deepEqual(
+      warnings([
+        { add: { id: "tab", use: "Box" } },
+        {
+          set: "tab",
+          place: [
+            { at: "left", margin: 0.5 },
+            { centerY: true, at: "centerY" } as never,
+            { scale: 0.8 },
+          ],
+        },
+      ]),
+      [
+        'step 2 (set "tab"): "place"[1] {"centerY":true,"at":"centerY"}: "centerY" is not a key of an "at" relation, so it is ignored ("centerY" is a point, written as the value of "at": "at": "centerY"); an "at" relation takes "at", "margin" and "offset"',
+      ],
+    );
+    // A typo in an added node's one relation, and a relation of its own
+    // written into another.
+    assert.deepEqual(
+      warnings([
+        { add: { id: "a", use: "Box" } },
+        {
+          add: [
+            {
+              id: "b",
+              use: "Box",
+              place: { beside: "a", gapp: 0.3 } as never,
+            },
+            {
+              id: "c",
+              use: "Box",
+              place: { at: "top", scale: 0.8 } as never,
+            },
+          ],
+        },
+      ]),
+      [
+        'step 2 (add "b", "c"): node "b": "place" {"beside":"a","gapp":0.3}: "gapp" is not a key of a "beside" relation, so it is ignored (did you mean "gap"?); a "beside" relation takes "beside", "side", "gap", "align" and "with"',
+        'step 2 (add "b", "c"): node "c": "place" {"at":"top","scale":0.8}: "scale" is not a key of an "at" relation, so it is ignored ("scale" is a relation of its own: give it apart, in a list with this one, as [{"at":"top"}, {"scale":0.8}]); an "at" relation takes "at", "margin" and "offset"',
+      ],
+    );
+    // Every key known, an "inside" with its "at", and computed values:
+    // nothing to warn of.
+    assert.deepEqual(
+      warnings([
+        { add: { id: "a", use: "Box" } },
+        {
+          add: {
+            id: "b",
+            use: "Box",
+            place: [
+              { inside: "a", at: "topLeft", pad: 0.2, offset: [0, 0.1] },
+              { width: { $: "1 + 1" } },
+            ],
+          },
+        },
+        { set: "b", place: { along: ["a", "a"], param: "s", orient: true } },
+      ]),
+      [],
+    );
+  });
+
   void test("sets a node's container, and clears it with null", () => {
     const f = foldBeat(EMPTY_SCENE, {
       script: [

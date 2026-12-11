@@ -98,6 +98,16 @@ void suite("guides", () => {
     assert.match(guide("math"), /use \\text\{'\}/);
     assert.match(guide("math"), /"use": "Brace", "props": \{"to": "eq\.ws"/);
     assert.match(diagrams, /"use": "Dots", "props": \{"around"/);
+    // A label's key is its part's own, without the node, with a drop
+    // whose label's "to" has the node in it.
+    assert.match(
+      diagrams,
+      /"to": "nucleus\.nucleolus" is keyed "nucleolus", not "nucleus\.nucleolus"/,
+    );
+    assert.match(
+      diagrams,
+      /\{"drop": \["nucleolus"\]\}\}\}   ← takes out \{"to": "nucleus\.nucleolus"/,
+    );
     assert.match(diagrams, /give the text a "halo"/);
     assert.match(guide("motion"), /give the clock a reading in the "params"/);
     // Depth: solids, depth across nodes, over and under, and belts

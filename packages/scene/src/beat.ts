@@ -49,6 +49,8 @@ import {
   paramValue,
   placeTargets,
   splitPart,
+  BOX_POINTS,
+  RELATION_KINDS,
 } from "./scene.ts";
 
 /** How a change eases in and out. */
@@ -954,7 +956,10 @@ export function foldBeat(
     lines,
     cues,
     issues,
-    warnings: leftBehind(scene, leftBy, beat.script, library),
+    warnings: [
+      ...relationKeys(beat.script),
+      ...leftBehind(scene, leftBy, beat.script, library),
+    ],
     notes: ambiguousWords(beat.script, cues, lines),
     ...(zoom === undefined ? {} : { zoom }),
   };
@@ -1203,6 +1208,76 @@ function leftBehind(
       };
     }),
   );
+}
+
+/**
+ * Warnings for the keys of a placement relation that its kind does not
+ * take, which the layout passes over without a word: "centerY": true
+ * beside "at": "centerY", "gapp" for "gap", or "scale" beside "at". As
+ * a prop a component does not have is a warning, so is this; the node
+ * is still placed, by the keys its relation does take. Each names the
+ * step, the node and the relation, and lists the keys it takes.
+ */
+function relationKeys(script: readonly Step[]): BeatIssue[] {
+  const out: BeatIssue[] = [];
+  script.forEach((step, i) => {
+    // The node of each, where the step's own name does not say it.
+    const placed: { readonly node: string; readonly place: unknown }[] =
+      "add" in step
+        ? asList(step.add).flatMap((n) =>
+            typeof n === "object" && n?.place !== undefined
+              ? [{ node: ` node "${n.id}":`, place: n.place }]
+              : [],
+          )
+        : "set" in step && step.place !== undefined && step.place !== null
+          ? [{ node: "", place: step.place }]
+          : [];
+    for (const { node, place } of placed) {
+      const list = Array.isArray(place);
+      (list ? (place as unknown[]) : [place]).forEach((relation, k) => {
+        if (
+          typeof relation !== "object" ||
+          relation === null ||
+          Array.isArray(relation)
+        ) {
+          return;
+        }
+        // A relation of no kind is refused as one, by the layout.
+        const kind = RELATION_KINDS.find((r) => r.kind in relation);
+        if (kind === undefined) {
+          return;
+        }
+        const where = `"place"${list ? `[${k}]` : ""} ${JSON.stringify(relation)}`;
+        const takes = kind.keys.map((key) => `"${key}"`);
+        const listed =
+          takes.length === 1
+            ? `only ${takes[0]}`
+            : `${takes.slice(0, -1).join(", ")} and ${takes.at(-1)}`;
+        const a = /^[aeiou]/.test(kind.kind) ? "an" : "a";
+        for (const key of Object.keys(relation)) {
+          if (kind.keys.includes(key)) {
+            continue;
+          }
+          const value = (relation as Record<string, unknown>)[key];
+          const hint = RELATION_KINDS.some((r) => r.kind === key)
+            ? ` ("${key}" is a relation of its own: give it apart, in a list with this one, as [${JSON.stringify(
+                Object.fromEntries(
+                  Object.entries(relation).filter(([k2]) => k2 !== key),
+                ),
+              )}, ${JSON.stringify({ [key]: value })}])`
+            : (BOX_POINTS as readonly string[]).includes(key) &&
+                kind.keys.includes("at")
+              ? ` ("${key}" is a point, written as the value of "at": "at": "${key}")`
+              : suggest(key, kind.keys);
+          out.push({
+            step: i,
+            message: `${describeStep(step, i)}:${node} ${where}: "${key}" is not a key of ${a} "${kind.kind}" relation, so it is ignored${hint}; ${a} "${kind.kind}" relation takes ${listed}`,
+          });
+        }
+      });
+    }
+  });
+  return out;
 }
 
 /** A structural problem with a step. */
@@ -1863,8 +1938,14 @@ function editList(
       const at = keys.findIndex((k, i) => k === name && !dropped.has(i));
       if (at < 0) {
         const have = keys.filter((k): k is string => k !== undefined);
+        // "tab.tokens" for the item whose "to" it is, keyed "tokens".
+        const own = name.slice(name.indexOf(".") + 1);
+        const hint =
+          name.includes(".") && have.includes(own)
+            ? ` (an item to a part is keyed by the part's own key, its "to" without the node: "${own}")`
+            : suggest(name, have);
         throw new BeatError(
-          `${where}: "drop" names "${name}", but no item of "${prop}" is keyed so${suggest(name, have)}; ${have.length > 0 ? `its keys are ${have.map((k) => `"${k}"`).join(", ")}` : items.length === 0 ? "it is empty" : "none of its items has a key"}`,
+          `${where}: "drop" names "${name}", but no item of "${prop}" is keyed so${hint}; ${have.length > 0 ? `its keys are ${have.map((k) => `"${k}"`).join(", ")}` : items.length === 0 ? "it is empty" : "none of its items has a key"}`,
         );
       }
       dropped.add(at);

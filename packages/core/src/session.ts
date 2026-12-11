@@ -887,11 +887,13 @@ export class Session {
   #pending: Record<string, string> = {};
   /**
    * New components a check or beat sent that were not kept, because it
-   * was refused for a compile error: neither committed nor pending, so
-   * a later beat that uses one without its source finds it unknown,
-   * and is told why. Kept in memory only, as a hint.
+   * was refused: neither committed nor pending, so a later beat that
+   * uses one without its source finds it unknown, and is told why. Each
+   * with the source it sent when that compiled, which the checked beat
+   * may still hold for `"checked": true` (#heldForRetry). Kept in
+   * memory only, as a hint.
    */
-  #unkept = new Set<string>();
+  #unkept = new Map<string, string | undefined>();
   /**
    * Components scene_new carried in (carry), by the source carried: one
    * still pending with that source is "carried" rather than "as last
@@ -1364,16 +1366,20 @@ export class Session {
    */
   #holdPending(hint = true): () => Promise<void> {
     const pending = { ...this.#pending };
-    const unkept = new Set(this.#unkept);
+    const unkept = new Map(this.#unkept);
     return async () => {
       const now = JSON.stringify(this.#pending);
       // What the refused call sent that is now neither committed nor
       // pending is noted, so a later beat that uses it is told why it
-      // is unknown; the rest of the hints are as they were.
+      // is unknown, with the source it compiled, if it did; the rest of
+      // the hints are as they were.
       const own = this.#sourcesFor(undefined);
-      for (const name of [...Object.keys(this.#pending), ...this.#unkept]) {
+      for (const name of [
+        ...Object.keys(this.#pending),
+        ...this.#unkept.keys(),
+      ]) {
         if (hint && !(name in pending) && !(name in own)) {
-          unkept.add(name);
+          unkept.set(name, this.#pending[name] ?? this.#unkept.get(name));
         }
       }
       this.#pending = pending;
@@ -2035,7 +2041,7 @@ export class Session {
       if ("errors" in made) {
         for (const name of Object.keys(sets)) {
           if (!(name in head) && !(name in this.#pending)) {
-            this.#unkept.add(name);
+            this.#unkept.set(name, undefined);
           }
         }
         return rejected(
@@ -2820,7 +2826,8 @@ export class Session {
    * One line on the state of each of the session's own components, as
    * a readout states them, grouped: committed; committed with a check's
    * changes pending; pending as last checked; pending as scene_new
-   * carried them; or sent but not kept.
+   * carried them; sent but not kept, and held only by the checked beat,
+   * for `"checked": true`; or sent but not kept at all.
    */
   componentStates(): string {
     const own = Object.keys(this.#sourcesFor(undefined));
@@ -2829,11 +2836,14 @@ export class Session {
     const carried = fresh.filter(
       (name) => this.#carried[name] === this.#pending[name],
     );
-    const unkept = [...this.#unkept].filter(
+    const refused = [...this.#unkept.keys()].filter(
       (name) => !own.includes(name) && !(name in this.#pending),
     );
+    const held = refused.filter((name) => this.#heldForRetry(name));
+    const unkept = refused.filter((name) => !held.includes(name));
     const group = (names: readonly string[], state: string): string[] =>
       names.length === 0 ? [] : [`${names.join(", ")} ${state}`];
+    const one = held.length === 1;
     const parts = [
       ...group(
         own.filter((name) => !pending.includes(name)),
@@ -2848,6 +2858,10 @@ export class Session {
         "pending as last checked",
       ),
       ...group(carried, "pending, carried from the story before"),
+      ...group(
+        held,
+        `kept for "checked": true (the call that sent ${one ? "it" : "them"} was refused, so ${one ? "it is" : "they are"} not pending, but the checked beat holds ${one ? "its source" : "their sources"} as sent: "checked": true, with "edits" to fix that beat, keeps ${one ? "it" : "them"} without sending ${one ? "it" : "them"} again; a beat sent whole instead must send ${one ? "its" : "each"} whole source again)`,
+      ),
       ...group(
         unkept,
         `not kept (the call that sent ${unkept.length === 1 ? "it" : "them"} was refused, and a refused call keeps nothing; send ${unkept.length === 1 ? "its" : "each"} whole source again)`,
@@ -2867,8 +2881,30 @@ export class Session {
     const own = this.#sourcesFor(undefined);
     return (
       this.pending().length > 0 ||
-      [...this.#unkept].some((name) => !(name in own))
+      [...this.#unkept.keys()].some((name) => !(name in own))
     );
+  }
+
+  /**
+   * Whether a component a refused call sent, and that compiled, is held
+   * by the checked beat as it sent it, where `"checked": true` takes it:
+   * the check still stands, as #fromChecked requires, and its beat's
+   * library has that very source.
+   */
+  #heldForRetry(name: string): boolean {
+    const source = this.#unkept.get(name);
+    const last = this.#checked;
+    if (
+      source === undefined ||
+      last?.beat === undefined ||
+      last.committed !== undefined ||
+      sceneSince(last.beats, this.record.beats) !== undefined ||
+      pendingSince(last.pending, this.#pendingDigests()).length > 0
+    ) {
+      return false;
+    }
+    const library = last.beat.library;
+    return isPlainObject(library) && library[name] === source;
   }
 
   /**
@@ -2882,7 +2918,7 @@ export class Session {
     const names = new Set([
       ...Object.keys(this.#sourcesFor(undefined)),
       ...Object.keys(this.#pending),
-      ...this.#unkept,
+      ...this.#unkept.keys(),
     ]);
     return [...names].some(
       (name) =>
@@ -2893,7 +2929,8 @@ export class Session {
 
   /**
    * An unknown component's error, with why when a refused check sent it:
-   * it was never kept, so it must be sent again whole.
+   * it was never kept, so it must be sent again whole, unless the beat
+   * the checked beat holds it for is the one to fix.
    */
   #whyUnknown(error: string): string {
     const found = /uses unknown component "([^"]+)"/.exec(error);
@@ -2906,7 +2943,10 @@ export class Session {
     ) {
       return error;
     }
-    return `${error}: the call that sent ${name} was refused, and a refused call keeps nothing, so ${name} was not kept; it is neither committed nor pending, so send its whole source in "library"`;
+    const held = this.#heldForRetry(name)
+      ? `; or, to fix the beat the last scene_check sent, which holds ${name} as sent, send "checked": true with "edits" to it instead of a whole beat`
+      : "";
+    return `${error}: the call that sent ${name} was refused, and a refused call keeps nothing, so ${name} was not kept; it is neither committed nor pending, so send its whole source in "library"${held}`;
   }
 
   /**
