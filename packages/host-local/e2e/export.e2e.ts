@@ -913,9 +913,10 @@ export default component({
 
       // Captions are on until the person turns them off. Turned off in
       // one player, they go off in the other, and the page keeps them.
-      await captionsButton(a, "Hide captions").click();
-      await captionsButton(a, "Show captions").waitFor();
-      await captionsButton(b, "Show captions").waitFor();
+      await captionsAre(a, true);
+      await setCaptions(a, false);
+      await captionsAre(a, false);
+      await captionsAre(b, false);
       assert.deepEqual(
         JSON.parse(
           (await page.evaluate(() => localStorage.getItem("vizmode-prefs"))) ??
@@ -927,8 +928,8 @@ export default component({
       // A new page, as every page of the site is: still off, in both.
       await page.reload();
       const [a2, b2] = await players(page);
-      await captionsButton(a2, "Show captions").waitFor();
-      await captionsButton(b2, "Show captions").waitFor();
+      await captionsAre(a2, false);
+      await captionsAre(b2, false);
       // Played, it shows no captions, though its lines are spoken.
       // The turn rests at its start, as a video does, so its one button
       // plays it.
@@ -945,11 +946,12 @@ export default component({
       );
       assert.equal(await a2.$(".caption"), null, "no captions, as chosen");
       // Muted, nothing of it can be heard: its words show, and the
-      // button says why, without changing the choice.
+      // captions switch, held on, says why, without changing the choice.
       await a2.click(
         '.transport button[aria-label="Mute"][aria-pressed="false"]',
       );
-      await captionsButton(a2, "Captions stay on while muted").waitFor();
+      await captionsAre(a2, true);
+      await captionsHeld(a2, "Always on while muted.");
       await a2.waitForSelector(".caption", { timeout: 2000 });
       assert.match(
         (await a2.textContent(".caption")) ?? "",
@@ -959,14 +961,14 @@ export default component({
       await a2.click(
         '.transport button[aria-label="Mute"][aria-pressed="true"]',
       );
-      await captionsButton(a2, "Show captions").waitFor();
+      await captionsAre(a2, false);
 
       // Turned back on, they stay on.
-      await captionsButton(b2, "Show captions").click();
-      await captionsButton(a2, "Hide captions").waitFor();
+      await setCaptions(b2, true);
+      await captionsAre(a2, true);
       await page.reload();
       const [a3] = await players(page);
-      await captionsButton(a3, "Hide captions").waitFor();
+      await captionsAre(a3, true);
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
@@ -988,17 +990,52 @@ async function players(page: Page): Promise<[Frame, Frame]> {
   return [frames[0]!, frames[1]!];
 }
 
+/** Waits until the player's captions show (`on`) or not, as its button says. */
+async function captionsAre(frame: Frame, on: boolean): Promise<void> {
+  await frame
+    .locator(
+      `.transport .captions-button[data-captions="${on ? "on" : "off"}"]`,
+    )
+    .waitFor();
+}
+
 /**
- * The captions toggle, by what pressing it would do ("Hide captions":
- * on), or by why it is held on. Its name is "Captions" either way, its
- * state pressed or not.
+ * Opens the captions button's popover, as a person does: it holds the
+ * captions switch. Answers the switch, and a way to close it again.
  */
-function captionsButton(frame: Frame, label: string) {
-  const which =
-    label === "Hide captions"
-      ? '[aria-label="Captions"][aria-pressed="true"]'
-      : label === "Show captions"
-        ? '[aria-label="Captions"][aria-pressed="false"]'
-        : `[aria-label="${label}"]`;
-  return frame.locator(`.transport button${which}`);
+async function captionsPopover(frame: Frame) {
+  await frame.click(".transport .captions-button");
+  const popover = frame.getByRole("dialog", { name: /^Captions/ });
+  await popover.waitFor();
+  const captions = popover.getByRole("switch", { name: /^Captions/ });
+  await captions.waitFor();
+  return {
+    popover,
+    captions,
+    close: async () => {
+      await frame.page().keyboard.press("Escape");
+      await popover.waitFor({ state: "detached" });
+    },
+  };
+}
+
+/** Turns captions on or off with the switch in the captions popover. */
+async function setCaptions(frame: Frame, on: boolean): Promise<void> {
+  const { captions, close } = await captionsPopover(frame);
+  if ((await captions.getAttribute("aria-checked")) !== String(on)) {
+    await captions.click();
+  }
+  await close();
+}
+
+/**
+ * The captions switch held on, as it is when nothing can be heard: on,
+ * not to be turned off, and saying why.
+ */
+async function captionsHeld(frame: Frame, why: string): Promise<void> {
+  const { popover, captions, close } = await captionsPopover(frame);
+  assert.equal(await captions.getAttribute("aria-checked"), "true");
+  assert.equal(await captions.isDisabled(), true);
+  await popover.getByText(why).waitFor();
+  await close();
 }
