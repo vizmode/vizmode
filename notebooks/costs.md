@@ -570,6 +570,8 @@ An export narrated the whole story first (`narrate()` in host-local's `exportPag
 
 - **The local window's Share menu**, where lines lack narration: the state ("This story is captions-only"), **Narrate first** (with its cost where minutes are counted: "About 1 min of your 38"), then "Or download with captions, as" over the web page and the video. While it is being narrated, "Narrating this story" with its progress.
 - **The site's share sheet, for the owner** (its Download view): "Lines with no narration download with captions. To narrate them first, use the captions button on the player." The site makes its video in the browser from the narration there, and its web page from the server's export, which no longer narrates.
+- **What the download rows say they hold**, by state: fully narrated, "Plays offline, narration and captions" and "With its narration and captions"; not, "Plays offline" and "With captions", the note above saying the rest; for a visitor, whose page can't tell, "Plays offline, as it plays here" and "As it plays here, with captions".
+- **The story page's label**, for its owner, replacing "Voiced" / "Not voiced": "Narrated", "20 of 23 lines narrated" or "Captions only", from counts each story now tells its studio (`lines`, `narrated`, studio migration 0009); "Not all narrated" for a story whose counts its studio wasn't yet told.
 - **`scene_export`'s answer**, where lines lack narration: "3 lines have no narration, so they show captions in it. To narrate them first, the user presses "Narrate this story" under the captions button in the player, which says what it costs; then export again."
 
 ### Claude's side
