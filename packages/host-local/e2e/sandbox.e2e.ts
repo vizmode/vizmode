@@ -592,15 +592,23 @@ setTimeout(() => fetch("/away-asked"), 300);
       await tab.waitForTimeout(50);
     }
     assert.ok(frame !== undefined, "the frame");
+    // Share is a menu here, of sharing on the site and of the story's
+    // files: "Share on <site>" is its first line.
     const share = frame.locator(
-      '.transport button[aria-label^="Share on "]:not([disabled])',
+      '.transport button[aria-label="Share"]:not([disabled])',
     );
     await share.waitFor({ timeout: 15_000 });
-    assert.equal(
-      await share.getAttribute("aria-label"),
-      `Share on ${new URL(origin).host}`,
-    );
     await share.click();
+    const onSite = frame.getByRole("menuitem", {
+      name: `Share on ${new URL(origin).host}`,
+    });
+    await onSite.waitFor();
+    assert.deepEqual(await frame.getByRole("menuitem").allTextContents(), [
+      `Share on ${new URL(origin).host}`,
+      "Web page (HTML)",
+      "Video (MP4)",
+    ]);
+    await onSite.click();
     await tab.waitForFunction(
       () => (window as { opened?: string[] }).opened !== undefined,
     );

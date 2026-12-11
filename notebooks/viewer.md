@@ -1054,3 +1054,31 @@ What it says:
 - Build, check, lint (exit 0), the viewer's 251 unit tests, and the e2e files mcp interface (14), sharing (4), share-view (5), host-local export (6) and app (27), none failing.
 
 **Not verified:** a real iPhone (Playwright has no notch, so the insets are simulated, and `viewport-fit` changes nothing there), whether claude.ai's frame grants fullscreen or sends `availableDisplayModes`, a real swipe on the held page (Playwright's mobile WebKit takes no wheel or touch scroll), and the bar's menus as sheets from the bottom while filled, which may still reach under the home bar.
+
+## Download moves into Share (2026-12-10)
+
+**The decision.** The user's: the player's bar keeps play, mute, the timeline and time, captions, sources (when the story has them), chapters, Share and fullscreen, and the voice pill when it applies. Download leaves the bar everywhere. Mute stays on phones; the user wants it there.
+
+**Where the downloads went.** The bar's Share holds them, as `UiState.share` and the context decide (`Chrome.tsx`):
+- **A story's page on the site, owner's or visitor's** (`share.by === "page"`). Share opens the page's own sheet, which already has a Download row: the owner's `ShareSheet.tsx`, the visitor's `StoryShare.tsx`, each with the web page and the video. The bar's Download just goes. A video on its way shows its progress under the bar's Share and in its name ("Share: making the video, …"), as it did under Download, since the sheet's job and the player's are one (`site/src/video.ts`'s `relayVideo`).
+- **Claude's in-chat view** (`by === "view"`). The view has no files of its own (`shell.ts` gives it no `downloads` and no `video`), so SharePopover is unchanged; its "Open on vizmode.ai" says "Full size, download, publish".
+- **Anywhere else with something to offer** (`ShareMenu`). The local browser window (`main.ts`, with `downloads`) and a relayed view framed by a page without a share sheet (`by === "site"`, with or without `downloads`): Share is a menu. It holds "Share on vizmode.ai" where the site holds the story, and the Download menu's own items ("Download the story as": web page, video, its progress and Stop), unchanged.
+- **Neither sharing nor files**: no Share. That is the embed (the embed page passes no `video` to `serveRelay`, and the view no `share`) and the exported page.
+- While the page around a relayed view has yet to say whether it has a share sheet, `share` is `{ by: "asking" }` and the bar shows no Share. Before, `null` meant both "asking" and "none", which was harmless while Download was its own button; now a view with `downloads` would have shown the menu for a moment, then the page's Share.
+
+**Verified**, in Playwright's Chromium and WebKit, 1280 and 390 wide, light and dark, by two scripts written for this and not kept:
+- Bars, as the buttons that show:
+  - owner and visitor pages: 6 (play, mute, captions, chapters, Share, fullscreen) at 390, in both engines;
+  - Claude's view: 6;
+  - the local window: 6 (5 in mobile WebKit, which has no fullscreen there);
+  - the embed: 5 (4 in mobile WebKit);
+  - the exported page: 5 (4 in mobile WebKit).
+  None has Download, and the embed and exported page have no Share.
+- The downloads from their new places, at 1280 in light, in both engines. The owner's and the visitor's sheets, opened from the player's Share, gave the web page (`three-dots-in-a-row.html`) and a made video (`three-dots-in-a-row.mp4`); meanwhile the player's Share said "Share: making the video, Loading the story". The local window's Share menu gave `gradient-descent.html` and links the MP4.
+- axe-core (WCAG 2.2 AA and best practices) found nothing in any of them: the players and the sheets' Download level, the embed, Claude's popover, the local window and its menu, and the exported page.
+- The e2e tests that pressed the bar's Download, or its "Share on …" button, now go through Share:
+  - `export.e2e.ts`: the window's Share menu, and WebKit's taps on its bar menus;
+  - `sandbox.e2e.ts`: the framed view's Share menu, "Share on <host>" first, then the web page and the video;
+  - `sharing.e2e.ts`: the gallery's video, made from the page's sheet, with the player's Share busy;
+  - `interface.e2e.ts`: the player has no Download, and its sheet's Download level was already audited.
+- Build, check, lint (exit 0) and the unit tests. Four unit tests failed while two browser runs loaded the machine (cli, exports, view-limit, voice-gate) and passed when run alone. The e2e files mcp interface (14), sharing (4), share-view (5) and publish (3), and host-local app (27), export (6) and sandbox (10), none failing.

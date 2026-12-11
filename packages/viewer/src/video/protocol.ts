@@ -16,8 +16,8 @@ export const VIDEO_FRAGMENT = "video";
 
 /**
  * Where a video stands that the page around a player is making of its
- * story, as the player's Download menu shows it: one at a time, on the
- * page, whichever control started it.
+ * story, as the player's Share shows it: one at a time, on the page,
+ * whichever control started it.
  */
 export type PlayerVideo =
   | { readonly state: "ready" }

@@ -71,8 +71,9 @@ export interface StoryPlayerProps {
    */
   readonly live?: string;
   /**
-   * The story's video, which the player's Download menu offers where
-   * this browser can make one (video.ts); without it, no video there.
+   * The story's video, made where this browser can make one (video.ts),
+   * which the player's Share shows the progress of; without it, no
+   * video there.
    */
   readonly video?: VideoDownload;
   /**
