@@ -396,6 +396,11 @@ export const CLIENT_HEADER = "x-vizmode-client";
 /** The story's own name, when the Worker made it for this scene_new. */
 export const NEW_HEADER = "x-vizmode-new";
 /**
+ * The story's own name, when the Worker found it as one of the person's
+ * for this scene_open, by whatever its argument said (open-ops.ts).
+ */
+export const OPENED_HEADER = "x-vizmode-opened";
+/**
  * "1" when the request came to the sandbox, `/sandbox`, which asks for
  * no speech and fetches nothing outside the service (sandbox.ts).
  */
