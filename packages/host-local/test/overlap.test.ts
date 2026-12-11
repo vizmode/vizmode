@@ -42,7 +42,7 @@ async function lastSaid(
     const r = await s.submit(beat);
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
   }
-  const r = await s.check(beats.at(-1));
+  const r = await s.draft({ ...(beats.at(-1) as object), draft: true });
   return { errors: r.ok ? [] : r.errors, warnings: r.warnings };
 }
 
@@ -410,9 +410,10 @@ void suite('a set may declare an overlap ("overlap")', () => {
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
     assert.equal(node("bill").overlap, undefined);
     // Dropped in again, undeclared, it is warned of again.
-    const again = await s.check(DROP());
+    const again = await s.draft({ ...DROP(), draft: true });
     line(again.warnings, /"bill".*"hopper"|"hopper".*"bill"/);
-    const ended = await s.check({
+    const ended = await s.draft({
+      draft: true,
       script: [
         { say: "It drops in." },
         {
