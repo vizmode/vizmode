@@ -93,9 +93,24 @@ export interface DiffersJob {
   readonly states: readonly {
     readonly scene: Scene;
     readonly library: number;
+    /**
+     * With `exact`, the state is compared too at the values the viewer
+     * can move its params to: each param a control, a drag, a click or
+     * an orbit sets, across its range, and each clock, as time passes.
+     */
+    readonly reach?: true;
   }[];
   readonly library: number;
   readonly images?: ImageTable;
+  /**
+   * Compares the frames as structure rather than as a small picture:
+   * every mark by its key path, with its geometry and paint, the
+   * camera, and each node's box, anchors and handles. Two versions
+   * equal by it draw the same thing under the same names, so a beat
+   * can move from one to the other with nothing to see and no part
+   * renamed (session.ts's silent upgrade).
+   */
+  readonly exact?: true;
 }
 
 /**

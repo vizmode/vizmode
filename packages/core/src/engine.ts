@@ -200,7 +200,9 @@ export async function runWarnings(
 /**
  * A differs job's work, wherever it runs: each state drawn with its own
  * version and with the job's, until two drawings differ. Drawings are
- * compared as the SVG they write, so a change no pixel shows is none.
+ * compared as the SVG they write, so a change no pixel shows is none;
+ * or, for an `exact` job, as structure (frameKey), at every value the
+ * viewer can move a `reach` state's params to as well.
  */
 export async function runDiffers(
   job: DiffersJob,
@@ -208,10 +210,12 @@ export async function runDiffers(
   shaper: Shaper,
 ): Promise<number> {
   const options = job.images === undefined ? {} : { images: job.images };
+  const frame = (scene: Scene, version: number): Promise<Frame> =>
+    settle(scene, library(version), shaper, options);
   const drawn = async (scene: Scene, version: number): Promise<string> =>
-    frameToSvg(await settle(scene, library(version), shaper, options), {
-      width: 320,
-    });
+    job.exact === true
+      ? frameKey(await frame(scene, version))
+      : frameToSvg(await frame(scene, version), { width: 320 });
   for (const [i, s] of job.states.entries()) {
     if (s.library === job.library) {
       continue;
@@ -221,8 +225,125 @@ export async function runDiffers(
     ) {
       return i;
     }
+    if (job.exact === true && s.reach === true) {
+      for (const moved of reachable(s.scene, await frame(s.scene, s.library))) {
+        if (
+          (await drawn(moved, s.library)) !== (await drawn(moved, job.library))
+        ) {
+          return i;
+        }
+      }
+    }
   }
   return -1;
+}
+
+/**
+ * A frame as structure, for comparing two drawings of a scene: its
+ * marks in drawing order, each by its key path with its geometry, paint
+ * and layers; the camera; each node's box, anchors, parts and handles;
+ * and what drawing it found wrong. Numbers count to a millionth, below
+ * which arithmetic written two ways may differ and nothing shows.
+ */
+export function frameKey(frame: Frame): string {
+  return JSON.stringify(
+    {
+      marks: frame.marks,
+      view: frame.view,
+      nodes: [...frame.nodes.values()],
+      issues: frame.issues,
+    },
+    (_, v: unknown) =>
+      typeof v === "number"
+        ? Math.round(v * 1e6) / 1e6
+        : v instanceof Map
+          ? [...v]
+          : v instanceof Set
+            ? [...v]
+            : v,
+  );
+}
+
+/** Where a param the viewer moves is sampled: its ends and between. */
+const REACH_POINTS = [0, 0.25, 0.5, 0.75, 1];
+
+/** How many seconds on a clock is drawn at, from where it starts. */
+const CLOCK_SECONDS = [0.5, 1, 2, 4, 8, 16];
+
+/**
+ * The scene at the values the viewer can move its params to, one param
+ * at a time, beyond the ones the script puts it at: each param a
+ * slider, a drag, a click or an orbit sets, at its ends and three
+ * points between (an orbit with no range a quarter and a half turn each
+ * way), each true-or-false param either way, and each clock at several
+ * moments after it starts. A sample, not every value: a change found
+ * only between two of these points is not found.
+ */
+function reachable(scene: Scene, frame: Frame): Scene[] {
+  const out: Scene[] = [];
+  const seen = new Set<string>();
+  const vary = (param: string, values: readonly (number | boolean)[]) => {
+    const def = scene.params[param];
+    if (def === undefined || "$" in def || seen.has(param)) {
+      return;
+    }
+    seen.add(param);
+    for (const value of values) {
+      if (value !== def.value) {
+        out.push({
+          ...scene,
+          params: { ...scene.params, [param]: { ...def, value } },
+        });
+      }
+    }
+  };
+  const span = (min: number, max: number) =>
+    REACH_POINTS.map((t) => min + (max - min) * t);
+  const both = [true, false];
+  for (const info of frame.nodes.values()) {
+    const c = info.control;
+    if (c?.kind === "slider") {
+      vary(c.param, span(c.min, c.max));
+    } else if (c?.kind === "toggle") {
+      vary(c.param, both);
+    }
+    if (info.drag !== undefined) {
+      vary(info.drag.param, span(info.drag.min, info.drag.max));
+    }
+    const click = info.click;
+    if (click !== undefined) {
+      if (typeof click.value === "boolean") {
+        vary(click.param, both);
+      } else if (click.min !== undefined && click.max !== undefined) {
+        vary(click.param, span(click.min, click.max));
+      } else if (typeof click.to === "number") {
+        vary(click.param, [click.to]);
+      }
+    }
+    const orbit = info.orbit;
+    for (const h of orbit === undefined
+      ? []
+      : [orbit.yaw, orbit.pitch, orbit.zoom]) {
+      if (h !== undefined) {
+        vary(
+          h.param,
+          h.min !== undefined && h.max !== undefined
+            ? span(h.min, h.max)
+            : [-180, -90, 90, 180].map((d) => h.value + d),
+        );
+      }
+    }
+  }
+  for (const [name, def] of Object.entries(scene.params)) {
+    if (!("$" in def) && def.clock === true && typeof def.value === "number") {
+      const from = def.value;
+      vary(
+        name,
+        CLOCK_SECONDS.map((s) => from + s),
+      );
+    }
+  }
+  return out;
 }
 
 /** A nearest job's work, wherever it runs. */
