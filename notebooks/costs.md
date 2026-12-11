@@ -578,6 +578,15 @@ Merged with branch `sandbox-endpoint` (`/unvoiced` became `/sandbox`, commit `6a
 
 Merged with branch `voices-groundwork` (`84765db6`): each story has a voice, and each line records the voice that made it. A line narrated in another voice than the story's plays, in that voice; the story's narration counts it as `otherVoice`, and its cost with the rest. Where no line lacks narration, the popover says "2 lines are in another voice", with no reason, since one voice is all the catalog has. "Narrate this story" narrates those lines too, keeping their old audio, which plays, until the new lands; nothing else voices them.
 
+### Verified
+
+- **Unit tests:** host-local's `narration.test.ts` (no retroactive voicing, out of minutes and from disk; a lexicon change voicing only the lines it took the voice from; the request, asked, with its progress, once however often asked; partial, minutes running out; narration off; the sandbox; no voice on this computer; a failed line retried and an `out` one not), mcp's `narration-request.test.ts` (the same through the hosted stack: the switch off, said once, narrated by hand and spent once; the sandbox narrating nothing; minutes back, opened and played, nothing spent until asked), viewer's `narration.test.ts` (every state's words), auth's six on the switch, and story-voice's lines in another voice narrated by hand.
+- **The whole unit suite** (`pnpm test`): 3,586 tests, 3,584 passed, 1 skipped, 1 failed under the load of the full run (work-account's retention, an MCP 401), which passed alone (5 of 5).
+- **e2e, the hosted stack** (all of `packages/mcp/e2e`, in parallel): 60 of 67. The seven were narration's three popover waits and series-owner's four menu waits, timing out under load; each file alone passed: narration 6 of 6, series-owner 5 of 5. The sandbox's view 1 of 1, "Narrate new beats" 2 of 2.
+- **e2e, local** (app and narration): 32 of 32.
+- **axe** finds nothing in any state: the page and the player's frame, Claude's view, the local window, the popover and the phone sheet, in Chromium and WebKit, desktop and phone, light and dark.
+- **Pictures** of every state, looked at one by one, in the session's scratchpad: `player-*` (the site), `chat-*` (Claude's view), `local-*` (the local window), `switch-*` (the menu and Account).
+
 ### Left open
 
 - **A video download** (`narrate()` before export) still narrates the whole story as asked, spending minutes without showing the cost. It is the owner's own request, but not made where they see the cost.
