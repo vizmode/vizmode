@@ -8,9 +8,6 @@
  */
 
 import assert from "node:assert/strict";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
 import { after, suite, test } from "node:test";
 import {
   DEFAULT_MODEL,
@@ -23,9 +20,10 @@ import {
 import { FAKE_KEY, fakeVoice } from "../e2e/fake-voice.ts";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
+import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "vizmode-stall-"));
+const root = await tempDir("vizmode-stall-");
 const voice = await fakeVoice();
 after(() => voice.close());
 let counter = 0;
