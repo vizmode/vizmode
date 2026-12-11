@@ -54,7 +54,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   "packages/mcp/test/votes.test.ts": 11,
   "packages/mcp/test/work-account.test.ts": 11,
   "packages/auth/test/work-session.test.ts": 11,
-  "packages/mcp/test/unvoiced.test.ts": 11,
+  "packages/mcp/test/sandbox.test.ts": 11,
   "packages/host-local/test/readouts.test.ts": 10,
   "packages/mcp/test/republishing.test.ts": 10,
   "packages/mcp/test/import.test.ts": 10,

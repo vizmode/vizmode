@@ -99,7 +99,7 @@ void suite(
         await s.fetch(`${AUTH}/.well-known/oauth-authorization-server`)
       ).json()) as Record<string, unknown>;
       assert.equal(as["issuer"], AUTH);
-      assert.deepEqual(as["protected_resources"], [MCP, `${MCP}/unvoiced`]);
+      assert.deepEqual(as["protected_resources"], [MCP, `${MCP}/sandbox`]);
       // The old resource's metadata is gone with it.
       const old = await s.fetch(
         `${MCP}/.well-known/oauth-protected-resource/mcp`,

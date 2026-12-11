@@ -13,10 +13,12 @@
  * lists them to the view alone, and the hosted view has some the local
  * one lacks (share-tools.ts).
  *
- * The unvoiced endpoint, `/unvoiced`, is read the same way, and says
- * what the root does, but where a voice is promised: its descriptions
- * and instructions are their unvoiced versions, and its manual and
- * guides the root's as unvoicedText says them, with no voice in them.
+ * The sandbox, `/sandbox`, is read the same way, and says what the
+ * root does, but where a voice is promised or a picture fetched from
+ * the web: its descriptions and instructions are their unvoiced
+ * versions, scene_picture's takes data alone, and its manual, guides
+ * and answers are the root's as unvoicedText says them, with how a
+ * picture gets in said for a host that fetches nothing.
  *
  * Needs `pnpm build` (the viewer, then this package's isolates).
  */
@@ -32,8 +34,11 @@ import {
   DESCRIPTION_BUDGET,
   FILM_PRIMER_UNVOICED,
   GUIDE_PRIMER_UNVOICED,
+  PICTURE_PRIMER_DATA,
+  PICTURE_SRC_DATA,
   PICTURE_SRC_LOCAL,
   PICTURE_WAYS,
+  PICTURE_WAYS_DATA,
   PICTURE_WAYS_LOCAL,
   SERVER_INFO_UNVOICED,
   SERVER_INSTRUCTIONS_UNVOICED,
@@ -44,7 +49,7 @@ import {
 } from "@vizmode/core";
 import { PICTURE_SRC } from "@vizmode/scene/fold";
 import type { Stack } from "./stack.ts";
-import { BEAT, UNVOICED_URL, built, person, refused, stack } from "./stack.ts";
+import { BEAT, SANDBOX_URL, built, person, refused, stack } from "./stack.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
 
 const cli = fileURLToPath(
@@ -222,7 +227,7 @@ void suite(
   () => {
     let s: Stack;
     let hosted: Read;
-    let unvoiced: Read;
+    let sandbox: Read;
     let local: Read;
 
     before(async () => {
@@ -243,10 +248,10 @@ void suite(
         "captions@example.com",
         true,
         "claude-ai",
-        UNVOICED_URL,
+        SANDBOX_URL,
       );
       try {
-        unvoiced = await readAll(other.client, true);
+        sandbox = await readAll(other.client, true);
       } finally {
         await other.client.close();
       }
@@ -400,11 +405,11 @@ void suite(
       assert.ok(local.calls[0]![1].includes(feedbackLine("computer")));
     });
 
-    void test("the unvoiced endpoint says what the root does, but where a voice is promised", () => {
-      assert.equal(unvoiced.instructions, SERVER_INSTRUCTIONS_UNVOICED);
-      assert.equal(unvoiced.description, SERVER_INFO_UNVOICED.description);
+    void test("the sandbox says what the root does, but where a voice is promised or a picture fetched", () => {
+      assert.equal(sandbox.instructions, SERVER_INSTRUCTIONS_UNVOICED);
+      assert.equal(sandbox.description, SERVER_INFO_UNVOICED.description);
       assert.deepEqual(
-        unvoiced.tools.map((t) => t["name"]),
+        sandbox.tools.map((t) => t["name"]),
         hosted.tools.map((t) => t["name"]),
       );
       // Each tool's words are the root's, but these, chosen by the host.
@@ -413,6 +418,7 @@ void suite(
         scene_guide: GUIDE_PRIMER_UNVOICED,
         scene_film: FILM_PRIMER_UNVOICED,
         scene_export: exportPrimer("page", true),
+        scene_picture: PICTURE_PRIMER_DATA,
       };
       const pronounce = (tool: Record<string, unknown>) => {
         const story = (tool["inputSchema"] as Schema).properties?.["story"] as
@@ -420,7 +426,7 @@ void suite(
           | undefined;
         return story?.properties?.["pronounce"]?.description;
       };
-      for (const [i, tool] of unvoiced.tools.entries()) {
+      for (const [i, tool] of sandbox.tools.entries()) {
         const root = hosted.tools[i]!;
         const name = String(tool["name"]);
         if (name === "scene_beat") {
@@ -436,29 +442,39 @@ void suite(
         }
       }
       // The manual, the guides and every answer: the root's, as a host
-      // that voices nothing says them.
-      assert.equal(unvoiced.calls.length, hosted.calls.length);
-      for (const [i, [what, text]] of unvoiced.calls.entries()) {
-        assert.equal(text, unvoicedText(hosted.calls[i]![1]), what);
+      // that voices nothing and fetches nothing says them.
+      const asSandbox = (text: string) =>
+        unvoicedText(
+          text
+            .replaceAll(PICTURE_SRC, PICTURE_SRC_DATA)
+            .replace(PICTURE_WAYS, PICTURE_WAYS_DATA),
+        );
+      assert.equal(sandbox.calls.length, hosted.calls.length);
+      for (const [i, [what, text]] of sandbox.calls.entries()) {
+        assert.equal(text, asSandbox(hosted.calls[i]![1]), what);
       }
-      assert.notEqual(unvoiced.calls[0]![1], hosted.calls[0]![1]);
+      assert.notEqual(sandbox.calls[0]![1], hosted.calls[0]![1]);
+      assert.ok(
+        sandbox.calls.some(([, text]) => text.includes(PICTURE_WAYS_DATA)),
+        "it says how a picture gets in as it takes one",
+      );
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("nothing the unvoiced endpoint says promises a voice", () => {
+    void test("nothing the sandbox says promises a voice, or a picture fetched by its address", () => {
       const promises =
-        /narrated|spoken|aloud|ElevenLabs|voice minutes|\bvoiced\b|\bthe voice\b|said as|be said/i;
+        /narrated|spoken|aloud|ElevenLabs|voice minutes|\bvoiced\b|\bthe voice\b|said as|be said|by its https address|https address, fetched|the address goes in/i;
       const texts: [string, string][] = [
-        ["instructions", unvoiced.instructions ?? ""],
-        ["serverInfo", unvoiced.description ?? ""],
-        ...unvoiced.tools.map((t): [string, string] => [
+        ["instructions", sandbox.instructions ?? ""],
+        ["serverInfo", sandbox.description ?? ""],
+        ...sandbox.tools.map((t): [string, string] => [
           String(t["name"]),
           JSON.stringify({
             description: t["description"],
             inputSchema: t["inputSchema"],
           }),
         ]),
-        ...unvoiced.calls,
+        ...sandbox.calls,
       ];
       for (const [where, text] of texts) {
         assert.doesNotMatch(text, promises, where);
@@ -479,8 +495,8 @@ void suite(
             );
       const texts: [string, string][] = [
         ["instructions", hosted.instructions ?? ""],
-        ["unvoiced instructions", unvoiced.instructions ?? ""],
-        ...[...hosted.tools, ...unvoiced.tools].flatMap(
+        ["sandbox instructions", sandbox.instructions ?? ""],
+        ...[...hosted.tools, ...sandbox.tools].flatMap(
           (t): [string, string][] => [
             [
               String(t["name"]),

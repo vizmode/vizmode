@@ -20,6 +20,7 @@ import {
   LIBRARY_PRIMER,
   NEW_PRIMER,
   PICTURE_PRIMER,
+  PICTURE_PRIMER_DATA,
   REMOVE_PRIMER,
   RESET_PRIMER,
   SERIES_FIELD_PRIMER,
@@ -64,7 +65,7 @@ import { beatText } from "./patch.ts";
 import { GUIDE_PAGES, guidePage, guidePageFor, localGuide } from "./guides.ts";
 import { unvoicedText } from "./unvoiced.ts";
 import { MAX_ARGUMENTS, MAX_PICTURE_ARGUMENTS } from "./arguments.ts";
-import { MAX_IMAGE_BYTES, PICTURE_TOOL } from "./images.ts";
+import { MAX_IMAGE_BYTES, PICTURE_TOOL, pictureReach } from "./images.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import { faultLine, recordFault, toModel } from "./faults.ts";
@@ -269,10 +270,18 @@ export interface ToolOptions {
    * every line plays with its caption, and only narration a story
    * already has is heard. Its descriptions, manual and guides then
    * promise no voice (unvoiced.ts), and its readouts say nothing of
-   * one. The hosted service's `/unvoiced` endpoint is such a host
-   * (notebooks/hosting.md, 2026-12-10).
+   * one. The hosted service's sandbox, `/sandbox`, is such a host
+   * (notebooks/hosting.md, 2026-12-11).
    */
   unvoiced?: boolean;
+  /**
+   * Whether this host fetches pictures by https address: true, the
+   * default; false where it fetches nothing from the web (no
+   * Host.images), as the hosted service's sandbox, so scene_picture's
+   * description offers data alone. The manual, guides and errors follow
+   * the host itself (images.ts's pictureReach).
+   */
+  webPictures?: boolean;
   /**
    * Writes the story as a file the user can keep and share, when the
    * host can: a standalone web page or a video, at `path` or a place of
@@ -1574,7 +1583,7 @@ export function registerTools(
         topic === undefined
           ? manual(s.library(0), options.feedbackReach ?? "computer")
           : guidePage(topic, s.library()),
-        s.host.imageFiles !== undefined,
+        pictureReach(s.host),
       );
       return { content: [text(unvoiced ? unvoicedText(page) : page)] };
     },
@@ -1806,7 +1815,8 @@ export function registerTools(
     PICTURE_TOOL,
     {
       title: "Add a picture",
-      description: PICTURE_PRIMER,
+      description:
+        options.webPictures === false ? PICTURE_PRIMER_DATA : PICTURE_PRIMER,
       inputSchema: z.object({
         name: z
           .string()

@@ -48,9 +48,41 @@ export const PICTURE_TOOL = "scene_picture";
 export const PICTURE_SRC_LOCAL =
   "a PNG, JPEG, GIF or WebP by its https address (one that opens without signing in), by its file's absolute file:/// address on this computer, as a data: URL if it is small, or by the name scene_picture or `vizmode image <file> --name <name>` stored it under";
 
+/**
+ * What a picture's "src" may be where the server fetches nothing from
+ * the web (no Host.images), as the hosted service's sandbox: data, or
+ * a name, in place of scene's PICTURE_SRC.
+ */
+export const PICTURE_SRC_DATA =
+  'a PNG, JPEG, GIF or WebP as a data: URL, "data:image/png;base64,…", if it is small, or by the name scene_picture stored its data under; this server fetches no web addresses';
+
+/**
+ * How a host takes pictures: `files`, from the person's own computer
+ * (Host.imageFiles); `web`, by https address (Host.images).
+ */
+export interface PictureReach {
+  readonly files: boolean;
+  readonly web: boolean;
+}
+
+/** The PictureReach of a host. */
+export function pictureReach(host: {
+  readonly imageFiles?: unknown;
+  readonly images?: unknown;
+}): PictureReach {
+  return {
+    files: host.imageFiles !== undefined,
+    web: host.images !== undefined,
+  };
+}
+
 /** What a picture's "src" may be on a host, for an error to end with. */
-export function pictureHow(files: boolean): string {
-  return files ? PICTURE_SRC_LOCAL : PICTURE_SRC;
+export function pictureHow(reach: PictureReach): string {
+  return reach.files
+    ? PICTURE_SRC_LOCAL
+    : reach.web
+      ? PICTURE_SRC
+      : PICTURE_SRC_DATA;
 }
 
 /**
@@ -59,8 +91,9 @@ export function pictureHow(files: boolean): string {
  * takes it: the evaluator and the guides know only what every host
  * takes.
  */
-export function pictureError(error: string, files: boolean): string {
-  return files ? error.replaceAll(PICTURE_SRC, PICTURE_SRC_LOCAL) : error;
+export function pictureError(error: string, reach: PictureReach): string {
+  const how = pictureHow(reach);
+  return how === PICTURE_SRC ? error : error.replaceAll(PICTURE_SRC, how);
 }
 
 export type ImageType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";

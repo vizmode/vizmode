@@ -687,8 +687,8 @@ function useNarrow(bar: { readonly current: HTMLElement | null }): boolean {
  * while low, "Captions only" while out and this story has lines showing
  * captions for it, each a button that opens its sheet; and "Voicing this
  * story", a status, while lines that had no voice are voiced. In a view
- * the unvoiced endpoint sent, "Captions only" always, a button whose
- * sheet says where narration comes from. In the bar's dim ink, its one
+ * the sandbox sent, "Captions only" while the story has lines without
+ * narration, a button whose sheet says where narration comes from. In the bar's dim ink, its one
  * color a small dot. Narrow, it is an icon button
  * like the others, the dot on its shoulder, its words its name and tip.
  *
