@@ -113,7 +113,7 @@ import type { Holds, PlayMode } from "./timeline.ts";
 import { NO_HOLDS, Timeline } from "./timeline.ts";
 
 // The timeline's names, where they were before it was split out.
-export type { Chapter, Holds, PlayMode } from "./timeline.ts";
+export type { Chapter, Holds, PlayMode, UserCourse } from "./timeline.ts";
 export { SCENE_TRANSITION, Timeline, ZOOM_TRANSITION } from "./timeline.ts";
 import {
   MorphCache,

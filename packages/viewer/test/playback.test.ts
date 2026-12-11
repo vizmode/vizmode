@@ -609,6 +609,61 @@ void suite("Playback, with what the user clicked", () => {
       `the moment carries on into the rest: ${resting}, from ${end + 0.1 - 1}`,
     );
   });
+
+  void test("a Toggle thrown on a number glides there, and what integrates it speeds up and slows without a jump (#197)", async () => {
+    const { p, clock, shown, tick } = harness();
+    p.add(
+      entry("b1", {
+        params: {
+          closed: { value: 0, min: 0, max: 1 },
+          pos: { value: 0, integrate: "2 * closed" },
+        },
+        script: [
+          { say: "Close the switch, and the electrons run round the loop." },
+          {
+            add: [
+              { id: "lever", use: "Dot", props: { at: { $: "[closed, 0]" } } },
+              { id: "e", use: "Dot", props: { at: { $: "[pos, 2]" } } },
+            ],
+          },
+        ],
+      }),
+      undefined,
+    );
+    await p.play(0);
+    const glide = { seconds: 0.5, ease: "smooth" } as const;
+    clock.now = 1;
+    tick();
+    close(at(shown, "e")[0]!, 0);
+    p.setParam("closed", 1, glide);
+    // Half way through the glide: the lever half thrown, the electrons
+    // moved only as far as the rate building from rest takes them.
+    clock.now = 1.25;
+    tick();
+    close(at(shown, "lever")[0]!, 0.5);
+    close(
+      at(shown, "e")[0]!,
+      2 * 0.5 * (0.5 ** 6 - 3 * 0.5 ** 5 + 2.5 * 0.5 ** 4),
+    );
+    clock.now = 1.5;
+    tick();
+    close(at(shown, "lever")[0]!, 1);
+    close(at(shown, "e")[0]!, 0.5);
+    clock.now = 2;
+    tick();
+    close(at(shown, "e")[0]!, 1.5);
+    // Thrown back, they slow to a stop where they are.
+    p.setParam("closed", 0, glide);
+    tick();
+    close(at(shown, "e")[0]!, 1.5);
+    clock.now = 2.5;
+    tick();
+    close(at(shown, "lever")[0]!, 0);
+    close(at(shown, "e")[0]!, 2);
+    clock.now = 3.5;
+    tick();
+    close(at(shown, "e")[0]!, 2);
+  });
 });
 
 void suite("Playback, while it can't be seen", () => {

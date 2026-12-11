@@ -13,17 +13,22 @@
 import type { BeatEntry, LibraryVersion } from "@vizmode/core";
 import type {
   Chapter,
+  Glide,
   Holds,
   Library,
   PlayFrame,
   PlayMode,
   Player,
+  UserCourse,
   Vec,
 } from "@vizmode/scene";
 import {
+  ease,
+  integrandOf,
   isUnloaded,
   fadeNode,
   isClock,
+  lerp,
   relaxOf,
   relaxed,
   timingFromAlignment,
@@ -141,6 +146,23 @@ export class Playback {
    * when those are cleared is never used.
    */
   readonly #setAt = new Map<string, number>();
+  /**
+   * How the user's values a Toggle throws glide there, by param: from
+   * where the param stood when thrown, over the glide's seconds, eased.
+   * As with `#setAt`, only the values in `#overrides` are read.
+   */
+  readonly #glides = new Map<string, Glide & { readonly from: number }>();
+  /**
+   * The course the user's values have set the params that integrate a
+   * rate on, made afresh with each value the user sets, and read only
+   * while `#overrides` is the object it was made with, in the chapter
+   * it was made in.
+   */
+  #course: {
+    readonly overrides: object;
+    readonly index: number;
+    readonly course: UserCourse;
+  } | null = null;
   /**
    * How long the chapters before the one on screen were held at their
    * ends, which their clocks counted, so that a clock carries on from
@@ -1098,9 +1120,113 @@ export class Playback {
    * on: the user's value holds over the script's until the next chapter
    * starts, whose script takes over again.
    */
-  setParam(name: string, value: number | boolean): void {
+  setParam(name: string, value: number | boolean, glide?: Glide): void {
+    const index = this.current;
+    const local = this.#local() ?? 0;
+    // Where the params that integrate a rate stand now, on the course
+    // they have run so far, so they carry on from there at the rate the
+    // new value gives, never jumping.
+    const from = index < 0 ? {} : this.#integrals(index, local);
+    // A glide sets out from where the param stands now: the user's
+    // value, or the script's.
+    const start =
+      glide !== undefined && glide.seconds > 0 && index >= 0
+        ? this.#standing(index, name, local)
+        : undefined;
     this.#overrides = { ...this.#overrides, [name]: value };
-    this.#setAt.set(name, this.#local() ?? 0);
+    this.#setAt.set(name, local);
+    if (start !== undefined && typeof value === "number") {
+      this.#glides.set(name, { ...glide!, from: start });
+    } else {
+      this.#glides.delete(name);
+    }
+    this.#course =
+      index < 0 || Object.keys(from).length === 0
+        ? null
+        : {
+            overrides: this.#overrides,
+            index,
+            course: this.#courseFrom(index, local, from),
+          };
+  }
+
+  /** The value the user last set param `name` to, while it holds. */
+  held(name: string): number | boolean | undefined {
+    return this.#overrides[name];
+  }
+
+  /**
+   * The value the user would see param `name` at, `local` seconds into
+   * chapter `index`: theirs, or the script's, drained where it drains.
+   */
+  #standing(index: number, name: string, local: number): number | undefined {
+    const mine = this.#user(index, local, false).params?.[name];
+    if (typeof mine === "number") {
+      return mine;
+    }
+    const level = this.player.levels(index, local, this.#holdsNow())[name];
+    return level ?? this.player.valueAt(index, name, local);
+  }
+
+  /**
+   * Where each param of chapter `index` that integrates a rate stands
+   * `local` seconds into it: on the user's course while their values
+   * hold, otherwise as the script runs.
+   */
+  #integrals(index: number, local: number): Record<string, number> {
+    const out: Record<string, number> = {};
+    const holds = this.#holdsNow();
+    const course = this.#courseOf(index);
+    for (const [name, def] of Object.entries(this.player.params(index))) {
+      if (integrandOf(def) !== undefined) {
+        out[name] = this.player.integral(index, name, local, holds, course);
+      }
+    }
+    return out;
+  }
+
+  /** The user's course through chapter `index`, while their values hold. */
+  #courseOf(index: number): UserCourse | undefined {
+    const c = this.#course;
+    return c !== null && c.overrides === this.#overrides && c.index === index
+      ? c.course
+      : undefined;
+  }
+
+  /**
+   * The course the user's values set from `local` seconds into chapter
+   * `index` on, the params that integrate a rate standing at `from`
+   * then: their values at each moment after, and where those change
+   * course, when each was set and when a glide lands.
+   */
+  #courseFrom(
+    index: number,
+    local: number,
+    from: Record<string, number>,
+  ): UserCourse {
+    const cuts: number[] = [];
+    let continuous = false;
+    const defs = this.player.params(index);
+    for (const name of Object.keys(this.#overrides)) {
+      const at = this.#setAt.get(name) ?? local;
+      cuts.push(at);
+      const glide = this.#glides.get(name);
+      if (glide !== undefined) {
+        cuts.push(at + glide.seconds);
+      } else if (relaxOf(defs[name]) !== undefined || isClock(defs[name])) {
+        continuous = true;
+      }
+    }
+    return {
+      at: local,
+      from,
+      cuts,
+      continuous,
+      values: (t) => {
+        const user = this.#user(index, t, false);
+        return { ...user.params, ...user.readings };
+      },
+    };
   }
 
   /**
@@ -1140,11 +1266,15 @@ export class Playback {
    * chapter `index` (as `#local` counts). A value on a param that
    * relaxes has drained since the user set it, and a clock the user
    * restarted reads the seconds since, as a reading, since nothing
-   * else the user sets holds a clock.
+   * else the user sets holds a clock. A value a Toggle glides to is on
+   * its way there. And while the user's values hold, the params that
+   * integrate a rate read as integrated on the user's course, as
+   * readings too, unless `integrals` is false, for the course itself.
    */
   #user(
     index: number,
     local: number,
+    integrals = true,
   ): {
     params: Record<string, number | boolean> | undefined;
     readings: Record<string, number> | undefined;
@@ -1161,12 +1291,32 @@ export class Playback {
       const def = defs[name];
       const since = local - (this.#setAt.get(name) ?? local);
       const relax = relaxOf(def);
+      const glide = this.#glides.get(name);
       if (isClock(def)) {
         readings[name] = (typeof value === "number" ? value : 0) + since;
+      } else if (glide !== undefined && typeof value === "number") {
+        params[name] = lerp(
+          glide.from,
+          value,
+          ease(glide.ease, since / glide.seconds),
+        );
       } else if (relax !== undefined && typeof value === "number") {
         params[name] = relaxed(value, relax, since);
       } else {
         params[name] = value;
+      }
+    }
+    const course = integrals ? this.#courseOf(index) : undefined;
+    if (course !== undefined) {
+      const holds = this.#holdsNow();
+      for (const name of Object.keys(course.from)) {
+        readings[name] = this.player.integral(
+          index,
+          name,
+          local,
+          holds,
+          course,
+        );
       }
     }
     return {

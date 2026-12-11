@@ -539,6 +539,48 @@ export default component({
     );
   });
 
+  void test("reads out a param that integrates a rate, and a Toggle that throws a number (#197)", async () => {
+    const { s } = await session();
+    const r = await s.submit({
+      params: {
+        closed: { value: 0, min: 0, max: 1, label: "switch" },
+        pos: { integrate: "2 * closed" },
+      },
+      script: [
+        { say: "Close the switch, and the electrons run." },
+        {
+          add: [
+            {
+              id: "e",
+              use: "Dot",
+              props: { at: { $: "[2 * cos(pos), 2 * sin(pos)]" } },
+            },
+            {
+              id: "sw",
+              use: "Toggle",
+              props: { param: "closed", glide: 0.6 },
+              place: { at: "bottom", margin: 1.5 },
+            },
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(r.ok ? [] : r.errors, []);
+    const read = await s.snapshot();
+    assert.doesNotMatch(read, /issues:/);
+    assert.match(
+      read,
+      /params: closed=0 \(0\.\.1, "switch"\) · pos=0 \(integrates 2 \* closed\)/,
+    );
+    const refused = await s.submit({
+      script: [{ say: "Faster." }, { animate: "pos", to: 3 }],
+    });
+    assert.match(
+      refused.ok ? "" : refused.errors.join("\n"),
+      /param "pos" integrates "2 \* closed" over playback by itself, so animate cannot set it\. To change how fast it moves, give animate "closed", the param its rate reads/,
+    );
+  });
+
   void test("tells Claude what the user played, a tune on a node as one line", async () => {
     const { s } = await session();
     const r = await s.submit({

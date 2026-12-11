@@ -123,6 +123,29 @@ void suite("beat shape", () => {
     ]);
   });
 
+  void test("a param integrates a rate written as an expression, from 0 or a number (#197)", () => {
+    assert.deepEqual(errors({ pos: { integrate: "speed" } }), []);
+    assert.deepEqual(
+      errors({ pos: { value: 2, integrate: "2 * on", label: "position" } }),
+      [],
+    );
+    assert.deepEqual(errors({ pos: { integrate: { $: "2 * on" } } }), [
+      'params.pos.integrate: the rate is an expression already, so write it as a string: {"integrate": "2 * on"}',
+    ]);
+    assert.deepEqual(errors({ pos: { integrate: 3 } }), [
+      'params.pos.integrate: the rate the param counts, in units a second, as an expression of params in a string, such as {"integrate": "speed"} or {"integrate": "2 * on"}',
+    ]);
+    assert.deepEqual(errors({ pos: { value: true, integrate: "speed" } }), [
+      'params.pos.value: a param that integrates a rate counts from a number, 0 unless given, such as {"value": 0, "integrate": "speed"}',
+    ]);
+    assert.deepEqual(
+      errors({ pos: { integrate: "speed", clock: "t", min: 0 } }),
+      [
+        'params.pos: a param that integrates a rate is {"integrate": "rate", "value"?: where it starts, "label"?}; it counts by itself, as a clock does, so it takes no "clock" or "min". Its speed is the rate: to change it, change what the rate reads',
+      ],
+    );
+  });
+
   void test("click says what a click does: add, set or toggle, or the param alone", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

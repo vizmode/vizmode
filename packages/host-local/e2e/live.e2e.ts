@@ -2695,6 +2695,225 @@ export default component({
     }
   });
 
+  void test("a Toggle on a number swings it, and what integrates it speeds up from rest and coasts to a stop; a true/false Toggle flips as before (#197)", async () => {
+    const live = await liveSession("glide");
+    const browser = await launchChromium();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 720 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto(live.url);
+      // Two electrons, opposite each other on a loop of radius 2: the
+      // middle between them is the loop's center, so their angle reads
+      // how far pos has gone.
+      const electron = (id: string, color: string, phase: string) => ({
+        id,
+        use: "Dot",
+        props: {
+          r: 0.15,
+          color,
+          at: { $: `[2 * cos(pos + ${phase}), 2 * sin(pos + ${phase})]` },
+        },
+      });
+      await live.beat({
+        params: {
+          closed: { value: 0, min: 0, max: 1, label: "switch" },
+          sound: { value: false, label: "sound" },
+          pos: { value: 0, integrate: "1.5 * closed" },
+        },
+        script: [
+          { say: "Close the switch." },
+          {
+            add: [
+              electron("a", "#e0109f", "0"),
+              electron("b", "#10c0e0", "PI"),
+              {
+                id: "sw",
+                use: "Toggle",
+                props: { param: "closed", glide: 0.8 },
+                place: { center: [5, 1] },
+              },
+              {
+                id: "level",
+                use: "Slider",
+                props: { param: "closed" },
+                place: { center: [5, -0.5] },
+              },
+              {
+                id: "snd",
+                use: "Toggle",
+                props: { param: "sound" },
+                place: { center: [5, -2] },
+              },
+            ],
+          },
+        ],
+      });
+      const sw = page.locator(
+        '.scene-control[role="switch"][aria-label="switch"]',
+      );
+      await sw.waitFor({ timeout: 20_000 });
+      await live.until("b1 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b1"),
+      );
+      /**
+       * Clicks the switch at once, unless `click` is false, then for
+       * `ms` reads at every frame the electrons' angle, unwrapped, and
+       * the slider's value.
+       */
+      const sample = (ms: number, click = true) =>
+        page.evaluate(
+          async ([ms, click]) => {
+            const center = (fill: string): [number, number] | null => {
+              const el = [...document.querySelectorAll("path")].find(
+                (p) => p.getAttribute("fill") === fill,
+              );
+              if (el === undefined) {
+                return null;
+              }
+              const r = el.getBoundingClientRect();
+              return [r.x + r.width / 2, r.y + r.height / 2];
+            };
+            const angle = () => {
+              const a = center("#e0109f");
+              const b = center("#10c0e0");
+              if (a === null || b === null) {
+                return Number.NaN;
+              }
+              const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const;
+              // Screen y runs down; the scene's runs up.
+              return Math.atan2(-(a[1] - mid[1]), a[0] - mid[0]);
+            };
+            const slider = document.querySelector(
+              '.scene-control[role="slider"][aria-label="switch"]',
+            )!;
+            const toggle = document.querySelector<HTMLElement>(
+              '.scene-control[role="switch"][aria-label="switch"]',
+            )!;
+            const out: { t: number; angle: number; value: number }[] = [];
+            const start = performance.now();
+            if (click) {
+              toggle.click();
+            }
+            let turns = 0;
+            let last: number | null = null;
+            while (performance.now() - start < ms) {
+              await new Promise((r) => requestAnimationFrame(r));
+              let a = angle();
+              if (last !== null) {
+                while (a + 2 * Math.PI * turns < last - Math.PI) {
+                  turns++;
+                }
+                while (a + 2 * Math.PI * turns > last + Math.PI) {
+                  turns--;
+                }
+              }
+              a += 2 * Math.PI * turns;
+              last = a;
+              out.push({
+                t: (performance.now() - start) / 1000,
+                angle: a,
+                value: Number(slider.getAttribute("aria-valuenow")),
+              });
+            }
+            return out;
+          },
+          [ms, click] as const,
+        );
+
+      // At rest, the switch open, the electrons stand still.
+      const rest = await sample(300, false);
+      assert.ok(rest.length > 0 && rest.every((s) => Number.isFinite(s.angle)));
+      assert.ok(
+        Math.abs(rest.at(-1)!.angle - rest[0]!.angle) < 1e-3,
+        "still while the switch is open",
+      );
+      // Closed: the slider follows the glide through values between its
+      // ends, and the electrons speed up from rest, never jumping.
+      const closing = await sample(2500);
+      assert.ok(
+        closing.some((s) => s.value > 0.1 && s.value < 0.9),
+        `the switch glides: ${closing.map((s) => s.value).join(" ")}`,
+      );
+      assert.equal(closing.at(-1)!.value, 1);
+      assert.equal(await sw.getAttribute("aria-checked"), "true");
+      const steps = closing.slice(1).map((s, i) => ({
+        t: s.t,
+        dt: s.t - closing[i]!.t,
+        d: s.angle - closing[i]!.angle,
+      }));
+      for (const s of steps) {
+        // Never faster than its top speed, with room for a frame late.
+        assert.ok(
+          s.d >= -1e-3 && s.d <= 1.5 * s.dt * 1.5 + 0.02,
+          `a jump of ${s.d.toFixed(3)} rad in ${s.dt.toFixed(3)} s at ${s.t.toFixed(2)} s`,
+        );
+      }
+      const early = steps.filter((s) => s.t < 0.2);
+      const late = steps.filter((s) => s.t > 1.5);
+      const speed = (ss: typeof steps) =>
+        ss.reduce((a, s) => a + s.d, 0) / ss.reduce((a, s) => a + s.dt, 0);
+      assert.ok(speed(early) < 0.5, `slow at first: ${speed(early)}`);
+      assert.ok(
+        Math.abs(speed(late) - 1.5) < 0.15,
+        `then at full speed: ${speed(late)}`,
+      );
+      // Opened: they slow to a stop and stay there.
+      const opening = await sample(2500);
+      assert.equal(await sw.getAttribute("aria-checked"), "false");
+      const first = opening[0]!.angle;
+      const stopped = opening.filter((s) => s.t > 1.2).map((s) => s.angle);
+      assert.ok(
+        Math.max(...stopped) - Math.min(...stopped) < 1e-3,
+        "stopped where they are",
+      );
+      const coasted = stopped[0]! - first;
+      assert.ok(
+        coasted > 0.2 && coasted < 1.5 * 1.2,
+        `coasted ${coasted} rad as the switch opened`,
+      );
+
+      // The true/false Toggle flips at once, as it always has.
+      const snd = page.locator(
+        '.scene-control[role="switch"][aria-label="sound"]',
+      );
+      assert.equal(await snd.getAttribute("aria-checked"), "false");
+      await snd.click();
+      assert.equal(
+        await eventually(
+          () => snd.getAttribute("aria-checked"),
+          (v) => v === "true",
+        ),
+        "true",
+      );
+      await live.until(
+        "the flips never reached the log",
+        (log) =>
+          log.some(
+            (e) =>
+              e.kind === "param" &&
+              (e as { param?: string }).param === "sound" &&
+              (e as { value?: unknown }).value === true,
+          ) &&
+          log.some(
+            (e) =>
+              e.kind === "param" &&
+              (e as { param?: string }).param === "closed" &&
+              (e as { value?: unknown }).value === 1,
+          ),
+      );
+      const shots = process.env.VIZMODE_E2E_OUT ?? live.home;
+      await page.screenshot({ path: path.join(shots, "glide-dark.png") });
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
   void test("a key clicked sounds its note at once, never pausing the story, and Claude hears what was played", async () => {
     const live = await liveSession("keys");
     const browser = await launchChromium();

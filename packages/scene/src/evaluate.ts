@@ -70,6 +70,7 @@ import { refillLoopBudget } from "./guard.ts";
 import type { ResolvedChord } from "./sound.ts";
 import { SoundError, noteFrequency, resolveChord } from "./sound.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
+import { compileIntegrand } from "./integral.ts";
 import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
 import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
@@ -131,6 +132,7 @@ import {
   citationOf,
   clockRefusal,
   derivedRefusal,
+  integrandOf,
   isClock,
   isDerived,
   paramValue,
@@ -907,6 +909,7 @@ function evaluatePass(
     }
   }
   const derived = deriveParams(scene.params, params, issues);
+  checkIntegrals(scene.params, params, derived.failed, issues);
 
   const byId = new Map<string, SceneNode>();
   for (const node of scene.nodes) {
@@ -1513,14 +1516,20 @@ function evaluatePass(
         }
         // Slider and Toggle refuse a clock themselves, before their
         // other checks; this catches a session's own control too. A
-        // button only restarts its clock, which is what a clock allows.
+        // button only restarts its clock, which is what a clock allows,
+        // but not a param that integrates a rate, which never restarts.
         if (
           control !== undefined &&
-          control.kind !== "button" &&
+          (control.kind !== "button" ||
+            integrandOf(scene.params[control.param]) !== undefined) &&
           isClock(scene.params[control.param])
         ) {
           throw new RenderError(
-            clockRefusal(control.param, `a ${node.use}`),
+            clockRefusal(
+              control.param,
+              `a ${node.use}`,
+              scene.params[control.param],
+            ),
             "param",
           );
         }
@@ -3779,6 +3788,38 @@ function resolvePlaces(node: SceneNode, env: Env): SolvedPlace[] {
 }
 
 /**
+ * Checks the rate each param that integrates one reads: that it names
+ * params that exist, reads no node and no other integral, and gives a
+ * number at the params as they stand. The player counts a rate it
+ * cannot read as 0, so this is what tells the author.
+ */
+function checkIntegrals(
+  defs: Readonly<Record<string, ParamDef>>,
+  params: Readonly<Record<string, Value>>,
+  failed: ReadonlySet<string>,
+  issues: Issue[],
+): void {
+  for (const [name, def] of Object.entries(defs)) {
+    const rate = integrandOf(def);
+    if (rate === undefined) {
+      continue;
+    }
+    try {
+      const integrand = compileIntegrand(name, defs);
+      // A derived param that failed has its own error already.
+      if (failed.size === 0) {
+        integrand.strict((p) => params[p]);
+      }
+    } catch (err) {
+      issues.push({
+        severity: "error",
+        message: `param "${name}", integrating ${JSON.stringify(rate)}: ${messageOf(err)}`,
+      });
+    }
+  }
+}
+
+/**
  * Computes the derived params into `params`, each after the derived
  * params it reads. A derived param that cannot be computed, because its
  * expression is wrong, reads a node or an unknown param, or is derived
@@ -4567,7 +4608,7 @@ function withOrbit(
       issues.push({
         severity: "error",
         node: node.id,
-        message: `orbit: ${clockRefusal(name, "orbit")}`,
+        message: `orbit: ${clockRefusal(name, "orbit", def)}`,
       });
       return null;
     }
@@ -4625,7 +4666,7 @@ function withDrag(
     issues.push({
       severity: "error",
       node: node.id,
-      message: `drag: ${clockRefusal(drag.param, "drag")}`,
+      message: `drag: ${clockRefusal(drag.param, "drag", def)}`,
     });
     return info;
   }
@@ -4727,6 +4768,9 @@ function withClick(
   const verbs = (["add", "set", "toggle"] as const).filter(
     (k) => click[k] !== undefined,
   );
+  if (integrandOf(def) !== undefined) {
+    return fail(`click: ${clockRefusal(name, "a click", def)}`);
+  }
   if (isClock(def)) {
     if (verbs.length > 0) {
       return fail(

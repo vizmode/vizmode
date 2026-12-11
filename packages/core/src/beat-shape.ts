@@ -376,6 +376,41 @@ function relaxShape(
 }
 
 /**
+ * A param that integrates a rate: {"integrate": "expression"}, with
+ * the number it counts from and a label if wanted, and nothing that
+ * sets it or counts it otherwise.
+ */
+function integrateShape(
+  name: string,
+  def: Record<string, Json>,
+  errors: string[],
+): void {
+  const rate = def.integrate;
+  if (typeof rate !== "string" || rate.trim() === "") {
+    const given = isObject(rate) && typeof rate.$ === "string" ? rate.$ : null;
+    errors.push(
+      given === null
+        ? `params.${name}.integrate: the rate the param counts, in units a second, as an expression of params in a string, such as {"integrate": "speed"} or {"integrate": "2 * on"}`
+        : `params.${name}.integrate: the rate is an expression already, so write it as a string: {"integrate": ${JSON.stringify(given)}}`,
+    );
+    return;
+  }
+  if (def.value !== undefined && typeof def.value !== "number") {
+    errors.push(
+      `params.${name}.value: a param that integrates a rate counts from a number, 0 unless given, such as {"value": 0, "integrate": "speed"}`,
+    );
+  }
+  const extra = Object.keys(def).filter(
+    (k) => k !== "integrate" && k !== "value" && k !== "label",
+  );
+  if (extra.length > 0) {
+    errors.push(
+      `params.${name}: a param that integrates a rate is {"integrate": "rate", "value"?: where it starts, "label"?}; it counts by itself, as a clock does, so it takes no ${extra.map((k) => `"${k}"`).join(" or ")}. Its speed is the rate: to change it, change what the rate reads`,
+    );
+  }
+}
+
+/**
  * A param that scrubs the story: "scrub": true on a number with a
  * range, which only the script moves, so neither a clock nor a drain.
  */
@@ -517,7 +552,7 @@ export function checkBeatShape(
   if (input.params !== undefined) {
     if (!isObject(input.params)) {
       errors.push(
-        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?, "relax"?, "scrub"?}, or to {"$": "expression"} for a param derived from others`,
+        `params: an object from name to {"value": …, "min"?, "max"?, "step"?, "label"?, "clock"?, "relax"?, "scrub"?}, to {"$": "expression"} for a param derived from others, or to {"integrate": "rate"} for one that counts a rate`,
       );
     } else {
       for (const [name, def] of Object.entries(input.params)) {
@@ -537,6 +572,10 @@ export function checkBeatShape(
               `params.${name}: a derived param is only {"$": "expression"}, computed from other params; it takes no ${extra.map((k) => `"${k}"`).join(" or ")}, since its value follows the params it reads`,
             );
           }
+          continue;
+        }
+        if (isObject(def) && "integrate" in def) {
+          integrateShape(name, def, errors);
           continue;
         }
         if (
