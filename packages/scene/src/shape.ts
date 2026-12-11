@@ -60,7 +60,7 @@ export interface Shaped {
   readonly missing?: readonly string[];
   /**
    * The scripts whose fonts failed to load, by name, whose characters
-   * are left out until the shaper tries them again (Shaper.retryFonts).
+   * are left out until the shaper tries them again (Shaper.retryFailed).
    */
   readonly unloaded?: readonly string[];
 }
@@ -146,7 +146,7 @@ const CLUSTERED = /^(?:\p{M}|\u200c|\u200d)$/u;
  * What a text's warning says when a script's font did not load: the
  * text is drawn without that script's letters, and the rest of the
  * picture whole, until a later need tries the font again
- * (Shaper.retryFonts). A viewer finds it by FONT_LOAD_FAILED, as by
+ * (Shaper.retryFailed). A viewer finds it by FONT_LOAD_FAILED, as by
  * LOAD_FAILED.
  */
 export const FONT_LOAD_FAILED =
@@ -303,9 +303,8 @@ export class Shaper {
   readonly #loadEngine: () => Promise<MathEngine>;
   #engine: MathEngine | undefined;
   #engineLoading: Promise<unknown> | undefined;
-  /** Why MathJax last failed to load, and when, until a try succeeds. */
-  #engineFailed: { readonly message: string; readonly at: number } | null =
-    null;
+  /** Why MathJax failed to load, until a real need tries it again. */
+  #engineFailed: { readonly message: string } | null = null;
   readonly #textCache = new Map<string, Shaped>();
   readonly #mathCache = new Map<string, Shaped | ShapeError>();
   readonly #loading = new Map<string, Promise<unknown>>();
@@ -335,7 +334,8 @@ export class Shaper {
    * MathJax, loaded once, with every glyph file players carry: settles
    * when they have loaded, or failed to. A failure is not thrown to
    * the frame that waited, which then draws with its formulas left out
-   * (#typeset); the next formula past MATH_AGAIN_AFTER tries again.
+   * (#typeset). It stays failed, as state, until a real need tries
+   * again (retryFailed); no clock decides when (#211).
    */
   #engineReady(): Promise<unknown> {
     this.#engineLoading ??= (async () => {
@@ -347,7 +347,6 @@ export class Shaper {
       } catch (error) {
         this.#engineFailed = {
           message: error instanceof Error ? error.message : String(error),
-          at: Date.now(),
         };
       } finally {
         this.#engineLoading = undefined;
@@ -390,15 +389,16 @@ export class Shaper {
   }
 
   /**
-   * Tries again every face of a script's fonts that failed to load, at
-   * a real need for it: a host calls this when the connection comes
-   * back, when a new turn arrives, or when a new job reaches an engine.
-   * Until then a failed face stays failed, and its texts are drawn
-   * without it, saying so; no clock decides. The texts shaped without
-   * one are shaped again when next asked for. Says whether any had
-   * failed, so the host knows to draw again.
+   * Tries again every part that failed to load, at a real need for it:
+   * a face of a script's fonts, MathJax, and MathJax's glyph files. A
+   * host calls this when the connection comes back, when a new turn
+   * arrives, when the person presses Play, or when a new job reaches an
+   * engine. Until then a failed part stays failed, and what needs it is
+   * drawn without it, saying so; no clock decides (#208, #211). The
+   * next text or formula that needs one tries it again, and waits for
+   * it. Says whether any had failed, so the host knows to draw again.
    */
-  retryFonts(): boolean {
+  retryFailed(): boolean {
     let any = false;
     for (const [key, state] of this.#scriptFaces) {
       if ("failed" in state) {
@@ -410,6 +410,13 @@ export class Shaper {
       this.#textCache.delete(id);
     }
     this.#unloadedTexts.clear();
+    if (this.#engineFailed !== null) {
+      this.#engineFailed = null;
+      any = true;
+    }
+    if (this.#engine?.retry() === true) {
+      any = true;
+    }
     return any;
   }
 
@@ -872,12 +879,9 @@ export class Shaper {
     const engine = this.#engine;
     if (engine === undefined) {
       const failed = this.#engineFailed;
-      if (
-        failed !== null &&
-        this.#engineLoading === undefined &&
-        Date.now() - failed.at < MATH_AGAIN_AFTER
-      ) {
-        // Thrown, not returned, so it is not kept: a later try may load.
+      if (failed !== null) {
+        // Failed, and so it stays until retryFailed. Thrown, not
+        // returned, so it is not kept past that.
         throw new ShapeError(`TeX: ${LOAD_FAILED} (${failed.message})`);
       }
       throw new PendingError(this.#engineReady());
@@ -894,7 +898,7 @@ export class Shaper {
       }
       const unloaded = errorFile(err, "GlyphsNotLoaded");
       if (unloaded !== null) {
-        // Not kept either: the file is being tried again.
+        // Not kept either: the file is tried again after retryFailed.
         throw new ShapeError(`TeX: ${LOAD_FAILED} (its "${unloaded}" glyphs)`);
       }
       const retry = (err as { retry?: Promise<unknown> }).retry;
@@ -1049,14 +1053,12 @@ function errorFile(err: unknown, name: string): string | null {
 
 /**
  * What a formula's error says when a part of MathJax did not load: the
- * formula is left out, and the rest of the picture drawn, until a later
- * try loads it. A viewer finds it by LOAD_FAILED.
+ * formula is left out, and the rest of the picture drawn, until a real
+ * need tries it again (Shaper.retryFailed). A viewer finds it by
+ * LOAD_FAILED.
  */
 export const LOAD_FAILED =
   "a part of MathJax did not load, so this formula is left out for now";
-
-/** How long after MathJax failed to load the next formula tries again, in ms. */
-const MATH_AGAIN_AFTER = 10_000;
 
 /** What one of MathJax's on-demand font files draws, for a message. */
 function describeMathFont(file: string): string {

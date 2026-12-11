@@ -1279,3 +1279,43 @@ All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `N
 - A right-to-left paragraph keeps the `align` it is given. The manual says to give it `"right"`.
 - An exported page carries only the script letters its story writes. A letter that a component makes as it runs, of a script the story never writes, is left out there.
 - On the hosted service, a face reaches an isolate through one more RPC to the service, the first time a story draws from it.
+
+## The base fonts and MathJax retry by state, not a clock (#211, 2026-12-11)
+
+#208 made a script's face that fails to load stay failed until a real need. The base fonts and MathJax still retried on clocks, five of them:
+- `FONT_RETRIES` (1 s, then 3 s) on the fonts chunk;
+- `loadOnce`'s `RETRY_AFTER` (5 s) on the math chunk;
+- the shaper's `MATH_AGAIN_AFTER` (10 s) on MathJax;
+- MathJax's own glyph files, each with `RETRIES` (0.25, 1 and 3 s) and `AGAIN_AFTER` (10 s);
+- and under all of them on the site, `fetchChunk`'s `CHUNK_RETRIES` (0.5 s, then 2 s).
+
+**Now none of them keeps a clock.** A part that fails to load is a known failure, said at once, and it stays failed until a real need tries it again. The needs:
+- in a player: a new turn (Playback's `add`), a press of Play or of the view while it opens, the connection's return (`online`), or a reload;
+- in the hosted engine and the local one (host-local's `engine-child.ts`, which had none): the next job.
+
+**What changed:**
+- **The shaper.** `Shaper.retryFonts` became `retryFailed`. It forgets a failed script face, a failed MathJax and the failed glyph files (`MathEngine.retry`). A formula that needs a failed part is left out with `LOAD_FAILED`, at every frame, until then. Afterwards the next formula that needs a glyph file starts loading it and waits for it, as a pending frame, rather than failing again at once.
+- **The base fonts.** Nothing is drawn without them, so the view opens only once they load (`needs.ts`'s `untilLoaded`). A failure sets the part-failed status at once and reports `the fonts did not load: …` to the server log. The view then rests until a press or the connection's return. Before, after 4 s it gave up with "could not open the session", for good.
+- **`loadOnce`.** It shares a load in flight, keeps a success, and forgets a failure. The next ask tries again at once. Whoever asks decides when.
+- **`fetchChunk`.** A failed fetch is made once more at once, past the browser's cache. That answers a known failure, Chrome's `ERR_CACHE_WRITE_FAILURE` (2026-12-07), not a guess at time, so it stays. Past that the chunk has failed.
+- **The local window** now checks the fonts' status, where it used to take a 404's body for a font.
+- **The status** said "Try again in a minute.", which promised a clock. It now says "Part of this story could not be loaded. Press play to try again." That is true in every host: a press of Play is a real need. It reads well on the rendered page, with the Play button in view, whether the formula or the fonts failed (sandbox e2e screenshots).
+
+**No fetch deadline was needed.** Each request settles on its own, by answer or by network error. Nothing here waits on a timeout to give up.
+
+**Tests:**
+- Unit tests check that the failed part stays failed with no timer set (`setTimeout` mocked, `Date.now` moved an hour on), with the failure said, and that a real need loads it:
+  - scene's `lazy-math.test.ts` (MathJax);
+  - `math-glyphs.test.ts` (a glyph file; `MathEngine.retry`);
+  - `scripts.test.ts` (renamed);
+  - viewer's `needs.test.ts` (the base fonts' wait for a need);
+  - `chunks.test.ts` (`loadOnce`, and `fetchChunk`: once, then once past the cache, with no try of its own).
+- host-local's `sandbox.e2e.ts`, in Chromium, plays the site's player with a chunk that never arrives:
+  - with MathJax missing, the view says so and draws nothing half-made. After 11 s nothing more has been asked. Once the chunk is back, a press of Play draws the formula whole and the status goes;
+  - with the fonts missing, the view says so. After 6 s nothing more has been asked. A press on the view opens the story and draws it.
+
+**On this change** (branch `issue-211-212`, on main at `b7132787`):
+- build, check and lint all exit 0;
+- the unit tests: 3,429 run, 3,427 passed, none failed. `cli.test.ts`'s suite hit its 120 s limit under load, and passed alone (6 of 6);
+- `app.e2e.ts`: 30 of 30;
+- `sandbox.e2e.ts`: 11 of 11.

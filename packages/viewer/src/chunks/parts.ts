@@ -118,30 +118,17 @@ export function runChunk<T>(family: string, bytes: ArrayBuffer): T {
   return value as T;
 }
 
-/** How long after a failed load the next try may start, in ms. */
-export const RETRY_AFTER = 5000;
-
 /**
  * `load`, once: its promise is shared until it settles, kept once it
- * succeeds, and forgotten if it fails, so that a later call tries
- * again, but no sooner than `after` ms past the failure.
+ * succeeds, and forgotten if it fails, so that the next call, at the
+ * next real need for it, tries again at once. It keeps no clock of its
+ * own (#211): whoever asks decides when.
  */
-export function loadOnce<T>(
-  load: () => Promise<T>,
-  after = RETRY_AFTER,
-): () => Promise<T> {
+export function loadOnce<T>(load: () => Promise<T>): () => Promise<T> {
   let p: Promise<T> | undefined;
-  let failedAt = Number.NEGATIVE_INFINITY;
   return () => {
-    p ??= (async () => {
-      const wait = failedAt + after - Date.now();
-      if (wait > 0) {
-        await new Promise((done) => setTimeout(done, wait));
-      }
-      return load();
-    })().catch((error: unknown) => {
+    p ??= load().catch((error: unknown) => {
       p = undefined;
-      failedAt = Date.now();
       throw error;
     });
     return p;

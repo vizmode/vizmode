@@ -91,6 +91,17 @@ function libraryOf(l: Linked): (version: number) => Library {
 let shaper: Promise<Shaper> | undefined;
 const getShaper = () => (shaper ??= loadShaper());
 
+/**
+ * Each job is a need for whatever failed to load before, a script's
+ * fonts or MathJax: tried again now, as the hosted engine does, and
+ * never by a clock.
+ */
+async function retryFailed(): Promise<void> {
+  if (shaper !== undefined) {
+    (await shaper).retryFailed();
+  }
+}
+
 const videos = new Map<
   number,
   { video: StoryVideo; sound?: StorySound | null }
@@ -103,6 +114,7 @@ async function answer(m: ChildRequest): Promise<unknown> {
       await getShaper();
       return null;
     case "call": {
+      await retryFailed();
       const l = linkedFor(m.key, m.versions);
       return runCall(
         m.method,
@@ -112,6 +124,7 @@ async function answer(m: ChildRequest): Promise<unknown> {
       );
     }
     case "video": {
+      await retryFailed();
       const l = linkedFor(m.key, m.versions);
       const s = await getShaper();
       const j = m.job;

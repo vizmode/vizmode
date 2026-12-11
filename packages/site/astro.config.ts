@@ -16,6 +16,7 @@ import cloudflare from "@astrojs/cloudflare";
 import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 import type { Plugin } from "vite";
+import { siteBuildDirs } from "./scripts/build-dir.ts";
 import { playerBuild } from "./scripts/player-build.ts";
 import { FIXTURE_PLAY_PATH } from "./src/fixtures/paths.ts";
 import { BEACON_SOURCE } from "./src/analytics.ts";
@@ -27,6 +28,14 @@ const fixturePages = fileURLToPath(
 
 /** The site's player as this build makes it (src/player.ts). */
 const player = playerBuild();
+
+/**
+ * public/ and dist/ for local development's build, and a folder of its
+ * own for production's, which only vizmode-mcp's deploy makes
+ * (scripts/build-dir.ts), so a deploy never changes what the checkout
+ * serves.
+ */
+const dirs = siteBuildDirs();
 
 /**
  * In `pnpm dev`, the fixtures' stories, read from disk (scripts/
@@ -112,6 +121,8 @@ const SHARED_DEPS = [
 export default defineConfig({
   site: "https://vizmode.ai",
   output: "server",
+  publicDir: dirs.public,
+  outDir: dirs.out,
   adapter: cloudflare({
     // Story pictures come from the service already drawn to size. The
     // site's own (the changelog's screenshots) are drawn to size and as

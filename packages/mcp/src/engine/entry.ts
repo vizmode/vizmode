@@ -155,10 +155,10 @@ export default class Engine extends WorkerEntrypoint<{
     job: EngineCalls[M],
   ): Promise<EngineAnswers[M]> {
     fontFiles = this.env.FONTS;
-    // Each job is a need for the scripts' fonts that failed to load
-    // before: they are tried again now, and never by a clock.
+    // Each job is a need for whatever failed to load before, a script's
+    // fonts or MathJax: tried again now, and never by a clock.
     if (shaper !== undefined) {
-      (await shaper).retryFonts();
+      (await shaper).retryFailed();
     }
     return runCall(method, job, library, getShaper);
   }

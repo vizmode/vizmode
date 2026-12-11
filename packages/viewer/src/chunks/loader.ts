@@ -9,11 +9,14 @@
  * (chat-chunks.ts). Until it has said, a chunk asked for waits.
  *
  * A chunk's bytes are checked against the digest in its name before
- * they are used. One that fails to arrive or to check is tried again a
- * little later; meanwhile a picture that needs it waits and the view
- * says so (playback.ts), and nothing is ever drawn without it. MathJax
- * is loaded only once a story typesets, and each face of a script's
- * fonts only once a story draws a character from it.
+ * they are used. One that fails to arrive or to check stays failed, as
+ * state, and the view says so at once: a picture is drawn without the
+ * formulas or letters it lacks, and without the fonts every story
+ * draws in, nothing is drawn. It is asked for again only at the next
+ * real need for it (a new turn, a press of Play, the connection's
+ * return, a reload), never on a clock (#211). MathJax is loaded only
+ * once a story typesets, and each face of a script's fonts only once a
+ * story draws a character from it.
  */
 
 import type { ChunkManifest, MathChunk, ShellParts } from "./parts.ts";
@@ -66,26 +69,11 @@ const math = loadOnce(async () =>
   runChunk<MathChunk>("math", await fetched(CHUNKS.math)),
 );
 
-/** How long to wait before each further try of the fonts. */
-const FONT_RETRIES = [1000, 3000];
-
 /**
- * The fonts, tried again a moment later if they fail: nothing can be
- * drawn without them, and the view asks for them only once, as it
- * opens, saying it is loading meanwhile.
+ * The fonts every story draws in. A failure is the view's to say, and
+ * to try again at the next real need (viewer.ts's boot).
  */
-const fonts = loadOnce(async () => {
-  for (let i = 0; ; i++) {
-    try {
-      return unpackFonts(await fetched(CHUNKS.fonts));
-    } catch (error) {
-      if (i >= FONT_RETRIES.length) {
-        throw error;
-      }
-      await new Promise((done) => setTimeout(done, FONT_RETRIES[i]));
-    }
-  }
-});
+const fonts = loadOnce(async () => unpackFonts(await fetched(CHUNKS.fonts)));
 
 /** The faces of scripts' fonts asked for, each loaded once, by chunk. */
 const scriptFaces = new Map<string, () => Promise<Uint8Array>>();
@@ -95,7 +83,7 @@ export const shellParts: ShellParts = {
   loadMathEngine: math,
   loadMathModule: async (specifier) => (await math()).loadMathModule(specifier),
   // A failure is the shaper's to retry, at its next need (scene's
-  // shape.ts, retryFonts).
+  // shape.ts, retryFailed).
   scriptFace: (scriptFonts, face) => {
     const file = CHUNKS[scriptChunkKey(scriptFonts, face)];
     if (file === undefined) {
@@ -105,9 +93,8 @@ export const shellParts: ShellParts = {
     }
     let load = scriptFaces.get(file);
     if (load === undefined) {
-      // Tried again whenever the shaper asks again (its retryFonts),
-      // with no wait of the loader's own.
-      load = loadOnce(async () => new Uint8Array(await fetched(file)), 0);
+      // Tried again whenever the shaper asks again (its retryFailed).
+      load = loadOnce(async () => new Uint8Array(await fetched(file)));
       scriptFaces.set(file, load);
     }
     return load();

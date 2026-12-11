@@ -9,20 +9,15 @@
  * The site says which those are, and when each was last part of a
  * deployed build, at /viewer/lib/chunks.json; vizmode-mcp's deploy
  * reads it from the live site and fetches the chunks still kept into
- * kept-chunks/ (keepLiveChunks), and scripts/assets.ts serves them
- * with this build's own (placeChunks).
+ * its build's own folder (keepLiveChunks, into build-dir.ts's `kept`),
+ * and scripts/assets.ts serves them with this build's own
+ * (placeChunks). Local development's build keeps none.
  */
 
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { CHUNK_DIR, CHUNK_PUBLIC, chunkBuild } from "./player-build.ts";
-
-/** Where a deploy puts the live site's chunks it keeps; ignored by git. */
-export const KEPT_DIR = fileURLToPath(
-  new URL("../kept-chunks/", import.meta.url),
-);
 
 /** The index of the chunks served, beside them. */
 export const CHUNK_INDEX = "chunks.json";
@@ -91,16 +86,17 @@ function readIndex(text: string): ChunkIndex | null {
 }
 
 /**
- * Fetches into KEPT_DIR the chunks the live `site` serves that a build
+ * Fetches into `keptDir` the chunks the live `site` serves that a build
  * named within KEEP_DAYS and this build has not, each checked against
  * its digest, with the live index beside them. Returns what it kept;
  * a site that serves no index yet keeps nothing.
  */
 export async function keepLiveChunks(
   site: string,
+  keptDir: string,
   now = new Date(),
 ): Promise<string[]> {
-  await fs.rm(KEPT_DIR, { recursive: true, force: true });
+  await fs.rm(keptDir, { recursive: true, force: true });
   const res = await fetch(
     new URL(`/${CHUNK_PUBLIC}/${CHUNK_INDEX}`, site),
   ).catch(() => null);
@@ -112,7 +108,7 @@ export async function keepLiveChunks(
   const keep = Object.keys(mergeIndex([], live, now).chunks).filter(
     (f) => !own.has(f),
   );
-  await fs.mkdir(KEPT_DIR, { recursive: true });
+  await fs.mkdir(keptDir, { recursive: true });
   const kept: string[] = [];
   for (const file of keep) {
     const r = await fetch(new URL(`/${CHUNK_PUBLIC}/${file}`, site));
@@ -122,11 +118,11 @@ export async function keepLiveChunks(
         `the live site's chunk ${file} could not be kept (${r.status})`,
       );
     }
-    await fs.writeFile(path.join(KEPT_DIR, file), bytes);
+    await fs.writeFile(path.join(keptDir, file), bytes);
     kept.push(file);
   }
   await fs.writeFile(
-    path.join(KEPT_DIR, CHUNK_INDEX),
+    path.join(keptDir, CHUNK_INDEX),
     `${JSON.stringify(live)}\n`,
   );
   return kept;
@@ -134,10 +130,12 @@ export async function keepLiveChunks(
 
 /**
  * Puts the chunks a build serves under `pub` (public/): this build's,
- * those a deploy kept (KEPT_DIR), and the index of them all.
+ * those a deploy kept in `keptDir` (none where it is null), and the
+ * index of them all.
  */
 export async function placeChunks(
   pub: string,
+  keptDir: string | null,
   now = new Date(),
 ): Promise<ChunkIndex> {
   const own = Object.values(chunkBuild() ?? {});
@@ -151,13 +149,18 @@ export async function placeChunks(
   for (const file of own) {
     await fs.copyFile(path.join(CHUNK_DIR, file), path.join(dir, file));
   }
-  const kept = readIndex(
-    await fs.readFile(path.join(KEPT_DIR, CHUNK_INDEX), "utf8").catch(() => ""),
-  );
+  const kept =
+    keptDir === null
+      ? null
+      : readIndex(
+          await fs
+            .readFile(path.join(keptDir, CHUNK_INDEX), "utf8")
+            .catch(() => ""),
+        );
   const index = mergeIndex(own, kept, now);
   for (const file of Object.keys(index.chunks)) {
-    if (!own.includes(file)) {
-      const from = path.join(KEPT_DIR, file);
+    if (!own.includes(file) && keptDir !== null) {
+      const from = path.join(keptDir, file);
       const ok = await fs
         .copyFile(from, path.join(dir, file))
         .then(() => true)
