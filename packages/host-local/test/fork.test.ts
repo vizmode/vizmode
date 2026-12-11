@@ -344,7 +344,7 @@ void suite("forking a shared story on this computer", () => {
     assert.match(
       one.text,
       new RegExp(
-        `^ok: a new story, empty, with 1 component from "Lanes" \\(${sourceId}\\): Lone\\. They are pending, as a check leaves components: a check draws with them, edits change them, and the next beat commits them\\. Name it on its first beat\\.`,
+        `^ok: a new story, empty, with 1 component from "Lanes" \\(${sourceId}\\): Lone\\. They are carried: the next beat or draft draws with them, edits change them, and the next commit commits them\\. Name it on its first beat\\.`,
       ),
     );
     const oneId = sessionOf(one.text)!;
@@ -366,10 +366,15 @@ void suite("forking a shared story on this computer", () => {
       deep.text,
       /^ok: a new story, empty, with 2 components and 1 module from "Lanes" \([\w-]+\): Seq, with Lane, palette, which it uses\./,
     );
-    const checked = await call("scene_check", {
+    const checked = await call("scene_beat", {
+      draft: true,
       script: [{ say: "Two lanes." }, { add: { id: "s", use: "Seq" } }],
     });
     assert.equal(checked.isError, false, checked.text);
+    assert.match(
+      checked.text,
+      /^components: Seq, Lane, palette carried from the story before\. The next beat or draft takes what is carried unless it names it$/m,
+    );
     const committed = await call("scene_beat", {
       library: { Seq: { edits: [{ old: "[-1, 0]", new: "[-1.5, 0]" }] } },
       script: [{ say: "Two lanes." }, { add: { id: "s", use: "Seq" } }],
@@ -430,7 +435,7 @@ void suite("forking a shared story on this computer", () => {
     assert.equal(joined.isError, false, joined.text);
     assert.match(
       joined.text,
-      /^ok: a new story, copied from "Two gears": 2 beats .* add beats after b2\. It also has 1 component from the story [\w-]+: Lone\. They are pending, /,
+      /^ok: a new story, copied from "Two gears": 2 beats .* add beats after b2\. It also has 1 component from the story [\w-]+: Lone\. They are carried: /,
     );
     const id = sessionOf(joined.text)!;
     const added = await call("scene_beat", {

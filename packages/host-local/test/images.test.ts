@@ -234,7 +234,7 @@ void suite("Image", () => {
     assert.equal(s.record.beats.length, 0);
   });
 
-  void test("a picture given by URL is fetched on each check and submission, stored under a name, and the beat names it so", async () => {
+  void test("a picture given by URL is fetched on each draft and submission, stored under a name, and the beat names it so", async () => {
     const asked: string[] = [];
     const s = await session({
       fetch: (url) => {
@@ -244,7 +244,7 @@ void suite("Image", () => {
     });
     const url = "https://example.com/pictures/Red%20Dot.png?size=large";
     const stored = `the picture ${url} is stored as "red-dot", and the beat names it so`;
-    const checked = await s.check(showing(url));
+    const checked = await s.draft({ ...showing(url), draft: true });
     assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
     assert.deepEqual(checked.notes, [stored]);
     const r = await s.submit(showing(url));
@@ -359,7 +359,7 @@ void suite("Image", () => {
     const url = "https://example.com/old.png";
     const legacy = await s.addImage(url, RED, url);
     // Answering, the address's bytes now are what the beat shows.
-    const fresh = await s.check(showing(url));
+    const fresh = await s.draft({ ...showing(url), draft: true });
     assert.ok(fresh.ok, fresh.ok ? "" : fresh.errors.join("\n"));
     assert.match(
       await s.snapshot(),

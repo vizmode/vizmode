@@ -11,10 +11,10 @@
  * Nothing in the beat changes but what an edit changes, so every id
  * and key stays as it was.
  *
- * A patch's edits apply to the beat as committed, never to a version a
- * check tried, so a commit after a check sends the same edits. Edits
- * beside `"checked"` are another thing: they change the beat the check
- * it names sent (session.ts's CheckedBeat), through editBeat here.
+ * A patch's edits apply to the beat as committed, never to a draft of
+ * it. Edits beside `"draft"` or `"commit"` and a draft's id are another
+ * thing: they change that draft's beat (session.ts's Draft), through
+ * editBeat here.
  */
 
 import type { Beat } from "@vizmode/scene/fold";
@@ -126,7 +126,7 @@ function editsShape(edits: unknown, names: EditedText): string[] {
 /**
  * A beat's JSON text with edits applied, as the object it then is, or
  * errors that name the edit and say how to write it again: a patch's,
- * and those that change the beat a check sent before it is committed.
+ * and those that change a draft's beat.
  */
 export function editBeat(
   base: string,

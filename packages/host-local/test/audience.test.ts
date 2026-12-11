@@ -64,8 +64,8 @@ void suite("a story's audience", () => {
         { say: "Then it grows." },
       ],
     });
-    const general = await s.check(beat());
-    const child = await s.check(beat("child"));
+    const general = await s.draft({ ...beat(), draft: true });
+    const child = await s.draft({ ...beat("child"), draft: true });
     assert.equal(general.ok, true);
     assert.equal(child.ok, true);
     const warned = (r: typeof child) => (r.ok ? r.warnings.join("\n") : "");

@@ -49,9 +49,13 @@ void suite(
       const first = await call(client, "scene_beat", BEAT);
       assert.equal(first.isError, false, first.text);
       const id = sessionOf(first.text);
-      for (const tool of ["scene_check", "scene_beat"]) {
-        const heavy = await call(client, tool, { session: id, ...HEAVY });
-        assert.equal(heavy.isError, true, `${tool}: ${heavy.text}`);
+      for (const draft of [{ draft: true }, {}]) {
+        const heavy = await call(client, "scene_beat", {
+          session: id,
+          ...HEAVY,
+          ...draft,
+        });
+        assert.equal(heavy.isError, true, heavy.text);
         assert.match(
           heavy.text,
           /Drawing or checking this took more than the 30 seconds of computation one call may use, so it was stopped and nothing was changed\. That is the size of what was asked, not a fault/,

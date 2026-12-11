@@ -117,7 +117,8 @@ void suite("a part named by its path through nested groups", () => {
       [{ flow: ["win.log.r0", "win.counter.r7"] }, "flow"],
       [{ remove: "win.log.counter" }, "remove"],
     ] as const) {
-      const r = await s.check({
+      const r = await s.draft({
+        draft: true,
         library: { Window: WINDOW },
         script: [{ say: "Two rows." }, win, step],
       });
@@ -132,7 +133,8 @@ void suite("a part named by its path through nested groups", () => {
 
   void test("a path that more than one element fits is refused, naming each one's whole path", async () => {
     const s = await session();
-    const r = await s.check({
+    const r = await s.draft({
+      draft: true,
       library: { Window: TWICE },
       script: [
         { say: "Two counters." },
@@ -146,7 +148,8 @@ void suite("a part named by its path through nested groups", () => {
       /"win\.counter\.r1" fits 2 keyed elements, so it names none of them; name one by its whole path: "win\.a\.counter\.r1", "win\.b\.counter\.r1"/,
     );
     // Its whole path names one.
-    const one = await s.check({
+    const one = await s.draft({
+      draft: true,
       library: { Window: TWICE },
       script: [
         { say: "Two counters." },

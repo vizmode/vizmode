@@ -102,7 +102,8 @@ void suite("dropping a committed component", () => {
       script: [{ say: "Nothing yet." }],
     });
     assert.equal(first.ok, true, first.ok ? "" : first.errors.join("\n"));
-    const refused = await s.check({
+    const refused = await s.draft({
+      draft: true,
       library: { Boundary: null },
       script: [{ say: "Try." }],
     });
@@ -125,7 +126,7 @@ void suite("dropping a committed component", () => {
     assert.equal(none.ok, false);
     assert.match(
       none.ok ? "" : none.errors.join("\n"),
-      /^library\.Nope: null drops a committed component, or one an earlier check left pending, and there is no Nope/,
+      /^library\.Nope: null drops a committed component, or one scene_new carried in, and there is no Nope/,
     );
   });
 });

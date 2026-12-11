@@ -112,7 +112,7 @@ function systemPrompt(instructions: string): string {
   return [
     "You are Claude, talking with a user in a chat app. The user has connected VizMode, an MCP app whose tools are available to you.",
     `VizMode's instructions: ${instructions}`,
-    "For this test run, keep each story short: one beat, a few nodes, no scene_check.",
+    "For this test run, keep each story short: one beat, a few nodes, no drafts.",
   ].join("\n\n");
 }
 

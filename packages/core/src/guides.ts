@@ -401,7 +401,7 @@ PARTS OF A NODE
   {"beside": "nucleus.pore", "side": "right"}   {"focus": "nucleus.nucleolus"}   {"pulse": "nucleus.nucleolus"}
 A focused part dims the rest of its own node too; a pulsed part swells about its own center. An anchor is a point with no drawing, so a focus or pulse on one rings it, its node lit. A name the node lacks is an error that lists what it has.
 A keyed element is a point and a box as drawn, under every group's scale, rotate and pivot: @kernel.plumule is its middle and @kernel.plumule.top its top, so nothing drawn inside a scaled group needs its anchors multiplied by hand.
-To see every name a node has and where each is drawn, ask: scene_check or scene_frame with "parts": "gear" lists each keyed element of the node, with the middle and size of what it draws (and its depth in 3D, smaller nearer), then its anchors. It is how to find what to name in a component, yours or a standard one.
+To see every name a node has and where each is drawn, ask: a draft or scene_frame with "parts": "gear" lists each keyed element of the node, with the middle and size of what it draws (and its depth in 3D, smaller nearer), then its anchors. It is how to find what to name in a component, yours or a standard one.
 In a numbered run of parts, r0, r1, …, a "*" in a label's "to" or a Connector's end picks one for you: "helix.r*" is the one that shows most once the step that names it has happened, the largest as drawn and, of those nearly as large, the nearest, so on a turning drawing it is the rung broadside and in front. The beat is stored with the one picked ("helix.r7"), so the label keeps to that part as the drawing turns on. "r*a" picks among r0a, r1a, ….
 
 LABELING PARTS
@@ -607,7 +607,7 @@ LINKING TO THE FILE
 SAYING CODE
 Write code in the narration as code, never as its spoken form: the caption shows what you write, and the voice reads common code aloud.
   {"say": "Start it with --model opus, or switch later with /model."}   ← heard "dash dash model opus", "slash model"
-Read aloud: long flags (--model), commands (/fast), paths (src/tools.ts, ~/.claude), file names with a known extension (package.json), names joined by underscores (ANTHROPIC_API_KEY as "anthropic API key", scene_beat), a comparison standing alone (>=), and anything in backticks, whose ticks go unsaid; a short flag only in backticks (\`-p\`), since -x is minus x in a formula. camelCase, dotted names (Session.submit), versions, numbers and web addresses go to the voice as written. To say one otherwise, give "story": {"pronounce": {"-p": "dash p", "--model": "the model flag"}}; scene_check shows each line as it will be said. Anchor on the code as written: "at": "--model" is the word --model leads, not a bare "model" said before it.
+Read aloud: long flags (--model), commands (/fast), paths (src/tools.ts, ~/.claude), file names with a known extension (package.json), names joined by underscores (ANTHROPIC_API_KEY as "anthropic API key", scene_beat), a comparison standing alone (>=), and anything in backticks, whose ticks go unsaid; a short flag only in backticks (\`-p\`), since -x is minus x in a formula. camelCase, dotted names (Session.submit), versions, numbers and web addresses go to the voice as written. To say one otherwise, give "story": {"pronounce": {"-p": "dash p", "--model": "the model flag"}}; a draft shows each line as it will be said. Anchor on the code as written: "at": "--model" is the word --model leads, not a bare "model" said before it.
 
 POINTING FROM CODE
 A line or identifier is a part: {"use": "Connector", "props": {"from": "code.l124", "to": "stageBox"}} leaves through the panel's side. For Arrows, @code.l124right is the panel's edge at that line and @code.foldBeat an identifier's first use.
@@ -995,9 +995,9 @@ Back out is the same move backward, {"zoom": "alu", "out": true}: the inside shr
 A dive into a cutaway, or a part inside one ({"zoom": "owl.gut"}), goes in through its window: the inside shows only through the window, which widens past the frame as the camera passes. A part the new scene has as a node of the same name, the gut drawn small in the owl and the "gut" node drawn large inside, grows into it as one thing.
 
 CHECKING MOTION
-scene_check and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.
-To see a beat's middle before committing it, give scene_check "at": the words to draw it at, ["opens", "l2:cut"], and it returns a sheet of the beat as each word begins, timed by an estimate of the narration, then its end, with any error that only those moments show. After committing, film it.
-A machine driven by a param can be looked at in several positions before committing: scene_check with "sweep": {"st": [3.5, 3.56, 3.8]} returns a sheet of the beat's end at each value, with any warning only some of them show. Once committed, scene_frame takes the same "sweep", at any step or word of a beat: {"at": "folds", "sweep": {"k": [3, 7, 12]}}.`,
+A draft and a plain scene_frame show where a beat ends, not how it gets there. After committing a beat that moves, film it: scene_film returns a contact sheet of 8 frames spread over the beat, each labeled with its time, line and word. To look closely at one change, narrow the film to the words around it: {"from": "chirp", "to": "l4:proton", "frames": 12}. For one moment, scene_frame takes "at": a word, as a step's "at" names it. A change anchored to that word is only starting there, so name a later word to see it under way. Each picture comes with a line naming the moment it shows, "b2 after step 5 of 9 (camera)" or "b2 at "two" (2.31 s of 9.80 s)"; steps count says too, so read it before judging the picture.
+To see a beat's middle before committing it, give its draft "at": the words to draw it at, ["opens", "l2:cut"], and it returns a sheet of the beat as each word begins, timed by an estimate of the narration, then its end, with any error that only those moments show. After committing, film it.
+A machine driven by a param can be looked at in several positions before committing: a draft with "sweep": {"st": [3.5, 3.56, 3.8]} returns a sheet of the beat's end at each value, with any warning only some of them show. Once committed, scene_frame takes the same "sweep", at any step or word of a beat: {"at": "folds", "sweep": {"k": [3, 7, 12]}}.`,
   },
   sound: {
     when: "making the scene sound, and drawing what is heard: notes, intervals and chords, scales and progressions, just against equal tuning, two tones beating, a pitch that follows a slider; a piano keyboard, a staff, the clock of twelve pitch classes, ratios on a line",
@@ -1359,7 +1359,7 @@ Drive the whole machine from one param that counts cycles, and give each part it
   const latched = phase > 0.5 ? 1 : 0;              // flips at the half and stays: a comparison, not an ease
 The kit, the same functions an expression calls: ${sharedFunctions()}; and cycle(x), ease(kind, t) and polar(r, degrees, center?). Easings are the beat's: "smooth", "linear", "in", "out", "snap".
 ${COMPONENT_DIFFERENCES}.
-Before committing, look at the machine at several positions: scene_check with "sweep": {"s": [3.1, 3.5, 3.9]} draws the beat's end at each.
+Before committing, look at the machine at several positions: a draft with "sweep": {"s": [3.1, 3.5, 3.9]} draws the beat's end at each.
 
 PHASES THAT HAND OVER
 between(s, a, b, fade) is 1 while s runs from a to b and 0 outside, crossfading over fade, in s's own units, centered on each end. Phases that share an end add up to 1 there, so one part gives way to the next with no moment where both show whole and none where neither shows. -Infinity or Infinity leaves an end open, so the first phase is whole from the start, where one from 0 would begin half faded in:
@@ -1389,12 +1389,12 @@ CHANGING A COMMITTED COMPONENT
 To change a few lines of one, send edits instead of the whole source:
   "library": {"Lockstitch": {"edits": [{"old": "at: [-1.3, 2.3]", "new": "at: [-1.6, 2.3]"}]}}
 Each "old" must occur exactly once in the source as the edits before it leave it, or give "all": true to change every place it occurs. An edit that misses quotes the nearest text there is, and names the earlier edit that changed it. scene_library with its name shows the committed source. Send the whole source when most of it changes.
-A component you are still writing needs its whole source only once: scene_check keeps what it was sent as pending, so the next check sends edits, and the scene_beat that commits leaves the component out and gets it as last checked:
-  scene_check  {"library": {"Gear": "…whole source…"}, "script": […]}
-  scene_check  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "script": […]}
-  scene_beat   {"script": […]}   ← commits Gear with 16 teeth
-A commit takes every pending component it does not name; "Gear": null discards Gear's pending changes instead, and the committed Gear stays.
-"Gear": null on a committed component with nothing pending drops it from that beat on, once nothing draws with it: no node on screen or added by the beat, and no component's use("Gear"); while one does, the beat is refused and names it. Earlier beats keep it, and replay as they did.
+A component you are still writing needs its whole source only once: a draft keeps it as its own, so a revision sends edits, and the commit takes it as drafted:
+  scene_beat  {"library": {"Gear": "…whole source…"}, "script": […], "draft": true}   ← draft d3f9a2b
+  scene_beat  {"draft": "d3f9a2b", "library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}}
+  scene_beat  {"commit": "d3f9a2b"}   ← commits Gear with 16 teeth
+A draft's components are its own until it commits: no other beat or draft has them.
+"Gear": null on a committed component drops it from that beat on, once nothing draws with it: no node on screen or added by the beat, and no component's use("Gear"); while one does, the beat is refused and names it. Earlier beats keep it, and replay as they did.
 Each beat draws with its components as they were when it was committed. A change reaches the beats committed after it. It reaches the earlier beats that have the component too when none of them would look different with it, as when it adds a prop with a default; otherwise they keep their version, and a note says which would change. A note never stops a beat. To have a change hold from the component's first use, as if written that way from the start, put "from": "start" beside "library":
   scene_beat  {"library": {"Gear": {"edits": [{"old": "teeth: 12", "new": "teeth: 16"}]}}, "from": "start", "script": […]}
   scene_beat  {"library": {"Gear": {"edits": […]}}, "from": "start"}   ← no new beat: the components alone
@@ -1407,7 +1407,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
     "palette": "import { mix } from 'vizmode'; export const SKY = '#4a90d9'; export const shade = (t: number) => mix('#1d2e33', SKY, t);",
     "Cloud": "import { component, z, blob } from 'vizmode'; import { shade } from './palette'; export default component({ props: z.object({ t: z.number().default(0.5) }), render: (p) => blob(1.2, 0.6, { key: 'body', fill: shade(p.t) }) });"
   }
-Edits, pending checks and scene_library work on modules as on components.
+Edits, drafts and scene_library work on modules as on components.
 
 Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
 Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh, Strands and Helix, a Belt for pulleys, for bodies, people, animals and things Rig, Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,

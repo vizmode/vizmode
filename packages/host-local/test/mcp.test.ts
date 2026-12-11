@@ -92,7 +92,7 @@ void suite("vizmode serve over MCP", () => {
       }
       // The title's limit is said where the title is given, not found
       // only by a refusal.
-      for (const tool of ["scene_beat", "scene_check"]) {
+      for (const tool of ["scene_beat"]) {
         assert.match(
           texts.find(
             ([where]) => where === `${tool}.properties.story.properties.title`,
@@ -190,7 +190,6 @@ void suite("vizmode serve over MCP", () => {
       const { tools } = await client.listTools();
       assert.deepEqual(tools.map((t) => t.name).sort(), [
         "scene_beat",
-        "scene_check",
         "scene_export",
         "scene_feedback",
         "scene_film",
@@ -266,12 +265,12 @@ void suite("vizmode serve over MCP", () => {
         ],
       };
       const check = await client.callTool({
-        name: "scene_check",
-        arguments: beat,
+        name: "scene_beat",
+        arguments: { ...beat, draft: true },
       });
       assert.match(
         textOf(check),
-        /^ok: the beat would commit with no warnings \(checked as the first beat\)\./,
+        /^ok: draft d[0-9a-f]{6} would commit with no warnings \(checked as the first beat\)\. Commit it: scene_beat \{"commit": "d[0-9a-f]{6}"\}\./,
       );
       assert.ok(
         ((check.content ?? []) as Content[]).some((c) => c.type === "image"),
@@ -279,8 +278,9 @@ void suite("vizmode serve over MCP", () => {
       // An anchor said twice is told in a note, not warned of.
       const twice = textOf(
         await client.callTool({
-          name: "scene_check",
+          name: "scene_beat",
           arguments: {
+            draft: true,
             script: [
               { say: "A dot, and then a dot beside it." },
               {
@@ -293,10 +293,17 @@ void suite("vizmode serve over MCP", () => {
       );
       assert.match(
         twice,
-        /^ok: the beat would commit with no warnings .*\nnote: step 2 \(add "dot"\): "at": "dot" bound to its first of 2 in line l1, /,
+        /^ok: draft d[0-9a-f]{6} would commit with no warnings .*\nnote: step 2 \(add "dot"\): "at": "dot" bound to its first of 2 in line l1, /,
       );
       assert.doesNotMatch(twice, /warning:/);
-      // A check commits nothing.
+      // A draft commits nothing, and the scene readout lists it.
+      const empty = textOf(
+        await client.callTool({ name: "scene_get", arguments: {} }),
+      );
+      assert.match(
+        empty,
+        /^drafts \(the user sees none\): d[0-9a-f]{6} \("Here is a dot\.", as the first beat\) · d[0-9a-f]{6} \("A dot, and then a dot beside it\.", as the first beat\); /m,
+      );
       assert.match(
         textOf(await client.callTool({ name: "scene_get", arguments: {} })),
         /empty session/,
@@ -318,7 +325,7 @@ void suite("vizmode serve over MCP", () => {
         textOf(await client.callTool({ name: "scene_get", arguments: {} })),
         /\nstory: "A dot"\nposter: b1 at "dot"\n/,
       );
-      // A check after a rejected beat, as when the two are sent together,
+      // A draft after a rejected beat, as when the two are sent together,
       // says what it was checked after, and that the rejected beat is
       // not in the scene.
       const refused = await client.callTool({
@@ -329,8 +336,9 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.equal(refused.isError, true);
       const after = await client.callTool({
-        name: "scene_check",
+        name: "scene_beat",
         arguments: {
+          draft: true,
           script: [
             { say: "The dot moves." },
             { set: "dot", props: { at: [2, 1] } },
@@ -339,19 +347,20 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(after),
-        /^ok: the beat would commit with no warnings \(checked after b1, the latest committed; the latest scene_beat was rejected, so none of it is in the scene\)\./,
+        /^ok: draft d[0-9a-f]{6} would commit with no warnings \(checked after b1, the latest committed; the latest scene_beat was rejected, so none of it is in the scene\)\./,
       );
       const replaced = await client.callTool({
-        name: "scene_check",
+        name: "scene_beat",
         arguments: {
           ...beat,
+          draft: true,
           replace: "b1",
           script: [{ say: "Nope." }, { pulse: "zzz" }],
         },
       });
       assert.match(
         textOf(replaced),
-        /^would be rejected \(checked in place of b1; the latest scene_beat was rejected, so none of it is in the scene\):/,
+        /^draft d[0-9a-f]{6} would be rejected \(checked in place of b1; the latest scene_beat was rejected, so none of it is in the scene\):/,
       );
       // Some clients show a model only the structured result, so it
       // carries the warnings, the note and the readout too.
@@ -619,12 +628,12 @@ void suite("vizmode serve over MCP", () => {
         ],
       };
       const check = await client.callTool({
-        name: "scene_check",
-        arguments: fix,
+        name: "scene_beat",
+        arguments: { ...fix, draft: true },
       });
       assert.match(
         textOf(check),
-        /^ok: the beat would replace b2 with no warnings, and the beats after it still work with it \(checked in place of b2, after b1\)\. Commit it: scene_beat \{"checked": "c[0-9a-f]{6}"\}\. Its end:/,
+        /^ok: draft d[0-9a-f]{6} would replace b2 with no warnings, and the beats after it still work with it \(checked in place of b2, after b1\)\. Commit it: scene_beat \{"commit": "d[0-9a-f]{6}"\}\. Its end:/,
       );
       const replaced = await client.callTool({
         name: "scene_beat",
@@ -659,7 +668,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(removed),
-        /^ok: removed b4; the viewer no longer shows it, and the next beat you commit becomes b4\.\n\nsession: edit\nstory: untitled[^\n]*\ncategory: none; [^\n]*\nscene "main" after b3 \(3 beats\)/,
+        /^ok: removed b4; the viewer no longer shows it, and the next beat you commit becomes b4\.\n\nsession: edit\nstory: untitled[^\n]*\ncategory: none; [^\n]*\ndrafts \(the user sees none\): d[0-9a-f]{6} \("Another, further right\.", in place of b2; b2 was replaced and b4 was removed since, so its commit checks it again\); [^\n]*\nscene "main" after b3 \(3 beats\)/,
       );
     } finally {
       await client.close();
@@ -721,7 +730,7 @@ void suite("vizmode serve over MCP", () => {
         textOf(missing),
         'beat: there is no beat "b4"; the beats are b1 to b1',
       );
-      // Tried with scene_check, then committed with the same edits.
+      // Drafted, then committed with the same edits sent again.
       const patch = {
         replace: "b1",
         edits: [
@@ -730,12 +739,12 @@ void suite("vizmode serve over MCP", () => {
         ],
       };
       const check = await client.callTool({
-        name: "scene_check",
-        arguments: patch,
+        name: "scene_beat",
+        arguments: { ...patch, draft: true },
       });
       assert.match(
         textOf(check),
-        /^ok: the beat would replace b1 with no warnings, and the beats after it still work with it \(checked in place of b1\)\./,
+        /^ok: draft d[0-9a-f]{6} would replace b1 with no warnings, and the beats after it still work with it \(checked in place of b1\)\./,
       );
       const committed = await client.callTool({
         name: "scene_beat",
@@ -997,7 +1006,6 @@ void suite("vizmode serve over MCP", () => {
         )?.ui?.resourceUri;
       assert.equal(uri("scene_show"), "ui://vizmode/scene.html");
       assert.equal(uri("scene_beat"), undefined);
-      assert.equal(uri("scene_check"), undefined);
 
       // The first reply: one scene_show, then two beats.
       const first = await show();
@@ -1180,9 +1188,23 @@ export default component({
         },
       });
       assert.equal(committed.isError ?? false, false, textOf(committed));
-      const sweep = await c.callTool({
-        name: "scene_check",
+      // A sweep draws a draft's picture; a commit draws none.
+      const unswept = await c.callTool({
+        name: "scene_beat",
         arguments: {
+          script: [{ say: "It turns." }],
+          sweep: { s: [0.1, 0.35, 0.6] },
+        },
+      });
+      assert.equal(unswept.isError, true);
+      assert.match(
+        textOf(unswept),
+        /^error: sweep: draws a draft's picture, and a commit draws none; send it beside "draft": true/m,
+      );
+      const sweep = await c.callTool({
+        name: "scene_beat",
+        arguments: {
+          draft: true,
           script: [{ say: "It turns." }],
           sweep: { s: [0.1, 0.35, 0.6] },
         },
@@ -1196,8 +1218,9 @@ export default component({
       );
       // The middle of a beat, and the parts a node draws, before commit.
       const moments = await c.callTool({
-        name: "scene_check",
+        name: "scene_beat",
         arguments: {
+          draft: true,
           script: [
             { say: "It turns once, and stops." },
             { animate: "s", to: 1, over: "line" },

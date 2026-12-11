@@ -1,7 +1,7 @@
 /**
  * A beat sent again as it is, `{"replace": "b1"}` with no edits, to
- * draw it with the components as they stand now: a later beat's, or a
- * check's pending ones. It commits only when a component it draws
+ * draw it with the components as they stand now: a later beat's, never
+ * a draft's, which are its own until it commits. It commits only when a component it draws
  * changed since it was committed, and is refused, saying nothing would
  * change, otherwise. With "story" beside it, the beat commits as it is,
  * its components too, with the story's fields set.
@@ -67,7 +67,7 @@ void suite('scene_beat {"replace": "b1"} with no edits', () => {
       /b1 would look different with the new one, so it keeps the Disc/,
     );
     for (const refresh of [{ replace: "b1" }, { replace: "b1", edits: [] }]) {
-      const checked = await s.check(refresh);
+      const checked = await s.draft({ ...refresh, draft: true });
       assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
     }
     const r = ok(await s.submit({ replace: "b1" }));
@@ -154,16 +154,23 @@ export default component({
     assert.match(at("b1"), /teal/);
   });
 
-  void test("takes a component a check left pending", async () => {
+  void test("takes a component a draft changed once the draft commits, never before", async () => {
     const s = await session();
     ok(await s.submit(B1));
-    const pending = await s.check({
+    const drafted = await s.draft({
+      draft: true,
       library: {
         Disc: { edits: [{ old: 'fill: "teal"', new: 'fill: "red"' }] },
       },
       script: [{ say: "Red now." }],
     });
-    assert.ok(pending.ok, pending.ok ? "" : pending.errors.join("\n"));
+    assert.ok(drafted.ok, drafted.ok ? "" : drafted.errors.join("\n"));
+    // The draft's Disc is its own: b1 has nothing new to draw with.
+    assert.match(
+      errorsOf(await s.submit({ replace: "b1", edits: [] })),
+      /nothing would change/,
+    );
+    ok(await s.submit({ commit: drafted.draft!.id }));
     ok(await s.submit({ replace: "b1", edits: [] }));
     const b1 = s.record.beats[0]!;
     assert.match(s.record.libraries[b1.library - 1]!.sources.Disc!, /red/);
@@ -174,7 +181,8 @@ export default component({
     ok(await s.submit(B1));
     ok(await s.submit(B2));
     const before = s.record.beats.map((b) => ({ ...b }));
-    const checked = await s.check({
+    const checked = await s.draft({
+      draft: true,
       replace: "b1",
       story: { title: "Discs" },
     });
@@ -220,7 +228,7 @@ export default component({
       /^replace: b1 would commit as it is: it draws none of the story's own components, so nothing would change; to change it, send "edits" to it or the whole beat, or "story" beside "replace" to change the story's fields$/,
     );
     assert.match(
-      errorsOf(await s.check({ replace: "b1", edits: [] })),
+      errorsOf(await s.draft({ replace: "b1", edits: [], draft: true })),
       /nothing would change/,
     );
   });

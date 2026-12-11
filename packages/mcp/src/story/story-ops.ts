@@ -116,18 +116,18 @@ function storeOf(context: Story.Context): SessionStore {
       StorySql.deleteEvents(context.sql, ref);
       return Promise.resolve();
     },
-    // In storage, not memory: the object may be evicted between a check
-    // and the beat that commits what it checked.
-    loadPending: () =>
-      Promise.resolve(StorySql.selectPending(context.sql, ref)),
-    savePending: (pending) => {
-      StorySql.replacePending(context.storage, ref, pending);
+    // In storage, not memory: the object may be evicted between
+    // scene_new carrying components in and the beat that commits them.
+    loadCarried: () =>
+      Promise.resolve(StorySql.selectCarried(context.sql, ref)),
+    saveCarried: (carried) => {
+      StorySql.replaceCarried(context.storage, ref, carried);
       return Promise.resolve();
     },
-    // The checks held likewise, for scene_beat's "checked".
-    loadChecks: () => Promise.resolve(StorySql.selectChecks(context.sql, ref)),
-    saveChecks: (checks) => {
-      StorySql.replaceChecks(context.storage, ref, checks);
+    // The drafts likewise, between a draft and its commit.
+    loadDrafts: () => Promise.resolve(StorySql.selectDrafts(context.sql, ref)),
+    saveDrafts: (drafts) => {
+      StorySql.replaceDrafts(context.storage, ref, drafts);
       return Promise.resolve();
     },
   };
@@ -479,7 +479,7 @@ export async function fork(
   if (
     c.everCommitted !== 0 ||
     c.named !== 0 ||
-    c.beats + c.libraries + c.images + c.pending > 0
+    c.beats + c.libraries + c.images + c.carried + c.drafts > 0
   ) {
     throw new HttpError(409, "a fork goes only into a new explainer");
   }
@@ -712,17 +712,17 @@ export function touch(access: StoryContextAccess): void {
  * nothing reached it for `draftIdleMs`.
  *
  * Nothing made means no beat was ever committed (a reset does not undo
- * that), and it holds no component, pending check, picture, narration,
- * title, description or poster. Such an explainer is what a
+ * that), and it holds no component, carried component, draft, picture,
+ * narration, title, description or poster. Such an explainer is what a
  * conversation's first tool call makes before it commits anything, or
  * what scene_new made; it shows nothing, so its name is all that is
  * lost, and a call naming it is told to start anew. Nothing shared or
  * published is ever one: sharing asks for a beat.
  *
- * An abandoned one is a draft: a component checked, a library or a
- * picture, in a story that never showed a beat. The person's list never
- * shows it, so they can neither see nor delete it, and after a long
- * idle its conversation is long over: it is deleted as any story is.
+ * An abandoned one was begun: a draft, a library or a picture, in a
+ * story that never showed a beat. The person's list never shows it, so
+ * they can neither see nor delete it, and after a long idle its
+ * conversation is long over: it is deleted as any story is.
  */
 export function emptiness(
   access: StoryContextAccess,
@@ -738,7 +738,7 @@ export function emptiness(
   const last = Math.max(c.touched ?? 0, Date.parse(c.created));
   if (
     c.named !== 0 ||
-    c.libraries + c.images + c.pending > 0 ||
+    c.libraries + c.images + c.carried + c.drafts > 0 ||
     MediaSql.holdsAny(context.sql, context.entity)
   ) {
     return now - last < draftIdleMs ? "kept" : "abandoned";

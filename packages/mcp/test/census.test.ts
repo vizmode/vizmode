@@ -535,15 +535,16 @@ void suite(
       const eve = await h.signedIn("eve.census@example.com");
       const made = await call(eve.client, "scene_new", {});
       assert.equal(made.isError, false, made.text);
-      const checked = await call(eve.client, "scene_check", {
+      const drafted = await call(eve.client, "scene_beat", {
         session: sessionOf(made.text),
+        draft: true,
         library: { Ring: RING },
         script: [
           { say: "Three rings." },
           { add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } } },
         ],
       });
-      assert.equal(checked.isError, false, checked.text);
+      assert.equal(drafted.isError, false, drafted.text);
       const counted = await h.stats();
       assert.ok(counted.stories.stories >= before.stories.stories + 2);
       assert.equal(counted.stories.shown, before.stories.shown + 1);

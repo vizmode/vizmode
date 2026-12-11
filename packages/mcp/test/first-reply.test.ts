@@ -8,7 +8,7 @@
  * A 2025 client's conversation keeps its explainer by its MCP session.
  * A 2026 client has none, and names its explainer by the "session" its
  * calls pass. Where it shows views, only scene_show (or scene_new)
- * starts a story: a beat, check or picture naming none is refused,
+ * starts a story: a beat, draft or picture naming none is refused,
  * whenever it comes, and makes nothing (#198). A client that shows no
  * view starts its explainer with its first call, as before.
  *
@@ -75,9 +75,9 @@ void suite(
         const viewed = sessionOf(shown.text);
         assert.equal(shown.structured?.["session"], viewed);
 
-        // After it: still refused, beat and check alike.
-        for (const tool of ["scene_beat", "scene_check"]) {
-          const unnamed = await call(p.client, tool, BEAT);
+        // After it: still refused, beat and draft alike.
+        for (const args of [BEAT, { ...BEAT, draft: true }]) {
+          const unnamed = await call(p.client, "scene_beat", args);
           assert.equal(unnamed.isError, true, unnamed.text);
           assert.match(unnamed.text, REFUSED);
         }

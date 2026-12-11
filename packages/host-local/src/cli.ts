@@ -7,15 +7,18 @@
  *     vizmode view [-s session] [--port 4777]
  *         serve the viewer for sessions on disk, without MCP
  *     vizmode beat <beat.json|-|{json}>  [--replace b2] [-s session]
- *         validate and commit a beat, after the latest or in place of b2
- *     vizmode check <beat.json|-> [--replace b2] [-o end.png] [-s session]
- *                   [--sweep name=v1,v2,... ... | --at word,word,...]
- *                   [--parts node,node,...] [--region x0,y0,x1,y1]
- *         validate only, and draw the end, or a sheet of the end at
- *         each swept param value, or of the beat as each word begins
- *         and at its end; --parts lists every keyed part the nodes
- *         draw where the beat ends; --region draws only that part of
- *         the frame, enlarged, in each picture
+ *         validate and commit a beat, after the latest or in place of
+ *         b2; {"commit": "d3f9a2b"} commits a draft, as scene_beat does
+ *     vizmode beat --draft <beat.json|-|{json}> [--replace b2] [-o end.png]
+ *                  [--sweep name=v1,v2,... ... | --at word,word,...]
+ *                  [--parts node,node,...] [--region x0,y0,x1,y1]
+ *                  [-s session]
+ *         keep the beat as a draft, and draw its end, or a sheet of the
+ *         end at each swept param value, or of the beat as each word
+ *         begins and at its end; {"draft": "d3f9a2b", "edits": [...]}
+ *         revises that draft instead; --parts lists every keyed part
+ *         the nodes draw where the beat ends; --region draws only that
+ *         part of the frame, enlarged, in each picture
  *     vizmode remove <b3> [-s session]   take back the latest beat
  *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
  *                   [--param name=value ...] [--sweep name=v1,v2,... ...]
@@ -66,9 +69,9 @@
  *         needs ffmpeg
  *
  * Sessions live under ~/.vizmode/sessions (or $VIZMODE_HOME/sessions).
- * Without -o, check, frame, film and export write into a new temporary
- * folder and print the file's path, so nothing lands where the command
- * ran.
+ * Without -o, beat --draft, frame, film and export write into a new
+ * temporary folder and print the file's path, so nothing lands where
+ * the command ran.
  */
 
 import fs from "node:fs/promises";
@@ -109,6 +112,7 @@ const { values, positionals } = parseArgs({
     out: { type: "string", short: "o" },
     beat: { type: "string" },
     replace: { type: "string" },
+    draft: { type: "boolean" },
     step: { type: "string" },
     width: { type: "string" },
     "no-speech": { type: "boolean" },
@@ -153,7 +157,7 @@ async function open(): Promise<Session> {
   return Session.open(sessionId, host);
 }
 
-/** `--sweep st=3.5,3.56` as scene_check takes it: {"st": [3.5, 3.56]}. */
+/** `--sweep st=3.5,3.56` as a draft takes it: {"st": [3.5, 3.56]}. */
 function parseSweep(
   given: readonly string[],
 ): Record<string, (number | boolean)[]> {
@@ -204,13 +208,23 @@ async function runCommand(): Promise<void> {
       if (arg === undefined) {
         fail("usage: vizmode beat <beat.json|-|{json}>");
       }
+      const input = await readInput(arg);
+      if (
+        values.draft === true ||
+        (typeof input === "object" && input !== null && "draft" in input)
+      ) {
+        await runDraft(input);
+        break;
+      }
       const session = await open();
       const t0 = performance.now();
-      const result = await session.submit(await readInput(arg));
+      const result = await session.submit(input);
       const ms = Math.round(performance.now() - t0);
       if (result.ok) {
         const did = result.replaced === undefined ? "committed" : "replaced";
-        console.log(`ok: ${did} ${result.beat} in ${ms} ms`);
+        const from =
+          result.draft === undefined ? "" : `, draft ${result.draft.id}`;
+        console.log(`ok: ${did} ${result.beat}${from} in ${ms} ms`);
         for (const f of result.faults ?? []) {
           console.log(`fault after the commit: ${f}`);
         }
@@ -242,54 +256,6 @@ async function runCommand(): Promise<void> {
           console.log(`warning: ${w}`);
         }
         process.exitCode = 1;
-      }
-      break;
-    }
-    case "check": {
-      if (arg === undefined) {
-        fail("usage: vizmode check <beat.json|-|{json}> [-o end.png]");
-      }
-      const session = await open();
-      const input = await readInput(arg);
-      const result = await session.check(
-        typeof input !== "object" || input === null
-          ? input
-          : {
-              ...input,
-              ...(values.sweep === undefined
-                ? {}
-                : { sweep: parseSweep(values.sweep) }),
-              ...(values.at === undefined ? {} : { at: values.at.split(",") }),
-              ...(values.parts === undefined
-                ? {}
-                : { parts: values.parts.split(",") }),
-            },
-        regionOption(),
-      );
-      if (result.ok) {
-        const out = await outPath("check.png");
-        await fs.writeFile(out, result.png);
-        console.log(
-          result.moments !== undefined
-            ? `ok: the beat would commit; it is drawn at ${result.moments.join(", ")} in ${out}`
-            : result.sweep === undefined
-              ? `ok: the beat would commit; its end is drawn in ${out}`
-              : `ok: the beat would commit; its end at ${result.sweep.join("; ")} is drawn in ${out}`,
-        );
-        if (result.parts !== undefined) {
-          console.log(result.parts);
-        }
-        for (const n of result.notes ?? []) {
-          console.log(`note: ${n}`);
-        }
-      } else {
-        for (const e of result.errors) {
-          console.log(`error: ${e}`);
-        }
-        process.exitCode = 1;
-      }
-      for (const w of result.warnings) {
-        console.log(`warning: ${w}`);
       }
       break;
     }
@@ -547,7 +513,7 @@ async function runCommand(): Promise<void> {
     }
     default:
       fail(
-        "usage: vizmode <beat|check|remove|frame|film|export|snapshot|library|category|rename|reset|delete> [options]",
+        "usage: vizmode <beat|remove|frame|film|export|snapshot|library|category|rename|reset|delete> [options]",
       );
   }
 }
@@ -576,6 +542,66 @@ try {
   // this one open.
   if (command !== "serve" && command !== "view") {
     await localEngineProcess().close();
+  }
+}
+
+/**
+ * `vizmode beat --draft`: the beat kept as a draft, or the draft it
+ * names revised, its picture written to a file, as scene_beat with
+ * "draft" does.
+ */
+async function runDraft(input: unknown): Promise<void> {
+  const session = await open();
+  const result = await session.draft(
+    typeof input !== "object" || input === null
+      ? input
+      : {
+          ...("draft" in input ? {} : { draft: true }),
+          ...input,
+          ...(values.sweep === undefined
+            ? {}
+            : { sweep: parseSweep(values.sweep) }),
+          ...(values.at === undefined ? {} : { at: values.at.split(",") }),
+          ...(values.parts === undefined
+            ? {}
+            : { parts: values.parts.split(",") }),
+        },
+    regionOption(),
+  );
+  const named =
+    result.draft === undefined ? "the beat" : `draft ${result.draft.id}`;
+  if (result.ok) {
+    const out = await outPath("draft.png");
+    await fs.writeFile(out, result.png);
+    console.log(
+      result.moments !== undefined
+        ? `ok: ${named} would commit; it is drawn at ${result.moments.join(", ")} in ${out}`
+        : result.sweep === undefined
+          ? `ok: ${named} would commit; its end is drawn in ${out}`
+          : `ok: ${named} would commit; its end at ${result.sweep.join("; ")} is drawn in ${out}`,
+    );
+    if (result.parts !== undefined) {
+      console.log(result.parts);
+    }
+    for (const n of result.notes ?? []) {
+      console.log(`note: ${n}`);
+    }
+  } else {
+    for (const e of result.errors) {
+      console.log(`error: ${e}`);
+    }
+    process.exitCode = 1;
+  }
+  for (const w of result.warnings) {
+    console.log(`warning: ${w}`);
+  }
+  const d = result.draft;
+  if (d !== undefined) {
+    console.log(
+      d.unchanged === true
+        ? `draft ${d.id} is as it was: its edits did not apply`
+        : `kept as draft ${d.id}: vizmode beat '{"commit": "${d.id}"}' commits it`,
+    );
   }
 }
 

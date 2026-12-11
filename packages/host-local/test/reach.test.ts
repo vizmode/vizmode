@@ -135,7 +135,7 @@ void suite("component edits reaching earlier beats", () => {
     );
   });
 
-  void test("a change an earlier beat would show is a note, never a warning that holds a checked commit", async () => {
+  void test("a change an earlier beat would show is a note, never a warning that holds a draft's commit", async () => {
     const { s } = await session();
     ok(
       await s.submit({
@@ -143,16 +143,17 @@ void suite("component edits reaching earlier beats", () => {
         script: [{ say: "A drop." }, DROP],
       }),
     );
-    const checked = await s.check({
+    const checked = await s.draft({
+      draft: true,
       scene: { name: "two" },
       script: [{ say: "Another." }, DROP],
     });
     assert.ok(checked.ok);
-    // The edit beside "checked" makes b1's drop gold: b1 would look
+    // The edit beside "commit" makes b1's drop gold: b1 would look
     // different, so it keeps its teal drop, and the beat commits.
     const r = ok(
       await s.submit({
-        checked: true,
+        commit: checked.draft!.id,
         library: {
           Water: { edits: [{ old: 'fill: "teal"', new: 'fill: "gold"' }] },
         },

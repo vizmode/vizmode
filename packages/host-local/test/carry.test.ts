@@ -112,7 +112,7 @@ void suite("carried nodes", () => {
         { say: "The marker, alone." },
       ],
     };
-    const checked = await s.check(beat);
+    const checked = await s.draft({ ...beat, draft: true });
     assert.equal(checked.ok, true, JSON.stringify(checked));
     await commit(s, beat);
     const frame = s.evaluate(s.scene());

@@ -124,9 +124,9 @@ void suite("a line with <say> markup in a session", () => {
     assert.notEqual(s.record.beats[0]!.lines[0]!.audio, first);
   });
 
-  void test("a check shows the line as the voice will be sent it", async () => {
+  void test("a draft shows the line as the voice will be sent it", async () => {
     const s = await session(new Recorder("ipa"));
-    const r = await s.check(BEAT);
+    const r = await s.draft({ ...BEAT, draft: true });
     assert.equal(r.ok, true);
     assert.ok(r.ok);
     assert.deepEqual(r.spoken, [
