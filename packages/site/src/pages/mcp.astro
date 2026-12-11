@@ -48,18 +48,26 @@ export const prerender = true;
         <p class="name">In Claude</p>
         <ol>
           <li>
-            Open Customize, then Connectors. If VizMode is there from the
-            directory, open it and remove it, so its tools don’t appear twice.
+            If you added VizMode from the directory, remove it first, so its
+            tools don’t appear twice: in Customize, then Connectors, open it
+            and remove it.
           </li>
           <li>
-            Press Add, then Add custom connector. Give it the endpoint, press
-            Continue, then Add.{" "}
-            <a class="vm-link" href={claudeConnectorLink()}>Add to Claude</a>
+            <a class="vm-button" data-variant="primary" href={claudeConnectorLink()}>
+              Add to Claude
+            </a>
+            <p class="dim small">
+              Opens Claude’s Add custom connector, filled in. Press Add.
+            </p>
           </li>
           <li>
             Press Connect, and sign in with the same Google or GitHub account.
           </li>
         </ol>
+        <p class="dim small">
+          By hand: in Customize, then Connectors, press Add, then Add custom
+          connector, and give it the endpoint.
+        </p>
       </div>
     </div>
   </section>
