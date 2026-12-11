@@ -65,8 +65,9 @@ function units(value: unknown, what: string): number {
  * is left of the person's minutes (this month's free ones and those
  * bought), less what other stories hold, and up to what its limit has
  * room for; what is admitted is held until the story reports. Other
- * work is admitted whole or not at all, by its limit alone. A refusal
- * says which stopped it and until when.
+ * work is admitted whole or not at all, by its limit alone. Voice the
+ * person did not ask for by hand is refused while "Narrate new beats"
+ * is off. A refusal says which stopped it and until when.
  */
 export function admit(
   access: UsageContextAccess,
@@ -104,6 +105,21 @@ export function admit(
       updatedAt: now,
     });
     return { granted: amount, hold: null, refusal: null };
+  }
+  if (work.asked !== true && !CreditsOps.narratesNew(access)) {
+    // "Narrate new beats" is off: nothing is held or spent, and the
+    // story's lines show captions until the person narrates it by hand.
+    return {
+      granted: 0,
+      hold: null,
+      refusal: {
+        reason: "off",
+        kind: "voice",
+        limit: 0,
+        until: Number.MAX_SAFE_INTEGER,
+        buy: false,
+      },
+    };
   }
   UsageSql.deleteExpiredHolds(sql, context, now);
   const month = monthOf(now);

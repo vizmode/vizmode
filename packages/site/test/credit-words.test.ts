@@ -32,6 +32,8 @@ import {
   minutesIn,
   minutesLost,
   money,
+  narrateNewHint,
+  narrateNewMenuHint,
   offersBuying,
   outOfMinutes,
   outWords,
@@ -52,6 +54,7 @@ function credits(o: Partial<CreditsView> = {}): CreditsView {
     held: 0,
     state: "ok",
     stories: 4,
+    narrateNew: true,
     billing: true,
     canBuy: true,
     packs: [
@@ -180,16 +183,16 @@ void suite("out of minutes", () => {
     const c = credits();
     assert.equal(
       outWords(c),
-      "Until your free minutes refill or you buy minutes, new lines show captions. Then they’re voiced the next time you open or play their story.",
+      "Until your free minutes refill or you buy minutes, new lines show captions. You can narrate them later from their story’s captions button.",
     );
     assert.equal(
       outWords(c, false),
-      "Until your free minutes refill, new lines show captions. Then they’re voiced the next time you open or play their story.",
+      "Until your free minutes refill, new lines show captions. You can narrate them later from their story’s captions button.",
     );
     // No free minutes at all: no refill to wait for.
     assert.equal(
       outWords(credits({ free: { allowance: 0, used: 0, left: 0 } })),
-      "Until you buy minutes, new lines show captions. Then they’re voiced the next time you open or play their story.",
+      "Until you buy minutes, new lines show captions. You can narrate them later from their story’s captions button.",
     );
   });
 });
@@ -216,12 +219,30 @@ void suite("low, bought, and the account menu", () => {
     );
   });
 
-  void test("bought minutes arrived: here, and when the captioned lines get their voice", () => {
+  void test("bought minutes arrived: here, and how the captioned lines get their voice", () => {
     assert.equal(
       boughtWords(70),
-      "Thank you. Your 70 minutes are here. Lines that showed captions are voiced the next time you open or play their story.",
+      "Thank you. Your 70 minutes are here. New beats are narrated again, and lines that showed captions can be narrated from their story’s captions button.",
     );
     assert.match(boughtWords(null), /^Thank you\. Your minutes are here\. /);
+    // With "Narrate new beats" off, nothing is said of new beats.
+    assert.equal(
+      boughtWords(70, false),
+      "Thank you. Your 70 minutes are here. Lines that showed captions can be narrated from their story’s captions button.",
+    );
+  });
+
+  void test('"Narrate new beats" says what it means as it stands', () => {
+    assert.equal(
+      narrateNewHint(true),
+      "New beats are narrated as they’re made, from your voice minutes.",
+    );
+    assert.equal(
+      narrateNewHint(false),
+      "New beats show captions and use no minutes. Narrate a story from its captions button.",
+    );
+    assert.equal(narrateNewMenuHint(true), "Uses voice minutes");
+    assert.equal(narrateNewMenuHint(false), "New beats show captions");
   });
 
   void test("the menu's reminder only while low or out", () => {

@@ -99,6 +99,12 @@ export interface CreditsView {
   readonly state: "ok" | "low" | "out";
   /** About how many typical stories they narrate. */
   readonly stories: number;
+  /**
+   * "Narrate new beats": whether new beats are narrated as they are
+   * committed. Off, they show captions and spend no minutes, until the
+   * person narrates a story by hand from its player.
+   */
+  readonly narrateNew: boolean;
   /** Whether buying is open: false until Stripe is configured. */
   readonly billing: boolean;
   /** Whether this person may buy: billing is open, and not a work account. */
@@ -219,6 +225,11 @@ export interface BillingService {
     attempt: string | null,
     address: string,
   ): Promise<CodeOutcome>;
+  /**
+   * "Narrate new beats" on or off, for the person signed in; answers
+   * their minutes as they then stand.
+   */
+  setNarrateNew(personId: string, on: boolean): Promise<CreditsView>;
   /** Auto top-up on or off, its pack and its monthly limit. */
   setAutoTopUp(
     personId: string,

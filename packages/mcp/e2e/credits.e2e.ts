@@ -127,7 +127,7 @@ void suite(
       await paid(s, adaId, "pi_e2e_1");
       await page
         .getByText(
-          "Thank you. Your 70 minutes are here. Lines that showed captions are voiced the next time you open or play their story.",
+          "Thank you. Your 70 minutes are here. New beats are narrated again, and lines that showed captions can be narrated from their story’s captions button.",
         )
         .waitFor({ timeout: 40_000 });
       assert.match(
@@ -193,7 +193,7 @@ void suite(
         await account(page, r.site);
         await page
           .getByText(
-            "Until you buy minutes, new lines show captions. Then they’re voiced the next time you open or play their story.",
+            "Until you buy minutes, new lines show captions. You can narrate them later from their story’s captions button.",
           )
           .waitFor();
         await page

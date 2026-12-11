@@ -49,6 +49,7 @@ if (visitor !== undefined) {
       signOut={signOut(env)}
       work={visitor.account === "work" ? { email: visitor.email } : null}
       minutes={menuMinutes(visitor.minutes)}
+      narrateNew={visitor.minutes === undefined ? null : visitor.minutes.narrateNew !== false}
     >
       <span slot="fallback" class="account-pending" aria-hidden="true"></span>
     </AccountMenu>

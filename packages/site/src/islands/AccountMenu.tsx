@@ -17,17 +17,42 @@
  * (packages/site/design/upgrade/DECISIONS.md). It follows the Account
  * page's own changes at once (MINUTES_CHANGED).
  *
+ * "Narrate new beats", a switch, is the menu's one setting, since it
+ * decides what new beats spend: on unless the person turns it off, when
+ * new beats show captions and spend nothing. It sits with Voice minutes
+ * above where to go, and follows the Account page's own changes at
+ * once (NARRATE_CHANGED), as that page follows its.
+ *
  * A work account, signed in by a link from Claude, shows a Work badge
  * beside the button, and its menu opens on the email Claude vouched
  * for, since a browser is in one account at a time and should always
  * say which.
  */
 
-import { AudioLines, LayoutList, LogOut, UserRound } from "lucide-react";
+import {
+  AudioLines,
+  Captions,
+  LayoutList,
+  LogOut,
+  UserRound,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Menu, MenuAction, MenuLabel, MenuSeparator } from "@vizmode/ui/react";
+import {
+  Menu,
+  MenuAction,
+  MenuLabel,
+  MenuSeparator,
+  MenuSwitch,
+} from "@vizmode/ui/react";
+import type { CreditsView } from "../contract/billing.ts";
 import type { MenuMinutes } from "../credit-words.ts";
-import { HANDLE_CHANGED, MINUTES_CHANGED } from "./account-post.ts";
+import { narrateNewMenuHint } from "../credit-words.ts";
+import {
+  HANDLE_CHANGED,
+  MINUTES_CHANGED,
+  NARRATE_CHANGED,
+  postAccount,
+} from "./account-post.ts";
 
 export interface AccountMenuProps {
   /** The signed-in person's handle (the contract's handles.ts); null if the service didn't say. */
@@ -43,6 +68,11 @@ export interface AccountMenuProps {
   readonly work: { readonly email: string } | null;
   /** The voice minutes' badge and row, while low or out; else null. */
   readonly minutes?: MenuMinutes | null;
+  /**
+   * "Narrate new beats" as the person last set it; null where the
+   * service didn't say, when the menu leaves it to the Account page.
+   */
+  readonly narrateNew?: boolean | null;
 }
 
 export default function AccountMenu(props: AccountMenuProps) {
@@ -69,6 +99,35 @@ export default function AccountMenu(props: AccountMenuProps) {
     window.addEventListener(MINUTES_CHANGED, changed);
     return () => window.removeEventListener(MINUTES_CHANGED, changed);
   }, []);
+  const [narrateNew, setNarrateNew] = useState(props.narrateNew ?? null);
+  const [turning, setTurning] = useState(false);
+  // Turned on the Account page, the menu's switch follows at once.
+  useEffect(() => {
+    const changed = (e: Event) => {
+      const next = (e as CustomEvent<unknown>).detail;
+      if (typeof next === "boolean") {
+        setNarrateNew(next);
+      }
+    };
+    window.addEventListener(NARRATE_CHANGED, changed);
+    return () => window.removeEventListener(NARRATE_CHANGED, changed);
+  }, []);
+  // Shown as the service took it, once it has; a post that fails leaves
+  // it as it was.
+  const turn = (on: boolean) => {
+    setTurning(true);
+    postAccount<CreditsView>({ action: "narrate", on: on ? "on" : "off" })
+      .then((c) => {
+        if (typeof c.narrateNew === "boolean") {
+          setNarrateNew(c.narrateNew);
+          window.dispatchEvent(
+            new CustomEvent(NARRATE_CHANGED, { detail: c.narrateNew }),
+          );
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setTurning(false));
+  };
   const work = props.work;
   const named = [
     handle === null ? "Account" : `Account, @${handle}`,
@@ -115,17 +174,26 @@ export default function AccountMenu(props: AccountMenuProps) {
           handle !== null && <MenuLabel>@{handle}</MenuLabel>
         )}
         {minutes !== null && (
-          <>
-            <MenuAction
-              icon={<AudioLines aria-hidden />}
-              href="/account#minutes"
-              hint={minutes.hint}
-            >
-              Voice minutes
-            </MenuAction>
-            <MenuSeparator />
-          </>
+          <MenuAction
+            icon={<AudioLines aria-hidden />}
+            href="/account#minutes"
+            hint={minutes.hint}
+          >
+            Voice minutes
+          </MenuAction>
         )}
+        {narrateNew !== null && (
+          <MenuSwitch
+            icon={<Captions aria-hidden />}
+            checked={narrateNew}
+            busy={turning}
+            hint={narrateNewMenuHint(narrateNew)}
+            onCheckedChange={turn}
+          >
+            Narrate new beats
+          </MenuSwitch>
+        )}
+        {(minutes !== null || narrateNew !== null) && <MenuSeparator />}
         <MenuAction icon={<LayoutList aria-hidden />} href="/mine">
           My stories
         </MenuAction>
