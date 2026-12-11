@@ -713,6 +713,10 @@ export const plotCurve = z.object({
   width: z.number().positive().optional(),
   /** Text placed at the curve's visible end, in its color. */
   label: z.string().optional(),
+  /** The side of the end the label takes; else the clearest. */
+  labelSide: z.enum(["right", "left", "above", "below"]).optional(),
+  /** A place of the label's own, in the plot's x and y. */
+  labelAt: pointSchema.optional(),
   /** Flat between jumps, rising or falling straight at each. */
   steps: z.boolean().optional(),
   /** A dot at each point of a series: true, or the dots' radius. */

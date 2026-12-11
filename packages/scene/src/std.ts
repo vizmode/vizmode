@@ -138,7 +138,7 @@ import { elementsOf, madeBy, makerOf } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { evaluate as evalExpr, formatNumber, parse } from "./expr.ts";
 import type { Box as Extent, Vec } from "./geometry.ts";
-import { besideLine, boxHeight, boxWidth, intersects } from "./geometry.ts";
+import { besideLine, boxHeight, boxWidth } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
 import type { OverContext, PlotCurve, PlotSpace } from "./plotting.ts";
@@ -158,6 +158,7 @@ import {
   plotRegion,
   plotSpace,
 } from "./plotting.ts";
+import { LEGEND_CORNERS, grow, plotLabels, samplePath } from "./plot-labels.ts";
 
 export { camera3d };
 
@@ -2069,12 +2070,26 @@ const plotProps = z.object({
   yFormat: z.record(z.string(), z.unknown()).optional(),
   asymptotes: z.array(plotAsymptote).optional(),
   bars: z.array(plotBar).optional(),
+  /**
+   * Lists the labeled curves in a key inside the plot, in place of
+   * labels at their ends: true for the first corner clear of the
+   * curves, or the corner to take.
+   */
+  legend: z.union([z.boolean(), z.enum(LEGEND_CORNERS)]).optional(),
 });
 
 const Plot = component({
   describe:
-    'Axes with curves plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "name"?, "color"?, "from"?, "to"?, "dash"?, "width"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end; "steps": true draws a step function such as "primepi(x)" with its jumps exact. Instead of "f", an entry may be a curve in t, {"x": "cos(t)", "y": "sin(t)", "t": [0, 6.283]} or {"xy": "zeta([0.5, t])", "t": [0, 40]}, whose from and to are values of t; or a series of points computed elsewhere, {"data": [[1, 0.5], [2, 1.2], …], "steps"?, "dots"?: true or a radius, "line"?: false}. regions (by name) shade the plot in its own x and y: {"x": [0, 1]} a strip, {"y": [a, b]} a band, {"above": 3} or {"below": "x^2"} one side of a value, formula or series, {"between": ["sin(x)", 0]} the area between two; limits given together all hold; "color", "opacity" (0.25), "label", "labelAt" [x, y]. xLog or yLog: true make an axis logarithmic, with ticks at powers of ten. xTicks and yTicks place ticks at chosen values, [7, {"value": 365, "label": "1 year"}]. xFormat and yFormat write the numbers on the ticks as format() does: {"style": "currency", "compact": true} reads "$20K", {"style": "percent"} "5%"; "style" is "number", "currency" or "percent", "digits" after the point (those the step shows unless given), "compact": true, "currency" ("USD"). xAxisAt ("bottom", "top" or a y) and yAxisAt ("left", "right" or an x) move an axis off 0. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; a point with "on": a curve\'s name and an "x" sits on that curve, its y read as the curve is drawn; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). asymptotes: [{"y": -400, "label"?}] are dashed lines, and one off the range is drawn past the edge across a break in the axis. bars: [{"y": 2, "to": 90, "label"?, "from"?, "name"?}] run across from the y axis (or {"x", "to"} up from the x axis), from the low end of a log axis. Parts: each point, bar and asymptote by name. Anchors: origin, and each point by name (@plot.a).',
+    'Axes with curves plotted on them, centered on 0,0. f is a formula in x and the scene\'s params, such as "lr * x^2", or a list of them. Curves are clipped to the x and y ranges, and from and to draw them only over part of x: to: {"$": "t"} reveals them as t animates. An entry of f may be {"f", "name"?, "color"?, "from"?, "to"?, "dash"?, "width"?, "label"?} to give one curve its own color, reveal, dashes and a label at its visible end, kept inside the axes and in the order of the curves\' ends, with a leader where it must stand off; "labelSide" ("right", "left", "above", "below") or "labelAt" [x, y] places one, and "legend": true (or a corner, "top right") lists the labeled curves in a key instead; "steps": true draws a step function such as "primepi(x)" with its jumps exact. Instead of "f", an entry may be a curve in t, {"x": "cos(t)", "y": "sin(t)", "t": [0, 6.283]} or {"xy": "zeta([0.5, t])", "t": [0, 40]}, whose from and to are values of t; or a series of points computed elsewhere, {"data": [[1, 0.5], [2, 1.2], …], "steps"?, "dots"?: true or a radius, "line"?: false}. regions (by name) shade the plot in its own x and y: {"x": [0, 1]} a strip, {"y": [a, b]} a band, {"above": 3} or {"below": "x^2"} one side of a value, formula or series, {"between": ["sin(x)", 0]} the area between two; limits given together all hold; "color", "opacity" (0.25), "label", "labelAt" [x, y]. xLog or yLog: true make an axis logarithmic, with ticks at powers of ten. xTicks and yTicks place ticks at chosen values, [7, {"value": 365, "label": "1 year"}]. xFormat and yFormat write the numbers on the ticks as format() does: {"style": "currency", "compact": true} reads "$20K", {"style": "percent"} "5%"; "style" is "number", "currency" or "percent", "digits" after the point (those the step shows unless given), "compact": true, "currency" ("USD"). xAxisAt ("bottom", "top" or a y) and yAxisAt ("left", "right" or an x) move an axis off 0. xLabel and yLabel are plain text; wrap TeX in dollars for math: "$\\\\theta$". points (by name) and lines are given in the plot\'s own x/y, so they sit exactly on its curves; a point with "on": a curve\'s name and an "x" sits on that curve, its y read as the curve is drawn; lines are clipped to the plot, points outside it are not drawn, and extend: true draws the whole line through two points (a secant or tangent). asymptotes: [{"y": -400, "label"?}] are dashed lines, and one off the range is drawn past the edge across a break in the axis. bars: [{"y": 2, "to": 90, "label"?, "from"?, "name"?}] run across from the y axis (or {"x", "to"} up from the x axis), from the low end of a log axis. Parts: each point, bar and asymptote by name. Anchors: origin, and each point by name (@plot.a).',
   props: plotProps,
+  // Curve labels are laid out at rest and kept (plot-labels.ts); a plot
+  // with none makes no such choice.
+  steady: (props) => {
+    const f = (props as { f?: unknown } | undefined)?.f;
+    return (Array.isArray(f) ? f : [f]).some(
+      (e) => typeof e === "object" && e !== null && "label" in e,
+    );
+  },
   render: (p, ctx) => {
     for (const axis of ["x", "y"] as const) {
       const log = p[`${axis}Log`] === true;
@@ -2272,6 +2287,36 @@ const Plot = component({
     const asymptotes =
       p.asymptotes === undefined ? [] : [drawAsymptotes(p.asymptotes, over)];
     const bars = p.bars === undefined ? [] : [drawBars(p.bars, over)];
+    const labels = plotLabels({
+      entries,
+      curves,
+      solid: [a.el, ...asymptotes, ...bars],
+      // A point's dot and its label, each on its own, so a curve label
+      // may stand under a label raised above its dot.
+      blocks: () =>
+        points.flatMap((el) => {
+          const dot = el.props as { at: Vec; r: number; labelSide: string };
+          const [x, y] = dot.at;
+          const r = dot.r;
+          const whole = ctx.measure(el);
+          const label: Extent =
+            dot.labelSide === "above"
+              ? { ...whole, y0: y + r }
+              : dot.labelSide === "below"
+                ? { ...whole, y1: y - r }
+                : dot.labelSide === "left"
+                  ? { ...whole, x1: x - r }
+                  : { ...whole, x0: x + r };
+          return [{ x0: x - r, y0: y - r, x1: x + r, y1: y + r }, label];
+        }),
+      lines,
+      width: p.width,
+      height: p.height,
+      map: (x, y) => space.map(x, y),
+      legend: p.legend,
+      name: (i) => (Array.isArray(p.f) ? `f[${i}]` : "f"),
+      ctx,
+    });
     return [
       ...(p.regions === undefined ? [] : [drawRegions(p.regions, space, ctx)]),
       ...bars,
@@ -2281,13 +2326,7 @@ const Plot = component({
       ...dots,
       group({ key: "lines" }, lines),
       group({ key: "points" }, points),
-      ...curveLabels(
-        entries,
-        curves,
-        [a.el, ...asymptotes, ...bars, ...points],
-        lines,
-        ctx,
-      ),
+      ...labels,
     ];
   },
   anchors: (p, ctx) => {
@@ -2530,8 +2569,7 @@ const LABEL_SIDES = ["above", "right", "below", "left"] as const;
  * one between nodes, and a curve through the point itself may graze
  * the label's near end, where it leaves the point. Every crossed label
  * is named, with a side where nothing crosses when there is one. A
- * curve's own label is placed clear of every curve already, and is not
- * checked.
+ * curve's own label is checked where it is laid out (plot-labels.ts).
  */
 function crossedLabels(
   p: PlotProps,
@@ -2698,164 +2736,6 @@ function letterInk(el: TextElement, box: Extent, ctx: RenderContext): Extent[] {
     out.push(
       ctx.ink({ ...el, text: ch, align: "left", at: [box.x0 + advance, y] }),
     );
-  }
-  return out;
-}
-
-const CURVE_LABEL_SIZE = 0.3;
-/** How far a curve's label stands off the curve's end. */
-const CURVE_LABEL_GAP = 0.14;
-/** The clearance a label keeps from what it must not touch. */
-const CURVE_LABEL_CLEAR = 0.05;
-
-/**
- * Labels at the visible ends of the curves that have one, in their
- * colors. Each goes to the first place around its curve's end that
- * clears the axes, their labels and numbers, the points, and the labels
- * placed before it, and among those to the one crossing the fewest
- * curves and lines. To the right of the end comes first, as a textbook
- * labels a curve, then above or below it, then the left, then stepped
- * up or down on the right. A curve with nothing drawn has no label.
- */
-function curveLabels(
-  entries: readonly PlotCurve[],
-  curves: readonly PathElement[],
-  solid: readonly Element[],
-  lines: readonly Element[],
-  ctx: RenderContext,
-): TextElement[] {
-  if (entries.every((c) => c.label === undefined)) {
-    return [];
-  }
-  const blocked: Extent[] = [];
-  const block = (el: Element) => {
-    // Each part of an untransformed group is blocked on its own, so
-    // the space between the axes stays open.
-    if (
-      el.kind === "group" &&
-      el.at === undefined &&
-      el.scale === undefined &&
-      el.rotate === undefined
-    ) {
-      el.children.forEach(block);
-    } else {
-      blocked.push(grow(ctx.measure(el), CURVE_LABEL_CLEAR));
-    }
-  };
-  solid.forEach(block);
-  const crossed: Vec[] = [...curves, ...lines].flatMap((el) =>
-    el.kind === "path" && typeof el.d !== "string" ? samplePath(el.d) : [],
-  );
-  const out: TextElement[] = [];
-  entries.forEach((entry, i) => {
-    const d = curves[i]!.d;
-    const last = typeof d === "string" ? undefined : d.at(-1)?.pts;
-    if (entry.label === undefined || last === undefined) {
-      return;
-    }
-    const end: Vec = [last.at(-2)!, last.at(-1)!];
-    const shape = text(entry.label, {
-      size: CURVE_LABEL_SIZE,
-      align: "left",
-      valign: "middle",
-    });
-    const own = ctx.measure(shape);
-    const w = boxWidth(own);
-    const h = boxHeight(own);
-    const g = CURVE_LABEL_GAP;
-    const d1 = g * 0.7;
-    type Spot = readonly [
-      Vec,
-      "left" | "center" | "right",
-      "middle" | "top" | "bottom",
-    ];
-    const spots: Spot[] = [
-      [[g, 0], "left", "middle"],
-      [[d1, d1], "left", "bottom"],
-      [[d1, -d1], "left", "top"],
-      [[0, g], "center", "bottom"],
-      [[0, -g], "center", "top"],
-      [[-d1, d1], "right", "bottom"],
-      [[-d1, -d1], "right", "top"],
-      [[-g, 0], "right", "middle"],
-      ...[1, -1, 2, -2, 3, -3].map((k): Spot => [
-        [g, k * (h + CURVE_LABEL_CLEAR)],
-        "left",
-        "middle",
-      ]),
-    ];
-    let best: { spot: Spot; box: Extent; cost: number } | undefined;
-    for (const spot of spots) {
-      const [off, align, valign] = spot;
-      const x = end[0] + off[0];
-      const y = end[1] + off[1];
-      const x0 = align === "left" ? x : align === "center" ? x - w / 2 : x - w;
-      // A middle-aligned box sits about the line's own middle, which
-      // the measured box gives.
-      const y0 =
-        valign === "middle" ? y + own.y0 : valign === "bottom" ? y : y - h;
-      const box = { x0, y0, x1: x0 + w, y1: y0 + h };
-      const hits = blocked.filter((b) => intersects(b, box)).length;
-      const crossing = crossed.filter(
-        ([px, py]) =>
-          px >= box.x0 && px <= box.x1 && py >= box.y0 && py <= box.y1,
-      ).length;
-      const cost = hits * 1000 + crossing;
-      if (best === undefined || cost < best.cost) {
-        best = { spot, box, cost };
-      }
-      if (cost === 0) {
-        break;
-      }
-    }
-    const [off, align, valign] = best!.spot;
-    blocked.push(grow(best!.box, CURVE_LABEL_CLEAR));
-    out.push(
-      text(entry.label, {
-        key: `f${i}-label`,
-        size: CURVE_LABEL_SIZE,
-        color: curves[i]!.color ?? "ink",
-        at: [end[0] + off[0], end[1] + off[1]],
-        align,
-        valign,
-      }),
-    );
-  });
-  return out;
-}
-
-function grow(b: Extent, by: number): Extent {
-  return { x0: b.x0 - by, y0: b.y0 - by, x1: b.x1 + by, y1: b.y1 + by };
-}
-
-/** Points along a path, about every tenth of a unit, to test boxes against. */
-function samplePath(path: Path): Vec[] {
-  const out: Vec[] = [];
-  for (const sub of path) {
-    const p = sub.pts;
-    out.push([p[0]!, p[1]!]);
-    for (let i = 2; i + 5 < p.length; i += 6) {
-      const x0 = p[i - 2]!;
-      const y0 = p[i - 1]!;
-      const x3 = p[i + 4]!;
-      const y3 = p[i + 5]!;
-      const n = Math.min(
-        50,
-        Math.max(1, Math.ceil(Math.hypot(x3 - x0, y3 - y0) / 0.1)),
-      );
-      for (let k = 1; k <= n; k++) {
-        const t = k / n;
-        const u = 1 - t;
-        const a = u * u * u;
-        const b = 3 * u * u * t;
-        const c = 3 * u * t * t;
-        const e = t * t * t;
-        out.push([
-          a * x0 + b * p[i]! + c * p[i + 2]! + e * x3,
-          a * y0 + b * p[i + 1]! + c * p[i + 3]! + e * y3,
-        ]);
-      }
-    }
   }
   return out;
 }
