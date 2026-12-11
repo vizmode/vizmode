@@ -2266,3 +2266,79 @@ Branch `issue-193-lint-overlap`, from main at 53bd3bdd (#192). Each case is rebu
 **Tests:** `overlap.test.ts` has 14, two of them an add's overlap. Two fixtures drew past their own bounds() and now say so, so their bounds were widened to hold the drawing: the tube in `causes.test.ts`, whose label ran 0.26 past, and the swinging corner in `session.test.ts`, whose bounds now hold the whole swing. No pinned message changed.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,383 tests: 3,381 passed, 1 was skipped, and 1 failed, `view-limit.test.ts`'s "Claude's calls past MCP_LIMIT are refused", a rate-limit test under the suite's load ("MCP_LIMIT refused some"). It passed alone, 2 of 2, and in the run before. No test reached ElevenLabs or Anthropic.
+
+## Plot curve labels that never move the plot's box, in the curves' order (#196; 2026-12-11)
+
+From "Compound interest vs. inflation" (0ef5b0ad, its third of five points, "the single most useful fix for this story"). Branch `issue-196-plot-labels`, from c812b4b5 and rebased on b3d5f682.
+
+**What it cost.** As r animated to 0, the three curve labels collided at the right edge. The placement (the first clear spot around each end, in a fixed order of spots, one label at a time) put "real value" under the x axis's "years". That grew the plot's box, the plot moved up, and the Math above it ran into the title. The warning named the Math and the title, and tracing it took three checks. In the committed beats "real value" sat above "balance" while its curve ran below.
+
+**First pass, set aside.** The first design kept every label inside the axes. Review of its frames found it made common plots worse:
+- in the compound-interest end, "real value" sat on its own dashed line, crossed by the balance line;
+- in a fan of powers, three labels moved left of the fan, with leaders across other curves.
+
+The issue's two requirements are a box that never changes and labels in the curves' order. Inside-only was more than either asked.
+
+**The design: direct labeling beside the axes** (`plot-labels.ts`):
+- **The labels' room.** A curve that ends at the axes' right edge (within 0.1) is labeled beside the axes, 0.2 right of them, level with its end. That room is held in the plot's box from the start, by a stroke of no width, which draws no mark. It is as wide as the widest label that could stand there: every label with no `labelSide` or `labelAt`. So the box is the same in every frame, whatever the params, and nothing beside the plot moves.
+  - The width is the labels' text as drawn now. A label whose text a param changes could still change it; no story does that.
+  - A Plot with no curve labels holds no room and draws byte for byte as before.
+- **Order.** Labels whose columns overlap stack in the order of their curves' ends. The stacking is isotonic regression (pool adjacent violators) of the targets less the room below each, held within bounds, so each label moves as little as keeps them apart. The bounds are:
+  - inside the axes' height;
+  - short of what blocks it (a point's dot and its label, each on its own; the axis and its arrow);
+  - where there is room, past no other labeled curve's end.
+
+  A label more than 0.24 from its end gets a thin leader in its curve's color, faded in so it never pops. A leader runs beside a stack, never through it.
+- **Inside.** A curve that ends inside the axes is labeled at its end, inside. A stack too tall for the room beside the axes goes inside too. Inside, a label may go right of its end (and slid further into the open), above, below or left. Each place is tried at the height nearest the end where no stroke runs through its column and nothing blocks it, and at the end's own height.
+  - The cost of a choice counts words over any stroke, the label's own curve's included: 3 for each curve through the body of the letters, plus 10 per unit of its length there, and 2 per unit at the box's edge. It also counts anything blocked (1,000), distance from the end, each curve a leader crosses, and a small preference for right, above, below, then left.
+  - Every choice among each label's few best places is tried, as many as 600 combinations afford, then each label in turn tries all of its places.
+- **Overrides.** `labelSide` ("right", "left", "above", "below") fixes a side, inside. `labelAt` [x, y] sets the label's middle in the plot's x and y, kept inside with a warning if outside; the other labels keep clear of it.
+- **The legend.** `"legend": true` lists the labeled curves in the order written, each beside a swatch of its line, in the first of top left, top right, bottom left and bottom right that no curve crosses. A corner may be named. Overrides beside a legend are warned of as ignored.
+- **Warnings for the author:**
+  - a label that sits over a curve for want of room;
+  - a stack that does not fit.
+
+  Both point to the legend or `labelAt`. Every label has a halo.
+
+**Animation, as Callouts do it (#189).** The layout is a steady choice, made at rest and kept as offsets from each end. A label beside the axes keeps to its column, and one inside follows its end. Each stack is kept apart in its chosen order by the same continuous projection in every frame, so labels never jump or pass each other.
+- **Along an animate,** the offsets travel between the layouts at rest at both ends of the leg. A label fades out and back in, changing place only unseen, when it differs at the two ends in any of three ways:
+  - its stack;
+  - the way it keeps clear of its end (wholly above, below, or right of it);
+  - whether it stands beside the axes.
+
+  In the compound-interest case the balance's end falls below the prices' at r = 0.03, so all three fade near halfway.
+- **`steady` is a predicate of the props as written** (`makesSteady`), so a Plot with no curve labels is not drawn again for choices it never makes.
+
+**Regression cases,** rendered before (origin/main) and after in temporary homes (end frames and films):
+- **Compound interest:**
+  - At r = 0.08 the labels sit beside the axes at their ends, as before, but in room the box already held.
+  - At r = 0 the order is prices, balance, real value, as the curves are, each level with its end, and no word on a stroke.
+  - The plot does not move in any frame.
+  - Transients remain mid-animation, while the labels fade: the point's own label "year 30" overhangs the room beside the axes, and "real value" early in the fall, or "prices" near r = 0.02, brushes it. The per-frame stacking keeps labels apart from each other, not from points.
+- **Five powers:** x^1 to x^4 are beside the axes in order, x^4 with a short leader from its corner. x^5, which leaves through the top inside the axes, is labeled left of its exit.
+- **Unchanged in kind:** the guide's example, sine and cosine (they fade as their ends cross), two curves meeting at one end (a leader beside the stack), a curve leaving through the top, log axes, a reveal, the overrides (now warned of when the sides asked for land on a stroke) and the legend.
+
+There are no local sessions with curve labels. The ten local sessions that use Plot were copied to a temporary home, and all 47 beat-end frames are byte-identical before and after.
+
+**Tests** (`plot-labels.test.ts`, 19):
+- order and past-no-end at four rests as r falls;
+- shown labels never overlap as r goes to 0;
+- a converging fan stays in order with no fade;
+- the stack's order, gaps and continuity;
+- for three plots at several states:
+  - the box is the same in every state;
+  - labels lie within the axes' height;
+  - no curve's stroke runs through a letter;
+  - the box differs from the bare plot's only by reaching right;
+- the box is the same in every frame of the animate;
+- edge curves beside the axes and level, an inside end labeled inside;
+- no room held without labels;
+- leaders;
+- each labelSide, labelAt, and the legend;
+- no jump in 121 Player frames, matching the check's picture.
+
+**After the rebase on b3d5f682:** main had gained `causes.test.ts` (#192). Its case "a plot whose curve label grows its box as a param animates" used this very bug as its reproduction. The box no longer grows, so the case now asserts that no warning about "eq" or the plot's growth arises.
+
+**The guide** (math, CURVES ONE BY ONE) says in a paragraph how curve labels are placed. Plot's description names the room beside the axes, labelSide, labelAt and legend. The manual is unchanged.
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The scene suite ran 1,367 tests, all passing, and `causes.test.ts` 12 of 12. Before the redesign, the whole unit suite on the rebased branch had run 3,387 tests. Of its 3 failures, one was the causes case, since changed. The other two, `import-into.test.ts` and `voice-gate.test.ts`, passed alone. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
