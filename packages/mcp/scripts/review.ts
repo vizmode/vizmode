@@ -1720,8 +1720,10 @@ async function assets(
 
 /**
  * The arguments with every word that is not one of the options moved
- * after "--". A gallery id is base64url and may begin with "-", which
- * parseArgs would otherwise read as an unknown option.
+ * after "--", and each option's value joined to it (`--into=…`). A
+ * gallery id is base64url and may begin with "-", which parseArgs would
+ * otherwise read as an unknown option, or as a value too ambiguous to
+ * take: `--into -qw9bZYowFL0` was a usage error, one gallery id in 64.
  */
 export function positionalsLast(argv: readonly string[]): string[] {
   const options: string[] = [];
@@ -1741,13 +1743,16 @@ export function positionalsLast(argv: readonly string[]): string[] {
       positionals.push(word);
       continue;
     }
-    options.push(word);
     if (
       option.type === "string" &&
       !word.includes("=") &&
       i + 1 < argv.length
     ) {
-      options.push(argv[++i]!);
+      // Joined to its option: parseArgs refuses a separate value that
+      // begins with a dash as ambiguous, and a gallery id may (#210).
+      options.push(`--${name}=${argv[++i]!}`);
+    } else {
+      options.push(word);
     }
   }
   return [...options, "--", ...positionals];
