@@ -68,6 +68,7 @@ import { exploded } from "./explode.ts";
 import type { Shaped, Shaper } from "./shape.ts";
 import { FONT_LOAD_FAILED, PendingError, ShapeError } from "./shape.ts";
 import { FONT_RANGES, SCRIPT_FONTS, scriptOf } from "./font-files.ts";
+import { memoRender } from "./memo.ts";
 
 /** Default stroke width, in scene units: about 4 px on a 1600 px frame. */
 export const DEFAULT_WIDTH = 0.04;
@@ -206,11 +207,24 @@ export interface FlattenEnv {
   ) => T;
 }
 
+/** Mean colors by a raster's colors, which are never changed once made. */
+const means = new WeakMap<Uint8Array, RGBA>();
+
 /**
  * A raster's mean color, weighted by its cells' alpha, so a field with
  * clear holes reads as the color it shows; clear when every cell is.
+ * Worked out once per raster's colors, which a kept render hands on.
  */
 function meanPixel(pixels: Uint8Array): RGBA {
+  let mean = means.get(pixels);
+  if (mean === undefined) {
+    mean = meanOf(pixels);
+    means.set(pixels, mean);
+  }
+  return mean;
+}
+
+function meanOf(pixels: Uint8Array): RGBA {
   let r = 0;
   let g = 0;
   let b = 0;
@@ -1288,7 +1302,9 @@ export function renderComponent(
   }
   const ctx = contextFor(node, env);
   try {
-    return elementsOf(comp.render(parsed.data, ctx));
+    return elementsOf(
+      memoRender(env.shaper, comp, name, node, parsed.data, ctx, false),
+    );
   } catch (err) {
     if (err instanceof RenderError || err instanceof PendingError) {
       throw err;

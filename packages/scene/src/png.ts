@@ -217,17 +217,23 @@ export function pngDataUrl(px: Pixels): string {
   return `data:image/png;base64,${base64(encodePng(px))}`;
 }
 
-const hrefs = new WeakMap<RasterData, string>();
+const hrefs = new WeakMap<
+  Uint8Array,
+  { readonly cols: number; readonly href: string }
+>();
 
 /**
- * A raster's picture as a data: URL, made once per raster: a frame
- * drawn again unchanged, as a paused viewer draws it, reuses it.
+ * A raster's picture as a data: URL, made once per raster's colors: a
+ * frame drawn again unchanged, as a paused viewer draws it, or a frame
+ * whose render was kept (memo.ts), which hands on the same colors,
+ * reuses it. Colors are never changed once made, so they are the key.
  */
 export function rasterHref(r: RasterData): string {
-  let href = hrefs.get(r);
-  if (href === undefined) {
-    href = pngDataUrl({ width: r.cols, height: r.rows, rgba: r.pixels });
-    hrefs.set(r, href);
+  const hit = hrefs.get(r.pixels);
+  if (hit !== undefined && hit.cols === r.cols) {
+    return hit.href;
   }
+  const href = pngDataUrl({ width: r.cols, height: r.rows, rgba: r.pixels });
+  hrefs.set(r.pixels, { cols: r.cols, href });
   return href;
 }
