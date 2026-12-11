@@ -312,6 +312,36 @@ const EDIT = z.object({
   all: z.boolean().optional(),
 });
 
+/**
+ * One edit to a beat's JSON: an {"old", "new"} edit, which "step" keeps
+ * to one step, or a step's removal. Loose, and "step" any number, so
+ * that what is wrong with one reaches the session's own check, which
+ * says how to write it, rather than vanishing or failing as "invalid".
+ */
+const BEAT_EDIT = z.union([
+  z
+    .object({
+      old: z.string(),
+      new: z.string(),
+      all: z.boolean().optional(),
+      step: z
+        .number()
+        .optional()
+        .describe(
+          "Match only in this step of the script, counted from 1; every step number of one call counts the steps as the beat stood before it.",
+        ),
+    })
+    .loose(),
+  z
+    .object({
+      step: z.number(),
+      remove: z
+        .literal(true)
+        .describe("Takes this step out of the script, its comma with it."),
+    })
+    .loose(),
+]);
+
 /** Param values to draw at, every combination: {"st": [3.5, 3.8]}. */
 const SWEEP = z
   .record(z.string(), z.array(z.union([z.number(), z.boolean()])))
@@ -328,17 +358,26 @@ const LARGE = z
     "true for larger pictures, to judge small text: a single picture 1600 wide, a contact sheet's two to a row.",
   );
 
+/** What "region" says it takes. */
+const REGION_PRIMER =
+  'Only this part of the frame, enlarged to the picture\'s width, or with "at" or "sweep" to each tile\'s: [x0, y0, x1, y1] in the frame\'s units (16 by 9, 0,0 its middle, y up), [2, -1, 8, 3] for its right side. To read small text.';
+
+/** Four numbers, as a region is written. */
+const FOUR = z.tuple([z.number(), z.number(), z.number(), z.number()]);
+
 /** A part of the frame to enlarge in a picture, or in each tile of a sheet. */
-const REGION = z
-  .tuple([z.number(), z.number(), z.number(), z.number()])
-  .optional()
+const REGION = FOUR.optional()
   .refine((r) => r === undefined || regionProblem(r) === undefined, {
     message:
       "region: [x0, y0, x1, y1] within the frame, x from -8 to 8 and y from -4.5 to 4.5, each right of and above the one before",
   })
-  .describe(
-    'Only this part of the frame, enlarged to the picture\'s width, or with "at" or "sweep" to each tile\'s: [x0, y0, x1, y1] in the frame\'s units (16 by 9, 0,0 its middle, y up), [2, -1, 8, 3] for its right side. To read small text.',
-  );
+  .describe(REGION_PRIMER);
+
+/**
+ * A draft's region: one outside the frame is the session's warning, and
+ * the whole frame is drawn, so the edits beside it are kept (#188).
+ */
+const DRAFT_REGION = FOUR.optional().describe(REGION_PRIMER);
 
 /** What a beat's "story": {"pronounce"} says, where the host voices. */
 const PRONOUNCE_PRIMER =
@@ -428,10 +467,10 @@ const beatInput = (pronounce: string) =>
           'Beside "library": the components it changes hold from each one\'s first use, as if written that way from the start, and every beat from there is checked again with them; refused whole if any would fail. With a "script", the beat goes on after them; without one, {"library": {...}, "from": "start"} changes the components alone, and {"from": "start"} alone brings every beat to the current ones. Not with "replace".',
         ),
       edits: z
-        .array(EDIT)
+        .array(BEAT_EDIT)
         .optional()
         .describe(
-          'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings and the order of an object\'s keys are ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. Beside "draft" or "commit" and a draft\'s id, changes to that draft\'s beat as its latest answer showed it.',
+          'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place, or "step": 6 to match only in step 6. {"step": 6, "remove": true} takes step 6 out. Steps count from 1, as the beat stood before the call. Spacing outside strings and the order of an object\'s keys are ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. Beside "draft" or "commit" and a draft\'s id, changes to that draft\'s beat as it now is.',
         ),
       draft: z
         .union([z.literal(true), z.string()])
@@ -443,10 +482,10 @@ const beatInput = (pronounce: string) =>
         .string()
         .optional()
         .describe(
-          'A draft\'s id, instead of a beat: commits exactly that draft, "edits" beside it changing it first. A draft the story changed under since (a beat committed, replaced or removed) is checked again, and refused with the reasons if it no longer holds, or if the commit brings a warning the draft did not show.',
+          'A draft\'s id, instead of a beat: commits exactly that draft, "edits" beside it changing it first; never send again edits it holds. A draft the story changed under since (a beat committed, replaced or removed) is checked again, and refused with the reasons if it no longer holds, or if the commit brings a warning the draft did not show.',
         ),
       large: LARGE,
-      region: REGION,
+      region: DRAFT_REGION,
       sweep: SWEEP.describe(
         'With "draft": draw the beat\'s end at each of these param values, as one contact sheet: {"st": [3.5, 3.56, 3.8]}. Several params give every combination, up to 24 pictures.',
       ),
@@ -783,6 +822,7 @@ function draftAnswer(
             ...r.errors.map((e) => `error: ${e}`),
             ...guideHints(r.errors, s),
             ...r.warnings.map((w) => `warning: ${w}`),
+            ...(r.notes ?? []).map((n) => `note: ${n}`),
             ...stated,
             ...storyHeld(beat.story, kept),
             ...behindNote(r),
