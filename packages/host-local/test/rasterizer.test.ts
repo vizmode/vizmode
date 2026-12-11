@@ -14,10 +14,18 @@ const SMALL =
 void suite("ResvgRasterizer", () => {
   void test("survives a picture that panics resvg, and draws the next one", async () => {
     const r = new ResvgRasterizer();
-    await assert.rejects(
-      r.png(await fs.readFile(PANIC, "utf8")),
-      /the picture could not be drawn: the renderer failed on this scene \(panicked at/,
-    );
+    // In words a model may read; resvg's own, which name its source
+    // files, are the error's cause, for the error log.
+    await assert.rejects(r.png(await fs.readFile(PANIC, "utf8")), (err) => {
+      assert.ok(err instanceof Error);
+      assert.match(
+        err.message,
+        /^the picture could not be drawn: the renderer failed on this scene\./,
+      );
+      assert.doesNotMatch(err.message, /panicked|\.rs:\d/);
+      assert.match(String((err.cause as Error).message), /panicked at/);
+      return true;
+    });
     const png = await r.png(SMALL);
     assert.deepEqual([...png.slice(1, 4)], [0x50, 0x4e, 0x47], "a PNG");
   });

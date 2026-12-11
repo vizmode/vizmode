@@ -35,7 +35,11 @@ export default class Rasterizer extends WorkerEntrypoint {
   async png(svg: string): Promise<Uint8Array> {
     ready ??= initWasm(wasm);
     await ready;
-    const image = new Resvg(svg, OPTIONS).render();
+    // A panic traps here, and this isolate is given no more pictures
+    // (IsolateRasterizer): freeing what it held would only throw again.
+    const resvg = new Resvg(svg, OPTIONS);
+    const image = resvg.render();
+    resvg.free();
     try {
       return image.asPng();
     } finally {

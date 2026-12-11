@@ -294,8 +294,8 @@ export interface DrawJob {
   /** Reads the side each Callouts label stands on in each tile. */
   readonly sides?: boolean;
   /**
-   * Only this part of the frame in each tile of a sheet, enlarged to
-   * the tile's width, as `cropSvg` draws it in a single picture.
+   * Only this part of the frame, enlarged to the picture's width, or to
+   * each tile's in a sheet (`frameToSvg`'s `region`).
    */
   readonly region?: Region;
 }

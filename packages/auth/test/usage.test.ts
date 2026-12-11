@@ -204,6 +204,95 @@ void suite("voice against the person's minutes", () => {
   });
 });
 
+void suite('"Narrate new beats"', () => {
+  void test("is on for someone who never touched it, and their minutes say so", () => {
+    const { access } = ledger();
+    assert.equal(CreditsOps.narratesNew(access), true);
+    assert.equal(CreditsOps.minutes(access, T0).narrateNew, true);
+    const a = UsageOps.admit(access, { kind: "voice", amount: 1_000 }, T0);
+    assert.equal(a.granted, 1_000);
+    assert.equal(a.refusal, null);
+  });
+
+  void test("off, voice not asked for by hand is refused as off, and nothing is held or spent", () => {
+    const { access } = ledger();
+    CreditsOps.setNarrateNew(access, false, T0);
+    const before = CreditsOps.left(access, T0);
+    const a = UsageOps.admit(access, { kind: "voice", amount: 1_000 }, T0);
+    assert.deepEqual(a, {
+      granted: 0,
+      hold: null,
+      refusal: {
+        reason: "off",
+        kind: "voice",
+        limit: 0,
+        until: Number.MAX_SAFE_INTEGER,
+        buy: false,
+      },
+    });
+    assert.equal(held(access), 0);
+    assert.deepEqual(CreditsOps.left(access, T0), before);
+    // Nor did it take from the hour's limit: asked voice finds it whole.
+    const asked = UsageOps.admit(
+      access,
+      { kind: "voice", amount: 1_000, asked: true },
+      T0,
+    );
+    assert.equal(asked.left?.hour, LIMITS.voice.capacity - 1_000);
+  });
+
+  void test("off, voice the owner asked for by hand is admitted as ever", () => {
+    const { access } = ledger();
+    CreditsOps.setNarrateNew(access, false, T0);
+    const a = UsageOps.admit(
+      access,
+      { kind: "voice", amount: 2_000, asked: true },
+      T0,
+    );
+    assert.equal(a.granted, 2_000);
+    assert.equal(a.refusal, null);
+    assert.ok(a.hold !== null);
+    assert.equal(held(access), 2_000);
+  });
+
+  void test("asked for by hand past the minutes, the refusal is still for want of them", () => {
+    const { access } = ledger({ free: 1 });
+    CreditsOps.setNarrateNew(access, false, T0);
+    const a = UsageOps.admit(
+      access,
+      { kind: "voice", amount: 2 * MINUTE, asked: true },
+      T0,
+    );
+    assert.equal(a.granted, MINUTE);
+    assert.equal(a.refusal?.reason, "minutes");
+  });
+
+  void test("is kept with the account, back on as asked, and work other than voice never minds it", () => {
+    const { access } = ledger();
+    CreditsOps.setNarrateNew(access, false, T0);
+    assert.equal(
+      CreditsSql.selectAccount(access.context.sql, { personId: ADA })
+        ?.narrateNew,
+      0,
+    );
+    assert.equal(CreditsOps.minutes(access, T0).narrateNew, false);
+    const story = UsageOps.admit(access, { kind: "story", amount: 1 }, T0);
+    assert.equal(story.granted, 1);
+    CreditsOps.setNarrateNew(access, true, T0 + 1);
+    assert.equal(CreditsOps.minutes(access, T0).narrateNew, true);
+    const a = UsageOps.admit(access, { kind: "voice", amount: 500 }, T0 + 2);
+    assert.equal(a.granted, 500);
+  });
+
+  void test("the account's view carries it", () => {
+    const { access } = ledger();
+    const usage = UsageOps.monthUsage(access, T0);
+    assert.equal(CreditsOps.view(access, usage, T0).narrateNew, true);
+    CreditsOps.setNarrateNew(access, false, T0);
+    assert.equal(CreditsOps.view(access, usage, T0).narrateNew, false);
+  });
+});
+
 void suite("reports", () => {
   void test("a report sent twice, or in pieces out of order, counts each entry once", () => {
     const { access, entry } = ledger();

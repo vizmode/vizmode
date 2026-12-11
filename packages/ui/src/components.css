@@ -1217,6 +1217,20 @@ input.vm-copy-text::placeholder {
   color: var(--vm-cue);
   font-weight: 600;
 }
+/* A line that is a setting (MenuSwitch): its switch says on or off, so
+   its words keep the ink whichever it is. */
+.vm-menu-item[data-switch][data-state="checked"] {
+  color: var(--vm-ink);
+  font-weight: inherit;
+}
+.vm-menu-item[data-switch] .vm-switch {
+  display: flex;
+  align-items: center;
+  margin-inline-start: var(--vm-space-2);
+}
+.vm-menu-item[data-switch][aria-busy="true"] .vm-switch {
+  opacity: 0.7;
+}
 /* The line for what is showing now: the cue, on its tint. */
 .vm-menu-item[aria-current="true"] {
   background: var(--vm-cue-soft);
@@ -1384,6 +1398,10 @@ input.vm-copy-text::placeholder {
   .vm-setting {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--vm-space-4) var(--vm-space-5);
+  }
+  /* A setting that is a switch keeps it beside its words, as phones do. */
+  .vm-setting[data-layout="switch"] {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .vm-setting-actions {
     justify-content: flex-start;

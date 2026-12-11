@@ -55,8 +55,8 @@ export interface Work {
   readonly kind: LimitedKind;
   readonly amount: number;
   /**
-   * Voice the owner asked for by hand ("Narrate this story"), admitted
-   * whatever their "Narrate new beats" says.
+   * For voice: the owner asked for it by hand ("Narrate this story"),
+   * so it is admitted whatever "Narrate new beats" says.
    */
   readonly asked?: boolean;
 }
@@ -67,7 +67,8 @@ export interface Refusal {
    * `minutes`: the person is out of voice minutes, this month's free
    * ones and any bought;
    * `rate`: more of this work was asked for lately than its limit;
-   * `off`: the person turned "Narrate new beats" off.
+   * `off`: the person turned "Narrate new beats" off, so voice they
+   * did not ask for by hand is not made (its limit 0, until never).
    */
   readonly reason: "minutes" | "rate" | "off";
   readonly kind: LimitedKind;
@@ -147,8 +148,12 @@ export interface Minutes {
   readonly buy: boolean;
   /** About how many typical stories what is left narrates, rounded. */
   readonly stories: number;
-  /** Whether the person's new beats are narrated ("Narrate new beats"). */
-  readonly narrateNew?: boolean;
+  /**
+   * Whether new beats are narrated as they are committed ("Narrate new
+   * beats"), on unless the person turned it off. Off, they show
+   * captions and spend nothing, until narrated by hand.
+   */
+  readonly narrateNew: boolean;
 }
 
 /** Where minutes stand with `left` characters left. */

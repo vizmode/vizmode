@@ -163,6 +163,8 @@ interface AccountVal {
   /** What the person should be told of auto top-up, if anything. */
   readonly notice: Notice | null;
   readonly noticeAt: number | null;
+  /** 1 while new beats are narrated as committed ("Narrate new beats"); 0 off. */
+  readonly narrateNew: number;
   readonly updatedAt: number;
 }
 
@@ -249,6 +251,8 @@ interface CreditsView {
   readonly state: MinutesState;
   /** About how many typical stories they narrate. */
   readonly stories: number;
+  /** Whether new beats are narrated as committed ("Narrate new beats"). */
+  readonly narrateNew: boolean;
   /** Whether buying is open: Stripe is configured. */
   readonly billing: boolean;
   /** Whether this person may buy: billing is open and theirs isn't a work account. */

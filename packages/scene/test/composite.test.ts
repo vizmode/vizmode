@@ -274,17 +274,23 @@ void suite("translucent layers in resvg", () => {
     new Resvg(svg).render();
   });
 
-  void test("in a picture nested in another, a reach that far leaves out every group", () => {
-    const tile = frameToSvg(run(nodes), { width: 320, nested: true });
-    assert.deepEqual(groupsIn(tile), []);
+  void test("in a picture nested in another, as a film's tile, the groups are those of a picture alone", () => {
+    // The tile is no picture of its own, which resvg would size by all
+    // it holds, but a group placed in the sheet (#214).
+    const tile = frameToSvg(run(nodes), {
+      width: 320,
+      nested: { x: 330, y: 0 },
+    });
+    assert.match(tile, /^<g transform="matrix\(1 0 0 1 330 0\)">/);
+    assert.deepEqual(groupsIn(tile), ["0.5"], "the pair's group alone");
     // Laid out as a film lays out its tiles, it draws.
-    const sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="660" height="200">${tile.replace(
-      /^<svg [^>]*>/,
-      '<svg x="330" y="0" width="320" height="180" viewBox="0 0 320 180">',
-    )}</svg>`;
-    new Resvg(sheet).render();
-    // Nothing reaching far, the groups stay.
-    const near = frameToSvg(run([nodes[1]!]), { width: 320, nested: true });
+    new Resvg(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="660" height="200">${tile}</svg>`,
+    ).render();
+    const near = frameToSvg(run([nodes[1]!]), {
+      width: 320,
+      nested: { x: 0, y: 0 },
+    });
     assert.deepEqual(groupsIn(near), ["0.5"]);
   });
 });

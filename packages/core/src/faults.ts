@@ -131,6 +131,35 @@ export class WorkLimit extends Error {
 }
 
 /**
+ * A picture the renderer could not draw. resvg panics on some pictures:
+ * locally in its own process, which dies alone (host-local's
+ * rasterizer.ts), and hosted in its WebAssembly, which traps with
+ * "unreachable". Either way the call goes on, and the model is told
+ * what could not be drawn and what to try, in this error's message; the
+ * renderer's own words, which name its source files, are its cause, for
+ * the error log (#214).
+ */
+export class Undrawn extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "Undrawn";
+  }
+}
+
+/**
+ * What the model is told when the renderer failed on a picture: `what`
+ * it was ("the picture of b2 at its end"), and the region of the frame
+ * it showed, if it showed one.
+ */
+export function undrawn(
+  what: string,
+  region?: readonly [number, number, number, number],
+): string {
+  const where = region === undefined ? "" : `, region [${region.join(", ")}],`;
+  return `${what}${where} could not be drawn: the renderer failed on it, a fault in VizMode and not in the scene. Nothing was changed. ${region === undefined ? "Draw another moment, or at another width" : "Draw another region of it, or the whole frame"}; if it fails again, report it with scene_feedback.`;
+}
+
+/**
  * What the model is told when a call into an isolate was stopped at its
  * limit of `seconds` of computation, `doing` what.
  */

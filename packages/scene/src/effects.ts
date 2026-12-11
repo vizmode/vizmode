@@ -107,9 +107,35 @@ export function effectReach(mark: Mark): number {
 }
 
 /**
+ * Where a blur or glow's filter may reach, for a picture showing
+ * `viewport`: 1.5 viewports left of it and above it, 0.75 right of it
+ * and below it.
+ *
+ * resvg 2.6 panics (filter/composite.rs) on a filter whose region starts
+ * more than twice the canvas's width or height before the canvas's
+ * top-left corner, or ends more than twice past it (measured, #214): it
+ * cuts the filter's layer to that box, and not the filter. These limits
+ * keep a quarter short of both, whether the viewport is the canvas or a
+ * tile inside it. A halo reaching further, as a glow seen close up in a
+ * small region of the frame can, loses the light from further off.
+ */
+export function filterLimit(viewport: Box): Box {
+  const w = viewport.x1 - viewport.x0;
+  const h = viewport.y1 - viewport.y0;
+  return {
+    x0: viewport.x0 - 1.5 * w,
+    y0: viewport.y0 - 1.5 * h,
+    x1: viewport.x1 + 0.75 * w,
+    y1: viewport.y1 + 0.75 * h,
+  };
+}
+
+/**
  * One mark with effects as SVG: its defs, then what draws it. `id`
  * starts the names of its defs, so it must be unique in the document
  * the result goes into. Empty when the mark draws nothing on screen.
+ * With a viewport, a blur or glow is cut to what can show, and to
+ * where resvg can draw it (`filterLimit`).
  */
 export function effectToSvg(
   mark: Mark,
@@ -195,15 +221,22 @@ export function effectToSvg(
     let x1 = bounds.x1 + pad;
     let y1 = bounds.y1 + pad;
     if (viewport !== undefined) {
-      x0 = clampTo(x0, viewport.x0 - spread, viewport.x1);
-      y0 = clampTo(y0, viewport.y0 - spread, viewport.y1);
-      x1 = clampTo(x1, viewport.x0, viewport.x1 + spread);
-      y1 = clampTo(y1, viewport.y0, viewport.y1 + spread);
+      const limit = filterLimit(viewport);
+      const v = viewport;
+      x0 = clampTo(x0, Math.max(v.x0 - spread, limit.x0), v.x1);
+      y0 = clampTo(y0, Math.max(v.y0 - spread, limit.y0), v.y1);
+      x1 = clampTo(x1, v.x0, Math.min(v.x1 + spread, limit.x1));
+      y1 = clampTo(y1, v.y0, Math.min(v.y1 + spread, limit.y1));
     }
-    x0 = Math.floor(x0);
-    y0 = Math.floor(y0);
+    // Outward to a hundredth: resvg rounds a region out to whole pixels,
+    // so where a unit is a pixel this draws as whole units did, and a
+    // region of the frame enlarged, a unit many pixels, keeps its limits.
+    x0 = Math.floor(x0 * 100) / 100;
+    y0 = Math.floor(y0 * 100) / 100;
+    x1 = Math.ceil(x1 * 100) / 100;
+    y1 = Math.ceil(y1 * 100) / 100;
     defs.push(
-      `<filter id="${filter}" filterUnits="userSpaceOnUse" x="${x0}" y="${y0}" width="${Math.ceil(x1) - x0}" height="${Math.ceil(y1) - y0}">${filterBody(blur, glow, gainFor(glow, stroked && mark.fill === null ? sw : thickness(bounds) + sw))}</filter>`,
+      `<filter id="${filter}" filterUnits="userSpaceOnUse" x="${x0}" y="${y0}" width="${round(x1 - x0)}" height="${round(y1 - y0)}">${filterBody(blur, glow, gainFor(glow, stroked && mark.fill === null ? sw : thickness(bounds) + sw))}</filter>`,
     );
     wrap.push(`filter="url(#${filter})"`);
   }
