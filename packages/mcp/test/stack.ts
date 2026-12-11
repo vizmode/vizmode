@@ -36,10 +36,12 @@ export const webBuilt = built && fs.existsSync(webConfig);
 export const WEB = "http://localhost:4321";
 
 /**
- * A deploy builds the site for production into the same folder the
- * tests run it from, and that build sends sign-in to vizmode.ai, which
- * the tests' network guard then refuses with a puzzling error. Said
- * plainly instead, before any test runs on it.
+ * A build of the site for production sends sign-in to vizmode.ai, which
+ * the tests' network guard refuses with a puzzling error. A deploy
+ * builds it in a folder of its own (#212), and the site refuses to
+ * build for production into dist/ (its scripts/build-dir.ts), but a
+ * checkout a deploy left so before then may still hold one: said
+ * plainly, before any test runs on it.
  */
 const siteBuild = new URL(
   "../../site/dist/server/wrangler.json",
@@ -56,7 +58,7 @@ if (fs.existsSync(siteBuild)) {
     vars["VIZMODE_ISSUER"].startsWith("https://")
   ) {
     throw new Error(
-      `the site's build is production's, left by a deploy (VIZMODE_ISSUER ${vars["VIZMODE_ISSUER"]}); run pnpm build before the tests`,
+      `the site's build is production's (VIZMODE_ISSUER ${vars["VIZMODE_ISSUER"]}); run pnpm build before the tests`,
     );
   }
 }
