@@ -627,7 +627,9 @@ void suite("the small checks", () => {
     );
   });
 
-  void test("connectors out of one node that run along each other", () => {
+  void test("connectors out of one point that run along each other", () => {
+    // Out of one side of a node, connectors spread along it (#180); out
+    // of one point of it, they share it, and can run on together.
     const f = run([
       {
         id: "hub",
@@ -650,17 +652,17 @@ void suite("the small checks", () => {
       {
         id: "hx",
         use: "Connector",
-        props: { from: "hub", to: "x", route: "elbow", label: "reads" },
+        props: { from: "hub.right", to: "x", route: "elbow", label: "reads" },
       },
       {
         id: "hy",
         use: "Connector",
-        props: { from: "hub", to: "y", route: "elbow", label: "writes" },
+        props: { from: "hub.right", to: "y", route: "elbow", label: "writes" },
       },
     ]);
     assert.match(
       warningsOf(f).join("\n"),
-      /node "hy": its line runs along the line of "hx" for [\d.]+, out of "hub" which both join, so the two read as one/,
+      /node "hy": its line runs along the line of "hx" for [\d.]+, out of "hub.right" which both join, so the two read as one/,
     );
   });
 });
