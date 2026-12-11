@@ -17,8 +17,17 @@
  * every other node near the figure, such as a slider beside it. A
  * leader leaves its part where it finds a clear way out: it does not
  * run through another part of the drawing, a filled shape or a heavy
- * stroke, nor across another label's leader, when a side the label may
- * take or another point on its part avoids that.
+ * stroke, nor across another label's leader. Where the place a label
+ * is first given would, the labels try their other places, every side,
+ * slid along it, inside the figure and the nearest clear spot, and keep
+ * the layout that misleads least.
+ *
+ * Where each label stands is laid out once, from the drawing at rest,
+ * and only its leader's end follows its part from frame to frame: a
+ * drawing a clock jitters would otherwise shake its labels, and one an
+ * animate carries would have them jump. At rest is with every clock at
+ * its start; while an animate runs, labels travel from their places at
+ * rest where it sets out to those where it lands.
  */
 
 import type { Ink, InkMark, RenderContext } from "./component.ts";
@@ -45,7 +54,7 @@ import type { Frame } from "./mark.ts";
 import { markBox } from "./mark.ts";
 import * as P from "./path.ts";
 import { markLines } from "./region.ts";
-import { splitPart } from "./scene.ts";
+import { BOX_POINTS, splitPart } from "./scene.ts";
 
 type Side = "left" | "right" | "above" | "below";
 
@@ -151,7 +160,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most. around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", otherwise the side the part is nearest; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: true puts a numbered badge on each part and lists the labels in a legend beside the drawing, for parts too many or too deep for leaders to reach. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"). Each label is keyed by its part\'s own key, its "to" without the node ("cell.core" is keyed "core", not "cell.core"), or by its "key", so "focus": "labels.core" lights one and "drop": ["core"] takes it out. "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
+    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most. around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", kept while its leader runs clear there, otherwise the side the part is nearest; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. Where a leader would run through another part or across another leader, the labels try the other sides, inside and the nearest clear spot themselves. A label is laid out once, from the drawing at rest: as a clock jitters the drawing it holds still, as an animate moves it it travels smoothly, and only its leader follows its part. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: true puts a numbered badge on each part and lists the labels in a legend beside the drawing, for parts too many or too deep for leaders to reach. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"); a whole node, "heart", opens all of it. Each label is keyed by its part\'s own key, its "to" without the node ("cell.core" is keyed "core", not "cell.core"), or by its "key", so "focus": "labels.core" lights one and "drop": ["core"] takes it out. "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
   props: z.object({
     labels: z.array(labelSchema),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -171,9 +180,10 @@ export const Callouts = component({
     halo: z.union([z.boolean(), z.string()]).optional(),
     /**
      * Nodes or parts the leaders may cross and run along, as leaders
-     * into a cutaway cross what lies round the part they point at.
+     * into a cutaway cross what lies round the part they point at: a
+     * whole node, "heart", opens every part of it.
      */
-    open: z.array(z.string()).default([]),
+    open: z.union([z.string(), z.array(z.string())]).default([]),
     /**
      * Numbers the labels: a numbered badge on each part, and the labels
      * listed by number in a legend beside the drawing, with no leaders.
@@ -199,24 +209,10 @@ export const Callouts = component({
     return keys;
   },
   render: (p, ctx) => {
+    const open = typeof p.open === "string" ? [p.open] : p.open;
     const around = aroundBox(p.around, ctx);
-    const drawing = new Drawing(ctx, p.width, p.open);
-    // An "auto" side is chosen from what holds still and kept while
-    // the clocks run, so a label never flaps from side to side as
-    // something a clock carries passes it (RenderContext.steady).
-    let still: Drawing | undefined;
     const keys = new Set<string>();
-    const placed: Placed[] = [];
-    // Labels set inside the figure, beside their parts, and those of
-    // them hidden, which keep their places to fade in at.
-    const insides: Inside[] = [];
-    const hiddenInsides: Inside[] = [];
-    // A hidden label keeps its key, drawn clear, so focus and pulse can
-    // name it and it fades in where it will stand rather than appear
-    // from nowhere; it takes no room from the labels that show.
-    const hidden: Placed[] = [];
-    // Labels numbered, when they are: each by its place in the list.
-    const numbered: Numbered[] = [];
+    const items: Item[] = [];
     p.labels.forEach((label, i) => {
       const { node, part } = splitPart(label.to);
       const info = ctx.nodeInfo(node);
@@ -236,125 +232,724 @@ export const Callouts = component({
         // The evaluator has already reported the name as missing.
         return;
       }
-      const end = endAt(found, label.at);
-      const figure = around ?? ctx.inkOf(node)?.box ?? info.box;
-      if (p.numbered) {
-        numbered.push({ label, key, end, figure, number: i + 1 });
-        return;
-      }
-      const measured = ctx.measure(textElement(label, p, [0, 0], "left"));
-      const w = measured.x1 - measured.x0;
-      const h = measured.y1 - measured.y0;
-      if (label.side === "inside") {
-        // Chosen from what holds still, as an "auto" side is, and then
-        // set on the part as it is drawn now.
-        const taken = insides.map((l) => l.box);
-        const choice = ctx.steady(`inside/${key}`, () => {
-          still ??= new Drawing(ctx, p.width, p.open, true);
-          return chooseInside(end, w, h, figure, still, taken);
-        });
-        if (choice !== undefined) {
-          const spot = insideAt(end, choice, w, h);
-          (shown(label) > 0 ? insides : hiddenInsides).push({
-            label,
-            key,
-            ...spot,
-          });
-          return;
-        }
-        // No clear place near the part: outside, as "auto" puts it.
-      }
-      const side =
-        label.side === "auto" || label.side === "inside"
-          ? ctx.steady(`side/${key}`, () => {
-              still ??= new Drawing(ctx, p.width, p.open, true);
-              return chooseSide(end, figure, w, h, p.gap, still);
-            })
-          : label.side;
-      const level = start(side, end.point, figure, w, h, p.gap);
-      const slant = slanted(end, side, level, figure, label.approach);
-      const want =
-        slant === undefined ? level : slide(level, side, slant.along);
-      (shown(label) > 0 ? placed : hidden).push({
+      const measured = p.numbered
+        ? EMPTY_BOX
+        : ctx.measure(textElement(label, p, [0, 0], "left"));
+      items.push({
         label,
         key,
-        end,
-        side,
-        group: `${side} ${figure.x0} ${figure.y0} ${figure.x1} ${figure.y1}`,
-        figure,
-        want,
-        box: want,
-        leader: [],
-        ...(slant === undefined ? {} : { slant }),
+        number: i + 1,
+        end: endAt(found, label.at),
+        figure: around ?? figureOf(node, ctx) ?? info.box,
+        w: measured.x1 - measured.x0,
+        h: measured.y1 - measured.y0,
+        shown: shown(label) > 0,
       });
     });
     if (p.numbered) {
-      return drawNumbered(numbered, p, ctx, drawing);
+      return drawNumbered(items, p, ctx);
     }
-    const groups = new Map<string, Placed[]>();
-    for (const l of placed) {
-      groups.set(l.group, [...(groups.get(l.group) ?? []), l]);
-    }
-    const apart = APART * p.size;
-    for (const group of groups.values()) {
-      spread(group, apart);
-    }
-    // Labels around different figures may still meet; each gives way
-    // to the ones listed before it, and every label to the nodes near
-    // the figure that are not part of it.
-    placed.forEach((l, i) => {
-      l.box = giveWay(
-        l,
-        [
-          ...drawing.obstacles(l.figure),
-          ...placed
-            .slice(0, i)
-            .map((e) => ({ box: e.box, point: e.end.point })),
-        ],
-        apart,
-      );
-    });
-    // Each leader leaves its part where it runs clear of the rest of
-    // the drawing and of the leaders drawn before it.
-    const leaders: Vec[][] = [];
-    for (const l of placed) {
-      l.leader = clearLeader(l, drawing, leaders);
-      leaders.push(l.leader);
-    }
-    for (const l of hidden) {
-      l.leader =
-        l.slant === undefined
-          ? defaultLeader(l.end, l.side, l.box)
-          : slantLeader(l, l.slant);
+    // Where each label stands is laid out once, from the drawing at
+    // rest: with every clock at its start, leaving out what the clocks
+    // move, and kept while they run, so a label holds still however
+    // the drawing jitters. While an animate carries a param on, it is
+    // laid out where the param sets out and where it lands, and travels
+    // between them as the param does. Only each leader's end follows its
+    // part, frame by frame (RenderContext.steady).
+    const lay = () => layOut(items, p, new Drawing(ctx, p.width, open, true));
+    let layout = ctx.steady("layout", lay, travelLayout);
+    if (items.some((it) => !layout.has(it.key))) {
+      // A label the drawing at rest did not have, as one whose part was
+      // drawn there by no name, is laid out with the rest as it is now.
+      layout = lay();
     }
     // In the order written, so a label keeps its place among its
     // siblings as others come and go.
-    const order = new Map(p.labels.map((l, i) => [l, i]));
-    const drawn = [
-      ...[...placed, ...hidden].map((l) => ({
-        label: l.label,
-        key: l.key,
-        children: draw(l.label, p, l.side, l.box, l.leader),
-      })),
-      ...[...insides, ...hiddenInsides].map((l) => ({
-        label: l.label,
-        key: l.key,
-        children: drawInside(l, p),
-      })),
-    ];
-    return drawn
-      .sort((a, b) => order.get(a.label)! - order.get(b.label)!)
-      .map((l): Element => {
-        const opacity = shown(l.label);
-        return {
-          kind: "group",
-          key: l.key,
-          ...(opacity < 1 ? { opacity } : {}),
-          children: l.children,
-        };
-      });
+    return items.map((it): Element => {
+      const at = layout.get(it.key)!;
+      const opacity = shown(it.label) * (at.fade ?? 1);
+      return {
+        kind: "group",
+        key: it.key,
+        ...(opacity < 1 ? { opacity } : {}),
+        children: drawPlaced(it, at, p),
+      };
+    });
   },
 });
+
+/**
+ * A label as written, measured in the picture being drawn: its part's
+ * end as drawn now, the box of the figure it stands off, and the size
+ * of its words.
+ */
+interface Item {
+  readonly label: Label;
+  readonly key: string;
+  /** Its place in the list, from 1, which numbers it in a legend. */
+  readonly number: number;
+  readonly end: End;
+  /** What it stands off: what its figure draws. */
+  readonly figure: Box;
+  readonly w: number;
+  readonly h: number;
+  /** Whether it shows; a hidden label takes no room. */
+  readonly shown: boolean;
+}
+
+/**
+ * Where a label stands, as laid out, and how its leader runs. Outside,
+ * `at` is the middle of the edge of its words' box that faces the
+ * figure, which holds as its words change, so a count a clock turns
+ * grows away from the figure rather than shaking about its middle;
+ * inside, it is the middle of its box. Outside, a leader leaves
+ * its part toward `exit` from the part's middle, where the plain way out
+ * ran into the drawing, or comes in at an angle, along `slant`. Inside,
+ * it leaves the point `along` of INSIDE_ALONG on its part. The part is
+ * read where it is drawn in each frame, so the leader follows it.
+ */
+type Placement = (
+  | {
+      readonly inside: false;
+      readonly side: Side;
+      readonly at: Vec;
+      readonly exit?: Vec;
+      readonly slant?: SlantWay;
+    }
+  | { readonly inside: true; readonly at: Vec; readonly along: number }
+) & {
+  /** How much it shows on its way to another side, from 0 to 1. */
+  readonly fade?: number;
+};
+
+/** Every label's place, by its key. */
+type Layout = ReadonlyMap<string, Placement>;
+
+/**
+ * A label's place as an animate carries the drawing from one state at
+ * rest to another: its words travel straight from where they stood to
+ * where they will stand, as the params go, and how its leader runs is
+ * the nearer end's. A label that changes sides, or goes inside the
+ * figure or out, would travel across the drawing, so it fades out where
+ * it stood and in where it will stand instead.
+ */
+function travelLayout(from: Layout, to: Layout, t: number): Layout {
+  const out = new Map<string, Placement>();
+  for (const [key, b] of to) {
+    const a = from.get(key);
+    if (a === undefined) {
+      out.set(key, b);
+      continue;
+    }
+    const near = t < 0.5 ? a : b;
+    const across =
+      a.inside !== b.inside || (!a.inside && !b.inside && a.side !== b.side);
+    if (across) {
+      out.set(key, { ...near, fade: Math.abs(1 - 2 * t) });
+      continue;
+    }
+    const at: Vec = [
+      a.at[0] + (b.at[0] - a.at[0]) * t,
+      a.at[1] + (b.at[1] - a.at[1]) * t,
+    ];
+    out.set(key, { ...near, at });
+  }
+  return out;
+}
+
+/** A box of a size about its middle. */
+function boxAt(at: Vec, w: number, h: number): Box {
+  return box(at[0] - w / 2, at[1] - h / 2, w, h);
+}
+
+/** The middle of the edge of a label's box that faces its figure. */
+function facing(side: Side, b: Box): Vec {
+  const [mx, my] = middle(b);
+  return side === "right"
+    ? [b.x0, my]
+    : side === "left"
+      ? [b.x1, my]
+      : side === "above"
+        ? [mx, b.y0]
+        : [mx, b.y1];
+}
+
+/** A label's box of a size, the middle of its edge facing its figure at `at`. */
+function boxFacing(side: Side, at: Vec, w: number, h: number): Box {
+  return side === "right"
+    ? box(at[0], at[1] - h / 2, w, h)
+    : side === "left"
+      ? box(at[0] - w, at[1] - h / 2, w, h)
+      : side === "above"
+        ? box(at[0] - w / 2, at[1], w, h)
+        : box(at[0] - w / 2, at[1] - h, w, h);
+}
+
+/** A label drawn where its placement puts it, its leader to its part as drawn now. */
+function drawPlaced(it: Item, at: Placement, p: Style): Element[] {
+  const b = at.inside
+    ? boxAt(at.at, it.w, it.h)
+    : boxFacing(at.side, at.at, it.w, it.h);
+  if (at.inside) {
+    const anchor = partPoints(it.end)[at.along] ?? it.end.point;
+    return drawInside({ label: it.label, box: b, anchor }, p);
+  }
+  return draw(it.label, p, at.side, b, leaderTo(it.end, at, b));
+}
+
+/** The leader of a label placed outside, from its part as drawn now. */
+function leaderTo(
+  end: End,
+  at: Extract<Placement, { inside: false }>,
+  b: Box,
+): Vec[] {
+  const { touch, knee } = leaderPoints(at.side, b);
+  if (at.slant !== undefined) {
+    const s = slantFrom(end, at.slant);
+    if (s !== undefined) {
+      return s.elbow === undefined
+        ? [s.from, knee, touch]
+        : [s.from, s.elbow, knee, touch];
+    }
+  }
+  if (at.exit !== undefined && end.box !== undefined) {
+    const c = end.point;
+    return [startOn(end, [c[0] + at.exit[0], c[1] + at.exit[1]]), knee, touch];
+  }
+  return defaultLeader(end, at.side, b);
+}
+
+/** The props a label draws with. */
+interface Style {
+  readonly size: number;
+  readonly color: string;
+  readonly line: string;
+  readonly width: number;
+  readonly dot: boolean;
+  readonly gap: number;
+  readonly maxWidth?: number | undefined;
+  readonly halo?: boolean | string | undefined;
+}
+
+/**
+ * What a label is asked to try: a side of its figure, slid `slide`
+ * along it from level with its part, or a place inside the figure
+ * beside its part ("within"), or the nearest clear place near its part,
+ * inside the figure or out ("near").
+ */
+type Choice =
+  | { readonly side: Side; readonly slide: number }
+  | { readonly inside: "within" | "near" };
+
+/** How far along its side a label may be slid to clear its leader, nearest first. */
+const SLIDES = [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8];
+
+/** How many rounds of trying each label's other places the search makes. */
+const ROUNDS = 3;
+
+/**
+ * Lays out every label, as a figure's labels are set by hand: each
+ * first where it was asked to go, or for "auto", on the side its part
+ * lies toward from which its leader runs clear. Where a leader still
+ * runs through or along another part, crosses another leader or another
+ * label's words, or a label runs out of the frame, the labels that may
+ * move try their other places, every side, slid along it, inside the
+ * figure beside the part and the nearest clear place near it, and the
+ * layout keeps whichever misleads least, so the author need not try
+ * sides by hand. A label given a side keeps it while its leader runs
+ * clear there. The search is the same for the same drawing, so the
+ * check and the viewer find the same layout.
+ */
+function layOut(items: readonly Item[], p: Style, drawing: Drawing): Layout {
+  const shownItems = items.filter((it) => it.shown);
+  const first = shownItems.map((it) => firstChoice(it, p, drawing));
+  let best = arrange(shownItems, first, p, drawing);
+  if (best.cost > 0) {
+    best = resolve(shownItems, first, best, p, drawing);
+  }
+  const out = new Map(best.placements);
+  // A hidden label keeps its key, drawn clear, so focus and pulse can
+  // name it and it fades in where it will stand rather than appear
+  // from nowhere; it takes no room from the labels that show.
+  const taken = shownItems.flatMap((it) => {
+    const at = best.placements.get(it.key);
+    return at?.inside === true ? [boxAt(at.at, it.w, it.h)] : [];
+  });
+  for (const it of items) {
+    if (!it.shown) {
+      out.set(
+        it.key,
+        alone(it, firstChoice(it, p, drawing), p, drawing, taken),
+      );
+    }
+  }
+  return out;
+}
+
+/** Where a label is first asked to go: its own side, or for "auto" the one it chooses. */
+function firstChoice(it: Item, p: Style, drawing: Drawing): Choice {
+  const side = it.label.side;
+  return side === "inside"
+    ? { inside: "within" }
+    : side === "auto"
+      ? {
+          side: chooseSide(it.end, it.figure, it.w, it.h, p.gap, drawing),
+          slide: 0,
+        }
+      : { side, slide: 0 };
+}
+
+/** Where a hidden label stands: where it would alone, with nothing to give way to. */
+function alone(
+  it: Item,
+  choice: Choice,
+  p: Style,
+  drawing: Drawing,
+  taken: readonly Box[],
+): Placement {
+  if ("inside" in choice) {
+    const spot = chooseInside(
+      it.end,
+      it.w,
+      it.h,
+      it.figure,
+      drawing,
+      taken,
+      true,
+    );
+    if (spot !== undefined) {
+      return { inside: true, at: middle(spot.box), along: spot.along };
+    }
+  }
+  const side =
+    "side" in choice
+      ? choice.side
+      : chooseSide(it.end, it.figure, it.w, it.h, p.gap, drawing);
+  const level = start(side, it.end.point, it.figure, it.w, it.h, p.gap);
+  const slant = slanted(it.end, side, level, it.figure, it.label.approach);
+  const want = slant === undefined ? level : slide(level, side, slant.along);
+  return {
+    inside: false,
+    side,
+    at: facing(side, want),
+    ...(slant === undefined ? {} : { slant: slant.way }),
+  };
+}
+
+/** A layout of the labels that show, and how much it misleads, in all and label by label. */
+interface Arranged {
+  readonly placements: ReadonlyMap<string, Placement>;
+  readonly cost: number;
+  readonly costs: readonly number[];
+  /** How many labels given a side stand on another. */
+  readonly moved: number;
+  /** How long its leaders run in all: of two that mislead alike, the shorter reads better. */
+  readonly length: number;
+}
+
+/**
+ * The labels laid out by their choices: those set inside first, each
+ * clear of the ones before it; then those on each side of each figure,
+ * spread apart in the order of their parts, giving way to the nodes
+ * around and to the labels listed before them; then each leader, out
+ * of its part where it runs clear of the drawing and the leaders drawn
+ * before it. What it costs: each part a leader runs through or along,
+ * each crossing of two leaders, each leader across another label's
+ * words, each label in the way of a node beside the figure, and a
+ * label out of the frame, which counts double.
+ */
+function arrange(
+  items: readonly Item[],
+  choices: readonly Choice[],
+  p: Style,
+  drawing: Drawing,
+): Arranged {
+  const costs = items.map(() => 0);
+  const placements = new Map<string, Placement>();
+  const boxes: Box[] = items.map(() => EMPTY_BOX);
+  const paths: Vec[][] = items.map(() => []);
+  const taken: Box[] = [];
+  const placed: (Placed & { readonly i: number })[] = [];
+  items.forEach((it, i) => {
+    const choice = choices[i]!;
+    if ("inside" in choice) {
+      const spot = chooseInside(
+        it.end,
+        it.w,
+        it.h,
+        it.figure,
+        drawing,
+        taken,
+        choice.inside === "within",
+      );
+      if (spot !== undefined) {
+        taken.push(spot.box);
+        boxes[i] = spot.box;
+        paths[i] = [spot.anchor, touchOf(spot.anchor, spot.box)];
+        // Clear by how it was chosen, but measured as the check measures
+        // every leader, from the part itself.
+        costs[i]! += drawing.blockers(paths[i], it.end).size;
+        placements.set(it.key, {
+          inside: true,
+          at: middle(spot.box),
+          along: spot.along,
+        });
+        return;
+      }
+    }
+    // No clear place near the part: outside, as "auto" puts it.
+    const side =
+      "side" in choice
+        ? choice.side
+        : chooseSide(it.end, it.figure, it.w, it.h, p.gap, drawing);
+    const by = "side" in choice ? choice.slide : 0;
+    const level = slide(
+      start(side, it.end.point, it.figure, it.w, it.h, p.gap),
+      side,
+      by,
+    );
+    const slant = slanted(it.end, side, level, it.figure, it.label.approach);
+    const want = slant === undefined ? level : slide(level, side, slant.along);
+    placed.push({
+      i,
+      label: it.label,
+      key: it.key,
+      end: it.end,
+      side,
+      group: `${side} ${it.figure.x0} ${it.figure.y0} ${it.figure.x1} ${it.figure.y1}`,
+      figure: it.figure,
+      want,
+      box: want,
+      leader: [],
+      ...(slant === undefined ? {} : { slant }),
+    });
+  });
+  const groups = new Map<string, Placed[]>();
+  for (const l of placed) {
+    groups.set(l.group, [...(groups.get(l.group) ?? []), l]);
+  }
+  const apart = APART * p.size;
+  for (const group of groups.values()) {
+    spread(group, apart);
+  }
+  // Labels around different figures may still meet; each gives way
+  // to the ones listed before it, and every label to the nodes near
+  // the figure that are not part of it, and to the labels set inside.
+  placed.forEach((l, k) => {
+    const obstacles = drawing.obstacles(l.figure);
+    l.box = giveWay(
+      l,
+      [
+        ...obstacles,
+        ...taken.map((b) => ({ box: b, point: middle(b) })),
+        ...placed.slice(0, k).map((e) => ({ box: e.box, point: e.end.point })),
+      ],
+      apart,
+    );
+    if (
+      !fits(l.box, l.side) ||
+      obstacles.some((o) => overlaps(l.box, o.box, PAD))
+    ) {
+      costs[l.i]! += 2;
+    }
+  });
+  // Each leader leaves its part where it runs clear of the rest of
+  // the drawing and of the leaders drawn before it.
+  const leaders: Vec[][] = paths.filter((path) => path.length > 0);
+  for (const l of placed) {
+    const way = clearLeader(l, drawing, leaders);
+    leaders.push(way.points);
+    boxes[l.i] = l.box;
+    paths[l.i] = way.points;
+    costs[l.i]! += drawing.blockers(way.points, l.end).size;
+    placements.set(l.key, {
+      inside: false,
+      side: l.side,
+      at: facing(l.side, l.box),
+      ...(way.exit === undefined ? {} : { exit: way.exit }),
+      ...(l.slant === undefined ? {} : { slant: l.slant.way }),
+    });
+  }
+  // Leaders that cross each other, run across another label's words,
+  // or pass by another label's dot, as if they ended there too.
+  for (let i = 0; i < items.length; i++) {
+    for (let j = 0; j < items.length; j++) {
+      if (i === j || paths[i]!.length < 2) {
+        continue;
+      }
+      if (j > i && crossed(paths[i]!, [paths[j]!]) > 0) {
+        costs[i]!++;
+        costs[j]!++;
+      }
+      if (runsInto(paths[i]!, boxes[j]!)) {
+        costs[i]!++;
+      }
+      const dot = paths[j]![0];
+      const own = paths[i]![0]!;
+      if (
+        dot !== undefined &&
+        Math.hypot(dot[0] - own[0], dot[1] - own[1]) > BY_DOT &&
+        distanceTo(dot, paths[i]!) < BY_DOT
+      ) {
+        costs[i]!++;
+      }
+    }
+  }
+  let length = 0;
+  for (const path of paths) {
+    for (let k = 1; k < path.length; k++) {
+      length += Math.hypot(
+        path[k]![0] - path[k - 1]![0],
+        path[k]![1] - path[k - 1]![1],
+      );
+    }
+  }
+  const moved = items.filter((it, i) => {
+    const asked = it.label.side;
+    const at = placements.get(it.key);
+    return (
+      asked !== "auto" &&
+      asked !== "inside" &&
+      (at === undefined || at.inside || at.side !== asked)
+    );
+  }).length;
+  return {
+    placements,
+    // Each crossing is counted once, on both labels, so twice here.
+    cost: costs.reduce((sum, c) => sum + c, 0),
+    costs,
+    moved,
+    length,
+  };
+}
+
+/**
+ * Whether one layout reads better than another: it misleads less; or
+ * as little, with fewer labels off the sides they were given; or with
+ * as few, with shorter leaders.
+ */
+function better(a: Arranged, b: Arranged): boolean {
+  return (
+    a.cost < b.cost ||
+    (a.cost === b.cost &&
+      (a.moved < b.moved ||
+        (a.moved === b.moved && a.length < b.length - 1e-6)))
+  );
+}
+
+/** How near another label's dot a leader may pass before it seems to end there. */
+const BY_DOT = 0.15;
+
+/** How far a point lies from a polyline. */
+function distanceTo(p: Vec, points: readonly Vec[]): number {
+  let best = Infinity;
+  for (let k = 1; k < points.length; k++) {
+    const q = nearestOn(p, points[k - 1]!, points[k]!);
+    best = Math.min(best, Math.hypot(q[0] - p[0], q[1] - p[1]));
+  }
+  return best;
+}
+
+/** Whether a leader runs into a label's box, past the CLEAR it keeps from its own. */
+function runsInto(points: readonly Vec[], b: Box): boolean {
+  if (isEmpty(b)) {
+    return false;
+  }
+  const inner = {
+    x0: b.x0 + 0.02,
+    y0: b.y0 + 0.02,
+    x1: b.x1 - 0.02,
+    y1: b.y1 - 0.02,
+  };
+  for (let k = 1; k < points.length; k++) {
+    const [a, c] = [points[k - 1]!, points[k]!];
+    if (segmentInBox(a[0], a[1], c[0], c[1], inner)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The search for a layout that misleads less than the first: round by
+ * round, each label that may move, those that mislead most first, tries
+ * its other places with the rest where they are, and takes the one that
+ * lowers the cost of the whole layout most, or of those that lower it
+ * as much, the one that keeps most labels on the sides they were
+ * given, and then the one whose leaders run shortest. A label given a
+ * side whose leader runs clear there stays. It ends when nothing
+ * misleads, or a round changes nothing.
+ */
+function resolve(
+  items: readonly Item[],
+  first: readonly Choice[],
+  arranged: Arranged,
+  p: Style,
+  drawing: Drawing,
+): Arranged {
+  let best = arranged;
+  const choices = [...first];
+  const fixed = items.map(
+    (it, i) =>
+      it.label.side !== "auto" &&
+      it.label.side !== "inside" &&
+      arranged.costs[i] === 0,
+  );
+  // Each label's places with what each costs it alone, measured once:
+  // a place whose leader is blocked with nothing else about seldom
+  // clears once the others are, so the layouts tried are those whose
+  // places run clear alone, or failing any, that cost less than now.
+  const alone = new Map<number, { choice: Choice; cost: number }[]>();
+  const placesOf = (i: number) => {
+    let out = alone.get(i);
+    if (out === undefined) {
+      out = choicesFor(items[i]!, p, drawing).map((choice) => ({
+        choice,
+        cost: soloCost(items[i]!, choice, p, drawing),
+      }));
+      alone.set(i, out);
+    }
+    return out;
+  };
+  for (let round = 0; round < ROUNDS && best.cost > 0; round++) {
+    let changed = false;
+    const order = items
+      .map((_, i) => i)
+      .filter((i) => fixed[i] !== true)
+      .sort((a, b) => best.costs[b]! - best.costs[a]! || a - b);
+    for (const i of order) {
+      if (best.cost === 0) {
+        break;
+      }
+      const places = placesOf(i);
+      const clear = places.filter((c) => c.cost === 0);
+      const tried =
+        clear.length > 0
+          ? clear
+          : places.filter((c) => c.cost < best.costs[i]!);
+      let found: { choice: Choice; arranged: Arranged } | undefined;
+      for (const { choice } of tried) {
+        if (sameChoice(choice, choices[i]!)) {
+          continue;
+        }
+        const trial = arrange(
+          items,
+          choices.map((c, k) => (k === i ? choice : c)),
+          p,
+          drawing,
+        );
+        if (better(trial, found?.arranged ?? best)) {
+          found = { choice, arranged: trial };
+        }
+      }
+      if (found !== undefined) {
+        choices[i] = found.choice;
+        best = found.arranged;
+        changed = true;
+      }
+    }
+    if (!changed) {
+      break;
+    }
+  }
+  return best;
+}
+
+/**
+ * What a place costs a label with no other label about: each part its
+ * leader runs through or along, and a box out of the frame or in a
+ * neighbor's way, counted double. A place inside is clear by how it is
+ * chosen, or not there to take.
+ */
+function soloCost(
+  it: Item,
+  choice: Choice,
+  p: Style,
+  drawing: Drawing,
+): number {
+  if ("inside" in choice) {
+    return chooseInside(
+      it.end,
+      it.w,
+      it.h,
+      it.figure,
+      drawing,
+      [],
+      choice.inside === "within",
+    ) === undefined
+      ? Infinity
+      : 0;
+  }
+  const level = slide(
+    start(choice.side, it.end.point, it.figure, it.w, it.h, p.gap),
+    choice.side,
+    choice.slide,
+  );
+  const slant = slanted(
+    it.end,
+    choice.side,
+    level,
+    it.figure,
+    it.label.approach,
+  );
+  const want =
+    slant === undefined ? level : slide(level, choice.side, slant.along);
+  const l: Placed = {
+    label: it.label,
+    key: it.key,
+    end: it.end,
+    side: choice.side,
+    group: "",
+    figure: it.figure,
+    want,
+    box: want,
+    leader: [],
+    ...(slant === undefined ? {} : { slant }),
+  };
+  const out =
+    !fits(want, choice.side) ||
+    drawing.obstacles(it.figure).some((o) => overlaps(want, o.box, PAD));
+  return (
+    drawing.blockers(clearLeader(l, drawing, []).points, it.end).size +
+    (out ? 2 : 0)
+  );
+}
+
+function sameChoice(a: Choice, b: Choice): boolean {
+  return "side" in a
+    ? "side" in b && a.side === b.side && a.slide === b.slide
+    : "inside" in b && a.inside === b.inside;
+}
+
+/**
+ * The places a label may try, nearest what it was asked first: its own
+ * side when it was given one, then the side its part lies toward and
+ * the others in turn, each level with its part and then slid along,
+ * nearest first; then inside the figure beside its part, and the
+ * nearest clear place near it. Only sides on which it fits in the
+ * frame.
+ */
+function choicesFor(it: Item, p: Style, drawing: Drawing): Choice[] {
+  const asked = it.label.side;
+  const sides = sideOrder(it.end.point, it.figure);
+  const order =
+    asked === "auto" || asked === "inside"
+      ? sides
+      : [asked, ...sides.filter((s) => s !== asked)];
+  const obstacles = drawing.obstacles(it.figure);
+  const out: Choice[] = [];
+  for (const side of order) {
+    const b = start(side, it.end.point, it.figure, it.w, it.h, p.gap);
+    if (!fits(b, side) || obstacles.some((o) => overlaps(b, o.box, PAD))) {
+      continue;
+    }
+    for (const by of SLIDES) {
+      out.push({ side, slide: by });
+    }
+  }
+  out.push({ inside: "within" }, { inside: "near" });
+  return out;
+}
 
 /**
  * The side each Callouts label stands on in a drawn frame, by its node
@@ -427,10 +1022,19 @@ interface Placed {
   readonly slant?: Slant;
 }
 
+/**
+ * Which way a slanted leader leaves its part, as kept with the label's
+ * place: the direction it heads out in, and whether it turns at an
+ * elbow to run straight out to the label.
+ */
+interface SlantWay {
+  readonly dir: Vec;
+  readonly elbowed: boolean;
+}
+
 /** A label set inside its figure, beside its part. */
 interface Inside {
   readonly label: Label;
-  readonly key: string;
   readonly box: Box;
   /** Where its leader leaves the part. */
   readonly anchor: Vec;
@@ -466,11 +1070,12 @@ const INSIDE_WAYS: readonly Vec[] = [
 /** Room an inside label keeps from every line and letter of the drawing. */
 const INSIDE_PAD = 0.06;
 
-/** Where an inside label stands: which point of its part, which way off, how far. */
-interface InsideChoice {
+/** Where an inside label stands: its box, and which point of its part its leader leaves. */
+interface Spot {
+  readonly box: Box;
+  readonly anchor: Vec;
+  /** The anchor's index in INSIDE_ALONG, by which it follows its part. */
   readonly along: number;
-  readonly way: number;
-  readonly reach: number;
 }
 
 /**
@@ -533,33 +1138,14 @@ function touchOf(at: Vec, b: Box): Vec {
   return [x, y];
 }
 
-/** An inside label's place and its leader's start, from its choice. */
-function insideAt(
-  end: End,
-  choice: InsideChoice,
-  w: number,
-  h: number,
-): { box: Box; anchor: Vec } {
-  const anchor = partPoints(end)[choice.along]!;
-  return {
-    anchor,
-    box: insideBox(
-      anchor,
-      INSIDE_WAYS[choice.way]!,
-      INSIDE_REACH[choice.reach]!,
-      w,
-      h,
-    ),
-  };
-}
-
 /**
  * Where a label goes inside its figure, beside its part, as a line
  * chart labels its curves where they run rather than out past the
  * axes: the nearest place, along the part from its middle out, within
  * the figure and the frame, where the label and its short leader touch
  * no line, letter or shape of the drawing, and no label set inside
- * before it. Undefined when none near the part is clear.
+ * before it. Not `within`, the nearest such place inside the figure or
+ * out of it. Undefined when none near the part is clear.
  */
 function chooseInside(
   end: End,
@@ -568,7 +1154,8 @@ function chooseInside(
   figure: Box,
   drawing: Drawing,
   taken: readonly Box[],
-): InsideChoice | undefined {
+  within: boolean,
+): Spot | undefined {
   const points = partPoints(end);
   const near = {
     x0: figure.x0 - 0.5,
@@ -622,10 +1209,11 @@ function chooseInside(
       for (let way = 0; way < INSIDE_WAYS.length; way++) {
         const b = insideBox(at, INSIDE_WAYS[way]!, INSIDE_REACH[reach]!, w, h);
         if (
-          b.x0 < figure.x0 ||
-          b.x1 > figure.x1 ||
-          b.y0 < figure.y0 ||
-          b.y1 > figure.y1 ||
+          (within &&
+            (b.x0 < figure.x0 ||
+              b.x1 > figure.x1 ||
+              b.y0 < figure.y0 ||
+              b.y1 > figure.y1)) ||
           b.x0 < ROOM.x0 ||
           b.x1 > ROOM.x1 ||
           b.y0 < ROOM.y0 ||
@@ -644,7 +1232,7 @@ function chooseInside(
           touch,
         ];
         if (pieces.every((piece) => clearOf(piece, b, leader, end))) {
-          return { along, way, reach };
+          return { box: b, anchor: at, along };
         }
       }
     }
@@ -755,18 +1343,7 @@ function segmentInBox(
 }
 
 /** An inside label: its words centered in its place, a short leader from its part. */
-function drawInside(
-  l: Inside,
-  p: {
-    size: number;
-    color: string;
-    line: string;
-    width: number;
-    dot: boolean;
-    maxWidth?: number | undefined;
-    halo?: boolean | string | undefined;
-  },
-): Element[] {
+function drawInside(l: Inside, p: Style): Element[] {
   const color = l.label.color ?? p.line;
   const out: Element[] = [
     {
@@ -793,16 +1370,6 @@ function drawInside(
   }
   out.push(textElement(l.label, p, middle(l.box), "center"));
   return out;
-}
-
-/** A label numbered: a badge on its part, and a line of the legend. */
-interface Numbered {
-  readonly label: Label;
-  readonly key: string;
-  readonly end: End;
-  readonly figure: Box;
-  /** Its place in the list, from 1, which holds as labels come and go. */
-  readonly number: number;
 }
 
 /** Room between a badge and its words in the legend, per unit of label size. */
@@ -835,10 +1402,9 @@ interface Look {
  * reflow as labels come in.
  */
 function drawNumbered(
-  labels: readonly Numbered[],
+  labels: readonly Item[],
   p: Look,
   ctx: RenderContext,
-  drawing: Drawing,
 ): Element[] {
   if (labels.length === 0) {
     return [];
@@ -1106,12 +1672,30 @@ function aroundBox(
   const ids = typeof around === "string" ? [around] : around;
   let box = EMPTY_BOX;
   for (const id of ids) {
-    const drawn = ctx.inkOf(id)?.box ?? ctx.nodeInfo(id)?.box;
+    const drawn = figureOf(id, ctx) ?? ctx.nodeInfo(id)?.box;
     if (drawn !== undefined) {
       box = union(box, drawn);
     }
   }
   return isEmpty(box) ? undefined : box;
+}
+
+/**
+ * What a node draws, for labels to stand off: what it draws, and for a
+ * node a clock moves, the room its motion takes, where what the clock
+ * moves reaches a moment on and the box it declares, so that labels laid
+ * out once, at rest, stay clear of it as it moves.
+ */
+function figureOf(id: string, ctx: RenderContext): Box | undefined {
+  const ink = ctx.inkOf(id);
+  if (ink?.swept === undefined) {
+    return ink?.box;
+  }
+  const declared = ctx.nodeInfo(id)?.box;
+  return union(
+    union(ink.box, ink.swept),
+    declared === undefined ? EMPTY_BOX : declared,
+  );
 }
 
 /**
@@ -1162,7 +1746,16 @@ function targetOf(
   part: string | undefined,
   ctx: RenderContext,
 ): End | undefined {
-  const named = part === undefined ? info.box : info.parts[part];
+  // An element keyed by the name of a point of the node's box, a beam's
+  // "top" band, is what a label to "beam.top" means, not the middle of
+  // the box's top edge, as the check reads it too.
+  const keyed =
+    part !== undefined &&
+    info.parts[part] === undefined &&
+    (BOX_POINTS as readonly string[]).includes(part)
+      ? ctx.inkOf(`${node}.${part}`)?.box
+      : undefined;
+  const named = part === undefined ? info.box : (info.parts[part] ?? keyed);
   if (named !== undefined) {
     const ink = ctx.inkOf(part === undefined ? node : `${node}.${part}`);
     // A whole node is labeled at the middle of its drawing.
@@ -1181,6 +1774,14 @@ function targetOf(
 
 function middle(b: Box): Vec {
   return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+}
+
+/**
+ * A box grown by `d` on every side: a stroke's box grown by its width
+ * reaches past the paint, which its lines' box leaves out.
+ */
+function grownBy(b: Box, d: number): Box {
+  return { x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d };
 }
 
 /** What a frame leaves for labels: inside its edges, above the captions. */
@@ -1207,15 +1808,7 @@ function chooseSide(
   drawing: Drawing,
 ): Side {
   const target = end.point;
-  const [cx, cy] = middle(figure);
-  const u = (target[0] - cx) / Math.max(1e-6, (figure.x1 - figure.x0) / 2);
-  const v = (target[1] - cy) / Math.max(1e-6, (figure.y1 - figure.y0) / 2);
-  const across: Side = u >= 0 ? "right" : "left";
-  const upright: Side = v >= 0 ? "above" : "below";
-  const order: Side[] =
-    Math.abs(v) > 1.5 * Math.abs(u) && Math.abs(v) > 0.5
-      ? [upright, across, opposite(across), opposite(upright)]
-      : [across, upright, opposite(across), opposite(upright)];
+  const order = sideOrder(target, figure);
   const obstacles = drawing.obstacles(figure);
   const fitting = order.filter((s) => {
     const b = start(s, target, figure, w, h, gap);
@@ -1232,6 +1825,22 @@ function chooseSide(
     fitting[0] ??
     order[0]!
   );
+}
+
+/**
+ * The sides of a figure in the order a label tries them: the side its
+ * part lies toward, preferring left and right, where text stacks
+ * compactly, then the one up or down it lies toward, then the others.
+ */
+function sideOrder(target: Vec, figure: Box): Side[] {
+  const [cx, cy] = middle(figure);
+  const u = (target[0] - cx) / Math.max(1e-6, (figure.x1 - figure.x0) / 2);
+  const v = (target[1] - cy) / Math.max(1e-6, (figure.y1 - figure.y0) / 2);
+  const across: Side = u >= 0 ? "right" : "left";
+  const upright: Side = v >= 0 ? "above" : "below";
+  return Math.abs(v) > 1.5 * Math.abs(u) && Math.abs(v) > 0.5
+    ? [upright, across, opposite(across), opposite(upright)]
+    : [across, upright, opposite(across), opposite(upright)];
 }
 
 function opposite(s: Side): Side {
@@ -1488,15 +2097,7 @@ function textElement(
 /** A label's text, and its leader from the part with a short level tail. */
 function draw(
   label: Label,
-  p: {
-    size: number;
-    color: string;
-    line: string;
-    width: number;
-    dot: boolean;
-    maxWidth?: number | undefined;
-    halo?: boolean | string | undefined;
-  },
+  p: Style,
   side: Side,
   b: Box,
   points: readonly Vec[],
@@ -1578,17 +2179,20 @@ function clearLeader(
   l: Placed,
   drawing: Drawing,
   leaders: readonly Vec[][],
-): Vec[] {
+): { points: Vec[]; exit?: Vec } {
   const first = defaultLeader(l.end, l.side, l.box);
   const cost = (points: readonly Vec[]) =>
     drawing.blockers(points, l.end).size + crossed(points, leaders);
   if (l.slant !== undefined) {
     // Its angle is chosen, so its way out is too.
-    return slantLeader(l, l.slant);
+    return { points: slantLeader(l, l.slant) };
   }
-  let best = { points: first, cost: cost(first) };
+  let best: { points: Vec[]; cost: number; exit?: Vec } = {
+    points: first,
+    cost: cost(first),
+  };
   if (best.cost === 0 || l.end.box === undefined) {
-    return best.points;
+    return best;
   }
   const { touch, knee } = leaderPoints(l.side, l.box);
   const c = l.end.point;
@@ -1603,13 +2207,13 @@ function clearLeader(
     const points = [startOn(l.end, [c[0] + d[0], c[1] + d[1]]), knee, touch];
     const k = cost(points);
     if (k < best.cost) {
-      best = { points, cost: k };
+      best = { points, cost: k, exit: d };
       if (k === 0) {
         break;
       }
     }
   }
-  return best.points;
+  return best;
 }
 
 /**
@@ -1765,6 +2369,8 @@ interface Slant {
   readonly from: Vec;
   readonly along: number;
   readonly elbow?: Vec;
+  /** Its way out, kept with the label's place, to draw it from again. */
+  readonly way: SlantWay;
 }
 
 /** The furthest a label slides along its side to meet its part at an angle. */
@@ -1851,13 +2457,50 @@ function slanted(
     (from[0] - end.point[0]) * alongDir[0] +
     (from[1] - end.point[1]) * alongDir[1];
   if (o >= 0.3 && across > 0) {
-    return { from, along: room(offset + (across / o) * g) };
+    return {
+      from,
+      along: room(offset + (across / o) * g),
+      way: { dir: way, elbowed: false },
+    };
   }
   // Square on to a part that runs out toward the label: out to the
   // side a little first, then straight out.
-  const reach = Math.max(0.35, axis.across / 2 + 0.2);
+  const reach = elbowReach(axis);
   const elbow: Vec = [from[0] + way[0] * reach, from[1] + way[1] * reach];
-  return { from, along: room(offset + g * reach), elbow };
+  return {
+    from,
+    along: room(offset + g * reach),
+    elbow,
+    way: { dir: way, elbowed: true },
+  };
+}
+
+/** How far a slanted leader runs out from its part before its elbow. */
+function elbowReach(axis: Axis): number {
+  return Math.max(0.35, axis.across / 2 + 0.2);
+}
+
+/**
+ * Where a slanted leader leaves its part as the part is drawn now, and
+ * its elbow, by the way out kept with its label's place. Undefined when
+ * the part no longer runs any way, and the plain leader serves.
+ */
+function slantFrom(
+  end: End,
+  way: SlantWay,
+): { from: Vec; elbow?: Vec } | undefined {
+  const axis = axisOf(end);
+  if (axis === undefined) {
+    return undefined;
+  }
+  const c = axis.center;
+  const d = way.dir;
+  const from = axis.lines ? c : startOn(end, [c[0] + d[0], c[1] + d[1]]);
+  if (!way.elbowed) {
+    return { from };
+  }
+  const reach = elbowReach(axis);
+  return { from, elbow: [from[0] + d[0] * reach, from[1] + d[1] * reach] };
 }
 
 /** The leader of a slanted label, to wherever its label stands now. */
@@ -1957,6 +2600,14 @@ function startOn(end: End, toward: Vec): Vec {
     if (on !== undefined) {
       return on.point;
     }
+    // A part whose middle lies off what it draws, a band bowed under a
+    // load or two claws apart, met by no line out from there: the point
+    // of it nearest the way out, so the dot sits on the part and not in
+    // the empty middle of its box.
+    const near = nearestOutline(end, toward);
+    if (near !== undefined) {
+      return near;
+    }
   }
   return onEllipse(end.box, toward, INSET);
 }
@@ -2010,6 +2661,11 @@ class Drawing {
   readonly #width: number;
   #pieces: Piece[] | undefined;
   readonly #obstacles = new Map<string, { box: Box; point: Vec }[]>();
+  /**
+   * What each leader tried misleads at, by its part and its points: a
+   * search for a clear layout tries the same leader in many layouts.
+   */
+  readonly #blocked = new Map<string, Set<string>>();
 
   /** What the leaders may cross; see the "open" prop. */
   readonly #open: readonly string[];
@@ -2028,20 +2684,26 @@ class Drawing {
     this.#still = still;
   }
 
-  /** What a node draws, less what a clock moves when it is still. */
+  /** Whether a mark is left out: too faint to see, or moved by a clock when still. */
+  #leftOut(mark: InkMark): boolean {
+    return mark.faint === true || (this.#still && mark.moving === true);
+  }
+
+  /** What a node draws, less what is left out. */
   #marksOf(node: string): readonly InkMark[] {
-    const marks = this.#ctx.inkOf(node)?.marks ?? [];
-    return this.#still ? marks.filter((m) => m.moving !== true) : marks;
+    return (this.#ctx.inkOf(node)?.marks ?? []).filter(
+      (m) => !this.#leftOut(m),
+    );
   }
 
   get pieces(): readonly Piece[] {
-    // Indexed as drawn, before what moves is left out, so that what
-    // lies beneath a cutaway's window is told as before.
+    // Indexed as drawn, before what is left out, so that what lies
+    // beneath a cutaway's window is told as before.
     this.#pieces ??= this.#ctx
       .neighbors()
       .flatMap((node) =>
         (this.#ctx.inkOf(node)?.marks ?? []).flatMap((mark, index) =>
-          this.#still && mark.moving === true
+          this.#leftOut(mark)
             ? []
             : [{ node, mark, index, part: partOf(node, mark.key) }],
         ),
@@ -2092,6 +2754,16 @@ class Drawing {
    * the lens's background, which its leader must cross to get out.
    */
   blockers(points: readonly Vec[], end: End): Set<string> {
+    const key = `${end.node}.${end.part ?? ""} ${end.edge === true} ${points.join(" ")}`;
+    let out = this.#blocked.get(key);
+    if (out === undefined) {
+      out = this.#blockersOf(points, end);
+      this.#blocked.set(key, out);
+    }
+    return out;
+  }
+
+  #blockersOf(points: readonly Vec[], end: End): Set<string> {
     const out = new Set<string>();
     const [start] = points;
     let box = EMPTY_BOX;
@@ -2126,7 +2798,7 @@ class Drawing {
         index < (cutInto.get(node) ?? -1) ||
         isOpen(this.#open, node, mark.key) ||
         isSpeck(mark) ||
-        !intersects(mark.box, near)
+        !intersects(grownBy(mark.box, mark.width), near)
       ) {
         continue;
       }
@@ -2195,10 +2867,20 @@ function labelsOf(marks: readonly InkMark[]): Box[] {
 function owns(end: End, node: string, key: string): boolean {
   return (
     node === end.node &&
-    (end.part === undefined ||
-      end.ink === undefined ||
-      key.split("/").includes(end.part))
+    (end.part === undefined || end.ink === undefined || hasKey(key, end.part))
   );
+}
+
+/** Whether a mark's keys, "er/upper/path0", include one: the same as splitting them, without. */
+function hasKey(key: string, part: string): boolean {
+  const at = key.indexOf(part);
+  if (at < 0) {
+    return false;
+  }
+  if (key.length === part.length) {
+    return true;
+  }
+  return key.split("/").includes(part);
 }
 
 /** A mark's part, for counting what a leader meets: "er.upper", or "er". */

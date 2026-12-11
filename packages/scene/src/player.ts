@@ -250,6 +250,10 @@ export class Player extends Timeline {
     const script = c.folded.script;
     let done = c.folded.start;
     let target = c.folded.start;
+    // Params an animate is carrying, each with the ends of the leg it is
+    // on, so what holds still at rest travels between them
+    // (EvaluateOptions.travel).
+    const legs: Record<string, readonly [number, number]> = {};
     const live: {
       s: ScheduledChange;
       p: number;
@@ -294,6 +298,10 @@ export class Player extends Timeline {
           from === undefined
             ? step
             : { animate: step.animate, to: animateValue(step, s, from, t) };
+        const leg = from === undefined ? undefined : legOf(step, s, from, t);
+        if (leg !== undefined) {
+          legs[step.animate] = leg;
+        }
         done = safeApply(done, partial, c.chapter.library);
         target = safeApply(target, partial, c.chapter.library);
         continue;
@@ -316,10 +324,16 @@ export class Player extends Timeline {
       ...this.clocks(index, t, holds),
       ...readings,
     };
+    // A param the user holds goes nowhere.
+    for (const name of Object.keys(overrides ?? {})) {
+      delete legs[name];
+    }
+    const moving = Object.keys(legs).length === 0 ? {} : { travel: legs };
     const doneFrame = evaluateScene(done, c.chapter.library, this.#shaper, {
       params,
       lint: false,
       images: this.images,
+      ...moving,
     });
     // Nodes that a live change sets are blended between their props
     // before and after it. Nodes it sends to a new place travel there,
@@ -343,6 +357,7 @@ export class Player extends Timeline {
           params,
           lint: false,
           images: this.images,
+          ...moving,
         })),
         true,
       );
@@ -458,6 +473,7 @@ export class Player extends Timeline {
             made ??= evaluateScene(target, c.chapter.library, this.#shaper, {
               params,
               lint: false,
+              ...moving,
             });
             const end = made.nodes.get(item);
             if (end !== undefined) {
@@ -478,6 +494,7 @@ export class Player extends Timeline {
       blend,
       move,
       images: this.images,
+      ...moving,
     });
     const progress = new Map<
       string,
@@ -1937,6 +1954,39 @@ export function flowTagScene(label: string, color: string): Scene {
  * Where an animate starts from in a scene: a param's value, or for
  * "t.rate" the clock's rate. Undefined for one that is not a number.
  */
+/**
+ * The leg an animated param is on at time `t`, from the value it set
+ * out from to the one it lands on: for a step through several values,
+ * the stage under way; for one out and home, the way out or the way
+ * back. Undefined between stages, at rest, and for a clock's rate.
+ */
+function legOf(
+  step: AnimateStep,
+  s: ScheduledChange,
+  from: number,
+  t: number,
+): readonly [number, number] | undefined {
+  if (step.animate.endsWith(".rate")) {
+    return undefined;
+  }
+  if (typeof step.to === "object") {
+    const values = step.to;
+    const k = (s.stages ?? []).findIndex(
+      (stage) => stage.start <= t && t < stage.end,
+    );
+    return k < 0 || values[k] === undefined
+      ? undefined
+      : [k === 0 ? from : values[k - 1]!, values[k]];
+  }
+  const to = step.to as number;
+  if (s.cue.times !== undefined) {
+    const raw = (t - s.start) / Math.max(1e-6, s.end - s.start);
+    const u = raw * s.cue.times;
+    return u - Math.floor(u) < 0.5 ? [from, to] : [to, from];
+  }
+  return [from, to];
+}
+
 function animatedFrom(scene: Scene, name: string): number | undefined {
   if (name.endsWith(".rate")) {
     return clockRate(scene.params[name.slice(0, -".rate".length)]);

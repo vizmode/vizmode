@@ -13,6 +13,7 @@ import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, circle, group, rect, text } from "../src/std.ts";
 import { labelSides } from "../src/callouts.ts";
+import { Player } from "../src/player.ts";
 
 const shaper = await testShaper();
 
@@ -304,7 +305,7 @@ void suite("Callouts' leaders find a clear way out", () => {
     assert.deepEqual(warnings(f, "labels"), []);
   });
 
-  void test("a leader that cannot avoid a part is warned of, naming it", () => {
+  void test("a side given whose leader runs through a part gives way to a place that runs clear", () => {
     const f = run(
       scene([
         organ,
@@ -312,12 +313,47 @@ void suite("Callouts' leaders find a clear way out", () => {
         callouts([{ to: "organ.core", text: "core", side: "right" }]),
       ]),
     );
-    assert.deepEqual(warnings(f, "labels"), [
-      'the leader of its label "core" runs through "wall", another part of the drawing, so it reads as pointing there too; give it a side from which its leader runs clear, or "side": "auto" to let it find one; or, where crossing it is meant, as a leader crosses a thin arc or a rim to reach what lies within, add "wall" to the Callouts\' "open"',
-    ]);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    assert.ok(!through(leader(f, "core"), f.nodes.get("wall")!.box));
   });
 
-  void test("a leader along another part's edge is warned of", () => {
+  void test("a side given whose leader runs clear keeps it, though another would be nearer", () => {
+    // The core lies right of the organ's middle; on the left, its leader
+    // crosses only the organ that holds it, so the label stays there.
+    const f = run(
+      scene([
+        organ,
+        callouts([{ to: "organ.core", text: "core", side: "left" }]),
+      ]),
+    );
+    assert.deepEqual(warnings(f, "labels"), []);
+    const text = boxOf(marksOf(f, "labels/core/text"));
+    assert.ok(text.x1 <= f.nodes.get("organ")!.box.x0 + 1e-6);
+  });
+
+  void test("a leader no place runs clear of is warned of, naming the part and what to do", () => {
+    // The core boxed in: every way out runs through one of the walls,
+    // and there is no room inside for its label.
+    const f = run(
+      scene([
+        organ,
+        block("north", -3.1, 0.38, -2.1, 0.48),
+        block("south", -3.1, -0.48, -2.1, -0.38),
+        block("west", -3.1, -0.48, -3.0, 0.48),
+        block("east", -2.2, -0.48, -2.1, 0.48),
+        callouts([{ to: "organ.core", text: "core" }]),
+      ]),
+    );
+    const w = warnings(f, "labels");
+    assert.equal(w.length, 1, w.join("\n"));
+    assert.match(
+      w[0]!,
+      /^the leader of its label "core" runs through "(north|south|west|east)", another part of the drawing, so it reads as pointing there too; no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point the label at a part of "organ" that lies in the open; or, where crossing it is meant, .* add "(north|south|west|east)" to the Callouts' "open"$/,
+    );
+  });
+
+  void test("a side given whose leader runs along another part's edge gives way", () => {
     // A heavy rule from inside the organ, just under the level leader
     // from the tip.
     const f = run(
@@ -333,12 +369,7 @@ void suite("Callouts' leaders find a clear way out", () => {
         }),
       ]),
     );
-    const w = warnings(f, "labels");
-    assert.equal(w.length, 1, w.join("\n"));
-    assert.match(
-      w[0]!,
-      /^the leader of its label "tip" runs along the edge of "rule" for up to [\d.]+, so they read as one line; give it a side from which its leader runs clear/,
-    );
+    assert.deepEqual(warnings(f, "labels"), []);
   });
 
   void test("a leader may cross the shape that holds its part", () => {
@@ -363,9 +394,9 @@ void suite("Callouts' leaders find a clear way out", () => {
     ]);
   });
 
-  void test("crossing leaders are warned of", () => {
+  void test("sides given whose leaders cross give way, so they do not", () => {
     // From p, level with it, out to the right; from q, straight up past
-    // the level leader to a label above.
+    // the level leader to a label above: one of them moves.
     const f = run(
       scene([
         { id: "pair", use: "Pair", place: { origin: [0, 0] } },
@@ -375,9 +406,7 @@ void suite("Callouts' leaders find a clear way out", () => {
         ]),
       ]),
     );
-    assert.deepEqual(warnings(f, "labels"), [
-      'the leaders of its labels "p" and "q" cross, so the eye can follow either to the wrong label; give each the side its part lies toward, or let them choose ("side": "auto")',
-    ]);
+    assert.deepEqual(warnings(f, "labels"), []);
   });
 });
 
@@ -858,10 +887,10 @@ void suite("Callouts numbered, and leaders ended where asked", () => {
   void test('at: "edge" ends a leader on the outline nearest its label, a point of the box pins it there', () => {
     const f = draw([
       board(),
-      callouts([{ to: "b.c7", text: "cache", side: "right", at: "edge" }]),
+      callouts([{ to: "b.c9", text: "cache", side: "right", at: "edge" }]),
     ]);
-    const cell = boxOf(marksOf(f, "b/c7"));
-    const start = leader(f, "c7")[0]!;
+    const cell = boxOf(marksOf(f, "b/c9"));
+    const start = leader(f, "c9")[0]!;
     // On the side of the cell's outline that faces the label.
     assert.ok(
       Math.abs(start[0] - cell.x1) < 0.05,
@@ -884,9 +913,298 @@ void suite("Callouts numbered, and leaders ended where asked", () => {
     const f = draw([board(), callouts([{ to: "b.c7", text: "cache" }])]);
     const said = warnings(f, "labels").find((w) => w.includes("runs through"));
     assert.ok(said !== undefined);
-    assert.match(said, /"side": "inside"/);
+    assert.match(said, /no side of the figure, no place inside it/);
     assert.match(said, /"numbered": true/);
     assert.match(said, /"open"/);
+  });
+});
+
+void suite("Callouts laid out once, from the drawing at rest", () => {
+  /**
+   * A row of beads a clock jitters up and down about a rod that holds
+   * still, as the double slit's field did: `bead` is the one labeled,
+   * and `x` slides the row along, as an animate would, raising the
+   * bead by `lift` times its square.
+   */
+  const Field = component({
+    props: z.object({
+      t: z.number().default(0),
+      x: z.number().default(0),
+      lift: z.number().default(0),
+    }),
+    render: (p) => [
+      rect(8, 0.04, { key: "rod", at: [p.x, 0], fill: "gray" }),
+      ...Array.from({ length: 24 }, (_, i) =>
+        circle(0.08, {
+          key: i === 12 ? "bead" : `b${i}`,
+          at: [
+            p.x - 4 + i / 3,
+            0.45 * Math.sin(p.t * 3.1 + i * 1.7) * Math.cos(p.t * 1.3 + i) +
+              (i === 12 ? p.lift * p.x * p.x : 0),
+          ],
+          fill: "teal",
+          stroke: null,
+        }),
+      ),
+    ],
+    bounds: (p) => [p.x - 4.2, -0.6, p.x + 4.2, 0.6],
+  });
+  const lib = new Map<string, Component>([...LIBRARY, ["Field", Field]]);
+  const field = (labels: object[]): Scene => ({
+    name: "field",
+    nodes: [
+      {
+        id: "f",
+        use: "Field",
+        props: { t: { $: "t" }, x: { $: "x" } },
+        place: { origin: [0, 0] },
+      },
+      callouts(labels),
+    ],
+    params: {
+      t: { value: 0, clock: true },
+      x: { value: 0, min: -2, max: 2 },
+    },
+    camera: {},
+  });
+  const at = (s: Scene, params: Record<string, number>, travel = {}) =>
+    evaluateScene(s, lib, shaper, { params, travel });
+  const readings = Array.from({ length: 24 }, (_, i) => i * 0.29);
+
+  void test("a label holds still while the clock jitters the drawing, and its leader follows its part", () => {
+    const s = field([
+      { to: "f.bead", text: "a bead", side: "above" },
+      { to: "f.rod", text: "the rod", side: "below" },
+    ]);
+    const words = new Set<string>();
+    const rod = new Set<string>();
+    const starts = new Set<string>();
+    for (const t of readings) {
+      const f = at(s, { t });
+      words.add(JSON.stringify(boxOf(marksOf(f, "labels/bead/text"))));
+      rod.add(JSON.stringify(boxOf(marksOf(f, "labels/rod/text"))));
+      starts.add(JSON.stringify(leader(f, "bead")[0]));
+    }
+    assert.equal(words.size, 1, "the bead's label holds still");
+    assert.equal(rod.size, 1, "the rod's label holds still");
+    assert.ok(starts.size > 1, "the leader's end follows the bead");
+  });
+
+  void test("a label stands off the room the clock moves the drawing through", () => {
+    const s = field([{ to: "f.rod", text: "the rod", side: "below" }]);
+    for (const t of readings) {
+      const f = at(s, { t });
+      const words = boxOf(marksOf(f, "labels/rod/text"));
+      const beads = boxOf(marksOf(f, "f").filter((m) => m.key !== "f/rod"));
+      assert.ok(words.y1 < beads.y0, `at ${t} the words reach ${words.y1}`);
+    }
+  });
+
+  void test("while an animate carries a param on, a label travels from where it stood to where it lands", () => {
+    const s = field([{ to: "f.bead", text: "a bead", side: "above" }]);
+    const x = (f: Frame) => {
+      const b = boxOf(marksOf(f, "labels/bead/text"));
+      return (b.x0 + b.x1) / 2;
+    };
+    const from = x(at(s, { x: -1 }));
+    const to = x(at(s, { x: 1 }));
+    const between = x(at(s, { x: 0 }, { x: [-1, 1] }));
+    assert.ok(Math.abs(between - (from + to) / 2) < 1e-6, `${between}`);
+    // A clock running as it travels leaves it where the travel puts it.
+    const ticking = x(at(s, { x: 0, t: 1.7 }, { x: [-1, 1] }));
+    assert.ok(Math.abs(ticking - between) < 1e-6, `${ticking}`);
+  });
+
+  void test("the viewer carries a label along an animate as the check reads it", () => {
+    // The bead rises at both ends of the slide and dips between, so a
+    // label laid out afresh at each value would dip with it.
+    const plain = field([{ to: "f.bead", text: "a bead", side: "above" }]);
+    const lifted: Scene = {
+      ...plain,
+      nodes: [
+        {
+          ...plain.nodes[0]!,
+          props: { ...plain.nodes[0]!.props, lift: 1.5 },
+        },
+        plain.nodes[1]!,
+      ],
+    };
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: lib,
+      beat: {
+        params: { t: { value: 0, clock: true }, x: { value: -1 } },
+        script: [
+          { add: lifted.nodes[0]! },
+          { add: lifted.nodes[1]! },
+          { say: "It slides across the frame." },
+          { animate: "x", to: 1, over: "line" },
+        ],
+      },
+    });
+    const line = p.schedule(0).lines[0]!;
+    const words = (f: Pick<Frame, "marks">) =>
+      boxOf(marksOf(f as Frame, "labels/bead/text"));
+    // Every frame of the slide: the label stands where a picture of the
+    // same value, travelling the same way, puts it, as the check draws
+    // it, and not where one laid out afresh would.
+    for (const share of [0.2, 0.5, 0.8]) {
+      const frame = p.frame(
+        0,
+        line.start + share * (line.end - line.start),
+        "alone",
+      );
+      const rod = boxOf(frame.marks.filter((m) => m.key === "f/rod"));
+      const now = (rod.x0 + rod.x1) / 2;
+      const a = words(frame);
+      const b = words(at(lifted, { x: now }, { x: [-1, 1] }));
+      assert.ok(
+        Math.abs(a.x0 - b.x0) < 1e-6 && Math.abs(a.y0 - b.y0) < 1e-6,
+        `${share}: at ${a.x0}, ${a.y0}, not ${b.x0}, ${b.y0}`,
+      );
+      if (share === 0.5) {
+        const afresh = words(at(lifted, { x: now }));
+        assert.ok(afresh.y0 < a.y0 - 0.2, `${afresh.y0} and ${a.y0}`);
+      }
+    }
+  });
+
+  void test("a label whose side changes on the way fades out and in, rather than crossing the drawing", () => {
+    // A core slid across its body, from left of its middle to right:
+    // its label takes the side it lies toward at each end.
+    const Body = component({
+      props: z.object({ x: z.number().default(0) }),
+      render: (p) => [
+        circle(1.2, { key: "body", fill: "#335", stroke: "#99f" }),
+        circle(0.25, { key: "core", at: [p.x, 0], fill: "#64c", stroke: null }),
+      ],
+    });
+    const s: Scene = {
+      name: "body",
+      nodes: [
+        { id: "b", use: "Body", props: { x: { $: "x" } } },
+        callouts([{ to: "b.core", text: "core" }]),
+      ],
+      params: { x: { value: 0, min: -0.8, max: 0.8 } },
+      camera: {},
+    };
+    const bodies = new Map<string, Component>([...LIBRARY, ["Body", Body]]);
+    const draw = (x: number, travel = {}) =>
+      evaluateScene(s, bodies, shaper, { params: { x }, travel });
+    const side = (x: number) =>
+      labelSides(draw(x)).get("labels.core") ?? "none";
+    assert.equal(side(-0.8), "left");
+    assert.equal(side(0.8), "right");
+    const half = marksOf(draw(0, { x: [-0.8, 0.8] }), "labels/core/text");
+    assert.ok(
+      half.every((m) => m.opacity < 0.05),
+      "faded out halfway",
+    );
+    const quarter = marksOf(draw(-0.4, { x: [-0.8, 0.8] }), "labels/core");
+    assert.ok(
+      quarter.every((m) => m.opacity > 0.4 && m.opacity < 0.6),
+      "half shown a quarter of the way",
+    );
+    assert.equal(
+      labelSides(draw(-0.4, { x: [-0.8, 0.8] })).get("labels.core"),
+      "left",
+      "still where it stood",
+    );
+  });
+});
+
+void suite("Callouts clear what shows, and meet what is meant", () => {
+  const wall = (opacity: number) => ({
+    ...block("wall", -2.3, -0.8, -2.15, 0.8),
+    opacity,
+  });
+
+  void test("a part too faint to see is no obstacle", () => {
+    const f = run(
+      scene([
+        organ,
+        wall(0.03),
+        callouts([{ to: "organ.core", text: "core", side: "right" }]),
+      ]),
+    );
+    assert.deepEqual(warnings(f, "labels"), []);
+    // It stays on the right, its leader across the faint wall.
+    assert.ok(through(leader(f, "core"), f.nodes.get("wall")!.box));
+  });
+
+  void test("open names a whole node, given alone", () => {
+    const f = run(
+      scene([
+        organ,
+        wall(1),
+        callouts([{ to: "organ.core", text: "core", side: "right" }], {
+          open: "wall",
+        }),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    assert.ok(through(leader(f, "core"), f.nodes.get("wall")!.box));
+  });
+
+  /**
+   * A beam bowed under a load, its bands keyed "top" and "bottom", as
+   * the truss report's was.
+   */
+  const Beam = component({
+    props: z.object({}),
+    render: () => {
+      const xs = Array.from({ length: 21 }, (_, i) => -3 + (6 * i) / 20);
+      const sag = (x: number) => -0.4 * (1 - (x / 3) ** 2);
+      const band = (key: string, d0: number, d1: number): Element => ({
+        kind: "path",
+        key,
+        d: `M ${[
+          ...xs.map((x) => `${x} ${sag(x) + d1}`),
+          ...[...xs].reverse().map((x) => `${x} ${sag(x) + d0}`),
+        ].join(" L ")} Z`,
+        fill: "#c66",
+        stroke: null,
+      });
+      return [band("top", 0.1, 0.25), band("bottom", -0.25, -0.1)];
+    },
+  });
+  const lib = new Map<string, Component>([...LIBRARY, ["Beam", Beam]]);
+  const beam = (labels: object[]) =>
+    evaluateScene(
+      scene([{ id: "beam", use: "Beam" }, callouts(labels)]),
+      lib,
+      shaper,
+    );
+
+  void test("a part keyed by the name of a point of the box is the part labeled, its dot on the part though its middle lies off it", () => {
+    const f = beam([{ to: "beam.top", text: "squeezed", side: "left" }]);
+    assert.deepEqual(errors(f), []);
+    const start = leader(f, "top")[0]!;
+    // On the band, 0.15 thick, within half that of its outline: not in
+    // the empty middle of its box above the sag, nor at the middle of
+    // the box's top edge.
+    const band = pointsOf(marksOf(f, "beam/top")[0]!);
+    let nearest = Infinity;
+    for (let k = 1; k < band.length; k++) {
+      const [a, b] = [band[k - 1]!, band[k]!];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const t = Math.max(
+        0,
+        Math.min(
+          1,
+          ((start[0] - a[0]) * dx + (start[1] - a[1]) * dy) /
+            (dx * dx + dy * dy || 1),
+        ),
+      );
+      nearest = Math.min(
+        nearest,
+        Math.hypot(a[0] + t * dx - start[0], a[1] + t * dy - start[1]),
+      );
+    }
+    assert.ok(nearest < 0.08, `${nearest} from the band`);
   });
 });
 
