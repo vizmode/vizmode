@@ -1086,14 +1086,15 @@ void suite("evaluateScene", () => {
       }),
     );
     assert.match(errors(noRange).join("\n"), /needs "min" and "max"/);
+    // A Toggle on a number flips it between two ends, which must differ.
     const toggle = run(
       scene([{ id: "t", use: "Toggle", props: { param: "lr" } }], {
-        params: { lr: { value: 0.3 } },
+        params: { lr: { value: 0.3, min: 1, max: 1 } },
       }),
     );
     assert.match(
       errors(toggle).join("\n"),
-      /a Toggle needs a true\/false param/,
+      /a Toggle flips a number between its "min" and "max", 0 and 1 unless given, so "max" must be above "min"/,
     );
   });
 

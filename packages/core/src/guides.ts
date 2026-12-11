@@ -745,6 +745,13 @@ CONTROLS ARE NODES
 A Slider (numbers) or Toggle (true/false) is placed and timed like any node: bring it in with the line that invites the user to try it, beside what it changes, and remove it when it no longer matters.
   {"add": {"id": "lrSlider", "use": "Slider", "props": {"param": "lr"}, "place": {"beside": "plot", "side": "below"}}, "at": "try"}
 
+A SWITCH THAT SWINGS
+A Toggle on a number param throws it between its "min" and "max" (0 and 1 unless declared), gliding over "glide" seconds (0.5; 0 snaps), eased by "ease" (smooth, linear, in, out), so the lever or shutter that reads it swings rather than jumps:
+  {"params": {"closed": {"value": 0, "min": 0, "max": 1, "label": "switch"}}}
+  {"add": {"id": "sw", "use": "Toggle", "props": {"param": "closed", "glide": 0.6}}}
+  the lever: "rotate": {"$": "-50 * (1 - closed)"}
+Everything that reads it follows the glide, and a param that integrates a rate it is in speeds up and slows down with it: electrons that start round a loop when the switch closes and coast to a stop when it opens (guide: motion).
+
 DRAGGING THE THING ITSELF
 Prefer this to a Slider when the thing to move is on screen. "drag" on a node lets the user grab one of its anchors, or a keyed element of its drawing by its middle, as a knob keyed "marker" in your component; the anchor follows the pointer along whatever path the node's props trace as the param moves.
   a point on a curve: a Plot with "points": {"p": {"x": {"$": "a"}, "y": {"$": "a^2"}}} and "drag": {"param": "a", "anchor": "p"}
@@ -890,7 +897,7 @@ PITFALLS
 - Angles the user may orbit to are not checked: look at them with scene_frame's "params": {"yaw": 60, "pitch": 10}, or several at once with its "sweep": {"yaw": [0, 90, 180, 270]}.`,
   },
   motion: {
-    when: "animation and pacing: animating params, through several values or there and back, clocks that keep things moving and their speed, moving a node somewhere new and what it travels along, a node riding another's path, parts that come and go, a value carried from one place to another, belts and pulleys, shake and flash, entrances and exits, the camera, opening a new scene and carrying nodes into it, drilling into a box to the diagram inside it and back out, and checking motion with scene_film",
+    when: "animation and pacing: animating params, through several values or there and back, clocks that keep things moving, speed that changes, moving a node somewhere new and what it travels along, a node riding another's path, parts that come and go, a value carried from one place to another, belts and pulleys, shake and flash, entrances and exits, the camera, opening a new scene and carrying nodes into it, drilling into a box to the diagram inside it and back out, and checking motion with scene_film",
     components: ["Belt", "Duct"],
     body: String.raw`ANIMATING
 {"animate": "lr", "to": 1.1, "over": "line"} moves a param; everything that reads it moves with it. A set that changes props or placement morphs the node; keyed parts of it (TeX terms, Code tokens) move to their new places.
@@ -923,6 +930,16 @@ To slow time down, animate the clock's rate, "t.rate": 1 is real time, 0.1 slow 
   {"animate": "t.rate", "to": 0, "at": "freeze", "ease": "snap"}
 A clock may also start at a rate: {"t": {"value": 0, "clock": true, "rate": 0.5}}.
 To see where a clock's motion has got to, give the clock a reading in the "params" of scene_frame or scene_film, {"params": {"t": 12}}, or several in a draft's "sweep": {"t": [0, 4, 8]}.
+
+SPEED THAT CHANGES
+Choose what drives a motion by what changes it:
+- motion that keeps going at one pace, a planet orbiting, a wave rippling: a clock, the speed in the expression, 2 * t;
+- where the story stands, which words or the user move: an ordinary param, animated on its word. Motion that should keep moving while it rests, blood that flows whatever stage the heart is in, adds a clock: "phase": {"$": "c + t / 3"}, not c alone;
+- motion whose speed changes, electrons that start when a switch closes, a wheel that spins up and coasts down: a param that integrates its rate. Writing t * speed jumps when speed changes, since t is already large; an integral keeps its place and only its speed changes, so the motion eases up and down:
+  {"params": {"on": {"value": 0, "min": 0, "max": 1}, "pos": {"integrate": "1.5 * on"}}}
+  {"add": {"id": "e1", "use": "Dot", "props": {"at": {"$": "[2 * cos(pos), 2 * sin(pos)]"}}}}
+  {"animate": "on", "to": 1, "at": "closes", "over": "line"}   ← the electrons speed up from rest as the line is said
+pos counts the rate in its own units a second, 1.5 radians here once on is 1, from "value" (0 unless given), and carries on into later turns as a clock does. The rate is any expression of params, derived ones and clocks among them, but not of another integral; several run at once, each at its own rate: "base": {"integrate": "0.3 * on"}. Nothing sets it: move what its rate reads, with an animate, a Slider, or a Toggle the user throws (guide: interaction), and it speeds up and slows down with that.
 
 MOVING A NODE
 A set of props tweens what can blend: numbers, points, colors, and lists of the same length item by item ("to": [3, 0] to [3, 2] swings an end round). A number passes through every value between, over the step's span: a Checklist's "current" set from 1 to 2 is 1.5 halfway, its highlight sliding between the rows. A list whose length changes, or words, cannot blend, so the node morphs from its old drawing to its new one, its keyed parts moving to their new places; a layout's items reflow at once. The set blends whole or not at all: one that changes a number and a word together morphs, the number with it, so set the word in a step of its own ("at": "after") to keep the number's tween.

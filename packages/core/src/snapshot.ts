@@ -280,6 +280,10 @@ function describeParam(
     return `${name}=${v === undefined ? "?" : value(v)} (derived: ${p.$})`;
   }
   const extra: string[] = [];
+  if (typeof p.integrate === "string") {
+    // Its value is where it starts: the player integrates on from it.
+    extra.push(`integrates ${p.integrate}`);
+  }
   if (p.clock === true) {
     // Its value is where it starts: the player counts on from it.
     extra.push(
