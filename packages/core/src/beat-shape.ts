@@ -11,7 +11,7 @@ import { isExpression, isModuleName } from "@vizmode/scene/fold";
 import { audienceError } from "./audience.ts";
 import { categoryError } from "./categories.ts";
 import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
-import { lexiconErrors } from "./pronounce.ts";
+import { lexiconErrors, sayProblems } from "./pronounce.ts";
 import { seriesShapeError } from "./series.ts";
 import {
   citeShapeErrors,
@@ -423,6 +423,8 @@ function isObject(v: Json): v is Record<string, Json> {
 /** Returns the beat, typed, or the list of problems with its shape. */
 export function checkBeatShape(
   input: Json,
+  /** The beat's id, as messages about its lines name it: "b3". */
+  id?: string,
 ): { beat: Beat } | { errors: string[] } {
   const errors: string[] = [];
   if (!isObject(input)) {
@@ -588,7 +590,15 @@ export function checkBeatShape(
       `script: a list of steps, such as {"say": "…"} and {"add": {"id": "…", "use": "…", "props": {…}}}`,
     );
   } else {
-    input.script.forEach((step, i) => checkStep(step, i, errors));
+    let lines = 0;
+    input.script.forEach((step, i) => {
+      checkStep(step, i, errors);
+      if (isObject(step) && typeof step.say === "string") {
+        lines++;
+        const line = typeof step.id === "string" ? step.id : `l${lines}`;
+        errors.push(...markupErrors(step.say, i, line, id));
+      }
+    });
   }
   if (input.story !== undefined) {
     const s = input.story;
@@ -675,6 +685,21 @@ export function checkBeatShape(
   // The story names the session, not the beat: it is kept apart from it.
   const { story: _, ...beat } = input;
   return errors.length > 0 ? { errors } : { beat: beat as unknown as Beat };
+}
+
+/**
+ * The problems with a line's pronunciation markup (pronounce.ts), each
+ * naming the beat, the line and the markup: `script[2].say (b3, line
+ * l2): <say ipa="ɑːN">an</say> …`.
+ */
+function markupErrors(
+  say: string,
+  i: number,
+  line: string,
+  beat: string | undefined,
+): string[] {
+  const where = `script[${i}].say (${beat === undefined ? "" : `${beat}, `}line ${line})`;
+  return sayProblems(say).map((p) => `${where}: ${p.markup} ${p.message}`);
 }
 
 function checkStep(step: Json, i: number, errors: string[]): void {

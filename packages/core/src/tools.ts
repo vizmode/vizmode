@@ -311,7 +311,7 @@ const EDIT = z.object({
 
 /** What a beat's "story": {"pronounce"} says, where the host voices. */
 const PRONOUNCE_PRIMER =
-  'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "ver-sin-jet-or-ix", "π": "pi", "-p": "dash p"}. The voice reads what you give it as written, and capitals as letters. Captions show the words as written; null drops an entry. Code needs no entry to be read aloud: write --model, /fast, scene_beat or src/tools.ts as code.';
+  'How the voice says words it would guess at, for the whole story: {"Vercingetorix": "ver-sin-jet-or-ix", "π": "pi", "-p": "dash p"}. The voice reads what you give it as written, and capitals as letters. Captions show the words as written; null drops an entry. For one occurrence, mark the line instead: <say ipa="ɑːn">an</say>. Code needs no entry to be read aloud: write --model, /fast, scene_beat or src/tools.ts as code.';
 
 /** What it says where the host voices nothing: no voice reads it. */
 const PRONOUNCE_PRIMER_UNVOICED =
@@ -806,7 +806,7 @@ export function registerTools(
       const end = `${
         r.spoken === undefined || unvoiced
           ? ""
-          : `As the voice is sent each line that it says otherwise than written (code read aloud, the story's "pronounce"), or that holds numbers it reads as it judges, which "pronounce" can settle ({"1956": "nineteen fifty-six"}); captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
+          : `As the voice is sent each line that it says otherwise than written (code read aloud, <say> markup, the story's "pronounce"), or that holds numbers it reads as it judges, which "pronounce" can settle ({"1956": "nineteen fifty-six"}); captions as written:\n${r.spoken.map((l) => `  ${l}`).join("\n")}\n`
       }${r.parts === undefined ? "" : `Parts where it ends:\n${r.parts}\n`}${
         r.moments !== undefined
           ? `The beat at ${r.moments.join(", ")}, left to right and top to bottom, each labeled with its time, line and word, timed by an estimate of the narration (${ESTIMATE_ERROR}):`

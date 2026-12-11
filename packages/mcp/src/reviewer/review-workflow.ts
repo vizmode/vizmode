@@ -28,6 +28,7 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
 import Anthropic from "@anthropic-ai/sdk";
+import { DEFAULT_MODEL, pronunciationOn } from "@vizmode/core/hosted";
 import type { ReviewInput } from "@vizmode/core/review";
 import { REVIEW_FRAME, drawReview, reviewInput } from "@vizmode/core/review";
 import { STANDARDS_VERSION } from "@vizmode/core/standards";
@@ -217,17 +218,23 @@ export class ReviewWorkflow extends WorkflowEntrypoint<
         if (content === null) {
           throw new NonRetryableError("the submission's content is gone");
         }
-        const input = reviewInput(content, {
-          title: begun.title,
-          description: begun.description,
-          category: begun.category,
-          audience: begun.audience,
-          credit: begun.credit,
-          license: begun.license,
-          sources: begun.sources,
-          forkedFrom: begun.forkedFrom,
-          pronounce: form?.pronounce ?? {},
-        });
+        const input = reviewInput(
+          content,
+          {
+            title: begun.title,
+            description: begun.description,
+            category: begun.category,
+            audience: begun.audience,
+            credit: begun.credit,
+            license: begun.license,
+            sources: begun.sources,
+            forkedFrom: begun.forkedFrom,
+            pronounce: form?.pronounce ?? {},
+          },
+          // What the service's voice is sent, as its model takes a
+          // pronunciation.
+          pronunciationOn(env.VIZMODE_MODEL ?? DEFAULT_MODEL),
+        );
         await VerdictR2.putInput(env.media, p.storyId, p.revision, input);
         const digest = await reviewDigest(
           input,
