@@ -2037,6 +2037,59 @@ void suite("Components pending from checks", () => {
     assert.equal(s.componentStates(), "components: Disc committed");
   });
 
+  void test('a new component that compiled in a refused check is kept for its retry with "checked": true, and says so', async () => {
+    const { s } = await session();
+    // Disc compiles; the beat is refused for a prop out of range.
+    const refused = await s.check({
+      library: { Disc: COMPONENT },
+      script: [
+        { say: "A disc." },
+        { add: { id: "a", use: "Disc", props: { r: -1 } } },
+      ],
+    });
+    assert.equal(refused.ok, false);
+    assert.deepEqual(s.pending(), []);
+    const held =
+      'components: Disc kept for "checked": true (the call that sent it was refused, so it is not pending, but the checked beat holds its source as sent: "checked": true, with "edits" to fix that beat, keeps it without sending it again; a beat sent whole instead must send its whole source again)';
+    assert.equal(s.componentStates(), held);
+    assert.doesNotMatch(s.componentStates(), /not kept/);
+    // A beat sent whole is told both ways to go on.
+    assert.match(
+      errorsOf(
+        await s.submit({ script: [{ say: "A disc." }, disc("a")] }),
+      ).join("\n"),
+      /so send its whole source in "library"; or, to fix the beat the last scene_check sent, which holds Disc as sent, send "checked": true with "edits" to it instead of a whole beat/,
+    );
+    assert.equal(s.componentStates(), held);
+    // As it says, the retry keeps Disc without its source.
+    const fixed = await s.check({
+      checked: true,
+      edits: [{ old: '"r": -1', new: '"r": 0.5' }],
+    });
+    assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
+    assert.equal(
+      s.componentStates(),
+      "components: Disc pending as last checked. The next check or beat takes what is pending unless it names it",
+    );
+  });
+
+  void test("a component a refused check sent is no longer kept for a retry once another check is the latest", async () => {
+    const { s } = await session();
+    await s.check({
+      library: { Disc: COMPONENT },
+      script: [
+        { say: "A disc." },
+        { add: { id: "a", use: "Disc", props: { r: -1 } } },
+      ],
+    });
+    assert.match(s.componentStates(), /Disc kept for "checked": true/);
+    await s.check({ script: [{ say: "Nothing." }] });
+    assert.equal(
+      s.componentStates(),
+      "components: Disc not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again)",
+    );
+  });
+
   void test("the components line states each one: committed, changed by a check, pending, not kept", async () => {
     const { s } = await session();
     assert.equal(s.componentStates(), "components: none of the session's own");
