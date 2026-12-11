@@ -326,7 +326,7 @@ export default component({ props: z.object({}), render: () => circle(Math.random
   void test("lints an animated param on the way, and says when a warning happens", async () => {
     // A corner that swings down as "a" turns and back up: clear of the
     // captions at 0 and 180, 0.5 from the bottom at 90. Its bounds()
-    // never move, as a 3D component's do not.
+    // hold the whole swing and never move, as a 3D component's do not.
     const swing = `
 import { component, z, circle, polygon } from "vizmode";
 export default component({
@@ -338,7 +338,7 @@ export default component({
       polygon([[-0.2, 0], [0.2, 0], [0, -down]], { key: "corner", fill: "teal" }),
     ];
   },
-  bounds: () => [-0.5, -0.5, 0.5, 0.5],
+  bounds: () => [-0.5, -4, 0.5, 0.5],
 });`;
     const { s } = await session();
     const beat = (to: number, extra: object[] = []) => ({

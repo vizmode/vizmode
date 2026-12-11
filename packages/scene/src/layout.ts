@@ -96,26 +96,89 @@ export function solveLayout(
   items: readonly LayoutItem[],
   placed: ReadonlyMap<string, Placed>,
   issues: Issue[],
+  title?: string,
 ): Map<string, Transform> {
   const depth = boundDepths(items);
   const deepest = Math.max(0, ...depth.values());
   const pins = new Map<string, Transform>();
-  for (let d = 0; d < deepest; d++) {
-    const solved = solvePass(
-      items,
-      placed,
-      [],
-      pins,
-      (id) => depth.get(id)! <= d,
-    );
-    for (const item of items) {
-      const t = solved.get(item.id);
-      if (depth.get(item.id) === d && isBounded(item) && t !== undefined) {
-        pins.set(item.id, t);
+  // The nodes a fit or a fill keeps under the title: those that would
+  // otherwise reach up past its foot where it stands across them.
+  const under = new Set<string>();
+  const solve = (sink: Issue[]): Map<string, Transform> => {
+    pins.clear();
+    for (let d = 0; d < deepest; d++) {
+      const solved = solvePass(
+        items,
+        placed,
+        [],
+        pins,
+        (id) => depth.get(id)! <= d,
+        title,
+        under,
+      );
+      for (const item of items) {
+        const t = solved.get(item.id);
+        if (depth.get(item.id) === d && isBounded(item) && t !== undefined) {
+          pins.set(item.id, t);
+        }
       }
     }
+    return solvePass(items, placed, sink, pins, () => true, title, under);
+  };
+  if (title === undefined || !items.some(isBounded)) {
+    return solve(issues);
   }
-  return solvePass(items, placed, issues, pins, () => true);
+  // Whether the title stands over a node sized to its room, as solved:
+  // across from it, and lower than its top. The title is a band only
+  // where it is; a node fitted beside it may rise beside it.
+  const crowding = (solved: ReadonlyMap<string, Transform>): string[] => {
+    const box = (id: string): Box | undefined => {
+      const item = items.find((it) => it.id === id);
+      const t = solved.get(id);
+      if (item !== undefined && t !== undefined) {
+        return {
+          x0: t.tx + t.s * item.box.x0,
+          y0: t.ty + t.s * item.box.y0,
+          x1: t.tx + t.s * item.box.x1,
+          y1: t.ty + t.s * item.box.y1,
+        };
+      }
+      return placed.get(id)?.box;
+    };
+    const head = box(title);
+    if (head === undefined) {
+      return [];
+    }
+    return items
+      .filter((item) => {
+        const b = box(item.id);
+        return (
+          item.id !== title &&
+          !under.has(item.id) &&
+          isBounded(item) &&
+          b !== undefined &&
+          b.x0 < head.x1 + EDGE_ROOM &&
+          b.x1 > head.x0 - EDGE_ROOM &&
+          b.y1 > head.y0 - EDGE_ROOM - FIT_INSET + 1e-6
+        );
+      })
+      .map((item) => item.id);
+  };
+  // Kept under it, a node shrinks and its neighbors may move, which
+  // can bring another under the title: a few rounds settle them.
+  let said: Issue[] = [];
+  let solved = solve(said);
+  for (let round = 0; round < 3; round++) {
+    const more = crowding(solved);
+    if (more.length === 0) {
+      break;
+    }
+    more.forEach((id) => under.add(id));
+    said = [];
+    solved = solve(said);
+  }
+  issues.push(...said);
+  return solved;
 }
 
 /** Whether a node is sized to the room it has, by a fit or a fill. */
@@ -199,6 +262,8 @@ function solvePass(
   issues: Issue[],
   pins: ReadonlyMap<string, Transform>,
   sizing: (id: string) => boolean,
+  title?: string,
+  under: ReadonlySet<string> = new Set(),
 ): Map<string, Transform> {
   const solver = new kiwi.Solver();
   const vars = new Map<string, Vars>();
@@ -373,6 +438,9 @@ function solvePass(
           edge(item.id, "right")!,
           edge(item.id, "bottom")!,
           edge(item.id, "top")!,
+          title !== undefined && under.has(item.id)
+            ? edge(title, "bottom")
+            : undefined,
         );
         fixedAxes.s = true;
         const pin = pins.get(item.id);
@@ -480,7 +548,9 @@ const MIN_FIT = 0.2;
  * it: a Column placed under a title loses what would run under the
  * captions, gaps and items together. The room is held strongly and the
  * node's own size only as a preference, so the solver gives up size
- * first.
+ * first. Given the foot of the scene's title, where the title stands
+ * across the node, the room ends as far below it as below the frame's
+ * top edge: the title is the top of the frame for what lies under it.
  */
 function fitToFrame(
   solver: kiwi.Solver,
@@ -489,6 +559,7 @@ function fitToFrame(
   right: Term,
   bottom: Term,
   top: Term,
+  title?: Term,
 ): void {
   const add = (
     lhs: Term | kiwi.Variable,
@@ -516,6 +587,12 @@ function fitToFrame(
   add(right, Le, FRAME.x1 - EDGE_ROOM - inset, strong);
   add(bottom, Ge, FRAME.y0 + CAPTION_ROOM + inset, strong);
   add(top, Le, FRAME.y1 - EDGE_ROOM - inset, strong);
+  if (title !== undefined) {
+    const below = typeof top === "number" ? new kiwi.Expression(top) : top;
+    solver.addConstraint(
+      new kiwi.Constraint(below.minus(title), Le, -(EDGE_ROOM + inset), strong),
+    );
+  }
   add(v.s, Eq, 1, kiwi.Strength.medium);
   // A node free to spread grows into the room the bounds leave it, but
   // only after keeping its own size, which outranks it: a Column too
