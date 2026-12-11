@@ -26,6 +26,7 @@ import cmBold from "./fonts/NewCM10-Bold.otf";
 import cmBook from "./fonts/NewCM10-Book.otf";
 import cmItalic from "./fonts/NewCM10-BookItalic.otf";
 import versions from "./libs.js";
+import { SCRIPT_FONT_FILES } from "./script-fonts.ts";
 import { MATH_FONTS } from "vizmode:math-fonts";
 
 const FONTS: Readonly<Record<string, ArrayBuffer>> = {
@@ -69,6 +70,13 @@ function getShaper(): Promise<Shaper> {
         new Uint8Array(FONTS[file]!),
       ]),
     ),
+    // A script's fonts, whole, as the local server reads them: the
+    // shaper draws only what each may, as the players' cut ones do.
+    loadScriptFace: (fonts, face) => {
+      const data =
+        SCRIPT_FONT_FILES[fonts.faces[face]!] ?? FONTS[fonts.faces[face]!];
+      return data === undefined ? null : new Uint8Array(data);
+    },
     loadMathModule: (specifier) => {
       const name = specifier.split("/").pop()!.replace(/\.js$/, "");
       const load = MATH_FONTS[name];

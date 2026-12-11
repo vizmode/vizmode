@@ -10,7 +10,10 @@
  *   since its frame may load no script from anywhere;
  * - `fonts-<digest>.bin`: the faces text is drawn in, cut as the in-chat
  *   view's are (scripts/subset-fonts.ts, run first), packed into one
- *   file (src/chunks/fonts.ts).
+ *   file (src/chunks/fonts.ts);
+ * - `<script>-<digest>.bin`: each face of each script's fonts (scene's
+ *   SCRIPT_FONTS), cut to what it draws (cut-fonts.ts), one font file
+ *   each, which a player loads only once a story draws from it.
  *
  * `manifest.json` names them, for the player's build
  * (vite.player.config.ts) and the site, which serves them beside the
@@ -23,11 +26,16 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { FONT_FILES } from "@vizmode/scene/font-files";
+import {
+  FONT_FILES,
+  SCRIPT_FONTS,
+  scriptChunkName,
+} from "@vizmode/scene/font-files";
 import { build } from "vite";
 import { packFonts } from "../src/chunks/fonts.ts";
 import type { ChunkManifest } from "../src/chunks/parts.ts";
-import { chunkGlobal } from "../src/chunks/parts.ts";
+import { chunkGlobal, scriptChunkKey } from "../src/chunks/parts.ts";
+import { cutScriptFace } from "./cut-fonts.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = path.join(root, "dist-chunks");
@@ -79,9 +87,29 @@ for (const [face, file] of Object.entries(FONT_FILES)) {
 }
 const fonts = packFonts(faces);
 
+// Each face of each script's fonts, cut to what it draws, as a chunk of
+// its own, loaded only once a story draws from it.
+const scripts: Record<string, string> = {};
+let scriptBytes = 0;
+// One at a time: HarfBuzz holds each whole font while it cuts.
+for (const s of SCRIPT_FONTS) {
+  for (const face of Object.keys(s.faces)) {
+    const bytes = await cutScriptFace(s, face);
+    const file = named(scriptChunkName(s, face), bytes, "bin");
+    await fs.writeFile(path.join(out, file), bytes);
+    scripts[scriptChunkKey(s, face)] = file;
+    scriptBytes += bytes.length;
+  }
+}
+
 const manifest: ChunkManifest = {
   math: named("math", math, "js"),
   fonts: named("fonts", fonts, "bin"),
+  ...Object.fromEntries(
+    Object.keys(scripts)
+      .sort()
+      .map((key) => [key, scripts[key]!]),
+  ),
 };
 await fs.writeFile(path.join(out, manifest.math), math);
 await fs.writeFile(path.join(out, manifest.fonts), fonts);
@@ -90,5 +118,5 @@ await fs.writeFile(
   `${JSON.stringify(manifest, null, 2)}\n`,
 );
 console.log(
-  `chunks: ${manifest.math} (${math.length} bytes), ${manifest.fonts} (${fonts.length} bytes)`,
+  `chunks: ${manifest.math} (${math.length} bytes), ${manifest.fonts} (${fonts.length} bytes), ${Object.keys(scripts).length} faces of scripts' fonts (${scriptBytes} bytes)`,
 );

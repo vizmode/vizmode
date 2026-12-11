@@ -45,6 +45,22 @@ import monoRegular from "../../../scene/fonts/JetBrainsMono-Regular.ttf";
 import cmBold from "../../../scene/fonts/NewCM10-Bold.otf";
 import cmBook from "../../../scene/fonts/NewCM10-Book.otf";
 import cmItalic from "../../../scene/fonts/NewCM10-BookItalic.otf";
+import notoSans from "../../../scene/fonts/NotoSans-Regular.ttf";
+import notoArabic from "../../../scene/fonts/NotoSansArabic-Regular.ttf";
+import notoBengali from "../../../scene/fonts/NotoSansBengali-Regular.ttf";
+import notoCJK from "../../../scene/fonts/NotoSansCJK-Regular.otf";
+import notoCuneiform from "../../../scene/fonts/NotoSansCuneiform-Regular.ttf";
+import notoDevanagari from "../../../scene/fonts/NotoSansDevanagari-Regular.ttf";
+import notoEgyptianHieroglyphs from "../../../scene/fonts/NotoSansEgyptianHieroglyphs-Regular.ttf";
+import notoGujarati from "../../../scene/fonts/NotoSansGujarati-Regular.ttf";
+import notoGurmukhi from "../../../scene/fonts/NotoSansGurmukhi-Regular.ttf";
+import notoHebrew from "../../../scene/fonts/NotoSansHebrew-Regular.ttf";
+import notoKannada from "../../../scene/fonts/NotoSansKannada-Regular.ttf";
+import notoMalayalam from "../../../scene/fonts/NotoSansMalayalam-Regular.ttf";
+import notoOriya from "../../../scene/fonts/NotoSansOriya-Regular.ttf";
+import notoPhoenician from "../../../scene/fonts/NotoSansPhoenician-Regular.ttf";
+import notoTamil from "../../../scene/fonts/NotoSansTamil-Regular.ttf";
+import notoTelugu from "../../../scene/fonts/NotoSansTelugu-Regular.ttf";
 import { libraryModules, versionsId } from "../modules.ts";
 
 const COMPATIBILITY_DATE = "2026-11-20";
@@ -69,6 +85,23 @@ const FONTS: Readonly<Record<string, ArrayBuffer>> = {
   "NewCM10-Bold.otf": cmBold,
   "JetBrainsMono-Regular.ttf": monoRegular,
   "JetBrainsMono-Bold.ttf": monoBold,
+  // The scripts' fonts (scene's SCRIPT_FONTS; script-fonts.ts).
+  "NotoSans-Regular.ttf": notoSans,
+  "NotoSansArabic-Regular.ttf": notoArabic,
+  "NotoSansBengali-Regular.ttf": notoBengali,
+  "NotoSansCJK-Regular.otf": notoCJK,
+  "NotoSansCuneiform-Regular.ttf": notoCuneiform,
+  "NotoSansDevanagari-Regular.ttf": notoDevanagari,
+  "NotoSansEgyptianHieroglyphs-Regular.ttf": notoEgyptianHieroglyphs,
+  "NotoSansGujarati-Regular.ttf": notoGujarati,
+  "NotoSansGurmukhi-Regular.ttf": notoGurmukhi,
+  "NotoSansHebrew-Regular.ttf": notoHebrew,
+  "NotoSansKannada-Regular.ttf": notoKannada,
+  "NotoSansMalayalam-Regular.ttf": notoMalayalam,
+  "NotoSansOriya-Regular.ttf": notoOriya,
+  "NotoSansPhoenician-Regular.ttf": notoPhoenician,
+  "NotoSansTamil-Regular.ttf": notoTamil,
+  "NotoSansTelugu-Regular.ttf": notoTelugu,
 };
 
 /** RPC methods of the isolates, as the service calls them. */

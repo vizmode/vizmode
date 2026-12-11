@@ -29,6 +29,7 @@ import {
 } from "../../mcp/test/stack.ts";
 import { autoplayPolicy } from "./autoplay.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
+import { SCRIPTS_BEAT, SCRIPT_CHUNKS, SCRIPT_LINES } from "./scripts-story.ts";
 import { tempDir } from "../test/temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
@@ -2305,3 +2306,155 @@ void suite(
     });
   },
 );
+
+/** The families of the script fonts' chunks a view's log says it loaded. */
+function scriptChunksIn(lines: readonly string[]): string[] {
+  return [
+    ...new Set(
+      lines.flatMap((l) => {
+        const family = /^chunk ([a-z]+\d*)-[0-9a-f]{16}\.bin /.exec(l)?.[1];
+        return family === undefined || family === "fonts" ? [] : [family];
+      }),
+    ),
+  ].sort();
+}
+
+/** The scripts' fonts the scripts story needs at least, by chunk. */
+const NEEDED = [
+  "arabic",
+  "cuneiform",
+  "devanagari",
+  "hanzi",
+  "hangul",
+  "hebrew",
+  "hieroglyphs",
+  "kana",
+  "malayalam",
+  "phoenician",
+  "tamil",
+];
+
+/**
+ * Waits for a view to caption `line`, playing it on wherever it waits
+ * for Play, as a view may, below another, until the person presses it.
+ */
+async function untilCaption(view: Frame, line: string): Promise<void> {
+  const button = view.locator('.transport button[aria-label$="(space)"]');
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    const shown = await view.evaluate(
+      () => document.querySelector(".caption")?.textContent ?? null,
+    );
+    if (shown === line) {
+      return;
+    }
+    assert.ok(Date.now() < deadline, `"${line}" never captioned; "${shown}"`);
+    if (
+      (await button.getAttribute("aria-label"))?.startsWith("Play") === true
+    ) {
+      await button.click();
+    }
+    await view.waitForTimeout(250);
+  }
+}
+
+/**
+ * Text in every script, in the in-chat view (#208): each script's
+ * fonts come as a chunk through the host, or from the site, only once
+ * the story draws from them, and a story in English loads none.
+ */
+async function scriptsInTheView(
+  b: Pick<Backend, "host" | "show" | "beat" | "chunks">,
+  shot: (name: string) => string,
+): Promise<void> {
+  const view = await b.host.mount("reply", await b.show());
+  await b.beat(dotBeat("a", -3, 4));
+  await view.waitForFunction(
+    () => document.querySelectorAll("svg.stage path").length > 0,
+    null,
+    { timeout: 20_000 },
+  );
+  assert.deepEqual(scriptChunksIn(await b.chunks()), [], "an English story");
+  const scripts = await b.host.mount("scripts", await b.show());
+  await b.beat(SCRIPTS_BEAT);
+  const deadline = Date.now() + 60_000;
+  let loaded = scriptChunksIn(await b.chunks());
+  while (!NEEDED.every((f) => loaded.includes(f))) {
+    assert.ok(Date.now() < deadline, loaded.join(", "));
+    await new Promise((r) => setTimeout(r, 250));
+    loaded = scriptChunksIn(await b.chunks());
+  }
+  const allowed = new Set<string>([...SCRIPT_CHUNKS, "latin9"]);
+  assert.deepEqual(
+    loaded.filter((f) => !allowed.has(f)),
+    [],
+    `fonts of scripts the story does not use: ${loaded.join(", ")}`,
+  );
+  await scripts.waitForFunction(
+    () => document.querySelectorAll("svg.stage path").length > 200,
+    null,
+    { timeout: 30_000 },
+  );
+  for (const [name, line] of Object.entries(SCRIPT_LINES)) {
+    await untilCaption(scripts, line);
+    await scripts.evaluate(() => document.fonts.ready);
+    await scripts.waitForTimeout(300);
+    await scripts.locator("body").screenshot({ path: shot(name) });
+  }
+  const lines = await b.chunks();
+  assert.ok(!lines.some((l) => / did not /.test(l)), lines.join("\n"));
+  assert.deepEqual(pageErrors(b.host.errors), []);
+  assert.deepEqual(b.host.violations, []);
+}
+
+void suite("text in every script, in the in-chat view", () => {
+  for (const engine of ["chromium", "webkit"] as const) {
+    void test(`on the local server, through the host: ${engine}`, async () => {
+      const app = await appHost(
+        `scripts-${engine}`,
+        { width: 1000, height: 1300 },
+        undefined,
+        { engine },
+      );
+      try {
+        await scriptsInTheView(
+          {
+            host: app,
+            show: () => app.call("scene_show"),
+            beat: async (b) => {
+              await app.call("scene_beat", b);
+            },
+            chunks: async () =>
+              [
+                ...(
+                  await fs
+                    .readFile(path.join(app.home, "logs", "server.log"), "utf8")
+                    .catch(() => "")
+                ).matchAll(/chunk [^"\\\n]+/g),
+              ].map((m) => m[0]),
+          },
+          (name) => app.shot(`app-${engine}-${name}.png`),
+        );
+      } finally {
+        await app.close();
+      }
+    });
+  }
+
+  void test(
+    "on the hosted service, from the site",
+    { skip: !built && "run pnpm build" },
+    async () => {
+      const b = await hostedBackend();
+      const out =
+        process.env.VIZMODE_E2E_OUT ?? (await tempDir("vizmode-scripts-"));
+      try {
+        await scriptsInTheView(b, (name) =>
+          path.join(out, `app-hosted-${name}.png`),
+        );
+      } finally {
+        await b.close();
+      }
+    },
+  );
+});

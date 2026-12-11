@@ -9,12 +9,14 @@
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import { suite, test } from "node:test";
 import type { Component, Frame, Scene, SceneNode } from "@vizmode/scene";
 import {
   FONT_FILES,
   MATH_FONT_FILES,
+  SCRIPT_FONTS,
   STANDARD_COMPONENTS,
   component,
   createShaper,
@@ -25,10 +27,21 @@ import {
   text,
   z,
 } from "@vizmode/scene";
-import { FONT_SOURCE, cutFonts } from "../scripts/cut-fonts.ts";
+import { FONT_SOURCE, cutFonts, cutScriptFace } from "../scripts/cut-fonts.ts";
 
+/** The scripts' fonts, whole, as the server reads them, by file. */
+const wholeScripts = new Map<string, Uint8Array>();
 const whole = await createShaper({
   loadMathEngine: () => import("@vizmode/scene/math-engine"),
+  loadScriptFace: (fonts, face) => {
+    const file = fonts.faces[face]!;
+    let bytes = wholeScripts.get(file);
+    if (bytes === undefined) {
+      bytes = new Uint8Array(readFileSync(`${FONT_SOURCE}${file}`));
+      wholeScripts.set(file, bytes);
+    }
+    return bytes;
+  },
   fonts: Object.fromEntries(
     await Promise.all(
       Object.entries(FONT_FILES).map(
@@ -42,8 +55,16 @@ const whole = await createShaper({
   ),
 });
 const cuts = await cutFonts();
+/** Each face of the scripts' fonts, cut as its chunk is, by "script/face". */
+const scriptCuts = new Map<string, Uint8Array>();
+for (const s of SCRIPT_FONTS) {
+  for (const face of Object.keys(s.faces)) {
+    scriptCuts.set(`${s.name}/${face}`, await cutScriptFace(s, face));
+  }
+}
 const cut = await createShaper({
   loadMathEngine: () => import("@vizmode/scene/math-engine"),
+  loadScriptFace: (fonts, face) => scriptCuts.get(`${fonts.name}/${face}`)!,
   fonts: Object.fromEntries(
     Object.entries(FONT_FILES).map(([face, file]) => [face, cuts.get(file)!]),
   ),
@@ -60,9 +81,19 @@ const SAMPLES: Record<string, string> = {
   emoji: "😀",
   emojiHeart: "❤️",
   greek: "αβγ Ω",
+  polytonic: "Ἑλληνικὴ γλῶσσα",
   cyrillic: "Привет",
-  cjk: "中文",
+  cjk: "中文 ひらがな 한국어 龘",
   hebrew: "שלום",
+  hebrewWords: "שָׁלוֹם עוֹלָם (2024)",
+  arabic: "اللغة العربية ١٢٣",
+  rtlInLatin: "The word שלום means peace.",
+  devanagari: "हिन्दी क्षत्रिय र्क",
+  tamil: "தமிழ் கொ",
+  ipa: "/ˈfoʊnətɪk/ [t̪ʰɑ̃]",
+  vietnamese: "Tiếng Việt",
+  ancient: "𐤀𐤋𐤐 𒀭𒂗 𓀀𓁐",
+  tibetan: "བོད་ཡིག",
   // e and a combining acute accent.
   combining: String.fromCharCode(0x65, 0x301),
   // A soft hyphen, a joiner, a variation selector and a tab, inside words.
@@ -181,15 +212,45 @@ void suite("the server and the in-chat view shape text alike", () => {
   void test("what no viewer draws is left out of both alike, with the same warning", () => {
     for (const frame of [server, view]) {
       const names = elements(frame, "game");
-      for (const key of ["emoji", "cyrillic", "cjk", "hebrew"]) {
+      for (const key of ["emoji", "tibetan"]) {
         assert.ok(!names.includes(key), `"${key}" drawn`);
+      }
+      // Every script the fonts have draws, from its own fonts.
+      for (const key of [
+        "greek",
+        "polytonic",
+        "cyrillic",
+        "cjk",
+        "hebrew",
+        "hebrewWords",
+        "arabic",
+        "rtlInLatin",
+        "devanagari",
+        "tamil",
+        "ipa",
+        "vietnamese",
+        "ancient",
+      ]) {
+        assert.ok(names.includes(key), `"${key}" not drawn`);
       }
       // Mixed text keeps the characters it can draw.
       assert.ok(names.includes("mixedEmoji"));
-      assert.ok(names.includes("greek"));
       const warned = frame.issues.map(formatIssue).join("\n");
-      assert.match(warned, /"Привет" has characters no bundled font draws/);
+      assert.doesNotMatch(
+        warned,
+        /no bundled font draws.*(?:Привет|שלום|中文)/,
+      );
+      assert.doesNotMatch(
+        warned,
+        /(?:Привет|שלום|中文).*no bundled font draws/,
+      );
       assert.match(warned, /"😀" \(U\+1F600\)/);
+      // A script no font draws is named whole, not letter by letter.
+      assert.match(
+        warned,
+        /"བོད་ཡིག" is written partly or wholly in Tibetan, a script no bundled font draws/,
+      );
+      assert.doesNotMatch(warned, /U\+0F56/);
       // A combining accent composes into the letter the fonts have.
       assert.ok(names.includes("combining"));
       assert.doesNotMatch(warned, /U\+0301/);

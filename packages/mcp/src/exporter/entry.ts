@@ -16,7 +16,7 @@
 
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { StoryBundle } from "@vizmode/core/story";
-import { storyPage, storyText } from "@vizmode/core/story";
+import { storyPage, storyScriptFaces, storyText } from "@vizmode/core/story";
 import { FONT_FILES } from "@vizmode/scene/font-files";
 import interBold from "./fonts/Inter-Bold.ttf";
 import interItalic from "./fonts/Inter-Italic.ttf";
@@ -30,6 +30,7 @@ import cmItalic from "./fonts/NewCM10-BookItalic.otf";
 import wasm from "./harfbuzz.wasm";
 import type { Harfbuzz } from "./subset.ts";
 import { harfbuzz, subsetFont } from "./subset.ts";
+import { SCRIPT_FONT_FILES } from "../engine/script-fonts.ts";
 
 const FONTS: Readonly<Record<string, ArrayBuffer>> = {
   "Inter-Regular.ttf": interRegular,
@@ -63,11 +64,44 @@ async function subset(text: string): Promise<Record<string, Uint8Array>> {
   return out;
 }
 
+/**
+ * The faces of scripts' fonts the story draws from, each cut to the
+ * characters of the story it may draw, by "script/face", as the local
+ * export cuts them (host-local's subsetScriptFaces).
+ */
+async function subsetScripts(
+  text: string,
+): Promise<Record<string, Uint8Array>> {
+  hb ??= harfbuzz(wasm);
+  const h = await hb;
+  const out: Record<string, Uint8Array> = {};
+  for (const { fonts, face, text: drawn } of storyScriptFaces(text)) {
+    const file = fonts.faces[face]!;
+    const font = SCRIPT_FONT_FILES[file] ?? FONTS[file];
+    if (font === undefined) {
+      throw new Error(`no font ${file} in the exporter`);
+    }
+    out[`${fonts.name}/${face}`] = subsetFont(
+      h,
+      new Uint8Array(font),
+      drawn,
+      fonts.plain === true,
+    );
+  }
+  return out;
+}
+
 export default class Exporter extends WorkerEntrypoint {
   /** The story's page, as UTF-8, from the viewer's export template. */
   async page(template: ArrayBuffer, bundle: StoryBundle): Promise<Uint8Array> {
-    const fonts = await subset(storyText(bundle));
-    const html = storyPage(new TextDecoder().decode(template), bundle, fonts);
+    const text = storyText(bundle);
+    const fonts = await subset(text);
+    const html = storyPage(
+      new TextDecoder().decode(template),
+      bundle,
+      fonts,
+      await subsetScripts(text),
+    );
     return new TextEncoder().encode(html);
   }
 

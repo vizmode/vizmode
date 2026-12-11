@@ -12,6 +12,7 @@
 
 import { STORY_ELEMENT } from "@vizmode/core/story";
 import type { StoryPageData } from "@vizmode/core/story";
+import type { ScriptFonts } from "@vizmode/scene/font-files";
 import type { Prefs } from "./prefs.ts";
 import { prefsMessage, readPrefsMessage } from "./prefs.ts";
 import { StaticSource, decode } from "./static-source.ts";
@@ -52,6 +53,13 @@ if (story === null) {
       void font.load().catch(() => undefined);
     }
   }
+  // The faces of scripts' fonts the story draws from, cut to what it
+  // draws (core's storyPage): from a face it does not carry, it draws
+  // nothing.
+  const scriptFace = (scriptFonts: ScriptFonts, face: string) => {
+    const b64 = story.scriptFaces?.[`${scriptFonts.name}/${face}`];
+    return Promise.resolve(b64 === undefined ? null : decode(b64));
+  };
   const loadMathModule = async (specifier: string) =>
     (await math()).loadMathModule(specifier);
   const light = matchMedia("(prefers-color-scheme: light)");
@@ -66,6 +74,7 @@ if (story === null) {
       fonts,
       loadMathModule,
       loadMathEngine: math,
+      scriptFace,
       source: new StaticSource(story),
     });
   } else {
@@ -110,6 +119,7 @@ if (story === null) {
           ? {}
           : { poster: story.poster },
       fonts: () => Promise.resolve(fonts),
+      scriptFace,
       loadMathModule,
       loadMathEngine: math,
       // The browser's own fullscreen; where it has none, as on an

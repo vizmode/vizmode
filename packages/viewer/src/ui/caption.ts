@@ -7,7 +7,8 @@
  * captions do.
  */
 
-import { wordsOf } from "@vizmode/scene";
+import type { ScriptFonts } from "@vizmode/scene";
+import { scriptsIn, wordsOf } from "@vizmode/scene";
 
 export interface CaptionPiece {
   readonly text: string;
@@ -38,4 +39,62 @@ export function captionPieces(text: string): CaptionPiece[] {
     at += part.length;
   }
   return out;
+}
+
+/** Loads a face of a script's fonts, as the viewer's shaper does. */
+type FaceLoader = (
+  fonts: ScriptFonts,
+  face: string,
+) => Promise<Uint8Array | null>;
+
+let faceLoader: FaceLoader | null = null;
+
+/** The scripts whose faces the page has been given for captions, by name. */
+const captionScripts = new Map<string, Promise<void>>();
+
+/** Says where captions' fonts come from: the viewer's own way to them. */
+export function captionFontsFrom(load: FaceLoader): void {
+  faceLoader = load;
+}
+
+/**
+ * Gives the page, for a caption's text, the face of each script it is
+ * written in that the scene's own text would be drawn from, as a font
+ * family of its own that captions list after the chrome's sans
+ * (--caption-scripts): so a caption in Hebrew or in cuneiform reads
+ * in every browser, whatever fonts its system has, in the scene's
+ * letters. A face is loaded once, when a caption first needs it.
+ */
+export function captionFonts(text: string): void {
+  const load = faceLoader;
+  if (load === null || typeof FontFace !== "function") {
+    return;
+  }
+  for (const fonts of scriptsIn(text)) {
+    if (captionScripts.has(fonts.name)) {
+      continue;
+    }
+    const face =
+      "sans-regular" in fonts.faces
+        ? "sans-regular"
+        : Object.keys(fonts.faces)[0]!;
+    const family = `vizmode-${fonts.name}`;
+    const loading = load(fonts, face).then(async (bytes) => {
+      if (bytes === null) {
+        return;
+      }
+      const font = new FontFace(family, new Uint8Array(bytes));
+      document.fonts.add(font);
+      await font.load();
+      const root = document.documentElement.style;
+      const listed = root.getPropertyValue("--caption-scripts");
+      root.setProperty(
+        "--caption-scripts",
+        listed === "" ? `"${family}"` : `${listed}, "${family}"`,
+      );
+    });
+    // A face that failed is asked for again by a later caption.
+    loading.catch(() => captionScripts.delete(fonts.name));
+    captionScripts.set(fonts.name, loading);
+  }
 }

@@ -11,7 +11,20 @@
 import * as fontkit from "fontkit";
 import type { Box } from "./geometry.ts";
 import { EMPTY_BOX, union } from "./geometry.ts";
-import { MATH_FONT_FILES, isDrawable } from "./font-files.ts";
+import {
+  bidiLevels,
+  breaksBetween,
+  hasCjk,
+  mirrored,
+  visualOrder,
+} from "./bidi.ts";
+import type { ScriptFonts } from "./font-files.ts";
+import {
+  MATH_FONT_FILES,
+  isDrawable,
+  scriptFaceDraws,
+  scriptFontsFor,
+} from "./font-files.ts";
 import type { Path } from "./path.ts";
 import { PathBuilder, parseSvgPath, transformPath } from "./path.ts";
 import type { FontFamily, FontWeight } from "./element.ts";
@@ -47,18 +60,119 @@ export interface Shaped {
   readonly missing?: readonly string[];
 }
 
-/** A shaped glyph, where it goes, and the scale of the face it is from. */
+/** A face chosen for a run of text, and the features it is shaped with. */
+interface Choice {
+  readonly font: fontkit.Font;
+  readonly features: Readonly<Record<string, boolean>>;
+}
+
+/** Code shows exactly the characters written: no ligatures in mono. */
+const MONO_FEATURES: Readonly<Record<string, boolean>> = {
+  calt: false,
+  liga: false,
+};
+
+/**
+ * A shaped glyph, where it goes, the scale of the face it is from, and
+ * its place in reading order (`seq`), which a glyph with no character
+ * of its own shares with the one it is drawn with (`merge`).
+ */
 interface Piece {
   readonly glyph: fontkit.Glyph;
   readonly pos: fontkit.GlyphPosition;
   readonly k: number;
+  readonly seq: number;
+  readonly merge: boolean;
 }
+
+/** Glyphs of one face and one direction, in the order they are seen. */
+interface Run {
+  readonly pieces: readonly Piece[];
+  /** Its embedding level: odd runs right to left (bidi.ts). */
+  readonly level: number;
+  readonly width: number;
+}
+
+/** The space between two words on a line, and the level it is at. */
+interface Gap {
+  readonly gap: number;
+  readonly level: number;
+}
+
+/** What a line may break before: a word, or a piece of one. */
+interface Token {
+  readonly runs: Run[];
+  width: number;
+}
+
+/** A line of a paragraph, in reading order. */
+interface Line {
+  readonly items: (Run | Gap)[];
+  width: number;
+  /** How many tokens it has, each set off from the one before. */
+  tokens: number;
+}
+
+/** A glyph placed on its line. */
+interface Placed {
+  readonly seq: number;
+  readonly merge: boolean;
+  readonly text: string;
+  readonly path: Path;
+  readonly slot: readonly [number, number];
+}
+
+/** A face of a script's fonts: loaded, on its way, or failed and when. */
+type FaceState =
+  | { readonly font: fontkit.Font | null }
+  | { readonly loading: Promise<unknown> }
+  | { readonly failed: string; readonly at: number };
 
 /**
  * Characters that draw nothing on purpose, which no face needs to
  * have: controls, joiners, and variation selectors.
  */
 const INVISIBLE = /^[\p{Cc}\p{Cf}︀-️]$/u;
+
+/** What goes with the character before it, from its face: marks, joiners. */
+const CLUSTERED = /^(?:\p{M}|\u200c|\u200d)$/u;
+
+/**
+ * What a text's error says when a script's font did not load: the text
+ * is left out, and the rest of the picture drawn, until a later try
+ * loads it. A viewer finds it by FONT_LOAD_FAILED, as by LOAD_FAILED.
+ */
+export const FONT_LOAD_FAILED =
+  "a font did not load, so this text is left out for now";
+
+/** Whether an issue's message says a part of the player did not load. */
+export function isUnloaded(message: string): boolean {
+  return message.includes(LOAD_FAILED) || message.includes(FONT_LOAD_FAILED);
+}
+
+/** How long after a script's font failed to load a text tries again, in ms. */
+const FONT_AGAIN_AFTER = 10_000;
+
+/**
+ * The faces of a script's fonts a text set in `o`'s style tries, in
+ * order: its own family's, as the faces every player carries are tried
+ * (Shaper's #face), then the other families', then any other face.
+ */
+function faceOrder(fonts: ScriptFonts, o: TextOptions): string[] {
+  const style = (family: string) => [
+    `${family}-${o.italic ? "italic" : o.weight}`,
+    `${family}-${o.weight}`,
+    `${family}-${o.weight === "semibold" ? "bold" : "regular"}`,
+    `${family}-regular`,
+  ];
+  const families = [
+    o.font,
+    ...(["mono", "sans", "serif"] as const).filter((f) => f !== o.font),
+  ];
+  return [
+    ...new Set([...families.flatMap(style), ...Object.keys(fonts.faces)]),
+  ].filter((name) => name in fonts.faces);
+}
 
 export interface TextOptions {
   readonly size: number;
@@ -104,8 +218,15 @@ export {
   FONT_FILES,
   FONT_RANGES,
   MATH_FONT_FILES,
+  SCRIPT_FONTS,
   isDrawable,
+  scriptChunkName,
+  scriptFaceText,
+  scriptFontsFor,
+  scriptOf,
+  scriptsIn,
 } from "./font-files.ts";
+export type { CodeRange, ScriptFonts } from "./font-files.ts";
 
 export interface ShaperOptions {
   readonly fonts: FontFiles;
@@ -132,6 +253,18 @@ export interface ShaperOptions {
    * math then never loads MathJax.
    */
   readonly lazyMath?: boolean;
+  /**
+   * One face of a script's fonts (font-files.ts's SCRIPT_FONTS), by its
+   * face name: its bytes, or a promise of them, asked for the first time
+   * a text draws a character from it. Until a promise settles, shaping
+   * throws a {@link PendingError} and the frame that asked is pending,
+   * as for MathJax. Without it, or where it gives null for a face this
+   * player does not have, those characters are left out, as no font's.
+   */
+  readonly loadScriptFace?: (
+    fonts: ScriptFonts,
+    face: string,
+  ) => Uint8Array | null | Promise<Uint8Array | null>;
 }
 
 /**
@@ -148,8 +281,11 @@ const MATH_WARMUP = String.raw`\mathbb{RNZQC} \mathcal{LNOF} \mathfrak{gh} \math
 export async function createShaper(options: ShaperOptions): Promise<Shaper> {
   const loadModule =
     options.loadMathModule ?? ((specifier: string) => import(specifier));
-  const shaper = new Shaper(options.fonts, async () =>
-    (await options.loadMathEngine()).mathEngine(loadModule, MATH_FONT_FILES),
+  const shaper = new Shaper(
+    options.fonts,
+    async () =>
+      (await options.loadMathEngine()).mathEngine(loadModule, MATH_FONT_FILES),
+    options.loadScriptFace,
   );
   if (options.lazyMath !== true) {
     await shaper.ready(MATH_WARMUP);
@@ -169,11 +305,22 @@ export class Shaper {
   readonly #textCache = new Map<string, Shaped>();
   readonly #mathCache = new Map<string, Shaped | ShapeError>();
   readonly #loading = new Map<string, Promise<unknown>>();
+  readonly #loadScriptFace: ShaperOptions["loadScriptFace"];
+  /** Faces of script fonts, by script and face name. */
+  readonly #scriptFaces = new Map<string, FaceState>();
 
-  /** `loadEngine` makes MathJax's document, on the first formula. */
-  constructor(files: FontFiles, loadEngine: () => Promise<MathEngine>) {
+  /**
+   * `loadEngine` makes MathJax's document, on the first formula;
+   * `loadScriptFace` a face of a script's fonts, on its first character.
+   */
+  constructor(
+    files: FontFiles,
+    loadEngine: () => Promise<MathEngine>,
+    loadScriptFace?: ShaperOptions["loadScriptFace"],
+  ) {
     this.#files = files;
     this.#loadEngine = loadEngine;
+    this.#loadScriptFace = loadScriptFace;
   }
 
   /**
@@ -274,48 +421,74 @@ export class Shaper {
     // A character the face lacks comes from another bundled face that
     // has it, rather than drawing as an empty box: Inter has no ⋯ or
     // ∀, which JetBrains Mono, with the widest coverage, draws.
-    const fallbacks = (["mono", "sans", "serif"] as const)
-      .filter((f) => f !== o.font)
-      .map((f) => this.#face(f, o.weight, o.italic));
+    const bases = [
+      face,
+      ...(["mono", "sans", "serif"] as const)
+        .filter((f) => f !== o.font)
+        .map((f) => this.#face(f, o.weight, o.italic)),
+    ];
     const missing = new Set<string>();
-    // Code shows exactly the characters written, so no ligatures in mono.
-    const features = (f: fontkit.Font) =>
-      f === mono ? { calt: false, liga: false } : undefined;
     const k = o.size / face.unitsPerEm;
     const space =
-      face.layout(" ", features(face)).positions[0]?.xAdvance ??
-      face.unitsPerEm / 4;
-    // A word as glyphs, each with the scale of the face it came from.
-    const layout = (word: string): Piece[] => {
-      // A face draws a character only if it has it and every viewer
-      // may draw it (FONT_RANGES), so the faces here, whole or cut to
-      // those ranges, lay out the same glyphs. `null`: none draws it.
-      const segments: { face: fontkit.Font | null; text: string }[] = [];
-      for (const ch of word) {
-        const cp = ch.codePointAt(0)!;
-        const draws = (f: fontkit.Font) =>
-          isDrawable(cp) && f.hasGlyphForCodePoint(cp);
-        let from: fontkit.Font | null = face;
-        if (!INVISIBLE.test(ch) && !draws(face)) {
-          from = fallbacks.find(draws) ?? null;
-          if (from === null) {
-            missing.add(ch);
-          }
-        }
-        const last = segments.at(-1);
-        if (last?.face === from) {
-          last.text += ch;
-        } else {
-          segments.push({ face: from, text: ch });
+      face.layout(" ", face === mono ? MONO_FEATURES : {}).positions[0]
+        ?.xAdvance ?? face.unitsPerEm / 4;
+    const choices = new Map<fontkit.Font, Choice>();
+    const choiceOf = (font: fontkit.Font, name: string): Choice => {
+      let c = choices.get(font);
+      if (c === undefined) {
+        // Code shows exactly the characters written: no ligatures in mono.
+        c = {
+          font,
+          features:
+            font === mono || name.startsWith("mono-") ? MONO_FEATURES : {},
+        };
+        choices.set(font, c);
+      }
+      return c;
+    };
+    // The face a cluster is drawn from: the first that draws all of it,
+    // of the faces every player carries and then of the scripts the
+    // word is written in, in the order the style asks for. A face is
+    // judged by what it may draw before it is loaded, so the choice is
+    // the same whatever has loaded, and only the face chosen waits.
+    const choose = (
+      cps: readonly number[],
+      groups: readonly ScriptFonts[],
+    ): Choice | null => {
+      for (const f of bases) {
+        if (cps.every((cp) => isDrawable(cp) && f.hasGlyphForCodePoint(cp))) {
+          return choiceOf(f, "");
         }
       }
-      return segments.flatMap(({ face: f, text: s }) => {
-        if (f === null) {
-          // What no face draws keeps the room of the face's empty box,
-          // as it would have in a face that lacks it, and draws nothing.
-          const box = face.getGlyph(0);
-          // One per code point, as a face lays out what it lacks.
-          return Array.from(s, () => ({
+      for (const g of groups) {
+        for (const name of faceOrder(g, o)) {
+          if (!cps.every((cp) => scriptFaceDraws(g, name, cp))) {
+            continue;
+          }
+          const f = this.#scriptFace(g, name);
+          if (f !== null && cps.every((cp) => f.hasGlyphForCodePoint(cp))) {
+            return choiceOf(f, name);
+          }
+        }
+      }
+      return null;
+    };
+    // Each glyph's place in reading order, so a right-to-left run, seen
+    // reversed, keys and lists its letters as written.
+    let seq = 0;
+    const run = (
+      chars: readonly string[],
+      choice: Choice | null,
+      level: number,
+    ): Run => {
+      const rtl = level % 2 === 1;
+      if (choice === null) {
+        // What no face draws keeps the room of the face's empty box,
+        // as it would have in a face that lacks it, and draws nothing.
+        // One per code point, as a face lays out what it lacks.
+        const box = face.getGlyph(0);
+        const pieces = chars.flatMap((ch) =>
+          Array.from(ch, () => ({
             glyph: box,
             pos: {
               xAdvance: box.advanceWidth,
@@ -324,52 +497,170 @@ export class Shaper {
               yOffset: 0,
             },
             k,
-          }));
+            seq: seq++,
+            merge: false,
+          })),
+        );
+        return { pieces, level, width: pieces.length * box.advanceWidth * k };
+      }
+      const s = (rtl ? chars.map(mirrored) : chars).join("");
+      const laid = choice.font.layout(
+        s,
+        choice.features,
+        undefined,
+        undefined,
+        rtl ? "rtl" : "ltr",
+      );
+      const scale = o.size / choice.font.unitsPerEm;
+      const n = laid.glyphs.length;
+      const seqs: number[] = new Array<number>(n);
+      const merges: boolean[] = new Array<boolean>(n);
+      let owner = -1;
+      for (let l = 0; l < n; l++) {
+        const v = rtl ? n - 1 - l : l;
+        // A glyph with no character of its own, as a dot Arabic draws
+        // apart from its letter, goes with the letter before it.
+        merges[v] = laid.glyphs[v]!.codePoints.length === 0 && owner >= 0;
+        if (!merges[v]) {
+          owner = seq++;
         }
-        const run = f.layout(s, features(f));
-        const scale = o.size / f.unitsPerEm;
-        return run.glyphs.map((glyph, i) => ({
-          glyph,
-          pos: run.positions[i]!,
-          k: scale,
-        }));
-      });
-    };
-    // Lay each paragraph out as words, then wrap greedily at maxWidth.
-    const lines: {
-      words: Piece[][];
-      width: number;
-    }[] = [];
-    // Composed, so a letter written with a combining accent draws as the
-    // one accented letter the fonts have: "e\u0301" as "é".
-    for (const paragraph of text.normalize("NFC").split("\n")) {
-      let line = {
-        words: [] as Piece[][],
-        width: 0,
+        seqs[v] = owner;
+      }
+      const pieces = laid.glyphs.map((glyph, v) => ({
+        glyph,
+        pos: laid.positions[v]!,
+        k: scale,
+        seq: seqs[v]!,
+        merge: merges[v]!,
+      }));
+      return {
+        pieces,
+        level,
+        width: pieces.reduce((w, p) => w + p.pos.xAdvance * scale, 0),
       };
-      for (const word of paragraph.split(" ")) {
-        const run = layout(word);
-        const width = run.reduce((s, p) => s + p.pos.xAdvance * p.k, 0);
-        const gap = line.words.length > 0 ? space * k : 0;
-        if (
-          o.maxWidth !== undefined &&
-          line.words.length > 0 &&
-          line.width + gap + width > o.maxWidth
-        ) {
-          lines.push(line);
-          line = { words: [], width: 0 };
+    };
+    // A word as runs of one face and one direction, in tokens a line
+    // may break between: the word whole, or, in Chinese and Japanese,
+    // which have no spaces, between its characters.
+    const tokensOf = (
+      chars: readonly string[],
+      levels: readonly number[],
+      cjk: boolean,
+    ): Token[] => {
+      const groups: ScriptFonts[] = [];
+      for (const ch of chars) {
+        const g = scriptFontsFor(ch.codePointAt(0)!);
+        if (g !== null && !groups.includes(g)) {
+          groups.push(g);
         }
-        line.width += (line.words.length > 0 ? space * k : 0) + width;
-        line.words.push(run);
+      }
+      // Clusters: a character with the marks and joiners after it, which
+      // come from its face, so the marks are placed on it.
+      const picked: (Choice | null)[] = [];
+      for (let start = 0; start < chars.length;) {
+        let end = start + 1;
+        while (end < chars.length && CLUSTERED.test(chars[end]!)) {
+          end++;
+        }
+        const visible = chars
+          .slice(start, end)
+          .filter((c) => !INVISIBLE.test(c));
+        const whole = choose(
+          visible.map((c) => c.codePointAt(0)!),
+          groups,
+        );
+        for (let i = start; i < end; i++) {
+          const ch = chars[i]!;
+          // No face draws the whole cluster: each character from its
+          // own, and a joiner with what it follows.
+          const own =
+            whole !== null
+              ? whole
+              : INVISIBLE.test(ch)
+                ? (picked[i - 1] ?? null)
+                : visible.length < 2
+                  ? null
+                  : choose([ch.codePointAt(0)!], groups);
+          picked.push(own);
+          if (own === null && !INVISIBLE.test(ch)) {
+            missing.add(ch);
+          }
+        }
+        start = end;
+      }
+      const tokens: Token[] = [];
+      let token: Token = { runs: [], width: 0 };
+      let from = 0;
+      for (let i = 1; i <= chars.length; i++) {
+        const breaks =
+          cjk && i < chars.length && breaksBetween(chars[i - 1]!, chars[i]!);
+        if (
+          i === chars.length ||
+          breaks ||
+          picked[i] !== picked[from] ||
+          levels[i] !== levels[from]
+        ) {
+          const r = run(chars.slice(from, i), picked[from]!, levels[from]!);
+          token.runs.push(r);
+          token.width += r.width;
+          from = i;
+        }
+        if (breaks) {
+          tokens.push(token);
+          token = { runs: [], width: 0 };
+        }
+      }
+      tokens.push(token);
+      return tokens;
+    };
+    // Composed, so a letter written with a combining accent draws as the
+    // one accented letter the fonts have: "é" as "é".
+    const composed = text.normalize("NFC");
+    this.#prefetch(composed, o);
+    // Lay each paragraph out as words, then wrap greedily at maxWidth.
+    const lines: Line[] = [];
+    for (const paragraph of composed.split("\n")) {
+      const chars = Array.from(paragraph);
+      const levels = bidiLevels(chars);
+      const cjk = hasCjk(paragraph);
+      let line: Line = { items: [], width: 0, tokens: 0 };
+      let start = 0;
+      for (let i = 0; i <= chars.length; i++) {
+        if (i < chars.length && chars[i] !== " ") {
+          continue;
+        }
+        const tokens = tokensOf(
+          chars.slice(start, i),
+          levels.slice(start, i),
+          cjk,
+        );
+        tokens.forEach((t, n) => {
+          // A word is set off by a space; its pieces, by nothing.
+          const gap = n === 0 && line.tokens > 0 ? space * k : 0;
+          if (
+            o.maxWidth !== undefined &&
+            line.tokens > 0 &&
+            line.width + gap + t.width > o.maxWidth
+          ) {
+            lines.push(line);
+            line = { items: [], width: 0, tokens: 0 };
+          } else if (gap > 0) {
+            line.items.push({ gap, level: levels[start - 1] ?? 0 });
+            line.width += gap;
+          }
+          line.items.push(...t.runs);
+          line.width += t.width;
+          line.tokens++;
+        });
+        start = i + 1;
       }
       lines.push(line);
     }
     const widest = Math.max(0, ...lines.map((l) => l.width));
-    const counts = new Map<string, number>();
-    const glyphs: ShapedGlyph[] = [];
     const lineStep = o.size * o.leading;
     const ascent = (face.ascent / face.unitsPerEm) * o.size;
     const descent = (face.descent / face.unitsPerEm) * o.size;
+    const placed: Placed[] = [];
     lines.forEach((line, row) => {
       const y = -row * lineStep;
       const slot = [y + descent, y + ascent] as const;
@@ -379,35 +670,58 @@ export class Shaper {
           : o.align === "center"
             ? (widest - line.width) / 2
             : widest - line.width;
-      line.words.forEach((run, w) => {
-        if (w > 0) {
-          x += space * k;
+      // Each line's runs in the order they are seen, left to right.
+      for (const index of visualOrder(line.items.map((item) => item.level))) {
+        const item = line.items[index]!;
+        if (!("pieces" in item)) {
+          x += item.gap;
+          continue;
         }
-        for (const { glyph, pos, k: gk } of run) {
-          const chars = String.fromCodePoint(...glyph.codePoints);
+        for (const { glyph, pos, k: gk, seq: at, merge } of item.pieces) {
           // Glyph 0 is the font's empty box for a character it lacks:
           // never drawn, and the character is reported as missing.
-          if (glyph.id !== 0 && glyph.path.commands.length > 0) {
-            const outline = glyphPath(glyph.path.commands);
-            const path = transformPath(outline, [
-              gk,
-              0,
-              0,
-              gk,
-              x + pos.xOffset * gk,
-              y + pos.yOffset * gk,
-            ]);
-            glyphs.push({
-              key: glyphKey(chars, counts),
-              text: chars,
-              path,
-              slot,
-            });
-          }
+          const drawn = glyph.id !== 0 && glyph.path.commands.length > 0;
+          placed.push({
+            seq: at,
+            merge,
+            text: String.fromCodePoint(...glyph.codePoints),
+            path: drawn
+              ? transformPath(glyphPath(glyph.path.commands), [
+                  gk,
+                  0,
+                  0,
+                  gk,
+                  x + pos.xOffset * gk,
+                  y + pos.yOffset * gk,
+                ])
+              : [],
+            slot,
+          });
           x += pos.xAdvance * gk;
         }
-      });
+      }
     });
+    // In reading order, each glyph with those drawn with it.
+    placed.sort((a, b) => a.seq - b.seq || Number(a.merge) - Number(b.merge));
+    const counts = new Map<string, number>();
+    const glyphs: ShapedGlyph[] = [];
+    for (let i = 0; i < placed.length;) {
+      const owner = placed[i]!;
+      let path: Path = owner.path;
+      let j = i + 1;
+      for (; j < placed.length && placed[j]!.seq === owner.seq; j++) {
+        path = [...path, ...placed[j]!.path];
+      }
+      if (path.length > 0) {
+        glyphs.push({
+          key: glyphKey(owner.text, counts),
+          text: owner.text,
+          path,
+          slot: owner.slot,
+        });
+      }
+      i = j;
+    }
     const box: Box = {
       x0: 0,
       y0: -(lines.length - 1) * lineStep + descent,
@@ -420,6 +734,98 @@ export class Shaper {
       parts: {},
       ...(missing.size === 0 ? {} : { missing: [...missing] }),
     };
+  }
+
+  /**
+   * One face of a script's fonts, loaded on first asking: null where
+   * this shaper has no way to load it. Throws a PendingError while it
+   * loads, and a ShapeError for a while after it failed to.
+   */
+  #scriptFace(fonts: ScriptFonts, name: string): fontkit.Font | null {
+    const key = `${fonts.name}/${name}`;
+    const state = this.#scriptFaces.get(key) ?? this.#loadFace(fonts, name);
+    if (state === null) {
+      return null;
+    }
+    if ("font" in state) {
+      return state.font;
+    }
+    if ("loading" in state) {
+      throw new PendingError(state.loading);
+    }
+    if (Date.now() - state.at < FONT_AGAIN_AFTER) {
+      throw new ShapeError(
+        `${FONT_LOAD_FAILED} (${fonts.script}: ${state.failed})`,
+      );
+    }
+    this.#scriptFaces.delete(key);
+    return this.#scriptFace(fonts, name);
+  }
+
+  /** Starts loading a face of a script's fonts, unless it has started. */
+  #loadFace(fonts: ScriptFonts, name: string): FaceState | null {
+    const load = this.#loadScriptFace;
+    if (load === undefined) {
+      return null;
+    }
+    const key = `${fonts.name}/${name}`;
+    const had = this.#scriptFaces.get(key);
+    if (had !== undefined) {
+      return had;
+    }
+    const failed = (error: unknown): FaceState => ({
+      failed: error instanceof Error ? error.message : String(error),
+      at: Date.now(),
+    });
+    let state: FaceState;
+    try {
+      const got = load(fonts, name);
+      state =
+        got === null || got instanceof Uint8Array
+          ? { font: got === null ? null : fontkit.create(got) }
+          : {
+              loading: got.then(
+                (bytes) => {
+                  try {
+                    this.#scriptFaces.set(key, {
+                      font: bytes === null ? null : fontkit.create(bytes),
+                    });
+                  } catch (error) {
+                    this.#scriptFaces.set(key, failed(error));
+                  }
+                },
+                (error: unknown) => {
+                  this.#scriptFaces.set(key, failed(error));
+                },
+              ),
+            };
+    } catch (error) {
+      state = failed(error);
+    }
+    this.#scriptFaces.set(key, state);
+    return state;
+  }
+
+  /**
+   * Starts loading, at once, the face each character of `text` that a
+   * script's fonts draw most likely comes from, so that a text in
+   * several scripts waits for them together rather than one by one.
+   */
+  #prefetch(text: string, o: TextOptions): void {
+    if (this.#loadScriptFace === undefined) {
+      return;
+    }
+    for (const ch of text) {
+      const cp = ch.codePointAt(0)!;
+      const g = scriptFontsFor(cp);
+      const name =
+        g === null
+          ? undefined
+          : faceOrder(g, o).find((n) => scriptFaceDraws(g, n, cp));
+      if (g !== null && name !== undefined) {
+        this.#loadFace(g, name);
+      }
+    }
   }
 
   #typeset(tex: string, display: boolean): Shaped | ShapeError {
@@ -628,9 +1034,11 @@ function glyphKey(text: string, counts: Map<string, number>): string {
   const n = counts.get(text) ?? 0;
   counts.set(text, n + 1);
   // By code point, not grapheme: a key names exactly what was drawn.
-  const name = Array.from(text, (ch) =>
-    /^[A-Za-z0-9]$/.test(ch) ? ch : `u${ch.codePointAt(0)!.toString(16)}`,
-  ).join("");
+  // A glyph that stands for no character has a key all the same.
+  const name =
+    Array.from(text, (ch) =>
+      /^[A-Za-z0-9]$/.test(ch) ? ch : `u${ch.codePointAt(0)!.toString(16)}`,
+    ).join("") || "glyph";
   return n === 0 ? name : `${name}.${n}`;
 }
 
