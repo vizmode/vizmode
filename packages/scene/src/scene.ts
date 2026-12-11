@@ -170,6 +170,49 @@ export const COMPUTED_PLACE_KEYS: readonly string[] = [
   "scale",
 ];
 
+/**
+ * Each kind of relation, named by the key that makes a relation one,
+ * with every key it takes, in the order the layout tells them apart: a
+ * relation with "along" rides a path whatever else it has, and one with
+ * both "inside" and "at" is an "inside". The layout passes over any
+ * other key a relation has, so a beat is warned of it (beat.ts).
+ */
+export const RELATION_KINDS: readonly {
+  readonly kind: string;
+  readonly keys: readonly string[];
+}[] = [
+  { kind: "along", keys: ["along", "param", "orient"] },
+  { kind: "on", keys: ["on", "offset"] },
+  { kind: "fit", keys: ["fit"] },
+  { kind: "fill", keys: ["fill"] },
+  { kind: "inside", keys: ["inside", "at", "pad", "offset"] },
+  { kind: "at", keys: ["at", "margin", "offset"] },
+  { kind: "beside", keys: ["beside", "side", "gap", "align", "with"] },
+  { kind: "align", keys: ["align", "with", "offset"] },
+  { kind: "within", keys: ["within", "dx", "dy", "scale"] },
+  { kind: "center", keys: ["center"] },
+  { kind: "origin", keys: ["origin", "offset"] },
+  { kind: "width", keys: ["width"] },
+  { kind: "height", keys: ["height"] },
+  { kind: "scale", keys: ["scale"] },
+  { kind: "sameScale", keys: ["sameScale"] },
+];
+
+/** The points of a box a relation's "at" names. */
+export const BOX_POINTS: readonly BoxPoint[] = [
+  "center",
+  "centerX",
+  "centerY",
+  "top",
+  "bottom",
+  "left",
+  "right",
+  "topLeft",
+  "topRight",
+  "bottomLeft",
+  "bottomRight",
+];
+
 export interface SceneNode {
   readonly id: string;
   /** The component's name, from the standard library or the session's. */

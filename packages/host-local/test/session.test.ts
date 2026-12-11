@@ -2368,3 +2368,32 @@ export default component({
     );
   });
 });
+
+void suite("a placement relation's keys", () => {
+  void test("one its kind does not take is warned of by scene_check and scene_beat, which still place the node", async () => {
+    const { s } = await session();
+    const beat = {
+      script: [
+        { say: "A tablet." },
+        {
+          add: {
+            id: "tab",
+            use: "Box",
+            place: [
+              { at: "left", margin: 0.5 },
+              { centerY: true, at: "centerY" },
+            ],
+          },
+        },
+      ],
+    };
+    const warned =
+      /^step 2 \(add "tab"\): node "tab": "place"\[1\] \{"centerY":true,"at":"centerY"\}: "centerY" is not a key of an "at" relation, so it is ignored .*; an "at" relation takes "at", "margin" and "offset"$/;
+    const checked = await s.check(beat);
+    assert.ok(checked.ok, checked.ok ? "" : checked.errors.join("\n"));
+    assert.equal(checked.warnings.filter((w) => warned.test(w)).length, 1);
+    const r = await s.submit(beat);
+    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+    assert.equal(r.warnings.filter((w) => warned.test(w)).length, 1);
+  });
+});
