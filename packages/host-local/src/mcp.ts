@@ -34,7 +34,8 @@ import {
 } from "@vizmode/core";
 import type { Sessions } from "@vizmode/core";
 import { writePage } from "./export.ts";
-import { forkInto, siteOrigin } from "./fork.ts";
+import { findLocal } from "./find.ts";
+import { DEFAULT_SITE, forkInto, siteOrigin } from "./fork.ts";
 import { loadShaper } from "./fonts.ts";
 import {
   localEngineProcess,
@@ -77,6 +78,19 @@ export interface ServeOptions {
   readonly port?: number;
   /** Open a browser window on the first beat. Defaults to true. */
   readonly open?: boolean;
+}
+
+/**
+ * The site scene_new copies from, for scene_open to point a link of it
+ * there; vizmode.ai while VIZMODE_SITE is no address, which scene_new
+ * itself refuses in words.
+ */
+function localSite(): string {
+  try {
+    return siteOrigin();
+  } catch {
+    return DEFAULT_SITE;
+  }
 }
 
 export async function serve(options: ServeOptions = {}): Promise<void> {
@@ -135,6 +149,13 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       );
       return session;
     },
+    // Any story in the sessions folder, by name, viewer link or title.
+    find: (asked) =>
+      findLocal(asked, {
+        origin: url,
+        site: localSite(),
+        current: session.record.id,
+      }),
     // A new story keeps the one before it on disk, as every session is,
     // for scene_open to reopen; a fork is copied in before it opens.
     // What `library` names comes from the story this was on, the user's

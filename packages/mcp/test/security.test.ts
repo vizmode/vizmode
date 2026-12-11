@@ -138,7 +138,6 @@ void suite(
       for (const [name, args] of [
         ["scene_get", { session: ada.story }],
         ["scene_beat", { ...BEAT, session: ada.story }],
-        ["scene_open", { session: ada.story }],
         ["scene_export", { session: ada.story }],
         ["scene_frame", { session: ada.story }],
         ["scene_view_state", { session: ada.story }],
@@ -157,6 +156,19 @@ void suite(
         assert.equal(r.status, 200, name);
         assert.ok(r.text.includes(theirs), `${name}: ${r.text.slice(0, 300)}`);
       }
+      // scene_open finds among Bob's own stories alone, and answers
+      // Ada's name as it answers a name of nothing (open.test.ts).
+      const hers = await raw(
+        bob,
+        tool(bob, "scene_open", { session: ada.story }),
+      );
+      const none = await raw(
+        bob,
+        tool(bob, "scene_open", { session: "20991231-000000-deadbeef" }),
+      );
+      assert.equal(hers.status, 200);
+      assert.match(hers.text, /none of the user's stories matches that/);
+      assert.equal(hers.text, none.text);
       // A link to the owner's page of a story is no share link.
       const fork = await raw(
         bob,
