@@ -35,7 +35,7 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Callouts: [
     "labels{to,text,side}",
     "around",
-    ["open", "nodes the leaders may cross"],
+    ["open", "leaders may cross them"],
     "size",
   ],
   Duct: ["sections{name,points,width}"],
@@ -112,6 +112,14 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Sun: ["r"],
   Planet: ["r", "kind", "lit"],
   Orbit: ["r", "squash", "from", "to"],
+};
+
+/**
+ * Props that name nodes or parts though the component does not place
+ * them first (its `nodeProps`), shown as id or ids all the same.
+ */
+const NAMES_NODES: Readonly<Record<string, readonly string[]>> = {
+  Callouts: ["open"],
 };
 
 interface JsonSchema {
@@ -228,6 +236,7 @@ export function keyProps(name: string, comp: Component): string | undefined {
       ...(comp.nodeProps ?? []),
       ...(comp.arranges === undefined ? [] : [comp.arranges]),
       ...(comp.holds === undefined ? [] : [comp.holds]),
+      ...(NAMES_NODES[name] ?? []),
     ].filter((p) => !p.includes(".")),
   );
   return keys

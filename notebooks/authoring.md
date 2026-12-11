@@ -1916,4 +1916,9 @@ A sample:
 
 **The hosted manual.** The hosted service folds with components made from a manifest, which have no schema. A first run of `model-text.test.ts` showed its lines with names alone. The manifest now carries each component's key props line (`ComponentManifest.keyProps`), as it carries its signature, so both hosts give the same manual.
 
+**After the merge with #187, #189/#190 and the voice-state work** (main at 6c0e41b1, branch `issue-198-budget`):
+- **Over budget:** the other work put the manual at 45,233 characters.
+- **Back under:** three more describes (Slider, Magnifier, Dimension) end their first sentence sooner, dropping nothing. The manual is now 44,904 characters (46,356 as JSON).
+- **Callouts' `open`:** it now takes a single string too (`string|string[]`). It names nodes or parts without being among the props Callouts places first, so `NAMES_NODES` in key-props.ts says so, and its line reads `open?: id|ids (leaders may cross them)`.
+
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,282 tests: 3,281 passed and 1 was skipped. In the first full run, two cli tests timed out under load; they passed alone and in the second run. No test reached ElevenLabs or Anthropic.
