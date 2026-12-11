@@ -1,9 +1,9 @@
 ---
 // The page about the MCP server, where a browser that opens
 // mcp.vizmode.ai is sent: how to add it to each client, how to get
-// narration where VizMode was added with captions only (#narration, the
-// unvoiced endpoint's view links there), and how to run it locally. The
-// same for everyone: prerendered at build.
+// narration where VizMode was added as the sandbox, from the directory
+// (#narration, the sandbox's view links there), and how to run it
+// locally. The same for everyone: prerendered at build.
 import InstallGuide from "../components/InstallGuide.astro";
 import RunLocally from "../components/RunLocally.astro";
 import CopyText from "../islands/CopyText.tsx";
@@ -35,8 +35,13 @@ export const prerender = true;
     <div class="narration">
       <div class="lede-col">
         <p>
-          VizMode from Claude’s connector directory plays stories with
-          captions. To hear them narrated, add the full VizMode as a custom
+          VizMode in Claude’s connector directory is the sandbox. It never
+          calls a service outside VizMode and never generates speech, so new
+          lines play with captions. Narration already recorded with the full
+          VizMode still plays.
+        </p>
+        <p>
+          To hear new lines narrated, add the full VizMode as a custom
           connector, at this endpoint:
         </p>
         <CopyText client:visible text={MCP_ENDPOINT} label="the endpoint" />
@@ -47,7 +52,7 @@ export const prerender = true;
       <div class="surface">
         <p class="name">In Claude</p>
         <ol>
-          <li>Remove the directory version of VizMode, if you added it.</li>
+          <li>If you added the sandbox from the directory, remove it.</li>
           <li>
             <a class="vm-button" data-variant="primary" href={claudeConnectorLink()}>
               Add to Claude
@@ -82,8 +87,9 @@ export const prerender = true;
       <li>
         <h3>The narration is voiced</h3>
         <p class="dim">
-          The narration's words are sent to ElevenLabs to be spoken. Scenes play
-          in a browser window, or in the chat where the client shows MCP Apps.
+          The full VizMode sends the narration’s words to ElevenLabs to be
+          spoken; the sandbox sends them nowhere. Scenes play in a browser
+          window, or in the chat where the client shows MCP Apps.
         </p>
       </li>
       <li>

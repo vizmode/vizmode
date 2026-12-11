@@ -23,7 +23,7 @@ import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
 import type { Audience, PlayFrame, ScriptFonts } from "@vizmode/scene";
 import { Player, createShaper, isUnloaded } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
-import { pillOf } from "./minutes.ts";
+import { hasCaptionedLine, pillOf } from "./minutes.ts";
 import type { Prefs } from "./prefs.ts";
 import { loadPrefs, savePrefs } from "./prefs.ts";
 import { mayTypeset } from "./chunks/parts.ts";
@@ -214,9 +214,10 @@ export interface ViewerOptions {
     account(): void;
   };
   /**
-   * Set in a view the unvoiced endpoint sent (shell.ts), which voices
-   * nothing: the bar's pill then says it plays with captions only, and
-   * its sheet's button opens `href`, the site's section on narration.
+   * Set in a view the sandbox sent (shell.ts), which voices nothing:
+   * while the story has lines without narration, the bar's pill says
+   * they play with captions, and its sheet's button opens `href`, the
+   * site's section on narration.
    */
   readonly captionsOnly?: { readonly href: string };
   /**
@@ -1363,8 +1364,8 @@ export function startViewer(o: ViewerOptions): void {
 
   /**
    * The owner's voice minutes in the bar's pill, while they matter
-   * (minutes.ts's pillOf); in a view the unvoiced endpoint sent, that it
-   * plays with captions only, always (`captionsOnly`). In a
+   * (minutes.ts's pillOf); in a view the sandbox sent, that lines play
+   * with captions, while any does (`captionsOnly`). In a
    * conversation, only the latest view shows it, so it doesn't repeat
    * down the conversation: the latest reply's, or the view pinned to the
    * latest turn.
@@ -1377,12 +1378,12 @@ export function startViewer(o: ViewerOptions): void {
     const now = store.get().minutes;
     if (o.captionsOnly !== undefined) {
       const href = o.captionsOnly.href;
-      if (!latest) {
+      if (!latest || p === undefined || !hasCaptionedLine(p.entries)) {
         if (now !== null) {
           store.set({ minutes: null });
         }
-      } else if (now?.pill !== "unvoiced" || now.href !== href) {
-        store.set({ minutes: { pill: "unvoiced", href } });
+      } else if (now?.pill !== "sandbox" || now.href !== href) {
+        store.set({ minutes: { pill: "sandbox", href } });
       }
       return;
     }

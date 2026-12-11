@@ -10,8 +10,8 @@
   "name": "vizmode-mcp",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-20",
-  // AsyncLocalStorage, which carries a request to the unvoiced endpoint
-  // through all it sets off in a story (src/story/story-unvoiced.ts).
+  // AsyncLocalStorage, which carries a request to the sandbox through
+  // all it sets off, in the Worker and in a story (src/sandbox/sandbox.ts).
   // Inherited by env.production, as the date is.
   "compatibility_flags": ["nodejs_als"],
   "dev": { "port": 8787 },

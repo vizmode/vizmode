@@ -137,7 +137,7 @@ export interface UiState {
    * The pill in the bar beside volume, while the owner's voice minutes
    * matter to the story (minutes.ts): low, out with lines showing
    * captions for it, or its lines being voiced; or, in a view the
-   * unvoiced endpoint sent, captions only. Only in the owner's views,
+   * sandbox sent, that new lines play with captions. Only in the owner's views,
    * and in Claude only in the latest reply's.
    */
   readonly minutes: BarPill | null;

@@ -44,7 +44,7 @@ import {
   CARRIED_HEADER,
   NEW_HEADER,
   ORIGIN_HEADER,
-  UNVOICED_HEADER,
+  SANDBOX_HEADER,
   VIEWS_HEADER,
 } from "../story/story-client.ts";
 
@@ -96,10 +96,11 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       const origin =
         requestInfo?.headers.get(ORIGIN_HEADER) ?? "http://localhost";
       const views = requestInfo?.headers.get(VIEWS_HEADER) === "1";
-      // A request to the unvoiced endpoint, which the story runs asking
-      // for no speech (story-unvoiced.ts): its tools, instructions and
-      // view promise no voice.
-      const unvoiced = requestInfo?.headers.get(UNVOICED_HEADER) === "1";
+      // A request to the sandbox, which the story runs asking for no
+      // speech and fetching nothing outside the service (sandbox.ts):
+      // its tools, instructions and view promise no voice, and take
+      // pictures as data alone.
+      const sandbox = requestInfo?.headers.get(SANDBOX_HEADER) === "1";
       const made = requestInfo?.headers.get(NEW_HEADER) === session.record.id;
       // What the Worker carried into it from the story the conversation
       // was on (fork-ops.ts), said only of a story it made for this call.
@@ -131,9 +132,9 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
       // The lists never change while a client is connected, so no client
       // is invited to hold a stream open to hear that they did.
       const server = new McpServer(
-        unvoiced ? SERVER_INFO_UNVOICED : SERVER_INFO,
+        sandbox ? SERVER_INFO_UNVOICED : SERVER_INFO,
         {
-          instructions: unvoiced
+          instructions: sandbox
             ? SERVER_INSTRUCTIONS_UNVOICED
             : SERVER_INSTRUCTIONS,
           capabilities: {
@@ -181,7 +182,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
         // offers the page alone; a format or path an older client sends
         // is answered with what to do instead.
         exportKind: "page",
-        ...(unvoiced ? { unvoiced: true } : {}),
+        ...(sandbox ? { unvoiced: true, webPictures: false } : {}),
         exportStory: async (exported, format, path) => {
           if (format === "video") {
             throw new Error(videoElsewhere(origin, exported.record.id));
@@ -215,7 +216,7 @@ export function mcpHandler(s: McpStory): McpHttpHandler {
               {
                 uri: APP_URI,
                 mimeType: RESOURCE_MIME_TYPE,
-                text: await shell(s.env, unvoiced),
+                text: await shell(s.env, sandbox),
                 _meta: {
                   ui: {
                     // Asks the host to let the view's Share copy a link
@@ -499,11 +500,11 @@ function admittingStories(server: McpServer, s: McpStory): void {
 /**
  * The MCP App's page, a static asset (scripts/build.ts), naming the site
  * that holds this service's stories, whose pages the view's Share links
- * to and opens (packages/viewer's share.ts), and, from the unvoiced
- * endpoint, saying that it plays with captions only. The view takes the
- * site from here, never from anything a story wrote.
+ * to and opens (packages/viewer's share.ts), and, from the sandbox,
+ * saying that it makes no narration. The view takes the site from here,
+ * never from anything a story wrote.
  */
-async function shell(env: Env, unvoiced: boolean): Promise<string> {
+async function shell(env: Env, sandbox: boolean): Promise<string> {
   // A static asset of this Worker's, whatever origin links point at.
   const res = await env.ASSETS.fetch(
     new URL("/viewer/shell.html", env.VIZMODE_ORIGIN).toString(),
@@ -515,7 +516,7 @@ async function shell(env: Env, unvoiced: boolean): Promise<string> {
     await res.text(),
     env.VIZMODE_APP_ORIGIN,
     env.VIZMODE_ISSUER,
-    unvoiced,
+    sandbox,
   );
 }
 
@@ -549,24 +550,24 @@ const SITE_META = "vizmode-site";
 const SIGNIN_META = "vizmode-signin";
 
 /**
- * The meta tag that tells the view the unvoiced endpoint sent it, its
- * UNVOICED_META: its player then says it plays with captions only.
+ * The meta tag that tells the view the sandbox sent it, its
+ * SANDBOX_META: its player then says new lines play with captions.
  */
-const UNVOICED_META = "vizmode-unvoiced";
+const SANDBOX_META = "vizmode-sandbox";
 
 /**
  * The page with the site's origin in its head, and the issuer's, where
- * a work account's sign-in links lead, and, from the unvoiced endpoint,
- * that it plays with captions only, for the view to read.
+ * a work account's sign-in links lead, and, from the sandbox, that it
+ * makes no narration, for the view to read.
  */
 function withSite(
   html: string,
   site: string,
   issuer: string,
-  unvoiced: boolean,
+  sandbox: boolean,
 ): string {
   const origin = new URL(site).origin;
-  const captions = unvoiced ? `<meta name="${UNVOICED_META}" content="1">` : "";
+  const captions = sandbox ? `<meta name="${SANDBOX_META}" content="1">` : "";
   return html.replace(
     "<head>",
     `<head><meta name="${SITE_META}" content="${origin}"><meta name="${SIGNIN_META}" content="${new URL(issuer).origin}">${captions}`,

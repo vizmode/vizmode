@@ -6,12 +6,12 @@
  * (viewer/viewer-rpc.ts); this host serves no page of its own.
  *
  *   POST /                            MCP, with a bearer token for this origin
- *   POST /unvoiced                    MCP that voices nothing, with a bearer
- *                                     token for that resource (UNVOICED_PATH)
+ *   POST /sandbox                     the sandbox: MCP that calls no third
+ *                                     party and voices nothing, with a bearer
+ *                                     token for that resource (SANDBOX_PATH)
  *   GET  /.well-known/oauth-protected-resource   RFC 9728 metadata
- *   GET  /.well-known/oauth-protected-resource/unvoiced   and the unvoiced
- *                                     endpoint's
- *   GET  /, /unvoiced                 a browser: 302 to the app's /mcp page
+ *   GET  /.well-known/oauth-protected-resource/sandbox   and the sandbox's
+ *   GET  /, /sandbox                  a browser: 302 to the app's /mcp page
  *   *    /mcp                         308 to /, where MCP was until it moved
  *   *    /s/*, /api/*, /auth/*        308 to the same path on the app, where
  *                                     the viewer moved
@@ -66,7 +66,7 @@ import {
   CLIENT_HEADER,
   NEW_HEADER,
   ORIGIN_HEADER,
-  UNVOICED_HEADER,
+  SANDBOX_HEADER,
   VIEWS_HEADER,
   carriedHeader,
   story,
@@ -77,6 +77,7 @@ import { studio } from "./studio/studio-client.ts";
 import { DEFAULT_CONVERSATION } from "./studio/studio-ops.ts";
 import { HttpError, json, toHttpErrorResponse } from "./util/http.ts";
 import { guardNetwork } from "./util/net.ts";
+import { asRequest, guardSandbox } from "./sandbox/sandbox.ts";
 import * as ViewerApi from "./viewer/viewer-api.ts";
 import * as ViewerSignin from "./viewer/viewer-signin.ts";
 
@@ -86,17 +87,17 @@ const SCOPE = "explainers";
 const SESSION_HEADER = "mcp-session-id";
 
 /**
- * The unvoiced endpoint's path: MCP as the root serves it, asking for
- * no speech (story-unvoiced.ts), for the Connectors Directory, whose
- * policy lists no server that makes audio (notebooks/hosting.md,
- * 2026-12-10). It is a protected resource of its own,
- * `${VIZMODE_ORIGIN}/unvoiced`, as vizmode-auth's oauth-resource.ts
+ * The sandbox's path: MCP as the root serves it, calling no third party
+ * and asking for no speech (sandbox.ts), for the Connectors Directory,
+ * whose policy lists no server that makes audio (notebooks/hosting.md,
+ * 2026-12-11, "The sandbox"). It is a protected resource of its own,
+ * `${VIZMODE_ORIGIN}/sandbox`, as vizmode-auth's oauth-resource.ts
  * names it: a token for one endpoint is refused at the other.
  */
-export const UNVOICED_PATH = "/unvoiced";
+export const SANDBOX_PATH = "/sandbox";
 
-/** The two endpoints, each a protected resource: the root, and UNVOICED_PATH. */
-type Endpoint = "voiced" | "unvoiced";
+/** The two endpoints, each a protected resource: the root, and SANDBOX_PATH. */
+type Endpoint = "full" | "sandbox";
 
 const resources = new Map<
   Endpoint,
@@ -106,7 +107,7 @@ const resources = new Map<
 /**
  * An endpoint as a protected resource: its RFC 9728 metadata, at the
  * well-known path with the resource's path as its suffix (none for the
- * root, `/unvoiced` for the unvoiced endpoint), the 401 that points a
+ * root, `/sandbox` for the sandbox), the 401 that points a
  * client at it, and every token checked by vizmode-auth for this
  * resource, and no other, before the handler sees the request. The
  * root's resource is written as the origin, without a trailing slash,
@@ -121,11 +122,11 @@ function resourceServer(
   if (had?.key === key) {
     return had.server;
   }
-  const unvoiced = endpoint === "unvoiced";
+  const sandbox = endpoint === "sandbox";
   const server = new OAuthResourceServer<Env, GrantProps>({
     resourceMetadata: {
-      resource: unvoiced
-        ? `${env.VIZMODE_ORIGIN}${UNVOICED_PATH}`
+      resource: sandbox
+        ? `${env.VIZMODE_ORIGIN}${SANDBOX_PATH}`
         : env.VIZMODE_ORIGIN,
       authorization_servers: [env.VIZMODE_ISSUER],
       bearer_methods_supported: ["header"],
@@ -137,7 +138,10 @@ function resourceServer(
       return checked as OAuthResourceTokenValidation<GrantProps> | null;
     },
     handler: {
-      fetch: (request, e, ctx) => mcp(request, e, ctx, unvoiced),
+      // A sandbox request, and all it sets off here and in its story,
+      // runs in the sandbox's mark (sandbox.ts).
+      fetch: (request, e, ctx) =>
+        asRequest(sandbox, () => mcp(request, e, ctx, sandbox)),
     },
   });
   resources.set(endpoint, { key, server });
@@ -150,12 +154,12 @@ function resourceServer(
  */
 function endpointOf(p: string): Endpoint | null {
   if (p === "/" || p === WELL_KNOWN) {
-    return "voiced";
+    return "full";
   }
-  if (p === UNVOICED_PATH || p === `${WELL_KNOWN}${UNVOICED_PATH}`) {
-    return "unvoiced";
+  if (p === SANDBOX_PATH || p === `${WELL_KNOWN}${SANDBOX_PATH}`) {
+    return "sandbox";
   }
-  return p.startsWith(WELL_KNOWN) ? "voiced" : null;
+  return p.startsWith(WELL_KNOWN) ? "full" : null;
 }
 
 /** RFC 9728's well-known path, before a resource's own. */
@@ -164,6 +168,7 @@ const WELL_KNOWN = "/.well-known/oauth-protected-resource";
 export class VizModeService extends WorkerEntrypoint<Env> {
   override async fetch(request: Request): Promise<Response> {
     guardNetwork(this.env);
+    guardSandbox(this.env);
     const url = new URL(request.url);
     const p = url.pathname;
     try {
@@ -286,7 +291,7 @@ function toApp(
   url: URL,
 ): Response | Promise<Response> {
   const p = url.pathname;
-  if (p === "/" || p === UNVOICED_PATH) {
+  if (p === "/" || p === SANDBOX_PATH) {
     return Response.redirect(
       new URL("/mcp", env.VIZMODE_APP_ORIGIN).toString(),
       302,
@@ -396,20 +401,20 @@ function moved(url: URL): Response {
  * and goes nowhere; the conversation keeps the name until scene_new or
  * scene_open moves it on.
  *
- * At the unvoiced endpoint (`unvoiced`), the story is told so, and runs
- * the request asking for no speech (story-unvoiced.ts); everything else
- * is as at the root.
+ * At the sandbox (`sandbox`), the story is told so, and runs the
+ * request asking for no speech and fetching nothing outside the service
+ * (sandbox.ts); everything else is as at the root.
  */
 async function mcp(
   request: Request,
   env: Env,
   ctx: OAuthResourceContext<GrantProps>,
-  unvoiced: boolean,
+  sandbox: boolean,
 ): Promise<Response> {
   if (!ctx.auth.scope.includes(SCOPE)) {
     return insufficientScope(ctx.auth, [SCOPE]);
   }
-  if (new URL(request.url).pathname !== (unvoiced ? UNVOICED_PATH : "/")) {
+  if (new URL(request.url).pathname !== (sandbox ? SANDBOX_PATH : "/")) {
     return new Response("Not found.", { status: 404 });
   }
   if (request.method !== "POST") {
@@ -515,7 +520,7 @@ async function mcp(
         ref,
         fresh.from,
         carry,
-        unvoiced,
+        sandbox,
       );
       if ("error" in made) {
         return toolError(message, made.error);
@@ -602,8 +607,8 @@ async function mcp(
   // Viewer and export links in its answers point at the app.
   inner.headers.set(ORIGIN_HEADER, env.VIZMODE_APP_ORIGIN);
   inner.headers.set(VIEWS_HEADER, rendersViews ? "1" : "0");
-  // Only this Worker says a request came to the unvoiced endpoint.
-  inner.headers.set(UNVOICED_HEADER, unvoiced ? "1" : "0");
+  // Only this Worker says a request came to the sandbox.
+  inner.headers.set(SANDBOX_HEADER, sandbox ? "1" : "0");
   // Only this Worker names the client to a story, never the request,
   // and only it says the story is one it made for this scene_new.
   inner.headers.delete(CLIENT_HEADER);

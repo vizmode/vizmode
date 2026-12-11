@@ -10,6 +10,7 @@ import { suite, test } from "node:test";
 import type { ViewerVoice } from "@vizmode/core";
 import {
   barParts,
+  hasCaptionedLine,
   leftWords,
   monthOf,
   pillLabel,
@@ -129,15 +130,32 @@ void suite("the minutes sheet", () => {
     assert.equal(storiesWords(12), "about 12 stories");
   });
 
-  void test("captions only, in a view the unvoiced endpoint sent: its words, and one button to the site's section on narration", () => {
+  void test("the sandbox's pill is for a story with a line without narration, never for one whose every line has it", () => {
+    assert.equal(hasCaptionedLine([]), false);
+    assert.equal(
+      hasCaptionedLine([
+        { lines: [{ audio: "audio/a" }, { audio: "audio/b" }] },
+      ]),
+      false,
+    );
+    assert.equal(
+      hasCaptionedLine([
+        { lines: [{ audio: "audio/a" }] },
+        { lines: [{ audio: "audio/b" }, {}] },
+      ]),
+      true,
+    );
+  });
+
+  void test("captions only, in a view the sandbox sent: its words, and one button to the site's section on narration", () => {
     const href = "https://vizmode.ai/mcp#narration";
-    const parts = barParts({ pill: "unvoiced", href });
+    const parts = barParts({ pill: "sandbox", href });
     assert.equal(parts.label, "Captions only");
     // A name holds what the pill shows.
     assert.ok(parts.name.startsWith(parts.label));
     assert.deepEqual(parts.sheet, {
       title: "Captions only",
-      text: "This version of VizMode plays stories with captions. To hear them narrated, add VizMode as a custom connector instead: it takes a minute.",
+      text: "This version of VizMode makes no narration, so new lines play with captions. Narration recorded with the full VizMode still plays. To hear new lines narrated, add the full VizMode as a custom connector: it takes a minute.",
       primary: true,
       button: "Add narration",
       href,

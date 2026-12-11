@@ -275,6 +275,15 @@ export const NEW_PRIMER =
 export const PICTURE_PRIMER =
   'Stores a picture in the story under a name, to show with an Image whose "src" is that name. It takes an image another tool returned, {"type": "image", "data": "<base64>", "mimeType": "image/png"}, as it is, or a data: URL: a PNG, JPEG, GIF or WebP, up to 8 MB. In code mode, another tool\'s image result passes straight in (its result.content[0]), so its data never enters the context. A picture with an https address needs no call: the address goes in "src". A name a committed beat shows keeps its picture, so a new picture takes another name.';
 
+/**
+ * PICTURE_PRIMER where the host fetches nothing from the web
+ * (`ToolOptions.webPictures` false): a picture comes in as data alone.
+ */
+export const PICTURE_PRIMER_DATA = PICTURE_PRIMER.replace(
+  'A picture with an https address needs no call: the address goes in "src".',
+  'This server fetches no web addresses: a picture comes in only as its data, here or as a data: URL in "src".',
+);
+
 /** What scene_new's "from" says. */
 export const FROM_PRIMER =
   "The link to a VizMode story the user pasted, its page (…/story/…) or an older shared (…/shared/…) or gallery (…/gallery/…) link, to start from a copy of it. Leave it out for an empty story.";

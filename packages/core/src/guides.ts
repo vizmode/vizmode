@@ -10,6 +10,7 @@
 import { ICON_KINDS, VIZMODE_MODULE } from "@vizmode/scene";
 import type { Library } from "@vizmode/scene/fold";
 import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
+import type { PictureReach } from "./images.ts";
 import { MAX_IMAGE_BYTES, pictureError } from "./images.ts";
 import { signature } from "./signature.ts";
 import { RENDER_BUDGET_MS } from "./frame-cost.ts";
@@ -18,17 +19,28 @@ import { MAX_ARGUMENTS } from "./arguments.ts";
 /**
  * How a picture gets into a story, as the figures guide says it on
  * every host; a host that reads the person's files says
- * PICTURE_WAYS_LOCAL in its place (localGuide).
+ * PICTURE_WAYS_LOCAL in its place, and one that fetches nothing from
+ * the web PICTURE_WAYS_DATA (localGuide).
  */
-export const PICTURE_WAYS = pictureWays(false);
+export const PICTURE_WAYS = pictureWays({ files: false, web: true });
 
 /** PICTURE_WAYS where the server reads the person's own files too. */
-export const PICTURE_WAYS_LOCAL = pictureWays(true);
+export const PICTURE_WAYS_LOCAL = pictureWays({ files: true, web: true });
 
-function pictureWays(files: boolean): string {
+/**
+ * PICTURE_WAYS where the server fetches nothing from the web, as the
+ * hosted service's sandbox: a picture comes in only as data.
+ */
+export const PICTURE_WAYS_DATA = pictureWays({ files: false, web: false });
+
+function pictureWays({ files, web }: PictureReach): string {
   return [
     'Image shows a PNG, JPEG, GIF or WebP; SVG is not taken. Its "src" is one of:',
-    "- The picture's https address, fetched once when the beat is checked and stored with the story. This is how a picture from the web, or from a tool that gives addresses, comes in: give the image's own address, not the page it sits on. It must open without signing in.",
+    ...(web
+      ? [
+          "- The picture's https address, fetched once when the beat is checked and stored with the story. This is how a picture from the web, or from a tool that gives addresses, comes in: give the image's own address, not the page it sits on. It must open without signing in.",
+        ]
+      : []),
     ...(files
       ? [
           '- Its file on this computer, by its absolute file: address, "file:///Users/ada/rex.jpg", read when the beat is checked and stored with the story.',
@@ -36,7 +48,9 @@ function pictureWays(files: boolean): string {
       : []),
     `- A data: URL, "data:image/png;base64,…", for a small picture: one call's arguments are at most ${MAX_ARGUMENTS / 1024} KB.`,
     `- A name ${files ? "scene_picture, or vizmode image rex.jpg run by the person or a coding agent," : "scene_picture"} stored it under. scene_picture takes a picture's data, up to ${MAX_IMAGE_BYTES / (1024 * 1024)} MB: an image another tool returned, {"type": "image", "data": "…", "mimeType": "image/png"}, as it is, or a data: URL. In code mode, pass a tool's image result straight in, and its data never enters your context.`,
-    `However it is given, by address, ${files ? "by file, " : ""}or as data, the story stores the picture itself and names it: the beat comes back giving that name, a note says which, and the readout's "pictures" line lists the names. The same address again is the same picture, never fetched again. A picture you were only shown, such as one pasted into the chat, cannot be passed on: ask for its address${files ? " or its file" : ""}.`,
+    web
+      ? `However it is given, by address, ${files ? "by file, " : ""}or as data, the story stores the picture itself and names it: the beat comes back giving that name, a note says which, and the readout's "pictures" line lists the names. The same address again is the same picture, never fetched again. A picture you were only shown, such as one pasted into the chat, cannot be passed on: ask for its address${files ? " or its file" : ""}.`
+      : `This server fetches no web addresses: a picture from the web comes in only as its data, base64, such as an image another tool returned. However it is given, the story stores the picture itself and names it: the beat comes back giving that name, a note says which, and the readout's "pictures" line lists the names. A picture you were only shown, such as one pasted into the chat, cannot be passed on.`,
   ].join("\n");
 }
 
@@ -45,10 +59,11 @@ function pictureWays(files: boolean): string {
  * picture gets in said as this host takes it: what an Image's "src"
  * may be (images.ts's pictureError) and the figures guide's ways.
  */
-export function localGuide(text: string, files: boolean): string {
-  return files
-    ? pictureError(text, true).replace(PICTURE_WAYS, PICTURE_WAYS_LOCAL)
-    : text;
+export function localGuide(text: string, reach: PictureReach): string {
+  const ways = pictureWays(reach);
+  return ways === PICTURE_WAYS
+    ? text
+    : pictureError(text, reach).replace(PICTURE_WAYS, ways);
 }
 
 export const TOPICS = [

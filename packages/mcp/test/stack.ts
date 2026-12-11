@@ -14,6 +14,7 @@ import type { TestHarness } from "wrangler";
 import { createTestHarness } from "wrangler";
 import { BEAT_META } from "@vizmode/core/hosted";
 import { NETWORK_REFUSED } from "../src/util/net.ts";
+import { SANDBOX_REFUSED } from "../src/sandbox/sandbox.ts";
 import { Browser, signInThroughStandin } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
 import type { ClientName } from "./oauth-client.ts";
@@ -68,8 +69,8 @@ export const MCP = "http://localhost:8787";
 export const AUTH = "http://localhost:8788";
 /** MCP's endpoint: the origin's root. */
 export const MCP_URL = new URL("/", MCP);
-/** The unvoiced endpoint, a protected resource of its own (service.ts). */
-export const UNVOICED_URL = new URL("/unvoiced", MCP);
+/** The sandbox, a protected resource of its own (service.ts). */
+export const SANDBOX_URL = new URL("/sandbox", MCP);
 
 export interface Content {
   readonly type: string;
@@ -218,7 +219,7 @@ export function refused(server: TestHarness): string[] {
   return server
     .getLogs()
     .map((l) => JSON.stringify(l))
-    .filter((l) => l.includes(NETWORK_REFUSED));
+    .filter((l) => l.includes(NETWORK_REFUSED) || l.includes(SANDBOX_REFUSED));
 }
 
 /** Someone signed in to Claude's side and to the viewer's, in one browser. */
@@ -228,7 +229,7 @@ export async function person(
   modern = false,
   /** The client it connects as (CLIENTS); Claude Code by default. */
   as?: ClientName,
-  /** The endpoint it adds: the root by default, or UNVOICED_URL. */
+  /** The endpoint it adds: the root by default, or SANDBOX_URL. */
   endpoint: URL = MCP_URL,
   /** Calls as sent, never named for the test (connectSignedIn's raw). */
   raw = false,
