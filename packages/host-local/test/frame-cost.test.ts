@@ -50,7 +50,7 @@ export default component({
       }
       values.push(row);
     }
-    return raster(values, { key: "field", width: 6, colormap: "diverging-dark", smooth: true });
+    return raster(values, { key: "field", width: 6, colormap: "diverging", smooth: true });
   },
   bounds() { return [-3, -2, 3, 2]; },
 });`;
@@ -246,7 +246,7 @@ void suite("renders too costly for every frame", () => {
               y: [-2, 2],
               grid,
               width: 6,
-              colormap: "diverging-dark",
+              colormap: "diverging",
               range: [-1, 1],
             },
           },

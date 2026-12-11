@@ -6,16 +6,21 @@
  * Walt and Smith, 2015), 256 colors each as d3-scale-chromatic carries
  * them, so a raster here matches the same field plotted elsewhere. Both
  * climb steadily in lightness, so they read as more and less in either
- * theme and in grayscale. The diverging map is Moreland's cool to warm
- * (2009), blue through a light neutral to red, interpolated in Oklab so
- * each half climbs evenly in lightness toward its middle; it is for
- * signed values, centered on zero. "diverging-dark" turns it inside
- * out, as Crameri's "berlin" does: black at zero, climbing evenly in
- * lightness to a light blue below and a light orange above, the two
- * ends equally light (Oklab L 0.76). A wave's crests and troughs then
- * both stand out from the dark where it is still, which on a dark page
- * is the page itself. Custom stops (`customColoring`) color by an
- * author's own colors.
+ * theme and in grayscale.
+ *
+ * The diverging map is for signed values, centered on zero, and zero is
+ * clear: hue says the sign, blue below and orange above, and opacity the
+ * size, so a field shows nothing where it is nothing, and the page, or
+ * whatever lies beneath, shows through, in either theme. Its ends are a
+ * blue and an orange of the hues of #3b6fd1 and #f59a3c, as saturated
+ * as they come at the lightness that contrasts equally with both pages
+ * (4.2:1 against the dark #191919 and the white #ffffff), so neither
+ * theme restates them. Composited over a page, as browsers and resvg
+ * composite, in sRGB, a cell's distance from the page in Oklab grows
+ * with the opacity's power 1.05 within 2% of evenly with the value, on
+ * both pages and for both ends; a straight line is within 3%
+ * (notebooks/authoring.md, 2026-12-11). Custom stops (`customColoring`)
+ * color by an author's own colors, clear ones among them.
  *
  * A colormap keeps its true colors in the light theme: restating them,
  * as the theme restates palette colors, would reverse lightness and turn
@@ -23,14 +28,9 @@
  */
 
 import type { RGBA } from "./color.ts";
-import { lerpColor } from "./color.ts";
+import { fromOklab, toOklab } from "./color.ts";
 
-export const COLORMAPS = [
-  "viridis",
-  "magma",
-  "diverging",
-  "diverging-dark",
-] as const;
+export const COLORMAPS = ["viridis", "magma", "diverging"] as const;
 
 export type ColormapName = (typeof COLORMAPS)[number];
 
@@ -85,10 +85,12 @@ const MAGMA =
   "fde2a3fde3a5fde5a7fde7a9fde9aafdebacfcecaefceeb0fcf0b2fcf2b4fcf4b6fcf6b8" +
   "fcf7b9fcf9bbfcfbbdfcfdbf";
 
-/** Moreland's control points: cool, the neutral middle, warm. */
-const COOL: RGBA = [59 / 255, 76 / 255, 192 / 255, 1];
-const NEUTRAL: RGBA = [221 / 255, 221 / 255, 221 / 255, 1];
-const WARM: RGBA = [180 / 255, 4 / 255, 38 / 255, 1];
+/** The diverging map's ends: below zero and above it. */
+export const DIVERGING_LOW = "#4178e1";
+export const DIVERGING_HIGH = "#c36100";
+
+/** The power of a diverging cell's size that its opacity is. */
+const DIVERGING_POWER = 1.05;
 
 function fromHex(hex: string): Uint8Array {
   const out = new Uint8Array((hex.length / 6) * 4);
@@ -104,35 +106,66 @@ function fromHex(hex: string): Uint8Array {
   return out;
 }
 
-/** The dark-centered map's ends and middle: equally light ends, black between. */
-const DARK_COOL: RGBA = [0x78 / 255, 0xb4 / 255, 0xff / 255, 1];
-const DARK_MIDDLE: RGBA = [0, 0, 0, 1];
-const DARK_WARM: RGBA = [0xf5 / 255, 0x9a / 255, 0x3c / 255, 1];
-
-/** A table from one color below zero, through one at it, to one above. */
-function diverging(low: RGBA, middle: RGBA, high: RGBA): Uint8Array {
+/**
+ * The diverging table: each half its end's color, clear at the middle
+ * and whole at the end. The two middle entries, where zero falls, are
+ * clear; the opacity is rounded down so that they are.
+ */
+function diverging(): Uint8Array {
   const out = new Uint8Array(COLORMAP_STEPS * 4);
+  const low = hexColor(DIVERGING_LOW);
+  const high = hexColor(DIVERGING_HIGH);
   const half = (COLORMAP_STEPS - 1) / 2;
   for (let k = 0; k < COLORMAP_STEPS; k++) {
-    const c =
-      k <= half
-        ? lerpColor(low, middle, k / half)
-        : lerpColor(middle, high, (k - half) / half);
-    put(out, k, c);
+    const size = Math.abs(k - half) / half;
+    const end = k < half ? low : high;
+    put(out, k, [end[0], end[1], end[2], 1]);
+    out[4 * k + 3] = Math.floor(size ** DIVERGING_POWER * 255 + 1e-9);
   }
   return out;
 }
 
+function hexColor(hex: string): RGBA {
+  return [
+    Number.parseInt(hex.slice(1, 3), 16) / 255,
+    Number.parseInt(hex.slice(3, 5), 16) / 255,
+    Number.parseInt(hex.slice(5, 7), 16) / 255,
+    1,
+  ];
+}
+
 function put(out: Uint8Array, k: number, c: RGBA): void {
-  for (let j = 0; j < 3; j++) {
+  for (let j = 0; j < 4; j++) {
     out[4 * k + j] = Math.round(Math.max(0, Math.min(1, c[j]!)) * 255);
   }
-  out[4 * k + 3] = 255;
+}
+
+/**
+ * Two colors mixed in Oklab with their opacities premultiplied, `t` of
+ * the way from `a` to `b`: a color fading to clear keeps its own hue
+ * and lightness as it fades, rather than passing through the clear
+ * color's black or gray.
+ */
+export function mixPremultiplied(a: RGBA, b: RGBA, t: number): RGBA {
+  const alpha = a[3] + (b[3] - a[3]) * t;
+  if (alpha <= 0) {
+    return [0, 0, 0, 0];
+  }
+  const p = toOklab(a);
+  const q = toOklab(b);
+  const wa = (a[3] * (1 - t)) / alpha;
+  const wb = (b[3] * t) / alpha;
+  const rgb = fromOklab([
+    p[0] * wa + q[0] * wb,
+    p[1] * wa + q[1] * wb,
+    p[2] * wa + q[2] * wb,
+  ]);
+  return [rgb[0], rgb[1], rgb[2], alpha];
 }
 
 /**
  * A table of COLORMAP_STEPS colors from stops at positions from 0 to 1,
- * rising, each stretch between two interpolated in Oklab.
+ * rising, each stretch between two mixed in Oklab, premultiplied.
  */
 function fromStops(stops: readonly (readonly [number, RGBA])[]): Uint8Array {
   const out = new Uint8Array(COLORMAP_STEPS * 4);
@@ -144,7 +177,15 @@ function fromStops(stops: readonly (readonly [number, RGBA])[]): Uint8Array {
     }
     const [a, ca] = stops[j]!;
     const [b, cb] = stops[j + 1]!;
-    put(out, k, lerpColor(ca, cb, Math.min(1, Math.max(0, (t - a) / (b - a)))));
+    put(
+      out,
+      k,
+      mixPremultiplied(ca, cb, Math.min(1, Math.max(0, (t - a) / (b - a)))),
+    );
+  }
+  // Each stop is exact where its own value is read: a clear zero is clear.
+  for (const [at, c] of stops) {
+    put(out, colormapIndex(at), c);
   }
   return out;
 }
@@ -163,9 +204,7 @@ export function colormapTable(name: ColormapName): Uint8Array {
         ? fromHex(VIRIDIS)
         : name === "magma"
           ? fromHex(MAGMA)
-          : name === "diverging"
-            ? diverging(COOL, NEUTRAL, WARM)
-            : diverging(DARK_COOL, DARK_MIDDLE, DARK_WARM);
+          : diverging();
     tables.set(name, table);
   }
   return table;
@@ -201,7 +240,7 @@ export function colormapPosition(
 
 /** Whether a map is centered on zero, its halves stretched alike. */
 export function isDiverging(name: ColormapName): boolean {
-  return name === "diverging" || name === "diverging-dark";
+  return name === "diverging";
 }
 
 /** The index into a colormap's table for a position from 0 to 1. */
@@ -213,7 +252,12 @@ export function colormapIndex(t: number): number {
 export function colormapColor(name: ColormapName, t: number): RGBA {
   const table = colormapTable(name);
   const k = 4 * colormapIndex(t);
-  return [table[k]! / 255, table[k + 1]! / 255, table[k + 2]! / 255, 1];
+  return [
+    table[k]! / 255,
+    table[k + 1]! / 255,
+    table[k + 2]! / 255,
+    table[k + 3]! / 255,
+  ];
 }
 
 // ----- Custom stops ----------------------------------------------------------
@@ -277,8 +321,9 @@ export function customColoring(
   }
   const colors: RGBA[] = [];
   for (const s of stops) {
+    const given = typeof s === "string" ? s : s[1];
     try {
-      colors.push(parse(typeof s === "string" ? s : s[1]));
+      colors.push(given === "transparent" ? [0, 0, 0, 0] : parse(given));
     } catch (err) {
       return err instanceof Error ? err.message : String(err);
     }

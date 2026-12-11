@@ -2,12 +2,22 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { Resvg } from "@resvg/resvg-js";
 import { testShaper } from "./fixtures.ts";
-import { parseColor } from "../src/color.ts";
+import type { RGBA } from "../src/color.ts";
 import {
+  BACKGROUND,
+  LIGHT_BACKGROUND,
+  contrast,
+  parseColor,
+  toOklab,
+} from "../src/color.ts";
+import {
+  COLORMAP_STEPS,
   colormapColor,
+  colormapIndex,
   colormapPosition,
   colormapTable,
   customColoring,
+  mixPremultiplied,
 } from "../src/colormaps.ts";
 import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
@@ -116,46 +126,87 @@ void suite("colormaps", () => {
     );
   });
 
-  void test("the diverging map is light and neutral at zero, cool below and warm above", () => {
+  void test("the diverging map is clear at zero, whole at its ends, blue below and orange above", () => {
     const at = colormapPosition("diverging", -2, 1);
     // Centered on zero, stretched by the larger end.
     assert.equal(at(0), 0.5);
     assert.equal(at(-2), 0);
     assert.equal(at(2), 1);
-    const mid = colormapColor("diverging", 0.5);
-    assert.ok(Math.abs(mid[0] - mid[2]) < 0.03 && mid[1] > 0.8);
-    const cool = colormapColor("diverging", 0);
-    const warm = colormapColor("diverging", 1);
-    assert.ok(cool[2] > cool[0] && warm[0] > warm[2]);
-  });
-
-  void test("the dark diverging map is black at zero, and equally light at both ends", () => {
-    const at = colormapPosition("diverging-dark", -1, 3);
-    assert.equal(at(0), 0.5);
-    assert.equal(at(-3), 0);
-    const table = colormapTable("diverging-dark");
-    const mid = [...table.subarray(127 * 4, 129 * 4)];
-    assert.ok(
-      Math.max(...mid.filter((_, i) => i % 4 !== 3)) <= 3,
-      mid.join(", "),
-    );
-    const low = colormapColor("diverging-dark", 0);
-    const high = colormapColor("diverging-dark", 1);
+    const table = colormapTable("diverging");
+    assert.equal(table[4 * colormapIndex(at(0)) + 3], 0, "zero is clear");
+    assert.equal(table[3], 255);
+    assert.equal(table[255 * 4 + 3], 255);
+    const low = colormapColor("diverging", 0);
+    const high = colormapColor("diverging", 1);
     assert.ok(low[2] > low[0], "blue below zero");
     assert.ok(high[0] > high[2], "orange above");
-    // Each half climbs in lightness away from zero, as steadily as the
-    // other: a trough and a crest of one size are equally bright.
-    const lightness = (k: number) => {
-      const [r, g, b] = [...table.subarray(4 * k, 4 * k + 3)].map((v) => {
-        const c = v / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      }) as [number, number, number];
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  });
+
+  void test("the diverging map's contrast with the page grows evenly with the value, on both themes' pages", () => {
+    // As browsers and resvg composite, in sRGB; measured in Oklab. The
+    // fitted curve is within 2% of even; 8-bit opacity adds under 0.5%.
+    const TOLERANCE = 0.03;
+    const table = colormapTable("diverging");
+    const over = (k: number, page: RGBA): RGBA => {
+      const a = table[4 * k + 3]! / 255;
+      return [0, 1, 2].map(
+        (j) => a * (table[4 * k + j]! / 255) + (1 - a) * page[j]!,
+      ) as unknown as RGBA;
     };
-    for (const k of [0, 32, 64, 96]) {
-      assert.ok(lightness(k) > lightness(k + 16), `falls toward zero at ${k}`);
-      assert.ok(Math.abs(lightness(k) - lightness(255 - k)) < 0.08, `${k}`);
+    const distance = (x: RGBA, y: RGBA) => {
+      const p = toOklab(x);
+      const q = toOklab(y);
+      return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    };
+    const half = (COLORMAP_STEPS - 1) / 2;
+    for (const page of [parseColor(BACKGROUND), parseColor(LIGHT_BACKGROUND)]) {
+      for (const end of [0, COLORMAP_STEPS - 1]) {
+        const full = distance(over(end, page), page);
+        for (let k = 0; k < COLORMAP_STEPS; k++) {
+          if (k < half !== end < half) {
+            continue;
+          }
+          const size = Math.abs(k - half) / half;
+          const share = distance(over(k, page), page) / full;
+          assert.ok(
+            Math.abs(share - size) <= TOLERANCE,
+            `${share.toFixed(3)} at ${size.toFixed(3)}`,
+          );
+        }
+      }
     }
+    // Both ends contrast alike with both pages.
+    for (const end of [0, COLORMAP_STEPS - 1]) {
+      const c = colormapColor("diverging", end / (COLORMAP_STEPS - 1));
+      for (const page of [BACKGROUND, LIGHT_BACKGROUND]) {
+        const ratio = contrast(c, parseColor(page));
+        assert.ok(ratio > 4 && ratio < 4.4, `${ratio} on ${page}`);
+      }
+    }
+  });
+
+  void test("a stop fading to clear keeps its neighbor's color, premultiplied", () => {
+    const blue = parseColor("#3b6fd1");
+    const half = mixPremultiplied(blue, [0, 0, 0, 0], 0.5);
+    assert.ok(Math.abs(half[3] - 0.5) < 1e-9);
+    for (let j = 0; j < 3; j++) {
+      assert.ok(Math.abs(half[j]! - blue[j]!) < 1e-6, "no black mixed in");
+    }
+    const made = customColoring(
+      [
+        [-1, "#3b6fd1"],
+        [0, "transparent"],
+        [1, "#ffb347"],
+      ],
+      -1,
+      1,
+      parseColor,
+    );
+    assert.ok(typeof made !== "string");
+    const k = 4 * colormapIndex(made.at(-0.5));
+    assert.equal(hex([...made.table.subarray(k, k + 4)]), "#3b6fd1");
+    assert.ok(Math.abs(made.table[k + 3]! - 128) <= 2);
+    assert.equal(made.table[4 * colormapIndex(made.at(0)) + 3], 0);
   });
 
   void test("custom stops put each color at its value, or spread plain colors over the range", () => {
@@ -535,9 +586,14 @@ void suite("Colorbar", () => {
       },
     ]);
     const bar = rasterOf(f, "key/bar");
-    // Its low end is zero, the neutral middle of the map.
-    const left = cell(bar, 0, 0);
-    assert.ok(Math.abs(left[0]! - left[2]!) < 12, String(left));
+    // Its low end is zero, the clear middle of the map, and its high
+    // end the whole orange.
+    assert.ok(cell(bar, 0, 0)[3]! <= 2, String(cell(bar, 0, 0)));
+    assert.equal(cell(bar, 255, 0)[3], 255);
+    assert.ok(
+      f.marks.some((m) => m.key === "key/frame"),
+      "framed, so its clear end shows where it ends",
+    );
   });
 
   void test("follows the Raster's own colors, spanning the values they stand at", () => {
