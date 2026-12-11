@@ -97,7 +97,7 @@ export function dimensionLine(
 
 export const Dimension = component({
   describe:
-    'A measurement between two points: a line with a slash (or "ends": "arrows") at each end and its label set beside the line, upright and clear of it at any angle. from and to are points [x, y] or named points, "seed.bottom", "ruler.top", and it follows them. offset moves the line off the points along its left normal (above a line drawn left to right, left of one drawn up), with extension lines out to it; flip puts the label on the other side. It takes no place.',
+    'A measurement between two points. It is a line with a slash (or "ends": "arrows") at each end and its label set beside the line, upright and clear of it at any angle. from and to are points [x, y] or named points, "seed.bottom", "ruler.top", and it follows them. offset moves the line off the points along its left normal (above a line drawn left to right, left of one drawn up), with extension lines out to it; flip puts the label on the other side. It takes no place.',
   props,
   nodeProps: ["from", "to"],
   render: (p: Props, ctx) => {

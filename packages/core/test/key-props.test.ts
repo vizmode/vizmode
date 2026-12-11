@@ -51,7 +51,7 @@ void suite("key props", () => {
       keyProps(name, STANDARD_COMPONENTS.get(name)!);
     assert.equal(
       line("Callouts"),
-      "labels: [{to, text, side?}], around?: id|ids, open?: string[] (nodes the leaders may cross), size=0.3",
+      "labels: [{to, text, side?}], around?: id|ids, open?: id|ids (leaders may cross them), size=0.3",
     );
     assert.equal(
       line("Row"),
