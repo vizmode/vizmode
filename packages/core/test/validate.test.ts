@@ -297,9 +297,12 @@ void suite("validating narration", () => {
     // from the whole line before each break: a line of 2,000,000
     // characters held a hosted check for 104 seconds of CPU.
     const say = "word ".repeat(100_000).trim();
-    const started = performance.now();
+    // The CPU time of this thread, which other processes on a busy
+    // machine don't stretch as they do the time on the clock (#210).
+    const started = process.threadCpuUsage();
     const { warnings } = await checkBeat({ script: [{ say }] });
-    const took = performance.now() - started;
+    const used = process.threadCpuUsage(started);
+    const took = (used.user + used.system) / 1000;
     const advice = warnings.find((w) => w.includes("characters")) ?? "";
     assert.match(advice, /^line l1 is 499999 characters; split it/);
     assert.match(advice, /end one after "word word word word word"/);

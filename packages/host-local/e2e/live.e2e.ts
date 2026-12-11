@@ -41,6 +41,16 @@ import { tempDir } from "../test/temp.ts";
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const run = promisify(execFile);
 
+/**
+ * How long a test waits for a state, such as a page loaded, a turn
+ * played or a button shown, before it fails: two minutes, an outer
+ * bound a loaded machine stays far inside, never what a test asserts.
+ * The tests failed a different one each run with the machine loaded to
+ * 50–200 while each waited 3 to 30 s (#210). Where time is the point,
+ * a test says so.
+ */
+const STATE_MS = 120_000;
+
 /** The suite's one voice, for every server that speaks. */
 const voice = await fakeVoice();
 
@@ -137,9 +147,8 @@ async function liveSession(
   const until = async (
     what: string,
     done: (log: LoggedEvent[]) => boolean,
-    ms = 30_000,
   ): Promise<LoggedEvent[]> => {
-    const deadline = Date.now() + ms;
+    const deadline = Date.now() + STATE_MS;
     for (;;) {
       const log = await events();
       if (done(log)) {
@@ -167,7 +176,7 @@ async function liveSession(
 }
 
 /**
- * Reads `read` until `holds` says its value does, or 5 s pass, and
+ * Reads `read` until `holds` says its value does, or 30 s pass, and
  * answers the last value read. A control says the value of the last
  * frame drawn, and a slow machine draws a frame later than a fast one:
  * a test asserts on what it waits for, never on a fixed time.
@@ -176,7 +185,7 @@ async function eventually<T>(
   read: () => Promise<T>,
   holds: (value: T) => boolean,
 ): Promise<T> {
-  const until = Date.now() + 5000;
+  const until = Date.now() + 30_000;
   let value = await read();
   while (!holds(value) && Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -189,6 +198,86 @@ async function eventually<T>(
 function press(page: Page, selector: string): Promise<void> {
   return pressKey(page.locator(selector));
 }
+
+/** What `watchSocket` counts in a page. */
+interface Watched {
+  opened: number;
+  messages: number;
+}
+
+/**
+ * An init script that counts in the page the opens and messages of a
+ * socket routed by Playwright, whose stand-in for the socket dispatches
+ * them as a script would: so a test knows the page has heard them.
+ */
+function watchSocket(): void {
+  const w = window as unknown as Watched;
+  w.opened = 0;
+  w.messages = 0;
+  // oxlint-disable-next-line typescript/unbound-method -- called with its own `this` below
+  const dispatch = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function (this: EventTarget, e) {
+    if (e.type === "open") {
+      w.opened++;
+    } else if (e.type === "message") {
+      w.messages++;
+    }
+    return dispatch.call(this, e);
+  };
+}
+
+/** What the player says while a beat waits for its voice. */
+const ON_ITS_WAY = "narration is on its way…";
+
+/** The text of the page's status line. */
+function statusOf(page: Page): Promise<string | null> {
+  return page.evaluate(
+    () => document.querySelector(".status")?.textContent ?? null,
+  );
+}
+
+/**
+ * Waits until the page says a voice is on its way, for up to two
+ * minutes: an outer bound on a state a busy machine reaches later. A
+ * test holds the voice meanwhile (fake-voice.ts), so it can't come and
+ * end the wait first.
+ */
+async function untilOnItsWay(
+  page: Page,
+  events: () => Promise<readonly LoggedEvent[]>,
+): Promise<void> {
+  try {
+    await page.waitForFunction(
+      (text) => document.querySelector(".status")?.textContent === text,
+      ON_ITS_WAY,
+      { timeout: STATE_MS },
+    );
+  } catch (err) {
+    // What the page showed instead, and what it told the server.
+    const shown = await page.evaluate(() => ({
+      status: document.querySelector(".status")?.textContent ?? null,
+      start: document.querySelector(".start") !== null,
+      button: document
+        .querySelector(".transport button[aria-label$='(space)']")
+        ?.getAttribute("aria-label"),
+      length: document
+        .querySelector(".scrubber [role=slider]")
+        ?.getAttribute("aria-valuemax"),
+    }));
+    const told = (await events()).map((e) => `${e.kind} ${e.beat}`);
+    throw new Error(
+      `never said ${ON_ITS_WAY}: ${JSON.stringify(shown)}, ${JSON.stringify(told)}`,
+      { cause: err },
+    );
+  }
+}
+
+/**
+ * The environment of a server whose voice is given up only after ten
+ * minutes with nothing arriving, where it is 20 s: a test that holds the
+ * voice ends the wait itself, and nothing else may.
+ */
+const PATIENT = { VIZMODE_TTS_STALL_MS: String(10 * 60_000) };
 
 void suite("live loop", () => {
   // Nothing any test did reached another computer: not the voice, not
@@ -345,7 +434,7 @@ void suite("live loop", () => {
           () => document.querySelectorAll("svg.stage path").length > 0,
           null,
           {
-            timeout: 15000,
+            timeout: STATE_MS,
           },
         );
       } catch (err) {
@@ -388,7 +477,7 @@ void suite("live loop", () => {
       // The story's name is the page's title.
       assert.equal(await page.title(), "Gradient descent");
       // The slider enters on the word "learning", near the end of the turn.
-      await page.waitForSelector(".scene-control", { timeout: 15000 });
+      await page.waitForSelector(".scene-control", { timeout: STATE_MS });
       const controls = await page.$$eval(".scene-control", (els) =>
         els.map((e) => e.getAttribute("aria-label")),
       );
@@ -444,7 +533,7 @@ void suite("live loop", () => {
             "Sumerian",
           ),
         null,
-        { timeout: 15_000 },
+        { timeout: STATE_MS },
       );
       assert.equal(
         await page.evaluate(
@@ -587,7 +676,7 @@ void suite("live loop", () => {
           ],
         },
       });
-      const deadline = Date.now() + 30_000;
+      const deadline = Date.now() + STATE_MS;
       while (
         !(await events()).some((e) => e.kind === "play" && e.beat === "b2")
       ) {
@@ -646,14 +735,14 @@ void suite("live loop", () => {
       });
       const slider = await page.waitForSelector(
         '.scene-control[role="slider"]',
-        { timeout: 20_000 },
+        { timeout: STATE_MS },
       );
       await page.waitForFunction(
         () =>
           document.querySelector('.transport button[aria-label^="Pause"]') !==
           null,
         null,
-        { timeout: 20_000 },
+        { timeout: STATE_MS },
       );
       const box = (await slider.boundingBox())!;
       await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
@@ -718,7 +807,7 @@ void suite("live loop", () => {
         },
       });
       const handle = await page.waitForSelector(".scene-control.handle", {
-        timeout: 30_000,
+        timeout: STATE_MS,
       });
       // It says it can be dragged: a ring, and a hint the first time.
       const hint = await handle.$(".drag-hint");
@@ -788,7 +877,7 @@ export default component({
         },
       });
       const orbit = await page.waitForSelector(".scene-control.orbit", {
-        timeout: 30_000,
+        timeout: STATE_MS,
       });
       const ob = (await orbit.boundingBox())!;
       await page.mouse.move(ob.x + ob.width / 2, ob.y + ob.height / 2);
@@ -808,7 +897,7 @@ export default component({
               e.kind === "param" && (e as { param?: string }).param === "yaw",
           )
           .at(-1) as { value?: number } | undefined;
-      const turnedBy = Date.now() + 5_000;
+      const turnedBy = Date.now() + STATE_MS;
       let yaw = await lastYaw();
       while ((yaw?.value ?? 0) <= 60 && Date.now() < turnedBy) {
         await page.waitForTimeout(100);
@@ -846,7 +935,7 @@ export default component({
           ],
         },
       });
-      const endedBy = Date.now() + 30_000;
+      const endedBy = Date.now() + STATE_MS;
       while (
         !(await events()).some((e) => e.kind === "ended" && e.beat === "b6")
       ) {
@@ -906,7 +995,7 @@ export default component({
           (l) => JSON.parse(l) as { kind: string; beat: string; at: string },
         );
     const until = async (what: string, done: () => Promise<boolean>) => {
-      const deadline = Date.now() + 30_000;
+      const deadline = Date.now() + STATE_MS;
       while (!(await done())) {
         assert.ok(
           Date.now() < deadline,
@@ -973,7 +1062,7 @@ export default component({
             .map((el) => el.getAttribute("d"))
             .join(" ") !== before,
         first,
-        { timeout: 15_000 },
+        { timeout: STATE_MS },
       );
       await page.waitForTimeout(1000);
       assert.equal((await plays("b1")).length, 1, "b1 did not play again");
@@ -1025,6 +1114,203 @@ export default component({
     }
   });
 
+  // A window reads the story and opens its live connection together.
+  // A turn committed after the read and before the connection opened
+  // reached it by neither, since the server tells only the viewers it
+  // has: the window showed nothing, and logged nothing (#210). Here each
+  // step is held until the one before it is done.
+  void test("a turn committed between a window's read of the story and its connection opening plays", async () => {
+    const live = await liveSession("between");
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) =>
+      log
+        .filter((e) => e.kind === "play" || e.kind === "ended")
+        .map((e) => `${e.kind} ${e.beat}`);
+    try {
+      const page = await browser.newPage();
+      await page.addInitScript(watchSocket);
+      const read = Promise.withResolvers<void>();
+      const answer = Promise.withResolvers<void>();
+      const committed = Promise.withResolvers<void>();
+      let first = true;
+      await page.route(/\/api\/sessions\/between$/, async (route) => {
+        if (!first) {
+          await route.continue();
+          return;
+        }
+        first = false;
+        // The server reads the story now, and the page hears it later.
+        const response = await route.fetch();
+        read.resolve();
+        await answer.promise;
+        await route.fulfill({ response });
+      });
+      await page.routeWebSocket(/\/live$/, async (ws) => {
+        await committed.promise;
+        ws.connectToServer();
+      });
+      await page.goto(live.url);
+      await read.promise;
+      await live.beat({
+        script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+      });
+      committed.resolve();
+      await page.waitForFunction(
+        () => (window as unknown as Watched).opened > 0,
+        null,
+        { timeout: STATE_MS },
+      );
+      answer.resolve();
+      const log = await live.until("b1 never ended", (l) =>
+        plays(l).includes("ended b1"),
+      );
+      assert.deepEqual(plays(log), ["play b1", "ended b1"]);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  // Catching up, a window reads the story while its socket brings what
+  // happens meanwhile. The server may read the story before a turn and
+  // send the turn before the page has the story: applied as it came,
+  // the turn was then taken away by the older story (#210).
+  void test("a turn heard while a window catches up stays, not taken away by the older story it reads", async () => {
+    const live = await liveSession("caught");
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) =>
+      log
+        .filter((e) => e.kind === "play" || e.kind === "ended")
+        .map((e) => `${e.kind} ${e.beat}`);
+    try {
+      const page = await browser.newPage();
+      await page.addInitScript(watchSocket);
+      const read = Promise.withResolvers<void>();
+      const answer = Promise.withResolvers<void>();
+      let asked = 0;
+      await page.route(/\/api\/sessions\/caught$/, async (route) => {
+        asked++;
+        const response = await route.fetch();
+        if (asked === 1) {
+          // Answered once the socket is open, so the window catches up.
+          await page.waitForFunction(
+            () => (window as unknown as Watched).opened > 0,
+            null,
+            { timeout: STATE_MS },
+          );
+        } else if (asked === 2) {
+          // The catch-up's read, before the turn, heard after it.
+          read.resolve();
+          await answer.promise;
+        }
+        await route.fulfill({ response });
+      });
+      // What the server sends, passed on to the page one by one.
+      let sent = 0;
+      let beatSent = 0;
+      await page.routeWebSocket(/\/live$/, (ws) => {
+        const server = ws.connectToServer();
+        server.onMessage((m) => {
+          ws.send(m);
+          sent++;
+          if (beatSent === 0 && String(m).includes('"type":"beat"')) {
+            beatSent = sent;
+          }
+        });
+      });
+      await page.goto(live.url);
+      await read.promise;
+      await live.beat({
+        script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+      });
+      // The turn has reached the page, and the older story has not.
+      const by = Date.now() + STATE_MS;
+      while (beatSent === 0) {
+        assert.ok(Date.now() < by, "the server never sent b1");
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      await page.waitForFunction(
+        (n) => (window as unknown as Watched).messages >= n,
+        beatSent,
+        { timeout: STATE_MS, polling: 50 },
+      );
+      answer.resolve();
+      const log = await live.until("b1 never ended", (l) =>
+        plays(l).includes("ended b1"),
+      );
+      assert.deepEqual(plays(log), ["play b1", "ended b1"]);
+    } finally {
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  // A turn's word that its voice is on its way is sent before the turn.
+  // A socket that reached the server between the two heard the turn and
+  // not the word, and the turn played at once, with captions, while its
+  // voice came (#210). The server numbers its messages, so the window
+  // knows it missed one. Here the test keeps the word from the page.
+  void test("a window that missed the word that a turn's voice is on its way waits for the voice all the same", async () => {
+    const live = await liveSession("missed", true, PATIENT);
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
+    voice.hold();
+    try {
+      const page = await browser.newPage();
+      let kept = false;
+      await page.routeWebSocket(/\/live$/, (ws) => {
+        const server = ws.connectToServer();
+        server.onMessage((m) => {
+          if (!kept && /"type":"speaking","lines":\["b1\//.test(String(m))) {
+            kept = true;
+            return;
+          }
+          ws.send(m);
+        });
+      });
+      await page.goto(live.url);
+      // The window is ready, its socket open.
+      const logged = path.join(live.home, "logs", "server.log");
+      const by = Date.now() + STATE_MS;
+      while (
+        !/view missed: ready/.test(
+          await fs.readFile(logged, "utf8").catch(() => ""),
+        )
+      ) {
+        assert.ok(Date.now() < by, "the window was never ready");
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      await live.beat({
+        script: [
+          { say: "A dot, whose word of its voice the window missed." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      await untilOnItsWay(page, live.events);
+      assert.ok(kept, "the word was kept from the page");
+      assert.deepEqual(plays(await live.events()), [], "waiting");
+      const released = Date.now();
+      voice.release();
+      const log = await live.until(
+        "b1 never played",
+        (l) => plays(l).length > 0,
+      );
+      const play = plays(log)[0]!;
+      assert.equal(play.sound, "on", `voiced: ${play.message ?? ""}`);
+      assert.ok(Date.parse(play.at) >= released, "played once its voice came");
+    } finally {
+      voice.release();
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
   void test("a page running an older viewer build says nothing while it draws the story, and meeting a turn it can't, reloads once, then says so in its bar", async () => {
     const home = await tempDir("vizmode-e2e-");
     const stamp = fileURLToPath(
@@ -1073,7 +1359,7 @@ export default component({
       await page.waitForFunction(
         () => document.querySelectorAll("svg.stage path").length > 0,
         null,
-        { timeout: 15_000 },
+        { timeout: STATE_MS },
       );
       await page.waitForTimeout(1500);
       assert.equal(loads, 1, "no reload for a build difference alone");
@@ -1111,14 +1397,14 @@ export default component({
             ?.textContent?.includes("This window is from an older VizMode") ===
           true,
         null,
-        { timeout: 15_000 },
+        { timeout: STATE_MS },
       );
       assert.equal(loads, 3, "reloaded once for the newer build, and no more");
       // The dot it knows is drawn as the turn plays.
       await page.waitForFunction(
         () => document.querySelectorAll("svg.stage path").length > 0,
         null,
-        { timeout: 15_000 },
+        { timeout: STATE_MS },
       );
     } finally {
       await fs.writeFile(stamp, real);
@@ -1145,7 +1431,7 @@ export default component({
         ],
       });
       // The window waits at the first turn's start for the click.
-      await page.waitForSelector(".start", { timeout: 15_000 });
+      await page.waitForSelector(".start", { timeout: STATE_MS });
       const length = () =>
         page.evaluate(() =>
           Number(
@@ -1170,7 +1456,7 @@ export default component({
               ?.getAttribute("aria-valuemax"),
           ) > before,
         one,
-        { timeout: 15_000 },
+        { timeout: STATE_MS },
       );
       // The overlay's own Play: the first turn, then the one that came
       // while it waited, not the first alone.
@@ -1198,63 +1484,55 @@ export default component({
   // The player waits on the server's word of each line's voice, never a
   // clock: a voice on its way however long it takes, and no voice
   // coming at all (failed, held back, or the connection lost) not at all.
+  //
+  // In these the voice is held until the test lets it go (fake-voice.ts),
+  // and the server never gives it up (PATIENT): what ends a wait is the
+  // thing under test, and each assertion is of what came before what.
+  // Only a wait whose length is the point is timed.
   void test("a beat whose voice takes longer than 6 s waits for it, and plays voiced", async () => {
-    const live = await liveSession("slow-voice", true);
+    const live = await liveSession("slow-voice", true, PATIENT);
     const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
-    voice.delay = 10_000;
+    voice.hold();
     try {
       const page = await browser.newPage();
       await page.goto(live.url);
-      const committed = Date.now();
       await live.beat({
         script: [
           { say: "A dot, whose voice is slow to come." },
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      await page.waitForFunction(
-        () =>
-          document.querySelector(".status")?.textContent ===
-          "narration is on its way…",
-        null,
-        { timeout: 9000 },
-      );
+      await untilOnItsWay(page, live.events);
       // Past the 4 s the player once gave up after, and past 9: waiting.
-      await page.waitForTimeout(Math.max(0, committed + 9500 - Date.now()));
+      await page.waitForTimeout(9500);
       assert.deepEqual(plays(await live.events()), [], "still waiting");
-      assert.equal(
-        await page.evaluate(
-          () => document.querySelector(".status")?.textContent,
-        ),
-        "narration is on its way…",
-      );
+      assert.equal(await statusOf(page), ON_ITS_WAY);
+      const released = Date.now();
+      voice.release();
       const log = await live.until(
         "b1 never played",
         (l) => plays(l).length > 0,
       );
       const play = plays(log)[0]!;
       assert.equal(play.sound, "on", `voiced: ${play.message ?? ""}`);
-      assert.ok(
-        Date.parse(play.at) - committed >= 10_000,
-        "played once its voice came",
-      );
+      assert.ok(Date.parse(play.at) >= released, "played once its voice came");
     } finally {
-      voice.delay = 0;
+      voice.release();
       await browser.close();
       await live.client.close();
     }
   });
 
   void test("Play pressed while a voice is on its way plays at once with captions, and the voice plays on replay", async () => {
-    const live = await liveSession("play-now", true);
+    const live = await liveSession("play-now", true, PATIENT);
     const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
-    voice.delay = 15_000;
+    voice.hold();
     try {
       const page = await browser.newPage();
       await page.goto(live.url);
@@ -1264,21 +1542,16 @@ export default component({
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      await page.waitForFunction(
-        () =>
-          document.querySelector(".status")?.textContent ===
-          "narration is on its way…",
-        null,
-        { timeout: 12_000 },
-      );
+      await untilOnItsWay(page, live.events);
       // Nothing plays while it waits, so the button says Play.
       const button = page.locator(".transport button[aria-label$='(space)']");
       assert.match((await button.getAttribute("aria-label")) ?? "", /^Play/);
+      assert.deepEqual(plays(await live.events()), [], "waiting");
       const pressed = Date.now();
       await press(page, ".transport button[aria-label^='Play']");
-      // Pause at once, as it plays.
+      // Pause, as it plays: on the press, since the voice is held.
       await page.waitForSelector(".transport button[aria-label^='Pause']", {
-        timeout: 2000,
+        timeout: STATE_MS,
       });
       const log = await live.until(
         "b1 never played",
@@ -1286,17 +1559,11 @@ export default component({
       );
       const first = plays(log)[0]!;
       assert.equal(first.sound, "off", "with captions");
-      const after = Date.parse(first.at) - pressed;
-      assert.ok(after < 3000, `played on the press (${after} ms)`);
-      assert.notEqual(
-        await page.evaluate(
-          () => document.querySelector(".status")?.textContent,
-        ),
-        "narration is on its way…",
-        "no longer on its way",
-      );
-      // The voice lands meanwhile, and the page fetches it; the turn
-      // plays on to its end with captions, then a replay plays it voiced.
+      assert.ok(Date.parse(first.at) >= pressed, "played on the press");
+      assert.notEqual(await statusOf(page), ON_ITS_WAY, "no longer on its way");
+      // The voice lands, and the page fetches it; the turn plays on to
+      // its end with captions, then a replay plays it voiced.
+      voice.release();
       await live.until("b1 never ended", (l) =>
         l.some((e) => e.kind === "ended" && e.beat === "b1"),
       );
@@ -1306,7 +1573,7 @@ export default component({
             .getEntriesByType("resource")
             .some((e) => e.name.includes("/assets/audio/")),
         null,
-        { timeout: 30_000 },
+        { timeout: STATE_MS },
       );
       await press(page, '.transport button[aria-label="Replay (space)"]');
       const again = await live.until(
@@ -1315,70 +1582,86 @@ export default component({
       );
       assert.equal(plays(again)[1]!.sound, "on", "voiced on replay");
     } finally {
-      voice.delay = 0;
+      voice.release();
       await browser.close();
       await live.client.close();
     }
   });
 
   void test("a beat whose voice is not coming plays with captions at once", async () => {
-    const live = await liveSession("refused-voice", true);
+    const live = await liveSession("refused-voice", true, PATIENT);
     const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
     // The voice takes longer than the 4 s the player once gave up after,
     // then refuses: the server says the line failed when it does, and
-    // the player plays it then, not before and not later.
-    voice.delay = 6000;
+    // the player plays it then, not before and not later. Nothing else
+    // can end the wait: the server gives the voice up only after ten
+    // minutes, longer than any wait here lasts.
+    voice.hold();
     voice.refusing = true;
     try {
       const page = await browser.newPage();
       await page.goto(live.url);
-      const committed = Date.now();
       await live.beat({
         script: [
           { say: "A dot, whose voice never comes." },
           { add: { id: "d", use: "Dot" } },
         ],
       });
+      await untilOnItsWay(page, live.events);
+      await page.waitForTimeout(6000);
+      assert.deepEqual(plays(await live.events()), [], "still waiting");
+      const refused = Date.now();
+      voice.release();
       const log = await live.until(
         "b1 never played",
         (l) => plays(l).length > 0,
       );
       const play = plays(log)[0]!;
       assert.equal(play.sound, "off", "captions");
-      const after = Date.parse(play.at) - committed;
-      assert.ok(after >= 6000, `waited for the server's word (${after} ms)`);
-      // Within moments of it, however busy the machine.
-      assert.ok(after < 11_000, `and played on it (${after} ms)`);
+      assert.ok(Date.parse(play.at) >= refused, "on the server's word");
     } finally {
-      voice.delay = 0;
+      voice.release();
       voice.refusing = false;
       await browser.close();
       await live.client.close();
     }
-    // With no voice at all, nothing is on its way: it plays at once.
+    // With no voice at all, nothing is on its way: it plays at once,
+    // never saying it waits.
     const silent = await liveSession("no-voice");
     const quiet = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     try {
       const page = await quiet.newPage();
+      await page.addInitScript(() => {
+        const seen: string[] = [];
+        (window as unknown as { statuses: string[] }).statuses = seen;
+        new MutationObserver(() => {
+          const now = document.querySelector(".status")?.textContent ?? "";
+          if (now !== "" && seen.at(-1) !== now) {
+            seen.push(now);
+          }
+        }).observe(document, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        });
+      });
       await page.goto(silent.url);
-      const committed = Date.now();
       await silent.beat({
         script: [
           { say: "A dot, in captions." },
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      const log = await silent.until(
-        "b1 never played",
-        (l) => plays(l).length > 0,
+      await silent.until("b1 never played", (l) => plays(l).length > 0);
+      const statuses = await page.evaluate(
+        () => (window as unknown as { statuses: string[] }).statuses,
       );
-      const after = Date.parse(plays(log)[0]!.at) - committed;
-      assert.ok(after < 4000, `played at once (${after} ms)`);
+      assert.ok(!statuses.includes(ON_ITS_WAY), statuses.join(", "));
     } finally {
       await quiet.close();
       await silent.client.close();
@@ -1426,13 +1709,14 @@ export default component({
   });
 
   void test("a lost connection doesn't hold a beat waiting for its voice", async () => {
-    const live = await liveSession("lost-voice", true);
+    const live = await liveSession("lost-voice", true, PATIENT);
     const browser = await launchChromium({
       args: ["--autoplay-policy=no-user-gesture-required"],
     });
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
-    // Long enough that only the lost connection can end the wait.
-    voice.delay = 60_000;
+    // Held, and never given up by the server: only the lost connection
+    // can end the wait.
+    voice.hold();
     try {
       const page = await browser.newPage();
       // The page's live socket, which the test closes from the server's
@@ -1445,36 +1729,28 @@ export default component({
       await page.goto(live.url);
       await live.beat({
         script: [
-          { say: "A dot, whose voice is a minute away." },
+          { say: "A dot, whose voice is held." },
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      await page.waitForFunction(
-        () =>
-          document.querySelector(".status")?.textContent ===
-          "narration is on its way…",
-        null,
-        { timeout: 20_000 },
-      );
+      await untilOnItsWay(page, live.events);
       await page.waitForTimeout(1000);
       assert.deepEqual(plays(await live.events()), [], "waiting");
       const lostAt = Date.now();
       for (const s of sockets.splice(0)) {
         await s.close();
       }
-      // It plays with captions once the connection is lost; its play
-      // reaches the server once the socket is back.
+      // It plays with captions once the connection is lost, the voice
+      // still held; its play reaches the server once the socket is back.
       const log = await live.until(
         "b1 never played",
         (l) => plays(l).length > 0,
       );
       const play = plays(log)[0]!;
       assert.equal(play.sound, "off", "captions");
-      // Long before the voice, a minute away, however busy the machine.
-      const after = Date.parse(play.at) - lostAt;
-      assert.ok(after < 15_000, `on losing it (${after} ms)`);
+      assert.ok(Date.parse(play.at) >= lostAt, "on losing it");
     } finally {
-      voice.delay = 0;
+      voice.release();
       await browser.close();
       await live.client.close();
     }
@@ -1519,7 +1795,7 @@ export default component({
           { add: { id: "e", use: "Dot", props: { at: [2, 0] } } },
         ],
       });
-      await page.waitForSelector(".start", { timeout: 15_000 });
+      await page.waitForSelector(".start", { timeout: STATE_MS });
       // The turn that came turns Replay back into Play.
       await page.waitForSelector(
         '.transport button[aria-label="Play (space)"]',
@@ -1580,7 +1856,7 @@ export default component({
           ],
         },
       });
-      await page.waitForSelector(".start", { timeout: 15_000 });
+      await page.waitForSelector(".start", { timeout: STATE_MS });
       // While it waits for sound, the turn rests at its start, ready.
       await page.waitForSelector('.transport button[aria-label^="Play"]');
       // The bar's play button, not the overlay's: sound unlocks, so the
@@ -1588,10 +1864,10 @@ export default component({
       await page.click('.transport button[aria-label^="Play"]');
       await page.waitForSelector(".start", {
         state: "detached",
-        timeout: 5000,
+        timeout: STATE_MS,
       });
       await page.waitForSelector('.transport button[aria-label^="Pause"]', {
-        timeout: 5000,
+        timeout: STATE_MS,
       });
       // And the overlay's own button: one click must unlock sound and
       // play the turn, not leave it resting at its start.
@@ -1608,13 +1884,13 @@ export default component({
           ],
         },
       });
-      await fresh.click(".start", { timeout: 15_000 });
+      await fresh.click(".start", { timeout: STATE_MS });
       await fresh.waitForSelector(".start", {
         state: "detached",
-        timeout: 5000,
+        timeout: STATE_MS,
       });
       await fresh.waitForSelector('.transport button[aria-label^="Pause"]', {
-        timeout: 5000,
+        timeout: STATE_MS,
       });
       // A click on the scene with the chapters open closes the menu and
       // nothing else: the turn plays on.
@@ -1649,7 +1925,7 @@ export default component({
     // 30 s to answer while other sessions used it.
     const voiced = async (page: Page, beat: string) => {
       const file = path.join(live.home, "sessions", "prompt", "session.json");
-      const deadline = Date.now() + 90_000;
+      const deadline = Date.now() + STATE_MS;
       let audio: string[];
       for (;;) {
         const s = JSON.parse(await fs.readFile(file, "utf8")) as {
@@ -1671,7 +1947,7 @@ export default component({
           return keys.every((k) => fetched.some((name) => name.includes(k)));
         },
         audio,
-        { timeout: 90_000, polling: 100 },
+        { timeout: STATE_MS, polling: 100 },
       );
     };
     try {
@@ -1687,7 +1963,7 @@ export default component({
           { add: { id: "d", use: "Dot" } },
         ],
       });
-      await page.waitForSelector(".start", { timeout: 30_000 });
+      await page.waitForSelector(".start", { timeout: STATE_MS });
       await voiced(page, "b1");
       await page.click('.transport button[aria-label^="Play"]');
       const heard = await live.until(
@@ -1713,7 +1989,7 @@ export default component({
           { add: { id: "e", use: "Dot", props: { at: [2, 0] } } },
         ],
       });
-      await fresh.waitForSelector(".start", { timeout: 30_000 });
+      await fresh.waitForSelector(".start", { timeout: STATE_MS });
       await voiced(fresh, "b2");
       await fresh.$eval('.transport button[aria-label^="Play"]', (b) =>
         (b as HTMLElement).click(),
@@ -1723,9 +1999,9 @@ export default component({
         (log) => plays(log, "b2").length > 0,
       );
       assert.equal(plays(silent, "b2")[0]!.sound, "off");
-      await fresh.waitForSelector(".start", { timeout: 5000 });
+      await fresh.waitForSelector(".start", { timeout: STATE_MS });
       await fresh.waitForSelector('.transport button[aria-label^="Play"]', {
-        timeout: 5000,
+        timeout: STATE_MS,
       });
       // The prompt's own button, a real click, plays it with sound.
       await fresh.click(".start");
@@ -1776,7 +2052,7 @@ export default component({
       await page.goto(`http://127.0.0.1:${port}/s/prefs`);
       await page.waitForSelector(
         '.transport button[aria-label="Captions stay on: this story has no voice"]',
-        { timeout: 10_000 },
+        { timeout: STATE_MS },
       );
       await page.click(
         '.transport button[aria-label="Mute"][aria-pressed="false"]',
@@ -1785,7 +2061,7 @@ export default component({
       await page.waitForSelector(
         '.transport button[aria-label="Mute"][aria-pressed="true"]',
         {
-          timeout: 10_000,
+          timeout: STATE_MS,
         },
       );
       // Another window, in a browser context with storage of its own,
@@ -1797,7 +2073,7 @@ export default component({
       await other.waitForSelector(
         '.transport button[aria-label="Mute"][aria-pressed="true"]',
         {
-          timeout: 10_000,
+          timeout: STATE_MS,
         },
       );
       await page.click(
@@ -1806,7 +2082,7 @@ export default component({
       await other.waitForSelector(
         '.transport button[aria-label="Mute"][aria-pressed="false"]',
         {
-          timeout: 10_000,
+          timeout: STATE_MS,
         },
       );
     } finally {
@@ -2083,7 +2359,7 @@ export default component({
       await page.addInitScript(autoplayPolicy);
       await page.goto(`${live.url}?beat=b2`);
       // Sound needs a click: the view asks, and plays once it has one.
-      await page.click(".start", { timeout: 15_000 });
+      await page.click(".start", { timeout: STATE_MS });
       await live.until("b2 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b2"),
       );
@@ -2101,14 +2377,11 @@ export default component({
       const again = new Date().toISOString();
       await live.beat(b2);
       // It plays, with no second click: sound is already unlocked.
-      await live.until(
-        "the new b2 never played",
-        (log) =>
-          log.some((e) => e.kind === "play" && e.beat === "b2" && e.at > again),
-        20_000,
+      await live.until("the new b2 never played", (log) =>
+        log.some((e) => e.kind === "play" && e.beat === "b2" && e.at > again),
       );
       await page.waitForSelector('.transport button[aria-label^="Pause"]', {
-        timeout: 5000,
+        timeout: STATE_MS,
       });
       assert.equal(await page.$(".start"), null);
       await live.until("the new b2 never ended", (log) =>
@@ -2176,7 +2449,7 @@ export default component({
       // click, and asks for one once the turn is ready to play.
       await page.waitForSelector(
         '.start, .transport button[aria-label^="Pause"]',
-        { timeout: 30_000 },
+        { timeout: STATE_MS },
       );
       if ((await page.$(".start")) !== null) {
         await press(page, ".start");
@@ -2195,12 +2468,12 @@ export default component({
       );
       // Rather than play on in silence, the view pauses and asks for a
       // click.
-      await page.waitForSelector(".start", { timeout: 5000 });
+      await page.waitForSelector(".start", { timeout: STATE_MS });
       await page.waitForSelector('.transport button[aria-label^="Play"]');
       const resumed = new Date().toISOString();
       await press(page, ".start");
       await page.waitForSelector('.transport button[aria-label^="Pause"]', {
-        timeout: 5000,
+        timeout: STATE_MS,
       });
       const log = await live.until("b1 never played again", (l) =>
         l.some((e) => e.kind === "play" && e.beat === "b1" && e.at > resumed),
@@ -2222,11 +2495,18 @@ export default component({
       );
       const play = log.filter((e) => e.kind === "play").at(-1)!;
       assert.equal(play.sound, "on", JSON.stringify(play));
-      // The server's log holds the page's account of its audio.
-      const report = await fs.readFile(
-        path.join(live.home, "logs", "server.log"),
-        "utf8",
-      );
+      // The server's log holds the page's account of its audio, which
+      // reaches it apart from the play, and may come after it.
+      const logged = path.join(live.home, "logs", "server.log");
+      const deadline = Date.now() + STATE_MS;
+      let report = await fs.readFile(logged, "utf8");
+      while (!/a fresh context replaced one/.test(report)) {
+        if (Date.now() > deadline) {
+          break;
+        }
+        await page.waitForTimeout(200);
+        report = await fs.readFile(logged, "utf8");
+      }
       assert.match(report, /view webkit: ready: .*audio /);
       assert.match(
         report,
@@ -2289,16 +2569,14 @@ export default component({
         await live.beat({
           script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
         });
-        await page.waitForSelector(".start", { timeout: 60_000 });
+        await page.waitForSelector(".start", { timeout: STATE_MS });
         await press(page, ".start");
-        await live.until(
-          `${engine.name}: b1 never played with sound`,
-          (log) => plays(log, "b1").some((e) => e.sound === "on"),
-          60_000,
+        await live.until(`${engine.name}: b1 never played with sound`, (log) =>
+          plays(log, "b1").some((e) => e.sound === "on"),
         );
         // The turn over, the page lets the device go a few seconds on,
         // as its own suspension: no interruption, no prompt for a click.
-        const deadline = Date.now() + 30_000;
+        const deadline = Date.now() + STATE_MS;
         while ((await states()).at(-1) !== "suspended") {
           assert.ok(
             Date.now() < deadline,
@@ -2313,10 +2591,8 @@ export default component({
         await live.beat({
           script: [{ say: "A dot." }, { set: "d", props: { at: [2, 0] } }],
         });
-        const log = await live.until(
-          `${engine.name}: b2 never played`,
-          (l) => plays(l, "b2").some((e) => e.sound !== undefined),
-          60_000,
+        const log = await live.until(`${engine.name}: b2 never played`, (l) =>
+          plays(l, "b2").some((e) => e.sound !== undefined),
         );
         assert.deepEqual(
           plays(log, "b2").map((e) => e.sound),
@@ -2389,7 +2665,7 @@ export default component({
       };
       await live.beat(beat);
       // Nothing sounds until the page has had a click.
-      await page.waitForSelector(".start", { timeout: 15_000 });
+      await page.waitForSelector(".start", { timeout: STATE_MS });
       await page.waitForTimeout(500);
       const started = () =>
         page.evaluate(
@@ -2570,13 +2846,13 @@ export default component({
       const level = page.locator(
         '.scene-control[role="slider"][aria-label="admiration"]',
       );
-      await level.waitFor({ timeout: 20_000 });
+      await level.waitFor({ timeout: STATE_MS });
       await page.waitForFunction(
         () =>
           document.querySelector('.transport button[aria-label^="Pause"]') !==
           null,
         null,
-        { timeout: 20_000 },
+        { timeout: STATE_MS },
       );
       const admiration = async () =>
         Number(await level.getAttribute("aria-valuenow"));
@@ -2755,7 +3031,7 @@ export default component({
       const sw = page.locator(
         '.scene-control[role="switch"][aria-label="switch"]',
       );
-      await sw.waitFor({ timeout: 20_000 });
+      await sw.waitFor({ timeout: STATE_MS });
       await live.until("b1 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b1"),
       );
@@ -2998,14 +3274,14 @@ export default component({
         ],
       });
       // Nothing sounds until the page has had a click.
-      await page.waitForSelector(".start", { timeout: 20_000 });
+      await page.waitForSelector(".start", { timeout: STATE_MS });
       await page.click(".start");
       await page.waitForFunction(
         () =>
           document.querySelector('.transport button[aria-label^="Pause"]') !==
           null,
         null,
-        { timeout: 20_000 },
+        { timeout: STATE_MS },
       );
       const playing = async () =>
         (await page.$('.transport button[aria-label^="Pause"]')) !== null;

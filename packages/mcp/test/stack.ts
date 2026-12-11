@@ -346,8 +346,13 @@ export async function viewer(
   return { socket, messages };
 }
 
+/**
+ * Waits until `done` holds, for up to a minute: what it waits on comes
+ * later on a busy machine, and a test asserts on it, not on a time.
+ */
 export async function until(done: () => boolean, what: string): Promise<void> {
-  for (let i = 0; i < 100 && !done(); i++) {
+  const by = Date.now() + 60_000;
+  while (!done() && Date.now() < by) {
     await new Promise((r) => setTimeout(r, 50));
   }
   assert.ok(done(), `waited for ${what}`);

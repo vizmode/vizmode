@@ -29,6 +29,12 @@ export interface SessionState {
    */
   readonly speaking?: readonly string[];
   /**
+   * How many live messages the server had sent when it read this state,
+   * which holds what they told (NumberedMessage). Only a local server
+   * numbers its messages.
+   */
+  readonly seq?: number;
+  /**
    * The viewer build the server has now. A view of another build that
    * meets a turn it can't draw says so (viewer.ts); a difference alone
    * says nothing. Views made before this read "build", which servers no

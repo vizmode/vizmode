@@ -1319,3 +1319,26 @@ All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `N
 - the unit tests: 3,429 run, 3,427 passed, none failed. `cli.test.ts`'s suite hit its 120 s limit under load, and passed alone (6 of 6);
 - `app.e2e.ts`: 30 of 30;
 - `sandbox.e2e.ts`: 11 of 11.
+
+## A turn committed while the window connects was lost (#210, 2026-12-11)
+
+The race of "A race the e2e found" had a second half. The view listens before it reads the state, and catches up on every (re)connection, but only once it is ready: an `onOpen` that came while the state was still being read was dropped. The server tells a turn only to the viewers it has when the turn is stored. So a turn committed after the server read the state for the page, and before the page's socket reached the server, was in neither the state nor a message. The window showed nothing and logged nothing, and stayed so until the next turn.
+
+That is the "b1 never ended: []" the live e2e reported on a loaded machine, an empty event log. Claude commits its first turn the moment the window opens, so this is the case that matters.
+
+**The fix** (viewer.ts's `boot`): an `onOpen` that comes while the state is being read marks the view behind, and the view catches up once more when it is ready. The in-chat views have the same gap, closed the same way: `McpSource`'s first look, answered before the view was ready, was dropped, and later looks catch up only when the stamp changes. `McpSource` still calls `onOpen` once as it starts listening, before the state is asked for. That call needs no catch-up, and it is ignored as before.
+
+**The test** (`live.e2e.ts`, "a turn committed between a window's read of the story and its connection opening plays"): Playwright holds each step until the one before it is done. The server reads the state, a turn is committed, then the socket connects, and only then does the page get the state. Against the viewer before the fix it fails with "b1 never ended: " and an empty log. With the fix, b1 plays and ends.
+
+**And a catch-up could take a turn away.** Catching up made the next fault common. A catch-up reads the state while the socket goes on bringing messages, and it applied each message as it came. The server may read the state before a turn is committed, then send the turn before the page has the state. Merged afterwards, the older state lacks the turn, and `merge` takes away a turn the state doesn't have. The turn vanished mid-play: "play b1" and never "ended". On reconnecting this was rare. Once every boot whose socket opened early caught up, it happened under load: most likely the two live e2e failures that waited out their two minutes in one loaded run, a page showing no turn at all. **The fix:** while a catch-up's state is being read, live messages wait, and follow the state, as they already did at boot. Its test, "a turn heard while a window catches up stays, not taken away by the older story it reads", holds the catch-up's read until the turn's message has been dispatched in the page. Against the viewer with only the first fix it fails with "b1 never ended: play b1". With both fixes it passes.
+
+**And a missed word played a turn unvoiced.** The session tells views a turn's lines are on their way (`speaking`) before it tells them the turn. A socket that reached the server between the two heard the turn and not the word. The turn played at once, with captions, while its voice was coming. That was the live e2e's "a voice that stalls" failing with the play 205 ms after the commit, where the stall comes at 1.5 s. Holding messages wasn't enough, since the word never came at all. And held messages put back after a state could now be older than it. A "speaking" sent before the read but heard after it would undo the state's newer word, and the view would wait for a voice that had failed.
+
+**The fix: numbered messages.**
+- host-local's `SocketChannel` numbers every message it sends (`seq`, core's `NumberedMessage`).
+- The state says the count it holds the messages up to. The server now reads the record, the lines on their way and the count at one moment, with nothing awaited between them. Every message tells of a change the state holds by the time it is sent.
+- The view drops a message its state already holds. A message that comes after one the view never heard waits, and the view catches up first.
+- A catch-up reads one state at a time, and once more if asked meanwhile, so an older state never lands after a newer one.
+- Sources that number nothing are unchanged: in-chat views, which look for changes, and the hosted service.
+
+Its test, "a window that missed the word that a turn's voice is on its way waits for the voice all the same", keeps the first `speaking` from the page with the voice held. Against the viewer without numbers, b1 played and ended at once with captions. With them, the window says the narration is on its way, and plays b1 voiced once the voice is let go.
