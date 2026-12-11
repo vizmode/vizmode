@@ -242,3 +242,67 @@ Each pin is still a full commit, read from its tag through the API, with pnpm/ac
 - cache and upload-artifact: the majors are the runtime and ESM. upload-artifact v7 adds `archive`, default true, so the zip we upload is unchanged. Our `name`, `path`, `retention-days` and `if-no-files-found` are as they were.
 
 **Runs** (branch `ci-node24-actions`): CI 48610013993 passed with no annotations; main's 48607315972 on the old pins carries the warning. Its first attempt failed `mcp/test/security.test.ts`'s "no tool reaches another person's story": `doesNotMatch(mine.text, /b2/)` matched the readout's random session id (`…-5b21284a`), about a 3% chance a run. That is a test flake, not the actions. E2E 48610020647: auth and mcp passed, with no Node 20 warning. host-local got no macOS runner on three attempts ("not acquired by Runner of type hosted"), and neither did main's host-local that afternoon (48612526217, 48622707735). Its steps use the same actions as mcp's. The upload step runs only on failure, so it didn't run in these runs.
+
+## 2026-12-10: the fast lane in parallel, 9½ minutes to 2½ (session `03a8833d`)
+
+The deploy waits on the fast lane, so its length is how long every deploy waits. It was one job of about 9 minutes, and 7 of them were `pnpm test`, run on one runner.
+
+**Before**, main's run 48682914150 (0c469bd9), one job of 562 s, a run of 583 s; main's four runs before it took 547–577 s. The job's steps:
+
+| step | s |
+| --- | --- |
+| checkout, pnpm, Node, install | 21 |
+| ffmpeg from apt | 22 |
+| `pnpm build` | 30 |
+| `pnpm check` | 32 |
+| `pnpm lint` | 5 |
+| `pnpm test` | 422 |
+| deploy dry run | 26 |
+
+**Each file alone on the runner** (probe run 48706038780, branch `ci-timing-probe`: ten jobs, each running every tenth file by itself with `node --test`):
+- 285 files, 867 s in all. 55 files of 4 s or more make 726 s of it; the other 230 average 0.6 s, mostly a process starting.
+- The slowest: host-local `mcp.test.ts` 54 s, `review-daily-cap.test.ts` 50 s, host-local `cli.test.ts` 37 s, `sharing.test.ts` 34 s, `series-publish.test.ts` 28 s, `worker.test.ts` 27 s, `exports.test.ts` 26 s, `series-queue-review.test.ts` 25 s.
+- `pnpm test` ran them 3 at a time (the runner's 4 cores less one), in 422 s: 2.1 times faster than one at a time.
+
+**The lane now** (`ci.yml`): four jobs side by side.
+- *Build, check, lint*.
+- *Production deploy, dry run*, which builds for itself. It no longer has to run last: its production build of the site is in a job of its own.
+- *Test i of 6*, six shares of the unit tests. Each runs `node packages/mcp/scripts/test-shard.ts i/6`.
+- *CI*, which needs the others and passes only if every one of them passed. It is the one status to require of a branch, if main is ever protected (`notebooks/security.md` now names it).
+
+**The shares** are split by measured time, not by Node's `--test-shard`.
+- Node deals the files out in turn by name. At 6 shares that gave 84–169 s of files a share, and at 8, 61–166 s.
+- `test-shard.ts` holds each file's seconds alone, for every file of 2 s or more. A file it doesn't name counts 0.5 s. Each file goes, longest first, to the share with the least so far, so the shares come out at 140–141 s each, and the slowest files land in different shares.
+- Every file is in exactly one share, whatever the table says, so a stale table only unbalances the shares; it never drops a test. `test/test-shard.test.ts` checks this for 1–10 shares. It also checks that the pattern is `pnpm test`'s, and that the table names no file that is gone, so a renamed slow file is noticed.
+- Node runs a share's files in order of name, whatever order they are given in, so a share's slowest file may start last.
+- The 6 shares ran 3,202 tests, the 3,197 before plus the splitter's 5. As before, one was skipped.
+- Six rather than eight: the slowest file, host-local `mcp.test.ts`, takes 72–75 s with others beside it, and that is already about a share's time. More shares would mostly add jobs, and 9 a run already share the account's concurrent Linux runners with other pushes.
+
+**Built in each share, not once.** The probe also built once and passed the outputs on as an artifact, a 100 MB tar:
+- build 23 s, upload 3 s, the next job starting 5 s later, download 2 s.
+- But the building job pays its own setup first (14 s), and each share still sets up for itself. So a share's tests would start about 60 s into the run, against 43 s when the share builds for itself. Building in each costs runner minutes, which are free for a public repository, and saves wall time.
+
+**ffmpeg installs in the background.** A share starts apt at its first step, and waits for it, reading its status file, just before the tests. That wait has been 0–1 s, where the step took 22 s. Every share installs it: `video.test.ts`, `cli.test.ts` and viewer's `rights.test.ts` skip their ffmpeg checks quietly without it, and which share they land in depends on the table.
+
+**Caches.** pnpm's store was cached already, by `setup-node`'s `cache: pnpm` (install 3 s). The unit tests launch no browser, so the lane needs no Playwright; `e2e.yml` caches its browsers by Playwright's version already.
+
+**The deploy gate is unchanged.** `scripts/ci-gate.ts` reads the conclusion of `ci.yml`'s run at HEAD, never a job's name, and a run succeeds only if every job does. A share that fails, or is cancelled, fails the run, and so does *CI*. The run is now about 2½ minutes, well inside the gate's 15 minute wait.
+
+**A slow test fixed.** `review-daily-cap.test.ts` waited for a new day of its 30 s days every time before publishing: 15 s on average, up to 30, of nothing. It now waits only when less than half a day is left, as `series-queue-review.test.ts` already did. Its own probe (48708075084): 30–33 s alone, four times on each of two runners, where it was 50.
+
+**Slow, but not for a bad reason:**
+- host-local `mcp.test.ts`: 18 tests, each starting its own `vizmode serve` and talking to it over stdio, about 4 s apiece. It is the lane's floor now. Running that suite's tests 3 at a time would be the next lever. It wasn't done: they share one `VIZMODE_HOME`, so each would first need checking for what it reads there that another writes.
+- `cli.test.ts`: the same, a process per command.
+- `review-agent.test.ts` waits 5 s for the fixture's answer, which comes 3 s after the review is asked; `voicing.test.ts` waits out the 3 s after which a line is "still being voiced". These waits are the behavior under test.
+
+**After** (branch `ci-fast`):
+
+| run | commit | run, s | check | dry run | shares, job s | shares' tests, s |
+| --- | --- | --- | --- | --- | --- | --- |
+| 48707120390 | 618b413 | 161 | 88 | 73 | 119–149 | 69–94 |
+| 48707669498 | daily cap fixed | 138 | 65 | 54 | 93–125 | 54–77 |
+| 48708006261 | the same, again | 150 | 64 | 59 | 115–136 | 69–90 |
+| 48708353527 | the same, again | 141 | 85 | 66 | 101–127 | 61–77 |
+| 48708727408 | 9b3a52b, daily cap reweighed | 147 | 84 | 44 | 103–134 | 58–83 |
+
+A share's job is: setup 11–16 s, build 29–31 s, the ffmpeg wait 0–1 s, then its tests. *CI* takes 2–3 s after the last share. So a run takes 2:18–2:41, against 9:07–9:43 before.
