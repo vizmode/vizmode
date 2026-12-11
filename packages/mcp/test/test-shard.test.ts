@@ -20,7 +20,12 @@ void suite("CI's shares of the unit tests", () => {
         "utf8",
       ),
     ) as { scripts: { test: string } };
-    assert.equal(root.scripts.test, `node --test '${PATTERN}'`);
+    // pnpm test runs node --test through the temp-home wrapper
+    // (host-local/test/with-temp.ts); what must match is the pattern.
+    assert.ok(
+      root.scripts.test.endsWith(`--test '${PATTERN}'`),
+      root.scripts.test,
+    );
     assert.ok(files.length > 100, `${files.length} files`);
   });
 
