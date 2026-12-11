@@ -28,6 +28,12 @@
  * animate carries would have them jump. At rest is with every clock at
  * its start; while an animate runs, labels travel from their places at
  * rest where it sets out to those where it lands.
+ *
+ * A label may name several parts, as one "two slits" names both, with
+ * a leader to each: fanned from one point on the way to the label, or,
+ * for parts in a row along its side, a comb with a tooth square to
+ * each, whichever misleads less. Or it may name a point with no part of
+ * its own, the middle of a loop, and stand off the drawing around it.
  */
 
 import type { Ink, InkMark, RenderContext } from "./component.ts";
@@ -61,9 +67,26 @@ type Side = "left" | "right" | "above" | "below";
 /** The side of its figure a label stands on. */
 export type LabelSide = Side;
 
+/**
+ * What a label names: "node.part", "node.anchor" or a node; several of
+ * them, one leader to each; or a point [x, y] in scene units.
+ */
+const targetSchema = z.union([
+  z.string(),
+  z.tuple([z.number(), z.number()]),
+  z.array(z.string()).min(1),
+]);
+
+type Target = z.infer<typeof targetSchema>;
+
 const labelSchema = z.object({
-  /** What the label names: "node.part", "node.anchor" or a node. */
-  to: z.string(),
+  /**
+   * What the label names: "node.part", "node.anchor" or a node; a list
+   * of them, ["slits.a", "slits.b"], for one label with a leader to
+   * each; or a point [x, y] in scene units. A list or a point needs a
+   * "key".
+   */
+  to: targetSchema,
   text: z.string(),
   /** The label's key, for focus and pulse; defaults to the part's name. */
   key: z.string().optional(),
@@ -109,7 +132,7 @@ type Label = z.infer<typeof labelSchema>;
  * What of a label as written gives its key, for the words that bring
  * labels in: its other fields may still be expressions, as "show" is.
  */
-const keyedSchema = z.object({ to: z.string(), key: z.string().optional() });
+const keyedSchema = z.object({ to: targetSchema, key: z.string().optional() });
 
 /** How much a label shows, from 0, hidden, to 1. */
 function shown(label: Label): number {
@@ -125,18 +148,42 @@ function shown(label: Label): number {
         : 0;
 }
 
-/** A label's key: its own, or the name of the part it labels. */
-function labelKey(label: Pick<Label, "to" | "key">): string {
-  const { node, part } = splitPart(label.to);
+/**
+ * A label's key: its own, or the name of the part it labels. Undefined
+ * for a label to several parts or to a point without one, which no one
+ * name keys.
+ */
+function labelKey(label: Pick<Label, "to" | "key">): string | undefined {
   if (label.key !== undefined) {
     return label.key;
   }
+  const to = single(label.to);
+  if (to === undefined) {
+    return undefined;
+  }
+  const { node, part } = splitPart(to);
   if (part === undefined) {
     return node;
   }
   // A name that picks, "r*", keys its label by its run's name, "r".
   const run = part.replaceAll("*", "");
   return run === "" ? part : run;
+}
+
+/** The one name a label's "to" gives, if it gives one: a name, or a list of one. */
+function single(to: Target): string | undefined {
+  return typeof to === "string"
+    ? to
+    : to.length === 1 && typeof to[0] === "string"
+      ? to[0]
+      : undefined;
+}
+
+/** The names a label's "to" gives: none for a point. */
+function namesOf(to: Target): string[] {
+  return typeof to === "string"
+    ? [to]
+    : to.filter((t): t is string => typeof t === "string");
 }
 
 /** Room kept between two labels, one above the other. */
@@ -160,7 +207,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most. around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", kept while its leader runs clear there, otherwise the side the part is nearest; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. Where a leader would run through another part or across another leader, the labels try the other sides, inside and the nearest clear spot themselves. A label is laid out once, from the drawing at rest: as a clock jitters the drawing it holds still, as an animate moves it it travels smoothly, and only its leader follows its part. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: true puts a numbered badge on each part and lists the labels in a legend beside the drawing, for parts too many or too deep for leaders to reach. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"); a whole node, "heart", opens all of it. Each label is keyed by its part\'s own key, its "to" without the node ("cell.core" is keyed "core", not "cell.core"), or by its "key", so "focus": "labels.core" lights one and "drop": ["core"] takes it out. "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
+    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most; a list, ["wall.a", "wall.b"], is one label with a leader to each; a point [x, y] in scene units labels a spot with no part of its own; give either a "key". around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", kept while its leader runs clear there, otherwise the side the part is nearest; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. Where a leader would run through another part or across another leader, the labels try the other sides, inside and the nearest clear spot themselves. A label is laid out once, from the drawing at rest: as a clock jitters the drawing it holds still, as an animate moves it it travels smoothly, and only its leader follows its part. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: true puts a numbered badge on each part and lists the labels in a legend beside the drawing, for parts too many or too deep for leaders to reach. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"); a whole node, "heart", opens all of it. Each label is keyed by its part\'s own key, its "to" without the node ("cell.core" is keyed "core", not "cell.core"), or by its "key", so "focus": "labels.core" lights one, "drop": ["core"] takes it out and {"labels": {"core": {"show": 1}}} in a set changes it. "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
   props: z.object({
     labels: z.array(labelSchema),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -200,11 +247,19 @@ export const Callouts = component({
     }
     const keys: string[] = [];
     for (const l of labels as unknown[]) {
+      // A "key" given is the key, whatever "to" is: a point may be computed.
+      const own = (l as { key?: unknown } | null)?.key;
       const parsed = keyedSchema.safeParse(l);
-      if (!parsed.success) {
+      const key =
+        typeof own === "string"
+          ? own
+          : parsed.success
+            ? labelKey(parsed.data)
+            : undefined;
+      if (key === undefined) {
         return undefined;
       }
-      keys.push(labelKey(parsed.data));
+      keys.push(key);
     }
     return keys;
   },
@@ -214,12 +269,14 @@ export const Callouts = component({
     const keys = new Set<string>();
     const items: Item[] = [];
     p.labels.forEach((label, i) => {
-      const { node, part } = splitPart(label.to);
-      const info = ctx.nodeInfo(node);
-      if (info === undefined) {
-        return;
-      }
       const key = labelKey(label);
+      if (key === undefined) {
+        const to = JSON.stringify(label.to);
+        throw new RenderError(
+          `a label to ${typeof label.to[0] === "number" ? "a point" : "several parts"} has no one part to be keyed by, so give it a "key" of its own, for focus, pulse and a set to name it: {"to": ${to}, "text": ${JSON.stringify(label.text)}, "key": "${typeof label.to[0] === "number" ? "here" : "both"}"}`,
+          `labels[${i}]`,
+        );
+      }
       if (keys.has(key)) {
         throw new RenderError(
           `two labels are keyed "${key}"; give one of them a "key" of its own, such as "${key}2"`,
@@ -227,20 +284,23 @@ export const Callouts = component({
         );
       }
       keys.add(key);
-      const found = targetOf(info, node, part, ctx);
-      if (found === undefined) {
+      const target = endsOf(label, ctx);
+      if (target === undefined) {
         // The evaluator has already reported the name as missing.
         return;
       }
       const measured = p.numbered
         ? EMPTY_BOX
         : ctx.measure(textElement(label, p, [0, 0], "left"));
+      const ends = target.ends.map((e) => endAt(e, label.at));
       items.push({
         label,
         key,
         number: i + 1,
-        end: endAt(found, label.at),
-        figure: around ?? figureOf(node, ctx) ?? info.box,
+        end: ends.length === 1 ? ends[0]! : meeting(ends),
+        ends,
+        figure: around ?? target.figure,
+        gap: ends.length > 1 ? p.gap + SPLIT_ROOM : p.gap,
         w: measured.x1 - measured.x0,
         h: measured.y1 - measured.y0,
         shown: shown(label) > 0,
@@ -288,14 +348,29 @@ interface Item {
   readonly key: string;
   /** Its place in the list, from 1, which numbers it in a legend. */
   readonly number: number;
+  /**
+   * Where it is laid out from: its one part, or for a label to several,
+   * the middle of their ends, which none of its leaders runs to.
+   */
   readonly end: End;
+  /** The end of each of its leaders, one per part it names. */
+  readonly ends: readonly End[];
   /** What it stands off: what its figure draws. */
   readonly figure: Box;
+  /**
+   * How far it stands off: the Callouts' "gap", and for a label to
+   * several parts SPLIT_ROOM more, room for its leaders to spread or
+   * its comb's spine to run clear of the figure.
+   */
+  readonly gap: number;
   readonly w: number;
   readonly h: number;
   /** Whether it shows; a hidden label takes no room. */
   readonly shown: boolean;
 }
+
+/** The room a label to several parts stands off beyond the "gap". */
+const SPLIT_ROOM = 0.3;
 
 /**
  * Where a label stands, as laid out, and how its leader runs. Outside,
@@ -304,9 +379,10 @@ interface Item {
  * grows away from the figure rather than shaking about its middle;
  * inside, it is the middle of its box. Outside, a leader leaves
  * its part toward `exit` from the part's middle, where the plain way out
- * ran into the drawing, or comes in at an angle, along `slant`. Inside,
- * it leaves the point `along` of INSIDE_ALONG on its part. The part is
- * read where it is drawn in each frame, so the leader follows it.
+ * ran into the drawing, or comes in at an angle, along `slant`; a label
+ * to several parts keeps a way out for each, `exits`. Inside, it leaves
+ * the point `along` of INSIDE_ALONG on its part. The part is read where
+ * it is drawn in each frame, so the leader follows it.
  */
 type Placement = (
   | {
@@ -314,6 +390,9 @@ type Placement = (
       readonly side: Side;
       readonly at: Vec;
       readonly exit?: Vec;
+      readonly exits?: readonly (Vec | undefined)[];
+      /** For a label to parts in a row, its leaders drawn as a comb; see `combLeaders`. */
+      readonly comb?: true;
       readonly slant?: SlantWay;
     }
   | { readonly inside: true; readonly at: Vec; readonly along: number }
@@ -391,16 +470,109 @@ function drawPlaced(it: Item, at: Placement, p: Style): Element[] {
     ? boxAt(at.at, it.w, it.h)
     : boxFacing(at.side, at.at, it.w, it.h);
   if (at.inside) {
-    const anchor = partPoints(it.end)[at.along] ?? it.end.point;
-    return drawInside({ label: it.label, box: b, anchor }, p);
+    const anchor =
+      it.ends.length > 1
+        ? it.end.point
+        : (partPoints(it.end)[at.along] ?? it.end.point);
+    return drawInside(
+      { label: it.label, box: b, leaders: insideLeaders(it, anchor, b) },
+      p,
+    );
   }
-  return draw(it.label, p, at.side, b, leaderTo(it.end, at, b));
+  if (it.ends.length === 1) {
+    return draw(it.label, p, at.side, b, [leaderTo(it.end, at, b)]);
+  }
+  if (at.comb === true) {
+    return draw(
+      it.label,
+      p,
+      at.side,
+      b,
+      combLeaders(it.ends, at.side, b, it.figure),
+      true,
+    );
+  }
+  // One leader to each part, each its own way out, as laid out.
+  const leaders = it.ends.map((end, k) => {
+    const exit = at.exits?.[k];
+    return leaderTo(
+      end,
+      { side: at.side, ...(exit === undefined ? {} : { exit }) },
+      b,
+    );
+  });
+  return draw(it.label, p, at.side, b, leaders);
+}
+
+/**
+ * The leaders of a label set inside its figure: from the point beside
+ * which it stands on its part; for a label to several parts, from each
+ * part to where they meet, the point of its box nearest the middle of
+ * them, so they read as one leader, split.
+ */
+function insideLeaders(it: Pick<Item, "ends">, anchor: Vec, b: Box): Vec[][] {
+  const touch = touchOf(anchor, b);
+  return it.ends.length === 1
+    ? [[anchor, touch]]
+    : it.ends.map((e) => [startOn(e, touch), touch]);
+}
+
+/**
+ * The leaders of a label to parts in a row along its side, drawn as a
+ * comb: a spine along the side, halfway between the figure and the
+ * label, out to over each part, and from it one tooth straight in to
+ * each, square to the side, so a class of members along a truss is each
+ * met head on rather than by long slanting leaders across the others.
+ * Each is a whole path from its part to the label, its tooth first;
+ * they share the spine and the tail from it to the label.
+ */
+function combLeaders(
+  ends: readonly End[],
+  side: Side,
+  b: Box,
+  figure: Box,
+): Vec[][] {
+  const { touch } = leaderPoints(side, b);
+  const across = side === "left" || side === "right";
+  const out = outward(side);
+  // How far out from the figure the label's tail begins.
+  const edge =
+    side === "right"
+      ? figure.x1
+      : side === "left"
+        ? -figure.x0
+        : side === "above"
+          ? figure.y1
+          : -figure.y0;
+  const reach = touch[0] * out[0] + touch[1] * out[1] - edge;
+  const tail = Math.max(TAIL, reach / 2);
+  const knee: Vec = [touch[0] - out[0] * tail, touch[1] - out[1] * tail];
+  return ends.map((e) => {
+    const over: Vec = across ? [knee[0], e.point[1]] : [e.point[0], knee[1]];
+    const from = startOn(e, over);
+    return sameVec(over, knee)
+      ? [from, knee, touch]
+      : [from, over, knee, touch];
+  });
+}
+
+/**
+ * Whether a label's parts lie in a row along its side more than across
+ * it, as a truss's diagonals lie along its top: a comb meets them
+ * squarely, where a fan of leaders from one point would slant across.
+ */
+function inRow(ends: readonly End[], side: Side): boolean {
+  const xs = ends.map((e) => e.point[0]);
+  const ys = ends.map((e) => e.point[1]);
+  const dx = Math.max(...xs) - Math.min(...xs);
+  const dy = Math.max(...ys) - Math.min(...ys);
+  return side === "left" || side === "right" ? dy > dx : dx > dy;
 }
 
 /** The leader of a label placed outside, from its part as drawn now. */
 function leaderTo(
   end: End,
-  at: Extract<Placement, { inside: false }>,
+  at: Pick<Extract<Placement, { inside: false }>, "side" | "exit" | "slant">,
   b: Box,
 ): Vec[] {
   const { touch, knee } = leaderPoints(at.side, b);
@@ -493,7 +665,7 @@ function firstChoice(it: Item, p: Style, drawing: Drawing): Choice {
     ? { inside: "within" }
     : side === "auto"
       ? {
-          side: chooseSide(it.end, it.figure, it.w, it.h, p.gap, drawing),
+          side: chooseSide(it, drawing),
           slide: 0,
         }
       : { side, slide: 0 };
@@ -508,24 +680,13 @@ function alone(
   taken: readonly Box[],
 ): Placement {
   if ("inside" in choice) {
-    const spot = chooseInside(
-      it.end,
-      it.w,
-      it.h,
-      it.figure,
-      drawing,
-      taken,
-      true,
-    );
+    const spot = chooseInside(it, drawing, taken, true);
     if (spot !== undefined) {
       return { inside: true, at: middle(spot.box), along: spot.along };
     }
   }
-  const side =
-    "side" in choice
-      ? choice.side
-      : chooseSide(it.end, it.figure, it.w, it.h, p.gap, drawing);
-  const level = start(side, it.end.point, it.figure, it.w, it.h, p.gap);
+  const side = "side" in choice ? choice.side : chooseSide(it, drawing);
+  const level = start(side, it.end.point, it.figure, it.w, it.h, it.gap);
   const slant = slanted(it.end, side, level, it.figure, it.label.approach);
   const want = slant === undefined ? level : slide(level, side, slant.along);
   return {
@@ -567,28 +728,22 @@ function arrange(
   const costs = items.map(() => 0);
   const placements = new Map<string, Placement>();
   const boxes: Box[] = items.map(() => EMPTY_BOX);
-  const paths: Vec[][] = items.map(() => []);
+  // Each label's leaders: one, or one to each of its parts.
+  const paths: Vec[][][] = items.map(() => []);
   const taken: Box[] = [];
   const placed: (Placed & { readonly i: number })[] = [];
   items.forEach((it, i) => {
     const choice = choices[i]!;
     if ("inside" in choice) {
-      const spot = chooseInside(
-        it.end,
-        it.w,
-        it.h,
-        it.figure,
-        drawing,
-        taken,
-        choice.inside === "within",
-      );
+      const spot = chooseInside(it, drawing, taken, choice.inside === "within");
       if (spot !== undefined) {
         taken.push(spot.box);
         boxes[i] = spot.box;
-        paths[i] = [spot.anchor, touchOf(spot.anchor, spot.box)];
+        paths[i] = insideLeaders(it, spot.anchor, spot.box);
         // Clear by how it was chosen, but measured as the check measures
         // every leader, from the part itself.
-        costs[i]! += drawing.blockers(paths[i], it.end).size;
+        costs[i]! +=
+          blockedAt(drawing, paths[i], it.ends) + siblingDots(paths[i]);
         placements.set(it.key, {
           inside: true,
           at: middle(spot.box),
@@ -598,13 +753,10 @@ function arrange(
       }
     }
     // No clear place near the part: outside, as "auto" puts it.
-    const side =
-      "side" in choice
-        ? choice.side
-        : chooseSide(it.end, it.figure, it.w, it.h, p.gap, drawing);
+    const side = "side" in choice ? choice.side : chooseSide(it, drawing);
     const by = "side" in choice ? choice.slide : 0;
     const level = slide(
-      start(side, it.end.point, it.figure, it.w, it.h, p.gap),
+      start(side, it.end.point, it.figure, it.w, it.h, it.gap),
       side,
       by,
     );
@@ -615,6 +767,7 @@ function arrange(
       label: it.label,
       key: it.key,
       end: it.end,
+      ends: it.ends,
       side,
       group: `${side} ${it.figure.x0} ${it.figure.y0} ${it.figure.x1} ${it.figure.y1}`,
       figure: it.figure,
@@ -655,48 +808,61 @@ function arrange(
   });
   // Each leader leaves its part where it runs clear of the rest of
   // the drawing and of the leaders drawn before it.
-  const leaders: Vec[][] = paths.filter((path) => path.length > 0);
+  const leaders: Vec[][] = paths.flat().filter((path) => path.length > 0);
   for (const l of placed) {
-    const way = clearLeader(l, drawing, leaders);
-    leaders.push(way.points);
+    const way = clearLeaders(l, drawing, leaders);
+    leaders.push(...way.paths);
     boxes[l.i] = l.box;
-    paths[l.i] = way.points;
-    costs[l.i]! += drawing.blockers(way.points, l.end).size;
+    paths[l.i] = way.paths;
+    costs[l.i]! +=
+      blockedAt(drawing, way.paths, l.ends) + siblingDots(way.paths);
+    const exit = way.exits[0];
     placements.set(l.key, {
       inside: false,
       side: l.side,
       at: facing(l.side, l.box),
-      ...(way.exit === undefined ? {} : { exit: way.exit }),
+      ...(l.ends.length > 1
+        ? way.comb
+          ? { comb: true }
+          : { exits: way.exits }
+        : exit === undefined
+          ? {}
+          : { exit }),
       ...(l.slant === undefined ? {} : { slant: l.slant.way }),
     });
   }
   // Leaders that cross each other, run across another label's words,
   // or pass by another label's dot, as if they ended there too.
   for (let i = 0; i < items.length; i++) {
+    const mine = paths[i]!.filter((path) => path.length >= 2);
     for (let j = 0; j < items.length; j++) {
-      if (i === j || paths[i]!.length < 2) {
+      if (i === j || mine.length === 0) {
         continue;
       }
-      if (j > i && crossed(paths[i]!, [paths[j]!]) > 0) {
+      if (j > i && mine.some((path) => crossed(path, paths[j]!) > 0)) {
         costs[i]!++;
         costs[j]!++;
       }
-      if (runsInto(paths[i]!, boxes[j]!)) {
+      if (mine.some((path) => runsInto(path, boxes[j]!))) {
         costs[i]!++;
       }
-      const dot = paths[j]![0];
-      const own = paths[i]![0]!;
+      const dots = paths[j]!.flatMap((path) => path.slice(0, 1));
       if (
-        dot !== undefined &&
-        Math.hypot(dot[0] - own[0], dot[1] - own[1]) > BY_DOT &&
-        distanceTo(dot, paths[i]!) < BY_DOT
+        mine.some((path) => {
+          const own = path[0]!;
+          return dots.some(
+            (dot) =>
+              Math.hypot(dot[0] - own[0], dot[1] - own[1]) > BY_DOT &&
+              distanceTo(dot, path) < BY_DOT,
+          );
+        })
       ) {
         costs[i]!++;
       }
     }
   }
   let length = 0;
-  for (const path of paths) {
+  for (const path of paths.flat()) {
     for (let k = 1; k < path.length; k++) {
       length += Math.hypot(
         path[k]![0] - path[k - 1]![0],
@@ -868,20 +1034,13 @@ function soloCost(
   drawing: Drawing,
 ): number {
   if ("inside" in choice) {
-    return chooseInside(
-      it.end,
-      it.w,
-      it.h,
-      it.figure,
-      drawing,
-      [],
-      choice.inside === "within",
-    ) === undefined
+    return chooseInside(it, drawing, [], choice.inside === "within") ===
+      undefined
       ? Infinity
       : 0;
   }
   const level = slide(
-    start(choice.side, it.end.point, it.figure, it.w, it.h, p.gap),
+    start(choice.side, it.end.point, it.figure, it.w, it.h, it.gap),
     choice.side,
     choice.slide,
   );
@@ -898,6 +1057,7 @@ function soloCost(
     label: it.label,
     key: it.key,
     end: it.end,
+    ends: it.ends,
     side: choice.side,
     group: "",
     figure: it.figure,
@@ -909,10 +1069,51 @@ function soloCost(
   const out =
     !fits(want, choice.side) ||
     drawing.obstacles(it.figure).some((o) => overlaps(want, o.box, PAD));
+  const { paths } = clearLeaders(l, drawing, []);
   return (
-    drawing.blockers(clearLeader(l, drawing, []).points, it.end).size +
-    (out ? 2 : 0)
+    blockedAt(drawing, paths, it.ends) + siblingDots(paths) + (out ? 2 : 0)
   );
+}
+
+/**
+ * How many leaders of a label to several parts pass by the dot of
+ * another of its parts, as if they ended there too: the leader to the
+ * lower of two slits drawn from above, past the upper one's dot.
+ */
+function siblingDots(paths: readonly (readonly Vec[])[]): number {
+  let n = 0;
+  paths.forEach((path, k) => {
+    const own = path[0];
+    if (own === undefined || path.length < 2) {
+      return;
+    }
+    const passes = paths.some((other, j) => {
+      const dot = other[0];
+      return (
+        j !== k &&
+        dot !== undefined &&
+        Math.hypot(dot[0] - own[0], dot[1] - own[1]) > BY_DOT &&
+        distanceTo(dot, path) < BY_DOT
+      );
+    });
+    if (passes) {
+      n++;
+    }
+  });
+  return n;
+}
+
+/** How many parts a label's leaders mislead at, each measured from its own part. */
+function blockedAt(
+  drawing: Drawing,
+  paths: readonly (readonly Vec[])[],
+  ends: readonly End[],
+): number {
+  let n = 0;
+  paths.forEach((path, k) => {
+    n += drawing.blockers(path, ends[k]!).size;
+  });
+  return n;
 }
 
 function sameChoice(a: Choice, b: Choice): boolean {
@@ -931,7 +1132,7 @@ function sameChoice(a: Choice, b: Choice): boolean {
  */
 function choicesFor(it: Item, p: Style, drawing: Drawing): Choice[] {
   const asked = it.label.side;
-  const sides = sideOrder(it.end.point, it.figure);
+  const sides = sidesFor(it);
   const order =
     asked === "auto" || asked === "inside"
       ? sides
@@ -939,7 +1140,7 @@ function choicesFor(it: Item, p: Style, drawing: Drawing): Choice[] {
   const obstacles = drawing.obstacles(it.figure);
   const out: Choice[] = [];
   for (const side of order) {
-    const b = start(side, it.end.point, it.figure, it.w, it.h, p.gap);
+    const b = start(side, it.end.point, it.figure, it.w, it.h, it.gap);
     if (!fits(b, side) || obstacles.some((o) => overlaps(b, o.box, PAD))) {
       continue;
     }
@@ -960,7 +1161,10 @@ function choicesFor(it: Item, p: Style, drawing: Drawing): Choice[] {
 export function labelSides(
   frame: Pick<Frame, "marks" | "nodes">,
 ): Map<string, Side> {
-  const leaders = new Map<string, Vec>();
+  // Where each line of a leader ends: one of them, the nearest the
+  // words, meets the label, whether the leader is one line, a fan of
+  // them or a comb.
+  const leaders = new Map<string, Vec[]>();
   const words = new Map<string, Box>();
   for (const m of frame.marks) {
     if (frame.nodes.get(m.node)?.component !== "Callouts") {
@@ -972,21 +1176,28 @@ export function labelSides(
     }
     const name = `${m.node}.${key}`;
     if (first === "leader") {
-      const line = markLines(m)[0];
-      if (line !== undefined && line.length >= 2) {
-        leaders.set(name, [line.at(-2)!, line.at(-1)!]);
+      const ends = markLines(m).flatMap((line): Vec[] =>
+        line.length >= 2 ? [[line.at(-2)!, line.at(-1)!]] : [],
+      );
+      if (ends.length > 0) {
+        leaders.set(name, ends);
       }
-    } else if (first !== "dot") {
+    } else if (!/^dot\d*$/.test(first)) {
       words.set(name, union(words.get(name) ?? EMPTY_BOX, markBox(m)));
     }
   }
   const out = new Map<string, Side>();
-  for (const [name, touch] of leaders) {
+  for (const [name, ends] of leaders) {
     const b = words.get(name);
     if (b === undefined || isEmpty(b)) {
       continue;
     }
     const [mx, my] = middle(b);
+    const touch = ends.reduce((a, c) =>
+      Math.hypot(c[0] - mx, c[1] - my) < Math.hypot(a[0] - mx, a[1] - my)
+        ? c
+        : a,
+    );
     const dx = mx - touch[0];
     const dy = my - touch[1];
     out.set(
@@ -1008,6 +1219,7 @@ interface Placed {
   readonly label: Label;
   readonly key: string;
   readonly end: End;
+  readonly ends: readonly End[];
   readonly side: Side;
   /** Labels on the same side of the same figure are spread together. */
   readonly group: string;
@@ -1036,8 +1248,8 @@ interface SlantWay {
 interface Inside {
   readonly label: Label;
   readonly box: Box;
-  /** Where its leader leaves the part. */
-  readonly anchor: Vec;
+  /** Its leaders, each from where it leaves its part to the label. */
+  readonly leaders: readonly (readonly Vec[])[];
 }
 
 /**
@@ -1145,18 +1357,19 @@ function touchOf(at: Vec, b: Box): Vec {
  * the figure and the frame, where the label and its short leader touch
  * no line, letter or shape of the drawing, and no label set inside
  * before it. Not `within`, the nearest such place inside the figure or
- * out of it. Undefined when none near the part is clear.
+ * out of it. Undefined when none near the part is clear. A label to
+ * several parts stands beside the middle of them, its leaders from
+ * each meeting where its own would touch it, each clear as its own is.
  */
 function chooseInside(
-  end: End,
-  w: number,
-  h: number,
-  figure: Box,
+  it: Pick<Item, "end" | "ends" | "w" | "h" | "figure">,
   drawing: Drawing,
   taken: readonly Box[],
   within: boolean,
 ): Spot | undefined {
-  const points = partPoints(end);
+  const { end, w, h, figure } = it;
+  const several = it.ends.length > 1;
+  const points = several ? [end.point] : partPoints(end);
   const near = {
     x0: figure.x0 - 0.5,
     y0: figure.y0 - 0.5,
@@ -1225,13 +1438,24 @@ function chooseInside(
         // From just off the part, so a line the part lies on, a joint
         // on its struts, does not count as crossed where it starts.
         const touch = touchOf(at, b);
-        const length = Math.hypot(touch[0] - at[0], touch[1] - at[1]);
-        const off = Math.min(LEAVE, length / 2) / Math.max(length, 1e-9);
-        const leader: [Vec, Vec] = [
-          [at[0] + (touch[0] - at[0]) * off, at[1] + (touch[1] - at[1]) * off],
-          touch,
-        ];
-        if (pieces.every((piece) => clearOf(piece, b, leader, end))) {
+        const leaders = (several ? it.ends : [end]).map((e) => {
+          const from = several ? startOn(e, touch) : at;
+          const length = Math.hypot(touch[0] - from[0], touch[1] - from[1]);
+          const off = Math.min(LEAVE, length / 2) / Math.max(length, 1e-9);
+          const leader: [Vec, Vec] = [
+            [
+              from[0] + (touch[0] - from[0]) * off,
+              from[1] + (touch[1] - from[1]) * off,
+            ],
+            touch,
+          ];
+          return { leader, end: e };
+        });
+        if (
+          pieces.every((piece) =>
+            leaders.every(({ leader, end: e }) => clearOf(piece, b, leader, e)),
+          )
+        ) {
           return { box: b, anchor: at, along };
         }
       }
@@ -1349,23 +1573,22 @@ function drawInside(l: Inside, p: Style): Element[] {
     {
       kind: "path",
       key: "leader",
-      d: P.polyline([l.anchor, touchOf(l.anchor, l.box)]),
+      d: l.leaders.flatMap((points) => P.polyline(points)),
       stroke: color,
       fill: null,
       width: p.width,
     },
   ];
   if (p.dot) {
-    out.push({
-      kind: "path",
-      key: "dot",
-      d: P.circle(
-        l.anchor[0],
-        l.anchor[1],
-        Math.max(p.width * 1.6, p.size * DOT),
-      ),
-      fill: color,
-      stroke: null,
+    l.leaders.forEach((points, k) => {
+      const at = points[0]!;
+      out.push({
+        kind: "path",
+        key: k === 0 ? "dot" : `dot${k}`,
+        d: P.circle(at[0], at[1], Math.max(p.width * 1.6, p.size * DOT)),
+        fill: color,
+        stroke: null,
+      });
     });
   }
   out.push(textElement(l.label, p, middle(l.box), "center"));
@@ -1422,16 +1645,20 @@ function drawNumbered(
   const r = Math.max(numberSize * 0.8, (sample.x1 - sample.x0) / 2 + 0.06);
   let still: Drawing | undefined;
   const taken: Box[] = [];
-  const badges = labels.map((l) => {
-    const spots = badgeSpots(l.end, r);
-    const choice = ctx.steady(`badge/${l.key}`, () => {
-      still ??= new Drawing(ctx, 0, [], true);
-      return chooseBadge(spots, l.end, r, still, taken);
-    });
-    const at = spots[choice] ?? l.end.point;
-    taken.push(disc(at, r));
-    return at;
-  });
+  // A badge on each part a label names, all with its number.
+  const badges = labels.map((l) =>
+    l.ends.map((end, k) => {
+      const spots = badgeSpots(end, r);
+      const name = k === 0 ? l.key : `${l.key}/${k}`;
+      const choice = ctx.steady(`badge/${name}`, () => {
+        still ??= new Drawing(ctx, 0, [], true);
+        return chooseBadge(spots, end, r, still, taken);
+      });
+      const at = spots[choice] ?? end.point;
+      taken.push(disc(at, r));
+      return at;
+    }),
+  );
   // The legend: each line a badge and the label's words.
   const lines = labels.map((l) => {
     const m = ctx.measure(textElement(l.label, p, [0, 0], "left"));
@@ -1458,7 +1685,16 @@ function drawNumbered(
       key: l.key,
       ...(opacity < 1 ? { opacity } : {}),
       children: [
-        ...badge("badge", badges[i]!, r, l.number, numberSize, color),
+        ...badges[i]!.flatMap((at, k) =>
+          badge(
+            k === 0 ? "badge" : `badge${k}`,
+            at,
+            r,
+            l.number,
+            numberSize,
+            color,
+          ),
+        ),
         ...badge("entry", [at[0] + r, at[1]], r, l.number, numberSize, color),
         textElement(
           l.label,
@@ -1772,6 +2008,81 @@ function targetOf(
   return point === undefined ? undefined : { point, node };
 }
 
+/**
+ * Where a label's leaders end, and the figure it stands off unless
+ * "around" says otherwise. For each part, anchor or node it names, as
+ * `targetOf` finds it, in the drawings of their nodes together. For a
+ * point, the point, belonging to no node, in the smallest drawing that
+ * holds it, as the middle of a loop lies in the rope drawn round it.
+ * Undefined when it names nothing to be found.
+ */
+function endsOf(
+  label: Label,
+  ctx: RenderContext,
+): { ends: End[]; figure: Box } | undefined {
+  const to = label.to;
+  if (isPoint(to)) {
+    return { ends: [{ point: to, node: "" }], figure: figureAround(to, ctx) };
+  }
+  const ends: End[] = [];
+  let figure = EMPTY_BOX;
+  for (const name of namesOf(to)) {
+    const { node, part } = splitPart(name);
+    const info = ctx.nodeInfo(node);
+    const found =
+      info === undefined ? undefined : targetOf(info, node, part, ctx);
+    if (info === undefined || found === undefined) {
+      continue;
+    }
+    ends.push(found);
+    figure = union(figure, figureOf(node, ctx) ?? info.box);
+  }
+  return ends.length === 0 ? undefined : { ends, figure };
+}
+
+function isPoint(to: Target): to is [number, number] {
+  return typeof to !== "string" && typeof to[0] === "number";
+}
+
+/**
+ * The smallest drawing of the nodes around that holds a point, or the
+ * point alone where none does.
+ */
+function figureAround(point: Vec, ctx: RenderContext): Box {
+  let best: Box | undefined;
+  for (const id of ctx.neighbors()) {
+    const b = figureOf(id, ctx);
+    if (
+      b === undefined ||
+      isEmpty(b) ||
+      point[0] < b.x0 ||
+      point[0] > b.x1 ||
+      point[1] < b.y0 ||
+      point[1] > b.y1
+    ) {
+      continue;
+    }
+    if (
+      best === undefined ||
+      (b.x1 - b.x0) * (b.y1 - b.y0) < (best.x1 - best.x0) * (best.y1 - best.y0)
+    ) {
+      best = b;
+    }
+  }
+  return best ?? { x0: point[0], y0: point[1], x1: point[0], y1: point[1] };
+}
+
+/**
+ * Where a label to several parts is laid out from: the middle of where
+ * its leaders end. It belongs to no part, so nothing of the drawing is
+ * its own; each leader is measured from its own end.
+ */
+function meeting(ends: readonly End[]): End {
+  const x = ends.reduce((s, e) => s + e.point[0], 0) / ends.length;
+  const y = ends.reduce((s, e) => s + e.point[1], 0) / ends.length;
+  return { point: [x, y], node: "" };
+}
+
 function middle(b: Box): Vec {
   return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
 }
@@ -1800,31 +2111,50 @@ const ROOM: Box = {
  * the leader runs clear of the rest of the drawing.
  */
 function chooseSide(
-  end: End,
-  figure: Box,
-  w: number,
-  h: number,
-  gap: number,
+  it: Pick<Item, "end" | "ends" | "figure" | "w" | "h" | "gap">,
   drawing: Drawing,
 ): Side {
+  const { end, figure, w, h, gap } = it;
   const target = end.point;
-  const order = sideOrder(target, figure);
+  const order = sidesFor(it);
   const obstacles = drawing.obstacles(figure);
   const fitting = order.filter((s) => {
     const b = start(s, target, figure, w, h, gap);
     return fits(b, s) && !obstacles.some((o) => overlaps(b, o.box, PAD));
   });
   return (
-    fitting.find(
-      (s) =>
-        drawing.blockers(
-          defaultLeader(end, s, start(s, target, figure, w, h, gap)),
-          end,
-        ).size === 0,
-    ) ??
+    fitting.find((s) => {
+      const b = start(s, target, figure, w, h, gap);
+      if (it.ends.length === 1) {
+        return drawing.blockers(defaultLeader(end, s, b), end).size === 0;
+      }
+      const clear = (paths: Vec[][]) =>
+        blockedAt(drawing, paths, it.ends) + siblingDots(paths) === 0;
+      return (
+        clear(it.ends.map((e) => defaultLeader(e, s, b))) ||
+        clear(combLeaders(it.ends, s, b, figure))
+      );
+    }) ??
     fitting[0] ??
     order[0]!
   );
+}
+
+/**
+ * The sides a label tries, in order: as `sideOrder` gives them, but for
+ * a label to several parts, first those along which its parts lie in a
+ * row, so its leaders fan or comb out to them rather than run one
+ * behind another.
+ */
+function sidesFor(it: Pick<Item, "end" | "ends" | "figure">): Side[] {
+  const order = sideOrder(it.end.point, it.figure);
+  if (it.ends.length < 2) {
+    return order;
+  }
+  return [
+    ...order.filter((s) => inRow(it.ends, s)),
+    ...order.filter((s) => !inRow(it.ends, s)),
+  ];
 }
 
 /**
@@ -2094,13 +2424,14 @@ function textElement(
   };
 }
 
-/** A label's text, and its leader from the part with a short level tail. */
+/** A label's text, and its leaders from its parts with a short level tail. */
 function draw(
   label: Label,
   p: Style,
   side: Side,
   b: Box,
-  points: readonly Vec[],
+  leaders: readonly (readonly Vec[])[],
+  comb = false,
 ): Element[] {
   const [mx, my] = middle(b);
   const text =
@@ -2109,12 +2440,25 @@ function draw(
       : side === "left"
         ? textElement(label, p, [b.x1, my], "right")
         : textElement(label, p, [mx, my], "center");
-  const from = points[0]!;
   const color = label.color ?? p.line;
+  // A label to several parts draws one leader, split: its first branch
+  // whole, and each other from its part to where it meets the first, so
+  // the stretch they share is drawn once and fades as one.
+  const { touch, knee } = leaderPoints(side, b);
+  const d = comb
+    ? combPath(leaders, side)
+    : leaders.flatMap((points, k) => {
+        if (k === 0 || !sameVec(points.at(-1)!, touch)) {
+          return P.polyline(points);
+        }
+        // Its last stretch, from the knee to the label, is the first's.
+        const to = points.slice(0, -1);
+        return P.polyline(sameVec(to.at(-1)!, knee) ? to : [...to, knee]);
+      });
   const leader: PathElement = {
     kind: "path",
     key: "leader",
-    d: P.polyline(points),
+    d,
     stroke: color,
     fill: null,
     width: p.width,
@@ -2122,17 +2466,48 @@ function draw(
   const out: Element[] = [leader];
   if (p.dot) {
     // The dot grows with the label, as a figure's larger labels have
-    // larger dots, and stays wider than its leader however small.
-    out.push({
-      kind: "path",
-      key: "dot",
-      d: P.circle(from[0], from[1], Math.max(p.width * 1.6, p.size * DOT)),
-      fill: color,
-      stroke: null,
+    // larger dots, and stays wider than its leader however small. One
+    // on each part, the first keyed "dot", the others "dot1", "dot2", ….
+    leaders.forEach((points, k) => {
+      const from = points[0]!;
+      out.push({
+        kind: "path",
+        key: k === 0 ? "dot" : `dot${k}`,
+        d: P.circle(from[0], from[1], Math.max(p.width * 1.6, p.size * DOT)),
+        fill: color,
+        stroke: null,
+      });
     });
   }
   out.push(text);
   return out;
+}
+
+/**
+ * A comb drawn once: each tooth from its part to the spine, in the
+ * order of the parts, then the spine from end to end and the tail to
+ * the label, so no stretch is drawn twice.
+ */
+function combPath(leaders: readonly (readonly Vec[])[], side: Side): P.Path {
+  // Every leader of a comb ends on its spine's knee and the label.
+  const first = leaders[0]!;
+  const touch = first.at(-1)!;
+  const knee = first.at(-2)!;
+  const axis = side === "left" || side === "right" ? 1 : 0;
+  const teeth = leaders.map((points) => points.slice(0, 2));
+  const along = [knee[axis], ...teeth.map((t) => t.at(-1)![axis])];
+  const lo = Math.min(...along);
+  const hi = Math.max(...along);
+  const at = (v: number): Vec => (axis === 1 ? [knee[0], v] : [v, knee[1]]);
+  return [
+    ...teeth.flatMap((t) => (t.length < 2 ? [] : P.polyline(t))),
+    ...(hi - lo > 1e-9 ? P.polyline([at(lo), at(hi)]) : []),
+    ...P.polyline([knee, touch]),
+  ];
+}
+
+function sameVec(a: Vec, b: Vec): boolean {
+  return Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
 }
 
 /**
@@ -2214,6 +2589,44 @@ function clearLeader(
     }
   }
   return best;
+}
+
+/**
+ * A label's leaders, once its place is known: its one leader, or for a
+ * label to several parts, a leader from each part to the label's knee,
+ * where they meet to run on to it as one, each finding its own clear
+ * way out as `clearLeader` finds one, clear of those drawn before it.
+ */
+function clearLeaders(
+  l: Placed,
+  drawing: Drawing,
+  leaders: readonly Vec[][],
+): { paths: Vec[][]; exits: (Vec | undefined)[]; comb?: true } {
+  if (l.ends.length === 1) {
+    const way = clearLeader(l, drawing, leaders);
+    return { paths: [way.points], exits: [way.exit] };
+  }
+  const { slant: _, ...rest } = l;
+  const paths: Vec[][] = [];
+  const exits: (Vec | undefined)[] = [];
+  for (const end of l.ends) {
+    const way = clearLeader({ ...rest, end }, drawing, [...leaders, ...paths]);
+    paths.push(way.points);
+    exits.push(way.exit);
+  }
+  // Or drawn as a comb, whichever misleads less; of two that mislead
+  // alike, the comb for parts in a row along the side.
+  const comb = combLeaders(l.ends, l.side, l.box, l.figure);
+  const cost = (ps: readonly Vec[][]) =>
+    blockedAt(drawing, ps, l.ends) +
+    siblingDots(ps) +
+    ps.reduce((n, path) => n + crossed(path, leaders), 0);
+  const fan = cost(paths);
+  const teeth = cost(comb);
+  if (teeth < fan || (teeth === fan && inRow(l.ends, l.side))) {
+    return { paths: comb, exits: l.ends.map(() => undefined), comb: true };
+  }
+  return { paths, exits };
 }
 
 /**

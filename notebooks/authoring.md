@@ -2403,3 +2403,94 @@ No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
 **The guide** (math, CURVES ONE BY ONE) says in a paragraph how curve labels are placed. Plot's description names the room beside the axes, labelSide, labelAt and legend. The manual is unchanged.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The scene suite ran 1,367 tests, all passing, and `causes.test.ts` 12 of 12. Before the redesign, the whole unit suite on the rebased branch had run 3,387 tests. Of its 3 failures, one was the causes case, since changed. The other two, `import-into.test.ts` and `voice-gate.test.ts`, passed alone. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+
+## Callouts: labels revealed one by one, one label for several parts, a label on a point (#191; 2026-12-11)
+
+Three needs Callouts could not express, from the reports: revealing labels one at a time ("Four chambers" 9ad017aa, "flashlight to transistor" f3a8c13b); one label for several parts ("Double Slit" 2410af47, "bridge truss" 862b497f); and labeling a point with no part, the middle of a bowline's loop (c77f7093), which took a visible dummy dot. Branch `issue-191-callouts`, from main at 1f710399. The decisions were the lead's; how each was carried out, and what the pictures showed, is below.
+
+**1. One entry of a keyed list, set by its key, for every component.**
+- **The form:** a merge into the entry, `{"set": "names", "props": {"labels": {"ra": {"show": 1}}}}`. Props already merge with null deleting, and `{"add", "drop"}` already edits a list by key, so a merge one level down reads as the same rule: the entry takes the fields given, a field set to null goes, and an entry set to null is taken out. The entry keeps its place, so its key path, and what transitions match on, holds.
+- **Not dotted paths.** `"labels.ra.show"` is refused, and the error writes the merge to send instead.
+- **What counts as a merge** (`isEntryMerge`, beat.ts): an object sent for a prop that is a list now, other than an expression or a well-formed list edit. An entry keyed "add" merges like any other.
+- **Keys** come from the component's `itemKeys` hook where it has one, so a Sequence's messages merge by place ("m2"), and otherwise from `key` or `to`, as for Callouts and Notes. They are asked once, as `editList` asks them, so a fold in the hosted service (manifest.ts) works unchanged.
+- **A key the list lacks** is refused, naming the keys there are. A whole "to" written for a key is told the key is the part's own, and a new entry is pointed to "add".
+
+**2. Revealing is #1.** There is no per-label `at`. Labels written up front with `"show": 0` come in one at a time, each with a set at its word, fading in as the set runs. Labels on the same side slide along it to make room, as they do for an `add`. A label on another side does not move.
+
+**3. One label for several parts:** `"to": ["wall.slitA", "wall.slitB"]`, with a "key".
+- **Where it stands:** the label is laid out from the middle of its parts' ends (`meeting`), with a leader to each part. It stands `SPLIT_ROOM` (0.3) further off than a single label, so its leaders have room to spread.
+- **Which sides it tries first** (`sidesFor`): those along which its parts lie in a row. Two slits one above the other try left and right; a truss's diagonals, side by side, try above and below.
+- **Two shapes of leader,** and the search keeps the one that misleads less:
+  - **A fan.** Each leader finds its own clear way out, as a single one does, and they meet at the knee. The first is drawn whole, and the others only as far as they meet it, so no stretch is drawn twice and a fade stays even.
+  - **A comb** (`combLeaders`). A spine runs halfway between the figure and the label, with a tooth square to the side running into each part.
+  - On a tie, the comb is kept for parts in a row (`inRow`).
+- **Why the comb:** the first picture of the truss fanned four leaders from the right to four diagonals whose middles all lie level. The leaders ran one on top of another through every member (`v1-truss-end.png`).
+- **The cost counts a new fault:** a leader of a label to several parts that passes another of its parts' dots (`siblingDots`). From above, the lower slit's leader brushed the upper slit's dot, and the layout was otherwise clear.
+- **Inside the figure:** a label to several parts may now stand there too. Its leaders run from each part to the point of its box nearest their middle. This is where the double slit's label settled: right of the wall, level between the slits, a "<" to each.
+- **Numbered:** each part gets a badge with the label's number ("badge", "badge1"), and the legend lists it once.
+
+**4. A label on a point:** `"to"` is an anchor (`"rope.tip"`, as before) or a point `[x, y]` in scene units, with a "key".
+- **A computed point:** the point may be computed, `{"$": "@rope.center + [-0.8, 1.8]"}`, since the names check refuses only expressions that may give a name. The arrivals hook now takes a label's "key" whatever its "to" is. Before, a computed "to" lost the label its own word.
+- **Ownership:** the point belongs to no node, so nothing of the drawing is its own.
+- **What it stands off:** the smallest drawing around the point (`figureAround`), or "around".
+- **What it may cross:** a leader from inside a filled shape crosses its outline without a warning, as any leader may. From inside a loop of rope, the leader crosses the rope; the check says so and points to "open", which is right, since crossing it is meant.
+
+**5. Steadiness and the check.**
+- **Held still, as #189 laid out:** labels to several parts and to points are laid out once, at rest. Only their leaders' ends follow the parts, or the point, frame by frame. Tests show this under a clock for both.
+- **The check reads each leader against its own part:**
+  - The lint's `leadersOf` gives each line of a label's leader the part it runs to. A comb's spine and tail run to no part.
+  - It names no crossing between leaders of one label.
+  - `lintCalloutTargets` checks each part for being unseen.
+  - `labelSides` reads a split leader by the end nearest the words, and skips dots "dot1", "dot2", ….
+- **No false warnings** came up in the cases below, or in the sample.
+
+**Errors that teach:**
+- a list or a point without a "key": `a label to several parts has no one part to be keyed by, so give it a "key" of its own, for focus, pulse and a set to name it: {"to": ["w.a","w.b"], "text": "two slits", "key": "both"}`;
+- a wrong key: `{"labels": {"embryon": {…}}} changes the item keyed "embryon", but no item of "labels" is keyed so (did you mean "embryo"?); its keys are "yolk", "embryo", "albumen". To put a new one in, {"labels": {"add": [{…}]}}`.
+
+**Docs:**
+- **The guide,** LABELING PARTS:
+  - the merge by key, and the reveal pattern;
+  - that any keyed list takes it;
+  - one label for several parts, the fan and the comb;
+  - a label on an anchor or a point, computed or not, with "open" for a leader that must cross the drawing around it.
+- **Callouts' description** says the same in a line.
+- **The manual's** set line adds `"props": {"labels": {"ears": {"show": 1}}} merges into one keyed item`. Nearby wording was tightened to pay for it, and the manual is 44,729 characters against its 45,000 (44,681 before).
+
+**Pictures:** built as stories in a temporary home (VIZMODE_TTS=off), committed with `cli.ts beat`, drawn with `frame` and `film`, and looked at.
+- **Four chambers,** every label written up front at `"show": 0`, then revealed by four sets at "atrium", "ventricle", "atrium#2" and "ventricle#2". Each fades in on its word; those already shown hold still (they stand on other sides). The end is clean.
+- **Double slit:** a source, a wall with two slits, and a screen, with "two slits" to both.
+  - The first try, above the wall, ran the lower slit's leader past the upper slit's dot. That is what `siblingDots` now counts.
+  - It now stands right of the wall, level between the slits, its two leaders a "<". Nothing is warned.
+  - The search left "source" slid 0.6 below its part, with a bent leader. It moved there in the search's first round, and nothing undid it once "two slits" moved inside. That greediness predates this branch.
+- **Truss:**
+  - "diagonals" to four diagonals is a comb above, a tooth into each diagonal's middle. Its teeth cross the top chord, so the check warns and names "open". With `"open": "truss.chords"` the picture is clean, with "bottom chord" below.
+  - With "top chord" labeled too, its label is set inside first (the "near" place), and the comb's spine is laid out after it and runs through its words. The check warns of it. Every other place for "top chord" crosses the spine, since its leader starts at the chord's middle, under the spine. Left as it is: the warning is true, and the fix is the author's ("at": "left", or "open").
+- **Bowline,** "the loop" on a computed point in the middle of the loop, with `"open": "rope"`: its leader ends on the point, and nothing else is drawn there.
+
+**Regression sample:** every committed beat of the 43 local sessions (238 beats, 10 sessions with Callouts), copied into a temporary home and drafted in place, on main and on the branch, with i194's `zz-layout.ts`. 2,410 node boxes compared: none moved or resized by more than 0.005, no node came or went, and no warning was added or removed.
+
+**Tests:**
+- **beat.test.ts, 8:**
+  - the merge;
+  - null fields and null entries;
+  - a wrong key, and a whole "to" given as a key;
+  - a value that is not fields;
+  - an entry keyed "add", and a list edit beside it;
+  - the dotted path;
+  - Notes and a Sequence's messages;
+  - an expression set whole.
+- **callouts.test.ts, 11:**
+  - the fan, its leaders meeting and clear of the wall;
+  - the key errors;
+  - the comb's square teeth;
+  - a point inside a shape, no warnings;
+  - an anchor;
+  - a computed point under a clock, held still;
+  - several parts under a clock, held still;
+  - the reveal in the Player: it fades in on its word, and a label on its side slides along that side only;
+  - a label on another side does not move;
+  - an unseen part named;
+  - numbered badges on each part.
+
+**Checks:** pnpm build, check and lint are clean (each exits 0). The unit suite ran 3,462 tests: 3,461 passed, 1 was skipped, none failed. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.

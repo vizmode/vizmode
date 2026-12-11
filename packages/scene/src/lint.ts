@@ -957,23 +957,27 @@ function lintCalloutTargets(
         continue;
       }
       const { to, key } = label as { to?: unknown; key?: unknown };
-      if (typeof to !== "string") {
-        continue;
-      }
-      const { node: target, part } = splitPart(to);
-      const name = typeof key === "string" ? key : (part ?? target);
+      // Each part it names: a point names none, so it is never unseen.
+      const named = calloutNames(to);
+      const name = typeof key === "string" ? key : labelName(named);
       // A label that does not show points at nothing either.
-      if (!elementMarks(marks, node.id, name).some(shows)) {
+      if (
+        name === undefined ||
+        !elementMarks(marks, node.id, name).some(shows)
+      ) {
         continue;
       }
-      const why = unseen(target, part, marks, bounds, infos, index, opaque);
-      if (why !== undefined) {
-        issues.push({
-          severity: "warning",
-          node: node.id,
-          message: `its label "${name}" points at "${to}", which cannot be seen: ${why}; leave the label out until it shows, or point it at what does`,
-          measure: { subject: `unseen ${to}`, excess: 1 },
-        });
+      for (const each of named) {
+        const { node: target, part } = splitPart(each);
+        const why = unseen(target, part, marks, bounds, infos, index, opaque);
+        if (why !== undefined) {
+          issues.push({
+            severity: "warning",
+            node: node.id,
+            message: `its label "${name}" points at "${each}", which cannot be seen: ${why}; leave the label out until it shows, or point it at what does`,
+            measure: { subject: `unseen ${each}`, excess: 1 },
+          });
+        }
       }
     }
   }
@@ -1068,8 +1072,11 @@ function lintRoutes(
 interface Leader {
   readonly node: string;
   readonly label: string;
-  /** What the label names, as written: "nucleus.rim". */
-  readonly to: string;
+  /**
+   * What this leader of the label names, as written: "nucleus.rim".
+   * None for a label to a point, which no part owns.
+   */
+  readonly to?: string;
   readonly points: readonly (readonly [number, number])[];
   readonly width: number;
 }
@@ -1105,7 +1112,11 @@ function lintLeaders(
     for (let j = 0; j < i; j++) {
       const a = leaders[j]!;
       const b = leaders[i]!;
-      if (!polylinesCross(a.points, b.points)) {
+      // The leaders of one label to several parts meet by design.
+      if (
+        (a.node === b.node && a.label === b.label) ||
+        !polylinesCross(a.points, b.points)
+      ) {
         continue;
       }
       const same = a.node === b.node;
@@ -1194,7 +1205,11 @@ function lintLeaders(
   }
   for (const l of leaders) {
     const open = openOf(scene, l.node);
-    const { node: target, part } = splitPart(l.to);
+    // A leader to a point ends on no part: none of the drawing is its own.
+    const { node: target, part } =
+      l.to === undefined
+        ? { node: undefined, part: undefined }
+        : splitPart(l.to);
     // A keyed element is its own part; a leader to a whole node, an
     // anchor or a declared part, such as a TeX term, owns the node.
     const own =
@@ -1324,13 +1339,15 @@ function lintLeaders(
     }
     // Callouts try every place a label may take, so what is left here
     // is what none of them clears.
-    const fix = `no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point the label at a part of "${target}" that lies in the open`;
+    const fix = `no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or ${target === undefined ? "move its point to where a leader runs clear" : `point the label at a part of "${target}" that lies in the open`}`;
     if (through.size > 0) {
       // Crossing parts of the figure the label is on, its whole node
       // may be opened at once.
-      const whole = [...through].every((t) => splitPart(t).node === target)
-        ? `, or "${target}" to let its leaders cross any part of it`
-        : "";
+      const whole =
+        target !== undefined &&
+        [...through].every((t) => splitPart(t).node === target)
+          ? `, or "${target}" to let its leaders cross any part of it`
+          : "";
       issues.push({
         severity: "warning",
         node: l.node,
@@ -1515,35 +1532,57 @@ function leadersOf(
         continue;
       }
       const { to, key } = label as { to?: unknown; key?: unknown };
-      if (typeof to !== "string") {
+      const named = calloutNames(to);
+      const name = typeof key === "string" ? key : labelName(named);
+      if (name === undefined) {
         continue;
       }
-      const name =
-        typeof key === "string"
-          ? key
-          : (splitPart(to).part ?? splitPart(to).node);
       const mark = marks.find((m) => m.key === `${node.id}/${name}/leader`);
       if (mark === undefined || !shows(mark)) {
         continue;
       }
-      const lines = markLines(mark)[0];
-      if (lines === undefined) {
-        continue;
-      }
-      const points: [number, number][] = [];
-      for (let i = 0; i + 1 < lines.length; i += 2) {
-        points.push([lines[i]!, lines[i + 1]!]);
-      }
-      out.push({
-        node: node.id,
-        label: name,
-        to,
-        points,
-        width: mark.width,
+      // A label to several parts draws one leader to each, in order,
+      // and drawn as a comb, then its spine and tail, which end on no
+      // part; a label to a point draws one to a point of no node.
+      const lines = markLines(mark);
+      lines.forEach((line, k) => {
+        const points: [number, number][] = [];
+        for (let i = 0; i + 1 < line.length; i += 2) {
+          points.push([line[i]!, line[i + 1]!]);
+        }
+        const target = named[k];
+        out.push({
+          node: node.id,
+          label: name,
+          ...(target === undefined ? {} : { to: target }),
+          points,
+          width: mark.width,
+        });
       });
     }
   }
   return out;
+}
+
+/**
+ * The names a Callouts label's "to" gives, as written: one, several,
+ * or none for a point.
+ */
+export function calloutNames(to: unknown): string[] {
+  return typeof to === "string"
+    ? [to]
+    : Array.isArray(to)
+      ? to.filter((t): t is string => typeof t === "string")
+      : [];
+}
+
+/** A label's key from the one name it gives, if it gives one: its part's, or its node's. */
+function labelName(named: readonly string[]): string | undefined {
+  if (named.length !== 1) {
+    return undefined;
+  }
+  const { node, part } = splitPart(named[0]!);
+  return part ?? node;
 }
 
 /** A mark as `outline.ts` measures one, flattened when first asked. */

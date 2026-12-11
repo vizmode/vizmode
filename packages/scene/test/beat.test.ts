@@ -190,6 +190,152 @@ void suite("beats", () => {
     ]);
   });
 
+  void suite("one entry of a keyed list changed by its key (#191)", () => {
+    const labels = [
+      { to: "dev.yolk", text: "yolk", side: "left" },
+      { to: "dev.embryo", text: "embryo", show: 0 },
+      { to: "dev.albumen", text: "albumen", show: 0 },
+    ];
+    const fold = (set: Record<string, unknown>) =>
+      foldBeat(EMPTY_SCENE, {
+        script: [
+          { add: { id: "dev", use: "Box" } },
+          { add: { id: "l", use: "Callouts", props: { labels } } },
+          { set: "l", props: { labels: set } },
+        ],
+      });
+
+    void test("merges into the entry as props merge, each keeping its place", () => {
+      const f = fold({
+        embryo: { show: 1, text: "chick" },
+        yolk: { side: null },
+      });
+      assert.deepEqual(f.issues, []);
+      assert.deepEqual(f.end.nodes[1]!.props!.labels, [
+        { to: "dev.yolk", text: "yolk" },
+        { to: "dev.embryo", text: "chick", show: 1 },
+        { to: "dev.albumen", text: "albumen", show: 0 },
+      ]);
+    });
+
+    void test("an entry set to null is taken out", () => {
+      const f = fold({ albumen: null });
+      assert.deepEqual(
+        (f.end.nodes[1]!.props!.labels as { text: string }[]).map(
+          (l) => l.text,
+        ),
+        ["yolk", "embryo"],
+      );
+    });
+
+    void test("a key the list lacks is refused, naming the keys it has and how to add one", () => {
+      assert.deepEqual(
+        fold({ embryon: { show: 1 } }).issues.map((i) => i.message),
+        [
+          'step 3 (set "l"): node "l": prop "labels": {"labels": {"embryon": {…}}} changes the item keyed "embryon", but no item of "labels" is keyed so (did you mean "embryo"?); its keys are "yolk", "embryo", "albumen". To put a new one in, {"labels": {"add": [{…}]}}',
+        ],
+      );
+      // Named with its node, as a "to" is written, it says the key.
+      assert.match(
+        fold({ "dev.embryo": { show: 1 } }).issues[0]!.message,
+        /keyed by the part's own key, its "to" without the node: "embryo"/,
+      );
+    });
+
+    void test("an entry is changed by fields, not replaced by a value", () => {
+      assert.match(
+        fold({ embryo: 1 }).issues[0]!.message,
+        /the item keyed "embryo" changes by the fields it is given, merged as props are, \{"labels": \{"embryo": \{"show": 1\}\}\}/,
+      );
+    });
+
+    void test('an entry keyed "add" merges as any other, and a list edit still edits', () => {
+      const f = foldBeat(EMPTY_SCENE, {
+        script: [
+          { add: { id: "dev", use: "Box" } },
+          {
+            add: {
+              id: "l",
+              use: "Callouts",
+              props: { labels: [{ to: "dev.a", text: "a", key: "add" }] },
+            },
+          },
+          { set: "l", props: { labels: { add: { text: "plus" } } } },
+          {
+            set: "l",
+            props: { labels: { add: [{ to: "dev.b", text: "b" }] } },
+          },
+        ],
+      });
+      assert.deepEqual(f.issues, []);
+      assert.deepEqual(f.end.nodes[1]!.props!.labels, [
+        { to: "dev.a", text: "plus", key: "add" },
+        { to: "dev.b", text: "b" },
+      ]);
+    });
+
+    void test("a prop named as a path into a list is refused, with the merge to write", () => {
+      assert.deepEqual(
+        messages({
+          script: [
+            { add: { id: "dev", use: "Box" } },
+            { add: { id: "l", use: "Callouts", props: { labels } } },
+            { set: "l", props: { "labels.embryo.show": 1 } },
+          ],
+        }),
+        [
+          'step 3 (set "l"): node "l": "labels.embryo.show" is no prop; to change one item of a keyed list, merge into it by its key: {"props": {"labels": {"embryo":{"show":1}}}}',
+        ],
+      );
+    });
+
+    void test("works for every component's keyed lists: Notes by part, a Sequence's messages by place", () => {
+      const f = foldBeat(
+        EMPTY_SCENE,
+        {
+          script: [
+            { add: { id: "page", use: "Box" } },
+            {
+              add: {
+                id: "n",
+                use: "Notes",
+                props: { notes: [{ to: "page.l2", text: "the loop" }] },
+              },
+            },
+            {
+              add: {
+                id: "talk",
+                use: "Sequence",
+                props: {
+                  messages: [
+                    { from: "A", to: "B", label: "ask" },
+                    { from: "B", to: "A", label: "answer" },
+                  ],
+                },
+              },
+            },
+            { set: "n", props: { notes: { l2: { text: "the outer loop" } } } },
+            { set: "talk", props: { messages: { m2: { label: "reply" } } } },
+          ],
+        },
+        STANDARD_COMPONENTS,
+      );
+      assert.deepEqual(f.issues, []);
+      assert.deepEqual(f.end.nodes[1]!.props!.notes, [
+        { to: "page.l2", text: "the outer loop" },
+      ]);
+      assert.deepEqual(f.end.nodes[2]!.props!.messages, [
+        { from: "A", to: "B", label: "ask" },
+        { from: "B", to: "A", label: "reply" },
+      ]);
+    });
+
+    void test("an expression or a list still sets the prop whole", () => {
+      const f = fold({ $: "[]" });
+      assert.deepEqual(f.end.nodes[1]!.props!.labels, { $: "[]" });
+    });
+  });
+
   void test("dropping a key the list lacks names the keys it has", () => {
     const m = messages({
       script: [
