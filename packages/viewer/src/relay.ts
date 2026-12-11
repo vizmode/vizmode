@@ -106,6 +106,7 @@ type Live =
       readonly message: ViewerMessage;
     }
   | { readonly kind: typeof LIVE; readonly event: "open" }
+  | { readonly kind: typeof LIVE; readonly event: "lost" }
   | {
       readonly kind: typeof LIVE;
       readonly event: "video";
@@ -284,6 +285,7 @@ export class RelaySource implements Source {
   >();
   #onMessage: ((m: ViewerMessage) => void) | null = null;
   #onOpen: (() => void) | null = null;
+  #onLost: (() => void) | null = null;
   #onVideo: ((video: PlayerVideo) => void) | null = null;
   #onFill: ((filling: boolean, insets: SafeInsets) => void) | null = null;
   /** The pictures' blob: URLs, kept while the frame may draw them. */
@@ -312,6 +314,8 @@ export class RelaySource implements Source {
         } else if (data?.kind === LIVE) {
           if (data.event === "open") {
             this.#onOpen?.();
+          } else if (data.event === "lost") {
+            this.#onLost?.();
           } else if (data.event === "video") {
             this.#onVideo?.(data.video);
           } else if (data.event === "fill") {
@@ -371,9 +375,14 @@ export class RelaySource implements Source {
     return { bytes: p.bytes, type: p.type };
   }
 
-  listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void {
+  listen(
+    onMessage: (m: ViewerMessage) => void,
+    onOpen: () => void,
+    onLost?: () => void,
+  ): void {
     this.#onMessage = onMessage;
     this.#onOpen = onOpen;
+    this.#onLost = onLost ?? null;
     this.#tell("listen", []);
   }
 
@@ -851,6 +860,7 @@ export function serveRelay(
                 post({ kind: LIVE, event: "message", message });
               },
               () => post({ kind: LIVE, event: "open" }),
+              () => post({ kind: LIVE, event: "lost" }),
             );
           }
           return;

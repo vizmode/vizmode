@@ -22,6 +22,13 @@ export interface SessionState {
   /** Whether the session speaks; without it there is no narration to wait for. */
   readonly speech: boolean;
   /**
+   * The lines whose voice is on its way, as `beat/line`, which a view
+   * waits for. Any other line without audio plays with captions at
+   * once. Only a live session's server says it; a finished story,
+   * shared, published or exported, has no voice on its way.
+   */
+  readonly speaking?: readonly string[];
+  /**
    * The viewer build the server has now. A view of another build that
    * meets a turn it can't draw says so (viewer.ts); a difference alone
    * says nothing. Views made before this read "build", which servers no
@@ -95,8 +102,18 @@ export interface Source {
   image(key: string): Promise<string>;
   /** A picture asset's bytes, handed over as narration's are. */
   picture(key: string): Promise<Picture>;
-  /** Live messages; `onOpen` runs on every (re)connection, to catch up. */
-  listen(onMessage: (m: ViewerMessage) => void, onOpen: () => void): void;
+  /**
+   * Live messages; `onOpen` runs on every (re)connection, to catch up,
+   * and `onLost` when the connection is lost: the socket closing, or a
+   * look for changes failing. Until it is back, the view hears nothing
+   * of what the server does, so it waits on nothing the server would
+   * tell it, such as a voice on its way.
+   */
+  listen(
+    onMessage: (m: ViewerMessage) => void,
+    onOpen: () => void,
+    onLost?: () => void,
+  ): void;
   send(event: Omit<ViewerEvent, "at">): void;
   /** Diagnostics for whoever runs the server. */
   report(message: string): void;

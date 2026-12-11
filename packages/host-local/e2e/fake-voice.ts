@@ -31,12 +31,26 @@ export interface FakeVoice {
   readonly url: string;
   /** Every line it said, in order. */
   readonly spoken: readonly Spoken[];
+  /**
+   * How long it takes to answer each line, in ms, from when it was
+   * asked: 0, at once, unless a test slows it, as ElevenLabs and the
+   * storing after it are on a slow day.
+   */
+  delay: number;
+  /**
+   * Whether it refuses each line, as ElevenLabs refuses a request it
+   * won't take (400), which is not tried again: the line has no voice.
+   */
+  refusing: boolean;
   close(): Promise<void>;
 }
 
 /** Starts a fake voice on a free port of 127.0.0.1. */
 export async function fakeVoice(): Promise<FakeVoice> {
   const spoken: Spoken[] = [];
+  const controls = { delay: 0, refusing: false };
+  /** Answers held back by `delay`, let go when the voice closes. */
+  const pending = new Set<ReturnType<typeof setTimeout>>();
   const server = http.createServer((req, res) => {
     const m =
       /^\/v1\/text-to-speech\/([^/]+)\/stream\/with-timestamps(?:\?|$)/.exec(
@@ -63,11 +77,36 @@ export async function fakeVoice(): Promise<FakeVoice> {
         model: asked.model_id,
         text: asked.text,
       });
-      res.writeHead(200, { "content-type": "application/json" });
-      for (const chunk of answer(asked.text, asked.voice_settings?.speed)) {
-        res.write(`${JSON.stringify(chunk)}\n`);
+      const reply = () => {
+        if (controls.refusing) {
+          res.writeHead(400, { "content-type": "application/json" });
+          res.end(
+            JSON.stringify({
+              detail: { status: "invalid_request", message: "refused" },
+            }),
+          );
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        for (const chunk of answer(asked.text, asked.voice_settings?.speed)) {
+          res.write(`${JSON.stringify(chunk)}\n`);
+        }
+        res.end();
+      };
+      if (controls.delay > 0) {
+        const timer = setTimeout(() => {
+          pending.delete(timer);
+          reply();
+        }, controls.delay);
+        pending.add(timer);
+        // Asked by a server gone since, it answers no one.
+        res.on("close", () => {
+          clearTimeout(timer);
+          pending.delete(timer);
+        });
+      } else {
+        reply();
       }
-      res.end();
     });
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -75,8 +114,24 @@ export async function fakeVoice(): Promise<FakeVoice> {
   return {
     url: `http://127.0.0.1:${port}`,
     spoken,
+    get delay() {
+      return controls.delay;
+    },
+    set delay(ms: number) {
+      controls.delay = ms;
+    },
+    get refusing() {
+      return controls.refusing;
+    },
+    set refusing(on: boolean) {
+      controls.refusing = on;
+    },
     close: () =>
       new Promise<void>((r) => {
+        for (const timer of pending) {
+          clearTimeout(timer);
+        }
+        pending.clear();
         server.closeAllConnections();
         server.close(() => r());
       }),
