@@ -504,6 +504,16 @@ export interface ValueParam {
    */
   readonly relax?: Relax;
   /**
+   * Counts a rate over playback, from `value` (0 unless given): an
+   * expression of params, in units a second, such as "speed" or
+   * "2 * on". The param is the rate's integral, so when the rate
+   * changes, or eases from one speed to another, it keeps its place and
+   * only how fast it moves changes: electrons that speed up when a
+   * switch closes. It is a clock whose rate is the expression, so
+   * nothing sets it.
+   */
+  readonly integrate?: string;
+  /**
    * The story's own measure, such as the hours since an event or a
    * year: the script moves it through the story, only ever upward, so
    * each value it holds names one moment. A control on it moves the
@@ -529,12 +539,30 @@ export function isScrub(def: ParamDef | undefined): boolean {
 
 /** How fast a param counts, if it is a clock: its rate, 1 by default. */
 export function clockRate(def: ParamDef | undefined): number | undefined {
-  return isClock(def) ? ((def as ValueParam).rate ?? 1) : undefined;
+  return isClock(def) && integrandOf(def) === undefined
+    ? ((def as ValueParam).rate ?? 1)
+    : undefined;
 }
 
-/** Whether a param counts playback time by itself. */
+/**
+ * Whether a param counts playback time by itself: a clock, or a param
+ * that integrates a rate, a clock whose rate is an expression.
+ */
 export function isClock(def: ParamDef | undefined): boolean {
-  return def !== undefined && !isDerived(def) && def.clock === true;
+  return (
+    def !== undefined &&
+    !isDerived(def) &&
+    (def.clock === true || typeof def.integrate === "string")
+  );
+}
+
+/** The rate a param integrates, when it is one that does. */
+export function integrandOf(def: ParamDef | undefined): string | undefined {
+  return def !== undefined &&
+    !isDerived(def) &&
+    typeof def.integrate === "string"
+    ? def.integrate
+    : undefined;
 }
 
 /** How a param relaxes, when it is a number param that does. */
@@ -562,12 +590,44 @@ export function relaxed(value: number, relax: Relax, seconds: number): number {
  * Why a clock param cannot be set, and what to do instead, for the
  * errors that refuse to set one.
  */
-export function clockRefusal(name: string, what: string): string {
+export function clockRefusal(
+  name: string,
+  what: string,
+  def?: ParamDef,
+): string {
+  const integrand = integrandOf(def);
+  if (integrand !== undefined) {
+    return integralRefusal(name, integrand, what);
+  }
   const rate =
     what === "animate"
       ? `. To slow it down or freeze it, animate its rate instead: {"animate": "${name}.rate", "to": 0.1}`
       : "";
   return `param "${name}" is a clock: it counts playback seconds by itself, so ${what} cannot set it. Give ${what} an ordinary param of its own and combine the two in the expression, such as {"$": "sin(3 * ${name} + phase)"}, where the 3 sets the speed${rate}`;
+}
+
+/**
+ * Why a param that integrates a rate cannot be set, and what to do
+ * instead: move what the rate reads.
+ */
+export function integralRefusal(
+  name: string,
+  rate: string,
+  what: string,
+): string {
+  let reads: string[] = [];
+  try {
+    reads = [...dependencies(parse(rate)).params];
+  } catch {
+    // Its own error says what is wrong with it; this one need not.
+  }
+  const which =
+    reads.length === 0
+      ? "a param of its own, and read that in the rate"
+      : reads.length === 1
+        ? `"${reads[0]!}", the param its rate reads`
+        : `one of the params its rate reads (${reads.map((r) => `"${r}"`).join(", ")})`;
+  return `param "${name}" integrates ${JSON.stringify(rate)} over playback by itself, so ${what} cannot set it. To change how fast it moves, give ${what} ${which}`;
 }
 
 /**

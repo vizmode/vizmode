@@ -44,6 +44,7 @@ import {
   clockRate,
   clockRefusal,
   derivedRefusal,
+  integrandOf,
   isClock,
   isDerived,
   isScrub,
@@ -819,7 +820,12 @@ export function foldBeat(
             message: `params.${name}: ${scrubFall(name, paramValue(was) as number, `this declares it at ${String(paramValue(def))}`)}; leaving it out keeps it as it stands`,
           });
         }
-        params[name] = def;
+        // A param that integrates a rate counts from 0 unless it says.
+        params[name] =
+          integrandOf(def) !== undefined &&
+          typeof (def as { value?: unknown }).value !== "number"
+            ? { ...def, value: 0 }
+            : def;
       }
     }
     scene = { ...scene, params };
@@ -1750,6 +1756,9 @@ function animateParam(scene: Scene, step: AnimateStep): Scene {
     }
   }
   if (rate) {
+    if (integrandOf(def) !== undefined) {
+      throw new BeatError(clockRefusal(name, "animate", def));
+    }
     if (!isClock(def)) {
       throw new BeatError(
         `"${step.animate}" is the rate of a clock, but param "${name}" is not a clock; animate "${name}" itself, or declare it {"value": 0, "clock": true}`,
@@ -1768,7 +1777,7 @@ function animateParam(scene: Scene, step: AnimateStep): Scene {
     };
   }
   if (isClock(def)) {
-    throw new BeatError(clockRefusal(name, "animate"));
+    throw new BeatError(clockRefusal(name, "animate", def));
   }
   if (!values.every((v) => typeof v === typeof def.value)) {
     throw new BeatError(

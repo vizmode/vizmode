@@ -21,11 +21,15 @@ import {
 import type { Audience } from "./audience.ts";
 import type { Library } from "./component.ts";
 import { lerp } from "./geometry.ts";
+import type { Value } from "./expr.ts";
+import type { Integrand } from "./integral.ts";
+import { Running, compileIntegrand, nextCut } from "./integral.ts";
 import { animateValue, clockElapsed } from "./motion.ts";
 import type { Scene } from "./scene.ts";
 import {
   EMPTY_SCENE,
   clockRate,
+  integrandOf,
   isClock,
   isScrub,
   paramValue,
@@ -52,6 +56,40 @@ export const ZOOM_TRANSITION = 1.8;
 export type Holds = ReadonlyMap<number, number>;
 
 export const NO_HOLDS: Holds = new Map();
+
+/**
+ * How the user's values have run since they took over a chapter, for
+ * the params that integrate a rate: when they took over, where each of
+ * those params stood then, and the user's values at any moment after,
+ * which hold over the script's.
+ */
+export interface UserCourse {
+  /** Seconds into the chapter, played alone, when the user's values took over. */
+  readonly at: number;
+  /** Where each param that integrates a rate stood at `at`. */
+  readonly from: Readonly<Record<string, number>>;
+  /** The user's values at `t` seconds into the chapter. */
+  values(t: number): Readonly<Record<string, number | boolean>>;
+  /**
+   * When the user's values change course: when each was set, and when
+   * a value gliding to where the user set it arrives.
+   */
+  readonly cuts: readonly number[];
+  /** Whether one of the user's values moves all the time, as one draining does. */
+  readonly continuous: boolean;
+}
+
+/** Each chapter's compiled rates, by the param that integrates each. */
+const integrands = new WeakMap<Folded, Map<string, Integrand | null>>();
+
+/**
+ * The running integrals of a chapter's schedule, or of a user's course
+ * through it, kept with the schedule they were summed on.
+ */
+const runs = new WeakMap<
+  object,
+  { readonly schedule: Schedule; readonly runs: Map<string, Running> }
+>();
 
 /** One committed beat, as the player needs it. */
 export interface Chapter {
@@ -404,7 +442,11 @@ export class Timeline {
     return from === null ? null : { from, to: to ?? c.schedule.duration };
   }
 
-  /** The clock params of chapter `index` at time `t` into it. */
+  /**
+   * The clock params of chapter `index` at time `t` into it, and the
+   * params that integrate a rate, which are clocks whose rate is an
+   * expression.
+   */
   clocks(
     index: number,
     t: number,
@@ -414,7 +456,9 @@ export class Timeline {
     const params = this.chapters[index]!.folded.start.params;
     for (const [name, def] of Object.entries(params)) {
       const start = paramValue(def);
-      if (isClock(def) && typeof start === "number") {
+      if (integrandOf(def) !== undefined) {
+        out[name] = this.integral(index, name, t, holds);
+      } else if (isClock(def) && typeof start === "number") {
         out[name] =
           start +
           this.#counted(index, name, holds) +
@@ -422,6 +466,208 @@ export class Timeline {
       }
     }
     return out;
+  }
+
+  /**
+   * Where param `name`, which integrates a rate, stands at time `t`
+   * into chapter `index`: its declared value, plus its rate integrated
+   * over every chapter back to the one that declared it, each held at
+   * its end as `holds` says, and over this one up to `t`. With `user`,
+   * from where it stood when the user's values took over, integrated
+   * on from then with the user's values over the script's. A rate that
+   * cannot be read counts as 0, which a check refuses before a beat
+   * commits.
+   */
+  integral(
+    index: number,
+    name: string,
+    t: number,
+    holds: Holds = NO_HOLDS,
+    user?: UserCourse,
+  ): number {
+    const def = this.chapters[index]!.folded.start.params[name];
+    const start = paramValue(def);
+    if (integrandOf(def) === undefined || typeof start !== "number") {
+      return Number.NaN;
+    }
+    if (user !== undefined) {
+      return (
+        (user.from[name] ?? start) +
+        this.#running(index, name, holds, user).at(t)
+      );
+    }
+    let before = 0;
+    for (let i = index; i > 0; i--) {
+      const prev = this.chapters[i - 1]!;
+      if (
+        this.chapters[i]!.chapter.beat.params?.[name] !== undefined ||
+        integrandOf(prev.folded.end.params[name]) === undefined
+      ) {
+        break;
+      }
+      before += this.#running(i - 1, name, holds).at(
+        prev.schedule.duration + (holds.get(i - 1) ?? 0),
+      );
+    }
+    return start + before + this.#running(index, name, holds).at(t);
+  }
+
+  /**
+   * The running integral of param `name`'s rate through chapter
+   * `index`, from its start, or from when the user's values took over,
+   * kept with the chapter's schedule (or the user's course) so each
+   * piece is summed once.
+   */
+  #running(
+    index: number,
+    name: string,
+    holds: Holds,
+    user?: UserCourse,
+  ): Running {
+    const c = this.chapters[index]!;
+    let compiled = integrands.get(c.folded);
+    if (compiled === undefined) {
+      compiled = new Map();
+      integrands.set(c.folded, compiled);
+    }
+    let integrand = compiled.get(name);
+    if (integrand === undefined) {
+      try {
+        integrand = compileIntegrand(name, c.folded.start.params);
+      } catch {
+        integrand = null;
+      }
+      compiled.set(name, integrand);
+    }
+    // Earlier chapters' holds count only where the rate reads a clock or
+    // a draining param, which carry on through them.
+    const key =
+      integrand?.continuous === true
+        ? `${name} ${JSON.stringify([...holds].filter(([i]) => i < index))}`
+        : name;
+    const memo = user ?? c.schedule;
+    let kept = runs.get(memo);
+    if (kept === undefined || kept.schedule !== c.schedule) {
+      kept = { schedule: c.schedule, runs: new Map() };
+      runs.set(memo, kept);
+    }
+    const found = kept.runs.get(key);
+    if (found !== undefined) {
+      return found;
+    }
+    const made =
+      integrand === null
+        ? new Running(
+            () => 0,
+            0,
+            () => Infinity,
+          )
+        : this.#course(index, integrand, holds, user);
+    kept.runs.set(key, made);
+    return made;
+  }
+
+  /**
+   * The running integral of `integrand` through chapter `index`: the
+   * rate at each moment, as the script moves what it reads and the
+   * user's values hold over it, and where the rate changes course.
+   */
+  #course(
+    index: number,
+    integrand: Integrand,
+    holds: Holds,
+    user?: UserCourse,
+  ): Running {
+    const c = this.chapters[index]!;
+    const defs = c.folded.start.params;
+    const reads = new Set(integrand.reads);
+    // A clock read counts on from what it counted before this chapter.
+    const counted = new Map<string, number>();
+    for (const p of reads) {
+      const start = paramValue(defs[p]);
+      if (isClock(defs[p]) && typeof start === "number") {
+        counted.set(p, start + this.#counted(index, p, holds));
+      }
+    }
+    const at = (tau: number) => {
+      const mine = user?.values(tau);
+      return (p: string): Value | undefined => {
+        const set = mine?.[p];
+        if (set !== undefined) {
+          return set;
+        }
+        const def = defs[p];
+        const clock = counted.get(p);
+        if (clock !== undefined) {
+          return clock + this.#elapsed(index, p, tau);
+        }
+        if (relaxOf(def) !== undefined) {
+          return this.#level(index, p, tau, holds);
+        }
+        const value = paramValue(def);
+        return typeof value === "boolean"
+          ? this.#flagAt(index, p, tau)
+          : this.valueAt(index, p, tau);
+      };
+    };
+    const breaks = new Set<number>(user?.cuts ?? []);
+    const live: [number, number][] = [];
+    for (const s of c.schedule.changes) {
+      const step = c.folded.script[s.cue.step];
+      if (
+        step === undefined ||
+        !("animate" in step) ||
+        !reads.has(step.animate)
+      ) {
+        continue;
+      }
+      breaks.add(s.start);
+      breaks.add(s.end);
+      for (const stage of s.stages ?? []) {
+        breaks.add(stage.start);
+        breaks.add(stage.end);
+      }
+      const times = s.cue.times;
+      if (times !== undefined) {
+        // Each swing out and each swing home is a piece of its own.
+        for (let k = 1; k < 2 * times; k++) {
+          breaks.add(s.start + ((s.end - s.start) * k) / (2 * times));
+        }
+      }
+      if (s.end > s.start) {
+        live.push([s.start, s.end]);
+      }
+    }
+    const sorted = [...breaks].sort((a, b) => a - b);
+    const continuous = integrand.continuous || user?.continuous === true;
+    return new Running(
+      (tau) => integrand.rate(at(tau)),
+      user?.at ?? 0,
+      (x) => nextCut(x, sorted, live, continuous),
+    );
+  }
+
+  /**
+   * Where true/false param `name` stands at time `t` into chapter
+   * `index` as its script flips it: as the player draws it, flipped
+   * once the step that flips it is done.
+   */
+  #flagAt(index: number, name: string, t: number): boolean {
+    const c = this.chapters[index]!;
+    let value = paramValue(c.folded.start.params[name]) === true;
+    for (const s of c.schedule.changes) {
+      const step = c.folded.script[s.cue.step];
+      if (
+        step !== undefined &&
+        "animate" in step &&
+        step.animate === name &&
+        typeof step.to === "boolean" &&
+        t >= s.end
+      ) {
+        value = step.to;
+      }
+    }
+    return value;
   }
 
   /**

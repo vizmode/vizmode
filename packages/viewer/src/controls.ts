@@ -25,6 +25,7 @@ import type {
   ClickHandle,
   Control,
   DragHandle,
+  Glide,
   NodeInfo,
   OrbitHandle,
   ParamHandle,
@@ -42,9 +43,19 @@ export interface ControlActions {
    * whose control moved it, if one did, which a param that scrubs the
    * story reaches only as far as that node stays on screen.
    */
-  set(name: string, value: number | boolean, node?: string): void;
+  set(
+    name: string,
+    value: number | boolean,
+    node?: string,
+    glide?: Glide,
+  ): void;
   /** The param settled: the end of a drag, a key press, a flip. */
   commit(name: string, value: number | boolean): void;
+  /**
+   * The value the user last set param `name` to, while it holds over
+   * the script's: where a toggle thrown on a number param is headed.
+   */
+  held(name: string): number | boolean | undefined;
   /**
    * A node was clicked, or a Button pressed, setting its param to
    * `value`; a restarted clock has none, as it reads the time since.
@@ -647,14 +658,14 @@ export class SceneControls {
       release: null,
       landed: null,
     };
-    const send = (value: number | boolean, commit: boolean) => {
+    const send = (value: number | boolean, commit: boolean, glide?: Glide) => {
       const c = live.control;
       if (c.kind === "key") {
         return;
       }
       live.last = value;
       live.pending = value;
-      this.#actions.set(c.param, value, node);
+      this.#actions.set(c.param, value, node, glide);
       if (commit) {
         this.#actions.commit(c.param, value);
         if (c.kind === "slider" && typeof value === "number") {
@@ -719,16 +730,27 @@ export class SceneControls {
     /**
      * Flips a toggle from the value it has: the one it last set, until
      * a frame shows it, so that two clicks before the next frame flip it
-     * twice.
+     * twice. A toggle on a number param throws it to the other end,
+     * gliding there: away from the end the user last threw it to, while
+     * that holds, even mid-glide, and otherwise from the end it stands
+     * nearer.
      */
     const flip = () => {
       const c = live.control;
-      if (c.kind === "toggle") {
+      if (c.kind !== "toggle") {
+        return;
+      }
+      if (c.ends === undefined) {
         send(
           !(typeof live.pending === "boolean" ? live.pending : c.value),
           true,
         );
+        return;
       }
+      const [lo, hi] = c.ends;
+      const held = this.#actions.held(c.param);
+      const on = typeof held === "number" ? held > (lo + hi) / 2 : c.value;
+      send(on ? lo : hi, true, c.glide);
     };
     // Clicks on a control are the control's, never the scene's.
     el.addEventListener("click", (e) => {

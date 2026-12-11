@@ -305,7 +305,8 @@ function reachable(scene: Scene, frame: Frame): Scene[] {
     if (c?.kind === "slider") {
       vary(c.param, span(c.min, c.max));
     } else if (c?.kind === "toggle") {
-      vary(c.param, both);
+      // A toggle on a number glides through every value between its ends.
+      vary(c.param, c.ends === undefined ? both : span(c.ends[0], c.ends[1]));
     }
     if (info.drag !== undefined) {
       vary(info.drag.param, span(info.drag.min, info.drag.max));
@@ -335,7 +336,12 @@ function reachable(scene: Scene, frame: Frame): Scene[] {
     }
   }
   for (const [name, def] of Object.entries(scene.params)) {
-    if (!("$" in def) && def.clock === true && typeof def.value === "number") {
+    // A param that integrates a rate runs on as a clock does.
+    if (
+      !("$" in def) &&
+      (def.clock === true || typeof def.integrate === "string") &&
+      typeof def.value === "number"
+    ) {
       const from = def.value;
       vary(
         name,
