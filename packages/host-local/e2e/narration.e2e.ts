@@ -201,6 +201,18 @@ void suite(
         await narrate.waitFor();
         await clean(page, `with a voice, ${where}`);
         await snap(page, `local-narrate-${name}`);
+        // A download narrates nothing: Share offers to narrate first, or
+        // to download with captions.
+        await page.keyboard.press("Escape");
+        await popover.waitFor({ state: "detached" });
+        await press(page.getByRole("button", { name: "Share" }));
+        const menu = page.getByRole("menu");
+        await menu.waitFor();
+        await menu.getByRole("menuitem", { name: /^Narrate first/ }).waitFor();
+        await menu.getByText("Or download with captions, as").waitFor();
+        await clean(page, `share, ${where}`);
+        await snap(page, `local-share-${name}`);
+        await page.keyboard.press("Escape");
       });
       // Opening the window, in every browser and setting, voiced nothing.
       assert.equal(voice.spoken.length, 0);

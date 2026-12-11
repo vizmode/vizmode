@@ -137,10 +137,12 @@ export function narrationParts(n: NarrationState): NarrationParts | null {
       ? `${missing} ${missing === 1 ? "line has" : "lines have"} no narration`
       : `${other} ${other === 1 ? "line is" : "lines are"} in another voice`;
   if (n.who === "sandbox") {
+    // Said of narration made elsewhere only where some plays here.
     return {
       state,
-      reason:
-        "This version of VizMode makes no narration, though narration made with the full VizMode still plays. Narrate this story on its page, or add the full VizMode as a custom connector.",
+      reason: whole
+        ? "This version of VizMode makes no narration. Narrate this story on its page, or add the full VizMode as a custom connector."
+        : "This version of VizMode makes no narration, though narration made with the full VizMode still plays. Narrate this story on its page, or add the full VizMode as a custom connector.",
       action: n.site === null ? null : { kind: "site", site: n.site },
     };
   }

@@ -21,6 +21,7 @@
  */
 
 import {
+  AudioLines,
   BookOpen,
   Captions,
   Check,
@@ -67,7 +68,8 @@ import {
   Progress,
   TipProvider,
 } from "@vizmode/ui/react";
-import { captionsButtonName } from "../narration.ts";
+import type { NarrationState } from "../narration.ts";
+import { captionsButtonName, missingOf, narrationParts } from "../narration.ts";
 import { CaptionsPanel } from "./CaptionsPanel.tsx";
 import { captionFonts, captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
@@ -628,6 +630,7 @@ export function PlayerBar({
               site={s.share?.site ?? null}
               downloads={s.downloads}
               video={s.video}
+              narration={s.narration}
               disabled={s.turns.length === 0}
               actions={actions}
             />
@@ -758,6 +761,7 @@ function ShareMenu({
   site,
   downloads,
   video,
+  narration,
   disabled,
   actions,
 }: {
@@ -765,6 +769,7 @@ function ShareMenu({
   site: string | null;
   downloads: { readonly html: string; readonly video?: string } | null;
   video: PlayerVideo | null;
+  narration: NarrationState;
   disabled: boolean;
   actions: UiActions;
 }): ReactNode {
@@ -785,7 +790,12 @@ function ShareMenu({
       )}
       {site !== null && files ? <MenuSeparator /> : null}
       {files ? (
-        <DownloadItems downloads={downloads} video={video} actions={actions} />
+        <DownloadItems
+          downloads={downloads}
+          video={video}
+          narration={narration}
+          actions={actions}
+        />
       ) : null}
     </Menu>
   );
@@ -802,10 +812,12 @@ function ShareMenu({
 function DownloadItems({
   downloads,
   video,
+  narration,
   actions,
 }: {
   downloads: { readonly html: string; readonly video?: string } | null;
   video: PlayerVideo | null;
+  narration: NarrationState;
   actions: UiActions;
 }): ReactNode {
   const making = video === null ? null : makingWords(video);
@@ -813,9 +825,58 @@ function DownloadItems({
     video?.state === "making" &&
     (video.stage === "loading" || video.stage === "finishing");
   const fraction = video?.state === "making" ? video.fraction : 0;
+  // A download narrates nothing (notebooks/costs.md, 2026-12-11): where
+  // lines have none, the owner chooses here, with what it costs, to
+  // narrate first, or downloads with captions for them.
+  const parts = narrationParts(narration);
+  const missing = missingOf(narration);
+  const action = parts?.action ?? null;
+  const offer = action?.kind === "narrate";
+  const label =
+    parts === null
+      ? "Download the story as"
+      : missing > 0
+        ? offer
+          ? "Or download with captions, as"
+          : "Download with captions, as"
+        : offer
+          ? "Or download as"
+          : "Download the story as";
   return (
     <>
-      <MenuLabel>Download the story as</MenuLabel>
+      {parts === null || action === null ? null : action.kind === "narrate" ? (
+        <>
+          <MenuLabel>{parts.state}</MenuLabel>
+          <MenuAction
+            icon={<AudioLines aria-hidden />}
+            onSelect={() => void actions.narrate()}
+            {...(action.cost === null ? {} : { hint: action.cost })}
+          >
+            Narrate first
+          </MenuAction>
+          <MenuSeparator />
+        </>
+      ) : action.kind === "progress" ? (
+        <>
+          <MenuAction
+            disabled
+            icon={<AudioLines aria-hidden />}
+            hint={
+              <>
+                <Progress
+                  fraction={action.total === 0 ? 0 : action.done / action.total}
+                  decorative
+                />
+                {action.text}
+              </>
+            }
+          >
+            Narrating this story
+          </MenuAction>
+          <MenuSeparator />
+        </>
+      ) : null}
+      <MenuLabel>{label}</MenuLabel>
       {/* A file of another origin's, as it is for a viewer in a
           sandboxed frame (relay.ts), opens in a tab of its own, which
           downloads it: there the download attribute does not apply. */}

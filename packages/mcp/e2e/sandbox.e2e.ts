@@ -54,7 +54,7 @@ const BEAT = {
 };
 
 const REASON =
-  "This version of VizMode makes no narration, though narration made with the full VizMode still plays. Narrate this story on its page, or add the full VizMode as a custom connector.";
+  "This version of VizMode makes no narration. Narrate this story on its page, or add the full VizMode as a custom connector.";
 
 /** The browsers each setting is looked at in. */
 type Named = { readonly name: "chromium" | "webkit"; readonly b: Chrome };

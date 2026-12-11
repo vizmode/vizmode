@@ -575,6 +575,22 @@ void suite(
         await player.locator(".captions-button[data-badge]").waitFor();
         await cleanAll(page, frame, `out, ${setting.name}, ${b.name}`);
         await snap(page, named("player", "out", setting, b));
+        // Download narrates nothing: the owner's share sheet says the
+        // lines download with captions, and how to narrate them first.
+        await push(player.getByRole("button", { name: "Share" }));
+        const share = page.getByRole("dialog", { name: "Share" });
+        await share.waitFor();
+        await push(share.getByRole("button", { name: /^Download/ }));
+        const download = page.getByRole("dialog", { name: "Download" });
+        await download
+          .getByText(
+            "Lines with no narration download with captions. To narrate them first, use the captions button on the player.",
+          )
+          .waitFor();
+        await clean(page, `out download, ${setting.name}, ${b.name}`);
+        await snap(page, named("player", "out-download", setting, b));
+        await page.keyboard.press("Escape");
+        await download.waitFor({ state: "detached" });
         const popover = await captionsOf({ page, player }, setting.phone);
         await popover.getByText(state).waitFor();
         await popover.getByText(reason).waitFor();

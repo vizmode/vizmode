@@ -5427,6 +5427,21 @@ export class Session {
     return this.record.libraries[version - 1] ?? EMPTY_LIBRARY;
   }
 
+  /**
+   * Settles once every beat's narration under way has landed or failed,
+   * and narrates nothing more: for what reads the story whole, as an
+   * export, which carries what narration it has.
+   */
+  async speechDone(): Promise<void> {
+    for (;;) {
+      const pending = [...this.#speech.values()];
+      await Promise.all(pending);
+      if ([...this.#speech.values()].every((p) => pending.includes(p))) {
+        return;
+      }
+    }
+  }
+
   /** Settles once a beat's narration has been generated (or has failed). */
   speech(beat: string): Promise<void> {
     return this.#speech.get(beat) ?? Promise.resolve();
