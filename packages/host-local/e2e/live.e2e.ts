@@ -1249,6 +1249,68 @@ export default component({
     }
   });
 
+  // A turn's word that its voice is on its way is sent before the turn.
+  // A socket that reached the server between the two heard the turn and
+  // not the word, and the turn played at once, with captions, while its
+  // voice came (#210). The server numbers its messages, so the window
+  // knows it missed one. Here the test keeps the word from the page.
+  void test("a window that missed the word that a turn's voice is on its way waits for the voice all the same", async () => {
+    const live = await liveSession("missed", true, PATIENT);
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
+    voice.hold();
+    try {
+      const page = await browser.newPage();
+      let kept = false;
+      await page.routeWebSocket(/\/live$/, (ws) => {
+        const server = ws.connectToServer();
+        server.onMessage((m) => {
+          if (!kept && /"type":"speaking","lines":\["b1\//.test(String(m))) {
+            kept = true;
+            return;
+          }
+          ws.send(m);
+        });
+      });
+      await page.goto(live.url);
+      // The window is ready, its socket open.
+      const logged = path.join(live.home, "logs", "server.log");
+      const by = Date.now() + STATE_MS;
+      while (
+        !/view missed: ready/.test(
+          await fs.readFile(logged, "utf8").catch(() => ""),
+        )
+      ) {
+        assert.ok(Date.now() < by, "the window was never ready");
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      await live.beat({
+        script: [
+          { say: "A dot, whose word of its voice the window missed." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      await untilOnItsWay(page, live.events);
+      assert.ok(kept, "the word was kept from the page");
+      assert.deepEqual(plays(await live.events()), [], "waiting");
+      const released = Date.now();
+      voice.release();
+      const log = await live.until(
+        "b1 never played",
+        (l) => plays(l).length > 0,
+      );
+      const play = plays(log)[0]!;
+      assert.equal(play.sound, "on", `voiced: ${play.message ?? ""}`);
+      assert.ok(Date.parse(play.at) >= released, "played once its voice came");
+    } finally {
+      voice.release();
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
   void test("a page running an older viewer build says nothing while it draws the story, and meeting a turn it can't, reloads once, then says so in its bar", async () => {
     const home = await tempDir("vizmode-e2e-");
     const stamp = fileURLToPath(
