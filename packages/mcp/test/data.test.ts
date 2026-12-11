@@ -3,8 +3,9 @@
  * sends beside "library", stored by its content in the asset store as
  * pictures are, held by the story, and imported by its components as
  * "data:coasts" in the engine's isolate; carried by the viewer's state,
- * the exported page and the shared content; and a file's path refused,
- * since this server is not the person's computer.
+ * the exported page and the shared content; carried with a component
+ * into a new story by scene_new; and a file's path refused, since this
+ * server is not the person's computer.
  *
  * Captions only, so nothing is voiced; the network guard refuses
  * anything that leaves the machine, and each test checks nothing did.
@@ -85,6 +86,8 @@ void suite(
     let s: Stack;
     type Person = Awaited<ReturnType<typeof person>> & { readonly id: string };
     let ada: Person;
+    /** The first test's story, whose latest beat holds GROWN. */
+    let islands: string | undefined;
 
     const raw = (method: string, ...args: unknown[]) =>
       s.site(`/stories/${method}`, {
@@ -115,6 +118,7 @@ void suite(
       const r = await call(ada.client, "scene_beat", FIRST);
       assert.equal(r.isError, false, r.text);
       const id = sessionOf(r.text);
+      islands = id;
       assert.match(
         r.text,
         /^data \(import "data:<name>"\): coasts 67 B #[0-9a-f]{6}$/m,
@@ -247,6 +251,62 @@ void suite(
         file.text,
         /data\.coasts: this server can't read your computer, so it can't read \/Users\/ada\/coasts\.json; send the JSON itself/,
       );
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("comes with a component scene_new carries into a new story", async () => {
+      assert.ok(islands !== undefined, "the first test made its story");
+      const carried = await call(ada.client, "scene_new", {
+        library: ["Coast"],
+        session: islands,
+      });
+      assert.equal(carried.isError, false, carried.text);
+      assert.match(
+        carried.text,
+        new RegExp(
+          `^ok: a new story, empty, with 1 component and 1 data set from "Two islands" \\(${islands}\\): Coast, with data "coasts", which it uses\\. They are carried: `,
+        ),
+      );
+      // The readout's components line names the component alone.
+      assert.match(
+        carried.text,
+        /^components: Coast carried from the story before\. /m,
+      );
+      const fresh = sessionOf(carried.text);
+      assert.notEqual(fresh, islands);
+      // Its first beat draws with them: the data as the story it came from
+      // holds it now, GROWN.
+      const drawn = await call(ada.client, "scene_beat", {
+        session: fresh,
+        script: [
+          { say: "The islands again." },
+          { add: { id: "map", use: "Coast", props: {} } },
+        ],
+      });
+      assert.equal(drawn.isError, false, drawn.text);
+      assert.equal(box(drawn.text), "-6,-3..6,3");
+      assert.match(
+        drawn.text,
+        /^data \(import "data:<name>"\): coasts \d+ B #[0-9a-f]{6}$/m,
+      );
+      // Held by the new story too, by the same key.
+      const [library] = await rowsOf(
+        s,
+        "StoryDomain",
+        fresh,
+        "SELECT sources FROM Library WHERE version = 1",
+      );
+      const key = (
+        JSON.parse(String(library!["sources"])) as Record<string, string>
+      )["data:coasts"]!;
+      assert.match(key, /^data-[0-9a-f]{20}\.json$/);
+      const held = await rowsOf(
+        s,
+        "StoryDomain",
+        fresh,
+        `SELECT key FROM Asset WHERE key = '${key}'`,
+      );
+      assert.equal(held.length, 1, "held by the new story");
       assert.deepEqual(refused(s.server), []);
     });
   },
