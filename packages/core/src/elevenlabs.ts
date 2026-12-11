@@ -29,6 +29,38 @@ export interface ElevenLabsOptions {
    * such as quota_exceeded, is repeated.
    */
   readonly echo?: boolean;
+  /**
+   * How long a request may go with nothing arriving before it has
+   * failed, in ms: SPEECH_STALL_MS unless given. Tests give less.
+   */
+  readonly stall?: number;
+}
+
+/**
+ * How long a request may go with nothing arriving from ElevenLabs,
+ * neither its answer's headers nor another piece of its body, before
+ * it has failed, in ms. The player waits for a line for as long as the
+ * server says its voice is on its way, so a request that hangs, never
+ * answering and never failing, would hold its beat forever: the server
+ * must learn it failed, so the line plays with captions. It measures
+ * silence, not length. A long line still streaming never trips it, and
+ * ElevenLabs' first piece comes in about 0.2 s.
+ */
+export const SPEECH_STALL_MS = 20_000;
+
+/**
+ * A request given up after nothing arrived for the stall deadline
+ * (SPEECH_STALL_MS). Not tried again at once, which would hold the line
+ * as long again: it plays with captions, and the session voices it
+ * again later, as any failure that may pass.
+ */
+export class SpeechStalled extends Error {
+  constructor(ms: number) {
+    super(
+      `ElevenLabs sent nothing for ${Math.round(ms / 100) / 10} s, so the request was given up`,
+    );
+    this.name = "SpeechStalled";
+  }
 }
 
 /** ElevenLabs' own API. */
@@ -92,10 +124,41 @@ export class ElevenLabs implements TTSProvider {
     context: { previous?: string; next?: string; speed?: number },
   ): Promise<Speech> {
     const f = this.#o.fetch ?? fetch;
+    // Aborted once nothing has arrived for the stall deadline: armed for
+    // the answer's headers, and again for each piece of its body.
+    const stall = this.#o.stall ?? SPEECH_STALL_MS;
+    const abort = new AbortController();
+    let stalled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        stalled = true;
+        abort.abort();
+      }, stall);
+    };
+    arm();
+    try {
+      return await this.#speak(f, text, context, abort.signal, arm);
+    } catch (err) {
+      throw stalled ? new SpeechStalled(stall) : err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async #speak(
+    f: typeof fetch,
+    text: string,
+    context: { previous?: string; next?: string; speed?: number },
+    signal: AbortSignal,
+    arrived: () => void,
+  ): Promise<Speech> {
     const res = await f(
       `${this.#o.url ?? ELEVENLABS_URL}/v1/text-to-speech/${encodeURIComponent(this.#o.voice)}/stream/with-timestamps?output_format=mp3_44100_128`,
       {
         method: "POST",
+        signal,
         headers: {
           "xi-api-key": this.#o.apiKey,
           "content-type": "application/json",
@@ -115,6 +178,7 @@ export class ElevenLabs implements TTSProvider {
         }),
       },
     );
+    arrived();
     if (!res.ok || res.body === null) {
       const detail = await res.text().catch(() => "");
       const after = Number(res.headers.get("retry-after"));
@@ -153,6 +217,7 @@ export class ElevenLabs implements TTSProvider {
       if (done) {
         break;
       }
+      arrived();
       pending += decoder.decode(value, { stream: true });
       let newline = pending.indexOf("\n");
       while (newline >= 0) {

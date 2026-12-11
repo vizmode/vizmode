@@ -274,6 +274,9 @@ export class LocalServer {
           played: playedBeats(events, record.beats),
           ...(transport === undefined ? {} : { transport }),
           speech: this.#live.get(m[1]!)?.session.host.tts != null,
+          // The lines on their way, which a view waits for; a session
+          // not live here voices none.
+          speaking: this.#live.get(m[1]!)?.session.speaking() ?? [],
           // Not "build", which views made before they could tell what
           // they can't draw take as reason enough to warn.
           ...(viewerBuild() === undefined
