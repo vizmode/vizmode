@@ -25,13 +25,15 @@ export const PATTERN = "packages/*/test/**/*.test.ts";
 
 /**
  * Seconds each file took alone on CI's runner (ubuntu-24.04-arm, run
- * 48706038780, 2026-12-10), for every file of 2 s or more.
+ * 48706038780, 2026-12-10), for every file of 2 s or more. The daily
+ * cap's test is from its own runs after it stopped waiting out a whole
+ * day (48708075084): 30–33 s, where it was 50.
  */
 export const SECONDS: Readonly<Record<string, number>> = {
   "packages/host-local/test/mcp.test.ts": 54,
-  "packages/mcp/test/review-daily-cap.test.ts": 50,
   "packages/host-local/test/cli.test.ts": 37,
   "packages/mcp/test/sharing.test.ts": 34,
+  "packages/mcp/test/review-daily-cap.test.ts": 32,
   "packages/mcp/test/series-publish.test.ts": 28,
   "packages/mcp/test/worker.test.ts": 27,
   "packages/mcp/test/exports.test.ts": 26,

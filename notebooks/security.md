@@ -216,7 +216,7 @@ Read on 2026-12-08 through the API:
 - any action may be used.
 
 1. **Turn on secret scanning and push protection** (Settings, Advanced Security). They are free for a public repository. Push protection refuses a push that carries a recognized key, such as an ElevenLabs, Anthropic, Stripe, Cloudflare or GitHub token, before it becomes public. This is the strongest single protection for the rules this repository already keeps by hand. Turn on validity checks and non-provider patterns too.
-2. **Protect main with a ruleset**: block force pushes and deletion. That costs the current workflow nothing, since merges are pushed directly. When others contribute, also require pull requests and the status check "Build, check, lint, test".
+2. **Protect main with a ruleset**: block force pushes and deletion. That costs the current workflow nothing, since merges are pushed directly. When others contribute, also require pull requests and the status check "CI", the fast lane's last job, which passes only if all its others did (it was "Build, check, lint, test" until the lane was split into parallel jobs on 2026-12-10).
 3. **Turn on Dependabot security updates.** Alerts are on already. `.github/dependabot.yml` covers the actions only.
 4. **Turn on CodeQL's default setup** for `actions` and `javascript-typescript`. The actions queries catch untrusted input in `run:` and dangerous triggers in the workflows as they change.
 5. **Require approval for fork pull requests from all outside contributors**, not only first-time ones. The fast lane runs a fork's code on an Arm runner.
