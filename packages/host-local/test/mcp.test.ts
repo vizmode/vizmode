@@ -621,7 +621,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(check),
-        /^ok: the beat would replace b2 with no warnings, and the beats after it still work with it \(checked in place of b2, after b1\)\. Commit it: scene_beat \{"checked": true\}\. Its end:/,
+        /^ok: the beat would replace b2 with no warnings, and the beats after it still work with it \(checked in place of b2, after b1\)\. Commit it: scene_beat \{"checked": "c[0-9a-f]{6}"\}\. Its end:/,
       );
       const replaced = await client.callTool({
         name: "scene_beat",
@@ -629,7 +629,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(replaced),
-        /^ok: replaced b2, which keeps its id\. b3 to b4 were checked again after it and still work\. The user is watching it play now/,
+        /^ok: replaced b2, which keeps its id\. b3 to b4 were checked again after it and still work\. The story is b1 to b4, and b4 is the latest\. The user is watching it play now/,
       );
       assert.equal(committedOf(replaced).beat, "b2");
       assert.match(textOf(replaced), /d2 +Dot at:\[4,0\]/);
