@@ -5,13 +5,19 @@
  */
 
 import type {
+  NumberedMessage,
   ViewerChannel,
   ViewerEvent,
   ViewerMessage,
 } from "@vizmode/core/hosted";
 import { HttpError } from "../util/http.ts";
+import * as ViewerSql from "./viewer-sql.ts";
 
-/** Broadcasts to every socket the object holds, hibernated or not. */
+/**
+ * Broadcasts to every socket the object holds, hibernated or not, each
+ * message numbered (core's NumberedMessage): the count is kept in the
+ * story's storage, so it goes on across the object's sleeps (#210).
+ */
 export class SocketChannel implements ViewerChannel {
   readonly #state: DurableObjectState;
   readonly #sent: (message: ViewerMessage) => void;
@@ -26,7 +32,11 @@ export class SocketChannel implements ViewerChannel {
   }
 
   broadcast(message: ViewerMessage): void {
-    const data = JSON.stringify(message);
+    const numbered: NumberedMessage = {
+      ...message,
+      seq: ViewerSql.nextSeq(this.#state.storage.sql),
+    };
+    const data = JSON.stringify(numbered);
     for (const ws of this.#state.getWebSockets()) {
       try {
         ws.send(data);

@@ -56,6 +56,7 @@ import { HttpError, toHttpErrorResponse } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import * as ViewerOps from "../viewer/viewer-ops.ts";
+import * as ViewerSql from "../viewer/viewer-sql.ts";
 import type * as Story from "./story.ts";
 import type { OwnLibrary } from "./story-client.ts";
 import {
@@ -134,21 +135,22 @@ export class StoryDomain extends DurableObject<Env> {
   async viewerState(caller: Story.Caller): Promise<Record<string, unknown>> {
     const context = this.#check(caller);
     StoryOps.touch({ context });
-    const record = StorySql.loadRecord(context.sql, context.entity);
-    if (record === null) {
+    if (StorySql.loadRecord(context.sql, context.entity) === null) {
       throw new HttpError(404, "no such explainer");
     }
-    const state = await StoryOps.viewerState(this.#hostOf(context), record);
     const session = await this.#sessionOf(context);
     const voice = await session.opened();
-    // Read after opening, which may have set lines voicing: the view
-    // waits for these, and for no other line without audio.
-    const speaking = session.speaking();
-    return {
-      ...state,
-      speaking,
-      ...(voice === undefined ? {} : { voice }),
-    };
+    // After the last wait, at one moment: the beats, the lines on their
+    // way (read after opening, which may have set lines voicing) and
+    // the count of messages sent, which says the state holds what they
+    // told (#210). The view waits for these lines, and for no other line
+    // without audio.
+    const state = await StoryOps.viewerState(this.#hostOf(context), () => ({
+      record: session.record,
+      speaking: session.speaking(),
+      seq: ViewerSql.selectSeq(context.sql),
+    }));
+    return { ...state, ...(voice === undefined ? {} : { voice }) };
   }
 
   /**
@@ -942,6 +944,7 @@ function migrations() {
     ...FreezeSql.migrations,
     ...NarrationSql.migrations,
     ...SharedSql.migrations,
+    ...ViewerSql.migrations,
   ];
 }
 
