@@ -19,8 +19,8 @@ import type {
 } from "@vizmode/core";
 import type { TurnTimes } from "@vizmode/core/order";
 import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
-import type { Audience, PlayFrame } from "@vizmode/scene";
-import { LOAD_FAILED, Player, createShaper } from "@vizmode/scene";
+import type { Audience, PlayFrame, ScriptFonts } from "@vizmode/scene";
+import { Player, createShaper, isUnloaded } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
 import { pillOf } from "./minutes.ts";
 import type { Prefs } from "./prefs.ts";
@@ -36,6 +36,7 @@ import type { ShareService } from "./share.ts";
 import { siteName } from "./share.ts";
 import type { Theme } from "./renderer.ts";
 import type { SessionState, Source } from "./source.ts";
+import { captionFontsFrom } from "./ui/caption.ts";
 import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
 import type { UiActions, UiState } from "./ui/store.ts";
 import { SceneControls } from "./controls.ts";
@@ -78,6 +79,16 @@ export interface ViewerOptions {
   /** The font files the shaper needs, by face. */
   fonts(): Promise<Record<string, Uint8Array>>;
   loadMathModule(specifier: string): Promise<unknown>;
+  /**
+   * Loads a face of a script's fonts (scene's SCRIPT_FONTS) once the
+   * story draws a character from it, so that a story in one script loads
+   * no other. Until it has, a picture that draws from it waits. Without
+   * it, those characters are left out.
+   */
+  readonly scriptFace?: (
+    fonts: ScriptFonts,
+    face: string,
+  ) => Promise<Uint8Array | null>;
   /**
    * Loads MathJax when the story first typesets a formula (scene's
    * math-engine.ts), so that a story without math never loads it. Until
@@ -225,6 +236,9 @@ export interface ViewerOptions {
 export function startViewer(o: ViewerOptions): void {
   const { source, pinned } = o;
   const reply = o.reply ?? null;
+  if (o.scriptFace !== undefined) {
+    captionFontsFrom(o.scriptFace);
+  }
   const openLink = o.openLink;
   if (openLink !== undefined) {
     // Every link the view makes, a linked node's, a caption's and the
@@ -874,7 +888,12 @@ export function startViewer(o: ViewerOptions): void {
       loadMathModule: (specifier) => o.loadMathModule(specifier),
       loadMathEngine: o.loadMathEngine,
       lazyMath: true,
+      ...(o.scriptFace === undefined ? {} : { loadScriptFace: o.scriptFace }),
     });
+    // A script's fonts that failed to load are tried again when the
+    // connection comes back, as at a new turn (Playback's add) and on
+    // a reload: never by a clock.
+    addEventListener("online", () => shaper.retryFonts());
     const p = new Playback(new Player(shaper), narration, renderer, source, {
       caption: showCaption,
       status: (text) => store.set({ status: text }),
@@ -886,7 +905,7 @@ export function startViewer(o: ViewerOptions): void {
         // Drawn whole again after a part failed: it came after all.
         if (
           store.get().status === PART_FAILED &&
-          !f.issues.some((i) => i.message.includes(LOAD_FAILED))
+          !f.issues.some((i) => isUnloaded(i.message))
         ) {
           store.set({ status: null });
         }

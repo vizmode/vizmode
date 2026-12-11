@@ -1,8 +1,9 @@
 /**
  * Exporting a story on this machine. Core assembles the page; this
  * supplies what is local: the viewer's export template from the build
- * on disk, the scene's fonts cut to the characters the story draws
- * (HarfBuzz, through subset-font), and the file.
+ * on disk, the scene's fonts and those of the scripts the story writes
+ * in, cut to the characters the story draws (HarfBuzz, through
+ * subset-font), and the file.
  */
 
 import fs from "node:fs/promises";
@@ -13,6 +14,7 @@ import {
   storyBundle,
   storyFileName,
   storyPage,
+  storyScriptFaces,
   storyText,
 } from "@vizmode/core";
 import { FONT_FILES } from "@vizmode/scene";
@@ -49,8 +51,14 @@ export async function exportPage(session: Session): Promise<StoryPage> {
       "the viewer is not built, so there is no page to export into; run pnpm build",
     );
   }
+  const text = storyText(bundle);
   return {
-    html: storyPage(template, bundle, await subsetFonts(storyText(bundle))),
+    html: storyPage(
+      template,
+      bundle,
+      await subsetFonts(text),
+      await subsetScriptFaces(text),
+    ),
     name: storyFileName(session.record.title, session.record.id, "html"),
   };
 }
@@ -99,6 +107,29 @@ export async function subsetFonts(
         const full = await fs.readFile(new URL(file, FONT_DIR));
         const cut = await subsetFont(full, text, { targetFormat: "sfnt" });
         return [face, cut] as const;
+      }),
+    ),
+  );
+}
+
+/**
+ * The faces of scripts' fonts the story draws from, each cut to the
+ * characters of the story it may draw (core's storyScriptFaces), by
+ * "script/face". Chinese, Japanese and Korean are cut without the
+ * alternates layout may substitute, as their chunks are.
+ */
+export async function subsetScriptFaces(
+  text: string,
+): Promise<Record<string, Uint8Array>> {
+  return Object.fromEntries(
+    await Promise.all(
+      storyScriptFaces(text).map(async ({ fonts, face, text: drawn }) => {
+        const full = await fs.readFile(new URL(fonts.faces[face]!, FONT_DIR));
+        const cut = await subsetFont(full, drawn, {
+          targetFormat: "sfnt",
+          ...(fonts.plain === true ? { noLayoutClosure: true } : {}),
+        });
+        return [`${fonts.name}/${face}`, new Uint8Array(cut)] as const;
       }),
     ),
   );

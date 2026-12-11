@@ -228,6 +228,14 @@ export class Player extends Timeline {
    * Its clocks run on past the end for as long as `holds` says this
    * chapter has been held there.
    */
+  /**
+   * Tries again the scripts' fonts that failed to load (Shaper's
+   * retryFonts), at a real need: a new turn, the connection's return.
+   */
+  retryFonts(): boolean {
+    return this.#shaper.retryFonts();
+  }
+
   end(
     index: number,
     params?: Readonly<Record<string, number | boolean>>,

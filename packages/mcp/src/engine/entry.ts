@@ -2,8 +2,9 @@
  * The engine isolate: a Dynamic Worker holding the scene evaluator, its
  * fonts and MathJax, and one session's library versions, 1 to the
  * latest, which answers engine calls (core's engine.ts and remote.ts)
- * over RPC. It has no network and no bindings; everything it needs
- * comes in the call or was loaded with it.
+ * over RPC. It has no network, and one binding: the scripts' fonts
+ * (script-fonts.ts), fetched only once a story draws from them.
+ * Everything else it needs comes in the call or was loaded with it.
  */
 
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -15,6 +16,7 @@ import {
   createShaper,
   linkLibrary,
   refillLoopBudget,
+  scriptChunkName,
 } from "@vizmode/scene";
 import interBold from "./fonts/Inter-Bold.ttf";
 import interItalic from "./fonts/Inter-Italic.ttf";
@@ -26,6 +28,7 @@ import cmBold from "./fonts/NewCM10-Bold.otf";
 import cmBook from "./fonts/NewCM10-Book.otf";
 import cmItalic from "./fonts/NewCM10-BookItalic.otf";
 import versions from "./libs.js";
+import type { ScriptFontsBinding } from "./script-fonts.ts";
 import { MATH_FONTS } from "vizmode:math-fonts";
 
 const FONTS: Readonly<Record<string, ArrayBuffer>> = {
@@ -54,6 +57,15 @@ const SAFE_MATH: Math = Object.create(Math, {
   },
 }) as Math;
 
+/**
+ * The player's chunks of the scripts' fonts, by family, as this build
+ * of the viewer names them (scripts/build.ts defines it).
+ */
+declare const __VIZMODE_SCRIPT_CHUNKS__: Readonly<Record<string, string>>;
+
+/** The binding to the scripts' fonts, as the call being answered has it. */
+let fontFiles: ScriptFontsBinding | undefined;
+
 // Made on the first job that draws rather than at startup: a startup
 // that typesets would count against the isolate's one second to start,
 // and a manifest or a hook's answer needs no shaper at all.
@@ -69,6 +81,17 @@ function getShaper(): Promise<Shaper> {
         new Uint8Array(FONTS[file]!),
       ]),
     ),
+    // A script's fonts, as the players load them: the chunk of each
+    // face, fetched the first time a story draws from it and kept in
+    // this isolate from then on, so a story in English holds none.
+    loadScriptFace: async (fonts, face) => {
+      const file = __VIZMODE_SCRIPT_CHUNKS__[scriptChunkName(fonts, face)];
+      if (file === undefined || fontFiles === undefined) {
+        return null;
+      }
+      const bytes = await fontFiles.file(`/viewer/lib/${file}`);
+      return bytes === null ? null : new Uint8Array(bytes);
+    },
     loadMathModule: (specifier) => {
       const name = specifier.split("/").pop()!.replace(/\.js$/, "");
       const load = MATH_FONTS[name];
@@ -114,7 +137,9 @@ function library(version: number): Library {
   return lib;
 }
 
-export default class Engine extends WorkerEntrypoint {
+export default class Engine extends WorkerEntrypoint<{
+  readonly FONTS?: ScriptFontsBinding;
+}> {
   /** Answers at once: a load of the isolate, and nothing else. */
   ping(): { versions: number[] } {
     return { versions: versions.map(([v]) => v) };
@@ -125,10 +150,16 @@ export default class Engine extends WorkerEntrypoint {
     await getShaper();
   }
 
-  call<M extends keyof EngineCalls>(
+  async call<M extends keyof EngineCalls>(
     method: M,
     job: EngineCalls[M],
   ): Promise<EngineAnswers[M]> {
+    fontFiles = this.env.FONTS;
+    // Each job is a need for the scripts' fonts that failed to load
+    // before: they are tried again now, and never by a clock.
+    if (shaper !== undefined) {
+      (await shaper).retryFonts();
+    }
     return runCall(method, job, library, getShaper);
   }
 }

@@ -12,11 +12,12 @@
  * they are used. One that fails to arrive or to check is tried again a
  * little later; meanwhile a picture that needs it waits and the view
  * says so (playback.ts), and nothing is ever drawn without it. MathJax
- * is loaded only once a story typesets.
+ * is loaded only once a story typesets, and each face of a script's
+ * fonts only once a story draws a character from it.
  */
 
 import type { ChunkManifest, MathChunk, ShellParts } from "./parts.ts";
-import { isChunk, loadOnce, runChunk } from "./parts.ts";
+import { isChunk, loadOnce, runChunk, scriptChunkKey } from "./parts.ts";
 import { unpackFonts } from "./fonts.ts";
 import { RelaySource } from "../relay.ts";
 
@@ -86,8 +87,29 @@ const fonts = loadOnce(async () => {
   }
 });
 
+/** The faces of scripts' fonts asked for, each loaded once, by chunk. */
+const scriptFaces = new Map<string, () => Promise<Uint8Array>>();
+
 export const shellParts: ShellParts = {
   fonts,
   loadMathEngine: math,
   loadMathModule: async (specifier) => (await math()).loadMathModule(specifier),
+  // A failure is the shaper's to retry, at its next need (scene's
+  // shape.ts, retryFonts).
+  scriptFace: (scriptFonts, face) => {
+    const file = CHUNKS[scriptChunkKey(scriptFonts, face)];
+    if (file === undefined) {
+      return Promise.reject(
+        new Error(`this player has no ${scriptFonts.script} font`),
+      );
+    }
+    let load = scriptFaces.get(file);
+    if (load === undefined) {
+      // Tried again whenever the shaper asks again (its retryFonts),
+      // with no wait of the loader's own.
+      load = loadOnce(async () => new Uint8Array(await fetched(file)), 0);
+      scriptFaces.set(file, load);
+    }
+    return load();
+  },
 };

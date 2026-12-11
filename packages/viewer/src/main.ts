@@ -15,6 +15,9 @@ const mathFonts = import.meta.glob(
   "../node_modules/@mathjax/mathjax-newcm-font/mjs/svg/dynamic/*.js",
 );
 
+/** The script fonts this page has asked the server for, by file. */
+const scriptFiles = new Map<string, Promise<Uint8Array>>();
+
 const query = new URLSearchParams(location.search);
 const session =
   /\/s\/([\w-]+)/.exec(location.pathname)?.[1] ?? query.get("session") ?? "dev";
@@ -82,6 +85,27 @@ startViewer({
         }),
       ),
     ),
+  // A script's fonts, whole, as this server serves them, once the story
+  // draws from them: the shaper draws only what each may (scene's
+  // SCRIPT_FONTS), as the players' cut ones do.
+  scriptFace: (fonts, face) => {
+    const file = fonts.faces[face]!;
+    let bytes = scriptFiles.get(file);
+    if (bytes === undefined) {
+      bytes = fetch(connection.font(file)).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(
+            `the ${fonts.script} font did not load (${res.status})`,
+          );
+        }
+        return new Uint8Array(await res.arrayBuffer());
+      });
+      // A failure is the shaper's to retry, a while later.
+      bytes.catch(() => scriptFiles.delete(file));
+      scriptFiles.set(file, bytes);
+    }
+    return bytes;
+  },
   loadMathModule: (specifier) => {
     const name = specifier.split("/").pop()!;
     const key = Object.keys(mathFonts).find((k) => k.endsWith(`/${name}`));

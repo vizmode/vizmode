@@ -31,6 +31,7 @@ export * from "./png.ts";
 export * from "./scene.ts";
 export * from "./schedule.ts";
 export * from "./shape.ts";
+export { bidiLevels, visualOrder } from "./bidi.ts";
 export * from "./sound.ts";
 export * from "./space.ts";
 export * from "./std.ts";

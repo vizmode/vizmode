@@ -39,6 +39,11 @@ export interface VideoPageOptions {
    * same); each frame of the video waits until it can be drawn whole.
    */
   readonly loadMathEngine: ViewerOptions["loadMathEngine"];
+  /**
+   * Loads a face of a script's fonts once a frame draws from it
+   * (viewer.ts has the same).
+   */
+  readonly scriptFace?: ViewerOptions["scriptFace"];
   /** Where the story's narration and pictures come from. */
   readonly source: Pick<Source, "audio" | "picture">;
 }
@@ -66,6 +71,7 @@ export async function serveVideo(
     loadMathModule: o.loadMathModule,
     loadMathEngine: o.loadMathEngine,
     lazyMath: true,
+    ...(o.scriptFace === undefined ? {} : { loadScriptFace: o.scriptFace }),
   });
   const libraries = new Map<number, LibraryVersion>(
     story.libraries.map((v) => [v.version, v]),

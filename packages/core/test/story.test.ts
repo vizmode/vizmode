@@ -9,6 +9,7 @@ import {
   openingOf,
   storyFileName,
   storyPage,
+  storyScriptFaces,
   storyText,
 } from "../src/story.ts";
 
@@ -159,6 +160,50 @@ void suite("the characters a story's fonts must keep", () => {
     }
     assert.ok(!text.includes("中"), "keeps no more than any player draws");
     assert.equal(new Set(text).size, Array.from(text).length, "each once");
+  });
+
+  void test("a story in English carries no script's fonts, and one in Hebrew only Hebrew's, cut to its letters", () => {
+    assert.deepEqual(
+      storyScriptFaces(
+        storyText(bundle({ beats: [entry("b1", "Levers → force × 2")] })),
+      ),
+      [],
+    );
+    const faces = storyScriptFaces(
+      storyText(bundle({ beats: [entry("b1", "The word שלום means peace.")] })),
+    );
+    assert.deepEqual(
+      faces.map((f) => [f.fonts.name, f.face, f.text]),
+      // Its letters, and the joiners its shaping reads, which any page may hold.
+      [
+        [
+          "hebrew",
+          "sans-regular",
+          `ולםש${String.fromCharCode(0x200c, 0x200d)}`,
+        ],
+      ],
+    );
+  });
+
+  void test("the page carries the scripts' faces it is given, by script and face", () => {
+    const page = storyPage(
+      TEMPLATE,
+      bundle(),
+      {},
+      {
+        "hebrew/sans-regular": new Uint8Array([1, 2, 3]),
+      },
+    );
+    const data = JSON.parse(
+      new RegExp(`id="${STORY_ELEMENT}">(.*)</script>`).exec(page)![1]!,
+    ) as StoryPageData;
+    assert.deepEqual(data.scriptFaces, { "hebrew/sans-regular": "AQID" });
+    const plain = JSON.parse(
+      new RegExp(`id="${STORY_ELEMENT}">(.*)</script>`).exec(
+        storyPage(TEMPLATE, bundle(), {}),
+      )![1]!,
+    ) as StoryPageData;
+    assert.equal(plain.scriptFaces, undefined);
   });
 });
 
