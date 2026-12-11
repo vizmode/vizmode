@@ -38,13 +38,20 @@
 
 import type {
   AnimateStep,
+  ParamMove,
   ChangeStep,
   FlowStep,
   PlayStep,
   SetStep,
 } from "./beat.ts";
 import type { ZoomTransition } from "./beat.ts";
-import { applyChange, placeableIn, playOf, zoomOf } from "./beat.ts";
+import {
+  applyChange,
+  paramMoves,
+  placeableIn,
+  playOf,
+  zoomOf,
+} from "./beat.ts";
 import type { ImageTable, Library } from "./component.ts";
 import { arrangedItems } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
@@ -298,21 +305,38 @@ export class Player extends Timeline {
         continue;
       }
       const p = ease(s.cue.ease, raw);
-      if ("animate" in step && typeof step.to !== "boolean" && raw < 1) {
+      if ("animate" in step && raw < 1) {
         // A param caught mid-way takes its in-between value in both
         // scenes, as a plain animate to that value, which a step going
-        // there and back, or through several values, is not.
-        const from = animatedFrom(target, step.animate);
-        const partial: AnimateStep =
-          from === undefined
-            ? step
-            : { animate: step.animate, to: animateValue(step, s, from, t) };
-        const leg = from === undefined ? undefined : legOf(step, s, from, t);
-        if (leg !== undefined) {
-          legs[step.animate] = leg;
+        // there and back, or through several values, is not. A step of
+        // several params does so for each number; a true/false param,
+        // as a step of its own would, flips in the target and is live.
+        const moves = paramMoves(step);
+        let flips = false;
+        for (const move of moves) {
+          if (typeof move.to === "boolean") {
+            flips = true;
+            continue;
+          }
+          const from = animatedFrom(target, move.animate);
+          const partial: AnimateStep =
+            from === undefined
+              ? move
+              : { animate: move.animate, to: animateValue(move, s, from, t) };
+          const leg = from === undefined ? undefined : legOf(move, s, from, t);
+          if (leg !== undefined) {
+            legs[move.animate] = leg;
+          }
+          done = safeApply(done, partial, c.chapter.library);
+          target = safeApply(target, partial, c.chapter.library);
         }
-        done = safeApply(done, partial, c.chapter.library);
-        target = safeApply(target, partial, c.chapter.library);
+        if (!flips) {
+          continue;
+        }
+        for (const move of moves.filter((m) => typeof m.to === "boolean")) {
+          target = safeApply(target, move, c.chapter.library);
+        }
+        live.push({ s, p, of: itemProgress(s, t, p) });
         continue;
       }
       target = safeApply(target, step, c.chapter.library);
@@ -1970,7 +1994,7 @@ export function flowTagScene(label: string, color: string): Scene {
  * back. Undefined between stages, at rest, and for a clock's rate.
  */
 function legOf(
-  step: AnimateStep,
+  step: ParamMove,
   s: ScheduledChange,
   from: number,
   t: number,

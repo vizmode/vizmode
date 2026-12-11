@@ -5,7 +5,7 @@
  */
 
 import type {
-  AnimateStep,
+  ParamMove,
   Audience,
   Beat,
   Confidence,
@@ -3116,7 +3116,11 @@ export class Session {
     fresh: readonly Fresh[],
   ): Promise<{ beat: Beat } | { errors: string[] }> {
     const named = beat.script.flatMap((step, i) =>
-      "animate" in step && typeof step.to === "string" ? [i] : [],
+      "animate" in step &&
+      typeof step.animate === "string" &&
+      typeof step.to === "string"
+        ? [i]
+        : [],
     );
     if (named.length === 0) {
       return { beat };
@@ -3125,7 +3129,7 @@ export class Session {
     const steps = [...beat.script];
     const errors: string[] = [];
     for (const i of named) {
-      const step = steps[i] as AnimateStep;
+      const step = steps[i] as ParamMove;
       const before = await this.#folding(
         () =>
           foldBeat(

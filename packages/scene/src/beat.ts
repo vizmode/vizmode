@@ -34,6 +34,13 @@ import type {
 } from "./scene.ts";
 import { parseColor } from "./color.ts";
 import { dependencies, isExpression, parse } from "./expr.ts";
+import {
+  STEP_KEYS_NOT_READ,
+  namesIn,
+  paramsReadBy,
+  paramsReadByParam,
+  withSources,
+} from "./param-use.ts";
 import { captionOf } from "./say.ts";
 import { suggest } from "./suggest.ts";
 import type { PlaySpec } from "./sound.ts";
@@ -200,22 +207,57 @@ export interface RemoveStep extends Timing {
 export interface AnimateStep extends Timing {
   /**
    * A param to move. Everything that reads it moves with it. A clock's
-   * rate is named "t.rate": 0.1 is slow motion, 0 freezes it.
+   * rate is named "t.rate": 0.1 is slow motion, 0 freezes it. Several
+   * at once are written name to value, {"a": 1, "b": 0.5}, and then
+   * there is no "to": each moves as a step of its own with this one's
+   * timing would, together (#178).
    */
-  readonly animate: string;
+  readonly animate: string | Readonly<Record<string, number | boolean>>;
   /**
    * Where it goes. A list of numbers goes through each in turn, one
    * stage per value: on the words of an "at" list, one word each, or
    * spread evenly over the step's span. "@owl.prov" names a point: the
    * param goes to where the node riding a path by it comes nearest that
    * point, which a session works out and stores as the number before
-   * the beat is folded.
+   * the beat is folded. Absent when "animate" names several.
    */
-  readonly to: number | boolean | readonly number[] | `@${string}`;
+  readonly to?: number | boolean | readonly number[] | `@${string}`;
   /** Goes to "to" and comes back to where it was: a flick, a nod. */
   readonly back?: boolean;
   /** How many times it goes there and back; implies "back". */
   readonly times?: number;
+}
+
+/** One param an animate moves, written as a step that moves it alone. */
+export interface ParamMove extends AnimateStep {
+  readonly animate: string;
+  readonly to: number | boolean | readonly number[] | `@${string}`;
+}
+
+/**
+ * The params an animate moves, each as a step that moved it alone with
+ * the same timing would: the step itself when it names one.
+ */
+export function paramMoves(step: AnimateStep): readonly ParamMove[] {
+  if (typeof step.animate === "string") {
+    return [step as ParamMove];
+  }
+  const { animate, to: _to, ...timing } = step;
+  return Object.entries(animate).map(([name, to]) => ({
+    ...timing,
+    animate: name,
+    to,
+  }));
+}
+
+/** How a step moves param `name` (or a clock's "t.rate"), if it does. */
+export function moveOf(
+  step: Step | undefined,
+  name: string,
+): ParamMove | undefined {
+  return step !== undefined && "animate" in step
+    ? paramMoves(step).find((m) => m.animate === name)
+    : undefined;
 }
 
 export interface CameraStep extends Timing {
@@ -389,7 +431,8 @@ export interface Cue {
   readonly stagger: Stagger | null;
   /** The nodes the change touches; empty for a param or the camera. */
   readonly nodes: readonly string[];
-  readonly param?: string;
+  /** For an animate, the params it moves, or "t.rate" for a clock's rate. */
+  readonly params?: readonly string[];
   readonly camera?: boolean;
   /** A play step: its items are notes, which sound until the next begins. */
   readonly play?: boolean;
@@ -520,7 +563,9 @@ export function describeStep(step: Step, index: number): string {
       .join(", ")})`;
   }
   if ("animate" in step) {
-    return `${n} (animate "${step.animate}")`;
+    return `${n} (animate ${paramMoves(step)
+      .map((m) => `"${m.animate}"`)
+      .join(", ")})`;
   }
   if ("focus" in step) {
     return `${n} (focus${
@@ -572,9 +617,7 @@ export function addedName(item: AddItem): string {
 }
 
 /** The values an animate goes to, in order: one, or each of several. */
-export function animateTargets(
-  step: AnimateStep,
-): readonly (number | boolean)[] {
+export function animateTargets(step: ParamMove): readonly (number | boolean)[] {
   return typeof step.to === "object"
     ? step.to
     : typeof step.to === "string"
@@ -822,6 +865,136 @@ function withoutPlace(n: SceneNode): SceneNode {
 }
 
 /**
+ * The scene with the params it drops said (#178). A beat that opens a
+ * scene drops every param that nothing in the scene reads: no node it
+ * carries, no step of the beat, and no derived param or integral's rate
+ * that those read; the beat's own declarations it keeps, as declared.
+ * A param that scrubs the story is the story's measure, never one
+ * scene's, and stays. Any later beat that declares or reads a dropped
+ * param takes it back.
+ *
+ * A dropped param keeps its value: a beat committed before scenes
+ * dropped params may read one again without declaring it, and must
+ * draw as it did. What dropping changes is what the readout shows: a
+ * declaration replaces a param whether or not it was dropped. What
+ * reads a param is read generously (`namesIn`), so a param anything
+ * might read is kept.
+ */
+function paramsInUse(scene: Scene, beat: Beat): Scene {
+  const opens = beat.scene !== undefined;
+  if (!opens && scene.dropped === undefined) {
+    return scene;
+  }
+  const used = new Set<string>(Object.keys(beat.params ?? {}));
+  for (const step of beat.script) {
+    if (isSay(step)) {
+      continue;
+    }
+    const read = Object.fromEntries(
+      Object.entries(step).filter(([k]) => !STEP_KEYS_NOT_READ.has(k)),
+    );
+    if ("animate" in step) {
+      delete read["animate"];
+      for (const move of paramMoves(step)) {
+        used.add(String(move.animate).replace(/\.rate$/, ""));
+      }
+    }
+    namesIn(read, used);
+  }
+  if (opens) {
+    for (const node of scene.nodes) {
+      namesIn(node, used);
+    }
+  }
+  const live = withSources(used, scene.params);
+  const dropped = (
+    opens ? Object.keys(scene.params) : (scene.dropped ?? [])
+  ).filter(
+    (name) =>
+      name in scene.params && !live.has(name) && !isScrub(scene.params[name]),
+  );
+  const { dropped: _was, ...rest } = scene;
+  return dropped.length === 0 ? rest : { ...rest, dropped: dropped.sort() };
+}
+
+/**
+ * Nodes a scene's opening carries that read a param there is none of,
+ * which a beat since removed (#178): each an error naming the node, as
+ * the scene opens, and the declaration that would bring the param back.
+ */
+function carriedReads(scene: Scene, library: Library): BeatIssue[] {
+  const out: BeatIssue[] = [];
+  for (const node of scene.nodes) {
+    for (const name of paramsReadBy(node, library)) {
+      if (!(name in scene.params)) {
+        out.push({
+          message: `scene: "${node.id}", carried into this scene, reads param "${name}", which a beat since removed ("${name}": null); declare "${name}" again in this beat's "params", or leave "${node.id}" out of "carry"`,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The scene at the beat's end without the params the beat removes
+ * (#178), and an issue for each thing that still reads one then: a node
+ * a step of the beat adds, named with that step; one carried into the
+ * scene, or on screen since an earlier beat; or another param. A param
+ * goes as the beat ends, so the steps before may take its readers away.
+ */
+function removeParams(
+  scene: Scene,
+  removing: readonly string[],
+  of: {
+    readonly beat: Beat;
+    readonly start: Scene;
+    readonly adds: readonly { step: number; id: string }[];
+    readonly library: Library;
+    readonly issues: BeatIssue[];
+  },
+): Scene {
+  const { beat, start, adds, library, issues } = of;
+  const gone = new Set(removing);
+  for (const node of scene.nodes) {
+    const read = paramsReadBy(node, library);
+    for (const name of removing.filter((n) => read.has(n))) {
+      const added = adds.findLast((a) => a.id === node.id);
+      if (added !== undefined) {
+        issues.push({
+          step: added.step,
+          message: `${describeStep(beat.script[added.step]!, added.step)}: "${node.id}" reads param "${name}", which this beat removes ("${name}": null) as it ends; remove "${node.id}" in a later step, or keep "${name}"`,
+        });
+        continue;
+      }
+      const carried =
+        beat.scene !== undefined && start.nodes.some((n) => n.id === node.id);
+      issues.push({
+        message: `params.${name}: null removes "${name}" as the beat ends, but "${node.id}"${carried ? ", carried into this scene," : ""} still reads it then; remove "${node.id}" in a step${carried ? `, or leave it out of "carry"` : ""}, or keep "${name}"`,
+      });
+    }
+  }
+  for (const [other, def] of Object.entries(scene.params)) {
+    if (gone.has(other)) {
+      continue;
+    }
+    for (const name of paramsReadByParam(def).filter((n) => gone.has(n))) {
+      issues.push({
+        message: `params.${name}: null removes "${name}", but param "${other}" reads it; remove "${other}" too, or keep "${name}"`,
+      });
+    }
+  }
+  const params = Object.fromEntries(
+    Object.entries(scene.params).filter(([name]) => !gone.has(name)),
+  );
+  const dropped = (scene.dropped ?? []).filter((name) => !gone.has(name));
+  const { dropped: _was, ...rest } = scene;
+  return dropped.length === 0
+    ? { ...rest, params }
+    : { ...rest, params, dropped };
+}
+
+/**
  * Folds a beat over the scene it starts from. Structural problems (an
  * unknown node, a duplicate id, a word that is not in its line) become
  * issues naming the step; the step is skipped and folding goes on, so
@@ -851,6 +1024,9 @@ export function foldBeat(
     const { titled: _t, titleCarried: _c, ...rest } = scene;
     scene = { ...rest, nodes: rest.nodes.filter((n) => n.id !== TITLE) };
   }
+  // A param the beat removes goes as the beat ends, once its steps have
+  // taken away what read it, and is checked there (#178).
+  const removing: string[] = [];
   if (beat.params !== undefined) {
     const params: Record<string, ParamDef> = { ...scene.params };
     for (const [name, def] of Object.entries(beat.params)) {
@@ -859,7 +1035,9 @@ export function foldBeat(
           message: `params: "${name}" is not a valid name; use letters, digits and _`,
         });
       } else if (def === null) {
-        delete params[name];
+        if (name in params) {
+          removing.push(name);
+        }
       } else {
         const was = params[name];
         if (
@@ -880,6 +1058,10 @@ export function foldBeat(
       }
     }
     scene = { ...scene, params };
+  }
+  scene = paramsInUse(scene, beat);
+  if (beat.scene !== undefined) {
+    issues.push(...carriedReads(scene, library));
   }
   const start = scene;
   const lines: Line[] = [];
@@ -1018,6 +1200,15 @@ export function foldBeat(
     scene = next.scene;
     states.push(scene);
   });
+  if (removing.length > 0) {
+    scene = removeParams(scene, removing, {
+      beat,
+      start,
+      adds,
+      library,
+      issues,
+    });
+  }
   const zoom = zoomScene(beat, prev, states, scene, issues);
   return {
     script: beat.script,
@@ -1806,6 +1997,34 @@ function restorePart(
  * at its new rate.
  */
 function animateParam(scene: Scene, step: AnimateStep): Scene {
+  if (typeof step.animate === "object" && step.animate !== null) {
+    const several = `{"animate": {"a": 1, "b": 0.5}}`;
+    if (step.to !== undefined) {
+      throw new BeatError(
+        `"animate" names its params with their values, ${several}, so it takes no "to"; to move one param, write {"animate": "a", "to": 1}`,
+      );
+    }
+    const moves = paramMoves(step);
+    if (moves.length === 0) {
+      throw new BeatError(
+        `"animate" names no param; give each its value, ${several}`,
+      );
+    }
+    const many = moves.find(
+      (m) => typeof m.to !== "number" && typeof m.to !== "boolean",
+    );
+    if (many !== undefined) {
+      throw new BeatError(
+        `"animate" gives "${many.animate}" ${JSON.stringify(many.to)}, but a step of several params gives each one value, a number or true/false; to go through several values, or to a point, give "${many.animate}" a step of its own`,
+      );
+    }
+    return moves.reduce(moveParam, scene);
+  }
+  return moveParam(scene, step as ParamMove);
+}
+
+/** The scene after one param's move, as {@link animateParam} says. */
+function moveParam(scene: Scene, step: ParamMove): Scene {
   const rate = step.animate.endsWith(".rate");
   const name = rate ? step.animate.slice(0, -".rate".length) : step.animate;
   const def = scene.params[name];
@@ -2384,6 +2603,9 @@ function setNode(n: SceneNode, step: SetStep, library: Library): SceneNode {
 }
 
 function addHint(scene: Scene, id: string): string {
+  if (id in scene.params) {
+    return `; "${id}" is a param, which an animate moves: {"animate": {"${id}": 1}, "at": "word", "ease": "snap"} sets it at once on its word, and names several as readily`;
+  }
   const hint = suggest(
     id,
     scene.nodes.map((n) => n.id),
@@ -2492,7 +2714,10 @@ function animateCue(
   previousChange: number | null,
   lines: ReadonlyMap<string, Line>,
 ): Omit<Cue, "nodes"> {
-  const count = typeof step.to === "object" ? step.to.length : undefined;
+  const count =
+    typeof step.to === "object" && step.to !== null
+      ? step.to.length
+      : undefined;
   let start: Anchor;
   let starts: Anchor[] | undefined;
   if (words === undefined) {
@@ -2553,7 +2778,7 @@ function animateCue(
     ease: step.ease ?? "smooth",
     style: step.style,
     stagger: null,
-    param: step.animate,
+    params: paramMoves(step).map((m) => m.animate),
     ...(times === undefined ? {} : { times }),
     ...(count === undefined
       ? {}

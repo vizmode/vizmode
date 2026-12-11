@@ -2551,3 +2551,51 @@ Three needs Callouts could not express, from the reports: revealing labels one a
 - **Pictures redrawn** (`r2-*.png`): the slits clean, with "source" straight; chambers, truss and bowline as before.
 - **Regression sample, again:** the 238 beats drafted on main and the branch: 2,410 node boxes, none moved; no warning added or removed. And, finer, every Callouts label's words, leader and dot at each beat's end (651 of them): none moved.
 - **Checks:** pnpm build, check and lint exit 0. The unit suite ran 3,463 tests: 3,460 passed, 1 skipped, and 2 in `cli.test.ts` were cancelled at its 120-second limit on the loaded machine; alone it passes 6 of 6.
+
+## Params scoped to the scene that reads them, removal at the beat's end, and several params in one step (#178; 2026-12-11)
+
+From 13 agents' feedback (5 of 13): params pile up across scenes (20 to 40 in a readout); removing one is checked at the beat's start; a carried node whose param was removed is undefined; and there is no way to set several params at once on a word, a short "over" tripping the warning. The issue's "params can't change beside checked" is gone with drafts (#209).
+
+**Verified first, on main:** a beat with `"params": {"x": null}` that removes the node reading x was refused ("at the start of the beat: node "d": reads unknown param "x""), so the wrong one was the first case, not the reverse. Adding a reader after the removal was refused too, rightly, with the same evaluator message.
+
+**A. A new scene drops the params nothing in it reads** (`paramsInUse`, beat.ts; `param-use.ts`).
+- A beat that opens a scene drops every param that no carried node, no step of that beat and no derived param or integral's rate those read names. The beat's own declarations stay. A param that scrubs the story is the story's measure, not a scene's, and never drops.
+- What reads a param is read generously, every identifier in a node's or step's strings (`namesIn`), so a Plot's formula `"k * x^2"` keeps k and x. The readout also keeps one the drawing reads after all (`frame.paramsRead`), for a component that reads a param by a name written in its own source.
+- **The rule chosen for committed stories: a dropped param keeps its value.** `Scene.dropped` lists it, the readout leaves it out, and a later beat that declares it starts it afresh. A beat that reads one without declaring it takes it back as it stood. Neither alternative the brief offered held up:
+  - "A param read later is not dropped" needs the fold of one beat to look at the beats after it. Appending a beat would then change how earlier ones fold.
+  - "Only for beats committed after this ships" needs a version on every beat, and a second rule kept forever.
+  - Four of the 43 local stories rely on carry: 12 params read undeclared in a later scene after the scene before dropped them (8049 b5, seven of them; 78ee b6; 2c1a b5, four). The values are kept, so these draw as before with no special case. Dropping cannot change any frame, by construction: no value changes, only what the author is shown.
+- **The readout** lists only the scene's params. The scene line says `· dropped as it opened, read by nothing here: lr, unused (declare one to use it again)`, naming 6 and then "and N more".
+
+**B. Removal goes as the beat ends** (`removeParams`). `null` keeps the param through the beat's steps and removes it from the scene the next beat starts from. The beat's steps may take its readers away first.
+- At the end, a node still reading it is an error. One a step added is named with that step; one carried into the scene is named as carried. A derived param that reads it is an error too.
+- "At the step that does it" is the beat's end, since params are declared by beat, not by step. Moving the removal earlier, to after the last reader goes, changes nothing anyone can see.
+- A node called back by "carry" from an earlier scene that reads a param removed since is an error at the opening (`carriedReads`), naming the node and the declaration that brings the param back. On main that was the evaluator's bare "reads unknown param".
+- The readers are read exactly (`paramsReadBy`: expressions, drag, click, orbit, "along", a control's "param"), so the check never refuses on a label that only spells a param's name. A formula string is left to the evaluator, which still refuses it.
+
+**C. One animate step moves several params:** `{"animate": {"a": 1, "b": 0.5}, "at": "word", "ease": "snap"}`.
+- The manual teaches params as moved by animate, never set, and an object of name to value reads like "params" in scene_frame and "versions", so it is the shape a model guesses. `{"set": {"params": …}}` would make set name something other than nodes.
+- An instant change is "ease": "snap", which already exists and never warns. Without it, the params move together over the line.
+- Each param moves as a step of its own with the same timing would (`paramMoves`, `moveOf`), so a node reading several eases as it would for one. The cue carries `params` in place of `param`.
+- Each value is one number or true/false. A list, a point or "to" beside the object is refused, saying to give that param a step of its own.
+- Errors that teach the shape:
+  - the short-span warning now ends "to set it (them) at once on the word, with no motion, give it "ease": "snap" instead of "over"";
+  - a `set` naming a param says an animate moves it;
+  - a `set` given an object shows the several-params form.
+
+**Docs.**
+- The manual: null "removes it as the beat ends"; "A new scene drops the params nothing in it reads; declare one again to use it." replaces "Params last across scenes until removed."; and the animate line gains the several-params form. Two nearby sentences were tightened. It is 44,871 characters (44,734 before; budget 45,000).
+- The detail is in the interaction guide's PARAMS and the motion guide's ANIMATING.
+
+**Regression sample:** all 238 committed beats of the 43 local sessions, copied into a temporary home, on main and on the branch (scratch harness `replay.ts`, adapted from i194's `zz-layout.ts`).
+- For each beat it recorded the end frame's marks hash, a 6-frame film's PNG hash, the params, and the draft-in-place result.
+- All 238 end frames and all 238 films are identical. No error or warning was added or removed, and every beat drafts as before.
+- Params per scene (the 117 scenes with any): mean 2.6 → 1.4, max 14 → 9. The largest falls: 13 → 1 (8049 "detector"), 9 → 2 (2c1a "pellet"), 14 → 4 (8049 "strain map"), 11 → 4 (bd62 "billboards").
+
+**Tests:**
+- scene/test/scoped-params.test.ts, 13: what a new scene keeps and drops, values kept, taken back on read or declaration; removal at the end with each kind of reader named; several params as one cue, equal to separate steps, and the errors.
+- host-local/test/scoped-params.test.ts, 5: the readout and scene line, an undeclared read in a later scene drawing at the kept value, remove-then-null through a session, a snap of two params on a word with no warning and the short-span warning's advice, and two params easing together.
+- core beat-shape.test.ts, 1: the several-params form passes the shape check, "to" beside it is refused, and a `set` given params shows the form.
+- idioms.test.ts reads `cue.params`.
+
+**Checks:** pnpm build, check and lint exit 0. The unit suite ran 3,502 tests: 3,500 passed, 1 skipped, and 1 failed, `mcp/test/import.test.ts`'s "limits attempts without the token", which touches nothing here; alone, its file passes 17 of 17. The shape test was added after that run; its file passes 25 of 25. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
