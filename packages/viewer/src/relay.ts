@@ -578,33 +578,27 @@ export async function chunksArrived(): Promise<void> {
   }
 }
 
-/** How long to wait before each further try of a chunk that failed. */
-const CHUNK_RETRIES = [500, 2000];
-
 /**
- * Fetches a chunk, trying again after a moment if it fails; a try after
- * a failure bypasses the browser's cache, in case what it kept is
- * broken. One fetch per address serves the whole page, and a failure is
- * forgotten, so a later call tries afresh.
+ * Fetches a chunk. A fetch that fails is made once more at once, past
+ * the browser's cache, in case what it kept is broken, as Chrome's
+ * cache can be when two frames ask for one large file together
+ * (ERR_CACHE_WRITE_FAILURE). Past that the chunk has failed, as state,
+ * with no wait and no further try of its own (#211): a later call, at
+ * the next real need for it, tries afresh. One fetch per address serves
+ * the whole page.
  */
-export function fetchChunk(
-  url: string,
-  retries: readonly number[] = CHUNK_RETRIES,
-): Promise<ArrayBuffer> {
+export function fetchChunk(url: string): Promise<ArrayBuffer> {
   let p = fetched.get(url);
   if (p === undefined) {
     p = (async () => {
       let last: unknown;
-      for (let i = 0; i <= retries.length; i++) {
-        if (i > 0) {
-          await new Promise((done) => setTimeout(done, retries[i - 1]));
-        }
+      for (const cache of ["default", "reload"] as const) {
         try {
           // Ahead of the narration a page loads at the same time: the
           // picture waits on a chunk, and the voice only once played.
           const res = await fetch(url, {
             priority: "high",
-            ...(i === 0 ? {} : { cache: "reload" as const }),
+            ...(cache === "default" ? {} : { cache }),
           });
           if (!res.ok) {
             throw new Error(`${res.status}`);

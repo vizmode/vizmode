@@ -288,11 +288,11 @@ void suite("shaping a script", () => {
     assert.equal(asked, tries);
     // The connection's return, or a new turn, is the need that does.
     online = true;
-    assert.equal(shaper.retryFonts(), true);
+    assert.equal(shaper.retryFailed(), true);
     const drawn = await settled("Shalom שלום");
     assert.equal(drawn.unloaded, undefined);
     assert.equal(drawn.glyphs.length, 10);
-    assert.equal(shaper.retryFonts(), false, "nothing failed is left");
+    assert.equal(shaper.retryFailed(), false, "nothing failed is left");
   });
 
   void test("without a way to load a script's fonts, its letters are missing", async () => {

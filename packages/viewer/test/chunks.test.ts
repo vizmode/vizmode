@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { suite, test } from "node:test";
+import { mock, suite, test } from "node:test";
 import { packFonts, unpackFonts } from "../src/chunks/fonts.ts";
 import { isChunk, loadOnce } from "../src/chunks/parts.ts";
 import { chunkFile, chunksArrived, fetchChunk } from "../src/relay.ts";
@@ -60,24 +60,31 @@ void suite("the player's chunks", () => {
     assert.throws(() => unpackFonts(new ArrayBuffer(2)), /damaged/);
   });
 
-  void test("a load is shared, kept once it succeeds, and tried again after a pause once it fails", async () => {
+  void test("a load is shared, kept once it succeeds, and once it fails tried again only when asked, at once (#211)", async () => {
     let calls = 0;
     let fail = true;
-    const load = loadOnce(() => {
-      calls++;
-      return fail ? Promise.reject(new Error("no")) : Promise.resolve(calls);
-    }, 30);
-    await Promise.all([
-      assert.rejects(load(), /no/),
-      assert.rejects(load(), /no/),
-    ]);
-    assert.equal(calls, 1, "one try for both");
-    fail = false;
-    const started = Date.now();
-    assert.equal(await load(), 2);
-    assert.ok(Date.now() - started >= 25, "not at once after a failure");
-    assert.equal(await load(), 2, "kept");
-    assert.equal(calls, 2);
+    const timers = mock.method(globalThis, "setTimeout");
+    try {
+      const load = loadOnce(() => {
+        calls++;
+        return fail ? Promise.reject(new Error("no")) : Promise.resolve(calls);
+      });
+      await Promise.all([
+        assert.rejects(load(), /no/),
+        assert.rejects(load(), /no/),
+      ]);
+      assert.equal(calls, 1, "one try for both");
+      // Nothing tries again of its own.
+      await new Promise<void>((done) => setImmediate(done));
+      assert.equal(calls, 1, "no try of its own");
+      fail = false;
+      assert.equal(await load(), 2, "asked again: tried at once");
+      assert.equal(await load(), 2, "kept");
+      assert.equal(calls, 2);
+      assert.equal(timers.mock.callCount(), 0, "no timer set");
+    } finally {
+      timers.mock.restore();
+    }
   });
 });
 
@@ -96,37 +103,43 @@ void suite("a page fetching chunks for its frames", () => {
     }) as typeof fetch;
     try {
       const url = "https://vizmode.ai/viewer/lib/math-1111111111111111.js";
-      const [a, b] = await Promise.all([
-        fetchChunk(url, [1]),
-        fetchChunk(url, [1]),
-      ]);
+      const [a, b] = await Promise.all([fetchChunk(url), fetchChunk(url)]);
       assert.deepEqual([...new Uint8Array(a)], [7, 8]);
       assert.equal(a, b, "one fetch for both frames");
       assert.equal(asked.length, 2);
       assert.equal(asked[1]?.cache, "reload", "the retry bypasses the cache");
-      await fetchChunk(url, [1]);
+      await fetchChunk(url);
       assert.equal(asked.length, 2, "kept for the page");
     } finally {
       globalThis.fetch = real;
     }
   });
 
-  void test("a chunk that never arrives fails, and is tried afresh next time", async () => {
-    let calls = 0;
-    globalThis.fetch = () => {
-      calls++;
+  void test("a chunk that never arrives fails at once, with no clock, and is tried afresh when next asked for (#211)", async () => {
+    const asked: (RequestInit | undefined)[] = [];
+    globalThis.fetch = ((_url: string, init?: RequestInit) => {
+      asked.push(init);
       return Promise.resolve(new Response("gone", { status: 404 }));
-    };
+    }) as typeof fetch;
+    const timers = mock.method(globalThis, "setTimeout");
     try {
       const url = "https://vizmode.ai/viewer/lib/math-2222222222222222.js";
       await assert.rejects(
-        fetchChunk(url, [1, 1]),
+        fetchChunk(url),
         /did not load: math-2222222222222222\.js \(404\)/,
       );
-      assert.equal(calls, 3);
-      await assert.rejects(fetchChunk(url, []));
-      assert.equal(calls, 4, "a failure is not kept");
+      assert.deepEqual(
+        asked.map((i) => i?.cache),
+        [undefined, "reload"],
+        "once, and once more at once past the cache",
+      );
+      await new Promise<void>((done) => setImmediate(done));
+      assert.equal(asked.length, 2, "no try of its own");
+      await assert.rejects(fetchChunk(url));
+      assert.equal(asked.length, 4, "a failure is not kept");
+      assert.equal(timers.mock.callCount(), 0, "no timer set");
     } finally {
+      timers.mock.restore();
       globalThis.fetch = real;
     }
   });
@@ -137,7 +150,6 @@ void suite("a page fetching chunks for its frames", () => {
     try {
       const chunk = fetchChunk(
         "https://vizmode.ai/viewer/lib/math-3333333333333333.js",
-        [],
       );
       let after = false;
       const narration = chunksArrived().then(() => (after = true));
