@@ -45,14 +45,14 @@ export interface SessionStore {
   /** Replaces what is pending, whole; an empty record clears it. */
   savePending?(pending: Readonly<Record<string, string>>): Promise<void>;
   /**
-   * The beat the latest check checked, which scene_beat with "checked"
-   * commits, kept beside what is pending and for the same reason: a
-   * host without these keeps it in memory only, and a check from before
-   * the server started is gone.
+   * The checks the story holds, oldest first, whose beats scene_beat
+   * with "checked" commits, kept beside what is pending and for the
+   * same reason: a host without these keeps them in memory only, and a
+   * check from before the server started is gone.
    */
-  loadChecked?(): Promise<CheckedBeat | null>;
-  /** Replaces the latest check's beat; null forgets it. */
-  saveChecked?(checked: CheckedBeat | null): Promise<void>;
+  loadChecks?(): Promise<readonly CheckedBeat[]>;
+  /** Replaces the checks held, whole; an empty list forgets them. */
+  saveChecks?(checks: readonly CheckedBeat[]): Promise<void>;
 }
 
 /** Pushes committed changes to every viewer of the session. */

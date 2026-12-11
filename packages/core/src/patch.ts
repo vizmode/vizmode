@@ -13,8 +13,8 @@
  *
  * A patch's edits apply to the beat as committed, never to a version a
  * check tried, so a commit after a check sends the same edits. Edits
- * beside `"checked": true` are another thing: they change the beat the
- * latest check sent (session.ts's CheckedBeat), through editBeat here.
+ * beside `"checked"` are another thing: they change the beat the check
+ * it names sent (session.ts's CheckedBeat), through editBeat here.
  */
 
 import type { Beat } from "@vizmode/scene/fold";

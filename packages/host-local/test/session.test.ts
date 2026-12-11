@@ -1116,7 +1116,11 @@ void suite("Editing committed beats", () => {
     assert.deepEqual(r.ok ? [] : r.errors, []);
     assert.ok(r.ok);
     assert.equal(r.beat, "b1");
-    assert.deepEqual(r.replaced, { later: ["b2", "b3"], carried: false });
+    assert.deepEqual(r.replaced, {
+      later: ["b2", "b3"],
+      carried: false,
+      beats: ["b1", "b2", "b3"],
+    });
     assert.deepEqual(
       s.record.beats.map((b) => b.id),
       ["b1", "b2", "b3"],
@@ -1222,7 +1226,11 @@ void suite("Editing committed beats", () => {
     assert.deepEqual(r.ok ? [] : r.errors, []);
     assert.ok(r.ok);
     assert.equal(r.beat, "b1");
-    assert.deepEqual(r.replaced, { later: ["b2", "b3"], carried: false });
+    assert.deepEqual(r.replaced, {
+      later: ["b2", "b3"],
+      carried: false,
+      beats: ["b1", "b2", "b3"],
+    });
     // The same beat as one sent whole, its ids and lines as they were.
     const whole = await threeBeats();
     const sentWhole = await whole.s.submit({
@@ -1420,6 +1428,7 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     assert.deepEqual(scriptOnly.ok ? scriptOnly.replaced : null, {
       later: ["b2", "b3"],
       carried: false,
+      beats: ["b1", "b2", "b3"],
     });
     assert.deepEqual(s.record.beats[0]!.beat.library, { Disc: disc("teal") });
     assert.deepEqual(
@@ -1438,6 +1447,7 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     assert.deepEqual(r.ok ? r.replaced : null, {
       later: ["b2", "b3"],
       carried: true,
+      beats: ["b1", "b2", "b3"],
     });
     assert.deepEqual(
       s.record.beats.map((b) => b.library),
@@ -2035,7 +2045,7 @@ void suite("Components pending from checks", () => {
     assert.equal(s.componentStates(), "components: Disc committed");
   });
 
-  void test('a new component that compiled in a refused check is kept for its retry with "checked": true, and says so', async () => {
+  void test('a new component that compiled in a refused check is kept for its retry with "checked" and its id, and says so', async () => {
     const { s } = await session();
     // Disc compiles; the beat is refused for a prop out of range.
     const refused = await s.check({
@@ -2047,8 +2057,8 @@ void suite("Components pending from checks", () => {
     });
     assert.equal(refused.ok, false);
     assert.deepEqual(s.pending(), []);
-    const held =
-      'components: Disc kept for "checked": true (the call that sent it was refused, so it is not pending, but the checked beat holds its source as sent: "checked": true, with "edits" to fix that beat, keeps it without sending it again; a beat sent whole instead must send its whole source again)';
+    const id = refused.check;
+    const held = `components: Disc kept for "checked": "${id}" (the call that sent it was refused, so it is not pending, but check ${id} holds its source as sent: "checked": "${id}", with "edits" to fix that beat, keeps it without sending it again; a beat sent whole instead must send its whole source again)`;
     assert.equal(s.componentStates(), held);
     assert.doesNotMatch(s.componentStates(), /not kept/);
     // A beat sent whole is told both ways to go on.
@@ -2056,12 +2066,14 @@ void suite("Components pending from checks", () => {
       errorsOf(
         await s.submit({ script: [{ say: "A disc." }, disc("a")] }),
       ).join("\n"),
-      /so send its whole source in "library"; or, to fix the beat the last scene_check sent, which holds Disc as sent, send "checked": true with "edits" to it instead of a whole beat/,
+      new RegExp(
+        `so send its whole source in "library"; or, to fix the beat check ${id} holds, which holds Disc as sent, send "checked": "${id}" with "edits" to it instead of a whole beat`,
+      ),
     );
     assert.equal(s.componentStates(), held);
     // As it says, the retry keeps Disc without its source.
     const fixed = await s.check({
-      checked: true,
+      checked: id,
       edits: [{ old: '"r": -1', new: '"r": 0.5' }],
     });
     assert.ok(fixed.ok, fixed.ok ? "" : fixed.errors.join("\n"));
@@ -2071,17 +2083,24 @@ void suite("Components pending from checks", () => {
     );
   });
 
-  void test("a component a refused check sent is no longer kept for a retry once another check is the latest", async () => {
+  void test("a component a refused check sent is kept for a retry while that check stands, and no longer once it does not", async () => {
     const { s } = await session();
-    await s.check({
+    const refused = await s.check({
       library: { Disc: COMPONENT },
       script: [
         { say: "A disc." },
         { add: { id: "a", use: "Disc", props: { r: -1 } } },
       ],
     });
-    assert.match(s.componentStates(), /Disc kept for "checked": true/);
+    const kept = new RegExp(
+      `^components: Disc kept for "checked": "${refused.check}"`,
+    );
+    assert.match(s.componentStates(), kept);
+    // Another check leaves it held, and standing: its id still takes it.
     await s.check({ script: [{ say: "Nothing." }] });
+    assert.match(s.componentStates(), kept);
+    // A beat committed after it leaves it stale, and nothing holds Disc.
+    assert.ok((await s.submit({ script: [{ say: "Nothing." }] })).ok);
     assert.equal(
       s.componentStates(),
       "components: Disc not kept (the call that sent it was refused, and a refused call keeps nothing; send its whole source again)",

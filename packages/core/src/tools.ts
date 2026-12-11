@@ -37,6 +37,7 @@ import {
 import type { ExportKind, FeedbackReach } from "./primer.ts";
 import type { FeedbackSink, SessionStore, ViewerVoice } from "./host.ts";
 import type {
+  Behind,
   CheckBasis,
   FromCheck,
   ResetResult,
@@ -48,6 +49,7 @@ import {
   beatsStamp,
   playbackTimes,
   playedBeats,
+  quotedLine,
   replyViews,
   savePrefs,
   sharedTransport,
@@ -394,13 +396,13 @@ const beatInput = (pronounce: string) =>
         .array(EDIT)
         .optional()
         .describe(
-          'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings and the order of an object\'s keys are ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. With "checked": true instead, changes to the beat the last scene_check sent.',
+          'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings and the order of an object\'s keys are ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. With "checked" instead, changes to the beat that check sent.',
         ),
       checked: z
-        .boolean()
+        .union([z.string(), z.boolean()])
         .optional()
         .describe(
-          'true for the beat the last scene_check sent, instead of sending it again: scene_beat commits it, scene_check checks it again. "edits" change it first; "library" and "story" may come too. Refused, saying why, if anything was committed since that check.',
+          'A check\'s id, as its scene_check answer gives it ("c3f9a2b"), for the beat that check sent, instead of sending it again: scene_beat commits exactly that beat, scene_check checks it again. true stands for the latest check, and is refused when a check ran after this call arrived. "edits" change the beat first; "library" and "story" may come too. Refused, saying why, if anything was committed since that check.',
         ),
     })
     // Unknown keys go through to the beat's own check, which names them
@@ -518,19 +520,88 @@ function checkedAgainst(basis: CheckBasis): string {
   return `checked ${where}${lost}`;
 }
 
-/** What a beat taken from the last check was, for a readout. */
+/** What a beat taken from a held check was, for a readout. */
 function fromCheckWhat(from: FromCheck): string {
   return from.edits === 0
-    ? "the beat the last scene_check sent"
-    : `the beat the last scene_check sent, with ${from.edits} ${from.edits === 1 ? "edit" : "edits"}`;
+    ? `check ${from.id}'s beat`
+    : `check ${from.id}'s beat, with ${from.edits} ${from.edits === 1 ? "edit" : "edits"}`;
 }
 
-/** A commit's words for a beat taken from the last check, if it was. */
+/**
+ * A commit's words for a beat taken from a held check, if it was, with
+ * its first line, so a commit of another beat than the one meant shows
+ * at once (#185).
+ */
 function fromCheckNote(from: FromCheck | undefined): string {
-  return from === undefined ? "" : ` It is ${fromCheckWhat(from)}.`;
+  if (from === undefined) {
+    return "";
+  }
+  const line =
+    from.line === undefined
+      ? ", which has no narration"
+      : `, which begins "${quotedLine(from.line)}"`;
+  return ` It is ${fromCheckWhat(from)}${line}.`;
 }
 
-/** How a check that passed is committed without sending it again. */
+/**
+ * A replacement's words for where the story stands after it: every beat
+ * and the latest, so a readout after one is never read as the story
+ * ending at the beat replaced (#186).
+ */
+function storyNow(beats: readonly string[] | undefined): string {
+  if (beats === undefined || beats.length === 0) {
+    return "";
+  }
+  return beats.length === 1
+    ? ` ${beats[0]} is the story's only beat.`
+    : ` The story is ${beats[0]} to ${beats.at(-1)}, and ${beats.at(-1)} is the latest.`;
+}
+
+/**
+ * The note that calls sent beside one wait behind it, so its answer is
+ * the story before they run: a batch runs in an order its author cannot
+ * see (#185, #186).
+ */
+function behindNote(r: Behind): string[] {
+  const behind = r.behind ?? [];
+  if (behind.length === 0) {
+    return [];
+  }
+  const counts = (["scene_beat", "scene_check"] as const)
+    .map((tool) => [tool, behind.filter((t) => t === tool).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([tool, n]) => (n === 1 ? `a ${tool}` : `${n} ${tool} calls`));
+  const list =
+    counts.length === 1 ? counts[0] : `${counts[0]} and ${counts[1]}`;
+  const one = behind.length === 1;
+  return [
+    `note: ${list} sent with this call ${one ? "was" : "were"} still waiting when it ended, and ${one ? "runs" : "run"} after it, in the order ${one ? "it" : "they"} arrived: this answer is the story before ${one ? "it" : "them"}`,
+  ];
+}
+
+/**
+ * The note on a check that came with "story" fields: a check stores
+ * nothing, so they are held with its beat, and stored when it commits.
+ */
+function storyHeld(story: unknown, check: string | undefined): string[] {
+  if (
+    check === undefined ||
+    typeof story !== "object" ||
+    story === null ||
+    Array.isArray(story)
+  ) {
+    return [];
+  }
+  const fields = Object.keys(story).map((k) => `"${k}"`);
+  if (fields.length === 0) {
+    return [];
+  }
+  const one = fields.length === 1;
+  return [
+    `note: a check stores nothing, so the story's ${fields.join(", ")} ${one ? "is" : "are"} not stored yet: held with check ${check}'s beat, ${one ? "it is" : "they are"} stored when scene_beat {"checked": "${check}"} commits it. A beat sent whole instead keeps ${one ? "it" : "them"} only if it carries ${one ? "it" : "them"} again`,
+  ];
+}
+
 /**
  * The longest report scene_feedback keeps: pages of it, far past any
  * report a session has sent, so that no call stores or logs megabytes.
@@ -600,18 +671,23 @@ function kb(bytes: number): string {
     : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const COMMIT_CHECKED = 'Commit it: scene_beat {"checked": true}.';
+/** How a check that passed is committed without sending it again. */
+function commitChecked(id: string): string {
+  return `Commit it: scene_beat {"checked": "${id}"}.`;
+}
 
 /** How a check's beat is fixed without sending it again. */
-const FIX_CHECKED =
-  'Fix it without resending it: "checked": true with "edits" to this beat, in scene_check or scene_beat.';
+function fixChecked(id: string): string {
+  return `Fix it without resending it: "checked": "${id}" with "edits" to this beat, in scene_check or scene_beat.`;
+}
 
 /**
- * How a refused change to the last check's beat is fixed: nothing of
- * it was kept, so its edits go again, to the beat they went to.
+ * How a refused change to a held check's beat is fixed: nothing of it
+ * was kept, so its edits go again, to the beat they went to.
  */
-const NONE_KEPT =
-  'Nothing this call sent was kept: the checked beat and the pending components are as they were before it, so send all its "edits" and "library" again, fixed.';
+function noneKept(id: string): string {
+  return `Nothing this call sent was kept: check ${id} and the pending components are as they were before it, so send all its "edits" and "library" again, fixed.`;
+}
 
 /**
  * What a commit asks of the chat, where the story plays by itself:
@@ -687,6 +763,7 @@ export function registerTools(
                 ...guideHints(r.errors, s),
                 ...r.warnings.map((w) => `warning: ${w}`),
                 ...(components === undefined ? [] : [components]),
+                ...behindNote(r),
               ].join("\n"),
             ),
           ],
@@ -696,7 +773,7 @@ export function registerTools(
       try {
         const id = sessions.current.record.id;
         const url = options.viewerUrl(id, r.beat);
-        const committed = `${committedWhat(r.beat, r.replaced)}${fromCheckNote(r.fromCheck)}${pendingNote(r.pending, "it took")}`;
+        const committed = `${committedWhat(r.beat, r.replaced)}${storyNow(r.replaced?.beats)}${fromCheckNote(r.fromCheck)}${pendingNote(r.pending, "it took")}`;
         const link = options.storyLink?.(id);
         // Where views render, the beat plays in the view scene_show
         // opened. A reply that forgot to open one has its beats played
@@ -710,7 +787,10 @@ export function registerTools(
               ? `${committed} ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of checks, no list of next steps. ${PAGE_LINK}${link}`
               : `${committed} It plays on the story's page, at the link the user was given, and it says everything. ${IN_CHAT}`;
         const faults = faultNote(r.beat, "committed", r.faults);
-        const notes = (r.notes ?? []).map((n) => `note: ${n}`);
+        const notes = [
+          ...(r.notes ?? []).map((n) => `note: ${n}`),
+          ...behindNote(r),
+        ];
         return {
           content: [
             text(
@@ -784,24 +864,28 @@ export function registerTools(
                 ...guideHints(r.errors, sessions.current),
                 ...r.warnings.map((w) => `warning: ${w}`),
                 ...stated,
-                // Ran, so the beat is kept: a fix need not resend it;
-                // or changed the last check's beat, and kept nothing.
-                ...(r.basis === undefined
-                  ? []
-                  : [r.fromCheck === undefined ? FIX_CHECKED : NONE_KEPT]),
+                ...storyHeld(beat.story, r.check),
+                ...behindNote(r),
+                // Ran, so the beat is held: a fix need not resend it;
+                // or changed a held check's beat, and kept nothing.
+                ...(r.check !== undefined
+                  ? [fixChecked(r.check)]
+                  : r.fromCheck !== undefined && r.basis !== undefined
+                    ? [noneKept(r.fromCheck.id)]
+                    : []),
               ].join("\n"),
             ),
           ],
         };
       }
-      // Where it goes, as checked: a beat taken from the last check
-      // goes where that one did.
+      // Where it goes, as checked: a beat taken from a held check goes
+      // where that one did.
       const replacing = r.basis?.replacing ?? beat.replace;
       const ok = `${
         replacing === undefined
           ? `ok: the beat would commit with no warnings${against}.`
           : `ok: the beat would replace ${replacing} with no warnings, and the beats after it still work with it${against}.`
-      } ${COMMIT_CHECKED}${pending}`;
+      }${r.check === undefined ? "" : ` ${commitChecked(r.check)}`}${pending}`;
       // How the voice says a line is nothing to a host that voices none.
       const end = `${
         r.spoken === undefined || unvoiced
@@ -814,12 +898,16 @@ export function registerTools(
             ? "Its end:"
             : `Its end at ${r.sweep.join("; ")}, left to right and top to bottom:`
       }`;
+      // Told, not warned: they never stop a beat or count as warnings.
+      const notes = [
+        ...(r.notes ?? []).map((n) => `note: ${n}`),
+        ...storyHeld(beat.story, r.check),
+        ...behindNote(r),
+      ];
       const plain =
         (r.spoken === undefined || unvoiced) &&
         r.parts === undefined &&
-        r.notes === undefined;
-      // Told, not warned: they never stop a beat or count as warnings.
-      const notes = (r.notes ?? []).map((n) => `note: ${n}`);
+        notes.length === 0;
       return {
         content: [
           text(
@@ -830,7 +918,7 @@ export function registerTools(
                   ...r.warnings.map((w) => `warning: ${w}`),
                   ...notes,
                   ...stated,
-                  FIX_CHECKED,
+                  ...(r.check === undefined ? [] : [fixChecked(r.check)]),
                   end,
                 ].join("\n"),
           ),

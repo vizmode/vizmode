@@ -128,9 +128,13 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
     session ??= /^session: ([\w-]+)$/m.exec(
       r.content.map((c) => c.text ?? "").join("\n"),
     )?.[1];
+    // A check's id is random, so two servers give the same check two.
     calls.push([
       `${name} ${JSON.stringify(args).slice(0, 40)}`,
-      `${r.isError === true ? "(error) " : ""}${text}`,
+      `${r.isError === true ? "(error) " : ""}${text}`.replace(
+        /(?<![\w#])c[0-9a-f]{6}(?!\w)/g,
+        "c······",
+      ),
     ]);
   };
   await call("scene_guide");

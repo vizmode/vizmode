@@ -1,31 +1,37 @@
 /**
  * A checked beat committed without sending it again (#156): scene_beat
- * with "checked": true commits the beat the story's latest check sent,
- * "edits" beside it changing it first, and scene_check takes the same to
- * check it again. It is refused, saying why and what to send instead,
- * whenever it would not commit what was checked: no check is held, the
- * scene changed after it, it was committed already, its check found
- * errors, or a rejected beat changed the pending components since. And
- * where what came beside it, "edits", "library" or "story", brings a
- * warning the check did not give, the changed beat is held as checked
- * and not committed, so "checked" alone commits it once it is seen.
+ * with "checked" and a check's id commits the beat that check sent, and
+ * "checked": true the latest check's, "edits" beside it changing it
+ * first; scene_check takes the same to check it again. It is refused,
+ * saying why and what to send instead, whenever it would not commit what
+ * was checked: no such check is held, the scene changed after it, it was
+ * committed already, its check found errors, or a rejected beat changed
+ * the pending components since; and true, when a check ran after the
+ * call arrived (#185). Where what came beside it, "edits", "library" or
+ * "story", brings a warning the check did not give, the changed beat is
+ * held as a check of its own and not committed, so "checked" with that
+ * id alone commits it once it is seen.
  *
- * Here a check is held in memory; a host whose session leaves memory
- * keeps it in its store, as the Durable Object does (the last suite,
- * and packages/mcp's worker test). The readouts' sizes are the
- * readouts suite's.
+ * Here checks are held in memory; a host whose session leaves memory
+ * keeps them in its store, as the Durable Object does (the store suite,
+ * and packages/mcp's worker test). The readouts' sizes are the readouts
+ * suite's; the last suite reads them over MCP (#186).
  */
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import type { CheckedBeat, SubmitResult } from "@vizmode/core";
-import { Session } from "@vizmode/core";
+import { HELD_CHECKS, Session } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { tempDir } from "./temp.ts";
 
 const shaper = await loadShaper();
 const root = await tempDir("vizmode-checked-");
+const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 let counter = 0;
 
 async function session(id = `c${++counter}`): Promise<Session> {
@@ -95,7 +101,11 @@ void suite('scene_beat with "checked": true', () => {
     assert.ok(checked.ok);
     const r = ok(await s.submit({ checked: true }));
     assert.equal(r.beat, "b1");
-    assert.deepEqual(r.fromCheck, { edits: 0 });
+    assert.deepEqual(r.fromCheck, {
+      id: checked.check,
+      edits: 0,
+      line: "Two dots, side by side.",
+    });
     assert.deepEqual(s.record.beats[0]!.beat.script, BEAT.script);
     // The story the check carried comes with it; what it only drew
     // ("at") does not.
@@ -105,13 +115,20 @@ void suite('scene_beat with "checked": true', () => {
 
   void test("edits change the checked beat first, and scene_check takes them too", async () => {
     const s = await session();
-    assert.ok((await s.check(BEAT)).ok);
+    const first = await s.check(BEAT);
+    assert.ok(first.ok);
     const again = await s.check({
       checked: true,
       edits: [{ old: '"at":[1,0]', new: '"at":[2,0]' }],
     });
     assert.ok(again.ok, again.ok ? "" : again.errors.join("\n"));
-    assert.deepEqual(again.fromCheck, { edits: 1 });
+    assert.deepEqual(again.fromCheck, {
+      id: first.check,
+      edits: 1,
+      line: "Two dots, side by side.",
+    });
+    // A new check, held beside the one it changed.
+    assert.notEqual(again.check, first.check);
     // The edited check is now the latest, and edits stack on it.
     const r = ok(
       await s.submit({
@@ -119,7 +136,11 @@ void suite('scene_beat with "checked": true', () => {
         edits: [{ old: "side by side", new: "apart" }],
       }),
     );
-    assert.deepEqual(r.fromCheck, { edits: 1 });
+    assert.deepEqual(r.fromCheck, {
+      id: again.check,
+      edits: 1,
+      line: "Two dots, apart.",
+    });
     assert.deepEqual(s.record.beats[0]!.beat.script, [
       { say: "Two dots, apart." },
       dot("a", -1),
@@ -166,7 +187,7 @@ void suite('scene_beat with "checked": true', () => {
     });
     assert.match(
       errorsOf(held),
-      /^checked: what this call changed brings a warning the last scene_check did not give, so nothing was committed: "Disc changes in b2: b1 keeps the Disc it was committed with.*The changed beat, this call's edits applied, is held now as the checked beat, in place of the one checked before: further "edits" beside "checked" change it as it now stands, so never send these edits again\. Send \{"checked": true\} alone to commit it as it is/,
+      /^checked: what this call changed brings a warning check c[0-9a-f]{6} did not give, so nothing was committed: "Disc changes in b2: b1 keeps the Disc it was committed with.*The changed beat, this call's edits applied, is held now as check (c[0-9a-f]{6}), and c[0-9a-f]{6} as it was: "edits" beside "checked": "\1" change it as it now stands, so never send these edits again\. Send \{"checked": "\1"\} alone to commit it as it is/,
     );
     assert.equal(s.record.beats.length, 1);
     const again = ok(await s.submit({ checked: true }));
@@ -203,15 +224,21 @@ void suite('scene_beat with "checked": true', () => {
     const held = await s.submit({ checked: true, edits });
     assert.match(
       errorsOf(held),
-      /^checked: what this call changed brings a warning the last scene_check did not give, so nothing was committed: "node "(a|b)": its text "(Alpha|Beta)" overlaps/,
+      /^checked: what this call changed brings a warning check c[0-9a-f]{6} did not give, so nothing was committed: "node "(a|b)": its text "(Alpha|Beta)" overlaps/,
     );
-    assert.match(
+    const kept = /is held now as check (c[0-9a-f]{6})/.exec(
       errorsOf(held),
-      /send \{"checked": true\} alone to commit it/i,
+    )?.[1];
+    assert.ok(kept !== undefined);
+    assert.ok(
+      errorsOf(held).includes(
+        `Send {"checked": "${kept}"} alone to commit it as it is`,
+      ),
     );
-    assert.match(
-      errorsOf(held),
-      /further "edits" beside "checked" change it as it now stands, so never send these edits again/,
+    assert.ok(
+      errorsOf(held).includes(
+        `"edits" beside "checked": "${kept}" change it as it now stands, so never send these edits again`,
+      ),
     );
     assert.equal(s.record.beats.length, 0);
     // Sent again, the same edits miss, as the refusal says: the held
@@ -289,7 +316,7 @@ void suite('scene_beat with "checked": true', () => {
     const s = await session();
     assert.match(
       errorsOf(await s.submit({ checked: true })),
-      /^checked: no scene_check of this story is held to commit \(this server holds a check in memory only, so one from before it started, or before this story was last opened, is gone; a check of another story never counts\): check the beat first, or send it whole$/,
+      /^checked: no scene_check of this story is held to commit \(this server holds checks in memory only, so one from before it started, or before this story was last opened, is gone; a check of another story never counts\): check the beat first, or send it whole$/,
     );
     // A check of another story never counts.
     const other = await session();
@@ -310,25 +337,30 @@ void suite('scene_beat with "checked": true', () => {
 
   void test("refused once committed, and when the scene changed after the check", async () => {
     const s = await session();
-    assert.ok((await s.check(BEAT)).ok);
+    const first = await s.check(BEAT);
+    assert.ok(first.ok);
     ok(await s.submit({ checked: true }));
-    assert.match(
+    assert.equal(
       errorsOf(await s.submit({ checked: true })),
-      /^checked: the beat the last scene_check sent is committed already, as b1; check the next beat, or send it whole$/,
+      `checked: check ${first.check} is committed already, as b1; check the next beat, or send it whole`,
     );
-    // Something committed after the check.
-    assert.ok((await s.check({ script: [{ say: "Next." }, dot("c", 3)] })).ok);
+    // Something committed after the check: by its id, the same.
+    const next = await s.check({ script: [{ say: "Next." }, dot("c", 3)] });
+    assert.ok(next.ok);
     ok(await s.submit({ script: [{ say: "Something else." }] }));
-    assert.match(
-      errorsOf(await s.submit({ checked: true })),
-      /^checked: b2 was committed after the last scene_check, so the scene it was checked against is gone: check the beat again, or send it whole$/,
-    );
+    for (const checked of [true, next.check]) {
+      assert.equal(
+        errorsOf(await s.submit({ checked })),
+        `checked: b2 was committed after check ${next.check}, so the scene it was checked against is gone: check the beat again, or send it whole`,
+      );
+    }
     // A beat removed.
-    assert.ok((await s.check({ script: [{ say: "Third." }] })).ok);
+    const third = await s.check({ script: [{ say: "Third." }] });
+    assert.ok(third.ok);
     assert.ok((await s.remove("b2")).ok);
     assert.match(
       errorsOf(await s.submit({ checked: true })),
-      /^checked: b2 was removed after the last scene_check/,
+      new RegExp(`^checked: b2 was removed after check ${third.check}`),
     );
     // A reset forgets it.
     assert.ok((await s.check({ script: [{ say: "Third." }] })).ok);
@@ -347,7 +379,7 @@ void suite('scene_beat with "checked": true', () => {
     assert.equal(bad.ok, false);
     assert.match(
       errorsOf(await s.submit({ checked: true })),
-      /^checked: the last scene_check found errors in its beat, so it would not commit: fix them with "edits" beside "checked"/,
+      /^checked: check c[0-9a-f]{6} found errors in its beat, so it would not commit: fix them with "edits" beside "checked"/,
     );
     const r = ok(
       await s.submit({
@@ -355,7 +387,7 @@ void suite('scene_beat with "checked": true', () => {
         edits: [{ old: '"Dott"', new: '"Dot"' }],
       }),
     );
-    assert.deepEqual(r.fromCheck, { edits: 1 });
+    assert.equal(r.fromCheck?.edits, 1);
     assert.equal(s.scene().nodes[0]!.use, "Dot");
   });
 
@@ -375,17 +407,17 @@ void suite('scene_beat with "checked": true', () => {
   void test("a replacement checks the held beat again over the new history, and keeps it held if it passes", async () => {
     const s = await session();
     ok(await s.submit(BEAT));
-    assert.ok((await s.check({ script: [{ say: "Next." }, dot("c", 3)] })).ok);
+    const next = await s.check({ script: [{ say: "Next." }, dot("c", 3)] });
+    assert.ok(next.ok);
     const r = ok(
       await s.submit({
         replace: "b1",
         edits: [{ old: "Two dots", new: "Both dots" }],
       }),
     );
-    assert.match(
-      (r.notes ?? []).join("\n"),
-      /the last scene_check's beat still passes over b1 as it now is, and stays held: commit it with scene_beat \{"checked": true\}/,
-    );
+    assert.deepEqual(r.notes, [
+      `check ${next.check} ("Next.", after b1) still passes over b1 as it now is, and stays held: scene_beat {"checked": "${next.check}"} commits it`,
+    ]);
     assert.equal(ok(await s.submit({ checked: true })).beat, "b2");
     // One that no longer passes stays held, for edits to fix, and says why.
     assert.ok((await s.check({ script: [{ say: "Again." }, dot("e", 1)] })).ok);
@@ -401,7 +433,7 @@ void suite('scene_beat with "checked": true', () => {
     );
     assert.match(
       errorsOf(await s.submit({ checked: true })),
-      /^checked: the last scene_check found errors in its beat/,
+      /^checked: check c[0-9a-f]{6} found errors in its beat/,
     );
     const fixed = ok(
       await s.submit({
@@ -463,10 +495,11 @@ void suite('scene_beat with "checked": true', () => {
 
   void test("names what may not come beside it, and keeps the check when an edit misses", async () => {
     const s = await session();
-    assert.ok((await s.check(BEAT)).ok);
-    assert.match(
+    const checked = await s.check(BEAT);
+    assert.ok(checked.ok);
+    assert.equal(
       errorsOf(await s.submit({ checked: true, replace: "b1", script: [] })),
-      /^replace: the beat the last scene_check sent goes after the latest, and "checked" puts it there; to put a beat elsewhere, send it whole\nscript: with "checked", change the beat the last scene_check sent with "edits" to its JSON, not "script"; or send the whole beat without "checked"$/,
+      `replace: the beat check ${checked.check} checked goes after the latest, and "checked" puts it there; to put a beat elsewhere, send it whole\nscript: with "checked", change the beat check ${checked.check} checked with "edits" to its JSON, not "script"; or send the whole beat without "checked"`,
     );
     assert.match(
       errorsOf(
@@ -477,9 +510,13 @@ void suite('scene_beat with "checked": true', () => {
       ),
       /^edits\[0\]: .*the checked beat's JSON/,
     );
-    assert.match(
+    assert.equal(
       errorsOf(await s.submit({ checked: "yes" })),
-      /^checked: true for the beat the last scene_check sent, or leave it out$/,
+      `checked: no scene_check "yes" is held (this server holds checks in memory only, so one from before it started, or before this story was last opened, is gone; a check of another story never counts); the one held is ${checked.check} ("Two dots, side by side.", as the first beat): send its id, or the beat whole`,
+    );
+    assert.equal(
+      errorsOf(await s.submit({ checked: 1 })),
+      `checked: the id of a check, as its scene_check answer gives it ("checked": "c3f9a2b"), or true for the latest check; or leave it out`,
     );
     // None of that was a check, so the latest check still commits.
     ok(await s.submit({ checked: true }));
@@ -577,11 +614,123 @@ void suite('scene_beat with "checked": true', () => {
   });
 });
 
+void suite("calls sent together (#185)", () => {
+  const december = {
+    script: [{ say: "In December the north leans away." }, dot("d", -1)],
+  };
+  const days = {
+    script: [{ say: "The tilt changes day length too." }, dot("e", 1)],
+  };
+  const firstLines = (s: Session) =>
+    s.record.beats.map((b) => (b.beat.script[0] as { say: string }).say);
+
+  void test("a check that runs before a checked commit sent beside it never takes its place", async () => {
+    const s = await session();
+    const dec = await s.check(december);
+    assert.ok(dec.ok);
+    // One batch: the next beat's check and the commit of the one just
+    // checked, the check arriving first, as "Why Earth Has Seasons"
+    // sent them (feedback 17602f30). Before check ids, the commit took
+    // the day-length beat, and the December one was lost.
+    const [next, commit] = await Promise.all([
+      s.check(days),
+      s.submit({ checked: true }),
+    ]);
+    assert.ok(next.ok);
+    assert.deepEqual(next.behind, ["scene_beat"]);
+    assert.deepEqual(firstLines(s), []);
+    // true is refused, naming both checks and what to send for each.
+    assert.equal(
+      errorsOf(commit),
+      `checked: true stands for the latest scene_check, and one ran after this call arrived, so its answer cannot have been read when it was sent: ${next.check} ("The tilt changes day length too.", as the first beat). The latest before it arrived was ${dec.check} ("In December the north leans away.", as the first beat). Send "checked": "${dec.check}" or "checked": "${next.check}", naming the beat to commit`,
+    );
+    // Each is still held: the id commits exactly the one it names...
+    const r = ok(await s.submit({ checked: dec.check }));
+    assert.equal(r.fromCheck?.line, "In December the north leans away.");
+    assert.deepEqual(firstLines(s), ["In December the north leans away."]);
+    // ...and the other, checked before that commit, is stale.
+    assert.equal(
+      errorsOf(await s.submit({ checked: next.check })),
+      `checked: b1 was committed after check ${next.check}, so the scene it was checked against is gone: check the beat again, or send it whole`,
+    );
+  });
+
+  void test("an id commits exactly its check, whichever order the batch runs in", async () => {
+    for (const commitFirst of [false, true]) {
+      const s = await session();
+      const dec = await s.check(december);
+      assert.ok(dec.ok);
+      const commit = () => s.submit({ checked: dec.check });
+      const check = () => s.check(days);
+      const [r, next] = commitFirst
+        ? await Promise.all([commit(), check()])
+        : await Promise.all([check(), commit()]).then(
+            ([c, b]) => [b, c] as const,
+          );
+      const done = ok(r);
+      assert.equal(done.beat, "b1");
+      assert.equal(done.fromCheck?.id, dec.check);
+      assert.deepEqual(firstLines(s), ["In December the north leans away."]);
+      // The check says where it ran: before the commit, it is stale.
+      assert.ok(next.ok);
+      assert.equal(next.basis?.after, commitFirst ? "b1" : null);
+      assert.deepEqual(next.behind, commitFirst ? undefined : ["scene_beat"]);
+      assert.deepEqual(done.behind, commitFirst ? ["scene_check"] : undefined);
+      const again = await s.submit({ checked: next.check });
+      assert.equal(again.ok, commitFirst, `commit first: ${commitFirst}`);
+    }
+  });
+
+  void test("an id no check has, or had, is refused, naming the checks held", async () => {
+    const s = await session();
+    assert.equal(
+      errorsOf(await s.submit({ checked: "c000000" })),
+      `checked: no scene_check "c000000" is held, and none of this story's is (this server holds checks in memory only, so one from before it started, or before this story was last opened, is gone; a check of another story never counts): check the beat first, or send it whole`,
+    );
+    const a = await s.check(december);
+    const b = await s.check(days);
+    assert.equal(
+      errorsOf(await s.submit({ checked: "c000000" })),
+      `checked: no scene_check "c000000" is held (this server holds checks in memory only, so one from before it started, or before this story was last opened, is gone; a check of another story never counts); those held are ${a.check} ("In December the north leans away.", as the first beat), ${b.check} ("The tilt changes day length too.", as the first beat): send the id of the one to use, or the beat whole`,
+    );
+    assert.equal(s.record.beats.length, 0);
+  });
+
+  void test("true still means the latest check when calls come one after another", async () => {
+    const s = await session();
+    assert.ok((await s.check(december)).ok);
+    // A second check, of a fixed beat, answered before the commit is
+    // sent: true is that one.
+    assert.ok((await s.check(days)).ok);
+    const r = ok(await s.submit({ checked: true }));
+    assert.deepEqual(firstLines(s), ["The tilt changes day length too."]);
+    assert.equal(r.behind, undefined);
+  });
+
+  void test(`the latest ${HELD_CHECKS} checks are held, and an older id is refused`, async () => {
+    const s = await session();
+    const ids: string[] = [];
+    for (let i = 0; i <= HELD_CHECKS; i++) {
+      const c = await s.check({ script: [{ say: `Take ${i}.` }, dot("a", i)] });
+      assert.ok(c.ok);
+      ids.push(c.check!);
+    }
+    assert.equal(new Set(ids).size, ids.length);
+    assert.match(
+      errorsOf(await s.submit({ checked: ids[0] })),
+      new RegExp(`^checked: no scene_check "${ids[0]}" is held`),
+    );
+    const r = ok(await s.submit({ checked: ids[1] }));
+    assert.deepEqual(firstLines(s), ["Take 1."]);
+    assert.equal(r.fromCheck?.id, ids[1]);
+  });
+});
+
 void suite("a checked beat kept where the store keeps it", () => {
   void test("survives the session leaving memory, as a Durable Object's does", async () => {
     const id = `c${++counter}`;
     const base = localHost({ session: id, shaper, tts: null, root });
-    const held: { kept: CheckedBeat | null } = { kept: null };
+    const held: { kept: readonly CheckedBeat[] } = { kept: [] };
     let pending: Record<string, string> = {};
     const host = {
       ...base,
@@ -591,23 +740,26 @@ void suite("a checked beat kept where the store keeps it", () => {
           pending = { ...p };
           return Promise.resolve();
         },
-        loadChecked: () => Promise.resolve(held.kept),
-        saveChecked: (c: CheckedBeat | null) => {
-          held.kept = c === null ? null : structuredClone(c);
+        loadChecks: () => Promise.resolve(held.kept),
+        saveChecks: (c: readonly CheckedBeat[]) => {
+          held.kept = structuredClone(c);
           return Promise.resolve();
         },
       }),
     };
     const s = await Session.open(id, host);
     const disc = { add: { id: "d", use: "Disc", props: { r: 0.5 } } };
-    assert.ok((await s.check({ library: { Disc: DISC }, script: [disc] })).ok);
-    assert.equal(held.kept?.ok, true);
-    // Opened again from storage alone, as after an eviction.
+    const checked = await s.check({ library: { Disc: DISC }, script: [disc] });
+    assert.ok(checked.ok);
+    assert.equal(held.kept[0]?.ok, true);
+    assert.equal(held.kept[0]?.id, checked.check);
+    // Opened again from storage alone, as after an eviction: true is the
+    // latest check, whose answer was the latest given.
     const evicted = await Session.open(id, host);
     const r = ok(await evicted.submit({ checked: true }));
-    assert.deepEqual(r.fromCheck, { edits: 0 });
+    assert.deepEqual(r.fromCheck, { id: checked.check, edits: 0 });
     assert.deepEqual(r.pending, ["Disc"]);
-    assert.equal(held.kept?.committed, "b1");
+    assert.equal(held.kept[0]?.committed, "b1");
     // And the refusal outlasts it too, without the memory-only note.
     const again = await Session.open(id, host);
     assert.match(
@@ -615,10 +767,219 @@ void suite("a checked beat kept where the store keeps it", () => {
       /committed already, as b1/,
     );
     await again.reset();
-    assert.equal(held.kept, null);
+    assert.deepEqual(held.kept, []);
     assert.equal(
       errorsOf(await again.submit({ checked: true })),
       "checked: no scene_check of this story is held to commit (a check of another story never counts): check the beat first, or send it whole",
     );
+    // A check stored before checks had ids, as the migration to held
+    // checks brings it, takes one as the story opens, and true commits it.
+    assert.ok((await again.check({ script: [{ say: "Old." }] })).ok);
+    const legacy = Object.fromEntries(
+      Object.entries(held.kept[0] ?? {}).filter(([k]) => k !== "id"),
+    );
+    held.kept = [legacy as unknown as CheckedBeat];
+    const migrated = await Session.open(id, host);
+    const old = ok(await migrated.submit({ checked: true }));
+    assert.match(old.fromCheck?.id ?? "", /^c[0-9a-f]{6}$/);
+    assert.equal(old.fromCheck?.line, "Old.");
+  });
+});
+
+/**
+ * The readouts over MCP, as a model reads them: a checked commit says
+ * which check and which beat it took, a replacement says where the
+ * whole story stands and offers only a check that still stands (#186),
+ * a check says the "story" fields it came with are not stored yet, and
+ * calls sent together say which of them waited behind (#185).
+ */
+void suite("readouts of checks and commits, over MCP", () => {
+  async function serve(name: string) {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cli, "serve", "--no-open", "-s", name, "--port", "0"],
+      env: { ...process.env, VIZMODE_HOME: root, VIZMODE_TTS: "off" },
+      stderr: "pipe",
+    });
+    const client = new Client({ name: "claude-code", version: "0" });
+    await client.connect(transport);
+    const call = async (tool: string, args: Record<string, unknown> = {}) => {
+      const r = await client.callTool({ name: tool, arguments: args });
+      return {
+        isError: r.isError === true,
+        text: ((r.content ?? []) as { type: string; text?: string }[])
+          .filter((c) => c.type === "text")
+          .map((c) => c.text ?? "")
+          .join("\n"),
+      };
+    };
+    return { client, call };
+  }
+  const said = (say: string, id: string, x: number) => ({
+    script: [{ say }, dot(id, x)],
+  });
+  const idIn = (text: string): string => {
+    const id = /Commit it: scene_beat \{"checked": "(c[0-9a-f]{6})"\}\./.exec(
+      text,
+    )?.[1];
+    assert.ok(id !== undefined, text);
+    return id;
+  };
+
+  void test("a replacement gives the whole story, and offers only a check that still stands (#186)", async () => {
+    const { client, call } = await serve("checked-replace");
+    try {
+      assert.equal(
+        (await call("scene_beat", said("The first dot.", "a", -3))).isError,
+        false,
+      );
+      assert.equal(
+        (await call("scene_beat", said("The second dot.", "b", -1))).isError,
+        false,
+      );
+      // Checked, then committed whole rather than by its id: the check
+      // is stale, its beat committed as b3.
+      const third = said("The third dot.", "c", 1);
+      idIn((await call("scene_check", third)).text);
+      assert.equal((await call("scene_beat", third)).isError, false);
+      const replaced = await call("scene_beat", {
+        replace: "b1",
+        edits: [{ old: "first", new: "very first" }],
+      });
+      assert.equal(replaced.isError, false, replaced.text);
+      assert.match(
+        replaced.text,
+        /^ok: replaced b1, which keeps its id\. b2 to b3 were checked again after it and still work\. The story is b1 to b3, and b3 is the latest\. /,
+      );
+      assert.match(replaced.text, /^scene "main" after b3 \(3 beats\)$/m);
+      // Before, it said the check "no longer passes over b1", held for
+      // edits, though its beat was b3 already.
+      assert.doesNotMatch(replaced.text, /^note: /m);
+
+      // Committed by its id: the readout names the check and its first
+      // line, and a replacement after it offers nothing either.
+      const fourth = await call(
+        "scene_check",
+        said("The fourth dot, in December.", "d", 2),
+      );
+      const id = idIn(fourth.text);
+      const committed = await call("scene_beat", { checked: id });
+      assert.match(
+        committed.text,
+        new RegExp(
+          `^ok: committed b4\\. It is check ${id}'s beat, which begins "The fourth dot, in December\\."\\. `,
+        ),
+      );
+      const again = await call("scene_beat", {
+        replace: "b2",
+        edits: [{ old: "second", new: "next" }],
+      });
+      assert.match(
+        again.text,
+        /^ok: replaced b2, which keeps its id\. b3 to b4 were checked again after it and still work\. The story is b1 to b4, and b4 is the latest\. /,
+      );
+      assert.doesNotMatch(again.text, /^note: /m);
+
+      // A check that still stands is checked again, and offered by id.
+      const fifth = idIn(
+        (await call("scene_check", said("The fifth dot.", "e", 3))).text,
+      );
+      const offered = await call("scene_beat", {
+        replace: "b1",
+        edits: [{ old: "very first", new: "first" }],
+      });
+      assert.match(
+        offered.text,
+        new RegExp(
+          `^note: check ${fifth} \\("The fifth dot\\.", after b4\\) still passes over b1 as it now is, and stays held: scene_beat \\{"checked": "${fifth}"\\} commits it$`,
+          "m",
+        ),
+      );
+      assert.match(
+        (await call("scene_beat", { checked: fifth })).text,
+        /^ok: committed b5\. /,
+      );
+      // A one-beat story says so.
+      await call("scene_new");
+      await call("scene_beat", said("Alone.", "a", 0));
+      assert.match(
+        (
+          await call("scene_beat", {
+            replace: "b1",
+            edits: [{ old: "Alone", new: "Solo" }],
+          })
+        ).text,
+        /^ok: replaced b1, which keeps its id\. b1 is the story's only beat\. /,
+      );
+    } finally {
+      await client.close();
+    }
+  });
+
+  void test("a check with story fields says they are not stored until a beat commits (#186)", async () => {
+    const { client, call } = await serve("checked-story");
+    try {
+      const checked = await call("scene_check", {
+        story: { title: "Hearts", category: "science" },
+        ...said("The heart has four chambers.", "a", 0),
+      });
+      const id = idIn(checked.text);
+      assert.match(
+        checked.text,
+        new RegExp(
+          `^note: a check stores nothing, so the story's "title", "category" are not stored yet: held with check ${id}'s beat, they are stored when scene_beat \\{"checked": "${id}"\\} commits it\\. A beat sent whole instead keeps them only if it carries them again$`,
+          "m",
+        ),
+      );
+      // A check without them says nothing of the story.
+      assert.doesNotMatch(
+        (await call("scene_check", said("Two dots.", "b", 1))).text,
+        /^note: /m,
+      );
+      // Committed by its id, the story has them.
+      const committed = await call("scene_beat", { checked: id });
+      assert.match(committed.text, /^story: "Hearts"/m);
+    } finally {
+      await client.close();
+    }
+  });
+
+  void test("calls sent together say which waited behind them (#185)", async () => {
+    const { client, call } = await serve("checked-batch");
+    try {
+      const id = idIn(
+        (await call("scene_check", said("In December.", "d", -1))).text,
+      );
+      const [check, commit] = await Promise.all([
+        call("scene_check", said("Day length.", "e", 1)),
+        call("scene_beat", { checked: id }),
+      ]);
+      assert.match(
+        commit.text,
+        new RegExp(
+          `^ok: committed b1\\. It is check ${id}'s beat, which begins "In December\\."`,
+        ),
+      );
+      // Whichever ran first says the other waited behind it.
+      const note = (tool: string) =>
+        new RegExp(
+          `^note: a ${tool} sent with this call was still waiting when it ended, and runs after it, in the order it arrived: this answer is the story before it$`,
+          "m",
+        );
+      const first = note("scene_beat").test(check.text)
+        ? "check"
+        : note("scene_check").test(commit.text)
+          ? "commit"
+          : undefined;
+      assert.ok(first !== undefined, `${check.text}\n---\n${commit.text}`);
+      assert.match(
+        check.text,
+        first === "check"
+          ? /\(checked as the first beat\)/
+          : /\(checked after b1, the latest committed\)/,
+      );
+    } finally {
+      await client.close();
+    }
   });
 });

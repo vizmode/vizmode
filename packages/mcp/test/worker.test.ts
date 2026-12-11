@@ -1046,19 +1046,26 @@ void suite(
           ...rings,
         });
         assert.equal(checked.isError, false, checked.text);
+        const check = /scene_beat \{"checked": "(c[0-9a-f]{6})"\}/.exec(
+          checked.text,
+        )?.[1];
+        assert.ok(check !== undefined, checked.text);
         await s.server.getWorker().evictDurableObject("StoryDomain", {
           name: id,
           webSockets: "close",
         });
-        // The story kept the check in storage: the beat is not sent again.
+        // The story kept the check in storage, by its id: the beat is not
+        // sent again.
         const committed = await call(client, "scene_beat", {
           session: id,
-          checked: true,
+          checked: check,
         });
         assert.equal(committed.isError, false, committed.text);
-        assert.match(
+        assert.ok(
+          committed.text.includes(
+            `committed b1. It is check ${check}'s beat, which begins "Three rings.". It took Ring as last checked.`,
+          ),
           committed.text,
-          /committed b1\. It is the beat the last scene_check sent\. It took Ring as last checked\./,
         );
         // The first beat's readout names every standard component, from
         // the engine's isolate.
@@ -1074,7 +1081,9 @@ void suite(
         assert.equal(again.isError, true);
         assert.match(
           again.text,
-          /error: checked: the beat the last scene_check sent is committed already, as b1; check the next beat, or send it whole/,
+          new RegExp(
+            `error: checked: check ${check} is committed already, as b1; check the next beat, or send it whole`,
+          ),
         );
         // Without the memory-only note: this store keeps checks.
         const next = await call(client, "scene_beat", {
@@ -1094,6 +1103,75 @@ void suite(
         });
         assert.equal(unknown.isError, true);
         assert.match(unknown.text, /^standard: Text, Math, Line, /m);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("calls sent together reach the story's object at once, and a commit by id takes exactly its check (#185)", async () => {
+      const { client } = await person(s, "ada@example.com", true);
+      try {
+        const id = sessionOf((await call(client, "scene_get")).text);
+        const beat = (say: string, x: number) => ({
+          session: id,
+          script: [
+            { say },
+            { add: { id: `d${x}`, use: "Dot", props: { at: [x, 0] } } },
+          ],
+        });
+        const idOf = (text: string) => {
+          const found = /scene_beat \{"checked": "(c[0-9a-f]{6})"\}/.exec(
+            text,
+          )?.[1];
+          assert.ok(found !== undefined, text);
+          return found;
+        };
+        const december = idOf(
+          (await call(client, "scene_check", beat("In December.", -1))).text,
+        );
+        // One batch: the next beat's check, and true, which cannot know
+        // which check it will find.
+        const [next, refusedTrue] = await Promise.all([
+          call(client, "scene_check", beat("Day length.", 1)),
+          call(client, "scene_beat", { session: id, checked: true }),
+        ]);
+        assert.equal(next.isError, false, next.text);
+        const day = idOf(next.text);
+        // The object runs them in turn, in the order they arrive. The
+        // check first: true is refused, naming both. The commit first:
+        // it commits December, the latest it could have seen.
+        if (refusedTrue.isError) {
+          assert.match(
+            refusedTrue.text,
+            new RegExp(
+              `error: checked: true stands for the latest scene_check, and one ran after this call arrived.*Send "checked": "${december}" or "checked": "${day}"`,
+            ),
+          );
+          const [check, commit] = await Promise.all([
+            call(client, "scene_check", beat("Day length, again.", 1)),
+            call(client, "scene_beat", { session: id, checked: december }),
+          ]);
+          assert.equal(check.isError, false, check.text);
+          assert.equal(commit.isError, false, commit.text);
+          assert.ok(
+            commit.text.includes(
+              `It is check ${december}'s beat, which begins "In December."`,
+            ),
+            commit.text,
+          );
+        } else {
+          assert.ok(
+            refusedTrue.text.includes(`It is check ${december}'s beat`),
+            refusedTrue.text,
+          );
+        }
+        const b1 = await call(client, "scene_get", { session: id, beat: "b1" });
+        assert.match(b1.text, /"say":"In December\."/);
+        assert.match(
+          (await call(client, "scene_get", { session: id })).text,
+          /after b1 \(1 beat\)/,
+        );
       } finally {
         await client.close();
       }

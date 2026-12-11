@@ -1680,3 +1680,45 @@ A session building "How Writing Was Invented" (7 beats, Claude Code, hosted) fil
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,209 tests: 3,208 passed and 1 was skipped. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e, which checks beats over MCP, passed 27 of 27 in Playwright's browsers, on the branch rebased onto main at `9ff0e63`.
 
 **Triage:** each report is acknowledged with `review feedback ack` once its fix is committed.
+
+## Checks by id, and readouts that say where the story stands (#185, #186; 2026-12-10)
+
+Three hosted reports from 2026-12-11 UTC: "Why Earth Has Seasons" (17602f30), "Plate tectonics" (353a691c, with 83c75445 beside it) and "Four chambers" (4c07d5e3, item 3). Branch `fix/checked-ids`.
+
+**The loss, reproduced** (#185). `scene_beat {"checked": true}` committed whatever check ran last. A model sent, in one batch, `{"checked": true}` for the December beat and `scene_check` of the day-length beat. The check ran first, and the commit took the day-length beat, so the December beat was gone. Calls of one batch reach a session at once, locally over stdio and hosted as requests to the story's Durable Object, and the session's queue runs them in the order they arrive, which the model cannot see. The test was written first (`checked.test.ts`, "calls sent together"): with `Promise.all([check(days), submit({checked: true})])`, the commit succeeded with "The tilt changes day length too." as b1.
+
+**The design.**
+- **Every check that is kept has an id:** `c` and six hex digits, random, so an id a model kept from before a restart (local checks live in memory) names no new check. The answer says `Commit it: scene_beat {"checked": "c3f9a2b"}`.
+- **A story holds its latest `HELD_CHECKS` (8) checks**, not only the latest. An id commits exactly its check while it stands: not committed, and neither the beats nor the pending components changed since it ran. In the batch above, `"checked"` with December's id commits December whichever order the two calls run in. The check that ran before it is then stale ("b1 was committed after check c…"), as it should be, since it was checked without December.
+- **`true` still means the latest check**, so the ordinary flow (check, check again with edits, commit `true`) works as before. It is refused only when the session can see that the caller could not have meant the latest: a check ran after the call arrived. As each call arrives, the session notes the latest check whose answer had gone out (`#answered`). The refusal names both checks by id, first line and place, and says what to send for each.
+  - The issue proposed refusing `true` whenever two checks came since the last commit. That would refuse the ordinary re-check flow, which the existing tests pin, so the arrival is the signal instead.
+  - A check that answered before the commit arrived, but whose answer the model had not read, cannot be told apart. The id is the fix for that, and the manual now leads with it.
+- **A checked commit's readout names the check and its first line:** `committed b4. It is check c1720eb's beat, which begins "The fourth dot, December.".` A commit of another beat than the one meant shows at once.
+- **A refusal that holds a changed beat** (the guard for new warnings) holds it as a new check, with its own id, beside the one it changed.
+- **Storage.** The hosted story kept one check in a `Checked` row. Migration 0009 moves it to `HeldCheck`, a row per check: a check's beat may be as large as a call (256 KB), and eight in one row could pass SQLite's 2 MB. The session gives a check stored without an id one as it opens. The host interface is now `loadChecks`/`saveChecks`.
+
+**The readouts after a replace** (#186).
+- **Why "after b2 (2 beats)" with b3 committed:** the readout was the story as it stood when that call ran. In a batch, the replacement ran before the commit sent beside it. Each answer now says when calls sent with it were still waiting: `note: a scene_beat sent with this call was still waiting when it ended, and runs after it, in the order it arrived: this answer is the story before it`.
+- **A replacement says where the whole story stands:** `replaced b1, which keeps its id. b2 to b3 were checked again after it and still work. The story is b1 to b3, and b3 is the latest.`
+- **A stale check is never offered.** After a replacement, the session used to check the held check again whatever its state. A check whose beat had been committed by sending it whole was checked again "after the latest", so the readout offered it again, or offered to fix it ("no longer passes over b1 … there is already a node"); this was reproduced over MCP. Now only the checks that would have committed just before the replacement are checked again, and each is offered by id: `check c… ("The fifth dot.", after b4) still passes over b1 as it now is, and stays held: scene_beat {"checked": "c…"} commits it`.
+- **A check with "story" fields says they are not stored:** `note: a check stores nothing, so the story's "title", "category" are not stored yet: held with check c…'s beat, they are stored when scene_beat {"checked": "c…"} commits it. A beat sent whole instead keeps them only if it carries them again`.
+
+**The manual and descriptions.** WORKFLOW commits with `{"checked": "<id>"}`. It says `true` is the latest check and when it is refused, that a check stores nothing until a beat commits, and that a batch's calls may run in any order. The scene_beat and scene_check descriptions and the `checked` field say what an id commits. scene_check's description was at its 900-character budget, so two clauses on what "sweep" and "at" are for were cut.
+
+**Tests:**
+- `checked.test.ts`, "calls sent together":
+  - the batch loss, now refused, naming both; then the id commits December and the other check is stale;
+  - an id commits exactly its check in either order;
+  - an unknown id is refused, naming the checks held;
+  - `true` after two sequential checks commits the latest;
+  - the ninth check pushes the first out.
+- The same file, over MCP:
+  - a replacement's readout gives the whole story and offers no stale check (after a whole-beat commit, and after a commit by id), and offers a standing one by id;
+  - a one-beat story says so;
+  - a check's "story" note;
+  - a batch says which call waited.
+- The store suite: an id survives eviction, and a check stored before ids takes one.
+- `worker.test.ts` (hosted): the eviction test commits by id. A new test sends a batch to the story's object; either `true` is refused, naming both, or it commits December.
+- The existing tests' readouts now carry ids. The parity tests (`remote.test.ts`, `model-text.test.ts`) compare two sessions' answers, so they leave the random id out.
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,227 tests: 3,226 passed and 1 was skipped. Under full load, three timing tests (cli, census, view-limit) failed once; they pass alone, and passed in the run before. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e passed 27 of 27. The hosted e2e suites that commit beats (my-stories, pictures, publish, share-view, work-account, site-security, voice-minutes, unvoiced) passed 28 of 28.
