@@ -982,19 +982,31 @@ export function startViewer(o: ViewerOptions): void {
       p.visible = visible;
     });
     playback = p;
-    // Listen before reading the state, so nothing committed meanwhile is
-    // missed; messages wait until the state is in. Every (re)connection
-    // catches up from the state.
+    // Listen before reading the state; messages wait until the state is
+    // in. Every (re)connection catches up from the state. A connection
+    // that opens while the state is being read may have opened after
+    // that read: a turn committed between the two is in neither, since
+    // the server told only the viewers it had then. So the view catches
+    // up once more when it is ready (#210).
     const queued: ViewerMessage[] = [];
     let ready = false;
+    let reading = false;
+    let behind = false;
     source.listen(
       (m) => (ready ? onMessage(p, m) : queued.push(m)),
-      () => void (ready ? catchUp(p) : undefined),
+      () => {
+        if (ready) {
+          void catchUp(p);
+        } else if (reading) {
+          behind = true;
+        }
+      },
       // Lost, the view hears nothing more of the server until it is
       // back, so no voice is on its way as far as it can know: a beat
       // waiting for one plays with captions at once.
       () => lost(p),
     );
+    reading = true;
     const state = await source.state();
     // A story that may typeset asks for MathJax now, ahead of its
     // narration, rather than when its first formula is drawn; the
@@ -1039,6 +1051,9 @@ export function startViewer(o: ViewerOptions): void {
     open(p, state);
     for (const m of queued.splice(0)) {
       onMessage(p, m);
+    }
+    if (behind) {
+      void catchUp(p);
     }
   }
 

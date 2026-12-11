@@ -1319,3 +1319,13 @@ All are OFL 1.1. Their notices are kept in `scene/fonts/Noto-LICENSE.txt` and `N
 - the unit tests: 3,429 run, 3,427 passed, none failed. `cli.test.ts`'s suite hit its 120 s limit under load, and passed alone (6 of 6);
 - `app.e2e.ts`: 30 of 30;
 - `sandbox.e2e.ts`: 11 of 11.
+
+## A turn committed while the window connects was lost (#210, 2026-12-11)
+
+The race of "A race the e2e found" had a second half. The view listens before it reads the state, and catches up on every (re)connection, but only once it is ready: an `onOpen` that came while the state was still being read was dropped. The server tells a turn only to the viewers it has when the turn is stored. So a turn committed after the server read the state for the page, and before the page's socket reached the server, was in neither the state nor a message. The window showed nothing and logged nothing, and stayed so until the next turn.
+
+That is the "b1 never ended: []" the live e2e reported on a loaded machine, an empty event log. Claude commits its first turn the moment the window opens, so this is the case that matters.
+
+**The fix** (viewer.ts's `boot`): an `onOpen` that comes while the state is being read marks the view behind, and the view catches up once more when it is ready. The in-chat views have the same gap, closed the same way: `McpSource`'s first look, answered before the view was ready, was dropped, and later looks catch up only when the stamp changes. `McpSource` still calls `onOpen` once as it starts listening, before the state is asked for. That call needs no catch-up, and it is ignored as before.
+
+**The test** (`live.e2e.ts`, "a turn committed between a window's read of the story and its connection opening plays"): Playwright holds each step until the one before it is done. The server reads the state, a turn is committed, then the socket connects, and only then does the page get the state. Against the viewer before the fix it fails with "b1 never ended: " and an empty log. With the fix, b1 plays and ends.
