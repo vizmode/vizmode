@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { inflateSync } from "node:zlib";
-import { Session, cropSvg, regionProblem } from "@vizmode/core";
+import { Session, regionProblem, toModel } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
 import { NullChannel, localHost } from "../src/host.ts";
 import { tempDir } from "./temp.ts";
@@ -56,18 +56,150 @@ const BEAT = {
 };
 
 void suite("pictures to judge text by", () => {
-  void test("a region is cropped from the picture and enlarged to its width", () => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><rect/></svg>`;
-    assert.equal(
-      cropSvg(svg, [0, 0, 8, 4.5]),
-      `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="800 0 800 450"><rect/></svg>`,
-    );
-    assert.match(
-      cropSvg(svg, [-8, -4.5, 0, 4.5]),
-      /width="1600" height="1800" viewBox="0 0 800 900"/,
-    );
+  void test("a region must lie in the frame, each side past the one before", () => {
     assert.match(regionProblem([1, 0, 0, 1]) ?? "", /each right of and above/);
     assert.match(regionProblem([0, 0, 9, 1]) ?? "", /within the frame/);
+    assert.equal(regionProblem([0, 0, 8, 4.5]), undefined);
+  });
+
+  // A Sun at the left and a region at the right once panicked resvg
+  // (#214): the Sun's glow was written for the whole frame, far outside
+  // the region, and the region only narrowed the picture's viewBox.
+  void test("a region far from a Sun, or close beside it, draws, alone and in sheets", async () => {
+    const id = "pictures-sun";
+    const s = await Session.open(
+      id,
+      localHost({
+        session: id,
+        shaper,
+        channel: new NullChannel(),
+        tts: null,
+        root,
+      }),
+    );
+    const beat = {
+      params: { k: { value: 1 } },
+      script: [
+        { say: "A sun rises on the left." },
+        {
+          add: [
+            {
+              id: "sun",
+              use: "Sun",
+              props: { r: 1 },
+              place: { at: "left", margin: 1 },
+            },
+            {
+              id: "note",
+              use: "Text",
+              props: { text: "fine print", size: 0.25 },
+              place: { at: "topRight" },
+            },
+          ],
+          at: "rises",
+        },
+      ],
+    };
+    const r = await s.submit(beat);
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    for (const region of [
+      [6, 3, 8, 4.5],
+      [4, -1, 6, 1],
+      [7.5, 4, 8, 4.5],
+      [-4.8, -0.3, -4.2, 0.3],
+    ] as const) {
+      const still = await s.frame({ width: 1280, region });
+      assert.equal(size(still.png)[0], 1280, JSON.stringify(region));
+    }
+    const region = [6, 3, 8, 4.5] as const;
+    // Two tiles of 797 a row; the region, 2 by 1.5, is 597 tall in each,
+    // and a label under each, 56.
+    const swept = await s.frame({ sweep: { k: [1, 2] }, region });
+    assert.deepEqual(size(swept.png), [1600, 597 + 56]);
+    for (const ask of [{}, { at: ["rises"] }, { sweep: { k: [1, 2] } }]) {
+      const d = await s.draft(
+        { ...beat, ...ask, replace: "b1", draft: true },
+        { width: 1600, region },
+      );
+      assert.ok(d.ok, d.ok ? "" : d.errors.join("\n"));
+    }
+  });
+
+  void test("a picture the renderer fails on is an error for the model, naming it and its region", async () => {
+    const id = "pictures-undrawn";
+    const faults: string[] = [];
+    const host = localHost({
+      session: id,
+      shaper,
+      channel: new NullChannel(),
+      tts: null,
+      root,
+      fault: (line) => faults.push(line),
+    });
+    const s = await Session.open(id, {
+      ...host,
+      // As the local rasterizer rejects when resvg panics in its process.
+      rasterizer: {
+        png: () =>
+          Promise.reject(
+            new Error(
+              "the picture could not be drawn: the renderer failed on this scene",
+              {
+                cause: new Error(
+                  "resvg: panicked at /Users/runner/.cargo/git/checkouts/resvg/crates/resvg/src/geom.rs:27:61:",
+                ),
+              },
+            ),
+          ),
+      },
+    });
+    const r = await s.submit(BEAT);
+    assert.equal(r.ok, true, r.ok ? "" : r.errors.join("\n"));
+    const region = [6, 3, 8, 4.5] as const;
+    const said = (err: unknown): string => {
+      assert.ok(err instanceof Error);
+      // In the model's words, whatever tool says it (faults.ts's toModel).
+      const text = toModel(err, "drawing the frame", host);
+      assert.equal(text, err.message);
+      assert.doesNotMatch(text, /panicked|geom\.rs|\.rs:\d|\bat \//);
+      return text;
+    };
+    await assert.rejects(s.frame({ region }), (err) => {
+      assert.match(
+        said(err),
+        /^the picture of b1 at its end, after all 2 steps, region \[6, 3, 8, 4\.5\], could not be drawn: the renderer failed on it, a fault in VizMode and not in the scene\. Nothing was changed\. Draw another region of it, or the whole frame; if it fails again, report it with scene_feedback\.$/,
+      );
+      return true;
+    });
+    await assert.rejects(s.frame({}), (err) => {
+      assert.match(
+        said(err),
+        /^the picture of b1 at its end.* could not be drawn: .*Draw another moment, or at another width/,
+      );
+      return true;
+    });
+    await assert.rejects(s.film({ frames: 2 }), (err) => {
+      assert.match(said(err), /^the film of b1 could not be drawn/);
+      return true;
+    });
+    const d = await s.draft(
+      { ...BEAT, replace: "b1", draft: true },
+      { region },
+    );
+    assert.equal(d.ok, false);
+    assert.ok(!d.ok && d.fault === true);
+    assert.match(
+      d.errors.join("\n"),
+      /^the draft's picture, region \[6, 3, 8, 4\.5\], could not be drawn: the renderer failed on it/,
+    );
+    // What the renderer said goes to the error log, for VizMode's people.
+    assert.ok(
+      faults.some(
+        (f) =>
+          /drawing the draft's picture/.test(f) && /geom\.rs:27:61/.test(f),
+      ),
+      faults.join("\n---\n"),
+    );
   });
 
   void test("a still and a check draw a region, and a sheet two to a row", async () => {

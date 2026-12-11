@@ -50,11 +50,48 @@ export interface SvgOptions {
    */
   readonly look?: Look;
   /**
-   * Drawn inside another picture, as a film's tile is in its sheet,
-   * which limits where translucent layers can be drawn as groups
-   * (`safeGroups`).
+   * Drawn inside another picture with its top-left corner at x, y of
+   * it, as a film's tile is in its sheet: written as a group placed
+   * there, not a document, and each mark that reaches past its frame
+   * clipped to it. A nested picture of its own, clipped whole, would be
+   * a layer in resvg the size of all its marks, clip or none, and a
+   * layer inside it, a mark's filter or a translucent group, could fall
+   * outside the reach resvg measures from that layer's corner, which
+   * panics it (#214).
    */
-  readonly nested?: boolean;
+  readonly nested?: { readonly x: number; readonly y: number };
+  /**
+   * Only this part of the frame, [x0, y0, x1, y1] in its units, 0,0 its
+   * middle, y up, enlarged to the picture's width, its height following
+   * the part's shape: what a camera close-up would show. What lies
+   * wholly outside it is left out, and effects are cut to it, as they
+   * are to the whole frame without one: resvg panics on a filter or a
+   * layer far outside what it draws (#214).
+   */
+  readonly region?: readonly [number, number, number, number];
+}
+
+/**
+ * The part of a frame `width` pixels wide that a region shows, as a box
+ * in the frame's pixels, y down: all of it without a region.
+ */
+export function regionBox(
+  region: SvgOptions["region"],
+  width: number,
+  height: number,
+): Box {
+  if (region === undefined) {
+    return { x0: 0, y0: 0, x1: width, y1: height };
+  }
+  const [x0, y0, x1, y1] = region;
+  const px = width / FRAME_WIDTH;
+  const py = height / FRAME_HEIGHT;
+  return {
+    x0: (x0 + FRAME_WIDTH / 2) * px,
+    y0: (FRAME_HEIGHT / 2 - y1) * py,
+    x1: (x1 + FRAME_WIDTH / 2) * px,
+    y1: (FRAME_HEIGHT / 2 - y0) * py,
+  };
 }
 
 /** The matrix from scene space to screen pixels for a camera view. */
@@ -205,14 +242,31 @@ class SvgClips {
   readonly defs: string[] = [];
   readonly #ids = new Map<string, string>();
   readonly #prefix: string;
+  readonly #frame: Box;
 
-  constructor(prefix: string) {
+  /** `frame` is what the picture shows, for marks kept inside it. */
+  constructor(prefix: string, frame: Box) {
     this.#prefix = prefix;
+    this.#frame = frame;
   }
 
-  /** The id of a mark's innermost clip, or "" when it shows nothing. */
-  id(clips: readonly Clip[], screen: Matrix): string {
+  /**
+   * The id of a mark's innermost clip, or "" when it shows nothing.
+   * `framed` keeps the mark inside the picture's frame too, outermost.
+   */
+  id(clips: readonly Clip[], screen: Matrix, framed = false): string {
     let outer: string | undefined;
+    if (framed) {
+      outer = `${this.#prefix}frame`;
+      if (!this.#ids.has(">frame")) {
+        this.#ids.set(">frame", outer);
+        const { x0, y0, x1, y1 } = this.#frame;
+        const d = [x0, y0, x1 - x0, y1 - y0].map((n) => +n.toFixed(3));
+        this.defs.push(
+          `<clipPath id="${outer}" clipPathUnits="userSpaceOnUse"><rect x="${d[0]}" y="${d[1]}" width="${d[2]}" height="${d[3]}"/></clipPath>`,
+        );
+      }
+    }
     for (const c of clips) {
       const d = toSvgPath(transformPath(c.path, multiply(screen, c.matrix)), 2);
       if (d === "") {
@@ -242,27 +296,54 @@ export function frameToSvg(
   const height = Math.round((width * FRAME_HEIGHT) / FRAME_WIDTH);
   const background =
     options.background === undefined ? BACKGROUND : options.background;
+  // What the picture shows, in the whole frame's pixels: everything
+  // below is culled and cut against it, so a region is drawn as if the
+  // frame were only that part (#214), never the whole frame narrowed.
+  const viewport = regionBox(options.region, width, height);
+  const vw = viewport.x1 - viewport.x0;
+  const vh = viewport.y1 - viewport.y0;
+  // At least a pixel tall: resvg refuses a picture of no size.
+  const tall =
+    options.region === undefined
+      ? height
+      : Math.max(1, Math.round((width * vh) / vw));
+  const fit = (n: number) => +n.toFixed(3);
+  const nested = options.nested;
+  // A nested picture is its frame scaled to its width and placed.
+  const scale = width / vw;
   const parts: string[] = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    nested === undefined
+      ? `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${tall}" viewBox="${[viewport.x0, viewport.y0, vw, vh].map(fit).join(" ")}">`
+      : `<g transform="matrix(${[scale, 0, 0, scale, nested.x - viewport.x0 * scale, nested.y - viewport.y0 * scale].map(fit).join(" ")})">`,
   ];
+  // The background covers the whole frame, which a picture's own canvas
+  // cuts to what shows; nested, it covers its tile alone, to the tile's
+  // last whole pixel.
   if (background !== null) {
     parts.push(
-      `<rect width="${width}" height="${height}" fill="${background}"/>`,
+      nested === undefined || options.region === undefined
+        ? `<rect width="${width}" height="${height}" fill="${background}"/>`
+        : `<rect x="${fit(viewport.x0)}" y="${fit(viewport.y0)}" width="${fit(vw)}" height="${fit(tall / scale)}" fill="${background}"/>`,
     );
   }
   const scene = screenMatrix(frame.view, width, false);
   const fixed = screenMatrix(frame.view, width, true);
   const px = width / FRAME_WIDTH;
-  const viewport: Box = { x0: 0, y0: 0, x1: width, y1: height };
   const ids = options.ids ?? "";
   const look = options.look ?? DARK;
-  const clips = new SvgClips(ids);
+  const clips = new SvgClips(ids, viewport);
   const body: string[] = [];
   let effects = 0;
   // Where each mark may show on the picture, found before any is
   // written: whether a translucent layer is drawn as a group turns on
   // the room its marks take (`safeGroups`).
-  const shown: { mark: Mark; screen: Matrix; zoom: number; room: Box }[] = [];
+  const shown: {
+    mark: Mark;
+    screen: Matrix;
+    zoom: number;
+    box: Box;
+    room: Box;
+  }[] = [];
   for (const mark of frame.marks) {
     if (mark.opacity <= 0) {
       continue;
@@ -285,27 +366,49 @@ export function frameToSvg(
     const box = transformBox(screen, inScene);
     if (
       isEmpty(inScene) ||
-      !(box.x1 >= 0 && box.x0 <= width && box.y1 >= 0 && box.y0 <= height)
+      !(
+        box.x1 >= viewport.x0 &&
+        box.x0 <= viewport.x1 &&
+        box.y1 >= viewport.y0 &&
+        box.y0 <= viewport.y1
+      )
     ) {
       continue;
     }
     // resvg sizes a clipped mark's layer by all of it, clip or none.
-    shown.push({ mark, screen, zoom, room: transformBox(screen, whole) });
+    shown.push({
+      mark,
+      screen,
+      zoom,
+      box,
+      room: transformBox(screen, whole),
+    });
   }
   const groups = layerGroups(shown.map((s) => s.mark));
   const safe = safeGroups(
     groups,
     shown.map((s) => s.room),
     viewport,
-    options.nested === true,
   );
   // The groups open where the last mark was written, outermost first.
   let open: readonly LayerGroup[] = [];
-  shown.forEach(({ mark: whole, screen, zoom }, i) => {
+  shown.forEach(({ mark: whole, screen, zoom, box }, i) => {
     const chain = groupChain(groups[i]!, (g) => safe.has(g));
     const within = opacityWithin(whole, chain);
     const mark =
       within === whole.opacity ? whole : { ...whole, opacity: within };
+    // Inside another picture, a mark reaching past this one's frame is
+    // kept inside it by a clip of its own, as the canvas keeps a
+    // picture's own (`nested`). A filter's region pads a mark's reach
+    // by 2 pixels, which count.
+    const framed =
+      nested !== undefined &&
+      !(
+        box.x0 - 2 >= viewport.x0 &&
+        box.y0 - 2 >= viewport.y0 &&
+        box.x1 + 2 <= viewport.x1 &&
+        box.y1 + 2 <= viewport.y1
+      );
     // Marks with effects go through the writer the viewer uses too.
     // Pictures carry none, so they are always drawn as pictures.
     const effect = hasEffects(mark);
@@ -320,7 +423,9 @@ export function frameToSvg(
         )
       : markToSvg(mark, screen, px * zoom, viewport, options.images, look);
     const clip =
-      svg === "" || mark.clip === undefined ? "" : clips.id(mark.clip, screen);
+      svg === "" || (mark.clip === undefined && !framed)
+        ? ""
+        : clips.id(mark.clip ?? [], screen, framed);
     if (svg === "" || (mark.clip !== undefined && clip === "")) {
       return;
     }
@@ -334,23 +439,56 @@ export function frameToSvg(
       body.push(`<g opacity="${round(g.opacity)}">`);
     }
     open = chain;
-    // A plain mark or a picture is one element, which takes the clip;
-    // a mark with effects may be several, and its defs, so a group
-    // around them takes it.
-    body.push(
-      clip === ""
-        ? svg
-        : effect
-          ? `<g clip-path="url(#${clip})">${svg}</g>`
-          : svg.replace(/^<(path|g)([ >])/, `<$1 clip-path="url(#${clip})"$2`),
-    );
+    body.push(clip === "" ? svg : clipped(svg, clip));
   });
   body.push("</g>".repeat(open.length));
   if (clips.defs.length > 0) {
     parts.push(`<defs>${clips.defs.join("")}</defs>`);
   }
-  parts.push(...body, "</svg>");
+  parts.push(...body, nested === undefined ? "</svg>" : "</g>");
   return parts.join("");
+}
+
+/**
+ * A mark's SVG, its defs first, clipped by the clipPath `clip`. One
+ * element takes the clip itself: a picture's group, a plain mark's path,
+ * or the path or group that carries a mark's filter. A filtered mark is
+ * then one layer in resvg, filter and clip together, rather than a
+ * clip's layer the size of all the mark draws holding the filter's,
+ * which resvg can place out of its reach and panic (#214). A mark with
+ * effects drawn as several elements and no filter goes in a group that
+ * takes the clip.
+ */
+function clipped(svg: string, clip: string): string {
+  const defs = /^<defs>.*?<\/defs>/.exec(svg)?.[0] ?? "";
+  const rest = svg.slice(defs.length);
+  const attr = ` clip-path="url(#${clip})"`;
+  return oneElement(rest)
+    ? `${defs}${rest.replace(/^<(path|g)([ >/])/, `<$1${attr}$2`)}`
+    : `${defs}<g${attr}>${rest}</g>`;
+}
+
+/** Whether SVG text is a single path or a single group, whole. */
+function oneElement(svg: string): boolean {
+  if (svg.startsWith("<path")) {
+    return svg.indexOf("<", 1) < 0;
+  }
+  if (!svg.startsWith("<g")) {
+    return false;
+  }
+  // The first group closes at the very end: no element follows it.
+  let depth = 0;
+  for (const tag of svg.matchAll(/<(\/?)g\b[^>]*?(\/?)>/g)) {
+    if (tag[1] === "/") {
+      depth--;
+    } else if (tag[2] !== "/") {
+      depth++;
+    }
+    if (depth === 0) {
+      return tag.index + tag[0].length === svg.length;
+    }
+  }
+  return false;
 }
 
 /**
@@ -365,32 +503,27 @@ export function frameToSvg(
  * reach. One whose marks reach further, as a figure seen close up
  * may, is drawn without its group, each mark at its whole opacity.
  *
- * A picture nested in another, as a film's tile is in its sheet, is
- * itself such a picture, the size of all it holds; then, when anything
- * in it reaches that far, no group is drawn at all.
+ * A picture nested in another, as a film's tile is in its sheet, is no
+ * group of its own (`nested`), so the same holds of its groups: placed
+ * within the sheet, a group starts no further from the sheet's corner,
+ * and what it holds no further past it.
  */
 function safeGroups(
   groups: readonly (LayerGroup | null)[],
   rooms: readonly Box[],
   viewport: Box,
-  nested: boolean,
 ): Set<LayerGroup> {
   const near = (b: Box) =>
     b.x0 >= viewport.x0 - 0.75 * (viewport.x1 - viewport.x0) &&
     b.y0 >= viewport.y0 - 0.75 * (viewport.y1 - viewport.y0);
   const room = new Map<LayerGroup, Box>();
-  let all = EMPTY_BOX;
   groups.forEach((group, i) => {
     const b = rooms[i]!;
-    all = union(all, b);
     for (let g = group; g !== null; g = g.parent) {
       room.set(g, union(room.get(g) ?? EMPTY_BOX, b));
     }
   });
   const safe = new Set<LayerGroup>();
-  if (nested && !near(all)) {
-    return safe;
-  }
   for (const [g, b] of room) {
     if (near(b)) {
       safe.add(g);
