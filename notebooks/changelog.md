@@ -219,3 +219,9 @@ Two entries for the deploy that carried #196 and #197 (`b7132787`, "vizmode depl
 - Motion: a single frame of a moving thing shows no speed, so the picture is a multiple exposure of real frames. One charge on a loop, filmed with `vizmode film --frames 12 --columns 1 --width 1600` from "close" to "open", cut into its frames; the charge's pixels from each earlier frame are laid, fading, over the last frame (ImageMagick, `-fuzz 12% +opaque <its color>`). The alt text says it is twelve moments. `film` had no light theme, so it gained `--light` (the session's `FilmOptions.light` and the contact sheet's `light`), with a test that a light film draws on white.
 
 **Seen on the way:** a Toggle's knob is drawn in "ink", so in the light theme it is near-black on the blue track, in stills and the viewer alike: legible and consistent, but not the white knob switches conventionally have. Filed as #213 rather than changed tonight.
+
+## Labels that arrive as they're named (2026-12-11)
+
+One entry for #191, dated by its deploy (`e189ce49`, "vizmode deploy: done" at 05:30:09). Readouts that list only what changed (#179), edits by step (#188), layout boxes (#194), retries that follow state (#211) and the deploy's separate production build (#212) are left out: they change how Claude writes and reads a story, or how we ship, and nobody watching a story notices them.
+
+**How the pictures were made:** #191's own four-chambers case (scratchpad `i191/cases.ts`), committed in a scratch `VIZMODE_HOME` with the #191 worktree's CLI while production deployed from the main checkout, and drawn with `vizmode frame --width 1600`, with and without `--light`: once at "lungs", with two labels shown, and once at the end. The heart is the case's schematic drawing, plain but readable; the labels are the point.
