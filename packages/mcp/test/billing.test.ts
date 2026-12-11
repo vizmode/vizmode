@@ -235,7 +235,7 @@ void suite(
       assert.equal(r.isError, false, r.text);
       assert.ok(
         r.text.includes(
-          "\nvoice: paused: the user's voice minutes are used up (none free, and none bought), so new lines show captions in the player. Once the user has minutes again, those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer; don't repeat it in later replies, and keep building.\n",
+          "\nvoice: paused: the user's voice minutes are used up (none free, and none bought), so new lines show captions in the player. Once the user has minutes again, new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once in this conversation, in one sentence beside your answer; don't repeat it in later replies, and keep building.\n",
         ),
         r.text,
       );
@@ -393,7 +393,7 @@ void suite(
       const r = await call(ada.client, "scene_beat", BEAT);
       assert.ok(
         r.text.includes(
-          "Once the user gets more at http://localhost:8787/account#minutes, those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer, with the link; don't repeat it in later replies, and keep building.\n",
+          "Once the user gets more at http://localhost:8787/account#minutes, new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once in this conversation, in one sentence beside your answer, with the link; don't repeat it in later replies, and keep building.\n",
         ),
         r.text,
       );

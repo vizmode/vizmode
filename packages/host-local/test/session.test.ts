@@ -1557,7 +1557,11 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     ]);
     const r = await s.remove("b3");
     assert.ok(r.ok);
-    assert.deepEqual(channel.sent.at(-1), { type: "remove", beat: "b3" });
+    // Then the story's narration, which the removal changed.
+    assert.deepEqual(channel.sent.filter((m) => m.type !== "voice").at(-1), {
+      type: "remove",
+      beat: "b3",
+    });
     assert.deepEqual(
       s.record.beats.map((b) => b.id),
       ["b1", "b2"],

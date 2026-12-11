@@ -254,7 +254,7 @@ void suite("narration that fails", () => {
     assert.deepEqual(voice.spoken, []);
   });
 
-  void test("lines an earlier session left silent are voiced when the story is played", async () => {
+  void test("lines whose speech failed in an earlier session are voiced again when the story is played", async () => {
     // Committed with storage down, then the process ended.
     const voice = new Voice();
     const first = await session(voice);

@@ -217,6 +217,7 @@ void suite(
             await popover.waitFor();
             await popover.getByText("This story is captions-only").waitFor();
             await popover.getByText(REASON).waitFor();
+            await landed(v.host);
             const inPopover = await audit(v.view);
             assert.deepEqual(
               inPopover,

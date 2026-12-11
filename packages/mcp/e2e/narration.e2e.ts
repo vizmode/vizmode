@@ -543,6 +543,7 @@ void suite(
             await popover
               .getByText("Needs about 1 min. You have none left.")
               .waitFor();
+            await landed(latest.host);
             const inPopover = await audit(latest.view);
             assert.deepEqual(
               inPopover,
@@ -673,7 +674,13 @@ void suite(
         }
         await snap(page, named("player", "narrate", setting, b));
         await page.keyboard.press("Escape");
-        await push(player.getByRole("button", { name: /^(Play|Replay)/ }));
+        // Played, if it isn't playing already.
+        const transport = player.getByRole("button", { name: /\(space\)$/ });
+        if (
+          !/^Pause/.test((await transport.getAttribute("aria-label")) ?? "")
+        ) {
+          await push(transport);
+        }
       });
       await new Promise((done) => setTimeout(done, 2_000));
       const after = await minutes();

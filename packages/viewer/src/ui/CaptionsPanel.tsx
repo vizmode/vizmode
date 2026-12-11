@@ -44,11 +44,13 @@ export function CaptionsPanel(props: CaptionsPanelProps): ReactNode {
   const missing = missingOf(narration);
   // Why captions show whatever the switch says, where they do: a line
   // with no narration always shows its words, since they are its
-  // narration then.
+  // narration then. Said beneath the switch only where no narration
+  // section below says those lines are there, to keep the popover short
+  // enough for a reply's view on a phone.
   const hint =
     forced === "muted"
       ? "Always on while muted."
-      : forced === "silent" || missing > 0
+      : parts === null && (forced === "silent" || missing > 0)
         ? "Always on for lines with no narration."
         : undefined;
   return (

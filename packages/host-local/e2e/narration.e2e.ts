@@ -215,10 +215,11 @@ void suite(
           await snap(page, `local-voiced-popover-${name}`);
           // "c" turns captions off, and on again.
           await page.keyboard.press("Escape");
+          await popover.waitFor({ state: "detached" });
           await page.keyboard.press("c");
-          await page.locator(".captions-button .lucide-captions-off").waitFor();
+          await page.locator(".captions-button[data-captions=off]").waitFor();
           await page.keyboard.press("c");
-          await page.locator(".captions-button .lucide-captions").waitFor();
+          await page.locator(".captions-button[data-captions=on]").waitFor();
           return;
         }
         const popover = await openCaptions(page);
