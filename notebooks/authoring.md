@@ -2113,6 +2113,7 @@ Branch `issue-193-lint-overlap`, from main at 53bd3bdd (#192). Each case is rebu
 - **Stored** on the node as `SceneNode.overlap`, as `within` is, so it carries across beats with the node and every reader of the scene sees it. It is no key of an added node.
 - The bill rebuilt: dropped into the hopper, the warnings between the two are given without `"overlap"` and none with it; the House and Senate copies flown onto one another likewise; a later set that moves the bill ends it, and a set with `null` ends it sooner.
 - **Documented** in one sentence in the diagrams guide's pitfalls, beside "A later node draws over an earlier one". The manual is at its budget and does not list it.
+- **Offered by the warnings it quiets** (`meantClause`), since the manual has no room for it: an outline across another's box, words or a drawing hidden under another, and a travel over another's words now end `; if it is meant to, "overlap": "hopper" on the set that places it says so`. Only those, which name the other node and which "overlap" quiets; the pinned messages in `lint.test.ts`, `labels.test.ts`, `validate.test.ts` and `overlap.test.ts` say it.
 
 **Tests:** `overlap.test.ts` has 12. Two fixtures drew past their own bounds() and now say so, so their bounds were widened to hold the drawing: the tube in `causes.test.ts`, whose label ran 0.26 past, and the swinging corner in `session.test.ts`, whose bounds now hold the whole swing. No pinned message changed.
 

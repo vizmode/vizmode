@@ -46,6 +46,7 @@ import {
   isRingMark,
   isEmpty,
   markBox,
+  meantClause,
   movedPulses,
   nameBox,
   STANDARD_COMPONENTS,
@@ -978,7 +979,7 @@ async function lintTravels(
         {
           severity: "warning",
           node: id,
-          message: `on its way in ${describeStep(step, index)} it crosses ${listed} where there are words, its own or theirs (at ${at.join(", ")}), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top`,
+          message: `on its way in ${describeStep(step, index)} it crosses ${listed} where there are words, its own or theirs (at ${at.join(", ")}), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top${meantClause(nodes)}`,
           measure: { subject: `travels over ${index}`, excess: nodes.length },
         },
       ]);

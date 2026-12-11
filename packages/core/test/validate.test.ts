@@ -517,7 +517,7 @@ void suite("validating the moments a beat plays through", () => {
     const straight = await travel([-6, 0.2], [6, 0.2]);
     assert.match(
       straight.warnings.join("\n"),
-      /^node "token": on its way in step 4 \(set "token"\) it crosses "note" where there are words, its own or theirs \(at "[a-z]+"(, "[a-z]+")*\), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top$/m,
+      /^node "token": on its way in step 4 \(set "token"\) it crosses "note" where there are words, its own or theirs \(at "[a-z]+"(, "[a-z]+")*\), so they are hidden for much of its way; give it a "via" that goes around, or set the "z"s so the words stay on top; if it is meant to, "overlap": "note" on the set that places it says so$/m,
     );
     // Below them, it passes clear; an arc over them lifts it into them.
     const below = await travel([-2, -1.2], [2, -1.2]);
