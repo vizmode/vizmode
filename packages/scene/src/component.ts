@@ -151,6 +151,8 @@ export interface RenderContext {
         readonly box: Box;
         readonly anchors: Readonly<Record<string, Vec>>;
         readonly parts: Readonly<Record<string, Box>>;
+        /** The parts that are keyed elements of its drawing. */
+        readonly elements?: readonly string[];
       }
     | undefined;
   /**
@@ -175,6 +177,13 @@ export interface RenderContext {
    * node that does not depend on it, and so sees all of them.
    */
   neighbors(): readonly string[];
+  /**
+   * For a component that declares `peers`: the other nodes of its
+   * component that name a node this one names, with their props as
+   * written, in scene order. The nodes they name are placed already,
+   * but for one placed against this node.
+   */
+  peers(): readonly Peer[];
   /** The layout box an element tree would occupy, before placement. */
   measure(r: Rendered): Box;
   /**
@@ -226,6 +235,13 @@ export interface RenderContext {
   readonly arrangement?: Arrangement;
 }
 
+/** Another node of a component's own kind; see `RenderContext.peers`. */
+export interface Peer {
+  readonly id: string;
+  /** Its props as written, expressions unresolved. */
+  readonly props: unknown;
+}
+
 /** What a placed node draws, in scene space; see `RenderContext.inkOf`. */
 export interface Ink {
   /** The box its paint covers: the drawing, not the layout box. */
@@ -257,6 +273,12 @@ export interface InkMark {
   readonly width: number;
   /** Whether it is a letter of text. */
   readonly text: boolean;
+  /**
+   * For a letter of text, the box of the line it stands on, across the
+   * letter and from the line's descent to its ascent: where a line meets
+   * a word, whatever its letters reach.
+   */
+  readonly line?: Box;
   /** Whether a cutaway draws it for its window; see `Mark.opening`. */
   readonly opening?: boolean;
   /**
@@ -359,6 +381,14 @@ export interface ComponentSpec<P> {
    * they label, not only off the figure.
    */
   readonly neighbors?: boolean;
+  /**
+   * Lists, through `ctx.peers`, the other nodes of this component that
+   * name a node this one names, and places the node after every node
+   * they name, so it can share with them what they share: Connectors
+   * that leave one side of a node spread along it. A wait that would
+   * close a loop, a peer's end placed against this node, is dropped.
+   */
+  readonly peers?: boolean;
   /**
    * Makes the choices `render` passes through `ctx.steady` hold while
    * the scene's clocks run. A scene with a clock and a node of such a
@@ -490,7 +520,8 @@ export interface ComponentSpec<P> {
    * A fixed layout box `[x0, y0, x1, y1]` in the component's own
    * coordinates. Placement uses it instead of what was drawn, so a
    * drawing that grows or shrinks with a param does not move its
-   * neighbors.
+   * neighbors. Lines that meet the node meet what it draws, as Callouts
+   * and Connectors do, never the room these hold around it.
    */
   bounds?(
     props: P,
