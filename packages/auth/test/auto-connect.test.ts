@@ -30,6 +30,7 @@ import {
   signer,
   tokenForm,
 } from "./jwt.ts";
+import { inOneWindow } from "./limit-window.ts";
 
 const config = new URL("../wrangler.jsonc", import.meta.url);
 const maintainer = new URL("./fixtures/maintainer.ts", import.meta.url);
@@ -550,42 +551,49 @@ void suite("auto-connect", () => {
   });
 
   void test("the grant is limited per issuer, not per address: many exchanges from one address are never refused as too many", async () => {
-    for (let i = 0; i < 70; i++) {
-      const r = (await server.getWorker("vizmode-auth").fetch(TOKEN, {
-        method: "POST",
-        headers: {
-          "content-type": "application/x-www-form-urlencoded",
-          "cf-connecting-ip": "198.51.100.200",
-        },
-        body: tokenForm({
-          assertion: "not.a.jwt",
-          clientAssertion: clientAssertion(stranger, AUTH),
-        }).toString(),
-      })) as unknown as Response;
-      assert.notEqual(r.status, 429, `exchange ${i}`);
-      await r.text();
-    }
-    // Any other grant from that address still is. The local limiter
-    // counts in fixed windows, so up to twice the limit, in case the
-    // requests straddle two.
-    let limited = false;
-    for (let i = 0; i < 130 && !limited; i++) {
-      const r = (await server.getWorker("vizmode-auth").fetch(TOKEN, {
-        method: "POST",
-        headers: {
-          "content-type": "application/x-www-form-urlencoded",
-          "cf-connecting-ip": "198.51.100.201",
-        },
-        body: new URLSearchParams({
-          grant_type: "authorization_code",
-          code: "x",
-          client_id: CLAUDE_CLIENT,
-        }).toString(),
-      })) as unknown as Response;
-      limited = r.status === 429;
-      await r.text();
-    }
-    assert.ok(limited, "the code grant is limited per address");
+    // Past TOKEN_LIMIT's 60 a minute, in one of the limiter's minutes.
+    const exchanged = await inOneWindow(async () => {
+      const seen: number[] = [];
+      for (let i = 0; i < 70; i++) {
+        const r = (await server.getWorker("vizmode-auth").fetch(TOKEN, {
+          method: "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            "cf-connecting-ip": "198.51.100.200",
+          },
+          body: tokenForm({
+            assertion: "not.a.jwt",
+            clientAssertion: clientAssertion(stranger, AUTH),
+          }).toString(),
+        })) as unknown as Response;
+        seen.push(r.status);
+        await r.text();
+      }
+      return seen;
+    });
+    assert.equal(exchanged.indexOf(429), -1, exchanged.join(" "));
+    // Any other grant from that address still is.
+    const granted = await inOneWindow(async () => {
+      const seen: number[] = [];
+      for (let i = 0; i < 61 && !seen.includes(429); i++) {
+        const r = (await server.getWorker("vizmode-auth").fetch(TOKEN, {
+          method: "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            "cf-connecting-ip": "198.51.100.201",
+          },
+          body: new URLSearchParams({
+            grant_type: "authorization_code",
+            code: "x",
+            client_id: CLAUDE_CLIENT,
+          }).toString(),
+        })) as unknown as Response;
+        seen.push(r.status);
+        await r.text();
+      }
+      return seen;
+    });
+    assert.ok(granted.includes(429), "the code grant is limited per address");
   });
 
   void test("the grant naming any other client is limited per address, and stops sending the Worker to fetch its document", async () => {

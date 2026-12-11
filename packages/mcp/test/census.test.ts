@@ -18,6 +18,7 @@ import { after, before, suite, test } from "node:test";
 import type { Deletion, Outcome } from "@vizmode/site/contract";
 import type { SeriesOutcome } from "@vizmode/site/series";
 import { Browser } from "../../auth/test/browser.ts";
+import { inOneWindow } from "../../auth/test/limit-window.ts";
 import { runReview } from "../scripts/review.ts";
 import type { Stats } from "../src/census/census.ts";
 import { connectSignedIn } from "./oauth-client.ts";
@@ -107,10 +108,14 @@ function harness(get: () => Stack) {
     assert.equal(committed.isError, false, committed.text);
     return sessionOf(committed.text);
   };
-  /** Polls the totals until `done` holds of them. */
+  /**
+   * Polls the totals until `done` holds of them, for up to a minute: the
+   * census counts after the change it counts, later on a busy machine.
+   */
   const until = async (done: (s: Stats) => boolean, what: string) => {
     let last = await stats();
-    for (let i = 0; i < 60 && !done(last); i++) {
+    const by = Date.now() + 60_000;
+    while (!done(last) && Date.now() < by) {
       await new Promise((r) => setTimeout(r, 100));
       last = await stats();
     }
@@ -321,24 +326,26 @@ void suite(
     });
 
     void test("the routes are limited, even for the maintainer", async () => {
-      // MCP_LIMIT's 300 a minute, under a key of the routes' own. The
-      // local limiter counts in fixed windows, so requests that straddle
-      // a window's turn can stay under 300 in each: enough are sent to
-      // fill a whole window wherever the turn falls.
-      let limited = 0;
-      for (let i = 0; i < 1000 && limited === 0; i++) {
-        const r = await s.fetch(`${MCP}/review/stats`, {
-          headers: { authorization: `Bearer ${TOKEN}` },
-        });
-        if (r.status === 429) {
-          limited++;
-          assert.match(await r.text(), /wait a minute/);
-        } else {
-          assert.equal(r.status, 200);
-          await r.body?.cancel();
-        }
+      // MCP_LIMIT's 300 a minute, under a key of the routes' own: one
+      // past it, in one of the limiter's minutes.
+      const answers = await inOneWindow(() =>
+        Promise.all(
+          Array.from({ length: 301 }, async () => {
+            const r = await s.fetch(`${MCP}/review/stats`, {
+              headers: { authorization: `Bearer ${TOKEN}` },
+            });
+            return { status: r.status, text: await r.text() };
+          }),
+        ),
+      );
+      const limited = answers.filter((a) => a.status === 429);
+      assert.ok(limited.length > 0, "a 429 past 300 requests");
+      for (const a of limited) {
+        assert.match(a.text, /wait a minute/);
       }
-      assert.equal(limited, 1, "a 429 within 1000 requests");
+      for (const a of answers.filter((a) => a.status !== 429)) {
+        assert.equal(a.status, 200, a.text);
+      }
     });
   },
 );

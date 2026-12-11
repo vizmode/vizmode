@@ -125,10 +125,14 @@ void suite("the spoken form of a long line", () => {
     const lexicon = Object.fromEntries(
       Array.from({ length: 20_000 }, (_, i) => [`w${i}q`, "z"]),
     );
-    const started = performance.now();
+    // The CPU time of this thread, which other processes on a busy
+    // machine don't stretch as they do the time on the clock (#210):
+    // about 0.1 s here, where the quadratic forms took seconds.
+    const started = process.threadCpuUsage();
     const said = spokenForm(ticked, { a_b: "ab" });
     spokenForm("hello there ".repeat(20_000), lexicon);
-    const took = performance.now() - started;
+    const used = process.threadCpuUsage(started);
+    const took = (used.user + used.system) / 1000;
     // Said as one of them alone is, every time.
     const one = spokenForm("`a_b` ", { a_b: "ab" }).text;
     assert.equal(said.text, one.repeat(40_000));

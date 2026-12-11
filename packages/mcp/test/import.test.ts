@@ -23,6 +23,7 @@ import {
   UploadError,
   readUpload,
 } from "../src/review/review-upload.ts";
+import { inOneWindow } from "../../auth/test/limit-window.ts";
 import { FileStore } from "../../host-local/src/store.ts";
 import { MODEL, VOICE, recordSession } from "./narration.ts";
 import type { Stack } from "./stack.ts";
@@ -576,13 +577,20 @@ void suite(
     });
 
     void test("limits attempts without the token, never the maintainer's", async () => {
-      let limited = false;
-      for (let i = 0; i < 40 && !limited; i++) {
-        const r = await post("{}", "Bearer wrong");
-        await r.arrayBuffer();
-        limited = r.status === 429;
-      }
-      assert.ok(limited, "guesses are limited");
+      // Past SIGNIN_LIMIT's 30 a minute, in one of the limiter's minutes.
+      const statuses = await inOneWindow(() =>
+        Promise.all(
+          Array.from({ length: 31 }, async () => {
+            const r = await post("{}", "Bearer wrong");
+            await r.arrayBuffer();
+            return r.status;
+          }),
+        ),
+      );
+      assert.ok(
+        statuses.includes(429),
+        `guesses are limited: ${statuses.join(" ")}`,
+      );
       for (let i = 0; i < 5; i++) {
         assert.equal((await review("list")).code, 0, "the maintainer is not");
       }
