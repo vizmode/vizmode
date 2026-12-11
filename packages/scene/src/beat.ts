@@ -588,15 +588,13 @@ export function animateTargets(
  * Carrying a layout carries the nodes it arranges, and theirs in turn,
  * since a Row without its items has nothing to lay out; carrying a
  * holder, a Bundle, carries what it holds. `library` says which
- * components are layouts and holders. `addsTitle` says the beat adds a
- * node "title" of its own, which a title carried over would clash with.
+ * components are layouts and holders.
  */
 export function openScene(
   prev: Scene,
   opening: SceneOpening | undefined,
   issues: BeatIssue[],
   library: Library = standardLibrary(),
-  addsTitle = false,
 ): Scene {
   if (opening === undefined) {
     return prev;
@@ -654,9 +652,10 @@ export function openScene(
     }
   }
   // The scene's title: given, it heads the new scene; left out, the one
-  // a scene's "title" made carries over as it is, unless the beat adds
-  // a "title" of its own; null drops it.
+  // a scene's "title" made carries over as it is (foldBeat drops it for
+  // a beat that adds a "title" of its own); null drops it.
   let titled = false;
+  let unchanged = false;
   if (opening.title === null) {
     if (seen.has(TITLE)) {
       issues.push({
@@ -674,13 +673,14 @@ export function openScene(
         carried.push(title);
       }
     }
-  } else if (prev.titled === true && !addsTitle) {
+  } else if (prev.titled === true) {
     const had = prev.nodes.find((n) => n.id === TITLE);
     if (had !== undefined) {
       titled = true;
       if (!seen.has(TITLE)) {
         seen.add(TITLE);
         carried.push(had);
+        unchanged = true;
       }
     }
   }
@@ -716,6 +716,7 @@ export function openScene(
         ? past
         : [...past, { name: prev.name, nodes: prev.nodes }],
     ...(titled ? { titled: true as const } : {}),
+    ...(unchanged ? { titleCarried: true as const } : {}),
   };
 }
 
@@ -842,7 +843,14 @@ export function foldBeat(
       "add" in step &&
       asList(step.add).some((n) => typeof n === "object" && n?.id === TITLE),
   );
-  let scene = openScene(prev, beat.scene, issues, library, addsTitle);
+  let scene = openScene(prev, beat.scene, issues, library);
+  // A story committed before titles carried added a "title" of its own
+  // where the title now carries in unchanged: the carried one goes as
+  // the beat starts, so the beat plays as it was committed.
+  if (scene.titleCarried === true && addsTitle) {
+    const { titled: _t, titleCarried: _c, ...rest } = scene;
+    scene = { ...rest, nodes: rest.nodes.filter((n) => n.id !== TITLE) };
+  }
   if (beat.params !== undefined) {
     const params: Record<string, ParamDef> = { ...scene.params };
     for (const [name, def] of Object.entries(beat.params)) {
@@ -1364,6 +1372,30 @@ export function applyChange(
   scene: Scene,
   step: ChangeStep,
   library: Library = standardLibrary(),
+): { scene: Scene; nodes: string[] } {
+  // A title carried in unchanged is the scene's own once a step sets
+  // or removes it (foldBeat drops it for a beat that adds a "title").
+  const names =
+    "set" in step
+      ? asList(step.set)
+      : "remove" in step
+        ? asList(step.remove)
+        : [];
+  if (
+    scene.titleCarried === true &&
+    names.some((name) => splitPart(name).node === TITLE)
+  ) {
+    const { titleCarried: _, ...own } = scene;
+    return applyStep(own, step, library);
+  }
+  return applyStep(scene, step, library);
+}
+
+/** A step applied to a scene; see applyChange. */
+function applyStep(
+  scene: Scene,
+  step: ChangeStep,
+  library: Library,
 ): { scene: Scene; nodes: string[] } {
   const ids = new Set(scene.nodes.map((n) => n.id));
   if ("add" in step) {

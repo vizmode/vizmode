@@ -250,6 +250,61 @@ void suite("rotate", () => {
   });
 });
 
+void suite("standard bounds", () => {
+  void test("a standing Rodent's box holds its tail and whiskers, either way it faces", () => {
+    for (const kind of ["mouse", "rat"]) {
+      for (const facing of ["right", "left"]) {
+        const f = run([
+          {
+            id: "r",
+            use: "Rodent",
+            props: { kind, facing },
+            place: { center: [0, 0] },
+          },
+        ]);
+        const box = f.nodes.get("r")!.box;
+        const ink = inkBoxes(f.marks).get("r")!;
+        // As far as a fit leaves a node short of the edges, for strokes.
+        const slack = 0.08;
+        assert.ok(
+          ink.x0 >= box.x0 - slack &&
+            ink.x1 <= box.x1 + slack &&
+            ink.y0 >= box.y0 - slack &&
+            ink.y1 <= box.y1 + slack,
+          `${kind} facing ${facing}: drawn ${JSON.stringify(ink)} past ${JSON.stringify(box)}`,
+        );
+      }
+    }
+  });
+});
+
+void test("a standing Quadruped's box holds its tail and whiskers, short legs or long", () => {
+  for (const legs of ["short", "long"]) {
+    for (const tail of ["brush", "thin", "tuft", "hair", "stub"]) {
+      for (const whiskers of [false, true]) {
+        const f = run([
+          {
+            id: "q",
+            use: "Quadruped",
+            props: { legs, tail, whiskers },
+            place: { center: [0, 0] },
+          },
+        ]);
+        const box = f.nodes.get("q")!.box;
+        const ink = inkBoxes(f.marks).get("q")!;
+        const slack = 0.08;
+        assert.ok(
+          ink.x0 >= box.x0 - slack &&
+            ink.x1 <= box.x1 + slack &&
+            ink.y0 >= box.y0 - slack &&
+            ink.y1 <= box.y1 + slack,
+          `${legs} ${tail} whiskers ${whiskers}: drawn ${JSON.stringify(ink)} past ${JSON.stringify(box)}`,
+        );
+      }
+    }
+  }
+});
+
 void suite("light that spills", () => {
   void test("a Sun's layout box is its disc, and its corona off the frame is no warning", () => {
     const f = run([

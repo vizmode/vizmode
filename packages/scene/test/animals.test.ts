@@ -221,9 +221,11 @@ void suite("Rodent, kept as an alias", () => {
           );
         }
         assert.ok(f.marks.every((m) => m.trueColor === true));
+        // A kind's box is the same in every pose; a rat's, longer of
+        // tail and snout, holds more than a mouse's (#194).
         assert.deepEqual(
           f.nodes.get("m")!.box,
-          run([rodent()]).nodes.get("m")!.box,
+          run([rodent({ kind })]).nodes.get("m")!.box,
         );
       }
     }

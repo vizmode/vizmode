@@ -160,6 +160,92 @@ void suite("scene titles", () => {
     );
   });
 
+  // A story committed before titles carried: scene 1 titled, scene 2
+  // opened without one, and a later beat of scene 2 adding its own
+  // "title". It must still replay, and from that add on play as it did.
+  const later: Beat = {
+    script: [
+      { say: "Now its own heading." },
+      {
+        add: {
+          id: "title",
+          use: "Text",
+          props: { text: "Its own", size: 0.4 },
+          place: { at: "top", margin: 0.5 },
+        },
+        at: "own",
+      },
+      { say: "And on." },
+      { set: "title", props: { color: "teal" }, at: "on" },
+    ],
+  };
+
+  void test("a later beat adding its own title takes the carried one's place, and plays as it did", () => {
+    const one = foldBeat(EMPTY_SCENE, first);
+    const two = foldBeat(one.end, untitled);
+    assert.equal(two.end.titleCarried, true);
+    const three = foldBeat(two.end, later);
+    assert.deepEqual(three.issues, []);
+    const titles = three.end.nodes.filter((n) => n.id === "title");
+    assert.equal(titles.length, 1);
+    assert.equal(titles[0]!.props?.text, "Its own");
+    assert.equal(titles[0]!.props?.color, "teal");
+    // As it was before titles carried, as "title": null makes it now.
+    const was = foldBeat(
+      foldBeat(one.end, { ...untitled, scene: { name: "three", title: null } })
+        .end,
+      later,
+    );
+    assert.deepEqual(was.issues, []);
+    assert.deepEqual(three.end.nodes, was.end.nodes);
+    // Its own title is the author's: the next scene does not carry it.
+    const four = foldBeat(three.end, { ...untitled, scene: { name: "four" } });
+    assert.ok(!four.end.nodes.some((n) => n.id === "title"));
+    // Played, every frame from the add on is the one it was.
+    const play = (bare: boolean) => {
+      const p = new Player(shaper);
+      p.push({ id: "b1", library: STANDARD_COMPONENTS, beat: first });
+      p.push({
+        id: "b2",
+        library: STANDARD_COMPONENTS,
+        beat: bare
+          ? { ...untitled, scene: { name: "three", title: null } }
+          : untitled,
+      });
+      p.push({ id: "b3", library: STANDARD_COMPONENTS, beat: later });
+      return p;
+    };
+    const now = play(false);
+    const then = play(true);
+    const length = now.duration(2, "alone");
+    assert.equal(length, then.duration(2, "alone"));
+    const same = (t: number) =>
+      JSON.stringify(now.frame(2, t, "alone").marks) ===
+      JSON.stringify(then.frame(2, t, "alone").marks);
+    const steps = 40;
+    const matches = Array.from({ length: steps + 1 }, (_, i) =>
+      same((length * i) / steps),
+    );
+    // The carried title goes as the beat starts, so all of it is as was.
+    assert.ok(
+      matches.every(Boolean),
+      matches.map((d) => (d ? "=" : "x")).join(""),
+    );
+    // The beat before still shows the carried title, as the manual says.
+    assert.ok(now.end(1).nodes.has("title"));
+    assert.ok(!then.end(1).nodes.has("title"));
+  });
+
+  void test("once the scene has added its own title, another add is the duplicate it always was", () => {
+    const one = foldBeat(EMPTY_SCENE, first);
+    const three = foldBeat(foldBeat(one.end, untitled).end, later);
+    const again = foldBeat(three.end, later);
+    assert.match(
+      again.issues[0]!.message,
+      /there is already a node "title"; use set to change it/,
+    );
+  });
+
   void test("says what a title is when it is not text, or when the id is taken", () => {
     const bad = foldBeat(EMPTY_SCENE, {
       scene: { name: "x", title: 3 as unknown as string },
