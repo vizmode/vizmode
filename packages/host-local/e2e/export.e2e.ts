@@ -195,6 +195,80 @@ async function eventually<T>(
 }
 
 void suite("an exported story", () => {
+  void test("whose component imports the story's data draws it from disk, the JSON inside the page (#200)", async () => {
+    const home = await tempDir("vizmode-e2e-");
+    const out = process.env.VIZMODE_E2E_OUT ?? home;
+    const id = "exported-data";
+    const s = await Session.open(
+      id,
+      localHost({
+        session: id,
+        shaper: await loadShaper(),
+        tts: null,
+        root: path.join(home, "sessions"),
+      }),
+    );
+    const islands = [
+      [
+        [-3, -1],
+        [-1, -1.5],
+        [-0.5, 1],
+        [-2.5, 1.5],
+      ],
+      [
+        [1, -1],
+        [3, -0.5],
+        [2, 1.5],
+      ],
+    ];
+    const r = await s.submit({
+      story: { title: "Two islands" },
+      library: {
+        Coast: `import coasts from "data:coasts";
+import { component, z, polygon } from "vizmode";
+export default component({
+  props: z.object({}),
+  render: () => coasts.map((c, i) => polygon(c, { key: "c" + i, fill: "teal" })),
+});`,
+      },
+      data: { coasts: islands },
+      script: [
+        { say: "Two islands." },
+        { add: { id: "map", use: "Coast", props: {} } },
+      ],
+    });
+    assert.ok(r.ok, JSON.stringify(r));
+    const { file } = await writePage(s, path.join(home, "islands.html"));
+    const browser = await launchChromium();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1024, height: 628 },
+      });
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const requests: string[] = [];
+      page.on("request", (q) => requests.push(q.url()));
+      await page.goto(`file://${file}`);
+      await page.waitForSelector(".cover .start");
+      await page.waitForFunction(
+        () => document.querySelectorAll("svg.stage path").length >= 2,
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.screenshot({ path: path.join(out, "export-data.png") });
+      assert.deepEqual(errors, []);
+      assert.deepEqual(
+        requests.filter(
+          (u) => !u.startsWith("file:") && !u.startsWith("data:"),
+        ),
+        [],
+        "the page asks nothing of the network",
+      );
+    } finally {
+      await browser.close();
+    }
+  });
+
   void test("plays whole from disk, with no server, after a click", async () => {
     const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;

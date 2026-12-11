@@ -5,8 +5,10 @@
  * A session's library holds components, named in PascalCase, and
  * modules of shared code, named in camelCase: a palette, a projection,
  * a helper several components draw with. A component or module imports
- * a module as "./palette", and "vizmode" for the standard kit; nothing
- * else. Each module runs once per library version, the first time
+ * a module as "./palette", "vizmode" for the standard kit, and the
+ * story's data as "data:coasts" (modules.ts); nothing else. A data
+ * entry is JSON, frozen whole, so no component can change what another
+ * reads. Each module runs once per library version, the first time
  * something imports it, so every component that imports it shares one
  * copy, and a change to it makes a new version like any other.
  *
@@ -19,9 +21,25 @@
 import type { Component } from "./component.ts";
 import { isComponent } from "./component.ts";
 import { VIZMODE_MODULE } from "./std.ts";
-import { MODULE_NAME, isModuleName } from "./modules.ts";
+import {
+  DATA_PREFIX,
+  MODULE_NAME,
+  isDataKey,
+  isDataName,
+  isModuleName,
+} from "./modules.ts";
 
-export { MODULE_NAME, isModuleName, moduleImports } from "./modules.ts";
+export {
+  DATA_NAME,
+  DATA_PREFIX,
+  MODULE_NAME,
+  dataModule,
+  isComponentName,
+  isDataKey,
+  isDataName,
+  isModuleName,
+  moduleImports,
+} from "./modules.ts";
 
 /** What a module asks for its imports with. */
 export type Require = (specifier: string) => unknown;
@@ -48,6 +66,7 @@ export function linkLibrary<T>(
   options: { readonly lenient?: boolean } = {},
 ): Map<string, Component> {
   const shared = [...modules.keys()].filter(isModuleName);
+  const data = [...modules.keys()].filter(isDataName);
   const done = new Map<string, unknown>();
   const loading: string[] = [];
   const load = (name: string): unknown => {
@@ -65,6 +84,12 @@ export function linkLibrary<T>(
       if (specifier === "vizmode") {
         return VIZMODE_MODULE;
       }
+      if (specifier.startsWith(DATA_PREFIX)) {
+        if (data.includes(specifier)) {
+          return load(specifier);
+        }
+        throw new LinkError(`library ${name}: ${unknownData(specifier, data)}`);
+      }
       const own = /^\.\/([A-Za-z0-9_$]+)(?:\.ts)?$/.exec(specifier)?.[1];
       if (own !== undefined && shared.includes(own)) {
         return load(own);
@@ -75,7 +100,16 @@ export function linkLibrary<T>(
     };
     let exports: unknown;
     try {
-      exports = run(name, modules.get(name)!, require);
+      const code = modules.get(name)!;
+      if (isDataName(name) && typeof code === "string" && isDataKey(code)) {
+        throw new LinkError(
+          `library ${name}: its JSON did not come with the library version, only the key it is stored under (${code}); a fault in VizMode`,
+        );
+      }
+      exports = run(name, code, require);
+      if (isDataName(name)) {
+        exports = deepFreeze(exports);
+      }
     } catch (err) {
       throw located(name, err);
     } finally {
@@ -86,6 +120,10 @@ export function linkLibrary<T>(
   };
   const components = new Map<string, Component>();
   for (const name of modules.keys()) {
+    if (isDataName(name)) {
+      // Data is read when a component imports it, and only then.
+      continue;
+    }
     const exports = load(name);
     if (isModuleName(name)) {
       continue;
@@ -122,7 +160,28 @@ function unknownImport(
   if (MODULE_NAME.test(specifier) && shared.includes(specifier)) {
     return `imports "${specifier}"; import a session module by its path, "./${specifier}"`;
   }
-  return `imports "${specifier}", but components can import only from "vizmode" and the session's own modules (${these})`;
+  return `imports "${specifier}", but components can import only from "vizmode", the session's own modules (${these}) and its data, "data:<name>"`;
+}
+
+/** Why an import of data names none the story holds, and which it does. */
+function unknownData(specifier: string, data: readonly string[]): string {
+  const asked = specifier.slice(DATA_PREFIX.length);
+  const held =
+    data.length === 0
+      ? "the story holds no data"
+      : `the story's data: ${data.map((d) => d.slice(DATA_PREFIX.length)).join(", ")}`;
+  return `imports "${specifier}", but the story holds no data "${asked}" (${held}); send it in the beat's "data": {"${asked}": …}, or import one it holds`;
+}
+
+/** A value and everything in it, frozen, so no reader changes it for another. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const v of Object.values(value)) {
+      deepFreeze(v);
+    }
+  }
+  return value;
 }
 
 /** An error from running a module, as the author should read it. */

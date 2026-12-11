@@ -367,7 +367,8 @@ async function runCommand(): Promise<void> {
         if (src === undefined) {
           fail(`no component "${arg}" in the session's library`);
         }
-        console.log(src);
+        // The story's data, "data:coasts", is its JSON, by its key.
+        console.log(session.dataJson(src) ?? src);
       } else {
         console.log(
           Object.keys(v?.sources ?? {}).join("\n") ||

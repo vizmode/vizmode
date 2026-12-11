@@ -29,7 +29,13 @@
  */
 
 import type { PublicStory, StoryContent } from "@vizmode/core/hosted";
-import { contentOfPage, publicContent, retrying } from "@vizmode/core/hosted";
+import {
+  contentOfPage,
+  dataKeys,
+  publicContent,
+  retrying,
+} from "@vizmode/core/hosted";
+import * as MediaR2 from "../media/media-r2.ts";
 import type { Look } from "../poster/poster-look.ts";
 import { SUBSTITUTED } from "../poster/poster-look.ts";
 import type * as Publication from "./publication.ts";
@@ -287,7 +293,16 @@ async function keptContent(
   let content: StoryContent | null = null;
   const form = await getPublicStory(media, ref, revision);
   if (form !== null) {
-    content = publicContent(form);
+    // The data its components import, by the keys its form names, which
+    // the content carries as JSON (core's data.ts).
+    const json = new Map<string, string>();
+    for (const key of dataKeys(form.libraries)) {
+      const asset = await MediaR2.getAsset(media, key);
+      if (asset !== null) {
+        json.set(key, new TextDecoder().decode(asset.bytes));
+      }
+    }
+    content = publicContent(form, (key) => json.get(key));
   } else {
     const page = await media.get(objectKey(ref, revision, "play"));
     content = page === null ? null : contentOfPage(await page.text());
