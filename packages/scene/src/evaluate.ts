@@ -69,6 +69,8 @@ import type { Rendered } from "./element.ts";
 import type { FlattenEnv, Flattened } from "./flatten.ts";
 import { group, text } from "./draw.ts";
 import { refillLoopBudget } from "./guard.ts";
+import type { RenderCost } from "./memo.ts";
+import { memoRender, withCosts } from "./memo.ts";
 import type { ResolvedChord } from "./sound.ts";
 import { SoundError, noteFrequency, resolveChord } from "./sound.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
@@ -1436,6 +1438,8 @@ function evaluatePass(
     ...(options.images === undefined ? {} : { images: options.images }),
   };
   const unblended = new Set<string>();
+  // What each node's renders cost, while the frame is checked.
+  const renders = new Map<string, RenderCost[]>();
   const placed = new Map<string, Placed>();
   // The scene's title, which nodes sized to their room keep under.
   const title = byId.get(TITLE)?.fixed === true ? TITLE : undefined;
@@ -1518,10 +1522,19 @@ function evaluatePass(
       layoutBox?: Box,
     ): void => {
       const { node, comp, props } = d;
-      const flat =
+      const drawing = () =>
         d.versions === undefined
-          ? flatten(id, renderNode(node, comp, props, ctx), d.env)
+          ? flatten(id, renderNode(node, comp, props, ctx, d.env), d.env)
           : flattenVersions(id, node, comp, d.versions);
+      // What the node's renders cost, for the check (`Frame.renders`).
+      let flat: Flattened;
+      if (options.lint === false) {
+        flat = drawing();
+      } else {
+        const costs: RenderCost[] = [];
+        flat = withCosts((c) => costs.push(c), drawing);
+        renders.set(id, costs);
+      }
       // Parts a remove took away are not drawn, but the box keeps them,
       // so nothing placed against the node moves when one goes.
       const hidden = node.hidden ?? [];
@@ -2509,6 +2522,7 @@ function evaluatePass(
         }
       : {}),
     drawnFrom,
+    ...(renders.size > 0 ? { renders } : {}),
   };
   return {
     frame:
@@ -2924,10 +2938,11 @@ function renderNode(
   comp: Component,
   props: unknown,
   ctx: RenderContext,
+  env: FlattenEnv,
 ): Rendered {
   try {
     refillLoopBudget();
-    return comp.render(props, ctx);
+    return memoRender(env.shaper, comp, node.use, node.id, props, ctx, true);
   } catch (err) {
     if (err instanceof PendingError || err instanceof RenderError) {
       throw err;
@@ -3015,7 +3030,9 @@ function flattenVersions(
   const drawings = versions.map((v) => {
     const flat = flatten(
       id,
-      group({ key: v.version.name }, [renderNode(node, comp, v.props, v.ctx)]),
+      group({ key: v.version.name }, [
+        renderNode(node, comp, v.props, v.ctx, v.env),
+      ]),
       v.env,
     );
     const { box } = layoutBoxOf(node.use, comp, v.props, v.ctx, flat.box);

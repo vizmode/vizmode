@@ -1,0 +1,316 @@
+import assert from "node:assert/strict";
+import { afterEach, suite, test } from "node:test";
+import { testShaper } from "./fixtures.ts";
+import { component, z } from "../src/component.ts";
+import type { RenderContext } from "../src/component.ts";
+import { rect, text } from "../src/draw.ts";
+import type { EvaluateOptions } from "../src/evaluate.ts";
+import { evaluateScene } from "../src/evaluate.ts";
+import type { Frame } from "../src/mark.ts";
+import { keepRenders, memoStats } from "../src/memo.ts";
+import { raster } from "../src/raster.ts";
+import type { ParamDef, Scene, SceneNode } from "../src/scene.ts";
+import { STANDARD_COMPONENTS, circle, use } from "../src/std.ts";
+
+const shaper = await testShaper();
+
+// Kept renders outlive a test, so each test names its nodes afresh where
+// a render must run, rather than be taken from an earlier test's.
+
+/** How many times each test component's render ran. */
+const ran = new Map<string, number>();
+const count = (name: string) => ran.set(name, (ran.get(name) ?? 0) + 1);
+
+/** A bar as tall as the param it reads, which warns when it is negative. */
+const Bar = component({
+  props: z.object({ param: z.string(), width: z.number().default(1) }),
+  render: (p, ctx) => {
+    count("Bar");
+    const h = Number(ctx.params[p.param]);
+    if (h < 0) {
+      ctx.warn(`"${p.param}" is negative, so the bar has no height`, "param");
+    }
+    return rect(p.width, Math.max(0.1, h), { key: "bar" });
+  },
+});
+
+/** Draws at its props alone. */
+const Dot = component({
+  props: z.object({ r: z.number().default(0.5) }),
+  render: (p) => {
+    count("Dot");
+    return circle(p.r, { key: "c" });
+  },
+});
+
+/** A frame around a Bar it uses, sized by measuring it. */
+const Framed = component({
+  props: z.object({ param: z.string() }),
+  render: (p, ctx) => {
+    count("Framed");
+    const inner = use("Bar", { param: p.param });
+    const b = ctx.measure(inner);
+    return [
+      rect(b.x1 - b.x0 + 0.4, b.y1 - b.y0 + 0.4, { key: "frame" }),
+      inner,
+    ];
+  },
+});
+
+/** Reads what another node draws, which is never kept. */
+const Shadow = component({
+  props: z.object({ of: z.string() }),
+  nodeProps: ["of"],
+  render: (p, ctx) => {
+    count("Shadow");
+    const ink = ctx.inkOf(p.of);
+    return text(String(ink?.marks.length ?? 0), { key: "n" });
+  },
+});
+
+/** A field of cells computed in render, reading a param. */
+const Field = component({
+  props: z.object({ k: z.number() }),
+  render: (p, ctx) => {
+    count("Field");
+    const a = Number(ctx.params["a"] ?? 1);
+    const rows = Array.from({ length: 20 }, (_, j) =>
+      Array.from({ length: 30 }, (_, i) => Math.sin(p.k * i + a * j)),
+    );
+    return raster(rows, { key: "field", width: 3 });
+  },
+});
+
+const library = new Map([
+  ...STANDARD_COMPONENTS,
+  ["Bar", Bar],
+  ["Dot", Dot],
+  ["Framed", Framed],
+  ["Shadow", Shadow],
+  ["Field", Field],
+]);
+
+function scene(nodes: SceneNode[], params: Record<string, ParamDef>): Scene {
+  return { name: "memo", nodes, params, camera: {} };
+}
+
+function draw(s: Scene, options: EvaluateOptions = {}): Frame {
+  return evaluateScene(s, library, shaper, { lint: false, ...options });
+}
+
+/** What a frame shows, for comparing two: its marks, issues and reads. */
+function shown(f: Frame): unknown {
+  return {
+    marks: f.marks,
+    issues: f.issues,
+    read: [...f.paramsRead].sort(),
+    nodes: [...f.nodes],
+  };
+}
+
+afterEach(() => {
+  ran.clear();
+  keepRenders(true);
+});
+
+void suite("renders kept while what they read holds", () => {
+  void test("a render runs again only when a param it reads changes", () => {
+    const s = scene(
+      [
+        {
+          id: "bar",
+          use: "Bar",
+          props: { param: "h" },
+          place: { center: [0, 0] },
+        },
+        { id: "dot", use: "Dot", props: {}, place: { center: [3, 0] } },
+      ],
+      {
+        h: { value: 1, min: 0, max: 3 },
+        t: { value: 0, clock: true },
+      },
+    );
+    draw(s, { params: { h: 1.5, t: 0 } });
+    assert.deepEqual(Object.fromEntries(ran), { Bar: 1, Dot: 1 });
+    // The clock moves, which neither reads: nothing renders.
+    draw(s, { params: { h: 1.5, t: 0.5 } });
+    draw(s, { params: { h: 1.5, t: 1 } });
+    assert.deepEqual(Object.fromEntries(ran), { Bar: 1, Dot: 1 });
+    // The param the Bar reads moves: the Bar renders, the Dot does not.
+    draw(s, { params: { h: 2, t: 1 } });
+    assert.deepEqual(Object.fromEntries(ran), { Bar: 2, Dot: 1 });
+  });
+
+  void test("a render whose props read a clock runs every frame", () => {
+    const s = scene(
+      [{ id: "dot", use: "Dot", props: { r: { $: "0.2 + t / 10" } } }],
+      { t: { value: 0, clock: true } },
+    );
+    for (const t of [0, 0.1, 0.2, 0.3]) {
+      draw(s, { params: { t } });
+    }
+    assert.equal(ran.get("Dot"), 4);
+  });
+
+  void test("a kept render draws exactly the frame a fresh one does", () => {
+    const s = scene(
+      [
+        {
+          id: "bar",
+          use: "Bar",
+          props: { param: "h" },
+          place: { center: [0, 0] },
+        },
+        {
+          id: "framed",
+          use: "Framed",
+          props: { param: "g" },
+          place: { center: [3, 0] },
+        },
+        {
+          id: "field",
+          use: "Field",
+          props: { k: 0.4 },
+          place: { center: [0, 3] },
+        },
+      ],
+      {
+        h: { value: -1 },
+        g: { value: 2 },
+        a: { value: 1 },
+        t: { value: 0, clock: true },
+      },
+    );
+    const moments = [0, 0.5, 1, 1.5].map((t) => ({ t, h: -1, g: 2, a: 1 }));
+    keepRenders(false);
+    const fresh = moments.map((params) =>
+      shown(evaluateScene(s, library, shaper, { params })),
+    );
+    keepRenders(true);
+    const kept = moments.map((params) =>
+      shown(evaluateScene(s, library, shaper, { params })),
+    );
+    assert.deepEqual(kept, fresh);
+    assert.ok(memoStats.kept > 0);
+  });
+
+  void test("a kept render gives its warnings and its reads again", () => {
+    const s = scene([{ id: "warner", use: "Bar", props: { param: "h" } }], {
+      h: { value: -1 },
+      t: { value: 0, clock: true },
+    });
+    const a = evaluateScene(s, library, shaper, { params: { t: 0 } });
+    const b = evaluateScene(s, library, shaper, { params: { t: 1 } });
+    assert.equal(ran.get("Bar"), 1);
+    const warned = (f: Frame) =>
+      f.issues.filter((i) => i.message.includes("negative")).length;
+    assert.equal(warned(a), 1);
+    assert.equal(warned(b), 1);
+    assert.ok(b.paramsRead.has("h"), "the kept render's read is marked");
+  });
+
+  void test("a set between props renders at each point of its way", () => {
+    const s = scene([{ id: "dot", use: "Dot", props: { r: 1 } }], {});
+    const radii = [0.25, 0.5, 0.75].map((t) => {
+      const f = draw(s, {
+        blend: new Map([["dot", { from: { r: 0.5 }, t }]]),
+      });
+      return f.nodes.get("dot")!.box.x1;
+    });
+    assert.equal(ran.get("Dot"), 3);
+    assert.ok(radii[0]! < radii[1]! && radii[1]! < radii[2]!, radii.join(", "));
+  });
+
+  void test("a component the drawing uses renders again when its own param moves", () => {
+    const s = scene([{ id: "f", use: "Framed", props: { param: "g" } }], {
+      g: { value: 1 },
+      t: { value: 0, clock: true },
+    });
+    const small = draw(s, { params: { g: 1, t: 0 } });
+    draw(s, { params: { g: 1, t: 1 } });
+    assert.deepEqual(Object.fromEntries(ran), { Framed: 1, Bar: 1 });
+    // Framed measured the Bar, so it reads what the Bar reads.
+    const tall = draw(s, { params: { g: 2, t: 1 } });
+    assert.equal(ran.get("Framed"), 2);
+    const height = (f: Frame) => {
+      const b = f.nodes.get("f")!.box;
+      return b.y1 - b.y0;
+    };
+    assert.ok(height(tall) > height(small) + 0.5);
+  });
+
+  void test("a render that reads another node's drawing runs every time", () => {
+    const s = scene(
+      [
+        { id: "lit", use: "Dot", props: {} },
+        {
+          id: "sh",
+          use: "Shadow",
+          props: { of: "lit" },
+          place: { center: [2, 0] },
+        },
+      ],
+      {},
+    );
+    draw(s);
+    draw(s);
+    assert.equal(ran.get("Shadow"), 2);
+    assert.equal(ran.get("Dot"), 1);
+  });
+
+  void test("the zoom a render reads is asked again, so the second pass still runs", () => {
+    const zoomed: number[] = [];
+    const Detail = component({
+      props: z.object({}),
+      render: (_p, ctx: RenderContext) => {
+        zoomed.push(ctx.zoom);
+        return circle(ctx.zoom > 2 ? 1 : 0.5, { key: "c" });
+      },
+      bounds: () => [-1, -1, 1, 1],
+    });
+    const lib = new Map([...library, ["Detail", Detail]]);
+    const s: Scene = {
+      name: "zoom",
+      nodes: [{ id: "d", use: "Detail", props: {} }],
+      params: {},
+      camera: { focus: "d" },
+    };
+    const a = evaluateScene(s, lib, shaper, { lint: false });
+    const b = evaluateScene(s, lib, shaper, { lint: false });
+    assert.deepEqual(a.marks, b.marks);
+    // Both passes of the first evaluation ran; the second kept both.
+    assert.equal(zoomed.length, 2);
+  });
+});
+
+void suite("the cost of renders", () => {
+  void test("counts the raster cells a render colors, kept or not, and what it read", () => {
+    const s = scene([{ id: "field", use: "Field", props: { k: 0.3 } }], {
+      a: { value: 1 },
+      t: { value: 0, clock: true },
+    });
+    for (const t of [0, 1]) {
+      const f = evaluateScene(s, library, shaper, { params: { t } });
+      const costs = f.renders?.get("field");
+      assert.deepEqual(
+        costs?.map(({ size, ...c }) => ({ ...c, sized: size > 0 })),
+        [
+          {
+            use: "Field",
+            own: true,
+            ticks: 0,
+            cells: 600,
+            params: ["a"],
+            sized: true,
+          },
+        ],
+      );
+    }
+    assert.equal(ran.get("Field"), 1);
+  });
+
+  void test("are not gathered for a frame only shown", () => {
+    const s = scene([{ id: "dot", use: "Dot", props: {} }], {});
+    assert.equal(draw(s).renders, undefined);
+  });
+});

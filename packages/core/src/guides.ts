@@ -12,6 +12,7 @@ import type { Library } from "@vizmode/scene/fold";
 import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import { MAX_IMAGE_BYTES, pictureError } from "./images.ts";
 import { signature } from "./signature.ts";
+import { RENDER_BUDGET_MS } from "./frame-cost.ts";
 import { MAX_ARGUMENTS } from "./arguments.ts";
 
 /**
@@ -721,7 +722,9 @@ A Raster colors every cell by a value: a formula in x and y, or "values", rows o
   {"add": [{"id": "heat", "use": "Raster", "props": {"f": "exp(-(x^2 + y^2) / (0.2 + t)) * 0.2 / (0.2 + t)", "x": [-3, 3], "y": [-2, 2], "grid": [90, 60], "width": 6, "colormap": "magma", "range": [0, 1], "points": {"probe": {"x": 1, "y": 0}}}},
            {"id": "key", "use": "Colorbar", "props": {"colormap": "magma", "range": [0, 1], "label": "temperature"}, "place": {"beside": "heat"}}]}
   {"animate": "t", "to": 2, "over": "line", "ease": "linear"}
-Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, light at zero. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar. A grid of 100 by 100 animates smoothly; more cells cost frame time.`,
+Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, a wave's troughs and crests: blue below zero, orange above, clear at zero and more opaque the larger the value, so where the field is nothing the page shows, in either theme. Whatever lies beneath shows there too: to give the field a ground of its own, place a panel (a filled Box) behind it. Or your own: "colors": [[-1, "#3b6fd1"], [0, "transparent"], [1, "#ffb347"]] puts each color at its value, a clear one fading with its neighbor's hue, and a Colorbar given the same colors follows them. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar.
+RESOLUTION AND COST
+A field is sampled again each frame a param f reads moves, every frame for a clock, at about 0.7 microseconds a cell on a phone, and the renders a frame runs again share about ${RENDER_BUDGET_MS} ms: 120 by 80 cells under a clock take 7 ms, and stutter. Smooth, a field needs about 6 cells across its finest ripple or fringe; with fewer, the ripples beat into false patterns. So a field under a clock should show few ripples, or be small; a still one, or one moved only by a slider, such as a wave's intensity, is drawn only when it changes, and may have up to 200 cells a side. The check warns of a field that costs too much.`,
   },
   interaction: {
     when: "letting the user change things: sliders and their named stops, a scale between two named opposites with a neutral middle (a rating from disagree to agree, where someone stands between two extremes), switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, a measure the story runs on that the user drags to move through it across scenes, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
@@ -1379,7 +1382,7 @@ Helpers:
     const b = ctx.measure(label);
     return [rect(b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.3, { key: "box", radius: 0.1 }), label];
   textWidth(ctx, s, {size, font, …}) is how wide text() would set it; fitText(ctx, s, width, {size, minSize, …}) is a text() no wider than width, at its size where it fits and smaller in proportion where it does not, on one line (maxWidth wraps instead): fitText(ctx, p.name, 2.6, { key: "name", align: "center", minSize: 0.25 })
-  raster(rows of values, {width, height?, colormap?: "viridis" | "magma" | "diverging", range?: [lo, hi], smooth?, key?, at?, opacity?}) draws values as colored cells, rows from the top, width by height (the rows' proportions unless given) about its at, colored over range (the values' own unless given). It is one element with no parts: key it to name it. A Raster node's parts are "field" and "border" (guide: math)
+  raster(rows of values, {width, height?, colormap?: "viridis" | "magma" | "diverging", colors?, range?: [lo, hi], smooth?, key?, at?, opacity?}) draws values as colored cells, rows from the top, width by height (the rows' proportions unless given) about its at, colored over range (the values' own unless given), or by colors as a Raster takes them. It is one element with no parts: key it to name it. A Raster node's parts are "field" and "border" (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
   mapProjection(the Map's props) returns {project(lon, lat), unproject(x, y), width, height}: [lon, lat] to the point the Map draws it at, in its own units, its middle 0,0, so a drawing placed {"origin": "map"} lines up with it (equirect: x is degrees east of the middle times scale times the cosine of its latitude, y degrees north times scale; mercator: y the Mercator northing in the same units)
   bend(from, a0, a1, length, {n, curl, wave, waves}) a centerline setting off at a0 degrees and turning to a1 by its end; ribbon(points, width) the outline of a stroke whose width runs along it (a number, [0.1, 0] tapering to a point, or (t) => w), for polygon(); hairs(points, {every, length, side, lean, from, to, offset, jitter, seed}) short lines along it, each {index, side, from, to, t}, numbered from its start so they keep their keys as it grows. The standard Stem puts them together (guide: figures).
@@ -1418,6 +1421,9 @@ DETAIL UP CLOSE
 ctx.zoom is how magnified the node is on screen: the camera's zoom times the node's scale. Draw finer parts when it is large, and give the component fixed bounds so they do not move its neighbors:
   if (ctx.zoom >= 3) out.push(group({ key: "tails" }, tails));   // the bilayer's tails show only up close
 Detail that a camera step brings arrives while the camera moves in.
+
+HOW OFTEN RENDER RUNS
+render runs again only when its props or what it reads through ctx change; otherwise its last drawing is reused. One that reads a clock, or takes a prop computed from one, renders every frame; one that reads a slider, only while it moves. So draw from props and ctx alone, and keep the heavy part, a field or a solve, off the clock: give what the clock moves a node of its own. The renders a frame runs again share about ${RENDER_BUDGET_MS} ms of a mid phone's frame at 60 fps; the check names one that takes more, and what it reads. A raster cell costs about 0.7 microseconds on a phone each time it is computed: smooth: true blends a sampled field, which then needs about 6 cells across its finest ripple; leave it off where each cell is a thing, a matrix entry or a square of a board.
 
 CHANGING A COMMITTED COMPONENT
 To change a few lines of one, send edits instead of the whole source:
