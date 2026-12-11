@@ -490,7 +490,7 @@ const beatInput = (pronounce: string) =>
         .string()
         .optional()
         .describe(
-          'With "before": move this beat, as committed, in front of that one; the beats from the earlier of the two on are checked again.',
+          'Move this beat, as committed, in front of the one "before" names, or without it to the end; the beats from the earlier place on are checked again.',
         ),
       undo: z
         .literal(true)

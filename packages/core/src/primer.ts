@@ -44,15 +44,15 @@ WORKFLOW
 - A readout's voice line that says paused means the user's voice minutes ran out: new lines show captions, and the player says so too. The user hears it from you once in the conversation, in one plain sentence beside your answer: what happened, when minutes refill, and where to get more. No apology, no repeat in later replies, and the story goes on being built.
 
 EDITING
-scene_beat takes one operation, or several in {"beats": [...]}, committed whole or not at all, every beat after the earliest change checked again. Ids mean the story as it stood before the call, as step numbers do.
+scene_beat takes one operation, or several in {"beats": [...]}, committed whole or not at all, every beat after the earliest change checked again. Ids mean the story as it stood before the call.
   {…beat}   ← at the end
   {"before": "chip", …beat}   ← inserted
   {"replace": "fetch", …beat}   ← in its place, keeping its id; or "edits" for a script
   {"remove": "adc"}
-  {"move": "stack", "before": "fetch"}
+  {"move": "stack", "before": "fetch"}   ← without "before", to the end
   {"story": {…}}   ← the story's fields alone, as its poster or title; no beat re-commits
   {"undo": true}   ← alone: takes back the latest change, then the one before
-"edits": [{"old": "\"gap\": 0.4", "new": "\"gap\": 0.8"}] change the beat's JSON as committed (scene_get with "beat" shows it): each "old" exact and once ("all": true every place, "step": 3 in step 3 alone); {"step": 3, "remove": true} takes step 3 out. Spacing and key order are ignored. Never append a beat that redoes a wrong one.
+"edits": [{"old": "\"gap\": 0.4", "new": "\"gap\": 0.8"}] change the beat's JSON as committed (scene_get "beat"): each "old" exact and once ("all": true every place, "step": 3 in step 3 alone); {"step": 3, "remove": true} takes step 3 out. Spacing and key order are ignored. Never append a beat that redoes a wrong one.
 Changes valid only together go in one set: an opening that brings a node a later beat adds takes the add out of that beat in the same call; to take one item out of a long add, replace the step whole. A refusal names each operation (beats[1]) and proposes the fix. A structural change's answer quotes each join, the last line before and the first after: read them as the listener hears them, and fix an opening that assumes nothing came before, or a line pointing at what is gone. Send a structural change alone, not in a batch.
 A replacement keeps its components unless it sends them; {"replace": "fetch"} alone brings it and the beats after it to the current ones. A component has one current source, the latest beat's, and "library" edits go to it; a change holds from the beat it comes with, back to the component's first use when sent with a replace or insert there. A component the story has may be used before its first use: it comes in as it first came, with a note.
 

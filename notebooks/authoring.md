@@ -2904,7 +2904,7 @@ After the follow-up, on 696f4362: build, check and lint exit 0; `pnpm test` 3,55
 - **The annotations:** scene_beat stays read-only, since nothing it changes is lost: what it displaces is kept with the change, audio and all, and undo brings it back.
 - **Hosted storage:** migration 0012 adds a `Change` table, a row per change set as JSON; undo deletes the last. The media registry holds the assets of displaced beats too, so undo's audio is never collected.
 
-**Questions for the owner** (in the report): whether a move needs a way to put a beat last other than moving the beats after it (`"before": null`, say); whether a listed draft should take edits by operation (`"beats": [{"op": 1, "edits"}]`) rather than the list sent again; whether undo history should be bounded in storage.
+**Questions for the owner**, answered after review (below): a move to the end, edits to a listed draft, and whether undo history is bounded.
 
 **Tests:**
 - `core/test/change-set.test.ts` (7): reading operations and their refusals, the order a set leaves (slots, inserts before a removed or moved beat, several before one id, moves into each other's slots), one operation per beat, slugs and their suggestions, the next bN, the set in words.
@@ -2915,4 +2915,11 @@ After the follow-up, on 696f4362: build, check and lint exit 0; `pnpm test` 3,55
 
 **Checks:** pnpm build, check and lint exit 0. As the coordinator asked partway through, only the touched test files ran, not the full suite: host-local's 22 touched files 222 + 14 + 23 passed (one expectation, a removal that now passes its checks, was corrected and rerun alone); core's touched files 104 passed; viewer 275 passed; mcp's touched files 65 passed after the sandbox's instructions were brought back under 900 characters. The live e2e 29 of 29; the hosted e2e for the changed paths (interface, share-view) 20 of 20. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
 
-**Left:** narration-on-request has not reached main yet, so this branch does not merge it; inserted beats are voiced as new beats today, and that rule moves to the branch's switch when it lands. scene_series_change's internals keep their add and remove branches, now unreachable from the tool. A refused set's later errors after a failing new beat can repeat consequences of the first (capped at 16).
+**Left:** narration-on-request has not reached main yet, so this branch does not merge it; inserted beats are voiced as new beats today, and that rule moves to the branch's switch when it lands.
+
+**After review (the coordinator's decisions, 2026-12-11):**
+- **A move without `"before"` goes to the end,** as a beat with no place appends, after any appends listed before it; one already last is refused saying so. The manual teaches it in one clause.
+- **A listed draft takes `"edits"` beside its id,** as one beat does: each edit goes to the operation whose JSON holds its `"old"` (`"step"` scoping it within that operation's beat), to every one with `"all": true`; an `"old"` that several operations hold is refused naming each and the steps it matched (`"old" occurs in beats[0] ("replace": "load"); beats[1] ("replace": "store"): include more of the text around it…`). Sending the list again still works.
+- **Undo history stays unbounded.** Measured on the 6502 story with its real lines (audio keys and timing), whose record is 85 KB: the intro with chip's handover keeps 15.5 KB (chip's entry), removing adc 10.4 KB (adc's entry), the three-beat fix 36.4 KB (three entries); 62 KB for the three, the record then 139 KB. A change keeps about the size of the beats it displaced, timing included, so a story edited heavily grows by its beats' size per change set.
+- **scene_series_change's add and remove are deleted,** with their branches in `seriesChange` and its test; a call that names them is refused by the tool, pointing to `story.series`.
+- **One cause, said once:** when a new beat of a set is refused, the later beats that fail only for want of a node it adds are named in one line (`two, three use "a", which beats[1] (a new beat "zero" inserted before two) adds: they hold once that operation does`) instead of each failure repeated.
