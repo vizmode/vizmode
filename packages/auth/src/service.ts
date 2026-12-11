@@ -541,6 +541,15 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     return this.#ledger(personId).setAutoTopUp(personId, setting);
   }
 
+  /** "Narrate new beats", as the signed-in person set it. */
+  async setNarrateNew(personId: string, on: boolean): Promise<Credits.View> {
+    this.#caller("vizmode-mcp");
+    return this.#ledger(personId).setNarrateNew(
+      personId,
+      (on as unknown) === true,
+    );
+  }
+
   /**
    * Deletes the person's Stripe customer, and their saved card with it,
    * for deleting their account: call it before their object is

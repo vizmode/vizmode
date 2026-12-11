@@ -112,6 +112,7 @@ void suite("where the minutes stand, for what reminds the person", () => {
       refillsAt: Date.UTC(2027, 0, 1),
       buy: true,
       stories: 6,
+      narrateNew: true,
     });
     CreditsOps.spend(access, [{ chars: 9 * MINUTE, at: T0 }], T0);
     assert.deepEqual([m().state, m().stories], ["ok", 2]);

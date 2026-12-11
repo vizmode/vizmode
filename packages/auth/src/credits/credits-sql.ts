@@ -4,6 +4,7 @@ import migration0001 from "../../migrations/credits/0001-initial.sql";
 import migration0002 from "../../migrations/credits/0002-promo.sql";
 import migration0003 from "../../migrations/credits/0003-topup-processing.sql";
 import migration0004 from "../../migrations/credits/0004-pending-refunds.sql";
+import migration0005 from "../../migrations/credits/0005-narrate-new.sql";
 import planMigration0001 from "../../migrations/plan/0001-initial.sql";
 import planMigration0002 from "../../migrations/plan/0002-into-credits.sql";
 import type { Migration } from "../util/migrations.ts";
@@ -37,6 +38,7 @@ const creditsMigrations: readonly Migration[] = [
     name: "pending-refunds",
     sql: migration0004,
   },
+  { aspect: "credits", version: 5, name: "narrate-new", sql: migration0005 },
 ];
 
 interface PersonRef {
@@ -46,7 +48,7 @@ interface PersonRef {
 const ACCOUNT_COLUMNS =
   "personId, customerId, paymentMethod, autoTopUp, autoPack, " +
   "autoCeilingCents, topUpAttempt, topUpStartedAt, topUpProcessing, notice, " +
-  "noticeAt, updatedAt";
+  "noticeAt, narrateNew, updatedAt";
 
 function selectAccount(
   sql: SqlStorage,
@@ -101,6 +103,7 @@ interface AccountChange extends PersonRef {
   readonly topUpProcessing?: number;
   readonly notice?: Credits.Notice | null;
   readonly noticeAt?: number | null;
+  readonly narrateNew?: number;
 }
 
 function updateAccount(
