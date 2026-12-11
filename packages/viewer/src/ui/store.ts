@@ -5,7 +5,8 @@
  */
 
 import type { Audience, Glide } from "@vizmode/scene";
-import type { BarPill } from "../minutes.ts";
+import type { NarrationState } from "../narration.ts";
+import { NO_NARRATION } from "../narration.ts";
 import type { Sharing } from "../share.ts";
 import type { Timeline } from "../timeline.ts";
 import type { Face, Prompt } from "../transport.ts";
@@ -134,13 +135,11 @@ export interface UiState {
   /** Who the story is told to, when not a general audience: captions grow for a child. */
   readonly audience: Audience | null;
   /**
-   * The pill in the bar beside volume, while the owner's voice minutes
-   * matter to the story (minutes.ts): low, out with lines showing
-   * captions for it, or its lines being voiced; or, in a view the
-   * unvoiced endpoint sent, captions only. Only in the owner's views,
-   * and in Claude only in the latest reply's.
+   * The story's narration, as the captions button's popover says it
+   * (narration.ts): who is looking, what the server says of it, and
+   * whether the button wears its badge.
    */
-  readonly minutes: BarPill | null;
+  readonly narration: NarrationState;
 }
 
 export const INITIAL: UiState = {
@@ -178,7 +177,7 @@ export const INITIAL: UiState = {
   upNextCard: false,
   title: null,
   audience: null,
-  minutes: null,
+  narration: NO_NARRATION,
 };
 
 export class UiStore {
@@ -275,13 +274,20 @@ export interface UiActions {
   /** Up next's Replay: the story again, from its start. */
   replay(): void;
   /**
-   * The minutes pill was pressed: asks the site's page around the view
-   * to open the minutes sheet itself beside the pill, whose box in the
-   * view this is, as a phone's page does. True if it did; false where
-   * the view opens its own.
+   * The captions button was pressed: asks the site's page around the
+   * view to open the captions popover as its own sheet beside the
+   * button, whose box in the view this is, as a phone's page does for
+   * the story's owner. True if it did; false where the view opens its
+   * own.
    */
-  minutesSheet(button: DOMRect): Promise<boolean>;
-  /** The sheet's "Get more minutes": the Account page's voice minutes. */
+  captionsSheet(button: DOMRect): Promise<boolean>;
+  /**
+   * The popover's "Narrate this story": asks the server to narrate the
+   * story's lines that have none, spending the owner's minutes. Settles
+   * once the server has taken the request, not once it is done.
+   */
+  narrate(): Promise<void>;
+  /** The popover's "Get more minutes": the Account page's voice minutes. */
   getMinutes(href: string): void;
 }
 

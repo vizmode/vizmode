@@ -12,7 +12,6 @@ import { CATEGORY_IDS } from "@vizmode/core/categories";
 import {
   exportRefused,
   publishRefused,
-  publishUnvoiced,
   hourLeft,
   storyRefused,
   voiceLeft,
@@ -40,6 +39,12 @@ function all(): [string, string][] {
     refusal({ buy: false }),
     refusal({ limit: 1_032_000 }),
     refusal({
+      reason: "off",
+      limit: 0,
+      until: Number.MAX_SAFE_INTEGER,
+      buy: false,
+    }),
+    refusal({
       reason: "rate",
       limit: 60_000,
       until: NOW + 12 * 60_000,
@@ -51,7 +56,6 @@ function all(): [string, string][] {
       `voice ${r.reason} ${r.buy} with the month's`,
       voicePaused(r, SITE, NOW, 123_456),
     ]);
-    out.push([`unvoiced ${r.reason}`, publishUnvoiced("3 lines have", r)]);
   }
   const rate = refusal({
     reason: "rate",
@@ -79,16 +83,28 @@ void suite("refusals, as the model and the person read them", () => {
   void test("out of minutes, the line says why, until when, where to buy more, and to tell the user once", () => {
     assert.equal(
       voicePaused(refusal({}), SITE, NOW),
-      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions in the player. Once the free minutes refill on January 1, or the user gets more at https://vizmode.ai/account#minutes, those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer, with the date and the link; don't repeat it in later replies, and keep building.",
+      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions in the player. Once the free minutes refill on January 1, or the user gets more at https://vizmode.ai/account#minutes, new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once in this conversation, in one sentence beside your answer, with the date and the link; don't repeat it in later replies, and keep building.",
     );
     // Where the user can't buy, no link, and nothing said of buying.
     assert.equal(
       voicePaused(refusal({ buy: false }), SITE, NOW),
-      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions in the player. Once the free minutes refill on January 1, those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer, with the date; don't repeat it in later replies, and keep building.",
+      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions in the player. Once the free minutes refill on January 1, new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once in this conversation, in one sentence beside your answer, with the date; don't repeat it in later replies, and keep building.",
     );
+  });
+
+  void test("narration turned off says so, and how to narrate anyway", () => {
     assert.equal(
-      publishUnvoiced("3 lines have", refusal({})),
-      "Gallery stories are always voiced, and 3 lines have no voice. You're out of voice minutes: buy minutes on your account to voice it now, or publish it after the free minutes refill on January 1.",
+      voicePaused(
+        refusal({
+          reason: "off",
+          limit: 0,
+          until: Number.MAX_SAFE_INTEGER,
+          buy: false,
+        }),
+        SITE,
+        NOW,
+      ),
+      'off: the user turned off "Narrate new beats" on their account, so new lines show captions and spend no voice minutes. They can narrate this story from the captions button in the player, or turn narration back on at https://vizmode.ai/account#minutes. Mention it only if the user asks why there is no voice; keep building.',
     );
   });
 

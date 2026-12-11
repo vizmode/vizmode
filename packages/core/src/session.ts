@@ -69,6 +69,7 @@ import type {
   Pronunciation,
   Speech,
   SpeechGrant,
+  Unnarrated,
   ViewerVoice,
 } from "./host.ts";
 import { voiceRetryDelay } from "./retry.ts";
@@ -143,6 +144,12 @@ export interface LineEntry {
   /** Asset key of the line's audio, once speech has been generated. */
   audio?: string;
   alignment?: Alignment;
+  /**
+   * Why the line has no narration, once that is known (host.ts's
+   * Unnarrated); gone once it is voiced. A line without audio or a
+   * reason was committed before reasons were kept, or is being voiced.
+   */
+  unnarrated?: Unnarrated;
 }
 
 export interface BeatEntry {
@@ -903,8 +910,18 @@ export const ESTIMATE_ERROR =
 /** The frames a film takes when not told. */
 const FILM_FRAMES = 8;
 
-/** The least time between voicing lines again because they were needed. */
+/** The least time between voicing again lines whose speech failed. */
 const REVOICE_MS = 30_000;
+
+/**
+ * Which of a beat's lines without audio its speech is for (`only`; all,
+ * as at its commit, without it), and whether the owner asked for it
+ * (SpeechMeter.admit).
+ */
+interface SpeakAsk {
+  readonly only?: (line: LineEntry) => boolean;
+  readonly asked?: boolean;
+}
 
 /** How much speech made but not stored a session keeps to store later. */
 const MADE_KEPT = 32;
@@ -952,14 +969,26 @@ export class Session {
   #failingSince: number | undefined;
   /** The session's own timer to voice them again, without voiceLater. */
   #voiceTimer: ReturnType<typeof setTimeout> | undefined;
-  /** When lines were last voiced again because they were needed. */
+  /** When lines whose speech failed were last voiced again. */
   #revoicedAt = 0;
   /**
-   * Lines without voice when the story was last opened or played, by
-   * `beat/line`, until they are voiced or held back again: while their
-   * speech is made, the player says the story is being voiced.
+   * Lines that lost their audio to a change in how they are said (the
+   * lexicon, or the audience's pace), to be voiced again with the beat
+   * that changed it: voiced on their own, as a new beat's lines are.
    */
-  readonly #revoicing = new Set<string>();
+  readonly #owed = new WeakSet<LineEntry>();
+  /**
+   * The owner's request to narrate the story (narrateStory), while it is
+   * under way: the lines it asked for, by `beat/line`, less those
+   * settled since, and how many it asked for.
+   */
+  #request:
+    | {
+        readonly keys: Set<string>;
+        readonly total: number;
+        done: Promise<void>;
+      }
+    | undefined;
   /**
    * The voice state viewers were last told, as JSON (#tellVoice): none
    * to begin with, so a host that meters nothing never says any.
@@ -3944,9 +3973,11 @@ export class Session {
       this.#announceStory();
     }
     // Lines a change to the lexicon or the audience took the audio
-    // from are spoken again, alongside the new beat's own.
+    // from are spoken again, alongside the new beat's own; no other.
     if (named.respeak || named.retold) {
-      this.narrate().catch((err: unknown) => this.#fault("narration", err));
+      this.#narrateOwed().catch((err: unknown) =>
+        this.#fault("narration", err),
+      );
     }
     try {
       if (this.host.channel.viewers() === 0) {
@@ -4410,6 +4441,7 @@ export class Session {
           if (line.audio !== undefined) {
             delete line.audio;
             delete line.alignment;
+            this.#owed.add(line);
             cleared = true;
           }
         }
@@ -4441,6 +4473,7 @@ export class Session {
         ) {
           delete line.audio;
           delete line.alignment;
+          this.#owed.add(line);
           cleared = true;
         }
       }
@@ -5035,9 +5068,16 @@ export class Session {
    * fails, since a line whose speech fails shows captions (#speak), and
    * anything else that fails is logged.
    */
-  #voice(entry: BeatEntry): Promise<void> {
-    return this.#speak(entry).catch((err: unknown) =>
+  #voice(entry: BeatEntry, ask?: SpeakAsk): Promise<void> {
+    return this.#speak(entry, ask).catch((err: unknown) =>
       this.#fault(`speech for ${entry.id}`, err),
+    );
+  }
+
+  /** Whether this version of a beat is still the story's. */
+  #current(entry: BeatEntry): boolean {
+    return this.record.beats.some(
+      (b) => b.id === entry.id && b.committed === entry.committed,
     );
   }
 
@@ -5273,14 +5313,96 @@ export class Session {
   }
 
   /**
-   * Speaks every line of the story that has no audio yet, as its commit
-   * would have, and settles once all of them have landed or failed. A
-   * session reopened from disk may hold lines committed without speech
-   * or whose speech failed; a video of the story needs their voice. A
-   * line spoken before comes from the cache, and with no speech service
-   * the lines stay silent.
+   * Speaks every line of the story that has no audio yet, and settles
+   * once all of them have landed or failed: for what needs the whole
+   * story's voice and was asked for by the owner, as a video of it or a
+   * page to publish. A line spoken before comes from the cache, and
+   * with no speech service the lines stay silent.
    */
-  async narrate(): Promise<void> {
+  narrate(): Promise<void> {
+    return this.#narrateWhere(() => true, true);
+  }
+
+  /**
+   * The owner asked, from their player, to narrate the story: voices
+   * every line with no narration, spending their minutes with the same
+   * admission and metering as a new beat's, whatever their "Narrate new
+   * beats" says. Asked again while it is under way, it is the same
+   * request, so each line is voiced once. What their minutes do not
+   * cover is left with captions, its reason kept (`out`). Answers the
+   * story's narration as it stands, the request's progress in it, and
+   * when the request is over.
+   */
+  narrateStory(): {
+    readonly voice: ViewerVoice;
+    readonly done: Promise<void>;
+  } {
+    if (this.#request !== undefined) {
+      return { voice: this.voice(), done: this.#request.done };
+    }
+    const on = new Set(this.speaking());
+    const keys = new Set(
+      this.record.beats.flatMap((b) =>
+        b.lines.flatMap((l) => {
+          const k = `${b.id}/${l.id}`;
+          return l.audio === undefined && !on.has(k) && !this.#inFlight.has(k)
+            ? [k]
+            : [];
+        }),
+      ),
+    );
+    if (keys.size === 0 || this.host.tts === null) {
+      return { voice: this.voice(), done: Promise.resolve() };
+    }
+    const request = {
+      keys,
+      total: keys.size,
+      done: Promise.resolve(),
+    };
+    this.#request = request;
+    request.done = this.#narrateWhere((k) => keys.has(k), true)
+      .catch((err: unknown) => this.#fault("narration", err))
+      .finally(() => {
+        if (this.#request === request) {
+          this.#request = undefined;
+        }
+        this.#tellVoice();
+      });
+    this.#tellVoice();
+    return { voice: this.voice(), done: request.done };
+  }
+
+  /**
+   * Voices again lines whose speech failed, or waited on the hourly
+   * limit (Unnarrated `failed`): the one kind VizMode voices on its own
+   * after their beat's commit, as the hosted story's alarm does.
+   */
+  retry(): Promise<void> {
+    return this.#narrateWhere((_, l) => l.unnarrated === "failed", false);
+  }
+
+  /**
+   * Voices the lines owed a voice without the owner asking: those whose
+   * speech failed, and those a change to how they are said took the
+   * audio from (#owed). Never a line left with captions for want of
+   * minutes, with narration off, in the sandbox or with no voice.
+   */
+  #narrateOwed(): Promise<void> {
+    return this.#narrateWhere(
+      (_, l) => l.unnarrated === "failed" || this.#owed.has(l),
+      false,
+    );
+  }
+
+  /**
+   * Speaks the lines without audio that `only` takes, beat by beat, as
+   * their commit would have, and settles once all have landed or
+   * failed. `asked` says the owner asked for it (SpeechMeter.admit).
+   */
+  async #narrateWhere(
+    only: (key: string, line: LineEntry) => boolean,
+    asked: boolean,
+  ): Promise<void> {
     await Promise.all(
       this.record.beats.map(async (entry) => {
         // Speech already under way finishes first, and so does any that
@@ -5291,13 +5413,12 @@ export class Session {
           const now = this.#speech.get(entry.id);
           pending = now === pending ? undefined : now;
         }
-        if (
-          this.host.tts === null ||
-          entry.lines.every((l) => l.audio !== undefined)
-        ) {
+        const wanted = (l: LineEntry) =>
+          l.audio === undefined && only(`${entry.id}/${l.id}`, l);
+        if (this.host.tts === null || !entry.lines.some(wanted)) {
           return;
         }
-        const speaking = this.#voice(entry);
+        const speaking = this.#voice(entry, { only: wanted, asked });
         this.#speech.set(entry.id, speaking);
         await speaking;
       }),
@@ -5305,64 +5426,49 @@ export class Session {
   }
 
   /**
-   * Voices again, in the background, lines with no voice that may get
-   * it now, as when the story is played or opened: those whose speech
-   * failed for a reason that may pass, and those a session before this
-   * one left silent. Not while the meter says voice is paused, not
-   * lines known never to be voiced, and at most every half minute.
+   * The story's narration as its owner's player shows it (ViewerVoice):
+   * its lines with none and none on its way, why, what voicing them
+   * would send, a request to narrate it under way, and the owner's
+   * minutes where the host meters them.
    */
-  revoice(): void {
-    if (this.host.tts === null || this.host.meter?.paused?.() === true) {
-      return;
-    }
-    const owed = this.record.beats.flatMap((b) =>
-      b.lines.flatMap((l) => {
-        const k = `${b.id}/${l.id}`;
-        const failed = this.#unvoiced.get(k);
-        return l.audio === undefined &&
-          !this.#inFlight.has(k) &&
-          (failed === undefined ||
-            failed.committed !== b.committed ||
-            failed.passing)
-          ? [k]
-          : [];
-      }),
-    );
-    if (owed.length > 0 && this.#narrateSoon()) {
-      for (const k of owed) {
-        this.#revoicing.add(k);
-      }
-    }
-  }
-
-  /**
-   * The owner's voice minutes, where the host meters them, and what of
-   * the story waits on them: lines without voice, playing with captions,
-   * and lines without voice when it was opened or played, being voiced
-   * now. Undefined where nothing is metered, or the minutes are not yet
-   * known.
-   */
-  voice(): ViewerVoice | undefined {
-    const minutes = this.host.meter?.minutes?.();
-    if (minutes === undefined || this.host.tts === null) {
-      return undefined;
-    }
-    let held = 0;
-    let voicing = 0;
+  voice(): ViewerVoice {
+    const on = new Set(this.speaking());
+    const lexicon = this.record.pronounce ?? {};
+    const said = this.#pronunciation();
+    let missing = 0;
+    let characters = 0;
+    const why: Partial<Record<Unnarrated | "unknown", number>> = {};
     for (const b of this.record.beats) {
       for (const l of b.lines) {
         const k = `${b.id}/${l.id}`;
-        if (l.audio !== undefined) {
+        if (l.audio !== undefined || on.has(k) || this.#inFlight.has(k)) {
           continue;
         }
-        if (this.#inFlight.has(k)) {
-          voicing += this.#revoicing.has(k) ? 1 : 0;
-        } else if (!this.#unvoiced.has(k)) {
-          held++;
-        }
+        missing++;
+        const reason = l.unnarrated ?? "unknown";
+        why[reason] = (why[reason] ?? 0) + 1;
+        characters += speechCharacters(
+          spokenForm(writtenOf(l), lexicon, said).text,
+        );
       }
     }
-    return { ...minutes, held, voicing };
+    const minutes = this.host.meter?.minutes?.();
+    const request = this.#request;
+    return {
+      speaks: this.host.tts !== null,
+      missing,
+      why,
+      characters,
+      ...(request === undefined
+        ? {}
+        : {
+            narrating: {
+              done: request.total - request.keys.size,
+              total: request.total,
+            },
+          }),
+      ...(minutes === undefined ? {} : { minutes }),
+    };
   }
 
   /**
@@ -5429,42 +5535,43 @@ export class Session {
   }
 
   /**
-   * A view of the story opened: asks the host where the owner's minutes
-   * stand afresh, voices lines without voice where it now can (minutes
-   * refilled or bought since lift a pause), tells the views watching if
-   * that changed anything, and answers the voice state. Only where the
-   * host meters voice; elsewhere there is no voice state to answer.
+   * An owner's view of the story opened: asks the host where their
+   * minutes stand afresh, tells the views watching if that changed
+   * anything, and answers the story's narration. Opening voices
+   * nothing: lines with no narration are voiced only when the owner
+   * asks (narrateStory).
    */
-  async opened(): Promise<ViewerVoice | undefined> {
-    if (this.host.meter === undefined) {
-      return undefined;
-    }
+  async opened(): Promise<ViewerVoice> {
     try {
       await this.host.meter?.refresh?.();
     } catch (err) {
       this.#fault("reading the voice minutes", err);
     }
-    this.revoice();
     this.#tellVoice();
     return this.voice();
   }
 
   /**
-   * Tells the views watching the voice state, when it has changed. A
-   * host that meters nothing, or not for this request, has none to
-   * tell, and leaves what the views were told as it was.
+   * Tells the views watching the story's narration, when it has
+   * changed. A request through the sandbox endpoint, whose host has no
+   * voice and no meter, tells nothing, and leaves what the views were
+   * told as it was.
    */
   #tellVoice(): void {
-    if (this.host.meter === undefined) {
+    if (this.host.sandbox === true) {
       return;
     }
-    const voice = this.voice() ?? null;
+    const voice = this.voice();
     const said = JSON.stringify(voice);
     if (said === this.#voiceTold) {
       return;
     }
     this.#voiceTold = said;
-    this.host.channel.broadcast({ type: "voice", voice });
+    try {
+      this.host.channel.broadcast({ type: "voice", voice });
+    } catch (err) {
+      this.#fault("telling viewers the story's narration", err);
+    }
   }
 
   /** Voices again lines whose speech failed for a reason that may pass. */
@@ -5475,8 +5582,8 @@ export class Session {
   }
 
   /**
-   * Narrates in the background, at most every REVOICE_MS; says whether
-   * it did.
+   * Voices again, in the background, lines whose speech failed, at most
+   * every REVOICE_MS; says whether it did.
    */
   #narrateSoon(): boolean {
     const now = Date.now();
@@ -5484,7 +5591,7 @@ export class Session {
       return false;
     }
     this.#revoicedAt = now;
-    this.narrate().catch((err: unknown) => this.#fault("narration", err));
+    this.retry().catch((err: unknown) => this.#fault("narration", err));
     return true;
   }
 
@@ -5529,22 +5636,28 @@ export class Session {
       });
     const failures = this.#failures();
     // While the meter holds voice back, the lines it left with captions
-    // are named too: no failure, and voiced on their own once it allows.
+    // are named too: no failure. Those the hourly limit held are voiced
+    // on their own once it allows; any other, as for want of minutes or
+    // with narration off, only if the user asks.
     const told = new Set([
       ...this.#inFlight.keys(),
       ...failures.map((f) => `${f.beat}/${f.line}`),
     ]);
-    const held =
-      this.host.meter?.paused?.() === true && this.host.tts !== null
+    const paused = this.host.meter?.paused?.() === true;
+    const left = (kept: boolean) =>
+      paused
         ? this.record.beats.flatMap((b) =>
             b.lines
               .filter(
-                (l) => l.audio === undefined && !told.has(`${b.id}/${l.id}`),
+                (l) =>
+                  l.audio === undefined &&
+                  !told.has(`${b.id}/${l.id}`) &&
+                  (l.unnarrated === "failed") !== kept,
               )
               .map((l) => ({ beat: b.id, line: l.id })),
           )
         : [];
-    return voiceLines(failures, slow, held);
+    return voiceLines(failures, slow, left(false), left(true));
   }
 
   /**
@@ -5580,7 +5693,7 @@ export class Session {
     }
     const timer = setTimeout(() => {
       this.#voiceTimer = undefined;
-      this.narrate().catch((err: unknown) => this.#fault("narration", err));
+      this.retry().catch((err: unknown) => this.#fault("narration", err));
     }, ms);
     // A process with nothing else to do may exit meanwhile.
     (timer as { unref?: () => void }).unref?.();
@@ -5613,9 +5726,28 @@ export class Session {
    * person nothing, and speech made but not stored is kept to store
    * next time rather than asked for again.
    */
-  async #speak(entry: BeatEntry): Promise<void> {
+  async #speak(entry: BeatEntry, ask: SpeakAsk = {}): Promise<void> {
+    const only = ask.only ?? (() => true);
     const tts = this.host.tts;
     if (tts === null) {
+      // No voice here: the lines keep why, so the owner's player can say
+      // it, and nothing voices them later unasked.
+      const why: Unnarrated = this.host.sandbox === true ? "sandbox" : "none";
+      let marked = false;
+      for (const line of entry.lines) {
+        if (
+          line.audio === undefined &&
+          line.unnarrated === undefined &&
+          only(line)
+        ) {
+          line.unnarrated = why;
+          marked = true;
+        }
+      }
+      if (marked && this.#current(entry)) {
+        await this.host.store.save(this.record);
+        this.#tellVoice();
+      }
       return;
     }
     const index = this.record.beats.indexOf(entry);
@@ -5637,16 +5769,14 @@ export class Session {
     const following = said(this.record.beats[index + 1]?.lines[0]);
     // A beat replaced or removed meanwhile is shown nowhere, and its
     // line ids may now name other lines, so its audio is not announced.
-    const current = () =>
-      this.record.beats.some(
-        (b) => b.id === entry.id && b.committed === entry.committed,
-      );
+    const current = () => this.#current(entry);
     const failed = (line: LineEntry, step: VoiceStep, err: unknown) => {
       const at = { beat: entry.id, committed: entry.committed, line: line.id };
       this.#unvoiced.set(`${at.beat}/${at.line}`, voiceFailure(at, step, err));
+      line.unnarrated = "failed";
     };
     const wanted = entry.lines.flatMap((line, i) =>
-      line.audio === undefined
+      line.audio === undefined && only(line)
         ? [{ line, i, spoken: spokenForm(writtenOf(line), lexicon, voice) }]
         : [],
     );
@@ -5661,7 +5791,7 @@ export class Session {
     const coming =
       claimed ??
       new Set(
-        this.host.meter?.paused?.() === true
+        this.host.meter?.paused?.() === true && ask.asked !== true
           ? []
           : wanted.map(({ line }) => `${entry.id}/${line.id}`),
       );
@@ -5726,7 +5856,10 @@ export class Session {
       );
       if (meter !== undefined && asked > 0) {
         try {
-          grant = await meter.admit(asked);
+          grant = await meter.admit(
+            asked,
+            ask.asked === true ? { asked: true } : {},
+          );
         } catch (err) {
           // Unchecked, nothing new is voiced; the lines play with
           // captions, and are voiced again once it can be checked.
@@ -5778,8 +5911,8 @@ export class Session {
               // the meter's own line does, not an earlier failure.
               if (!unchecked) {
                 this.#unvoiced.delete(k);
+                line.unnarrated = grant?.held ?? "out";
               }
-              this.#revoicing.delete(k);
               return;
             } else {
               this.#inFlight.set(k, Date.now());
@@ -5816,6 +5949,8 @@ export class Session {
             }
             line.audio = key;
             line.alignment = captionAlignment(line.text, spoken, alignment);
+            delete line.unnarrated;
+            this.#owed.delete(line);
             this.#unvoiced.delete(k);
             this.#retimed.add(entry.id);
             this.host.channel.broadcast({
@@ -5831,7 +5966,7 @@ export class Session {
             failed(line, step, err);
           } finally {
             this.#inFlight.delete(k);
-            this.#revoicing.delete(k);
+            this.#request?.keys.delete(k);
             arrived(k);
             this.#tellVoice();
           }
@@ -6574,17 +6709,6 @@ export class Session {
       return;
     }
     await this.host.store.appendEvent(event);
-    // A play is when lines without voice are needed, minutes bought or
-    // refilled since a pause began among them.
-    if (event.kind === "play" || event.kind === "replay") {
-      try {
-        await this.host.meter?.recheck?.();
-      } catch (err) {
-        this.#fault("reading the voice minutes", err);
-      }
-      this.revoice();
-      this.#tellVoice();
-    }
   }
 
   /** Starts over: an empty scene and library. Viewers clear. */

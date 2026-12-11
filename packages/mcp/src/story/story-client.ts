@@ -77,6 +77,19 @@ export function viewerState(
   return answer as Promise<Record<string, unknown>>;
 }
 
+/**
+ * The owner asked, from their player on the site, to narrate the story:
+ * its narration as it stands, the request under way in it.
+ */
+export function narrate(
+  env: Pick<Env, "StoryDomain">,
+  ref: Story.Ref,
+  caller: Story.Caller,
+): Promise<Record<string, unknown>> {
+  const answer: unknown = story(env, ref).narrate(caller);
+  return answer as Promise<Record<string, unknown>>;
+}
+
 /** Whether the story may serve the asset by this key (#77). */
 export async function holdsAsset(
   env: Pick<Env, "StoryDomain">,

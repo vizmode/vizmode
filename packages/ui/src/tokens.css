@@ -70,6 +70,9 @@
      tone that reads as text on each ground. */
   --vm-attention: light-dark(#b16200, #ee9a4d);
   --vm-success: light-dark(#3d7d2c, #7cc46a);
+  /* A notice that asks nothing yet, as a mark, never as text: the
+     player's captions badge. */
+  --vm-notice: light-dark(#c99500, #f2c94c);
 
   /* Type: Inter for text, Inter Display for headings, JetBrains Mono
      for anything to copy. The host page loads the faces. */

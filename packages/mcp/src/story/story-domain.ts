@@ -19,6 +19,7 @@ import type {
   SessionRecord,
   StoryContent,
   ViewerEvent,
+  ViewerVoice,
 } from "@vizmode/core/hosted";
 import { Session as SessionClass, openingOf } from "@vizmode/core/hosted";
 import type { CategoryId } from "@vizmode/core/categories";
@@ -128,9 +129,9 @@ export class StoryDomain extends DurableObject<Env> {
 
   /**
    * What a viewer page loads first, as the local server answers it, and
-   * the owner's voice state, which their player shows (Session.voice):
-   * the page is the owner's alone (viewer-api.ts), and opening it opens
-   * the story, which voices lines without voice where it can.
+   * the story's narration, which the owner's player shows (Session.voice):
+   * the page is the owner's alone (viewer-api.ts). Opening it voices
+   * nothing.
    */
   async viewerState(caller: Story.Caller): Promise<Record<string, unknown>> {
     const context = this.#check(caller);
@@ -150,7 +151,23 @@ export class StoryDomain extends DurableObject<Env> {
       speaking: session.speaking(),
       seq: ViewerSql.selectSeq(context.sql),
     }));
-    return { ...state, ...(voice === undefined ? {} : { voice }) };
+    return { ...state, voice };
+  }
+
+  /**
+   * The owner asked, from their player on the site, to narrate the
+   * story (Session.narrateStory): the page is theirs alone
+   * (viewer-api.ts). Answers the story's narration as it stands, the
+   * request under way in it.
+   */
+  async narrate(caller: Story.Caller): Promise<ViewerVoice> {
+    const context = this.#check(caller);
+    StoryOps.touch({ context });
+    if (StorySql.loadRecord(context.sql, context.entity) === null) {
+      throw new HttpError(404, "no such explainer");
+    }
+    const session = await this.#sessionOf(context);
+    return session.narrateStory().voice;
   }
 
   /**
@@ -227,9 +244,6 @@ export class StoryDomain extends DurableObject<Env> {
       return null;
     }
     const session = await this.#sessionOf(context);
-    // The site's player loading the story is a play: lines without
-    // voice are voiced again, where they can be.
-    session.revoice();
     return StoryOps.contentOf(session);
   }
 
@@ -742,11 +756,11 @@ export class StoryDomain extends DurableObject<Env> {
   }
 
   /**
-   * Voices again, if it is time, lines a failure that may pass left
-   * silent (narration-ops.ts): the whole story is narrated, which
-   * voices every line still without voice, and the next try is set by
-   * any failure it meets. Never thrown on, since the alarm would only
-   * try again at once.
+   * Voices again, if it is time, lines a failure that may pass, or the
+   * hourly limit, left silent (narration-ops.ts, Session.retry): those
+   * alone, never lines left for want of minutes or with narration off,
+   * and the next try is set by any failure it meets. Never thrown on,
+   * since the alarm would only try again at once.
    */
   async #voiceDue(context: Story.Context): Promise<void> {
     if (context.deleted || !NarrationOps.take({ context }, Date.now())) {
@@ -754,7 +768,7 @@ export class StoryDomain extends DurableObject<Env> {
     }
     try {
       const session = await this.#sessionOf(context);
-      await session.narrate();
+      await session.retry();
     } catch (error) {
       console.error(error);
     } finally {
@@ -890,12 +904,6 @@ export class StoryDomain extends DurableObject<Env> {
       );
       this.#session = opening.then((s) => {
         this.#opened = s.record;
-        // Opening is when lines without voice are needed: those a
-        // failure left silent, before this object or after, are voiced
-        // now (narration.ts).
-        if (!context.deleted) {
-          s.revoice();
-        }
         return s;
       });
       // A session that failed to open is opened again next time.

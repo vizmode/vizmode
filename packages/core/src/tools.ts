@@ -2253,7 +2253,19 @@ async function chunkBytes(
  * shows of it, so a view looks again when that changes.
  */
 function voiceStamp(v: ViewerVoice): string {
-  return `${v.state[0]}${Math.floor(v.left / v.perMinute)}h${v.held}w${v.voicing}${v.buy ? "b" : ""}`;
+  const m = v.minutes;
+  const minutes =
+    m === undefined
+      ? ""
+      : `${m.state[0]}${Math.floor(m.left / m.perMinute)}${m.buy ? "b" : ""}`;
+  const narrating =
+    v.narrating === undefined
+      ? ""
+      : `n${v.narrating.done}/${v.narrating.total}`;
+  const why = Object.entries(v.why)
+    .map(([k, n]) => `${k[0]}${n}`)
+    .join("");
+  return `${v.speaks ? "s" : "q"}${v.missing}${why}c${v.characters}${narrating}${minutes}`;
 }
 
 /**
@@ -2511,6 +2523,35 @@ export function registerViewTools(
         at: new Date().toISOString(),
       } as ViewerEvent);
       return { content: [text("ok")] };
+    },
+  );
+  server.registerTool(
+    "scene_view_narrate",
+    {
+      title: "Narrate the story",
+      description:
+        "The owner asked, from the view, to narrate the story's lines that have none, spending their voice minutes.",
+      inputSchema: z.object({ session: z.string() }),
+      annotations: {
+        title: "Narrate the story",
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      _meta: hidden,
+    },
+    ({ session: id }) => {
+      // Only the session this server has open is the owner's to voice,
+      // and voicing it is the same request however often it is asked.
+      if (id !== sessions.current.record.id) {
+        return {
+          isError: true,
+          content: [text(`session ${id} is not open here`)],
+        };
+      }
+      const { voice } = sessions.current.narrateStory();
+      return { content: [text("ok")], structuredContent: { voice } };
     },
   );
   server.registerTool(

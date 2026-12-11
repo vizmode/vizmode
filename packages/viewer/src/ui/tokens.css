@@ -45,6 +45,8 @@
   --vm-cue-text: var(--vm-cue);
   --vm-attention: #ee9a4d;
   --vm-success: #7cc46a;
+  /* A notice that asks nothing yet: the captions badge (style.css). */
+  --vm-notice: #f2c94c;
   /* A length over a picture, as video sites set it: dark in either theme. */
   --vm-media-badge-ground: rgba(0, 0, 0, 0.72);
   --vm-media-badge-ink: #ffffff;
@@ -180,6 +182,7 @@
   --vm-cue-text: #1b5e91;
   --vm-attention: #b16200;
   --vm-success: #468c33;
+  --vm-notice: #c99500;
   --vm-tooltip-ground: #222222;
   --vm-tooltip-ink: #ffffff;
   --vm-shadow-overlay:
