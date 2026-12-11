@@ -33,7 +33,13 @@ import { loadShaper } from "@vizmode/host-local";
 import { EMPTY_SCENE, foldBeat } from "@vizmode/scene";
 import { Harness } from "./client.ts";
 import { decodePng, pixelDiff } from "./png.ts";
-import { SvgCapture, copyStories, openStory, readRecord } from "./stories.ts";
+import {
+  SvgCapture,
+  copyStories,
+  openStory,
+  readRecord,
+  runnableVersions,
+} from "./stories.ts";
 
 /**
  * Two renderer builds may round a sub-pixel edge differently. A
@@ -93,9 +99,11 @@ try {
         `${id}: readouts differ: ${firstDifference(readHere, readThere)}`,
       );
     }
+    // As the sessions hand them to their engines: data as its JSON.
+    const versions = await runnableVersions(copies, id, record);
     const libraries: Libraries = {
       library: (v) => mine.library(v),
-      compiled: (v) => record.libraries[v - 1]?.compiled ?? {},
+      compiled: (v) => versions[v - 1]?.compiled ?? {},
     };
     let before = EMPTY_SCENE;
     for (const entry of record.beats) {

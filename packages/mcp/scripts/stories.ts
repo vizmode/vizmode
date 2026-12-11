@@ -1,14 +1,21 @@
 /**
  * The stories on disk, read from copies: every session under
- * ~/.vizmode/sessions (or VIZMODE_HOME), its session.json alone copied
- * into a temporary home, so nothing here can write to the real one.
+ * ~/.vizmode/sessions (or VIZMODE_HOME), its session.json and the data
+ * its components import (core's data.ts) copied into a temporary home,
+ * so nothing here can write to the real one. Narration and pictures
+ * stay behind: the engines draw without them.
  */
 
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { Host, Rasterizer, SessionRecord } from "@vizmode/core";
-import { Session } from "@vizmode/core";
+import type {
+  Host,
+  LibraryVersion,
+  Rasterizer,
+  SessionRecord,
+} from "@vizmode/core";
+import { Session, dataKeys, servedFromStore } from "@vizmode/core";
 import { localHost } from "@vizmode/host-local";
 import type { Shaper } from "@vizmode/scene";
 import { tempDir } from "../../host-local/test/temp.ts";
@@ -38,6 +45,23 @@ export async function copyStories(): Promise<Copies> {
     }
     await fs.mkdir(path.join(root, id), { recursive: true });
     await fs.copyFile(record, path.join(root, id, "session.json"));
+    const libraries = (
+      JSON.parse(await fs.readFile(record, "utf8")) as SessionRecord
+    ).libraries;
+    const keys = dataKeys(libraries);
+    if (keys.length > 0) {
+      await fs.mkdir(path.join(root, id, "assets"), { recursive: true });
+    }
+    for (const key of keys) {
+      for (const file of [key, `${key}.type`]) {
+        await fs
+          .copyFile(
+            path.join(from, id, "assets", file),
+            path.join(root, id, "assets", file),
+          )
+          .catch(() => undefined);
+      }
+    }
     ids.push(id);
   }
   return {
@@ -72,6 +96,22 @@ export async function openStory(
     ...overrides,
   };
   return Session.open(id, host);
+}
+
+/**
+ * A story's library versions as an engine runs them: its data the
+ * modules that give its JSON (core's data.ts), read from the copies.
+ */
+export async function runnableVersions(
+  copies: Copies,
+  id: string,
+  record: SessionRecord,
+): Promise<LibraryVersion[]> {
+  return servedFromStore(record.libraries, async (key) => {
+    const file = path.join(copies.root, id, "assets", key);
+    const bytes = await fs.readFile(file).catch(() => null);
+    return bytes === null ? null : { bytes: new Uint8Array(bytes) };
+  });
 }
 
 export async function readRecord(
