@@ -394,7 +394,7 @@ const beatInput = (pronounce: string) =>
         .array(EDIT)
         .optional()
         .describe(
-          'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings is ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. With "checked": true instead, changes to the beat the last scene_check sent.',
+          'With "replace", instead of "script": changes to that beat\'s JSON as committed, so only what changes is sent: [{"old": "\\"gap\\": 0.4", "new": "\\"gap\\": 0.8"}]. Applied in order; each "old" is exact text and must occur once, or give "all": true for every place. Spacing outside strings and the order of an object\'s keys are ignored. scene_get with "beat" shows the JSON. "library" and "story" may come too. With "checked": true instead, changes to the beat the last scene_check sent.',
         ),
       checked: z
         .boolean()

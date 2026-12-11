@@ -409,7 +409,8 @@ Label the parts of a drawing with one Callouts node, not a Text and an Arrow per
     {"to": "nucleus.nucleolus", "text": "nucleolus"}, {"to": "nucleus.pore", "text": "nuclear pore"}, {"to": "mito1", "text": "mitochondrion"}]}}}
 "around" names the whole figure, so labels stand clear of all of it when the part's node sits inside a larger drawing; without it, each label clears only its own node. Labels clear what the figure draws, not its declared bounds, and keep off other nodes beside it, such as a slider. Each leader leaves its part where it runs clear of the rest of the drawing and of the other leaders, and a label with no "side" also takes the side from which it runs clear. That side is chosen from what holds still and kept while a clock runs, so dots a clock carries past a label never flip it from side to side; a check that sweeps the clock warns of a label that would still jump. The check warns of a leader that still crosses another, runs through another part, or runs along another part's edge; give that label another side. To bring labels in as the narration names them, give the step that adds the Callouts a word per label, in order: "at": ["ears", "eyes", "mouth", "tail"]; each label arrives on its word, already in its place. A set that adds labels takes a word per new label the same way; the labels on that side slide to make room. Change the list by key rather than sending it again: "add" puts labels in (one with the key of a label already there replaces it where it stands, to change its text), "drop" takes labels out by key, and an empty list leaves none:
   {"set": "labels", "props": {"labels": {"add": [{"to": "egg.shell", "text": "shell"}], "drop": ["albumen"]}}, "at": "shell"}
-Each label is keyed by its part's name, so {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together.
+Each label is keyed by its part's own key, its "to" without the node: "to": "nucleus.nucleolus" is keyed "nucleolus", not "nucleus.nucleolus", and a label to a whole node, "to": "mito1", is keyed "mito1" ("key" gives one of its own). So "drop" names "nucleolus", and {"focus": ["nucleus.nucleolus", "labels.nucleolus"]} lights a part and its label together:
+  {"set": "labels", "props": {"labels": {"drop": ["nucleolus"]}}}   ← takes out {"to": "nucleus.nucleolus", …}
 Labels that follow a param: give a label "show", computed, and it appears only while that holds, laid out with the labels showing, so labels come and go as a slider moves without overlapping; a number from 0 to 1 fades it. "to" names a node and is written out, so the list is too; compute "show" and "text" inside it:
   {"to": "egg.shell", "text": "shell", "show": {"$": "s >= 3.3"}}
 Notes take "show", "add" and "drop" the same way.
@@ -468,7 +469,7 @@ For sentences rather than names, the job of each line of an abstract or the role
   {"add": {"id": "roles", "use": "Notes", "props": {"beside": "page", "side": "right", "notes": [
     {"to": "page.l1", "text": "Topic: what the paper is about"}, {"to": "page.l2", "text": "Gap: what earlier work leaves open"}]}},
    "at": ["topic", "gap"]}
-Each note is keyed by its part's name: {"focus": ["page.l2", "roles.l2"]}.
+Each note is keyed by its part's own key, its "to" without the node ("page.l2" is keyed "l2"), as a label is: {"focus": ["page.l2", "roles.l2"]}, and "drop": ["l2"].
 
 MEASUREMENTS
 A depth, a spacing or a length is a Dimension, not a double Arrow: it ends in slashes and keeps its label upright beside the line at any angle, where an Arrow's label crosses an upright shaft. Its ends are points or named points, and it follows them; offset stands it off what it measures, with extension lines.

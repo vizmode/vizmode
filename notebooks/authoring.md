@@ -1643,3 +1643,40 @@ Eleven hosted reports filed on 2026-12-09 were still marked new. Each was reprod
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,128 tests: 3,127 passed and 1 was skipped. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e passed, 27 of 27, in Playwright's browsers through `host-local/e2e/launch.ts`.
 
 **Triage:** each report is acknowledged with `review feedback ack`, which takes no note; what was done with each is this entry.
+
+## Three authoring frictions from "How Writing Was Invented" (2026-12-10)
+
+A session building "How Writing Was Invented" (7 beats, Claude Code, hosted) filed three reports at 03:53 UTC on 2026-12-11. Each was reproduced in a test first. Branch `feedback-authoring-frictions`.
+
+**1. Edits match with the order of an object's keys ignored** (15dba1f6).
+- **What happened:** the session copied a step into an edit's `"old"` in the order it wrote it, `{"animate": "stage", "to": 1, "at": "pressing", "over": "line"}`. The checked beat held it with sorted keys, so the edit was refused, and every later edit had to be written in sorted order. Hosted beats arrive with sorted keys, as the entry above found, and VizMode never sees the order the model wrote.
+- **The choice, reversing the one above:** that entry kept matching exact, and quoted the stored text to copy, because looser matching "would loosen what an edit is". But the order of keys means nothing in JSON, as spacing means nothing, and spacing is already ignored. A model cannot know the stored order without reading the beat first, so the old refusal cost a round trip every time. What keeps an edit safe is that it names one place, and that still holds.
+- **How:** an `"old"` that reads as JSON, as an object, as members of one, or as a run of a list's items (with a comma before or after), and that has some object of two keys in it, is also looked for by value (`inAnyOrder` in edits.ts). The beat's JSON is read with where each value stands (`spanned`).
+  - Members are found in each object that has every one of them, equal whatever the order of their own keys.
+  - `"new"` takes their place where the first of them stood, and the object's other members between them stay. When `"new"` is empty, a comma beside them goes too.
+  - A whole value or a run of items is replaced as it stands.
+- **Ambiguity:** each place counts once, whether `"old"` is there as written or reordered. `"old"` written once in the stored order and once in another is two places, and is refused with both, as before; `"all": true` changes both. Where the reordered search finds no more places than the exact one, the exact one applies, so a beat's layout is kept where it can be.
+- **Kept:** a real miss still quotes the nearest text there is. The refusal that only quoted the reordered text, and the `reordered` field behind it, are gone, since the edit now applies.
+- **The manual:** the edits paragraph and the scene_beat tool's `"edits"` description say spacing outside strings and the order of an object's keys are ignored.
+- **Tests:** `core/test/edits.test.ts` covers members together and apart, a whole object, a nested value, a run of items, a step deleted with its comma, members taken out, five misses, the nearest text, and two places refused, then changed with `"all"`. `host-local/test/checked.test.ts` applies an author-order edit to a beat held with sorted keys, refuses one found twice and names both places, and quotes the nearest text for a miss.
+
+**2. A refused check's components, kept for `"checked": true`** (ece3ed0e).
+- **What happened:** a first check sent a Tablet component and a beat with one bad Callouts drop. The readout said both "Tablet not kept (… send its whole source again)" and "Fix it without resending it: "checked": true with "edits"". The second was true: a refused check keeps no component pending, but its beat is held for `"checked": true` with its library as sent (`checkedBody` keeps it when the pending components are as they were), so the retry compiled Tablet again from the held beat.
+- **Fix:** `#unkept` now holds, for each component a refused call sent, the source it compiled, if it did. While the held check still stands (as `#fromChecked` requires: not committed, nothing committed since, the pending components unchanged) and its beat's library has that very source, the components line says "Tablet kept for "checked": true (… "checked": true, with "edits" to fix that beat, keeps it without sending it again; a beat sent whole instead must send its whole source again)". A component that never compiled, or that no standing check holds, reads as before: "send its whole source again" is then true. A whole beat that uses it is told both ways on.
+- **The labels guide** says a label's key is its part's own key, its "to" without the node: "nucleus.nucleolus" is keyed "nucleolus", not "nucleus.nucleolus", with a drop example whose label's "to" has the node in it. The Callouts and Notes descriptions and the Notes guide say the same. A `"drop"` that names the whole "to" now says which key to use: "(an item to a part is keyed by the part's own key, its "to" without the node: "tokens")".
+- **Tests:** `host-local/test/session.test.ts` (the report's sequence: the line, a whole beat told both ways, the retry keeping Disc; and the line once another check is the latest), `current-source.test.ts` (its refused check now reads as held, then not kept once another check passes), `scene/test/beat.test.ts` (the drop), `core/test/guides.test.ts` (the guide's words).
+
+**3. Unknown keys in a placement relation** (ca843848).
+- **What happened:** `{"centerY": true, "at": "centerY"}` was taken silently; the layout reads only the keys of the relation's kind and passes over the rest. A typo, "gapp" or "margn", would have moved the node without a word.
+- **Warning, not error:** a prop a component does not have is a warning ("Box has no prop … so it is ignored"), so this matches it. The node is still placed by the keys its relation takes.
+- **How:** `RELATION_KINDS` (scene.ts) lists each kind by the key that makes it one, with the keys it takes, in the order the layout tells them apart ("along", "on", "fit", "fill", "inside" before "at", …). A fold warning (`relationKeys` in beat.ts) checks every relation an add or a set gives, single or in a list. It names the step, the node, the relation and the key, gives a hint, and lists the keys the kind takes:
+  - "centerY" is a point, written as the value of "at";
+  - "scale" beside "at" is a relation of its own, given apart in a list, with the JSON;
+  - "gapp" gets did you mean "gap".
+  A relation of no kind is left to the layout's refusal. Those are every place a relation is taken: a node's `place` in an add, and a set's `place`. A layout's items take only size relations, which go through the same check.
+- **Nothing legitimate warns:** the 45 relations in the manual and guides, and 885 in the 43 local sessions under `~/.vizmode/sessions`, all use only their kind's keys.
+- **Tests:** `scene/test/beat.test.ts` (the report's case in a set's list; a typo and a "scale" beside "at" in an added list; known keys, an "inside" with "at", a computed width and an "along" with no warning), and `host-local/test/session.test.ts` (scene_check and scene_beat both warn, and both still commit).
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,209 tests: 3,208 passed and 1 was skipped. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell. host-local's app e2e, which checks beats over MCP, passed 27 of 27 in Playwright's browsers, on the branch rebased onto main at `9ff0e63`.
+
+**Triage:** each report is acknowledged with `review feedback ack` once its fix is committed.
