@@ -410,6 +410,9 @@ void suite(
         }
         await snap(page, named("player", "voiced-popover", setting, b));
         await page.keyboard.press("Escape");
+        // Closed, so the avatar's press opens its menu rather than
+        // closing the popover as a press outside it.
+        await popover.waitFor({ state: "detached" });
         const { avatar } = await openMenu(page);
         assert.equal(await avatar.getAttribute("data-minutes"), null);
         assert.equal(
@@ -582,6 +585,8 @@ void suite(
         await push(player.getByRole("button", { name: "Share" }));
         const share = page.getByRole("dialog", { name: "Share" });
         await share.waitFor();
+        // Landed, so a press finds the row, not the sheet sliding in.
+        await landed(page);
         await push(share.getByRole("button", { name: /^Download/ }));
         const download = page.getByRole("dialog", { name: "Download" });
         await download
