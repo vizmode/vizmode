@@ -166,7 +166,7 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("a beat there asks for no speech, and a view there voices nothing and says nothing of minutes", async () => {
+    void test("a beat there asks for no speech, and a view there voices nothing, says nothing of minutes, and keeps its lines as made there", async () => {
       const p = await person(
         s,
         "captions@example.com",
@@ -192,7 +192,17 @@ void suite(
           session: id,
         });
         assert.equal(state.structured?.["speech"], false);
-        assert.equal(state.structured?.["voice"], undefined);
+        // The story's narration, as the sandbox's own view is told: no
+        // voice here, no minutes, and its line kept as made there.
+        const voice = state.structured?.["voice"] as {
+          speaks: boolean;
+          why: Record<string, number>;
+          minutes?: unknown;
+        };
+        assert.deepEqual(
+          { speaks: voice.speaks, why: voice.why, minutes: voice.minutes },
+          { speaks: false, why: { sandbox: 1 }, minutes: undefined },
+        );
         const play = await call(p.client, "scene_view_event", {
           session: id,
           kind: "play",

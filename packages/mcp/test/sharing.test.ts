@@ -913,7 +913,7 @@ void suite(
         assert.deepEqual(refusedOutcome, {
           ok: false,
           problems: [
-            "Gallery stories are always voiced, and 1 line has no voice, which VizMode cannot make right now. Try again later.",
+            "Gallery stories are always narrated, and 1 line has no narration, which VizMode cannot make right now. Try again later.",
           ],
         });
         const shared = await ask("share", personId, id);

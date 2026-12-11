@@ -83,12 +83,12 @@ void suite("refusals, as the model and the person read them", () => {
   void test("out of minutes, the line says why, until when, where to buy more, and to tell the user once", () => {
     assert.equal(
       voicePaused(refusal({}), SITE, NOW),
-      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions in the player. Once the free minutes refill on January 1, or the user gets more at https://vizmode.ai/account#minutes, new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once in this conversation, in one sentence beside your answer, with the date and the link; don't repeat it in later replies, and keep building.",
+      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions. Once the free minutes refill on January 1, or the user gets more at https://vizmode.ai/account#minutes, new beats are narrated again, and the user can narrate these lines from the player's captions button. Tell the user once in this conversation, in one sentence beside your answer, with the date and the link; don't repeat it in later replies, and keep building.",
     );
     // Where the user can't buy, no link, and nothing said of buying.
     assert.equal(
       voicePaused(refusal({ buy: false }), SITE, NOW),
-      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions in the player. Once the free minutes refill on January 1, new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once in this conversation, in one sentence beside your answer, with the date; don't repeat it in later replies, and keep building.",
+      "paused: the user's voice minutes are used up (this month's free 10, and none bought), so new lines show captions. Once the free minutes refill on January 1, new beats are narrated again, and the user can narrate these lines from the player's captions button. Tell the user once in this conversation, in one sentence beside your answer, with the date; don't repeat it in later replies, and keep building.",
     );
   });
 

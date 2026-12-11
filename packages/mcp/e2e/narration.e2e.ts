@@ -473,7 +473,7 @@ void suite(
       assert.equal(out.isError, false, out.text);
       assert.match(
         out.text,
-        /\nvoice: paused: the user's voice minutes are used up \(this month's free 15, and none bought\)[^\n]*new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player\./,
+        /\nvoice: paused: the user's voice minutes are used up \(this month's free 15, and none bought\)[^\n]*new beats are narrated again, and the user can narrate these lines from the player's captions button\./,
       );
       const m = await settled();
       assert.equal(m.state, "out");

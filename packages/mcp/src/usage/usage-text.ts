@@ -109,7 +109,7 @@ export function voicePaused(
             : r.buy
               ? "with the link"
               : "";
-      return `paused: the user's voice minutes are used up (${used}), so new lines show captions in the player. ${once}new beats are narrated again; the lines left with captions only if the user asks, from the captions button in the player. Tell the user once in this conversation, in one sentence beside your answer${told === "" ? "" : `, ${told}`}; don't repeat it in later replies, and keep building.`;
+      return `paused: the user's voice minutes are used up (${used}), so new lines show captions. ${once}new beats are narrated again, and the user can narrate these lines from the player's captions button. Tell the user once in this conversation, in one sentence beside your answer${told === "" ? "" : `, ${told}`}; don't repeat it in later replies, and keep building.`;
     }
     case "off":
       return `off: the user turned off "Narrate new beats" on their account, so new lines show captions and spend no voice minutes. They can narrate this story from the captions button in the player, or turn narration back on at ${accountUrl(site)}. Mention it only if the user asks why there is no voice; keep building.`;
