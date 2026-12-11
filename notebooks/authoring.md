@@ -1922,3 +1922,55 @@ A sample:
 - **Callouts' `open`:** it now takes a single string too (`string|string[]`). It names nodes or parts without being among the props Callouts places first, so `NAMES_NODES` in key-props.ts says so, and its line reads `open?: id|ids (leaders may cross them)`.
 
 **Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,282 tests: 3,281 passed and 1 was skipped. In the first full run, two cli tests timed out under load; they passed alone and in the second run. No test reached ElevenLabs or Anthropic.
+
+## Strands drawn partway, colored by stretch, and every crossing resolved (#204; 2026-12-11)
+
+From three reports, all acknowledged already: "How to tie a bowline" (699cbdc2, the most-wanted change, and 9c871c3d, the missed crossing) and "How Writing Was Invented" (ae3833c2, strokes drawn on in order).
+
+**The missed crossing, reproduced.** The report gives the point and the indices, not the whole route, so the case is rebuilt around them: a standing part running down through (0, 2.75) as its point 2, and an end at height 1 crossing it there as its point 32. On origin/main `crossings` found nothing.
+- **Why:** the test between two segments was strict, 0 < t < 1 on both. A crossing on a shared point lies at the end of one segment and the start of the next, on both strokes, so every pair of segments missed it.
+- **Why the author's other two worked:** a point a rounding off the vertex lands just inside one segment. Points written in JSON land exactly on it.
+
+**The fix (`crossings`, `intersect`):**
+- `intersect` counts the ends. A share within 1e-9 of an end is that end exactly, and the point returned is the given point, so the crossing is reported at (0, 2.75), not a rounding of it.
+- A point where two segments of a stroke join belongs to the later one, so it is found once. A repeated point makes no segment, and segments with only repeated points between them are neighbors.
+- At a point, it is a crossing only where the other stroke passes from one side to the other there: of the four ways out of the point, the other stroke's two lie in different turns between this one's two.
+- A crossing found twice by a rounding, either side of a point, is kept once, by where it lies along both strokes.
+- Crossings strictly inside both segments go exactly as before.
+
+**Meets.** Strokes that touch with no crossing (one ending on another, touching and turning back, or running along it) come back as meets, with no gap. Strands warns of them on its "strands" prop: `strands "rope" and "end" meet at (0, 0) with no crossing resolved: …`, naming both and the point in the strands' own coordinates. An open strand that comes back to its start is told to close (`ends where it starts, at (0, 0) (give it "closed": true …)`). Helix and Belt ignore meets: a rung's ends lie on its strands by design.
+
+**`progress`** (per strand):
+- A share 0 to 1, or `{"length": 2.5}` in the strand's own units. It is measured through space in 3D, so turning the view does not change how far a strand has drawn; flat, it is measured across the page, heights aside.
+- The crossings are found on the part drawn, so a strand beneath gets its gap when the tip reaches the one above, and not before.
+- Kept whole, so they hold still as it draws: the crossing anchors x0, x1, … (their names and order), the depth among other nodes, and the bounds.
+- At 0 the part is still there, with an empty path. A Callout on it is warned of as unseen, as for any part drawn at no size.
+- **The tip:** anchors `<key>_tip` and `<key>_ahead`, a unit on the way it heads. Anchors are points, which a node's place, rotation and scale carry, so the heading is a second point rather than an angle: an Arrow from one to the other shows it, and a Dot with `"place": {"origin": "knot.rope_tip"}` rides the tip.
+
+**`colors`** (per strand), `[{"from", "to", "color"}]` by share of the strand's length:
+- Painted as a gradient along the stroke, the paint fog already uses.
+- Each edge has two stops at one offset, so the color changes sharply.
+- Shares of the strand map to the path as drawn, gaps left out and the tip where it is, so a stretch keeps its place on the rope as it draws on.
+- With fog as well, each stop carries fog's alpha.
+- A strand without colors is painted exactly as before.
+
+**The guide** (3d, OVER AND UNDER):
+- Already said: how a height is read at a crossing (straight between the two points either side, after smoothing), and the parts `use("Strands", …, {key})` gives (`rope.upper`, no crossing anchors).
+- Added: a crossing may fall on a point of one strand or both, and touching strands are warned of; `progress`, the tip anchors and `colors`; a knot drawn on step by step.
+- Size: the 3d answer went from 21,910 to 23,612 characters, under 25,000. The manual is untouched, and Strands' key props line stays as it was.
+
+**Identity.**
+- No local session uses Strands, Helix or Belt (a search of `~/.vizmode/sessions`), and no fixture in the repo does.
+- The sample used instead, in a temporary home: the guide's trefoil and thread (one dashed), a 3D ring with fog, a flat grid of six strands, a Helix with rungs and fog, a one-strand coil, and a crossed Belt.
+- Rendered on origin/main and after each change, their PNGs are identical byte for byte.
+
+**The film.**
+- **The case:** an ephemeral bowline in a temporary home, one strand of 31 points (smoothed), the working end yellow from 0.7, with `progress` animated over two lines. A Dot rides the tip and an Arrow shows its heading.
+- **What it shows:** the standing part and small loop draw first, then the eye, then the rabbit comes up through the hole, round behind the standing part and back down. Each gap opens as the tip reaches its crossing. The loop's own crossing is on a point both pass through, (0, 2.9), and it is cut.
+- **Seen:** in the contact sheet's small frames, a two-colored strand shows faint stripes, where the pieces of the along gradient meet at that scale. Full-size frames of the same moments are clean.
+
+**Left open:**
+- The bowline report's third ask, "morph", blending toward a second set of points with the crossings kept, to tighten a loose knot.
+- A Knot or Rope helper, and the Writing report's Glyph component. Strokes drawn on in order can now be strands, each with a progress staggered off one param.
+
+**Checks:** pnpm build, check and lint are clean (lint exits 0). The unit suite ran 3,337 tests: 3,336 passed and 1 was skipped. The new tests cover progress and the tip anchors, stretch colors, the bowline's crossing on shared points with its exact points, crossings along vertical segments, and the warning. No test reached ElevenLabs or Anthropic.
