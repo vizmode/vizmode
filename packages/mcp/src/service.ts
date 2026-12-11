@@ -58,7 +58,6 @@ import {
   MAX_PICTURE_BODY,
   NAME_THE_SHOWN,
   NEW_STORY_TOOL,
-  SHOW_TOOL,
   VIEWED_WORK_TOOLS,
 } from "./mcp/mcp-ops.ts";
 import {
@@ -384,9 +383,9 @@ function moved(url: URL): Response {
  *   explainer. It is a conversation's first call, or one that forgot
  *   the name; sending it to the person's latest would join two
  *   conversations started together on one explainer. For a client that
- *   shows views, a beat, check or picture naming none within an hour
- *   of a scene_show that named none is refused instead, and told to
- *   name the explainer that scene_show's view plays: started apart, it
+ *   shows views, only scene_show (or scene_new) starts one: a beat,
+ *   check or picture naming none is refused, makes nothing, and is told
+ *   to name the explainer scene_show's view plays, since one it started
  *   would play in no view.
  * - Anything else (discovery, lists, the view's page, and the guides,
  *   EXPLAINER_FREE_TOOLS): the person's default conversation's
@@ -567,16 +566,15 @@ async function mcp(
       ).storyId;
     }
   } else if (message?.method === "tools/call" && !explainerFree(message)) {
-    // A first reply's scene_show, naming none, started the explainer its
-    // view plays; a beat after it naming none would start another, which
-    // no view plays, so it is told to name the shown one instead.
-    const tool = toolName(message);
+    // Where views show, a story is started by scene_show (or scene_new),
+    // whose view plays it; work naming none would start another that no
+    // view plays, so it is refused, and told to name the shown one.
     const views =
       rendersViews || (client !== undefined && clientViews(undefined, client));
-    if (views && VIEWED_WORK_TOOLS.has(tool ?? "") && (await s.shownLately())) {
+    if (views && VIEWED_WORK_TOOLS.has(toolName(message) ?? "")) {
       return toolError(message, NAME_THE_SHOWN);
     }
-    storyId = await s.start(views && tool === SHOW_TOOL);
+    storyId = await s.start();
   } else {
     const c = await s.conversation({
       conversationId: DEFAULT_CONVERSATION,
