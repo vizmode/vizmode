@@ -155,8 +155,9 @@ void suite("a layout warning names the node whose change caused it", () => {
     ]);
     // Before #196, "real value" went under the x axis, the plot grew
     // taller, and "eq" moved up into the title, which this warning
-    // traced. Curve labels now stay inside the axes, so the plot's box
-    // holds and there is nothing to trace.
+    // traced. The plot now holds the room beside its axes where its
+    // curve labels stand from the start, so its box holds and there is
+    // nothing to trace.
     assert.deepEqual(
       warnings.filter((w) => /"eq"|moved .* because "plot"/.test(w)),
       [],

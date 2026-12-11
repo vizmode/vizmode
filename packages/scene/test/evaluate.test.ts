@@ -648,10 +648,11 @@ void suite("evaluateScene", () => {
       `"stays home" starts just right of its curve's end (${hb.x0} vs ${end.x})`,
     );
     assert.ok(hb.y0 < end.y + 0.3 && hb.y1 > end.y - 0.3);
-    // "day one" runs to the right edge, and its label stands inside it
-    // (#196), clear of the other label.
+    // "day one" runs to the right edge, and its label stands beyond it,
+    // in the room the plot holds for it there (#196), clear of the other
+    // label.
     const db = textBox(label("f2"));
-    assert.ok(db.x1 <= box("f2").x1, `${db.x1} vs ${box("f2").x1}`);
+    assert.ok(db.x0 > box("f2").x1 - 0.05, `${db.x0} vs ${box("f2").x1}`);
     assert.ok(db.x1 < hb.x0 || db.x0 > hb.x1 || db.y1 < hb.y0 || db.y0 > hb.y1);
   });
 
