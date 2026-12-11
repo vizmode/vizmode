@@ -1446,7 +1446,7 @@ function evaluatePass(
   const lenses = new Map<string, Lens>();
 
   for (const ids of layers) {
-    const items: { id: string; box: Box; origin: Vec }[] = [];
+    const items: { id: string; box: Box; size?: Box; origin: Vec }[] = [];
     // How each node of the layer turns, about the center of its box.
     const turns = new Map<string, Matrix>();
     // Where nodes riding a path of another node are on it.
@@ -1571,35 +1571,19 @@ function evaluatePass(
         refillLoopBudget();
         link = comp.link(props, ctx);
       }
-      let box = layoutBox ?? flat.box;
+      // A layout's box is the one its arrangement gives; a node drawn
+      // as versions is boxed by its versions' layout boxes side by side.
+      const laid =
+        layoutBox === undefined && d.versions === undefined
+          ? layoutBoxOf(node.use, comp, props, ctx, flat.box)
+          : undefined;
+      const box = layoutBox ?? laid?.box ?? flat.box;
       if (
-        layoutBox === undefined &&
-        comp.bounds !== undefined &&
-        d.versions === undefined
+        laid?.declared === true &&
+        options.lint !== false &&
+        !isStandard(node.use, library)
       ) {
-        let b: readonly number[];
-        try {
-          refillLoopBudget();
-          b = comp.bounds(props, ctx);
-        } catch (err) {
-          throw new RenderError(
-            `${node.use} threw computing its bounds: ${messageOf(err)}`,
-          );
-        }
-        if (
-          b.length !== 4 ||
-          !b.every(Number.isFinite) ||
-          b[0]! > b[2]! ||
-          b[1]! > b[3]!
-        ) {
-          throw new RenderError(
-            `${node.use}: bounds must be [x0, y0, x1, y1] with x0 <= x1 and y0 <= y1`,
-          );
-        }
-        box = { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! };
-        if (options.lint !== false && !isStandard(node.use, library)) {
-          lintBounds(id, marks, box, issues);
-        }
+        lintBounds(id, marks, laid.box, issues);
       }
       let lens: Lens | undefined;
       if (comp.lens !== undefined && d.versions === undefined) {
@@ -1668,6 +1652,7 @@ function evaluatePass(
       items.push({
         id,
         box: transformBox(turn, own),
+        ...(turn === IDENTITY ? {} : { size: own }),
         origin: apply(turn, seat[0], seat[1]),
       });
     };
@@ -1970,16 +1955,21 @@ function evaluatePass(
         }
         return k;
       });
+      // An item takes the room its turned drawing takes, as a node
+      // placed on its own does; its size, above, is of itself unturned.
       const sizes = members.map((m, k): Size => {
         const d = drawn.get(m);
-        const b = d?.box;
-        if (b === undefined || isEmpty(b)) {
+        if (d === undefined || isEmpty(d.box)) {
           return { width: 0, height: 0 };
         }
+        const turn = turns.get(m) ?? IDENTITY;
+        const b = transformBox(turn, d.box);
         const s = scales[k]!;
         const cx = (b.x0 + b.x1) / 2;
         const cy = (b.y0 + b.y1) / 2;
-        const parts = Object.entries(d!.parts);
+        const parts = Object.entries(d.parts).map(
+          ([name, q]): [string, Box] => [name, transformBox(turn, q)],
+        );
         return {
           width: boxWidth(b) * s,
           height: boxHeight(b) * s,
@@ -2078,6 +2068,7 @@ function evaluatePass(
       items.map((it) => ({
         id: it.id,
         box: it.box,
+        ...(it.size === undefined ? {} : { size: it.size }),
         origin: it.origin,
         places: (within.get(it.id) ?? solved.get(it.id) ?? []).map(
           (p): SolvedPlace =>
@@ -2368,6 +2359,14 @@ function evaluatePass(
         badges.set(id, badge);
       }
     }
+    if (options.move === undefined && options.lint !== false) {
+      for (const id of ids) {
+        const unmet = unmetSize(id, drawn, infos, solved, arrangedBy);
+        if (unmet !== undefined) {
+          issues.push({ severity: "warning", node: id, message: unmet });
+        }
+      }
+    }
   }
 
   // Each node is drawn as one picture at its opacity, and a layout, or
@@ -2620,8 +2619,13 @@ function inkBy(
   let swept: Box | undefined;
   for (const m of chosen) {
     // A halo is part of its text, the color of the ground beneath: no
-    // outline of its own to meet or keep clear of.
-    if ((!unseen && !paints(m)) || m.halo === true) {
+    // outline of its own to meet or keep clear of. Nor is light that
+    // spills past a drawing, a sun's corona, unless named for itself.
+    if (
+      (!unseen && !paints(m)) ||
+      m.halo === true ||
+      (m.spill === true && part === undefined)
+    ) {
       continue;
     }
     const b = exactMarkBox(m);
@@ -2955,13 +2959,7 @@ function flattenVersions(
       group({ key: v.version.name }, [renderNode(node, comp, v.props, v.ctx)]),
       v.env,
     );
-    let box = flat.box;
-    if (comp.bounds !== undefined) {
-      const [x0, y0, x1, y1] = comp.bounds(v.props, v.ctx);
-      if ([x0, y0, x1, y1].every(Number.isFinite)) {
-        box = { x0, y0, x1, y1 };
-      }
-    }
+    const { box } = layoutBoxOf(node.use, comp, v.props, v.ctx, flat.box);
     // The label, written about the origin and moved over the drawing
     // once the drawings are spaced.
     const said = v.version.label;
@@ -4524,6 +4522,97 @@ function pointOf(
     info.parts[part] ??
     marksBox(elementMarks(nodeMarks.get(node) ?? [], node, part));
   return box === undefined ? undefined : center(box);
+}
+
+/**
+ * A node's layout box, in its component's own coordinates: the bounds()
+ * its component declares, else the box of what it draws (`drawn`, the
+ * flattened drawing's box, which keeps parts at opacity 0 and text's
+ * line boxes). Everything that places or sizes a node goes by this box,
+ * turned where the node is turned: its relations, its size, a fit, the
+ * layout that arranges it, and the readout's "box".
+ */
+function layoutBoxOf(
+  use: string,
+  comp: Component,
+  props: unknown,
+  ctx: RenderContext,
+  drawn: Box,
+): { box: Box; declared: boolean } {
+  if (comp.bounds === undefined) {
+    return { box: drawn, declared: false };
+  }
+  let b: readonly number[];
+  try {
+    refillLoopBudget();
+    b = comp.bounds(props, ctx);
+  } catch (err) {
+    throw new RenderError(
+      `${use} threw computing its bounds: ${messageOf(err)}`,
+    );
+  }
+  if (
+    b.length !== 4 ||
+    !b.every(Number.isFinite) ||
+    b[0]! > b[2]! ||
+    b[1]! > b[3]!
+  ) {
+    throw new RenderError(
+      `${use}: bounds must be [x0, y0, x1, y1] with x0 <= x1 and y0 <= y1`,
+    );
+  }
+  return {
+    box: { x0: b[0]!, y0: b[1]!, x1: b[2]!, y1: b[3]! },
+    declared: true,
+  };
+}
+
+/**
+ * Why a node arranged by a layout is not the width or height it asks
+ * for, when a fit or a fill on a layout around it shrank it to clear
+ * the frame: a node placed on its own always is, but an item is sized
+ * in its layout's units, which a fit shrinks with everything it holds.
+ * A size the author gave the layout itself ({"scale": 0.5}) shrinks
+ * its items as the guide says, and is not warned of.
+ */
+function unmetSize(
+  id: string,
+  drawn: ReadonlyMap<string, Drawn>,
+  infos: ReadonlyMap<string, NodeInfo>,
+  solved: ReadonlyMap<string, readonly SolvedPlace[]>,
+  arrangedBy: ReadonlyMap<string, string>,
+): string | undefined {
+  const size = solved.get(id)?.find(isSize);
+  const own = drawn.get(id)?.box;
+  const info = infos.get(id);
+  if (
+    size === undefined ||
+    "scale" in size ||
+    own === undefined ||
+    info === undefined ||
+    !arrangedBy.has(id)
+  ) {
+    return undefined;
+  }
+  const [key, asked, span] =
+    "width" in size
+      ? (["width", size.width, boxWidth(own)] as const)
+      : (["height", size.height, boxHeight(own)] as const);
+  const got = span * info.scale;
+  if (!(asked > 0) || Math.abs(got - asked) <= 1e-3 * asked) {
+    return undefined;
+  }
+  for (let at = arrangedBy.get(id); at !== undefined; at = arrangedBy.get(at)) {
+    const bound = solved
+      .get(at)
+      ?.find((p) => typeof p === "object" && ("fit" in p || "fill" in p));
+    const scale = infos.get(at)?.scale ?? 1;
+    if (bound !== undefined && scale < 1 - 1e-6) {
+      const how = "fit" in bound ? "fit" : "fill";
+      return `its {"${key}": ${formatNumber(asked)}} comes out ${formatNumber(Number(got.toFixed(2)))} ${key === "width" ? "wide" : "tall"}: {"${how}": true} on "${at}", which arranges it, shrinks "${at}" and all it holds to ${formatNumber(Number(scale.toFixed(2)))} of its size to clear the frame's edges and the captions; to keep it ${formatNumber(asked)}, give "${at}" more room or less to hold`;
+    }
+  }
+  return undefined;
 }
 
 function turnAbout(box: Box, degrees: number): Matrix {

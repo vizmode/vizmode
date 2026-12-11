@@ -82,6 +82,8 @@ export interface Mark {
   readonly keepClear?: true;
   /** Holds no text, whatever lies over it; see `Style.container`. */
   readonly container?: false;
+  /** Light that spills past the drawing, no part of its box; see `Style.spill`. */
+  readonly spill?: true;
   /**
    * Its stroke widens with the node's scale, as its shape does; see
    * `Style.scaleWidth`. Its width is already scaled by the drawing's own

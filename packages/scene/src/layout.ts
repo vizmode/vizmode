@@ -23,8 +23,17 @@ import { COMPUTED_PLACE_KEYS } from "./scene.ts";
 
 export interface LayoutItem {
   readonly id: string;
-  /** The node's box in its own coordinates. */
+  /**
+   * The node's layout box in its own coordinates, or for a turned node
+   * the box around its turned layout box, which its neighbors see.
+   */
   readonly box: Box;
+  /**
+   * For a turned node, its layout box unturned, which a width or a
+   * height sizes: "width": 4 makes the node itself 4 wide at any angle,
+   * so it keeps its size as it turns. Defaults to `box`.
+   */
+  readonly size?: Box;
   readonly places: readonly Place[];
   /**
    * Where the component's 0,0 lies in the coordinates of `box`, which
@@ -344,7 +353,7 @@ function solvePass(
           problem ??
             relation(
               item.id,
-              item.box,
+              item.size ?? item.box,
               place,
               edge,
               (id) => (vars.has(id) ? vars.get(id)!.s : placed.get(id)?.scale),

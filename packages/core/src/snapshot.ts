@@ -315,6 +315,13 @@ function describeParam(
 const inks = new WeakMap<Frame, Map<string, Box>>();
 
 /**
+ * How far, on some side, where a node is drawn must lie from its layout
+ * box for the readout to give both: more than a line of text's leading,
+ * so a Text, drawn a little inside its line, gives one box.
+ */
+const DRAWN_APART = 0.2;
+
+/**
  * Each node's ink box in a frame (inkBoxes), less the citation badges
  * and rings drawn over nodes, which the checks do not see.
  */
@@ -422,14 +429,27 @@ function describeNode(node: SceneNode, frame: Frame | undefined): string {
   } else if (info === undefined) {
     parts.push("· NOT DRAWN (see issues)");
   } else {
-    // Where it is drawn, as the checks measure it against the edges
-    // and the captions; its layout box where nothing of it shows.
-    const b = inkOf(frame).get(node.id) ?? info.box;
+    // Its layout box, which placing and sizing go by, and where that
+    // differs, where it is drawn, as the checks measure it against the
+    // edges and the captions: bounds() wider than the drawing, or parts
+    // at opacity 0 held in the box.
+    const b = info.box;
+    const ink = inkOf(frame).get(node.id);
+    const corners = (q: Box) =>
+      `${num(q.x0, 1)},${num(q.y0, 1)}..${num(q.x1, 1)},${num(q.y1, 1)}`;
+    const apart =
+      ink !== undefined &&
+      Math.max(
+        Math.abs(ink.x0 - b.x0),
+        Math.abs(ink.y0 - b.y0),
+        Math.abs(ink.x1 - b.x1),
+        Math.abs(ink.y1 - b.y1),
+      ) > DRAWN_APART;
     // A node that draws nothing, as a Tone, has no box to give.
     parts.push(
       b.x0 > b.x1
         ? "· draws nothing"
-        : `· box ${num(b.x0, 1)},${num(b.y0, 1)}..${num(b.x1, 1)},${num(b.y1, 1)}`,
+        : `· box ${corners(b)}${apart ? ` (drawn ${corners(ink)})` : ""}`,
     );
     if (info.sound !== undefined) {
       parts.push(
