@@ -1,16 +1,20 @@
 /**
  * A Plot's curve labels, and its legend (#196).
  *
- * A label stays inside the axes, so it never changes the plot's box or
- * pushes its neighbors. It goes beside its curve's visible end: to the
- * right where there is room inside, else above, below or to the left,
- * at the nearest height no curve runs through. Labels that would
+ * A curve that ends at the axes' right edge is labeled beside the axes,
+ * level with its end, as a line chart labels its lines. The room there
+ * is held in the plot's box from the start, as wide as its widest
+ * label, so the box is the same in every frame and never pushes its
+ * neighbors. A curve that ends inside the axes is labeled there, to the
+ * right of its end where there is room, else above, below or to the
+ * left, at the nearest height no stroke runs through. Labels that would
  * overlap stack in the order of their curves' ends, and none stands
  * past another labeled curve's end where there is room, with a short
- * leader to its end once it has had to move off it. A curve's
- * "labelSide" fixes its side, and "labelAt" gives its label a place of
- * its own. A Plot's "legend" lists the labeled curves in a key in a
- * corner instead.
+ * leader to its end once it has had to move off it. A stack too tall
+ * for the room beside the axes is laid out inside. A curve's
+ * "labelSide" fixes its side, inside, and "labelAt" gives its label a
+ * place of its own. A Plot's "legend" lists the labeled curves in a key
+ * in a corner instead.
  *
  * As Callouts do (#189), the layout is made once, in the plot at rest
  * (`RenderContext.steady`), and kept as each label's offset from its
@@ -56,6 +60,10 @@ const INSET = 0.06;
 const LEADER_FROM = 0.24;
 /** ...and from where the leader shows in full, so it never pops in. */
 const LEADER_FULL = 0.34;
+/** How far right of the axes the labels beside them stand. */
+const GUTTER_GAP = 0.2;
+/** How near the axes' right edge an end is to be labeled beside them. */
+const EDGE = 0.1;
 /** The legend's swatch of each curve, and the room after it. */
 const SWATCH = 0.42;
 const SWATCH_GAP = 0.12;
@@ -127,6 +135,28 @@ export function plotLabels(p: PlotLabels): Element[] {
     }
     return [legendOf(p, labeled, rect, env)];
   }
+  // The room right of the axes where labels of curves that end at the
+  // right edge stand, beside their ends, as a line chart labels its
+  // lines. It is held in the plot's box whenever a label might stand
+  // there, as wide as the widest that might, so the box is the same in
+  // every frame, whatever the params, and nothing beside it moves. A
+  // stroke of no width holds it, drawing nothing.
+  const room = labeled
+    .filter((i) => {
+      const e = p.entries[i]!;
+      return e.labelSide === undefined && e.labelAt === undefined;
+    })
+    .map((i) => measure(p.entries[i]!.label!, ctx).w);
+  const gutter = room.length === 0 ? undefined : p.width / 2 + GUTTER_GAP;
+  const held: Element[] =
+    gutter === undefined
+      ? []
+      : [
+          line([p.width / 2, 0], [gutter + Math.max(...room), 0], {
+            key: "label-room",
+            width: 0,
+          }),
+        ];
   const items: Item[] = [];
   for (const i of labeled) {
     const e = p.entries[i]!;
@@ -161,14 +191,15 @@ export function plotLabels(p: PlotLabels): Element[] {
       label: e.label!,
       color,
       end: [last.at(-2)!, last.at(-1)!],
+      edge: last.at(-2)! >= p.width / 2 - EDGE,
       ...measured,
       ...(e.labelSide === undefined ? {} : { side: e.labelSide }),
     });
   }
   if (items.length === 0) {
-    return pinned;
+    return [...held, ...pinned];
   }
-  const choose = () => layOut(items, rect, env());
+  const choose = () => layOut(items, rect, env(), gutter);
   let layout = ctx.steady("labels", choose, travelLayout);
   if (items.some((it) => !layout.placed.has(it.key))) {
     // A curve drawn now that drew nothing at rest is laid out with the
@@ -191,11 +222,11 @@ export function plotLabels(p: PlotLabels): Element[] {
       (key) => `"${items.find((it) => it.key === key)?.label ?? key}"`,
     );
     ctx.warn(
-      `the curve ${one ? "label" : "labels"} ${listed(names)} ${one ? "sits" : "sit"} over another curve, for want of room inside the plot by ${one ? "its curve's end" : "their curves' ends"}; give the Plot "legend": true, which lists the curves in a key, or the curve a "labelAt": [x, y] in the open`,
+      `the curve ${one ? "label" : "labels"} ${listed(names)} ${one ? "sits" : "sit"} over a curve, for want of room by ${one ? "its curve's end" : "their curves' ends"}; give the Plot "legend": true, which lists the curves in a key, or the curve a "labelAt": [x, y] in the open`,
       "f",
     );
   }
-  return [...pinned, ...placeNow(items, layout, rect)];
+  return [...held, ...pinned, ...placeNow(items, layout, rect, gutter)];
 }
 
 /** A label's words as measured: their size, and where they sit from `at`. */
@@ -222,6 +253,8 @@ function measure(label: string, ctx: RenderContext): Measured {
 
 /** A label to place at its curve's end, as the curve is drawn now. */
 interface Item extends Measured {
+  /** Whether its curve ends at the axes' right edge. */
+  readonly edge: boolean;
   readonly key: string;
   readonly i: number;
   readonly label: string;
@@ -245,6 +278,8 @@ interface Placement {
    * it, or beyond it, right of it, where its curve does not run.
    */
   readonly clear: readonly Clear[];
+  /** Whether it stands beside the axes, right of them, at `gutter`. */
+  readonly gutter?: true;
   /** How much it shows on its way to another side or place, 0 to 1. */
   readonly fade?: number;
 }
@@ -267,6 +302,9 @@ function clearOf(b: Box, end: Vec): Clear[] {
  * on the same side, may too.
  */
 function alike(a: Placement, b: Placement): boolean {
+  if (a.gutter !== b.gutter) {
+    return false;
+  }
   return (
     a.clear.some((c) => b.clear.includes(c)) ||
     (a.clear.length === 0 && b.clear.length === 0 && a.side === b.side)
@@ -320,6 +358,7 @@ function travelLayout(from: Layout, to: Layout, t: number): Layout {
     const a = from.placed.get(key) ?? LEADING;
     if (steady.has(key)) {
       placed.set(key, {
+        ...(b.gutter === undefined ? {} : { gutter: true }),
         side: b.side,
         dx: a.dx + (b.dx - a.dx) * t,
         dy: a.dy + (b.dy - a.dy) * t,
@@ -396,6 +435,8 @@ interface Candidate {
   readonly hi: number;
   /** How much less it is liked than the right of the end. */
   readonly pref: number;
+  /** Whether it stands beside the axes, right of them. */
+  readonly gutter?: true;
 }
 
 const PREFERENCE: Readonly<Record<LabelSide, number>> = {
@@ -417,10 +458,33 @@ const SLIDES = [0, 0.35, 0.7, 1.05, 1.4];
  * the right or left, also slid further off, where a fan of curves
  * leaves no room beside their ends.
  */
-function candidatesOf(it: Item, rect: Box, env: Env): Candidate[] {
+function candidatesOf(
+  it: Item,
+  rect: Box,
+  env: Env,
+  gutter: number | undefined,
+): Candidate[] {
   const [ex, ey] = it.end;
   const lo = rect.y0 + it.h / 2;
   const hi = rect.y1 - it.h / 2;
+  if (gutter !== undefined && it.edge && it.side === undefined) {
+    // Beside the axes, level with its end, clear of what blocks it
+    // there, as a point's label raised past the edge.
+    const solid: [number, number][] = env.blocked
+      .filter((b) => b.x0 < gutter + it.w && b.x1 > gutter)
+      .map((b) => [b.y0, b.y1]);
+    const cy = freeNear(ey, it.h / 2, lo, hi, solid, 0) ?? within(ey, lo, hi);
+    return [
+      {
+        side: "right",
+        x0: gutter,
+        cy,
+        ...roomAround(cy, it.h / 2, lo, hi, solid),
+        pref: 0,
+        gutter: true,
+      },
+    ];
+  }
   const sides = it.side === undefined ? LABEL_SIDES : [it.side];
   const out: Candidate[] = [];
   const places = sides.flatMap((side) =>
@@ -574,15 +638,71 @@ function freeNear(
 const EXHAUSTIVE = 600;
 
 /**
- * Lays the labels out in the plot at rest: the choice of places, one
+ * Lays the labels out in the plot at rest: each label of a curve ending
+ * at the right edge beside the axes (at `gutter`), unless their stack
+ * does not fit there, and the rest at the choice of places inside, one
  * per label, that misleads least, by `arrange`. Every choice is tried
  * when there are few; otherwise each label in turn takes its best place
  * with the others held, until none improves.
  */
-function layOut(items: readonly Item[], rect: Box, env: Env): Layout {
+function layOut(
+  items: readonly Item[],
+  rect: Box,
+  env: Env,
+  gutter: number | undefined,
+): Layout {
+  const beside = search(items, rect, env, gutter);
+  // A stack too tall for the room beside the axes is laid out inside.
+  const spill = new Set(
+    items
+      .filter(
+        (_, k) =>
+          beside.pick[k]!.gutter === true && beside.best.crowded.includes(k),
+      )
+      .map((it) => it.key),
+  );
+  const { pick, best } =
+    spill.size === 0
+      ? beside
+      : search(
+          items.map((it) => (spill.has(it.key) ? { ...it, edge: false } : it)),
+          rect,
+          env,
+          gutter,
+        );
+  const placed = new Map<string, Placement>();
+  items.forEach((it, k) => {
+    const c = pick[k]!;
+    const cy = best.cys[k]!;
+    placed.set(it.key, {
+      side: c.side,
+      dx: c.x0 - it.end[0],
+      dy: cy - it.end[1],
+      clear: clearOf(
+        { x0: c.x0, y0: cy - it.h / 2, x1: c.x0 + it.w, y1: cy + it.h / 2 },
+        it.end,
+      ),
+      ...(c.gutter === undefined ? {} : { gutter: true }),
+    });
+  });
+  return {
+    placed,
+    groups: best.groups.map((g) => g.map((k) => items[k]!.key)),
+    crowded: best.crowded.map((k) => items[k]!.key),
+    over: best.over.map((k) => items[k]!.key),
+  };
+}
+
+/** The choice of places that misleads least; see `layOut`. */
+function search(
+  items: readonly Item[],
+  rect: Box,
+  env: Env,
+  gutter: number | undefined,
+): { pick: Candidate[]; best: ReturnType<typeof arrange> } {
   // Each label's places, best alone first.
   const lists = items.map((it, k) =>
-    candidatesOf(it, rect, env)
+    candidatesOf(it, rect, env, gutter)
       .map((c) => ({ c, cost: arrange([it], [c], rect, env).cost }))
       .sort((a, b) => a.cost - b.cost)
       .map(({ c }) => c),
@@ -641,26 +761,7 @@ function layOut(items: readonly Item[], rect: Box, env: Env): Layout {
       }
     }
   }
-  const placed = new Map<string, Placement>();
-  items.forEach((it, k) => {
-    const c = pick[k]!;
-    const cy = best.cys[k]!;
-    placed.set(it.key, {
-      side: c.side,
-      dx: c.x0 - it.end[0],
-      dy: cy - it.end[1],
-      clear: clearOf(
-        { x0: c.x0, y0: cy - it.h / 2, x1: c.x0 + it.w, y1: cy + it.h / 2 },
-        it.end,
-      ),
-    });
-  });
-  return {
-    placed,
-    groups: best.groups.map((g) => g.map((k) => items[k]!.key)),
-    crowded: best.crowded.map((k) => items[k]!.key),
-    over: best.over.map((k) => items[k]!.key),
-  };
+  return { pick, best };
 }
 
 /**
@@ -744,22 +845,19 @@ function arrange(
       x1: c.x0 + it.w,
       y1: cys[k]! + it.h / 2,
     };
-    // A label over its own curve still reads as its own, as words set
-    // inline on a line do; one over another curve misleads, most where
-    // the curve runs through the body of its letters rather than along
-    // the room above or below them.
-    const crossed = env.strokes.inside(grow(b, 0.02), it.i);
-    const body = env.strokes.inside(
-      { x0: b.x0, y0: b.y0 + it.h / 4, x1: b.x1, y1: b.y1 - it.h / 4 },
-      it.i,
-    );
-    // A curve through the letters spoils them however steeply it runs,
-    // so each one that does counts, and then by its length there.
-    cost +=
-      3 * crossed.own +
-      2 * crossed.others +
-      3 * body.strokes +
-      10 * body.others;
+    // Words over a stroke, their own curve's or another's, are a fault,
+    // and most where it runs through the body of the letters rather than
+    // along the room above or below them: there a curve spoils them
+    // however steeply it runs, so each one counts, and then by its
+    // length.
+    const crossed = env.strokes.inside(grow(b, 0.02));
+    const body = env.strokes.inside({
+      x0: b.x0,
+      y0: b.y0 + it.h / 4,
+      x1: b.x1,
+      y1: b.y1 - it.h / 4,
+    });
+    cost += 2 * crossed.others + 3 * body.strokes + 10 * body.others;
     if (body.others > OVER) {
       over.push(k);
     }
@@ -901,11 +999,16 @@ function placeNow(
   items: readonly Item[],
   layout: Layout,
   rect: Box,
+  gutter: number | undefined,
 ): Element[] {
   const where = new Map<string, { x0: number; cy: number }>();
   for (const it of items) {
     const at = layout.placed.get(it.key)!;
-    const x0 = within(it.end[0] + at.dx, rect.x0, rect.x1 - it.w);
+    // Beside the axes, a label keeps to its column wherever its end goes.
+    const x0 =
+      at.gutter === true && gutter !== undefined
+        ? gutter
+        : within(it.end[0] + at.dx, rect.x0, rect.x1 - it.w);
     where.set(it.key, { x0, cy: it.end[1] + at.dy });
   }
   const byKey = new Map(items.map((it) => [it.key, it]));

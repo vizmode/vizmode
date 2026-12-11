@@ -14,7 +14,7 @@ import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import { Player } from "../src/player.ts";
-import { stack } from "../src/plot-labels.ts";
+import { samplePath, stack } from "../src/plot-labels.ts";
 import type { Scene } from "../src/scene.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 
@@ -29,6 +29,9 @@ const AXES: Box = {
   x1: WIDTH / 2,
   y1: HEIGHT / 2,
 };
+
+/** The axes and the room beside them where labels may stand. */
+const BESIDE: Box = { ...AXES, x1: AXES.x1 + 3 };
 
 function plot(props: Record<string, unknown>, params = {}): Scene {
   return {
@@ -219,7 +222,7 @@ void suite("curve labels keep the order of their curves' ends", () => {
       const f = draw(FAN, { a }, travel);
       const shown = [0, 1, 2].flatMap((i) => {
         const w = words(f, i)!;
-        assert.ok(inside(w.box, AXES), `a = ${a}: inside`);
+        assert.ok(inside(w.box, BESIDE), `a = ${a}: inside`);
         return w.opacity > 0.05 ? [w.box] : [];
       });
       for (let i = 0; i < shown.length; i++) {
@@ -238,7 +241,7 @@ void suite("curve labels keep the order of their curves' ends", () => {
       const boxes = [0, 1, 2].map((i) => words(f, i)!);
       for (const w of boxes) {
         assert.equal(w.opacity, 1, `a = ${a}`);
-        assert.ok(inside(w.box, AXES), `a = ${a}: inside`);
+        assert.ok(inside(w.box, BESIDE), `a = ${a}: inside`);
       }
       // Steep over middling over shallow, apart.
       assert.ok(boxes[0]!.box.y0 >= boxes[1]!.box.y1 - 1e-6, `a = ${a}`);
@@ -269,94 +272,178 @@ void suite("curve labels keep the order of their curves' ends", () => {
   });
 });
 
-void suite("curve labels stay inside the axes", () => {
-  const cases: [string, Scene, Record<string, number>][] = [
-    ["compound interest, r = 0.08", COMPOUND, { r: 0.08 }],
-    ["compound interest, r = 0", COMPOUND, { r: 0 }],
-    [
-      "a curve leaving through the top, one falling to the axis",
-      plot({
-        x: [0, 5],
-        y: [0, 10],
-        xLabel: "x",
-        f: [
-          { f: "exp(x)", label: "grows" },
-          { f: "10 * exp(-x)", label: "decays" },
-          { f: "2 * x", label: "linear" },
-        ],
-      }),
-      {},
-    ],
-    [
-      "five powers fanning out at the right edge",
-      plot({
-        x: [0, 1.2],
-        y: [0, 2],
-        f: [1, 2, 3, 4, 5].map((k) => ({ f: `x^${k}`, label: `x^${k}` })),
-      }),
-      {},
-    ],
-  ];
-  for (const [name, s, params] of cases) {
-    void test(`${name}: every mark of every label lies inside, and the plot's box is the one it has without labels`, () => {
-      const f = draw(s, params);
-      const marks = f.marks.filter((m) => /^p\/f\d+-label\//.test(m.key));
-      assert.ok(marks.length > 0);
-      for (const m of marks) {
-        assert.ok(
-          inside(boxOf(m), AXES),
-          `${m.key} at ${JSON.stringify(boxOf(m))}`,
+void suite(
+  "curve labels never move the plot's box, and sit on no stroke",
+  () => {
+    const cases: [string, Scene, Record<string, number>[]][] = [
+      ["compound interest", COMPOUND, [{ r: 0.08 }, { r: 0.04 }, { r: 0 }]],
+      [
+        "a curve leaving through the top, one falling to the axis",
+        plot({
+          x: [0, 5],
+          y: [0, 10],
+          xLabel: "x",
+          f: [
+            { f: "exp(x)", label: "grows" },
+            { f: "10 * exp(-x)", label: "decays" },
+            { f: "2 * x", label: "linear" },
+          ],
+        }),
+        [{}],
+      ],
+      [
+        "five powers fanning out at the right edge",
+        plot({
+          x: [0, 1.2],
+          y: [0, 2],
+          f: [1, 2, 3, 4, 5].map((k) => ({ f: `x^${k}`, label: `x^${k}` })),
+        }),
+        [{}],
+      ],
+    ];
+    for (const [name, s, states] of cases) {
+      void test(`${name}: the box is the same in every state, holds every label within the axes' height, and no stroke runs through a letter`, () => {
+        const frames = states.map((params) => draw(s, params));
+        const box = frames[0]!.nodes.get("p")!.box;
+        for (const [k, f] of frames.entries()) {
+          assert.deepEqual(f.nodes.get("p")!.box, box, `state ${k}`);
+          const marks = f.marks.filter((m) => /^p\/f\d+-label\//.test(m.key));
+          assert.ok(marks.length > 0);
+          const room: Box = { ...box, y0: AXES.y0, y1: AXES.y1 };
+          for (const m of marks) {
+            assert.ok(
+              inside(boxOf(m), room),
+              `${m.key} at ${JSON.stringify(boxOf(m))}`,
+            );
+          }
+          // Every letter, shrunk by a hair, clear of every curve's stroke.
+          const letters = marks
+            .filter((m) => m.key.includes("-label/text/") && m.halo !== true)
+            .map((m) => {
+              const b = boxOf(m);
+              return {
+                key: m.key,
+                b: {
+                  x0: b.x0 + 0.01,
+                  y0: b.y0 + 0.01,
+                  x1: b.x1 - 0.01,
+                  y1: b.y1 - 0.01,
+                },
+              };
+            });
+          for (const curve of f.marks.filter((m) => /^p\/f\d+$/.test(m.key))) {
+            const half = curve.width / 2;
+            for (const [x, y] of samplePath(curve.path).map(([x, y]) =>
+              apply(curve.matrix, x, y),
+            )) {
+              for (const { key, b } of letters) {
+                assert.ok(
+                  x + half < b.x0 ||
+                    x - half > b.x1 ||
+                    y + half < b.y0 ||
+                    y - half > b.y1,
+                  `state ${k}: ${curve.key} runs through ${key}`,
+                );
+              }
+            }
+          }
+        }
+        // The labels' room is held whether or not labels are drawn there:
+        // the box differs from the bare plot's only by reaching further
+        // right.
+        const bare: Scene = {
+          ...s,
+          nodes: s.nodes.map((n) => ({
+            ...n,
+            props: {
+              ...n.props,
+              f: (n.props!.f as Record<string, unknown>[]).map(
+                ({ label: _, ...rest }) => rest,
+              ),
+            },
+          })),
+        };
+        const plain = draw(bare, states[0]).nodes.get("p")!.box;
+        assert.deepEqual(
+          [box.x0, box.y0, box.y1],
+          [plain.x0, plain.y0, plain.y1],
+        );
+        assert.ok(box.x1 > plain.x1);
+      });
+    }
+
+    void test("the box is the same in every frame of the animate, whatever stands beside the axes", () => {
+      for (let k = 0; k <= 20; k++) {
+        const r = 0.08 * (1 - k / 20);
+        const f = draw(COMPOUND, { r }, { r: [0.08, 0] });
+        assert.deepEqual(
+          f.nodes.get("p")!.box,
+          draw(COMPOUND, { r: 0.08 }).nodes.get("p")!.box,
+          `r = ${r}`,
         );
       }
-      const bare: Scene = {
-        ...s,
-        nodes: s.nodes.map((n) => ({
-          ...n,
-          props: {
-            ...n.props,
-            f: (n.props!.f as Record<string, unknown>[]).map(
-              ({ label: _, ...rest }) => rest,
-            ),
-          },
-        })),
-      };
-      assert.deepEqual(
-        f.nodes.get("p")!.box,
-        draw(bare, params).nodes.get("p")!.box,
-      );
     });
-  }
 
-  void test("a label moved off its end is joined to it by a leader in its color, which keeps off the other label", () => {
-    // Two curves that end at one point: one label must stand off it.
-    const f = draw(
-      plot({
-        x: [0, 4],
-        y: [0, 2],
-        f: [
-          { f: "2 - x / 2", label: "first", color: "teal" },
-          { f: "(4 - x) / 2", label: "second", color: "orange" },
-        ],
-      }),
-    );
-    const leaders = f.marks.filter((m) => m.key.endsWith("-label/leader"));
-    assert.ok(leaders.length > 0);
-    for (const leader of leaders) {
-      const i = Number(/f(\d)-label/.exec(leader.key)![1]);
-      const curve = f.marks.find((m) => m.key === `p/f${i}`)!;
-      assert.deepEqual(leader.stroke, curve.stroke);
-      // It runs beside the other label, not through it.
-      const other = words(f, 1 - i)!.box;
-      const route = leader.path[0]!.pts;
-      for (let k = 0; k + 7 < route.length; k += 6) {
-        const a = apply(leader.matrix, route[k]!, route[k + 1]!);
-        const b = apply(leader.matrix, route[k + 6]!, route[k + 7]!);
-        assert.ok(!meets(a, b, other), `${leader.key} crosses the other label`);
+    void test("labels of curves ending at the right edge stand beside the axes, level with their ends where they can; one ending inside is labeled inside", () => {
+      const f = draw(
+        plot({
+          x: [0, 10],
+          y: [0, 10],
+          f: [
+            { f: "x / 2", label: "edge" },
+            { f: "8", to: 4, label: "inside" },
+          ],
+        }),
+      );
+      const edge = words(f, 0)!.box;
+      assert.ok(edge.x0 > AXES.x1, "beside the axes");
+      assert.ok(Math.abs(middle(edge) - endOf(f, 0)[1]) < 0.05, "level");
+      const within = words(f, 1)!.box;
+      assert.ok(inside(within, AXES), "inside");
+      assert.ok(within.x0 > endOf(f, 1)[0], "right of its end");
+    });
+
+    void test("a plot with no curve labels draws as it did, holding no room", () => {
+      const bare = plot({ x: [0, 10], y: [0, 10], f: ["x / 2", { f: "8" }] });
+      const f = draw(bare);
+      assert.equal(f.marks.filter((m) => m.key.includes("label")).length, 0);
+      assert.ok(f.nodes.get("p")!.box.x1 < AXES.x1 + 0.5);
+    });
+
+    void test("a label moved off its end is joined to it by a leader in its color, which keeps off the other label", () => {
+      // Two curves that end at one point: one label must stand off it.
+      const f = draw(
+        plot({
+          x: [0, 4],
+          y: [0, 2],
+          f: [
+            { f: "2 - x / 2", label: "first", color: "teal" },
+            { f: "(4 - x) / 2", label: "second", color: "orange" },
+          ],
+        }),
+      );
+      const leaders = f.marks.filter((m) => m.key.endsWith("-label/leader"));
+      assert.ok(leaders.length > 0);
+      for (const leader of leaders) {
+        const i = Number(/f(\d)-label/.exec(leader.key)![1]);
+        const curve = f.marks.find((m) => m.key === `p/f${i}`)!;
+        assert.deepEqual(leader.stroke, curve.stroke);
+        // It runs beside the other label, not through it.
+        const other = words(f, 1 - i)!.box;
+        const route = leader.path[0]!.pts;
+        for (let k = 0; k + 7 < route.length; k += 6) {
+          const a = apply(leader.matrix, route[k]!, route[k + 1]!);
+          const b = apply(leader.matrix, route[k + 6]!, route[k + 7]!);
+          assert.ok(
+            !meets(a, b, other),
+            `${leader.key} crosses the other label`,
+          );
+        }
       }
-    }
-    assert.deepEqual(warnings(f), []);
-  });
-});
+      assert.deepEqual(warnings(f), []);
+    });
+  },
+);
 
 void suite("labelSide, labelAt and the legend", () => {
   const sides = (labelSide: string) =>
