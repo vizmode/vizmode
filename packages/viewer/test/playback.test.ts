@@ -35,8 +35,14 @@ function harness() {
     now: () => clock.now,
     /** The origin of each chapter's lines played. */
     played: [] as number[],
-    play: (_lines: unknown, origin: number): Promise<Sounding | null> => {
+    /** The audio of each chapter's lines played, by line. */
+    voices: [] as (string | undefined)[][],
+    play: (
+      lines: readonly { audio?: string }[],
+      origin: number,
+    ): Promise<Sounding | null> => {
       narration.played.push(origin);
+      narration.voices.push(lines.map((l) => l.audio));
       return Promise.resolve(null);
     },
     stop: () => undefined,
@@ -63,6 +69,8 @@ function harness() {
   const source = { send: (e) => sent.push(e) } as Partial<Source> as Source;
   const positions: number[] = [];
   const states: PlayState[] = [];
+  /** What the view's status said, in order, null for nothing. */
+  const statuses: (string | null)[] = [];
   const p = new Playback(
     new Player(shaper),
     narration as unknown as Narration,
@@ -70,7 +78,9 @@ function harness() {
     source,
     {
       caption: () => undefined,
-      status: () => undefined,
+      status: (text) => {
+        statuses.push(text);
+      },
       chapter: () => undefined,
       position: (t, _total, state) => {
         positions.push(t);
@@ -87,7 +97,18 @@ function harness() {
       f(0);
     }
   };
-  return { p, clock, drawn, shown, sent, positions, states, tick, narration };
+  return {
+    p,
+    clock,
+    drawn,
+    shown,
+    sent,
+    positions,
+    states,
+    statuses,
+    tick,
+    narration,
+  };
 }
 
 /** A committed turn, long enough ago that no narration is awaited. */
@@ -682,5 +703,151 @@ void suite("Playback, while it can't be seen", () => {
       sent.map((e) => e.kind),
       ["play"],
     );
+  });
+});
+
+/**
+ * The voice of a turn's lines arriving, as the server tells it: each
+ * line's audio and timing, then the line no longer on its way.
+ */
+function voiceArrives(p: Playback, beat: string): void {
+  const entry = p.entries.find((e) => e.id === beat)!;
+  for (const line of entry.lines) {
+    line.audio = `audio/${beat}-${line.id}`;
+    line.alignment = {
+      chars: Array.from(line.text),
+      starts: Array.from(line.text, (_, i) => i * 0.05),
+      ends: Array.from(line.text, (_, i) => (i + 1) * 0.05),
+    };
+    p.timing(beat, line.id);
+  }
+  p.speaking = [];
+}
+
+/** Lets promises run, under mocked timers too. */
+async function flush(): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    await Promise.resolve();
+  }
+}
+
+/** Turns committed this moment, their voice not yet made. */
+const NEW_B1 = entry("b1", B1.beat, new Date().toISOString());
+const NEW_B2 = entry("b2", B2.beat, new Date().toISOString());
+
+void suite("Playback, waiting for a voice on its way", () => {
+  void test("a turn whose voice is on its way waits for it, however long it takes, and plays voiced", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    const { p, sent, statuses, narration } = harness();
+    p.speech = true;
+    p.add(structuredClone(NEW_B1), undefined);
+    p.speaking = ["b1/l1"];
+    let begun = false;
+    const playing = p.play(0).then(() => {
+      begun = true;
+    });
+    await flush();
+    // Longer than any clock the player once waited on: still waiting.
+    t.mock.timers.tick(6000);
+    await flush();
+    assert.equal(begun, false, "still waiting after 6 s");
+    assert.equal(p.playing, false);
+    assert.equal(statuses.at(-1), "narration is on its way…");
+    assert.deepEqual(sent, []);
+    voiceArrives(p, "b1");
+    await playing;
+    assert.ok(p.playing, "plays the moment its voice is in");
+    assert.deepEqual(narration.voices, [["audio/b1-l1"]], "voiced");
+    assert.equal(statuses.at(-1), null, "and says so no longer");
+  });
+
+  void test("a turn whose voice is not on its way plays with captions at once", async () => {
+    const { p, statuses, narration } = harness();
+    p.speech = true;
+    // Committed this moment, its line without audio, and not on its
+    // way: voice off, held back, or failed.
+    p.add(structuredClone(NEW_B1), undefined);
+    p.speaking = ["b2/l1"];
+    await p.play(0);
+    assert.ok(p.playing);
+    assert.deepEqual(narration.voices, [[undefined]], "captions");
+    assert.deepEqual(statuses, [], "never on its way");
+  });
+
+  void test("a voice that stops being on its way, failed, held back or the connection lost, ends the wait at once", async () => {
+    const { p, statuses, narration } = harness();
+    p.speech = true;
+    p.add(structuredClone(NEW_B1), undefined);
+    p.speaking = ["b1/l1"];
+    const playing = p.play(0);
+    await flush();
+    assert.equal(p.playing, false);
+    // What the view sets as its connection is lost (viewer.ts).
+    p.speaking = [];
+    await playing;
+    assert.ok(p.playing);
+    assert.deepEqual(narration.voices, [[undefined]], "captions");
+    assert.deepEqual(statuses, ["narration is on its way…", null]);
+  });
+
+  void test("muted, a play waiting for its voice waits no longer", async () => {
+    const { p, narration } = harness();
+    p.speech = true;
+    p.add(structuredClone(NEW_B1), undefined);
+    p.speaking = ["b1/l1"];
+    const playing = p.play(0);
+    await flush();
+    narration.muted = true;
+    p.recheck();
+    await playing;
+    assert.ok(p.playing);
+  });
+
+  void test("a run holds at a turn's end for the next turn's voice while it is on its way, then plays it voiced", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    const { p, clock, sent, statuses, narration, tick } = harness();
+    p.speech = true;
+    p.add(structuredClone(NEW_B1), undefined);
+    voiceArrives(p, "b1");
+    await p.play(0, 1);
+    p.add(structuredClone(NEW_B2), undefined);
+    p.speaking = ["b2/l1"];
+    p.extend(1);
+    // Long past b1's end, and past any clock the player once waited on.
+    clock.now = p.duration(0) + 6;
+    t.mock.timers.tick(6000);
+    tick();
+    assert.equal(p.current, 0, "held at b1's end");
+    assert.ok(p.playing);
+    assert.equal(statuses.at(-1), "narration is on its way…");
+    voiceArrives(p, "b2");
+    tick();
+    await flush();
+    assert.equal(p.current, 1, "b2 plays once its voice is in");
+    assert.deepEqual(narration.voices.at(-1), ["audio/b2-l1"], "voiced");
+    assert.equal(statuses.at(-1), null);
+    assert.deepEqual(
+      sent.map((e) => `${e.kind} ${e.beat}`),
+      ["play b1", "ended b1", "play b2"],
+    );
+  });
+
+  void test("a pause while it waits ends the wait, and play waits again", async () => {
+    const { p, statuses } = harness();
+    p.speech = true;
+    p.add(structuredClone(NEW_B1), undefined);
+    p.speaking = ["b1/l1"];
+    const playing = p.play(0);
+    await flush();
+    p.pause();
+    await playing;
+    assert.equal(p.playing, false);
+    assert.equal(statuses.at(-1), null, "no longer on its way");
+    const again = p.play(0);
+    await flush();
+    assert.equal(statuses.at(-1), "narration is on its way…");
+    voiceArrives(p, "b1");
+    await again;
+    assert.ok(p.playing);
   });
 });

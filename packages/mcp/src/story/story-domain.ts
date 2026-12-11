@@ -139,8 +139,16 @@ export class StoryDomain extends DurableObject<Env> {
       throw new HttpError(404, "no such explainer");
     }
     const state = await StoryOps.viewerState(this.#hostOf(context), record);
-    const voice = await (await this.#sessionOf(context)).opened();
-    return voice === undefined ? state : { ...state, voice };
+    const session = await this.#sessionOf(context);
+    const voice = await session.opened();
+    // Read after opening, which may have set lines voicing: the view
+    // waits for these, and for no other line without audio.
+    const speaking = session.speaking();
+    return {
+      ...state,
+      speaking,
+      ...(voice === undefined ? {} : { voice }),
+    };
   }
 
   /**

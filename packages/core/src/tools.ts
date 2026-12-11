@@ -2149,9 +2149,14 @@ export function registerViewTools(
         : known === undefined
           ? await sessions.current.opened()
           : sessions.current.voice();
+      // The lines on their way are the session's own: a view waits for
+      // them, and for no other line without audio. They are in the
+      // stamp, so a view learns at its next look that one has failed.
+      const speaking = own ? sessions.current.speaking() : [];
       const stamp =
         beatsStamp(record.beats) +
         ` r${record.replies?.length ?? 0}` +
+        (speaking.length === 0 ? "" : ` s${speaking.join(",")}`) +
         (prefs === undefined
           ? ""
           : ` c${prefs.captionsOn ? 1 : 0}m${prefs.muted ? 1 : 0}`) +
@@ -2174,6 +2179,7 @@ export function registerViewTools(
         replies: replyViews(events, record.replies),
         ...(transport === undefined ? {} : { transport }),
         speech: sessions.current.host.tts !== null,
+        ...(speaking.length === 0 ? {} : { speaking }),
         ...(record.title === undefined ? {} : { title: record.title }),
         ...(record.description === undefined
           ? {}

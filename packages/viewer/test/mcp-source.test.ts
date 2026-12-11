@@ -144,4 +144,49 @@ void suite("the in-chat view's events", () => {
     await settle(60);
     assert.deepEqual(arrived, ["ended b1", "play b2"]);
   });
+
+  void test("a look that fails loses the connection, once, and the next answered catches up", async (t) => {
+    const g = globalThis as unknown as { document?: unknown };
+    const had = g.document;
+    g.document = {
+      visibilityState: "visible",
+      addEventListener: () => undefined,
+    };
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    try {
+      let failing = false;
+      const app = {
+        callServerTool: () =>
+          failing
+            ? Promise.reject(new Error("the host dropped it"))
+            : Promise.resolve({ structuredContent: { stamp: "same" } }),
+      } as unknown as App;
+      const heard: string[] = [];
+      new McpSource(app, "s1").listen(
+        () => undefined,
+        () => heard.push("open"),
+        () => heard.push("lost"),
+      );
+      const run = async (ms: number) => {
+        for (let i = 0; i < ms / 100; i++) {
+          t.mock.timers.tick(100);
+          await Promise.resolve();
+          await Promise.resolve();
+        }
+      };
+      await run(2000);
+      // Once as it starts, and once at the first look.
+      assert.deepEqual(heard, ["open", "open"]);
+      failing = true;
+      await run(5000);
+      assert.deepEqual(heard, ["open", "open", "lost"], "lost, said once");
+      failing = false;
+      await run(5000);
+      // The stamp is the same as before, but whatever was said while
+      // lost went unheard: it catches up all the same.
+      assert.deepEqual(heard, ["open", "open", "lost", "open"]);
+    } finally {
+      g.document = had;
+    }
+  });
 });

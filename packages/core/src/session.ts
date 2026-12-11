@@ -517,6 +517,14 @@ export type ViewerMessage =
        */
       readonly type: "voice";
       readonly voice: ViewerVoice | null;
+    }
+  | {
+      /**
+       * The lines whose voice is on its way, as `beat/line`, changed
+       * (Session.speaking). Told before the beat whose lines they are.
+       */
+      readonly type: "speaking";
+      readonly lines: readonly string[];
     };
 
 /**
@@ -878,6 +886,21 @@ export class Session {
   #voiceTold = "null";
   /** Lines whose speech is being made now, by `beat/line`, and since when. */
   readonly #inFlight = new Map<string, number>();
+  /**
+   * Lines whose voice is on its way, by `beat/line`: from the moment
+   * their beat's speech starts until each is stored, fails or is held
+   * back. Counted, since a beat removed while it is voiced, and the
+   * beat committed after it under the same id, may both be voicing a
+   * line by the same name.
+   */
+  readonly #speaking = new Map<string, number>();
+  /** The lines viewers were last told are on their way, as JSON. */
+  #speakingTold = "[]";
+  /**
+   * Lines of a beat being committed, on their way from the moment the
+   * beat enters the record until its speech takes them (#speak).
+   */
+  readonly #claims = new WeakMap<BeatEntry, Set<string>>();
   /** Where checks and pictures are evaluated; see engine.ts. */
   readonly #engine: Engine;
   /**
@@ -4160,11 +4183,15 @@ export class Session {
       ...this.#reply(),
     };
     this.record.beats.push(entry);
+    // Its lines are on their way from the moment anything can read the
+    // beat: a view reading the state while it is stored waits for them.
+    this.#claim(entry);
     try {
       await this.host.store.save(this.record);
     } catch (err) {
       // Not stored, so not committed: the record goes back to what is.
       this.record.beats.pop();
+      this.#unclaim(entry);
       throw new NotStored(err);
     }
     this.#landed = entry.id;
@@ -4182,6 +4209,8 @@ export class Session {
       // A later commit is when lines that failed may get their voice.
       this.#voicePassing();
     });
+    // Speech that never started leaves no line waiting.
+    this.#unclaim(entry);
     return {
       ok: true,
       beat: entry.id,
@@ -4231,6 +4260,8 @@ export class Session {
       ...this.#reply(),
     };
     beats[plan.index] = entry;
+    // As for a beat added, its new lines are on their way at once.
+    this.#claim(entry);
     const changed = [entry];
     for (const later of plan.later) {
       const k = beats.findIndex((b) => b.id === later.id);
@@ -4269,6 +4300,7 @@ export class Session {
       } else {
         this.record.edits.length = was.edits;
       }
+      this.#unclaim(entry);
       throw new NotStored(err);
     }
     this.#landed = entry.id;
@@ -4287,6 +4319,8 @@ export class Session {
       // A later commit is when lines that failed may get their voice.
       this.#voicePassing();
     });
+    // Speech that never started leaves no line waiting.
+    this.#unclaim(entry);
     return {
       ok: true,
       beat: entry.id,
@@ -4520,6 +4554,69 @@ export class Session {
   }
 
   /**
+   * The lines whose voice is on its way now, as `beat/line`: asked for
+   * and not yet stored, failed or held back. A view waits for these to
+   * play a beat voiced, and for no other line without audio, which
+   * plays with captions at once. Empty where nothing is voiced.
+   */
+  speaking(): string[] {
+    return [...this.#speaking.keys()].sort();
+  }
+
+  /**
+   * Takes a beat's lines without audio to be on their way, as its
+   * commit begins, unless no speech will be asked for: none with no
+   * voice, and none while the meter holds new lines back, which play
+   * with captions from the start.
+   */
+  #claim(entry: BeatEntry): void {
+    if (this.host.tts === null || this.host.meter?.paused?.() === true) {
+      return;
+    }
+    const keys = new Set(
+      entry.lines
+        .filter((l) => l.audio === undefined)
+        .map((l) => `${entry.id}/${l.id}`),
+    );
+    if (keys.size > 0) {
+      this.#claims.set(entry, keys);
+      this.#speakingNow(keys, 1);
+    }
+  }
+
+  /** Lets go of a beat's claim that no speech took (#claim). */
+  #unclaim(entry: BeatEntry): void {
+    const keys = this.#claims.get(entry);
+    if (keys !== undefined) {
+      this.#claims.delete(entry);
+      this.#speakingNow(keys, -1);
+    }
+  }
+
+  /** Counts lines in or out of those on their way, and tells views. */
+  #speakingNow(keys: Iterable<string>, by: 1 | -1): void {
+    for (const k of keys) {
+      const n = (this.#speaking.get(k) ?? 0) + by;
+      if (n > 0) {
+        this.#speaking.set(k, n);
+      } else {
+        this.#speaking.delete(k);
+      }
+    }
+    const lines = this.speaking();
+    const said = JSON.stringify(lines);
+    if (said === this.#speakingTold) {
+      return;
+    }
+    this.#speakingTold = said;
+    try {
+      this.host.channel.broadcast({ type: "speaking", lines });
+    } catch (err) {
+      this.#fault("telling viewers which lines are being voiced", err);
+    }
+  }
+
+  /**
    * A view of the story opened: asks the host where the owner's minutes
    * stand afresh, voices lines without voice where it now can (minutes
    * refilled or bought since lift a pause), tells the views watching if
@@ -4737,6 +4834,29 @@ export class Session {
         ? [{ line, i, spoken: spokenForm(line.text, lexicon) }]
         : [],
     );
+    // The lines on their way: claimed by the beat's commit (#claim), or,
+    // for speech started later, as narrate's, now, before any wait. Views
+    // are told again as each is stored, fails or is held back. Lines the
+    // meter holds back already are not on their way: they play with
+    // captions from the start, and their voice, should it come after
+    // all, plays next time.
+    const claimed = this.#claims.get(entry);
+    this.#claims.delete(entry);
+    const coming =
+      claimed ??
+      new Set(
+        this.host.meter?.paused?.() === true
+          ? []
+          : wanted.map(({ line }) => `${entry.id}/${line.id}`),
+      );
+    if (claimed === undefined) {
+      this.#speakingNow(coming, 1);
+    }
+    const arrived = (k: string) => {
+      if (coming.delete(k)) {
+        this.#speakingNow([k], -1);
+      }
+    };
     // Where voice is metered, the readout answering this beat's commit
     // waits until its admission is in, so it can say why its lines are
     // silent (snapshot).
@@ -4758,6 +4878,11 @@ export class Session {
           const key = `audio/${await digest([tts.voiceKey, previous ?? "", spoken.text, next ?? ""].join("\u0000") + paced)}`;
           let cached: Alignment | null = null;
           let lookup: { readonly err: unknown } | undefined;
+          // Speech made but not stored is stored again whole, whatever
+          // of it a failed try left behind.
+          if (this.#made.has(key)) {
+            return { line, spoken, previous, next, key, cached, lookup };
+          }
           try {
             const asset = await this.host.store.getAsset(`${key}.json`);
             cached =
@@ -4851,12 +4976,7 @@ export class Session {
                 this.#keepMade(key, speech);
               }
               step = "storing the audio";
-              await this.host.store.putAsset(key, speech.audio, speech.type);
-              await this.host.store.putAsset(
-                `${key}.json`,
-                new TextEncoder().encode(JSON.stringify(speech.alignment)),
-                "application/json",
-              );
+              await this.#store(key, speech);
               this.#made.delete(key);
               // Counted once, now that it is stored and can play.
               grant?.voiced(speechCharacters(spoken.text));
@@ -4890,13 +5010,18 @@ export class Session {
           } finally {
             this.#inFlight.delete(k);
             this.#revoicing.delete(k);
+            arrived(k);
             this.#tellVoice();
           }
         }),
       );
     } finally {
-      // A failure before the admission still lets the readout go on.
+      // A failure before the admission still lets the readout go on,
+      // and views wait for none of the lines it left.
       admissionIn?.();
+      for (const k of [...coming]) {
+        arrived(k);
+      }
       grant?.done();
       this.#voiceLater();
       // The minutes as the admission left them, and the lines it held.
@@ -4904,6 +5029,45 @@ export class Session {
     }
     if (current()) {
       await this.host.store.save(this.record);
+    }
+  }
+
+  /**
+   * Stores a line's speech: its audio, and its timing beside it as
+   * `<key>.json`, the two at once. The timing is what a later lookup
+   * finds speech made before by, so where it was stored and the audio
+   * was not, it is overwritten with nothing, and the speech, kept in
+   * memory (#made), is stored whole next time.
+   */
+  async #store(key: string, speech: Speech): Promise<void> {
+    const timing = `${key}.json`;
+    const [audio, timed] = await Promise.allSettled([
+      this.host.store.putAsset(key, speech.audio, speech.type),
+      this.host.store.putAsset(
+        timing,
+        new TextEncoder().encode(JSON.stringify(speech.alignment)),
+        "application/json",
+      ),
+    ]);
+    if (audio.status === "rejected") {
+      if (timed.status === "fulfilled") {
+        await this.host.store
+          .putAsset(
+            timing,
+            new TextEncoder().encode("null"),
+            "application/json",
+          )
+          .catch((err: unknown) =>
+            this.#fault(
+              `clearing the timing of ${key}, stored without its audio`,
+              err,
+            ),
+          );
+      }
+      throw audio.reason;
+    }
+    if (timed.status === "rejected") {
+      throw timed.reason;
     }
   }
 

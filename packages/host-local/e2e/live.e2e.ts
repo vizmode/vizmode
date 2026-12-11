@@ -1080,6 +1080,178 @@ export default component({
     }
   });
 
+  // The player waits on the server's word of each line's voice, never a
+  // clock: a voice on its way however long it takes, and no voice
+  // coming at all (failed, held back, or the connection lost) not at all.
+  void test("a beat whose voice takes longer than 6 s waits for it, and plays voiced", async () => {
+    const live = await liveSession("slow-voice", true);
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
+    voice.delay = 6500;
+    try {
+      const page = await browser.newPage();
+      await page.goto(live.url);
+      const committed = Date.now();
+      await live.beat({
+        script: [
+          { say: "A dot, whose voice is slow to come." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".status")?.textContent ===
+          "narration is on its way…",
+        null,
+        { timeout: 5000 },
+      );
+      // Past the 4 s the player once gave up after, and past 5: waiting.
+      await page.waitForTimeout(Math.max(0, committed + 5500 - Date.now()));
+      assert.deepEqual(plays(await live.events()), [], "still waiting");
+      assert.equal(
+        await page.evaluate(
+          () => document.querySelector(".status")?.textContent,
+        ),
+        "narration is on its way…",
+      );
+      const log = await live.until(
+        "b1 never played",
+        (l) => plays(l).length > 0,
+      );
+      const play = plays(log)[0]!;
+      assert.equal(play.sound, "on", `voiced: ${play.message ?? ""}`);
+      assert.ok(
+        Date.parse(play.at) - committed >= 6500,
+        "played once its voice came",
+      );
+    } finally {
+      voice.delay = 0;
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
+  void test("a beat whose voice is not coming plays with captions at once", async () => {
+    const live = await liveSession("refused-voice", true);
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
+    // The voice takes longer than the 4 s the player once gave up after,
+    // then refuses: the server says the line failed when it does, and
+    // the player plays it then, not before and not later.
+    voice.delay = 6000;
+    voice.refusing = true;
+    try {
+      const page = await browser.newPage();
+      await page.goto(live.url);
+      const committed = Date.now();
+      await live.beat({
+        script: [
+          { say: "A dot, whose voice never comes." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      const log = await live.until(
+        "b1 never played",
+        (l) => plays(l).length > 0,
+      );
+      const play = plays(log)[0]!;
+      assert.equal(play.sound, "off", "captions");
+      const after = Date.parse(play.at) - committed;
+      assert.ok(after >= 6000, `waited for the server's word (${after} ms)`);
+      // Within moments of it, however busy the machine.
+      assert.ok(after < 11_000, `and played on it (${after} ms)`);
+    } finally {
+      voice.delay = 0;
+      voice.refusing = false;
+      await browser.close();
+      await live.client.close();
+    }
+    // With no voice at all, nothing is on its way: it plays at once.
+    const silent = await liveSession("no-voice");
+    const quiet = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    try {
+      const page = await quiet.newPage();
+      await page.goto(silent.url);
+      const committed = Date.now();
+      await silent.beat({
+        script: [
+          { say: "A dot, in captions." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      const log = await silent.until(
+        "b1 never played",
+        (l) => plays(l).length > 0,
+      );
+      const after = Date.parse(plays(log)[0]!.at) - committed;
+      assert.ok(after < 4000, `played at once (${after} ms)`);
+    } finally {
+      await quiet.close();
+      await silent.client.close();
+    }
+  });
+
+  void test("a lost connection doesn't hold a beat waiting for its voice", async () => {
+    const live = await liveSession("lost-voice", true);
+    const browser = await launchChromium({
+      args: ["--autoplay-policy=no-user-gesture-required"],
+    });
+    const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
+    // Long enough that only the lost connection can end the wait.
+    voice.delay = 60_000;
+    try {
+      const page = await browser.newPage();
+      // The page's live socket, which the test closes from the server's
+      // side as a network drop would.
+      const sockets: { close(): Promise<void> }[] = [];
+      await page.routeWebSocket(/\/live$/, (ws) => {
+        const server = ws.connectToServer();
+        sockets.push({ close: () => server.close() });
+      });
+      await page.goto(live.url);
+      await live.beat({
+        script: [
+          { say: "A dot, whose voice is a minute away." },
+          { add: { id: "d", use: "Dot" } },
+        ],
+      });
+      await page.waitForFunction(
+        () =>
+          document.querySelector(".status")?.textContent ===
+          "narration is on its way…",
+        null,
+        { timeout: 5000 },
+      );
+      await page.waitForTimeout(1000);
+      assert.deepEqual(plays(await live.events()), [], "waiting");
+      const lostAt = Date.now();
+      for (const s of sockets.splice(0)) {
+        await s.close();
+      }
+      // It plays with captions once the connection is lost; its play
+      // reaches the server once the socket is back.
+      const log = await live.until(
+        "b1 never played",
+        (l) => plays(l).length > 0,
+      );
+      const play = plays(log)[0]!;
+      assert.equal(play.sound, "off", "captions");
+      // Long before the voice, a minute away, however busy the machine.
+      const after = Date.parse(play.at) - lostAt;
+      assert.ok(after < 15_000, `on losing it (${after} ms)`);
+    } finally {
+      voice.delay = 0;
+      await browser.close();
+      await live.client.close();
+    }
+  });
+
   void test("a window left at the end holds the next turn for Play, which plays it rather than starting over", async () => {
     const live = await liveSession("held");
     // A window whose sound the browser lets start, as Chrome does for a
