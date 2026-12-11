@@ -13,6 +13,7 @@ import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import type { PictureReach } from "./images.ts";
 import { MAX_IMAGE_BYTES, pictureError } from "./images.ts";
 import { signature } from "./signature.ts";
+import { RENDER_BUDGET_MS } from "./frame-cost.ts";
 import { MAX_ARGUMENTS } from "./arguments.ts";
 
 /**
@@ -211,6 +212,35 @@ const DIAGRAM_PARTS: readonly Part[] = [
     when: "a page of writing with its sentences, lines and paragraphs as parts",
     sections: ["A PAGE OF WRITING"],
     components: ["Page"],
+  },
+];
+
+const COMPONENT_PARTS: readonly Part[] = [
+  {
+    name: "writing",
+    when: "writing your own component: its shape, keyed parts, a mechanism driven by one param, one thing through states, phases, a tool that changes what it passes over, scattering, detail up close",
+    sections: [
+      "YOUR OWN COMPONENTS",
+      "LABELS BESIDE LINES",
+      "ONE THING THROUGH STATES",
+      "MECHANISMS",
+      "PHASES THAT HAND OVER",
+      "A TOOL THAT CHANGES WHAT IT PASSES OVER",
+      "SCATTERING",
+      "DETAIL UP CLOSE",
+    ],
+    components: [],
+  },
+  {
+    name: "changing",
+    when: "how often render runs and what a frame can afford, changing a committed component, code shared between components, and data a story stores for its components to import",
+    sections: [
+      "HOW OFTEN RENDER RUNS",
+      "CHANGING A COMMITTED COMPONENT",
+      "SHARED CODE",
+      "DATA",
+    ],
+    components: [],
   },
 ];
 
@@ -736,7 +766,9 @@ A Raster colors every cell by a value: a formula in x and y, or "values", rows o
   {"add": [{"id": "heat", "use": "Raster", "props": {"f": "exp(-(x^2 + y^2) / (0.2 + t)) * 0.2 / (0.2 + t)", "x": [-3, 3], "y": [-2, 2], "grid": [90, 60], "width": 6, "colormap": "magma", "range": [0, 1], "points": {"probe": {"x": 1, "y": 0}}}},
            {"id": "key", "use": "Colorbar", "props": {"colormap": "magma", "range": [0, 1], "label": "temperature"}, "place": {"beside": "heat"}}]}
   {"animate": "t", "to": 2, "over": "line", "ease": "linear"}
-Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, light at zero. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar. A grid of 100 by 100 animates smoothly; more cells cost frame time.`,
+Colormaps: "viridis" and "magma" for amounts, low to high; "diverging" for signed values, a wave's troughs and crests: blue below zero, orange above, clear at zero and more opaque the larger the value, so where the field is nothing the page shows, in either theme. Whatever lies beneath shows there too: to give the field a ground of its own, place a panel (a filled Box) behind it. Or your own: "colors": [[-1, "#3b6fd1"], [0, "transparent"], [1, "#ffb347"]] puts each color at its value, a clear one fading with its neighbor's hue, and a Colorbar given the same colors follows them. Give "range": without it the colors rescale to each moment's values, so a field that cools never looks cooler. @heat.probe is a point given in the data's x and y, to mark or point at; a Colorbar "marker" reading a param shows a value on the bar.
+RESOLUTION AND COST
+A field is sampled again each frame a param f reads moves, every frame for a clock, at about 0.7 microseconds a cell on a phone, and the renders a frame runs again share about ${RENDER_BUDGET_MS} ms: 120 by 80 cells under a clock take 7 ms, and stutter. Smooth, a field needs about 6 cells across its finest ripple or fringe; with fewer, the ripples beat into false patterns. So a field under a clock should show few ripples, or be small; a still one, or one moved only by a slider, such as a wave's intensity, is drawn only when it changes, and may have up to 200 cells a side. The check warns of a field that costs too much.`,
   },
   interaction: {
     when: "letting the user change things: sliders and their named stops, a scale between two named opposites with a neutral middle (a rating from disagree to agree, where someone stands between two extremes), switches, dragging a point along a curve, clicking a thing to top up a param that drains, a button that sets off a moment, a measure the story runs on that the user drags to move through it across scenes, reacting to what they did; the same thing side by side under different params, a counterfactual or a before and after",
@@ -1326,6 +1358,7 @@ PITFALLS
   components: {
     when: "drawing the thing you are explaining as your own component in TypeScript: its shape, parts keyed so the script can label, move and animate them, a mechanism driven by one param, a cutaway into its inside, one drawing carried through stages, an exploded view",
     components: [],
+    parts: COMPONENT_PARTS,
     body: String.raw`YOUR OWN COMPONENTS
 Draw what you are explaining as a component of your own, and use it like any other node. It lasts for the session, and a later beat may replace it. Put it in the beat's "library".
 Always draw every keyed part, at opacity 0 while it is absent, rather than leaving it out of the drawing: a part drawn only sometimes is missing whenever it is not drawn, and every label, focus, pulse or relation that names it is then an error, while a part at opacity 0 is still there to name, and fades in where it stands.
@@ -1394,7 +1427,7 @@ Helpers:
     const b = ctx.measure(label);
     return [rect(b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.3, { key: "box", radius: 0.1 }), label];
   textWidth(ctx, s, {size, font, …}) is how wide text() would set it; fitText(ctx, s, width, {size, minSize, …}) is a text() no wider than width, at its size where it fits and smaller in proportion where it does not, on one line (maxWidth wraps instead): fitText(ctx, p.name, 2.6, { key: "name", align: "center", minSize: 0.25 })
-  raster(rows of values, {width, height?, colormap?: "viridis" | "magma" | "diverging", range?: [lo, hi], smooth?, key?, at?, opacity?}) draws values as colored cells, rows from the top, width by height (the rows' proportions unless given) about its at, colored over range (the values' own unless given). It is one element with no parts: key it to name it. A Raster node's parts are "field" and "border" (guide: math)
+  raster(rows of values, {width, height?, colormap?: "viridis" | "magma" | "diverging", colors?, range?: [lo, hi], smooth?, key?, at?, opacity?}) draws values as colored cells, rows from the top, width by height (the rows' proportions unless given) about its at, colored over range (the values' own unless given), or by colors as a Raster takes them. It is one element with no parts: key it to name it. A Raster node's parts are "field" and "border" (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
   mapProjection(the Map's props) returns {project(lon, lat), unproject(x, y), width, height}: [lon, lat] to the point the Map draws it at, in its own units, its middle 0,0, so a drawing placed {"origin": "map"} lines up with it (equirect: x is degrees east of the middle times scale times the cosine of its latitude, y degrees north times scale; mercator: y the Mercator northing in the same units)
   bend(from, a0, a1, length, {n, curl, wave, waves}) a centerline setting off at a0 degrees and turning to a1 by its end; ribbon(points, width) the outline of a stroke whose width runs along it (a number, [0.1, 0] tapering to a point, or (t) => w), for polygon(); hairs(points, {every, length, side, lean, from, to, offset, jitter, seed}) short lines along it, each {index, side, from, to, t}, numbered from its start so they keep their keys as it grows. The standard Stem puts them together (guide: figures).
@@ -1434,6 +1467,9 @@ ctx.zoom is how magnified the node is on screen: the camera's zoom times the nod
   if (ctx.zoom >= 3) out.push(group({ key: "tails" }, tails));   // the bilayer's tails show only up close
 Detail that a camera step brings arrives while the camera moves in.
 
+HOW OFTEN RENDER RUNS
+render runs again only when its props or what it reads through ctx change; otherwise its last drawing is reused. One that reads a clock, or takes a prop computed from one, renders every frame; one that reads a slider, only while it moves. So draw from props and ctx alone, and keep the heavy part, a field or a solve, off the clock: give what the clock moves a node of its own. The renders a frame runs again share about ${RENDER_BUDGET_MS} ms of a mid phone's frame at 60 fps; the check names one that takes more, and what it reads. A raster cell costs about 0.7 microseconds on a phone each time it is computed: smooth: true blends a sampled field, which then needs about 6 cells across its finest ripple; leave it off where each cell is a thing, a matrix entry or a square of a board.
+
 CHANGING A COMMITTED COMPONENT
 To change a few lines of one, send edits instead of the whole source:
   "library": {"Lockstitch": {"edits": [{"old": "at: [-1.3, 2.3]", "new": "at: [-1.6, 2.3]"}]}}
@@ -1458,7 +1494,10 @@ Code several components need, a palette, a projection, a helper, goes in a modul
   }
 Edits, drafts and scene_library work on modules as on components.
 
-Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode" and your own modules). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
+DATA
+What a component draws from, a coastline's coordinates, a dataset, a table of values, goes beside "library" in "data", never pasted into a source: "data": {"coasts": [[[-70.1, 41.2], …], …]}, which a component imports as frozen JSON, import coasts from "data:coasts". It is stored with the story, so send it once: a fix to the drawing sends only the code, by edits. Sent again, it replaces the data from that beat on, as a changed component does, and the beats before keep theirs until "from": "start"; null removes it; beside a draft's id it joins the draft's own. Where the server runs on the user's computer, {"coasts": {"file": "/abs/coasts.json"}} reads a file, whose bytes never pass through you. The readout lists each by name, size and a mark of its content, and scene_library what a component imports. Up to 8 MB.
+
+Rules: render is pure (no Math.random, use ctx.random(seed); no Date; import only from "vizmode", your own modules and "data:name"). Draw centered on 0,0 so placement works. Give elements stable keys: a key is how the same thing is matched across beats, so it moves instead of being redrawn. Keys must be unique among siblings.
 Use a standard component where one draws what you need, and draw the rest yourself. Ready-made: Plot with points and lines, Code, Row and Connector, in 3D Surface, Points, Axes3D, Mesh, Strands and Helix, a Belt for pulleys, for bodies, people, animals and things Rig, Person, Quadruped, Avian, Bubble and Icon, for the sky Sun, Planet and Orbit (guide: figures), Map for places (guide: diagrams), and Keyboard, Staff, PitchClock and NumberLine for music (guide: sound), cover most of what sessions have built by hand.`,
   },
 };

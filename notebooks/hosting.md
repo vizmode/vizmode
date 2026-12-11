@@ -2106,3 +2106,31 @@ Not reached from an MCP call: sign-in with Google or GitHub, and a work account'
 - **`viewer/test/minutes.test.ts`:** the pill's sheet, and `hasCaptionedLine`. **`auth/test/resource.test.ts`:** `/sandbox` is named exactly.
 - **`mcp/e2e/sandbox.e2e.ts`** (was `unvoiced.e2e.ts`): the pill, the sheet and its button in Claude's host harness, Chromium and WebKit, desktop and phone, light and dark, axe clean.
 - **The whole run** (local; nothing deployed or pushed): `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,540 tests, 3,538 pass and 1 skipped; the one failure was host-local's images.test.ts matching the old words "this server fetches no pictures", now updated, 13 of 13 alone. The hosted e2e: 65 tests, 64 pass; voice-minutes' "a grant standing in for a purchase" timed out waiting 5 s for a player's "Voicing" pill under the full run's load, and passed alone, 6 of 6. The app e2e: 30 of 30. The production deploy's dry run bundles all three Workers.
+
+## Narration latency after the voice gate: no regression found (2026-12-10)
+
+*Measured and written on 2026-12-10 on its own branch, and landed here on 2026-12-11, when a cleanup found it had never been merged.*
+
+**The report**, the user's words: "I generated a story about an hour ago that twice I ran into unvoiced beat delays, which was a bit unusual because I feel like I never used to encounter any delays… please make sure that your changes to how we access ElevenLabs hasn't adversely affected latency of voice generations."
+
+**What production recorded.** Workers Logs can't be read with wrangler's token (the observability query answers Forbidden), so the evidence is Cloudflare's GraphQL analytics, with Durable Object invocations by object at one-second resolution and their wall times, plus R2's `last_modified` on each line's audio, to the millisecond.
+
+- **The stories.** No audio was stored between 10:00 and 18:17 PST. The person's two stories that evening ran on the code deployed at 16:36 PST, which includes the gate, voice minutes and `/unvoiced`. They were `20261211-021706-acdb144d` (18:17 to 18:23, 39 lines) and `20261211-023637-5a5cd3fe` (18:36 to 18:47, 42 lines), and they did not overlap. The stories ran in IAD and EWR, the VoiceDomain in IAD, the person's object in vizmode-auth in SJC, and the `vizmode-media` bucket is in WNAM.
+- **The gate held no line.** The VoiceDomain had 162 invocations: an acquire and a release for each of the 81 lines, so every line was asked for once, with no 429 and no retry. Its longest invocation took 74 ms, and its median per minute was 3 to 15 ms. A request waiting for a slot would show its wait as wall time.
+- **No line waited on minutes or on a view.** Every line's audio landed in its beat's batch, 2 to 5 s after that beat's lookups. None was held, paused or voiced later by an opening or a play.
+- **Voicing time per beat.** This is measured from the second a beat's lines are looked up (the AssetDomain holds `#speak` makes) to each line's audio in R2:
+
+  | | beats | lines | first line stored, mean | last line stored: median, mean, p90, max |
+  |---|---|---|---|---|
+  | evening, with the gate | 19 | 81 | 3.19 s | 3.59, 3.70, 4.16, 5.28 s |
+  | 12-10 morning, before the gate | 33 | 116 | 2.52 s | 3.46, 3.48, 4.10, 6.54 s |
+  | 12-09, before the gate | 87 | 665 | 2.66 s | 3.41, 4.96, 6.89, 53.8 s |
+
+  A beat waits for its last line, and that moved by 0.1 to 0.2 s, within the one-second resolution. The first line landing later is the concurrency change: at 3 at once (until 10:06), a beat's first lines came back before its fourth was asked for. At 5, they all come back together.
+- **Where a beat's time goes, evening.** From lookup to gate acquire took 1.3 s on average, and 2 to 3 s in the slowest beats: an AssetDomain hold, an R2 read in WNAM from the East, and the admission at the person's object in SJC (vizmode-auth's invocations took 95 to 140 ms). From acquire to the last line stored took about 2.3 s, nearly constant: ElevenLabs, then a hold and two R2 writes, one after the other. The slowest beats were slow before ElevenLabs was asked.
+- **ElevenLabs directly** (this computer, Elise on v4 Turbo, `stream/with-timestamps`): one 70-character line took 1.42 s, and five such lines at once took 1.39 to 1.52 s each. ElevenLabs is no slower with five open. The key on this computer is a Creator account, which answers `maximum-concurrent-requests: 5`, with `current-concurrent-requests` counting each request as it arrived (1 to 5). The service's key is a separate Pro account, whose header wasn't read. The gate's status after the evening said 10, but the object had restarted since, so that number tells nothing. 538 characters were spent, under $0.15.
+- **The unvoiced mark doesn't leak onto the root.** All 81 lines asked at the root were voiced at their commit.
+
+**What the user saw.** The player waits at most `NARRATION_WAIT` (4 s) for a fresh beat's lines to have audio, showing "narration is on its way…". After that it plays the beat with captions. A beat's audio is stored 3.6 s after its lookups at the median, and after more than 4 s in 4 of the evening's 19 beats. After storing, the audio still has to reach the player. A player that starts the beat at its commit, as the site's live page does, therefore waits or plays it unvoiced about that often. That was as true before the gate as after: before it, the 90th percentile was 4.1 s, and on 12-09 it was 6.9 s. Claude's in-chat view starts later, after the answer and its rendering, so it shows this less.
+
+**Not changed.** There was no regression to fix in the gate, the minutes check or `/unvoiced`. What would shorten a beat's voicing is the pre-existing path: the R2 bucket in WNAM while stories run in the East, the admission's trip to SJC, and the two R2 writes in sequence. Another option is for the player to wait on the server's state of the lines rather than a 4-second timer. These are decisions for the owner, not fixes for this report.

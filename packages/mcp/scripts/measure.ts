@@ -28,6 +28,7 @@ import {
   FONT_FILES,
   STANDARD_COMPONENTS,
   foldBeat,
+  isDataName,
 } from "@vizmode/scene";
 import type { Shaper } from "@vizmode/scene";
 import { Harness } from "./client.ts";
@@ -40,6 +41,7 @@ import {
   copyStories,
   openStory,
   readRecord,
+  runnableVersions,
 } from "./stories.ts";
 
 const { values } = parseArgs({
@@ -229,7 +231,7 @@ try {
       const record = await readRecord(copies, id);
       const t = `${run}-${name.replace(/\W/g, "")}`;
       const engine = harness.engineFor({ fresh: t });
-      const versions = allVersions(record, 0);
+      const versions = await allVersions(copies, id, record, 0);
       const ping = await harness.engine("ping", versions, undefined, t);
       const loaded = await heap(t);
       const warm = await harness.engine("warm", versions, undefined, t);
@@ -306,7 +308,10 @@ try {
       for (const id of Object.keys(HEAVY)) {
         const record = await readRecord(copies, id);
         offsets.set(id, offset);
-        union = { ...union, ...allVersions(record, offset) };
+        union = {
+          ...union,
+          ...(await allVersions(copies, id, record, offset)),
+        };
         offset += record.libraries.length;
       }
       await harness.engine("warm", union, undefined, t);
@@ -369,7 +374,9 @@ try {
       };
       const compiled: SessionRecord["libraries"][number][] = [];
       for (const v of record.libraries) {
-        components += Object.keys(v.sources).length;
+        components += Object.keys(v.sources).filter(
+          (n) => !isDataName(n),
+        ).length;
         const made = await compileLibrary(
           v.sources,
           undefined,
@@ -391,6 +398,16 @@ try {
         path.join(copies.root, twin, "session.json"),
         JSON.stringify({ ...record, id: twin, libraries: compiled }),
       );
+      // Its data too, which the twin's versions name by the same keys.
+      await fs
+        .cp(
+          path.join(copies.root, id, "assets"),
+          path.join(copies.root, twin, "assets"),
+          {
+            recursive: true,
+          },
+        )
+        .catch(() => undefined);
       const a = new SvgCapture();
       const b = new SvgCapture();
       // esbuild's in this process: parity has shown the engine draws the
@@ -489,13 +506,21 @@ if (values.json !== undefined) {
   await fs.writeFile(values.json, JSON.stringify(report, null, 2));
 }
 
-/** A story's versions, renumbered by `offset`, as an isolate holds them. */
-function allVersions(
+/**
+ * A story's versions, renumbered by `offset`, as an isolate holds them:
+ * its data the modules that give its JSON, as a session hands them on.
+ */
+async function allVersions(
+  copies: Copies,
+  id: string,
   record: SessionRecord,
   offset: number,
-): Record<number, Readonly<Record<string, string>>> {
+): Promise<Record<number, Readonly<Record<string, string>>>> {
   return Object.fromEntries(
-    record.libraries.map((v) => [v.version + offset, v.compiled]),
+    (await runnableVersions(copies, id, record)).map((v) => [
+      v.version + offset,
+      v.compiled,
+    ]),
   );
 }
 
@@ -526,7 +551,7 @@ async function runStory(
   });
   const libraries: Libraries = {
     library: (v) => session.library(v),
-    compiled: (v) => record.libraries[v - 1]?.compiled ?? {},
+    compiled: (v) => session.served(session.record.libraries[v - 1]!).compiled,
   };
   const ms: Record<string, number[]> = {
     validate: [],

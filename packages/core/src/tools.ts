@@ -6,7 +6,7 @@
 
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { isModuleName } from "@vizmode/scene/fold";
+import { isDataName, isModuleName } from "@vizmode/scene/fold";
 import {
   FILM_PRIMER,
   FILM_PRIMER_UNVOICED,
@@ -66,6 +66,7 @@ import { GUIDE_PAGES, guidePage, guidePageFor, localGuide } from "./guides.ts";
 import { unvoicedText } from "./unvoiced.ts";
 import { MAX_ARGUMENTS, MAX_PICTURE_ARGUMENTS } from "./arguments.ts";
 import { MAX_IMAGE_BYTES, PICTURE_TOOL, pictureReach } from "./images.ts";
+import { servedFromStore } from "./data.ts";
 import { signature } from "./signature.ts";
 import { base64 } from "./story.ts";
 import { faultLine, recordFault, toModel } from "./faults.ts";
@@ -420,6 +421,12 @@ const beatInput = (pronounce: string) =>
         .describe(
           'New or changed components: name to TypeScript source, or to {"edits": [{"old", "new"}]} to change a committed one in place, or, beside a draft\'s id, the draft\'s own; null drops one. A draft\'s components are its own until it commits.',
         ),
+      data: z
+        .record(z.string(), z.unknown())
+        .optional()
+        .describe(
+          'JSON the components import, by name: {"coasts": [[-70.1, 41.2], …]}, read in a component as `import coasts from "data:coasts"`. Stored with the story, so send it once, and again only to change it; null removes it. Where the server runs on your computer, {"coasts": {"file": "/abs/coasts.json"}} reads a file instead.',
+        ),
       params: z.record(z.string(), z.unknown()).optional(),
       scene: z
         .record(z.string(), z.unknown())
@@ -721,15 +728,23 @@ export function boundArguments(server: McpServer): void {
       const bytes = new TextEncoder().encode(json).length;
       if (bytes > most) {
         const past = `${name}: this call's arguments are ${kb(bytes)}, past the ${kb(most)} one call may carry, so nothing was done.`;
+        // Most of it a beat's data: said how data that large goes in.
+        const data = (args as { data?: unknown } | null)?.data;
+        const dataBytes =
+          data === undefined
+            ? 0
+            : new TextEncoder().encode(JSON.stringify(data) ?? "").length;
         return {
           isError: true,
           content: [
             text(
               picture
                 ? `${past} A picture may be at most ${MAX_IMAGE_BYTES / (1024 * 1024)} MB: make it smaller.`
-                : /"data:image\//i.test(json)
-                  ? `${past} A picture's data goes in with scene_picture, which takes one up to ${MAX_IMAGE_BYTES / (1024 * 1024)} MB under a name; then give that name as the Image's "src".`
-                  : `${past} The largest beats made so far are under 20 KB: split the work over several beats, and keep each one's text, code and components short.`,
+                : dataBytes > bytes / 2
+                  ? `${past} Its "data" is ${kb(dataBytes)}: where the server runs on your computer, give it as {"file": "/abs/name.json"}, read from disk, up to ${MAX_IMAGE_BYTES / (1024 * 1024)} MB; otherwise send less of it, such as fewer points or rounded coordinates, or split it under several names over several beats.`
+                  : /"data:image\//i.test(json)
+                    ? `${past} A picture's data goes in with scene_picture, which takes one up to ${MAX_IMAGE_BYTES / (1024 * 1024)} MB under a name; then give that name as the Image's "src".`
+                    : `${past} The largest beats made so far are under 20 KB: split the work over several beats, and keep each one's text, code and components short.`,
             ),
           ],
         };
@@ -1495,10 +1510,20 @@ export function registerTools(
         name !== undefined && names === undefined && props !== true
           ? s.currentSource(name)
           : undefined;
+      // The data a component imports, by name, size and mark, never
+      // its JSON.
+      const imports = (n: string): string => {
+        const data = s.dataImports(n);
+        return data.length === 0
+          ? ""
+          : `${n} imports data: ${data.join(" · ")}`;
+      };
       if (alone !== undefined) {
+        const data = imports(name!);
         return {
           content: [
             ...(alone.carried ? [text(carriedSource(name!))] : []),
+            ...(data === "" ? [] : [text(data)]),
             text(alone.source),
           ],
         };
@@ -1513,7 +1538,8 @@ export function registerTools(
               : asked.length === 1
                 ? ""
                 : `${n}, its source:\n`;
-            return `${head}${src.source}`;
+            const data = imports(n);
+            return `${head}${data === "" ? "" : `${data}\n`}${src.source}`;
           }
           if (comp === undefined) {
             return undefined;
@@ -1544,7 +1570,8 @@ export function registerTools(
           .map(([n, c]) => {
             const src = own[n];
             if (src !== undefined) {
-              return `own  ${n}: ${first(c)} ${sourceHash(src)} (${src.split("\n").length} lines)`;
+              const data = s.dataImports(n);
+              return `own  ${n}: ${first(c)} ${sourceHash(src)} (${src.split("\n").length} lines)${data.length === 0 ? "" : ` · imports data: ${data.join(", ")}`}`;
             }
             const page = guidePageFor(n);
             return `standard  ${n}: ${first(c)}${page === undefined ? "" : ` (${page})`}`;
@@ -1552,6 +1579,9 @@ export function registerTools(
         ...Object.keys(own)
           .filter(isModuleName)
           .map((n) => `module  ${n}  (import from "./${n}")`),
+        ...Object.keys(own)
+          .filter(isDataName)
+          .map((n) => `data  ${n.slice("data:".length)}  (import from "${n}")`),
       ];
       return { content: [text(listed.join("\n"))] };
     },
@@ -1960,11 +1990,16 @@ function committedBeat(
       ],
     };
   }
-  const own = Object.keys(entry.beat.library ?? {});
+  const sent = Object.keys(entry.beat.library ?? {});
+  const own = sent.filter((n) => !isDataName(n));
+  const data = sent.filter(isDataName).map((n) => n.slice("data:".length));
   const components =
-    own.length === 0
+    (own.length === 0
       ? ""
-      : ` Its components (${own.join(", ")}) are not part of it: scene_library with a name reads one, and "library" edits change it.`;
+      : ` Its components (${own.join(", ")}) are not part of it: scene_library with a name reads one, and "library" edits change it.`) +
+    (data.length === 0
+      ? ""
+      : ` Nor is its data (${data.join(", ")}): "data" beside "replace" sends it again.`);
   return {
     content: [
       text(
@@ -2341,6 +2376,14 @@ export function registerViewTools(
       if (record === null) {
         return { isError: true, content: [text(`no session ${id}`)] };
       }
+      // Another session's library, its data read from its store now; the
+      // current one's is the session's to give at the moment it is read.
+      const theirs =
+        id === sessions.current.record.id
+          ? undefined
+          : await servedFromStore(record.libraries, (key) =>
+              store.getAsset(key),
+            );
       // A view watching for edits asks often; when nothing changed, the
       // answer is a few bytes rather than the whole session. The viewer
       // settings are in the stamp, so a change in one view reaches the
@@ -2394,7 +2437,7 @@ export function registerViewTools(
       const state = {
         id: record.id,
         beats,
-        libraries: [...record.libraries],
+        libraries: theirs ?? sessions.current.servedLibraries(),
         played: playedBeats(events, beats),
         playback: playbackTimes(events, beats),
         replies: replyViews(events, record.replies),

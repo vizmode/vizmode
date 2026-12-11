@@ -198,6 +198,7 @@ void suite(
               await button.getAttribute("aria-label"),
               "Captions and narration: this story is captions-only",
             );
+            await landed(v.host);
             const found = await audit(v.view);
             assert.deepEqual(
               found,
