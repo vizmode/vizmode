@@ -6,6 +6,7 @@
 import { PALETTE, formatColor, lerpColor, parseColor } from "./color.ts";
 import type {
   Component,
+  Peer,
   RenderContext,
   Size,
   SliderStop,
@@ -85,10 +86,13 @@ import { Blob, Scatter, blob, blobOutline, scatter } from "./organic.ts";
 import {
   clipToOutline,
   crossings,
+  inkBox,
   inside,
   isSolid,
   outlineMarks,
 } from "./outline.ts";
+import type { Leaving, Side } from "./spread.ts";
+import { moveStart, sideOf, slotsOn, tidy } from "./spread.ts";
 import { Bubble } from "./bubble.ts";
 import { Card } from "./card.ts";
 import { Dimension } from "./dimension.ts";
@@ -3799,37 +3803,50 @@ function roundedRoute(points: readonly Vec[], radius: number): P.PathBuilder {
   return b;
 }
 
+const connectorProps = z.object({
+  from: z.string(),
+  to: z.string(),
+  color: colorSchema.optional(),
+  width: z.number().nonnegative().default(0.045),
+  route: z
+    .enum(["auto", "straight", "elbow", "above", "below", "left", "right"])
+    .default("auto"),
+  around: z.array(z.string()).optional(),
+  gap: z.number().nonnegative().default(0.1),
+  double: z.boolean().default(false),
+  dash: z.array(z.number().positive()).optional(),
+  label: z.string().optional(),
+  labelSize: z.number().positive().default(0.3),
+  /** The side of "to" the automatic route comes in by. */
+  enter: z.enum(["top", "bottom", "left", "right"]).optional(),
+});
+
+type ConnectorProps = z.infer<typeof connectorProps>;
+
+/** The props that say where a connector runs. */
+const connectorRouting = connectorProps.pick({
+  from: true,
+  to: true,
+  route: true,
+  around: true,
+  enter: true,
+});
+
 const Connector = component({
   describe:
-    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code). It leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn, and around a node in the way ("route": "elbow" for a Z through the middle, "straight" for the diagonal). "enter": "top", "bottom", "left" or "right" sets the side of "to" it comes in by. An end that draws a closed shape, a Blob or a keyed element ("cell.core"), ends on its outline rather than its box; a keyed element drawn at opacity 0 for lines to meet gives its outline too. "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
-  props: z.object({
-    from: z.string(),
-    to: z.string(),
-    color: colorSchema.optional(),
-    width: z.number().nonnegative().default(0.045),
-    route: z
-      .enum(["auto", "straight", "elbow", "above", "below", "left", "right"])
-      .default("auto"),
-    around: z.array(z.string()).optional(),
-    gap: z.number().nonnegative().default(0.1),
-    double: z.boolean().default(false),
-    dash: z.array(z.number().positive()).optional(),
-    label: z.string().optional(),
-    labelSize: z.number().positive().default(0.3),
-    /** The side of "to" the automatic route comes in by. */
-    enter: z.enum(["top", "bottom", "left", "right"]).optional(),
-  }),
+    'An arrow from one node to another, named by id ("code.l12" for a part of a node, such as a line of code). It leaves the side of "from" that faces "to" and enters the facing side of "to", straight when they line up, otherwise with one rounded turn, and around a drawing in the way ("route": "elbow" for a Z through the middle, "straight" for the diagonal). It goes by what its ends draw, not the room their bounds hold, and connectors that share a side of a node spread along it. "enter": "top", "bottom", "left" or "right" sets the side of "to" it comes in by. An end that draws a closed shape, a Blob or a keyed element ("cell.core"), ends on its outline rather than its box; a keyed element drawn at opacity 0 for lines to meet gives its outline too. "route": "above", "below", "left" or "right" goes out of that side of both ends and around, clear of both and of any nodes listed in "around", such as the row between them. It follows both nodes wherever they are placed. Anchors: from, to, mid.',
+  props: connectorProps,
   nodeProps: ["from", "to", "around"],
+  peers: true,
   render: (p, ctx) => {
     const a = endBox(p.from, "from", ctx);
     const b = endBox(p.to, "to", ctx);
     if (a === undefined || b === undefined) {
       return [];
     }
-    const route = trimRoute(
-      onOutlines(routeBetween(p, a, b, ctx), p, a, b, ctx),
-      p.gap,
-    );
+    const laid = laidRoute(p, a, b, ctx);
+    const others = laid.others;
+    const route = trimRoute(onOutlines(laid.route, p, a, b, ctx), p.gap);
     const n = route.length;
     let length = 0;
     for (let i = 1; i < n; i++) {
@@ -3888,68 +3905,7 @@ const Connector = component({
           ]
         : [];
     if (p.label !== undefined) {
-      const [a, b] = routeLeg(route);
-      const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const dx = b[0] - a[0];
-      const dy = b[1] - a[1];
-      const horizontal = Math.abs(dx) >= Math.abs(dy);
-      // A route around a side carries its label on the outside of its
-      // run, away from the nodes it goes around.
-      const below = p.route === "below";
-      const left = p.route === "left";
-      const color = p.color === undefined ? {} : { color: p.color };
-      const slant = Math.min(Math.abs(dx), Math.abs(dy));
-      if (slant > 0.02 * Math.hypot(dx, dy)) {
-        // A diagonal: beside its middle, level with it or over it,
-        // clear of the line, rather than set off as a level run's
-        // label is, which the line ran on through.
-        const n = unit(
-          horizontal
-            ? [
-                (below ? 1 : -1) * dy * Math.sign(dx),
-                (below ? -1 : 1) * Math.abs(dx),
-              ]
-            : [
-                (left ? -1 : 1) * Math.abs(dy),
-                (left ? 1 : -1) * dx * Math.sign(dy),
-              ],
-        );
-        const set = (at: Vec) =>
-          text(p.label!, {
-            key: "label",
-            size: p.labelSize,
-            at,
-            align: "center",
-            valign: "middle",
-            ...color,
-          });
-        const box = ctx.measure(set([0, 0]));
-        const shift = besideLine(
-          box.x1 - box.x0,
-          box.y1 - box.y0,
-          n,
-          p.width / 2 + p.labelSize * 0.35,
-        );
-        out.push(
-          set([
-            m[0] + shift[0] - (box.x0 + box.x1) / 2,
-            m[1] + shift[1] - (box.y0 + box.y1) / 2,
-          ]),
-        );
-      } else {
-        out.push(
-          text(p.label, {
-            key: "label",
-            size: p.labelSize,
-            at: horizontal
-              ? [m[0], m[1] + p.labelSize * (below ? -0.35 : 0.35)]
-              : [m[0] + p.labelSize * (left ? -0.45 : 0.45), m[1]],
-            align: horizontal ? "center" : left ? "right" : "left",
-            valign: horizontal ? (below ? "top" : "bottom") : "middle",
-            ...color,
-          }),
-        );
-      }
+      out.push(connectorLabel(p, p.label, route, others, ctx));
     }
     return out;
   },
@@ -3959,10 +3915,287 @@ const Connector = component({
     if (a === undefined || b === undefined) {
       return {};
     }
-    const route = onOutlines(routeBetween(p, a, b, ctx), p, a, b, ctx);
+    const route = onOutlines(laidRoute(p, a, b, ctx).route, p, a, b, ctx);
     return { from: route[0]!, to: route.at(-1)!, mid: routeMiddle(route)[0] };
   },
 });
+
+/**
+ * A connector's label, beside the run of its route that holds its
+ * middle. Where other connectors leave a side of an end with it, and
+ * their lines come within an em of it there, it goes to the first place
+ * clear of them by an em, as labels keep apart elsewhere: the other side
+ * of that run, then the other runs long enough to carry it, longest
+ * first. Clear nowhere, it stays at the middle, and the lint says so.
+ */
+function connectorLabel(
+  p: ConnectorProps,
+  label: string,
+  route: readonly Vec[],
+  others: readonly (readonly Vec[])[],
+  ctx: RenderContext,
+): Rendered {
+  const first = labelBeside(p, label, routeLeg(route), false, ctx);
+  if (others.length === 0) {
+    return first;
+  }
+  const em = p.labelSize;
+  const clear = (r: Rendered) => {
+    const box = ctx.measure(r);
+    return others.every((o) => !routeNear(o, box, em));
+  };
+  if (clear(first)) {
+    return first;
+  }
+  const legs = route
+    .slice(1)
+    .map((q, i): [Vec, Vec] => [route[i]!, q])
+    .filter(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) >= 3 * em)
+    .sort(
+      ([a, b], [c, d]) =>
+        Math.hypot(d[0] - c[0], d[1] - c[1]) -
+        Math.hypot(b[0] - a[0], b[1] - a[1]),
+    );
+  for (const leg of [routeLeg(route), ...legs]) {
+    for (const flip of [false, true]) {
+      const r = labelBeside(p, label, leg, flip, ctx);
+      if (clear(r)) {
+        return r;
+      }
+    }
+  }
+  return first;
+}
+
+/**
+ * A label beside the middle of one run of a route: over a level run,
+ * right of an upright one, or, for a route around a side, outside it,
+ * away from the nodes it goes around; `flip` sets it on the other side.
+ */
+function labelBeside(
+  p: ConnectorProps,
+  label: string,
+  [a, b]: readonly [Vec, Vec],
+  flip: boolean,
+  ctx: RenderContext,
+): Rendered {
+  const m: Vec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const horizontal = Math.abs(dx) >= Math.abs(dy);
+  const below = (p.route === "below") !== flip;
+  const left = (p.route === "left") !== flip;
+  const color = p.color === undefined ? {} : { color: p.color };
+  const slant = Math.min(Math.abs(dx), Math.abs(dy));
+  if (slant > 0.02 * Math.hypot(dx, dy)) {
+    // A diagonal: beside its middle, level with it or over it, clear of
+    // the line, rather than set off as a level run's label is, which the
+    // line ran on through.
+    const n = unit(
+      horizontal
+        ? [
+            (below ? 1 : -1) * dy * Math.sign(dx),
+            (below ? -1 : 1) * Math.abs(dx),
+          ]
+        : [
+            (left ? -1 : 1) * Math.abs(dy),
+            (left ? 1 : -1) * dx * Math.sign(dy),
+          ],
+    );
+    const set = (at: Vec) =>
+      text(label, {
+        key: "label",
+        size: p.labelSize,
+        at,
+        align: "center",
+        valign: "middle",
+        ...color,
+      });
+    const box = ctx.measure(set([0, 0]));
+    const shift = besideLine(
+      box.x1 - box.x0,
+      box.y1 - box.y0,
+      n,
+      p.width / 2 + p.labelSize * 0.35,
+    );
+    return set([
+      m[0] + shift[0] - (box.x0 + box.x1) / 2,
+      m[1] + shift[1] - (box.y0 + box.y1) / 2,
+    ]);
+  }
+  return text(label, {
+    key: "label",
+    size: p.labelSize,
+    at: horizontal
+      ? [m[0], m[1] + p.labelSize * (below ? -0.35 : 0.35)]
+      : [m[0] + p.labelSize * (left ? -0.45 : 0.45), m[1]],
+    align: horizontal ? "center" : left ? "right" : "left",
+    valign: horizontal ? (below ? "top" : "bottom") : "middle",
+    ...color,
+  });
+}
+
+/** Whether a route comes within `d` of a box. */
+function routeNear(route: readonly Vec[], box: Extent, d: number): boolean {
+  const x0 = box.x0 - d;
+  const y0 = box.y0 - d;
+  const x1 = box.x1 + d;
+  const y1 = box.y1 + d;
+  for (let i = 1; i < route.length; i++) {
+    const [ax, ay] = route[i - 1]!;
+    const [bx, by] = route[i]!;
+    // The segment clipped to the box, Liang and Barsky's way.
+    let t0 = 0;
+    let t1 = 1;
+    const dx = bx - ax;
+    const dy = by - ay;
+    let inside = true;
+    for (const [q, r] of [
+      [-dx, ax - x0],
+      [dx, x1 - ax],
+      [-dy, ay - y0],
+      [dy, y1 - ay],
+    ] as const) {
+      if (Math.abs(q) < 1e-12) {
+        if (r < 0) {
+          inside = false;
+          break;
+        }
+        continue;
+      }
+      const t = r / q;
+      if (q < 0) {
+        t0 = Math.max(t0, t);
+      } else {
+        t1 = Math.min(t1, t);
+      }
+      if (t0 > t1) {
+        inside = false;
+        break;
+      }
+    }
+    if (inside) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * A connector's route between the painted boxes of its ends, each end
+ * moved along the side it leaves by where other connectors leave that
+ * side of the same end too (spread.ts), with those connectors' lines,
+ * for its label to keep clear of.
+ */
+function laidRoute(
+  p: ConnectorProps,
+  a: Extent,
+  b: Extent,
+  ctx: RenderContext,
+): { route: Vec[]; others: Vec[][] } {
+  const route = routeBetween(p, a, b, ctx);
+  const peers = ctx.peers();
+  if (peers.length === 0) {
+    return { route, others: [] };
+  }
+  const fromSide = sideOf(route, a);
+  const toSide = sideOf([...route].reverse(), b);
+  const from =
+    fromSide === undefined
+      ? undefined
+      : spreadAt(p.from, a, fromSide, ctx.node, route, peers, ctx);
+  const to =
+    toSide === undefined || p.to === p.from
+      ? undefined
+      : spreadAt(p.to, b, toSide, ctx.node, [...route].reverse(), peers, ctx);
+  if (from === undefined && to === undefined) {
+    return { route, others: [] };
+  }
+  const others = [...(from?.others ?? []), ...(to?.others ?? [])];
+  const along = (q: Vec, side: Side) =>
+    side === "top" || side === "bottom" ? q[0] : q[1];
+  const moved =
+    (from !== undefined && from.at !== along(route[0]!, fromSide!)) ||
+    (to !== undefined && to.at !== along(route.at(-1)!, toSide!));
+  if (!moved) {
+    return { route, others };
+  }
+  let out: Vec[] = route;
+  if (from !== undefined) {
+    out = moveStart(out, fromSide!, from.at, to === undefined ? b : undefined);
+  }
+  if (to !== undefined) {
+    out = moveStart(
+      [...out].reverse(),
+      toSide!,
+      to.at,
+      from === undefined ? a : undefined,
+    ).reverse();
+  }
+  return { route: tidy(out), others };
+}
+
+/**
+ * Where along `side` of the end `name` (its box `box`) the connector
+ * `id` leaves, given its route out of it, when other connectors leave
+ * that side of that end too, and their routes, each moved to its own
+ * place on the side; undefined when it leaves alone.
+ */
+function spreadAt(
+  name: string,
+  box: Extent,
+  side: Side,
+  id: string,
+  route: readonly Vec[],
+  peers: readonly Peer[],
+  ctx: RenderContext,
+): { at: number; others: Vec[][] } | undefined {
+  const leaving: (Leaving & { far: Extent })[] = [];
+  // Its peers' routes are worked out as they would work them out, but
+  // what they would warn of is theirs to say.
+  const quiet = Object.create(ctx, {
+    warn: { value: () => {} },
+  }) as RenderContext;
+  for (const peer of peers) {
+    // Only what routes it, as written: a label or color given by an
+    // expression has no bearing on where it runs.
+    const parsed = connectorRouting.safeParse(peer.props);
+    if (!parsed.success) {
+      continue;
+    }
+    const q = parsed.data;
+    if ((q.from === name) === (q.to === name)) {
+      continue;
+    }
+    let r: Vec[];
+    let far: Extent;
+    try {
+      const qa = endBox(q.from, "from", quiet);
+      const qb = endBox(q.to, "to", quiet);
+      if (qa === undefined || qb === undefined) {
+        continue;
+      }
+      r = routeBetween(q, qa, qb, quiet);
+      far = q.from === name ? qb : qa;
+    } catch {
+      continue;
+    }
+    const out = q.from === name ? r : r.reverse();
+    if (sideOf(out, box) === side) {
+      leaving.push({ id: peer.id, route: out, far });
+    }
+  }
+  if (leaving.length === 0) {
+    return undefined;
+  }
+  const slots = slotsOn(box, side, [{ id, route }, ...leaving])!;
+  return {
+    at: slots.get(id)!,
+    others: leaving.map((l) =>
+      tidy(moveStart(l.route, side, slots.get(l.id)!, l.far)),
+    ),
+  };
+}
 
 /**
  * A connector's route. An end that is a part of a node ("code.l12") sits
@@ -4268,10 +4501,27 @@ function sideways(part: Extent, other: Extent): Vec[] {
   const oc: Vec = [(other.x0 + other.x1) / 2, (other.y0 + other.y1) / 2];
   const right = oc[0] >= (part.x0 + part.x1) / 2;
   const sx = right ? part.x1 : part.x0;
-  if (y > other.y0 && y < other.y1) {
+  const ex = right ? other.x0 : other.x1;
+  // Level with the other end: straight across, at the part's middle
+  // where that lies well inside the other's side, else at the middle of
+  // the band the two share; along the very edge, it would only graze
+  // the other. Nearly level and sharing no band, where the other's side
+  // is nearest the middle.
+  const inset = Math.min(0.1, boxHeight(other) / 4);
+  const lo = Math.max(part.y0, other.y0);
+  const hi = Math.min(part.y1, other.y1);
+  const level =
+    y > other.y0 + inset && y < other.y1 - inset
+      ? y
+      : hi - lo > 0.1
+        ? (lo + hi) / 2
+        : Math.abs(y - Math.min(Math.max(y, other.y0), other.y1)) < 0.2
+          ? Math.min(Math.max(y, other.y0 + inset), other.y1 - inset)
+          : undefined;
+  if (level !== undefined) {
     return [
-      [sx, y],
-      [right ? other.x0 : other.x1, y],
+      [sx, level],
+      [ex, level],
     ];
   }
   const clear = right ? other.x0 > sx + 0.3 : other.x1 < sx - 0.3;
@@ -4304,13 +4554,24 @@ function endBox(
 ): Extent | undefined {
   const dot = name.indexOf(".");
   const info = ctx.nodeInfo(dot < 0 ? name : name.slice(0, dot));
-  if (info === undefined || dot < 0) {
-    return info?.box;
+  if (info === undefined) {
+    return undefined;
+  }
+  // A line meets what is painted: a whole node's drawing, not the room
+  // its layout box holds around it, and a keyed element as drawn. A part
+  // a component lays over its drawing, a line of code across its panel,
+  // is the box it declares.
+  const painted = () => {
+    const ink = ctx.inkOf(name);
+    return ink === undefined ? undefined : inkBox(ink);
+  };
+  if (dot < 0) {
+    return painted() ?? info.box;
   }
   const rest = name.slice(dot + 1);
   const part = info.parts[rest];
   if (part !== undefined) {
-    return part;
+    return info.elements?.includes(rest) === true ? (painted() ?? part) : part;
   }
   const point = info.anchors[rest];
   if (point !== undefined) {

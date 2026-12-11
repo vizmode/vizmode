@@ -68,6 +68,11 @@ export interface Mark {
    * coordinates, its halo's with it: the window it rolls through.
    */
   readonly slot?: readonly [number, number];
+  /**
+   * A letter's place across its line, from the start of its advance to
+   * its end, in its own coordinates: with its slot, its line box.
+   */
+  readonly cell?: readonly [number, number];
   /** Drawn in screen space, ignoring the camera. */
   readonly fixed: boolean;
   /**
@@ -403,6 +408,12 @@ export interface NodeInfo {
   readonly anchors: Readonly<Record<string, Vec>>;
   /** Boxes in scene space of TeX terms keyed with `\cssId`. */
   readonly parts: Readonly<Record<string, Box>>;
+  /**
+   * Which parts are keyed elements of its drawing that other nodes name,
+   * boxed as drawn; the rest are boxes laid over the drawing, as a Code
+   * panel's lines, or TeX terms.
+   */
+  readonly elements?: readonly string[];
   readonly scale: number;
   readonly fixed: boolean;
   /** Present when the node is a control the user can move. */

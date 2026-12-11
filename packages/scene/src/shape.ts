@@ -44,6 +44,11 @@ export interface ShapedGlyph {
    * seen through, so it never crosses into the line above or below.
    */
   readonly slot?: readonly [number, number];
+  /**
+   * Across the line, where a letter of text stands: from the start of
+   * its advance to its end, so with its slot, the line box it fills.
+   */
+  readonly cell?: readonly [number, number];
 }
 
 /** A shaped run of text or a typeset formula, in scene units. */
@@ -125,6 +130,7 @@ interface Placed {
   readonly text: string;
   readonly path: Path;
   readonly slot: readonly [number, number];
+  readonly cell: readonly [number, number];
 }
 
 /** A face of a script's fonts: loaded, on its way, or failed, and why. */
@@ -740,6 +746,7 @@ export class Shaper {
                 ])
               : [],
             slot,
+            cell: [x, x + pos.xAdvance * gk],
           });
           x += pos.xAdvance * gk;
         }
@@ -752,9 +759,12 @@ export class Shaper {
     for (let i = 0; i < placed.length;) {
       const owner = placed[i]!;
       let path: Path = owner.path;
+      let [c0, c1] = owner.cell;
       let j = i + 1;
       for (; j < placed.length && placed[j]!.seq === owner.seq; j++) {
         path = [...path, ...placed[j]!.path];
+        c0 = Math.min(c0, placed[j]!.cell[0]);
+        c1 = Math.max(c1, placed[j]!.cell[1]);
       }
       if (path.length > 0) {
         glyphs.push({
@@ -762,6 +772,7 @@ export class Shaper {
           text: owner.text,
           path,
           slot: owner.slot,
+          cell: [c0, c1],
         });
       }
       i = j;
