@@ -1019,7 +1019,7 @@ void suite(
         assert.match(fixed.text, /It took Ring as last checked\./);
         assert.match(
           fixed.text,
-          /warning: Ring: b2 had a copy of Ring of its own, older than this one; from b1 on every beat draws this Ring/,
+          /note: Ring: b2 had a copy of Ring of its own, older than this one; from b1 on every beat draws this Ring/,
         );
         assert.doesNotMatch(fixed.text, /\nversions:/);
       } finally {

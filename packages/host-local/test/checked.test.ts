@@ -168,9 +168,9 @@ void suite('scene_beat with "checked": true', () => {
     assert.deepEqual(r.pending, ["Disc"]);
     assert.match(s.record.libraries[0]!.sources.Disc!, /fill: "gold"/);
     // "library" beside "checked" edits it before it commits. The edit
-    // changes a component b1 drew, which the check never warned of, so
-    // the edited beat is held, not committed, and "checked" alone then
-    // commits it as held.
+    // changes a component b1 drew, which would look different with it:
+    // b1 keeps its own, and a note says so, which never holds a commit
+    // as a warning the check did not give would (#187).
     assert.ok(
       (
         await s.check({
@@ -179,20 +179,25 @@ void suite('scene_beat with "checked": true', () => {
         })
       ).ok,
     );
-    const held = await s.submit({
-      checked: true,
-      library: {
-        Disc: { edits: [{ old: 'fill: "gold"', new: 'fill: "red"' }] },
-      },
-    });
-    assert.match(
-      errorsOf(held),
-      /^checked: what this call changed brings a warning check c[0-9a-f]{6} did not give, so nothing was committed: "Disc changes in b2: b1 keeps the Disc it was committed with.*The changed beat, this call's edits applied, is held now as check (c[0-9a-f]{6}), and c[0-9a-f]{6} as it was: "edits" beside "checked": "\1" change it as it now stands, so never send these edits again\. Send \{"checked": "\1"\} alone to commit it as it is/,
+    const noted = ok(
+      await s.submit({
+        checked: true,
+        library: {
+          Disc: { edits: [{ old: 'fill: "gold"', new: 'fill: "red"' }] },
+        },
+      }),
     );
-    assert.equal(s.record.beats.length, 1);
-    const again = ok(await s.submit({ checked: true }));
-    assert.match(again.warnings.join("\n"), /Disc changes in b2/);
-    assert.match(s.record.libraries[1]!.sources.Disc!, /fill: "red"/);
+    assert.equal(s.record.beats.length, 2);
+    assert.deepEqual(noted.warnings, []);
+    assert.match(
+      (noted.notes ?? []).join("\n"),
+      /^Disc changes in b2, and b1 would look different with the new one, so it keeps the Disc it was committed with/,
+    );
+    assert.match(s.record.libraries[0]!.sources.Disc!, /fill: "gold"/);
+    assert.match(
+      s.record.libraries[s.record.beats[1]!.library - 1]!.sources.Disc!,
+      /fill: "red"/,
+    );
   });
 
   void test("edits that bring a warning the check did not give hold the edited beat, and checked alone commits it", async () => {
