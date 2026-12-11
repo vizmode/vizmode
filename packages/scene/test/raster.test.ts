@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { Resvg } from "@resvg/resvg-js";
 import { testShaper } from "./fixtures.ts";
+import { parseColor } from "../src/color.ts";
 import {
   colormapColor,
   colormapPosition,
   colormapTable,
+  customColoring,
 } from "../src/colormaps.ts";
 import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
@@ -125,6 +127,78 @@ void suite("colormaps", () => {
     const cool = colormapColor("diverging", 0);
     const warm = colormapColor("diverging", 1);
     assert.ok(cool[2] > cool[0] && warm[0] > warm[2]);
+  });
+
+  void test("the dark diverging map is black at zero, and equally light at both ends", () => {
+    const at = colormapPosition("diverging-dark", -1, 3);
+    assert.equal(at(0), 0.5);
+    assert.equal(at(-3), 0);
+    const table = colormapTable("diverging-dark");
+    const mid = [...table.subarray(127 * 4, 129 * 4)];
+    assert.ok(
+      Math.max(...mid.filter((_, i) => i % 4 !== 3)) <= 3,
+      mid.join(", "),
+    );
+    const low = colormapColor("diverging-dark", 0);
+    const high = colormapColor("diverging-dark", 1);
+    assert.ok(low[2] > low[0], "blue below zero");
+    assert.ok(high[0] > high[2], "orange above");
+    // Each half climbs in lightness away from zero, as steadily as the
+    // other: a trough and a crest of one size are equally bright.
+    const lightness = (k: number) => {
+      const [r, g, b] = [...table.subarray(4 * k, 4 * k + 3)].map((v) => {
+        const c = v / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      }) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const k of [0, 32, 64, 96]) {
+      assert.ok(lightness(k) > lightness(k + 16), `falls toward zero at ${k}`);
+      assert.ok(Math.abs(lightness(k) - lightness(255 - k)) < 0.08, `${k}`);
+    }
+  });
+
+  void test("custom stops put each color at its value, or spread plain colors over the range", () => {
+    const pairs = customColoring(
+      [
+        [-1, "#3b6fd1"],
+        [0, "#000000"],
+        [1, "#ffb347"],
+      ],
+      -5,
+      5,
+      parseColor,
+    );
+    assert.ok(typeof pairs !== "string");
+    // At values: the range given does not move them.
+    assert.equal(pairs.at(-1), 0);
+    assert.equal(pairs.at(0), 0.5);
+    assert.equal(pairs.at(3), 1);
+    assert.deepEqual(pairs.span, [-1, 1]);
+    assert.equal(hex([...pairs.table.subarray(0, 4)]), "#3b6fd1");
+    assert.equal(hex([...pairs.table.subarray(255 * 4, 256 * 4)]), "#ffb347");
+    const plain = customColoring(["#000000", "#ffffff"], 10, 20, parseColor);
+    assert.ok(typeof plain !== "string");
+    assert.equal(plain.at(15), 0.5);
+    assert.equal(plain.span, undefined);
+    for (const [stops, said] of [
+      [["#000"], /at least two/],
+      [["#000", [1, "#fff"]], /not some of each/],
+      [
+        [
+          [1, "#000"],
+          [0, "#fff"],
+        ],
+        /must rise/,
+      ],
+      [["#000", "nocolor"], /nocolor/],
+    ] as const) {
+      const made = customColoring(stops, 0, 1, parseColor);
+      assert.ok(
+        typeof made === "string" && said.test(made),
+        JSON.stringify(made),
+      );
+    }
   });
 
   void test("positions hold at the ends, and values that are not finite have none", () => {
@@ -351,6 +425,65 @@ void suite("Raster", () => {
     const m = rasterOf(f, "h/map");
     assert.equal(hex(cell(m, 1, 0)), "#fcfdbf");
   });
+
+  void test("colors a signed field by the author's stops, zero dark, troughs and crests both shown", () => {
+    const f = run([
+      {
+        id: "wave",
+        use: "Raster",
+        props: {
+          f: "x",
+          x: [-1, 1],
+          grid: [3, 1],
+          colors: [
+            [-1, "#3b6fd1"],
+            [0, "#000000"],
+            [1, "#ffb347"],
+          ],
+        },
+      },
+    ]);
+    assert.deepEqual(errors(f), []);
+    const m = rasterOf(f, "wave/field");
+    // Cells at x = -2/3, 0 and 2/3: two thirds of the way to each end.
+    const [trough, still, crest] = [0, 1, 2].map((i) => cell(m, i, 0));
+    assert.ok(Math.max(...still!.slice(0, 3)) <= 3, still!.join(", "));
+    assert.ok(
+      trough![2]! > trough![0]! && trough![2]! > 80,
+      trough!.join(", "),
+    );
+    assert.ok(crest![0]! > crest![2]! && crest![0]! > 120, crest!.join(", "));
+  });
+
+  void test("says what is wrong with colors, naming the prop", () => {
+    const f = run([
+      {
+        id: "wave",
+        use: "Raster",
+        props: { f: "x", colors: ["#000", [1, "#fff"]] },
+      },
+    ]);
+    const e = errors(f)[0];
+    assert.equal(e?.prop, "colors");
+    assert.match(e?.message ?? "", /not some of each/);
+  });
+
+  void test("raster() takes colors too", () => {
+    const Heat = component({
+      props: z.object({}),
+      render: () =>
+        VIZMODE_MODULE.raster([[-1, 0, 1]], {
+          key: "map",
+          width: 3,
+          colors: ["#0000ff", "#000000", "#ff0000"],
+        }),
+    });
+    const library = new Map([...STANDARD_COMPONENTS, ["Heat", Heat]]);
+    const f = run([{ id: "h", use: "Heat" }], {}, {}, library);
+    const m = rasterOf(f, "h/map");
+    assert.equal(hex(cell(m, 0, 0)), "#0000ff");
+    assert.equal(hex(cell(m, 2, 0)), "#ff0000");
+  });
 });
 
 void suite("Colorbar", () => {
@@ -405,6 +538,46 @@ void suite("Colorbar", () => {
     // Its low end is zero, the neutral middle of the map.
     const left = cell(bar, 0, 0);
     assert.ok(Math.abs(left[0]! - left[2]!) < 12, String(left));
+  });
+
+  void test("follows the Raster's own colors, spanning the values they stand at", () => {
+    const colors = [
+      [-1, "#3b6fd1"],
+      [0, "#000000"],
+      [1, "#ffb347"],
+    ];
+    const f = run([
+      {
+        id: "key",
+        use: "Colorbar",
+        props: { colors, orient: "horizontal" },
+      },
+    ]);
+    assert.deepEqual(errors(f), []);
+    const bar = rasterOf(f, "key/bar");
+    assert.equal(hex(cell(bar, 0, 0)), "#3b6fd1");
+    assert.equal(hex(cell(bar, 255, 0)), "#ffb347");
+    assert.ok(Math.max(...cell(bar, 128, 0).slice(0, 3)) <= 3);
+    // Ticks run over the stops' values, -1 to 1.
+    const ticks = f.marks.filter((m) => /key\/ticks\/n\d/.test(m.key));
+    assert.ok(ticks.length >= 3);
+    // A range shows only the part of the colors it reaches.
+    const half = rasterOf(
+      run([
+        {
+          id: "key",
+          use: "Colorbar",
+          props: { colors, range: [0, 1], orient: "horizontal" },
+        },
+      ]),
+      "key/bar",
+    );
+    assert.ok(Math.max(...cell(half, 0, 0).slice(0, 3)) <= 3);
+    // Plain colors need a range to spread over.
+    const bare = run([
+      { id: "key", use: "Colorbar", props: { colors: ["#000", "#fff"] } },
+    ]);
+    assert.equal(errors(bare)[0]?.prop, "range");
   });
 });
 

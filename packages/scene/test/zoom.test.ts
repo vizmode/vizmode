@@ -3,10 +3,15 @@ import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { keepRenders } from "../src/memo.ts";
 import type { CameraDef, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, circle, line } from "../src/std.ts";
 
 const shaper = await testShaper();
+
+// These components record what each render saw, so every render must
+// run, rather than a kept one stand in for it (memo.ts).
+keepRenders(false);
 
 /** What each node's component saw as its zoom, and how often it drew. */
 let seen = new Map<string, number>();

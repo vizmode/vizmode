@@ -2682,3 +2682,94 @@ From 13 agents' feedback (5 of 13): params pile up across scenes (20 to 40 in a 
 - idioms.test.ts reads `cue.params`.
 
 **Checks:** pnpm build, check and lint exit 0. The unit suite ran 3,502 tests: 3,500 passed, 1 skipped, and 1 failed, `mcp/test/import.test.ts`'s "limits attempts without the token", which touches nothing here; alone, its file passes 17 of 17. The shape test was added after that run; its file passes 25 of 25. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+
+## Renders kept while what they read holds, a budget for the frame, and a raster's own colors (#199; 2026-12-11)
+
+From two hosted reports: "Double Slit" (…f8df1dc5, …329bb46e), a 9,600-cell field computed in a component's render every frame, stair-stepped, its troughs invisible for want of a dark-centered map; and "bridge truss" (…853709e8), a 26 by 26 solve in every render. Branch `issue-199-frame-cost`, from cdbfdd93.
+
+Both were rebuilt as stories in a temporary home:
+- `SlitField`: 120 by 80 cells from two slits' waves. In the first beat an animate carries the slit gap and a clock moves a dot beside the field; in the second, the field's phase reads the clock.
+- a standard Raster ripple of 120 by 80 cells under a clock;
+- `Truss`: 13 joints and a 26 by 26 stiffness solve, the load carried by an animate, then swung by a clock.
+
+**Where the time went (main, an Apple M1 Max).** Played as the viewer plays them, sampled at 30 frames a second, up to 20 s a chapter:
+- the 43 local stories: 6.2 ms a frame, 3.2 ms of it in renders, 24.5 renders a frame (the player draws each moment twice, the changes done and the changes in flight);
+- the slit: 52.6 ms a frame, 50.8 in renders: SlitField at 25 ms a render, twice a frame;
+- the ripple: 7.0 ms, 6.2 in renders; the truss: 2.6 ms, 1.3 in renders (0.67 ms a solve).
+
+The truss is not the problem: its solve is about 7,500 loop steps of plain sums, about a millisecond on a phone. The field is.
+
+**1. A render runs again only when what it reads changes** (`scene/src/memo.ts`).
+- **What is kept.** Results are kept by component, then by node and props (JSON, with -0, the infinities and undefined written out), with what the render read through its context, in order: each param (and `in` and the key list), the zoom, `between`, a layout's `arrangement`, `space`, a param's declaration, its placement, another node's box, its neighbors' ids, a picture's size. Each is recorded once a render, however often a loop reads it.
+- **How a kept result is taken.** The next render with the same props asks the frame's context for each read again, and takes the kept drawing when all match. Asking through the frame's own context keeps the frame the same: the params are marked read, the zoom and placement are measured so the second pass still runs, and the render's warnings are given again. The asking stops at the first read that differs, so nothing is marked read that the render would not have read.
+- **Never kept:** a render that reads another node's drawing (`shapeOf`, `inkOf`: Callouts, Connector's clear way), makes steady choices (`steady`), or measured text before its font loaded.
+- **Nested renders.** A render that measures a drawing with components in it renders them inside its own, and what they read counts as its read. Components a drawing uses (`use()`) are kept the same way.
+- **Sets.** A set blends props, so each moment of it has new props and renders afresh.
+- **Limits:** 4 results per props; 1,024 props and a million raster cells per component, the least recently used dropped. Scoped by shaper.
+- **Rasters downstream.** A raster's PNG and its mean color are kept by its colors (`png.ts`, `flatten.ts`), which a kept render hands on unchanged. The viewer no longer encodes every raster again each frame.
+- Two tests whose components record what each render saw (`zoom.test.ts`, `celestial.test.ts`) turn keeping off (`keepRenders(false)`): they test the two passes, not the keeping.
+
+**Measured after** (same sampling; the cases run back to back in one process):
+- the slit: 52.6 → 12.9 ms a frame (renders 50.8 → 11.7; 3.9 → 1.5 renders a frame). The first beat draws the field only while the animate moves the slits; the second, once a frame instead of twice.
+- the ripple: 7.0 → 6.5; the truss: 2.6 → 1.3 (renders 1.34 → 0.34).
+- the 43 local stories in one process: 6.2 → 5.2 ms a frame, renders 3.2 → 1.8 ms, 24.5 → 1.9 renders a frame. A story's own time in that run swung with what ran before it in the same heap: "How the 6502 works" took 9.6 ms on main and 16.7 on the branch there, but 16.0 and 5.7 each alone.
+- So each story was played again in a process of its own, main then branch, alternating, up to 15 s a chapter: 4.6 → 3.6 ms a frame, renders 2.3 → 1.5 ms, 22.7 → 1.7 renders a frame. The median story went 1.67 → 1.25 ms, and the median story's own ratio was 0.83. Five of 43 came out over 5% slower, the most "Vercingetorix" (7.1 → 8.6), whose cost is Scatter, which reads another node's paint and is never kept; the others are under 2.2 ms a frame, within the run's noise.
+- Callouts, which reads what it labels, keeps its cost: "Anatomy of a cell" is still the slowest, 41 ms a frame, 26 ms of it Callouts.
+
+**Identity.** All 238 committed beats of the 43 local sessions, and the 5 beats of the rebuilt cases, were replayed in temporary homes with the #178 harness: end frame marks hashed, a 6-frame film's PNG hashed, the beat drafted in place.
+- Main against the branch: 238 of 238 end frames and 238 of 238 films identical; the cases 5 of 5 and 5 of 5.
+- The branch keeping renders against the branch keeping none (`MEMO=off`): identical in every end frame, film and draft.
+- Drafts on the branch add only the new warning, on 4 beats of "8049" (Spacetime, StrainMap) and on the cases. Nothing else changed.
+- The viewer, the check, the export and the hosted engine all render through `renderNode` and `renderComponent`, so all keep alike. The app e2e plays in a real browser.
+
+**2. The check warns of renders too costly to run every frame** (`core/src/frame-cost.ts`, called from `validateStates`).
+- **What runs every frame:** a node whose render reads a clock, a param that integrates a rate, or a param the beat animates (while it does), through its props' expressions or `ctx.params`. That is its own render, and those of the components its drawing uses.
+- **Counted, not timed.** The hosted check runs on Workers, whose clocks stand still while code runs (guard.ts), so a timed render there is 0 ms. A median of timed renders on a busy computer is slower than on an idle one, so a component near the line would warn on one and not the other. The calibration showed it: the same renders took twice as long while another session's job ran. A count is the same everywhere.
+- **What is counted** (`memo.ts`'s `Work`):
+  - the loop iterations and calls of a component's own code (`loopsSpent`, the guard's budget, read before and after);
+  - the raster cells it colors;
+  - the size of the drawing it returns, in numbers (text counts one per 8 letters).
+- **Rates.** Fitted to the renders of 19 components of the local stories and the cases, each the median of 15 runs, alone, the field caches defeated: 100 ns a step, 180 ns a cell, 80 ns a number on the M1 Max.
+- **Accuracy.** A count cannot see what a step does, so it is right within a factor of about 3 either way:
+  - SlitField's steps do much arithmetic (0.7 µs each): 7.0 ms measured against 2.7 modeled;
+  - the truss's are plain sums (0.03 µs): 0.24 against 0.77;
+  - StrainMap's 74,531 numbers: 6.0 against 6.2;
+  - the ripple: 1.7 against 1.7.
+- **The phone:** times 4, Lighthouse's CPU slowdown for a mid-tier phone.
+- **The budget: 4 ms of a phone's frame** for the renders a frame runs again, between them. A frame at 60 fps is 16.7 ms. The rest of the evaluation takes 1.1 ms on the M1 Max in the median local story and 2.1 at the 75th percentile (the alternating run), so 4.5 and 8.5 ms on the phone, and drawing and the browser take most of the remainder.
+- **The warning.** Once the total is over, one warning per node taking a quarter of the budget or more, from the frame (state or end) where the renders cost most. It names the node, the component, what it reads that makes it render again (a clock, or a param while an animate carries it), its cost on a phone, what was counted, the budget, and what to cut, by which count is large:
+  - `node "field": SlitField renders again every frame because it reads the clock "t", and each render takes about 11 ms on a mid phone (9,681 steps of its code, 9,600 raster cells), past the 4.0 ms a frame leaves for renders at 60 frames a second, so playback stutters; sample fewer cells (a smooth field needs about 6 across its finest ripple, so show fewer ripples or a smaller field), or give what changes every frame a node of its own, so the rest is drawn once`
+- **On the local stories** it warns of 4 beats of one story, the relativity one ("8049"): Spacetime (10 ms modeled, about 19 measured) while an animate turns the view, and StrainMap (about 25 either way). Nothing else. A first fit at 100 ns a number also warned of the eggs' pan (4.3 ms modeled), though all of its story's renders together took 0.8 ms a frame on main, under 3.2 on a phone; the fitted 80 ns leaves it at 3.4, under.
+
+**3. Raster colors** (`colormaps.ts`, `raster.ts`).
+- **"diverging-dark"**: black at zero, climbing evenly in lightness through Oklab to a light blue (#78b4ff) below and a light orange (#f59a3c) above, both ends at Oklab L 0.76. It is named beside "diverging", which it turns inside out as Crameri's "berlin" does, rather than by a palette's name a model would have to know. A wave's troughs and crests both stand out from the dark where it is still, which on the dark page is the page itself.
+- **"colors"**: an author's stops. `[[-1, "#3b6fd1"], [0, "#000"], [1, "#ffb347"]]` puts each color at its value, whatever the range; plain colors spread over the range, as gradient stops do. Interpolated in Oklab over 256 steps, the tables kept. Mixed forms, falling values and unknown colors are errors naming the prop. The `raster()` helper takes them too.
+- **Colorbar** takes the same `colors`. With stops at values it needs no range and spans theirs; a range shows only the part it reaches, as for "diverging".
+- **The stair-steps** were crisp cells: a field computed in a component and drawn with `raster()` is crisp by default, as Raster's "values" is. The default stays. A formula is smooth and numbers given are crisp, since numbers given are as often things (a matrix's entries, a board's squares) as samples, and blending a matrix would invent values between its entries. The guide now says to pass `smooth: true` for a sampled field.
+- **Resolution, measured.** The two-slit field, smooth, `diverging-dark`, was drawn at 120, 102, 85, 68 and 40 cells across its 17 ripples: 7 and 6 cells a ripple are clean, 5 shows a faint beat, 4 a plain moiré, and 2.3 false patterns everywhere. So the guide says about 6 cells across the finest ripple, and that a field under a clock should show few ripples or be small.
+
+**4. Docs.**
+- The components guide: HOW OFTEN RENDER RUNS (once per change of what it reads; draw from props and ctx alone; the heavy part off the clock; the 4 ms budget; a cell's cost; smooth or crisp). The `raster()` line names "diverging-dark" and `colors`. 24,744 characters (budget 25,000).
+- The math guide: the colormaps, `colors`, and RESOLUTION AND COST. 20,754 characters.
+- Raster's and Colorbar's own descriptions. The manual is untouched (44,939 characters).
+
+**Pictures** (scratchpad i199, 1600 wide, `cli.ts frame`, VIZMODE_TTS=off, a temporary home):
+- the two-slit wave before (main: "diverging", crisp: a light zero and blocky crests) and after ("diverging-dark", smooth);
+- the same with the report's own stops, and a Colorbar following them;
+- an 8 by 8 attention matrix drawn crisp;
+- the grid comparison above.
+
+**Tests:**
+- scene/test/memo.test.ts, 10: a render runs again only when a param it reads changes; props reading a clock render every frame; kept and fresh frames identical, warnings and reads included; warnings and reads given again; a set renders at each point; a component the drawing uses renders when its own param moves, and the one measuring it too; a render reading another node's drawing runs every time; the zoom asked again; costs counted, kept or not; none gathered for a frame only shown.
+- scene/test/raster.test.ts, 6 more: the dark map's black middle and matched ends; stops at values and plain, and their errors; a signed field by stops; a bad "colors" named; `raster()` with colors; a Colorbar following stops, with and without a range.
+- host-local/test/frame-cost.test.ts, 6: the slit field under a clock warned of, with what it reads, costs and the advice; off the clock beside a dot on it, silent; the same on every run; a standard Raster weighed by its cells, 120 by 80 warned of and 48 by 32 not; an animate's param counted while it moves; the truss swung by a clock, silent.
+
+**Also:** text measured before a failed font was tried again is measured afresh after: `Shaper.retried` counts the tries, and a kept render is taken only under the count it was made in.
+
+**Checks:** pnpm build, check and lint exit 0. The unit suite ran 3,532 tests: 3,530 passed, 1 skipped, and 1 failed, `viewer/test/mcp-source.test.ts`'s "one that fails holds none after it", a timing test of the in-chat view's events that touches nothing here; alone, its file passed 6 of 6 three times running. The app e2e passed 30 of 30 in Playwright's Chromium. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+
+**Left open:**
+- Callouts and Connector read other nodes' drawings and are never kept. Callouts is the largest render cost left in the local stories.
+- The count's factor of 3. Weighting each loop step by the size of its body in the instrumenter would narrow it, but stored compiled code would need compiling again.
+- Surface and Points have colormaps of their own ("height", "diverging", "viridis") and take neither stops nor the dark map.
+- A field under a clock in the standard Raster is sampled through the expression compiler at about 0.18 µs a cell here. A faster sampler would raise what a clock can move.

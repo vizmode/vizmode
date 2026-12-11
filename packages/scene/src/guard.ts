@@ -36,3 +36,11 @@ export function loopTick(): void {
 export function refillLoopBudget(): void {
   left = LOOP_BUDGET;
 }
+
+/**
+ * Loop iterations and calls run since the budget was last refilled: a
+ * count of the work compiled component code did, the same on every host.
+ */
+export function loopsSpent(): number {
+  return LOOP_BUDGET - left;
+}
