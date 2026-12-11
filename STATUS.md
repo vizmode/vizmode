@@ -79,9 +79,21 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **The directory:** every tool annotated (read-only unless it changes or loses something the user has), scene_series split, and **`https://mcp.vizmode.ai/unvoiced`**, a captions-only endpoint submitted to Anthropic's Connectors Directory; the full server with narration stays the custom connector. The owner emailed mcp-review@anthropic.com about narration.
 - **Infrastructure:** CI split into six balanced shares (about 2½ minutes); tests leave no temporary folders (#184); every deploy goes through the CI gate or a stated `--skip-ci` reason.
 
-**Running (2026-12-11, overnight backlog):** #209 (drafts on scene_beat, replacing scene_check), #193 (lint gaps), #196 (plot labels), #197 (integrating params). Next: #188, #179, #210, #211, then the standard components (#201–#203, #205–#207).
+**Live in production since 2026-12-11, overnight** (from `git log` on main through `2e90a33f`; each has its notebook entry):
+- **Drafts (#209):** `scene_beat` with `"draft": true` keeps an invisible draft by id, `{"draft": id, "edits"}` revises it, `{"commit": id}` publishes exactly it. `scene_check` and `"checked"` are gone, and `scene_beat` is titled "Write a beat", so **the directory portal needs a re-sync** (the owner's step).
+- **Edits by step (#188):** `{"step": n, "old", "new"}` and `{"step": n, "remove": true}`; step numbers count the beat as it stood before the call; a draft's inspection words that can't be drawn leave a note, never refuse the call.
+- **Motion whose speed changes (#197):** a param can integrate a rate, exactly and the same at any frame rate; a Toggle on a number param glides. `via: "arc"` is still open on the issue.
+- **Lint (#193):** marks over a component's own words, drawings past their bounds, fit under the title, and `"overlap"` on an add or set for an overlap that's meant, which the warnings it silences offer.
+- **Plot curve labels (#196)** beside the axes, in the curves' order, in room held from the start.
+- **Layout boxes (#194):** one layout box for all placement, widths met, the pivot a placement names, the Sun's corona not measured, the scene title carried.
+- **Retries follow state (#211)** for base fonts, MathJax and chunks; **deploys build the site for production in a temporary folder (#212)**, so the checkout no longer needs a `pnpm build` after one.
+- **The changelog** has entries for curve labels and for motion whose speed changes; `vizmode film --light` draws a film in the light theme.
 
-**The manual sits at its 45,000-character budget** (about 5 characters free after the fonts line): any addition must pay for itself, or move detail into guides.
+**Running:** #210 (live e2e tests waiting on state; it also checks whether "b1 never ended: []" hides a product bug), #191 (Callouts: reveal one by one, several parts, a point), #179 (readouts that list what changed after the first commit). Next: #199 (per-frame cost), #178, #180, #213 (the Toggle knob in the light theme), the standard components (#201–#203, #205–#207).
+
+**Known:** the live e2e fails a different timing test on most runs while the machine is loaded (load 50–200 from parallel suites); every one passes alone. That's #210.
+
+**The manual sits at its 45,000-character budget:** any addition must pay for itself, or move detail into guides.
 
 ### Earlier, through 2026-12-09
 
