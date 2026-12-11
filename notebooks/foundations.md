@@ -149,3 +149,69 @@ How this lands in `PLAN.md`:
 **Model settled.** The user compared the two by ear: v4 Turbo is "good enough. Very similar quality to v4". The default stays `eleven_v4_turbo`, at about 1 s per line.
 
 **Plan approved** by the user on 2026-12-05, with views as turns, continuous narrative across beats, and the quality-first placement principle folded in. Building starts at step 1.
+
+## Pronunciation controls on v4 Turbo (measured, 2026-12-10)
+
+**The question.** To replace the story-wide `pronounce` lexicon with inline, per-occurrence markup, we need to know what `eleven_v4_turbo` does with each way of saying how a word sounds. ElevenLabs' [controls page](https://elevenlabs.io/docs/best-practices/prompting/controls) says three things. Eleven v4 reads IPA "enclosed in forward slashes", and its example puts the slashes inside double quotes: `The term "/ˌbaɪoʊˈkemɪstri/" refers to…`. Phoneme tags are "only compatible with the `eleven_flash_v2` model". Respelling works everywhere. `notebooks/authoring.md` (#162) had left v4 Turbo's IPA handling inferred, not measured.
+
+**How it was measured.** Every request used production's endpoint, format and voice: `stream/with-timestamps`, `mp3_44100_128`, Elise. Requests ran 3 at a time, after one warm-up per model.
+- **Methods:**
+  - `plain`, the word as written;
+  - `respell`, the current lexicon's approach;
+  - `/ipa/`, bare slashes;
+  - `"/ipa/"`, the docs' quoted form;
+  - `<phoneme alphabet="ipa" ph="…">word</phoneme>`;
+  - `<phoneme alphabet="cmu-arpabet" ph="…">word</phoneme>`.
+- **Models:** `eleven_v4_turbo` with two takes of each clip, `eleven_v4` with one, and `eleven_flash_v2` with one take of `plain` and the two tags, as the docs' positive control.
+- **Round 1:** lead (lɛd), read (ɹɛd), live (laɪv), Vercingetorix, nginx, SQL as "sequel", pho (fʌ) and Siobhan (ʃɪˈvɔːn), each in a short sentence.
+- **Round 2:** six words whose target runs against the voice's own reading, so that honoring and ignoring can be told apart:
+  - "The pipe is made of lead" as liːd;
+  - "Every day I read the news" as ɹɛd;
+  - "We live here" as laɪv;
+  - tomato as təˈmɑːtoʊ;
+  - data as ˈdɑːtə;
+  - GIF as dʒɪf.
+- **What was said** was judged two ways, since I can't listen:
+  - **ElevenLabs Scribe v2.** Its transcript normalizes to words, so it can't tell lɛd from liːd. It did catch letter-spelling ("LED", "Shiva WN") and "gift".
+  - **A local phoneme recognizer,** `facebook/wav2vec2-lv-60-espeak-cv-ft`. It emits IPA phones with no lexicon, so it reports the sounds made, not the word meant. This is the judge.
+- **The clips** are in the session scratchpad under `pronounce/`, 276 in all (`index.txt`, `results.txt`), with the scripts.
+
+**Results.** A trial counts only for a word whose plain reading was wrong:
+- round 1's lead and SQL;
+- all six of round 2.
+
+That is 8 words, 16 trials on v4 Turbo and 8 on v4. "Broken" means it said something that is neither the word nor the target.
+
+| method | model | honored | ignored (said the default) | broken | markup in alignment | median whole line (first chunk) |
+|---|---|---|---|---|---|---|
+| plain | v4 Turbo | (baseline: 8 of 8 words wrong) | | | n/a | 439 ms (212) |
+| respell | v4 Turbo | 10/16 | 4 (red→ɹiːd, lyve→lɪv) | 2 (dah-tuh→dætɚ), plus Siobhan's "shiv-AWN" spelled "A-W-N", 2/2 | text as sent | 492 ms (205) |
+| `/ipa/` | v4 Turbo | 7/16 | 7 | 2: /lɛd/ spelled "L-E-D", 2/2 | yes, slashes included | 488 ms (206) |
+| `"/ipa/"` | v4 Turbo | **12/16** | 4 (live, data) | 0 | yes, quotes and slashes | 490 ms (198) |
+| phoneme, IPA | v4 Turbo | 6/16 | 8 | 2: lead spelled "L-E-D" | yes, the whole tag | 482 ms (211) |
+| phoneme, CMU | v4 Turbo | 8/16 | 6 | 2: lead spelled "L-E-D" | yes, the whole tag | 473 ms (205) |
+| respell | v4 | 5/8 | 2 | 1 (data), Siobhan spelled | text as sent | 874 ms (714) |
+| `/ipa/` | v4 | 2/8 | 4 | 2: "L-E-D"; tomato garbled to təmdoʊ | yes | 1001 ms (809) |
+| `"/ipa/"` | v4 | **6/8** | 2 (live, data) | 0 | yes | 992 ms (766) |
+| phoneme, IPA | v4 | 3/8 | 4 | 1 ("L-E-D") | yes | 940 ms (761) |
+| phoneme, CMU | v4 | 4/8 | 3 | 1 ("L-E-D") | yes | 942 ms (724) |
+| phoneme, IPA and CMU | Flash v2 | nginx, SQL, pho | | lead ("lady", "L-E-D-D"), live ("live-y") | the tag in `alignment`; `normalized_alignment` has the phones (`@l@eh1@d`) | 243–283 ms |
+
+- **Nothing read markup aloud.** No clip said "slash", "phoneme" or "alphabet", and no tag's attribute names were heard. The failures are of two kinds. The model spells a short IPA or ARPAbet string as letter names: `/lɛd/` and both tags for lead came out "L-E-D", and so did "AWN" in a capitalized respelling. Or the sentence's context wins: nothing, not even quoted IPA, made "We live here" say laɪv.
+- **v4 reads phoneme tags somehow,** though the docs say only Flash v2 does. For SQL, tomato and GIF the tags worked; for "made of lead" CMU worked and IPA didn't. Neither tag is reliable on v4 or v4 Turbo.
+- **The quotes are what make IPA work.** Bare `/lɛd/` was spelled out, while `"/lɛd/"` said lɛd, 3 of 3 times across the two models. The quoted form costs a little time: median +0.24 s a line on Turbo and +0.17 s on v4, at most +0.73 s, likely a slight set-off around the quoted word. Someone should listen to a few (`*ipa_slash_quoted*`).
+- **Respelling has two traps.** Capitals meant as stress can be read as an acronym ("shiv-AWN"). A respelling that is itself a word can be "corrected" back by context ("Every day I red the news" says reed). The guide's own example, "Ver-sin-JET-or-ix", was fine.
+- **Alignment.** On every clip, the alignment's characters are exactly the text sent, markup included. The characters of a tag get zero or near-zero durations, bunched at the word's start and end, and the span from a markup's first character to its last covers the word's sound. So the existing swap mapping (`pronounce.ts`, spoken span to caption span) carries over unchanged: the markup is the spoken form, the caption keeps the word.
+- **Billing.** ElevenLabs' `character-cost` header billed phoneme tags like the plain word: a 68-character tagged line cost what the 25-character plain one did. IPA characters are billed as characters. VizMode's own meter counts the spoken form's characters, so tags would overcount there.
+- **Latency.** Every method is within noise of plain on Turbo, 0.47–0.49 s for a whole short line. Plain itself is 0.44 s.
+
+**Cost.** The account counter went from 142,421 to 144,601 credits: 2,180 credits for 276 TTS requests (plus 6 warm-ups) and 8.6 minutes of Scribe transcription. That is about $0.40 at Creator's $22 for 121,000 credits.
+
+**Recommendation for inline markup on `eleven_v4_turbo`:**
+- **Send IPA in slashes inside double quotes,** `"/təˈmɑːtoʊ/"`, as the docs' example does, and never bare slashes. It honored 12 of 16 trials, broke none, and read no markup aloud. Bare slashes and both phoneme tags fail the worst way, spelling the word out letter by letter.
+- **The fallback is to rephrase, not to switch markup.** Where quoted IPA was ignored ("We live here", "data"), so was everything else, because the context won. The author's fallback is to change the sentence. A respelling is a weaker second choice, written in lower case without capitals and not itself a real word.
+- **For other models,** use phoneme tags only on `eleven_flash_v2`, where they mostly work but garbled lead and live with this voice. Use the plain respelling on models that take neither, such as Multilingual v2 and Flash v2.5, which weren't measured here. The markup should carry both the IPA and an optional respelling, so the host can pick by model.
+- **Open:**
+  - whether the quoted form's added 0.2 s is a pause a listener notices;
+  - whether a quoted IPA span next to code that `spoken-code.ts` rewrites, such as a path with slashes, still parses;
+  - other voices, since the docs say results "can still vary by voice and phrase".
