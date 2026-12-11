@@ -31,7 +31,7 @@ export function sharedFunctions(): string {
  * JavaScript's Math and the kit's vec instead.
  */
 export const EXPRESSION_ONLY =
-  "sin cos tan asin acos atan atan2(y, x), each in radians, deg(radians) rad(degrees), sqrt abs exp log log10 pow(a, b) floor ceil round sign min max, len dist dot norm for points, polar(r, radians), str(value) fixed(x, digits), interp and dual (guide: math), and PI TAU E Infinity";
+  "sin cos tan asin acos atan atan2(y, x), each in radians, deg(radians) rad(degrees), sqrt abs exp log log10 pow(a, b) floor ceil round sign min max, len dist dot norm for points, polar(r, radians), str(value) fixed(x, digits), format(x, {style, digits, compact, currency}) as '$43,219', '5.0%' or '43K' (guide: math), interp and dual (guide: math), and PI TAU E Infinity";
 
 /**
  * How a component's code differs from an expression: it is TypeScript,
