@@ -2975,3 +2975,39 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 **The site's series page after the merge (2026-12-11).** A run of the hosted e2e `series-owner.e2e.ts` on `change-sets-merged` was reported failing 4 of 5: on the series' page, More showed only "Remove from series…" where "Move down" was expected, read as Add stories not adding. The suspect was the deletion of scene_series_change's add and remove from `core/src/series.ts`. Neither holds:
 - **The site never reached that code.** Add stories and Remove from series post to `/mine/series/<page>` (`site/src/pages/mine/series/[page].ts`, `add` and `remove`), which call the story service's `placeStory`, then `site/site-series.ts` `placeStory`, the studio's `placeStory` and `SeriesOps.placeRows`. `seriesChange` is called from one place, `core/src/tools.ts`, the tool. The merge changed nothing in `mcp/src/series`, `mcp/src/site`, `mcp/src/studio` or the site's islands; the removed `leaveAny`, `scrub` and the add and remove branches had no other caller. Nothing was restored.
 - **It does not reproduce.** On a fresh `pnpm build` of fd8b9e93, the e2e alone passed 5 of 5 three times in a row, and three copies run at once passed 5 of 5 each. The series unit tests (core, host-local, and mcp's series*.test.ts with security.test.ts) passed 57 of 57; check and lint exit 0. The failing run was most likely against a stale build, a dist from before the merge, or a build still being written. Its log was not kept, so this can't be confirmed.
+
+## Planet's axis and poles, and its light on a squashed orbit (#206; 2026-12-12, session `03a8833d`)
+
+The issue: "Why Earth Has Seasons" computed an axis line by hand, the tilt's sign was undocumented, and on a squashed Orbit the equinox positions were lit from above, against the narration.
+
+**The light, from the orbit's depth.** A squashed Orbit is a circle seen from above its plane, so a planet riding it has the sun in front of it on the far side (top) and behind it on the near side (bottom). Planet worked out only the light's direction in the picture, so it lit the planet level everywhere.
+- It now derives the light's elevation: the orbit's points at 0° and 90° give its plane, the way to the light is split along them, and the depth component is −(along 90°)·√(1 − squash²). The light is level at the orbit's ends, asin(√(1 − squash²)) in front at the far point, and as far behind at the near.
+- How the planet knows its orbit is a general mechanism, not a Planet rule: `RenderContext.riding()` gives the node and part a node is placed along, which the evaluator already resolves. A model writes nothing new.
+- `orbit` names an Orbit for a planet set at a point of one without riding it. An explicit `elevation` still wins.
+- Orbit gains anchors `at0`, `at90`, `at180` and `at270`, its points at those degrees on the whole ellipse whatever `from` and `to` draw. Seasons diagrams put solstices and equinoxes there, and the planet reads its plane from them. Generic box names (top, right) were not available, since every node has them.
+
+**The axis and poles.**
+- `axis: true` (or `{length, color}`, default length 2.8 r) draws the axis behind the body, with its end at a pole facing you drawn over it, so it reads as a rod through the globe.
+- `poles: true` puts a dot on a pole facing you and N and S past the ends.
+- Anchors `north` and `south` are the poles where the surface draws them: up the axis, leaned by tilt, and foreshortened by the latitude facing you (viewFrom's projection).
+- The axis and marks are ink, drawn outside the planet's true-color group so they follow the theme. Inside it, the axis would have stayed light on the white page.
+
+**The tilt's sign**, now in the description: degrees counterclockwise from upright, so 23.4 leans the north pole left and −23.4 right.
+
+**Pictures** (scratchpad `i206/`): the Sun, a 0.35-squashed orbit and the Earth with tilt −23.4, axis and poles, at t = 0, 0.25, 0.5 and 0.75, in both themes. They show:
+- full day on the far side and night on the near side;
+- half lit from the sun's side at the ends, where the old code lit from above;
+- the axis dark on the light page.
+
+The first draft named the orbit with a prop. Drawn again without it, once `riding()` was in, the pictures are the same.
+
+**Tests:** five in `celestial.test.ts`:
+- depth from the shade's center, r·cos e, which is 0.3 at squash 0.6, together with the night's reach, r(1 + |sin e|) behind;
+- an elevation given is kept, and `orbit` works for a planet set on an orbit without riding it;
+- Orbit's degree anchors on a partial orbit;
+- pole anchors with tilt and latitude;
+- the axis behind the body with its front end over it, outside true color.
+
+A first try measured depth by the night mark's box. That box spans center to far limb whatever the elevation in front, so the measure was replaced.
+
+The scene suite passes, 1,523 of 1,523, and the guide budgets pass. The guide's "THE SKY" gains two sentences.

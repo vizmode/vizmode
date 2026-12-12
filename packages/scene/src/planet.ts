@@ -29,7 +29,7 @@
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import { circle, group, path } from "./draw.ts";
+import { circle, group, line, path, text } from "./draw.ts";
 import { LAND } from "./earth.ts";
 import type { Vec } from "./geometry.ts";
 import { apply, invert } from "./geometry.ts";
@@ -458,8 +458,65 @@ function lightOf(p: Props, ctx: RenderContext): Light {
   }
   return {
     angle: (Math.atan2(local[1], local[0]) * 180) / Math.PI,
-    elevation,
+    elevation:
+      p.elevation === undefined
+        ? (orbitElevation(
+            ctx,
+            p.orbit ?? ctx.riding()?.node,
+            apply(placed, 0, 0),
+            at,
+          ) ?? elevation)
+        : elevation,
   };
+}
+
+/**
+ * How far in front of the planet (above 0) or behind it (below) its light
+ * is, in degrees, for a planet riding a squashed Orbit seen from above
+ * its plane: the orbit's at0 and at90 anchors give the plane, the light
+ * lies in it, and the far side, at90, is the farther from the viewer. So
+ * the light is level at the orbit's ends, in front on its far side and
+ * behind on its near side. Undefined for an orbit seen edge on, or a
+ * light where the planet is.
+ */
+function orbitElevation(
+  ctx: RenderContext,
+  orbit: string | undefined,
+  planet: Vec,
+  light: Vec,
+): number | undefined {
+  if (orbit === undefined) {
+    return undefined;
+  }
+  const anchors = ctx.nodeInfo(orbit)?.anchors;
+  const a0 = anchors?.["at0"];
+  const a90 = anchors?.["at90"];
+  const a180 = anchors?.["at180"];
+  if (a0 === undefined || a90 === undefined || a180 === undefined) {
+    return undefined;
+  }
+  const c: Vec = [(a0[0] + a180[0]) / 2, (a0[1] + a180[1]) / 2];
+  const ex: Vec = [a0[0] - c[0], a0[1] - c[1]];
+  const ey: Vec = [a90[0] - c[0], a90[1] - c[1]];
+  const squash = Math.min(
+    1,
+    Math.hypot(ey[0], ey[1]) / Math.hypot(ex[0], ex[1]),
+  );
+  const det = ex[0] * ey[1] - ex[1] * ey[0];
+  if (Math.abs(det) < 1e-12) {
+    return undefined;
+  }
+  // The way to the light, in the orbit's own axes: along at0 and at90.
+  const d: Vec = [light[0] - planet[0], light[1] - planet[1]];
+  const across = (d[0] * ey[1] - d[1] * ey[0]) / det;
+  const deep = (ex[0] * d[1] - ex[1] * d[0]) / det;
+  const n = Math.hypot(across, deep);
+  if (n < 1e-9) {
+    return undefined;
+  }
+  return (
+    (Math.asin((-deep * Math.sqrt(1 - squash * squash)) / n) * 180) / Math.PI
+  );
 }
 
 // ----- The component --------------------------------------------------------
@@ -517,8 +574,33 @@ const props = z.object({
   /** The longitude and latitude facing the viewer, before any spin. */
   longitude: z.number().optional(),
   latitude: z.number().min(-90).max(90).optional(),
-  /** Degrees the axis leans in the picture, counterclockwise. */
+  /**
+   * Degrees the axis leans from upright in the picture, counterclockwise:
+   * 23.4 leans the north pole to the left, -23.4 to the right.
+   */
   tilt: z.number().default(0),
+  /**
+   * The axis drawn through the poles and past them: true, or its whole
+   * length (default 2.8 r) and color.
+   */
+  axis: z
+    .union([
+      z.boolean(),
+      z.object({
+        length: z.number().positive().optional(),
+        color: z.string().optional(),
+      }),
+    ])
+    .optional(),
+  /** N and S beside the poles, and a dot on each pole facing you. */
+  poles: z.boolean().optional(),
+  /**
+   * The Orbit it is on, when it sits at a point of it rather than riding
+   * its path (one ridden is read from the placement): on a squashed
+   * orbit, the light comes from in front on its far side and from behind
+   * on its near side, as an orbit seen from above its plane is lit.
+   */
+  orbit: z.string().optional(),
   atmosphere: z.boolean().optional(),
 });
 
@@ -564,6 +646,103 @@ function nightPath(r: number, elevation: number): P.Path {
   return b.close().build();
 }
 
+/** The poles as the surface draws them, in the component's frame. */
+interface Poles {
+  readonly north: Vec;
+  readonly south: Vec;
+  /** Up the axis, a unit vector: north lies along it. */
+  readonly up: Vec;
+  /** 1 when the north pole faces you, -1 the south, 0 both on the limb. */
+  readonly facing: number;
+}
+
+/**
+ * Where the poles land: up the axis, leaned by tilt, and foreshortened
+ * by the latitude facing you, as viewFrom puts the surface's own poles.
+ */
+function polesOf(p: Props, latitude: number): Poles {
+  const lat = (p.latitude ?? latitude) * RAD;
+  const t = p.tilt * RAD;
+  const up: Vec = [-Math.sin(t), Math.cos(t)];
+  const k = p.r * Math.cos(lat);
+  return {
+    north: [up[0] * k, up[1] * k],
+    south: [-up[0] * k, -up[1] * k],
+    up,
+    facing: Math.abs(lat) < 1e-9 ? 0 : Math.sign(lat),
+  };
+}
+
+interface Axis {
+  /** Its ends, past the north pole and past the south. */
+  readonly north: Vec;
+  readonly south: Vec;
+  readonly style: {
+    readonly stroke: string;
+    readonly fill: null;
+    readonly width: number;
+    readonly cap: "round";
+  };
+}
+
+function axisOf(p: Props, poles: Poles): Axis | undefined {
+  if (p.axis === undefined || p.axis === false) {
+    return undefined;
+  }
+  const o = p.axis === true ? {} : p.axis;
+  const half = (o.length ?? 2.8 * p.r) / 2;
+  return {
+    north: [poles.up[0] * half, poles.up[1] * half],
+    south: [-poles.up[0] * half, -poles.up[1] * half],
+    style: {
+      stroke: o.color ?? "ink",
+      fill: null,
+      width: Math.min(0.04, Math.max(0.012, 0.035 * p.r)),
+      cap: "round",
+    },
+  };
+}
+
+/**
+ * A dot on each pole facing you (both, on the limb, when neither does),
+ * and N and S past the poles, or past the axis's ends where it is drawn.
+ */
+function poleMarks(poles: Poles, axis: Axis | undefined, r: number): Element[] {
+  const out: Element[] = [];
+  const dot = (key: string, at: Vec): Element =>
+    path(P.circle(at[0], at[1], Math.max(0.02, 0.05 * r)), {
+      key,
+      fill: "ink",
+      stroke: null,
+    });
+  if (poles.facing >= 0) {
+    out.push(dot("northPole", poles.north));
+  }
+  if (poles.facing <= 0) {
+    out.push(dot("southPole", poles.south));
+  }
+  const reach =
+    Math.max(r, axis === undefined ? 0 : Math.hypot(...axis.north)) + 0.06;
+  for (const [key, letter, sign] of [
+    ["north", "N", 1],
+    ["south", "S", -1],
+  ] as const) {
+    const u: Vec = [sign * poles.up[0], sign * poles.up[1]];
+    out.push(
+      text(letter, {
+        key: `${key}Label`,
+        at: [u[0] * reach, u[1] * reach],
+        size: 0.26,
+        color: "gray-light",
+        // Set past the end along the axis, whichever way it leans.
+        align: u[0] > 0.38 ? "left" : u[0] < -0.38 ? "right" : "center",
+        valign: u[1] > 0.38 ? "bottom" : u[1] < -0.38 ? "top" : "middle",
+      }),
+    );
+  }
+  return out;
+}
+
 function drawPlanet(p: Props, ctx: RenderContext): Element[] {
   const surface = SURFACES[p.kind]!;
   const r = p.r;
@@ -576,6 +755,17 @@ function drawPlanet(p: Props, ctx: RenderContext): Element[] {
     p.latitude ?? surface.latitude,
   );
   const disc = P.circle(0, 0, r);
+  const poles = polesOf(p, surface.latitude);
+  const axis = axisOf(p, poles);
+  // The axis and the poles' marks are ink, which follows the page's
+  // theme, so they are drawn round the planet's true-color group rather
+  // than in it. The axis passes behind the body, so only what is past the
+  // limb shows; its end at a pole facing you is drawn over the body.
+  const before: Element[] = [];
+  const after: Element[] = [];
+  if (axis !== undefined) {
+    before.push(line(axis.south, axis.north, { key: "axis", ...axis.style }));
+  }
   const out: Element[] = [circle(r, { key: "body", fill: base, stroke: null })];
   // The surface, turned by the axis's lean.
   const layers = surface.layers().map((layer) =>
@@ -661,20 +851,31 @@ function drawPlanet(p: Props, ctx: RenderContext): Element[] {
       }),
     );
   }
-  return [group({ key: "planet", trueColor: true }, out)];
+  if (axis !== undefined && poles.facing !== 0) {
+    const [from, to] =
+      poles.facing > 0 ? [poles.north, axis.north] : [poles.south, axis.south];
+    after.push(line(from, to, { key: "axisFront", ...axis.style }));
+  }
+  if (p.poles === true) {
+    after.push(...poleMarks(poles, axis, r));
+  }
+  return [...before, group({ key: "planet", trueColor: true }, out), ...after];
 }
 
 export const Planet = component({
   describe:
-    "A sphere lit from one side: day and night on Earth, the phases of the moon, a world gone dark. kind: earth (real continents and ice, and air along its lit edge), moon, mars or plain (with color). light names the node the light comes from, such as a Sun, and the lit side faces it from wherever the planet is, so a planet riding an Orbit turns its day side to the sun all the way round; or give degrees in the picture (0 from the right, 90 from above). Without light, it is lit softly from the upper left, a globe at rest. elevation (degrees, -90 to 90) brings the light round in front (a full moon at 90) or behind (a crescent below 0); 0, the default with a light, is half day, half night. lit (0 to 1) is how much light falls: 0 is night all over, for a sun gone dark. night (0 to 1) is how dark the night side is. spin turns it on its axis, eastward: animate it by 360 for a day. longitude and latitude are the point facing you; tilt leans its axis. r is its radius; its layout box is the sphere. Keyed parts: body, surface (land, ice, maria), night, dusk, atmosphere. Anchors: day and night, the points of its limb toward and away from the light.",
+    'A sphere lit from one side: day and night on Earth, the phases of the moon, a world gone dark. kind: earth (real continents and ice, and air along its lit edge), moon, mars or plain (with color). light names the node the light comes from, such as a Sun, and the lit side faces it from wherever the planet is, so a planet riding an Orbit turns its day side to the sun all the way round; or give degrees in the picture (0 from the right, 90 from above). Without light, it is lit softly from the upper left, a globe at rest. elevation (degrees, -90 to 90) brings the light round in front (a full moon at 90) or behind (a crescent below 0); 0, the default with a light, is half day, half night. lit (0 to 1) is how much light falls: 0 is night all over, for a sun gone dark. night (0 to 1) is how dark the night side is. spin turns it on its axis, eastward: animate it by 360 for a day. longitude and latitude are the point facing you; tilt leans its axis from upright, in degrees counterclockwise (23.4 leans the north pole left, -23.4 right); axis: true draws it through the poles and past them ({"length", "color"} to set them), and poles: true marks N and S. Riding a squashed Orbit (placed along its path), it is lit from in front on the far side and from behind on the near side; orbit names the Orbit for a planet set at a point of one without riding it. r is its radius; its layout box is the sphere. Keyed parts: body, surface (land, ice, maria), night, dusk, atmosphere, axis. Anchors: day and night, the points of its limb toward and away from the light; north and south, its poles.',
   props,
-  nodeProps: ["light"],
+  nodeProps: ["light", "orbit"],
   render: (p: Props, ctx: RenderContext) => drawPlanet(p, ctx),
   anchors: (p: Props, ctx: RenderContext) => {
     const a = lightOf(p, ctx).angle * RAD;
+    const poles = polesOf(p, SURFACES[p.kind]!.latitude);
     return {
       day: [p.r * Math.cos(a), p.r * Math.sin(a)],
       night: [-p.r * Math.cos(a), -p.r * Math.sin(a)],
+      north: poles.north,
+      south: poles.south,
     };
   },
   bounds: (p: Props) => [-p.r, -p.r, p.r, p.r],

@@ -394,3 +394,173 @@ void suite("clipToDisc", () => {
     assert.equal(loops.length, 2);
   });
 });
+
+void suite(
+  "a planet's axis and poles, and its light on a squashed orbit",
+  () => {
+    /** A planet of radius 0.5 riding a 0.6-squashed orbit round a sun. */
+    function seasons(t: number, earth: Record<string, unknown> = {}): Frame {
+      return run(
+        [
+          { id: "sun", use: "Sun", props: {}, place: { center: [0, 0] } },
+          {
+            id: "orbit",
+            use: "Orbit",
+            props: { r: 3, squash: 0.6 },
+            place: { origin: "sun" },
+          },
+          {
+            id: "earth",
+            use: "Planet",
+            props: { r: 0.5, light: "sun", ...earth },
+            place: { along: "orbit.path", param: "t" },
+          },
+        ],
+        { t: { value: t, min: 0, max: 1 } },
+      );
+    }
+    /**
+     * How far from the middle the point under the light is: r cos(e), for
+     * the light e degrees in front of the planet or behind it.
+     */
+    function under(f: Frame): number {
+      const shade = marksOf(f, "earth", "shade")[0]!;
+      const c = (shade.fillGradient as { center: Vec }).center;
+      return Math.hypot(c[0], c[1]);
+    }
+    /**
+     * How far the night reaches up the disc: r when the light is in front
+     * or level, r(1 + |sin e|) when it is behind, the terminator bowing
+     * into the day side.
+     */
+    function nightHeight(f: Frame): number {
+      const b = markBox(marksOf(f, "earth", "night")[0]!);
+      return b.y1 - b.y0;
+    }
+
+    void test("riding a squashed orbit, it is lit from in front on the far side, from behind on the near side, and level at the ends", () => {
+      // squash 0.6 tips the orbit's plane by asin(0.8): cos 0.6, sin 0.8.
+      const far = seasons(0.25);
+      assert.deepEqual(errors(far), []);
+      assert.ok(Math.abs(under(far) - 0.3) < 1e-6, `${under(far)}`);
+      assert.ok(Math.abs(nightHeight(far) - 0.5) < 0.01, `${nightHeight(far)}`);
+      const nearSide = seasons(0.75);
+      assert.ok(Math.abs(under(nearSide) - 0.3) < 1e-6, `${under(nearSide)}`);
+      assert.ok(
+        Math.abs(nightHeight(nearSide) - 0.9) < 0.01,
+        `${nightHeight(nearSide)}`,
+      );
+      for (const t of [0, 0.5]) {
+        assert.ok(Math.abs(under(seasons(t)) - 0.5) < 1e-6, `at t = ${t}`);
+      }
+    });
+
+    void test("an elevation given is kept, and orbit names an orbit sat on without riding it", () => {
+      assert.ok(Math.abs(under(seasons(0.25, { elevation: 0 })) - 0.5) < 1e-6);
+      const sat = run([
+        { id: "sun", use: "Sun", props: {}, place: { center: [0, 0] } },
+        {
+          id: "orbit",
+          use: "Orbit",
+          props: { r: 3, squash: 0.6 },
+          place: { origin: "sun" },
+        },
+        {
+          id: "earth",
+          use: "Planet",
+          props: { r: 0.5, light: "sun", orbit: "orbit" },
+          place: { center: [0, 1.8] },
+        },
+      ]);
+      assert.deepEqual(errors(sat), []);
+      assert.ok(Math.abs(under(sat) - 0.3) < 1e-6, `${under(sat)}`);
+    });
+
+    void test("an orbit's at0, at90, at180 and at270 are its points at those degrees, whole whatever it draws", () => {
+      const f = run([
+        { id: "sun", use: "Dot", props: {}, place: { center: [1, 2] } },
+        {
+          id: "orbit",
+          use: "Orbit",
+          props: { r: 3, squash: 0.5, from: 30, to: 120 },
+          place: { origin: "sun" },
+        },
+      ]);
+      assert.deepEqual(errors(f), []);
+      const a = f.nodes.get("orbit")!.anchors;
+      assert.ok(
+        near(a["at0"]!, [4, 2]) && near(a["at90"]!, [1, 3.5]),
+        JSON.stringify(a),
+      );
+      assert.ok(
+        near(a["at180"]!, [-2, 2]) && near(a["at270"]!, [1, 0.5]),
+        JSON.stringify(a),
+      );
+    });
+
+    void test("its poles are anchors, up its axis leaned by tilt and foreshortened by the latitude facing you", () => {
+      const upright = run([
+        {
+          id: "p",
+          use: "Planet",
+          props: { r: 1, latitude: 0 },
+          place: { center: [0, 0] },
+        },
+      ]);
+      const a = upright.nodes.get("p")!.anchors;
+      assert.ok(
+        near(a["north"]!, [0, 1]) && near(a["south"]!, [0, -1]),
+        JSON.stringify(a),
+      );
+      const leaned = run([
+        {
+          id: "p",
+          use: "Planet",
+          props: { r: 1, latitude: 30, tilt: -23.4 },
+          place: { center: [0, 0] },
+        },
+      ]);
+      const n = leaned.nodes.get("p")!.anchors["north"]!;
+      assert.ok(
+        Math.abs(Math.hypot(n[0], n[1]) - Math.cos(Math.PI / 6)) < 1e-6,
+      );
+      assert.ok(sameAngle(angle([0, 0], n), 90 - 23.4), `${angle([0, 0], n)}`);
+    });
+
+    void test("axis draws it through the poles behind the body, its end at a pole facing you in front, outside the planet's true colors", () => {
+      const f = run([
+        {
+          id: "p",
+          use: "Planet",
+          props: { r: 1, latitude: 30, axis: true, poles: true },
+          place: { center: [0, 0] },
+        },
+      ]);
+      assert.deepEqual(errors(f), []);
+      const keys = f.marks.filter((m) => m.node === "p").map((m) => m.key);
+      const body = keys.indexOf("p/planet/body");
+      assert.ok(
+        keys.indexOf("p/axis") >= 0 && keys.indexOf("p/axis") < body,
+        keys.join(" "),
+      );
+      assert.ok(keys.indexOf("p/axisFront") > body, keys.join(" "));
+      // Ink that follows the theme, unlike the planet's own colors.
+      assert.notEqual(marksOf(f, "p", "axis")[0]!.trueColor, true);
+      assert.equal(marksOf(f, "p", "body")[0]!.trueColor, true);
+      const axis = markBox(marksOf(f, "p", "axis")[0]!);
+      assert.ok(
+        Math.abs(axis.y1 - 1.4) < 0.05 && Math.abs(axis.y0 + 1.4) < 0.05,
+        JSON.stringify(axis),
+      );
+      // North faces you, so only its dot shows; both letters do.
+      assert.equal(marksOf(f, "p", "northPole").length, 1);
+      assert.equal(marksOf(f, "p", "southPole").length, 0);
+      assert.ok(marksOf(f, "p", "northLabel").length > 0);
+      assert.ok(marksOf(f, "p", "southLabel").length > 0);
+      const plain = run([
+        { id: "p", use: "Planet", props: { r: 1 }, place: { center: [0, 0] } },
+      ]);
+      assert.equal(marksOf(plain, "p", "axis").length, 0);
+    });
+  },
+);

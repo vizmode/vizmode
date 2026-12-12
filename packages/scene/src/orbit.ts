@@ -152,11 +152,26 @@ function drawOrbit(p: Props): Element[] {
 
 export const Orbit = component({
   describe:
-    'A circle or ellipse round its own middle, whole or from one angle to another: a planet\'s path round its sun, a moon\'s round its planet, an electron\'s shell. r is its radius; squash (0 to 1) flattens it into an ellipse, as an orbit seen from the side; from and to are degrees (0 to the right, 90 at the top), whole by default; direction: counterclockwise (the default, as the planets go seen from the north) or clockwise. Place it with {"origin": "sun"} to center it on a node. Its path is keyed "path" and runs from "from" in its direction, so a node placed {"along": "orbit.path", "param": "t"} rides it, t from 0 to 1 once round (and on round past 1); add "orient": true to turn the rider along it. color, width, dash; arrows: how many arrowheads show the way round. Anchors: start, end.',
+    'A circle or ellipse round its own middle, whole or from one angle to another: a planet\'s path round its sun, a moon\'s round its planet, an electron\'s shell. r is its radius; squash (0 to 1) flattens it into an ellipse, as an orbit seen from the side; from and to are degrees (0 to the right, 90 at the top), whole by default; direction: counterclockwise (the default, as the planets go seen from the north) or clockwise. Place it with {"origin": "sun"} to center it on a node. Its path is keyed "path" and runs from "from" in its direction, so a node placed {"along": "orbit.path", "param": "t"} rides it, t from 0 to 1 once round (and on round past 1); add "orient": true to turn the rider along it. color, width, dash; arrows: how many arrowheads show the way round. Anchors: start, end, and at0, at90, at180 and at270, its points at those degrees (squashed, at90 is its far side and at270 its near).',
   props,
   render: (p: Props) => drawOrbit(p),
   anchors: (p: Props) => {
     const g = ringOf(p);
-    return { start: pointOn(g, 0), end: pointOn(g, 1) };
+    // The points at 0, 90, 180 and 270 degrees, on the whole ellipse
+    // whatever "from" and "to" draw: where a seasons diagram puts its
+    // equinoxes and solstices, and how a Planet riding it reads its
+    // depth (planet.ts).
+    const at = (deg: number): Vec => [
+      g.rx * Math.cos((deg * Math.PI) / 180),
+      g.ry * Math.sin((deg * Math.PI) / 180),
+    ];
+    return {
+      start: pointOn(g, 0),
+      end: pointOn(g, 1),
+      at0: at(0),
+      at90: at(90),
+      at180: at(180),
+      at270: at(270),
+    };
   },
 });
