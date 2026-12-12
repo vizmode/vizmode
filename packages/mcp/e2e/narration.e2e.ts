@@ -359,6 +359,20 @@ void suite(
       return popover;
     }
 
+    /**
+     * A player taken to the end of its story by the scrubber's End, as a
+     * person takes it there from the keyboard, and resting there: its
+     * button says Replay.
+     */
+    async function atEnd(player: FrameLocator): Promise<void> {
+      const scrubber = player.locator(".scrubber [role=slider]");
+      await scrubber.focus();
+      await scrubber.press("End");
+      await player
+        .locator('.transport button[aria-label^="Replay"]')
+        .waitFor({ timeout: 10_000 });
+    }
+
     /** The story's narration, as Claude's view of it is told. */
     async function told(): Promise<{
       missing: number;
@@ -711,6 +725,10 @@ void suite(
         await player
           .locator(".captions-button[data-badge]")
           .waitFor({ timeout: 60_000 });
+        // At the story's end, by the scrubber's End, once the player says
+        // it is there (Replay): the scene drawn whole, never caught
+        // writing its text in, under the popover and in its picture.
+        await atEnd(player);
         const popover = await captionsOf({ page, player }, setting.phone);
         await popover.getByText("3 lines have no narration").waitFor();
         await popover
