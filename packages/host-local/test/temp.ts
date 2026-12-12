@@ -24,7 +24,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-/** Every folder made here, removed at the process's end. */
+/** Every folder made here, and file made temporary, removed at the process's end. */
 const made = new Set<string>();
 
 /** A new temporary folder, removed when this process ends. */
@@ -41,6 +41,16 @@ export function tempDirSync(prefix: string): string {
   // folder and keeping it.
   hook();
   return kept(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+}
+
+/**
+ * A file a test must write in place, beside what it reads (a config whose
+ * paths are relative to it), made temporary: removed with the folders,
+ * however the process ends.
+ */
+export function tempPath(file: string): string {
+  hook();
+  return kept(file);
 }
 
 function kept(dir: string): string {
