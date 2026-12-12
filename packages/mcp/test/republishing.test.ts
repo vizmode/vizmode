@@ -11,6 +11,7 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { after, before, suite, test } from "node:test";
 import type { PublicStory } from "@vizmode/core";
 import type { StoryContent } from "@vizmode/core/story";
@@ -38,7 +39,7 @@ import {
   stack,
   viewPage,
 } from "./stack.ts";
-import { tempDirSync } from "../../host-local/test/temp.ts";
+import { tempDirSync, tempPath } from "../../host-local/test/temp.ts";
 
 const TOKEN = "review-token-for-the-tests-0123456789abcdef";
 
@@ -333,9 +334,12 @@ void suite(
           viewer: `${builds["viewer"]}-deployed-again`,
         }),
       );
-      const config = new URL(
-        `../.wrangler-deploy-${process.pid}.jsonc`,
-        import.meta.url,
+      // Beside the real one, whose paths are relative to it; temporary,
+      // so it goes however this process ends.
+      const config = tempPath(
+        fileURLToPath(
+          new URL(`../.wrangler-deploy-${process.pid}.jsonc`, import.meta.url),
+        ),
       );
       fs.writeFileSync(
         config,
