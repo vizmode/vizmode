@@ -178,6 +178,12 @@ const DIAGRAM_PARTS: readonly Part[] = [
     components: ["Table"],
   },
   {
+    name: "circuits",
+    when: "circuit schematics: standard symbols on a grid, wires routed between their terminals, a switch to throw, current as charges moving round",
+    sections: ["CIRCUITS"],
+    components: ["Circuit"],
+  },
+  {
     name: "labels",
     when: "naming parts of a node, labeling a drawing's parts with leaders, labeled points, notes beside a figure, text over lines, measurements",
     sections: [
@@ -278,7 +284,7 @@ const FIGURE_PARTS: readonly Part[] = [
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, who sends what to whom in order (sequence diagrams: participants over lifelines, messages, replies, busy bars, notes, loops and alternatives), labels against bars, modules with ports, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes that draw on with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, who sends what to whom in order (sequence diagrams), labels against bars, modules with ports, circuits, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -296,6 +302,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Module",
       "Table",
       "Sequence",
+      "Circuit",
       "Connector",
       "Callouts",
       "Dots",
@@ -388,6 +395,21 @@ A note is a row too: {"note": "…", "over": "Relay"}, or "over": ["Sender", "fa
 "groups" frame a run of rows by their keys: {"kind": "loop", "label": "until it answers", "from": "m2", "to": "m3"}, "opt" for a part that may not happen, "alt" with "else": [{"at": "m4", "label": "otherwise"}] for branches. Groups nest; two that overlap without one holding the other are refused. A group arrives with its first row; set "groups" again with a later "to" to stretch it over rows added since.
 Parts: messages are keyed m1, m2, … and notes n1, …, counted apart, or by their own "key"; groups g1, …; lifelines by name, "lifelines" all of them. "talk.m1" is a message with the bar it starts, so {"focus": "talk.m1"} lights one exchange, and {"flow": ["talk.m1", "talk.m2"]} carries a packet along the arrows in turn. "numbers": true numbers the messages.
 Lifelines stand as far apart as their heads and labels need, and a diagram wider than the frame wraps its longest labels; a label that still runs past its arrow or into another row is warned of by its row.
+
+CIRCUITS
+A schematic is a Circuit, not Lines and Shapes: place its parts on a grid and name the terminals each wire joins. The wires find square routes of their own, out of each terminal the way its lead points and around the parts, and a dot marks every junction.
+  {"add": {"id": "c", "use": "Circuit", "props": {
+    "parts": [{"name": "B1", "kind": "battery", "at": [0, 0], "dir": "up", "label": "3 V"},
+              {"name": "S1", "kind": "switch", "at": [2, 1], "closed": {"$": "on"}},
+              {"name": "L1", "kind": "lamp", "at": [4, 0], "dir": "down", "glow": {"$": "on"}}],
+    "wires": [["B1.+", "S1.a"], ["S1.b", "L1.a"], ["L1.b", "B1.-"]]}, "place": {"at": "center"}}}
+"at" is in grid units, and a two-terminal part spans one, terminal to terminal: two parts a whole unit apart in line meet end to end and need no wire between them, as {"at": [3, 1], "dir": "down"} and {"at": [3, 0], "dir": "down"} do. "dir" is the way a part points: a battery to its +, a diode along its arrow, a transistor down, base on the left; "mirror": true flips it across that way. "unit" (1.5) is how large a grid unit is drawn.
+Terminals: "a" and "b" (the back and front along "dir", a diode's anode and cathode), "+" and "-" on a battery or cell, "b", "c" and "e" on npn and pnp, "g", "d" and "s" on nmos and pmos. A ground, a supply (a rail with its "label", "+5 V") and a terminal (an open end: "in", "out") have one each, named by the part alone: ["Q1.e", "GND"]. A wire may name points to pass through, ["R1.b", [3, 2], "L1.a"], and may end on a point of another wire, joining it with a dot. A part's "label" stands on the side away from the middle of the circuit, or the "side" given; for labels with leaders, Callouts reach every part ("c.R1").
+Current is "currents": each a loop through the parts in the order the current passes them, back to the first, and "charge", how far its charges have moved round it, in grid units. Integrate the current to drive it, and the charges start, speed up, slow and stop as the current does (guide: motion):
+  "params": {"on": {"value": 0, "min": 0, "max": 1}, "q": {"integrate": "1.2 * on"}}
+  "currents": [{"through": ["B1", "S1", "L1"], "charge": {"$": "q"}}]
+A Toggle on "on" then throws the switch, lights the lamp and sets the charges going (guide: interaction). They run along wires and through resistors, lamps and LEDs, out of sight inside a source, a transistor, a capacitor's gap and an open switch. "carriers": "electrons" moves them the other way and colors them apart. A ground and a supply are joined off the drawing, so ["VCC", "RC", "Q1", "GND"] closes with no wire back; a transistor is left by whichever terminal leads on. Two currents may share a wire, the base's and the collector's. Charging that rushes and then stops: "charge": {"$": "4 * (1 - exp(-t / 1.2))"} on the current, and the capacitor's own "charge" (0 to 1) shows on its plates.
+Parts are keyed by name ("c.S1"), wires wire1, wire2, … in their order, and currents current1, … or their "name": {"focus": "c.R2"}, {"pulse": "c.L1"}, {"flow": ["c.wire1", "c.wire2"]} along wires, {"flow": "c.current1"} once round a loop. Terminals are anchors, "c.R1.b" for a Connector and @c.R1.b in an expression. A terminal a part does not have is refused with the ones it has.
 
 GROWING A LAYOUT
 "into" adds nodes to the end of a Row, Column, Grid, Group or Graph, or of a level of a Tiers ("into": "levels.low"), in the step that adds them; they arrive in their places while the rest make room. For a Graph, "edges" adds edges with them:
