@@ -1787,6 +1787,9 @@ export function registerTools(
           s.record.title === undefined
             ? "the story, untitled,"
             : `"${s.record.title}"`;
+        // An export narrates nothing: spending voice is the user's
+        // choice, made in the player, which says what it costs.
+        const silent = unnarratedNote(s.voice().missing);
         if (out.file === undefined) {
           // A host the user reaches only through a browser: the link is
           // the only way to the file, so it is what Claude passes on.
@@ -1797,7 +1800,7 @@ export function registerTools(
           return {
             content: [
               text(
-                `ok: made ${name} ${what}. Give the user this link to download it, which works for them while signed in to VizMode: ${out.url ?? "(none)"}${out.video === undefined ? ". The page plays with no server: they can open it from disk or put it on any static host." : ""}`,
+                `ok: made ${name} ${what}. Give the user this link to download it, which works for them while signed in to VizMode: ${out.url ?? "(none)"}${out.video === undefined ? ". The page plays with no server: they can open it from disk or put it on any static host." : ""}${silent}`,
               ),
             ],
           };
@@ -1810,7 +1813,7 @@ export function registerTools(
           out.video === undefined
             ? `as a standalone web page of ${megabytes(out.bytes)} to ${out.file}. It plays with no server: the user can open it from disk or put it on any static host.`
             : `as a video to ${out.file}: ${describeVideo(out.video)}.`;
-        return { content: [text(`ok: wrote ${name} ${what}${also}`)] };
+        return { content: [text(`ok: wrote ${name} ${what}${also}${silent}`)] };
       } catch (err) {
         return {
           isError: true,
@@ -2325,8 +2328,33 @@ async function chunkBytes(
  * The owner's voice state, short, for a view's stamp: what the player
  * shows of it, so a view looks again when that changes.
  */
+/**
+ * What an export's answer adds where lines have no narration: an export
+ * narrates nothing, so they show captions, and how the user narrates
+ * them first. Nothing where every line is narrated.
+ */
+export function unnarratedNote(missing: number): string {
+  if (missing === 0) {
+    return "";
+  }
+  const lines = missing === 1 ? "1 line has" : `${missing} lines have`;
+  return ` ${lines} no narration, so ${missing === 1 ? "it shows" : "they show"} captions in it. To narrate ${missing === 1 ? "it" : "them"} first, the user presses "Narrate this story" under the captions button in the player, which says what it costs; then export again.`;
+}
+
 function voiceStamp(v: ViewerVoice): string {
-  return `${v.state[0]}${Math.floor(v.left / v.perMinute)}h${v.held}w${v.voicing}${v.buy ? "b" : ""}`;
+  const m = v.minutes;
+  const minutes =
+    m === undefined
+      ? ""
+      : `${m.state[0]}${Math.floor(m.left / m.perMinute)}${m.buy ? "b" : ""}`;
+  const narrating =
+    v.narrating === undefined
+      ? ""
+      : `n${v.narrating.done}/${v.narrating.total}`;
+  const why = Object.entries(v.why)
+    .map(([k, n]) => `${k[0]}${n}`)
+    .join("");
+  return `${v.speaks ? "s" : "q"}${v.missing}${why}c${v.characters}${narrating}${minutes}`;
 }
 
 /**
@@ -2592,6 +2620,35 @@ export function registerViewTools(
         at: new Date().toISOString(),
       } as ViewerEvent);
       return { content: [text("ok")] };
+    },
+  );
+  server.registerTool(
+    "scene_view_narrate",
+    {
+      title: "Narrate the story",
+      description:
+        "The owner asked, from the view, to narrate the story's lines that have none, spending their voice minutes.",
+      inputSchema: z.object({ session: z.string() }),
+      annotations: {
+        title: "Narrate the story",
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      _meta: hidden,
+    },
+    ({ session: id }) => {
+      // Only the session this server has open is the owner's to voice,
+      // and voicing it is the same request however often it is asked.
+      if (id !== sessions.current.record.id) {
+        return {
+          isError: true,
+          content: [text(`session ${id} is not open here`)],
+        };
+      }
+      const { voice } = sessions.current.narrateStory();
+      return { content: [text("ok")], structuredContent: { voice } };
     },
   );
   server.registerTool(

@@ -32,6 +32,7 @@ const VIEW_TOOLS = [
   "scene_view_chunk",
   "scene_view_event",
   "scene_view_report",
+  "scene_view_narrate",
   "scene_view_sharing",
   "scene_view_set_sharing",
   "scene_view_embed",

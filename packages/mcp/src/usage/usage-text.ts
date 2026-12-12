@@ -73,11 +73,12 @@ function storiesWords(chars: number): string {
  * 04:07:06.218Z-98942214: the model couldn't tell whether they would
  * ever be voiced), and what to tell the user: once in the conversation,
  * in a sentence, since the player says it too
- * (packages/site/design/upgrade/DECISIONS.md). A pause within the hour
- * ends with the story's alarm voicing them (usage-ops.ts's speechMeter);
- * a longer one, with the story's next opening or play after it
- * (Session.revoice). Where to get more is said only where the user can
- * buy.
+ * (packages/site/design/upgrade/DECISIONS.md). A pause for the hourly
+ * limit ends with the story's alarm voicing them (usage-ops.ts's
+ * speechMeter); lines left for want of minutes, or with narration off,
+ * are voiced only when the user asks, from the player's captions button
+ * (notebooks/costs.md, 2026-12-11). Where to get more is said only
+ * where the user can buy.
  */
 export function voicePaused(
   r: Refusal,
@@ -108,8 +109,10 @@ export function voicePaused(
             : r.buy
               ? "with the link"
               : "";
-      return `paused: the user's voice minutes are used up (${used}), so new lines show captions in the player. ${once}those lines are voiced the next time the story is opened or played. Tell the user once in this conversation, in one sentence beside your answer${told === "" ? "" : `, ${told}`}; don't repeat it in later replies, and keep building.`;
+      return `paused: the user's voice minutes are used up (${used}), so new lines show captions. ${once}new beats are narrated again, and the user can narrate these lines from the player's captions button. Tell the user once in this conversation, in one sentence beside your answer${told === "" ? "" : `, ${told}`}; don't repeat it in later replies, and keep building.`;
     }
+    case "off":
+      return `off: the user turned off "Narrate new beats" on their account, so new lines show captions and spend no voice minutes. They can narrate this story from the captions button in the player, or turn narration back on at ${accountUrl(site)}. Mention it only if the user asks why there is no voice; keep building.`;
     case "rate":
       return `paused for ${wait(r.until, now)}: narration was asked for faster than VizMode's hourly limit. New lines play with captions meanwhile, then are voiced on their own once it has room, in ${wait(r.until, now)}; nothing needs sending again.${month === undefined ? " Lines voiced already keep their voice." : ` ${capitalized(left(month))} left this month.`} Said once while it lasts; keep building.`;
   }
@@ -217,19 +220,6 @@ export function publishRefused(r: Refusal, now: number): string {
  */
 export function seriesWordsRefused(r: Refusal, now: number): string {
   return `You've sent ${count(r.limit)} stories and series to review in the last hour, VizMode's limit. Try again in ${wait(r.until, now)}.`;
-}
-
-/**
- * Why a published story still lacks voice, for its author on the site,
- * while voice is paused: gallery stories are always voiced.
- */
-export function publishUnvoiced(lines: string, r: Refusal): string {
-  switch (r.reason) {
-    case "minutes":
-      return `Gallery stories are always voiced, and ${lines} no voice. You're out of voice minutes${r.buy ? ": buy minutes on your account to voice it now, or" : ";"} publish it after the free minutes refill on ${day(r.until)}.`;
-    case "rate":
-      return `Gallery stories are always voiced, and ${lines} no voice yet. Voice is paused for a few minutes: publish it again shortly.`;
-  }
 }
 
 /**

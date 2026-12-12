@@ -761,6 +761,10 @@ function mine(
     audience: e.audience ?? "general",
     beats: e.beats,
     voiced: e.voiced,
+    narration:
+      e.lines === null || e.narrated === null
+        ? null
+        : { lines: e.lines, narrated: e.narrated },
     category: e.category,
     categoryChosen: e.categoryChosen,
     createdAt: new Date(e.listedAt ?? e.createdAt).toISOString(),

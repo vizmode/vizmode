@@ -135,6 +135,53 @@ export function MenuAction(props: MenuActionProps) {
   return <DropdownMenu.Item {...common}>{body}</DropdownMenu.Item>;
 }
 
+export interface MenuSwitchProps {
+  readonly icon?: ReactNode;
+  readonly checked: boolean;
+  readonly onCheckedChange: (on: boolean) => void;
+  /** A second line beneath, quieter: what it means as things stand. */
+  readonly hint?: ReactNode;
+  /** Waiting for its change to be taken: shown, and said. */
+  readonly busy?: boolean;
+  readonly children: ReactNode;
+}
+
+/**
+ * A line of a menu that is a setting, on or off: a checkbox item, as a
+ * screen reader hears it, drawn as the design system's switch. Pressing
+ * it changes the setting and leaves the menu open, so the person sees
+ * it take.
+ */
+export function MenuSwitch(props: MenuSwitchProps) {
+  const state = props.checked ? "checked" : "unchecked";
+  return (
+    <DropdownMenu.CheckboxItem
+      className="vm-menu-item"
+      data-switch=""
+      data-icon={props.icon === undefined ? undefined : ""}
+      checked={props.checked}
+      aria-busy={props.busy === true ? true : undefined}
+      onCheckedChange={(on) => {
+        if (props.busy !== true) {
+          props.onCheckedChange(on);
+        }
+      }}
+      onSelect={(e) => e.preventDefault()}
+    >
+      {props.icon}
+      <span className="vm-menu-text">
+        <span>{props.children}</span>
+        {props.hint !== undefined && (
+          <span className="vm-hint">{props.hint}</span>
+        )}
+      </span>
+      <span className="vm-switch" data-state={state} aria-hidden="true">
+        <span className="vm-switch-thumb" />
+      </span>
+    </DropdownMenu.CheckboxItem>
+  );
+}
+
 /** A menu's heading, or the heading of a group of its lines. */
 export function MenuLabel(props: { readonly children: ReactNode }) {
   return (

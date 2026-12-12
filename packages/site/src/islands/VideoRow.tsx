@@ -75,9 +75,11 @@ export interface VideoRowProps {
   readonly video: VideoDownload;
   /** In the fixtures, a rehearsal in place of making one (fixtures/video.ts). */
   readonly rehearsal?: Rehearsal;
+  /** What the video holds, beneath its name while nothing is under way. */
+  readonly holds: string;
 }
 
-export function VideoRow({ video, rehearsal }: VideoRowProps) {
+export function VideoRow({ video, rehearsal, holds }: VideoRowProps) {
   const job = useVideoJob(video);
   const busy = videoMaking() && job.state !== "making";
   // The focus follows what the person pressed: from the row to its
@@ -151,7 +153,7 @@ export function VideoRow({ video, rehearsal }: VideoRowProps) {
             ? job.message
             : busy
               ? "Another video is being made"
-              : "With its voice and captions"
+              : holds
       }
       {...(job.state === "failed" ? { hintTone: "attention" as const } : {})}
       end={

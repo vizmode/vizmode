@@ -23,7 +23,6 @@ import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
 import type { Audience, PlayFrame, ScriptFonts } from "@vizmode/scene";
 import { Player, createShaper, isUnloaded } from "@vizmode/scene";
 import { Narration } from "./audio.ts";
-import { hasCaptionedLine, pillOf } from "./minutes.ts";
 import type { Prefs } from "./prefs.ts";
 import { loadPrefs, savePrefs } from "./prefs.ts";
 import { mayTypeset } from "./chunks/parts.ts";
@@ -33,7 +32,7 @@ import { Playback } from "./playback.ts";
 import { Renderer } from "./renderer.ts";
 import { tooOld } from "./stale.ts";
 import { watch } from "./visibility.ts";
-import type { ShareAt, UpNext } from "./relay.ts";
+import type { CaptionsView, ShareAt, UpNext } from "./relay.ts";
 import type { ShareService } from "./share.ts";
 import { siteName } from "./share.ts";
 import type { Theme } from "./renderer.ts";
@@ -41,6 +40,9 @@ import type { SessionState, Source } from "./source.ts";
 import { captionFontsFrom } from "./ui/caption.ts";
 import { Overlay, PlayerBar } from "./ui/Chrome.tsx";
 import type { UiActions, UiState } from "./ui/store.ts";
+import { captionsForced } from "./ui/store.ts";
+import type { NarrationState, NarrationWho } from "./narration.ts";
+import { missingOf, otherVoiceOf } from "./narration.ts";
 import { SceneControls } from "./controls.ts";
 import type {
   Effect,
@@ -203,23 +205,26 @@ export interface ViewerOptions {
     open(at: ShareAt): void;
   };
   /**
-   * The owner's minutes sheet and Account page, by the site's page
-   * around the view (relay.ts): `open` asks it to open the sheet beside
-   * the pill, true if it did, as a phone's page does; `account` goes to
-   * Account's voice minutes. Without it, the view opens its own sheet,
-   * and the link as any other.
+   * The owner's captions popover and Account page, by the site's page
+   * around the view (relay.ts): `open` asks it to open the popover as
+   * its own sheet beside the button, true if it did, as a phone's page
+   * does; `account` goes to Account's voice minutes. Without it, the
+   * view opens its own popover, and the link as any other.
    */
-  readonly pageMinutes?: {
-    open(at: ShareAt): Promise<boolean>;
+  readonly pageCaptions?: {
+    open(
+      at: ShareAt,
+      view: CaptionsView,
+      onCaptions: (on: boolean) => void,
+    ): Promise<boolean>;
     account(): void;
   };
   /**
-   * Set in a view the sandbox sent (shell.ts), which voices nothing:
-   * while the story has lines without narration, the bar's pill says
-   * they play with captions, and its sheet's button opens `href`, the
-   * site's section on narration.
+   * Set in a view the hosted sandbox endpoint sent (shell.ts), which
+   * never voices: its captions popover offers no narration, only the
+   * story's page on the site, where the owner can narrate it.
    */
-  readonly captionsOnly?: { readonly href: string };
+  readonly sandbox?: boolean;
   /**
    * The story's video, made in this browser by the page around the view
    * (relay.ts's VideoHost), which Share then offers, and shows the
@@ -262,8 +267,9 @@ export function startViewer(o: ViewerOptions): void {
   /** The replies the session has opened, as of the last state read. */
   let replies: NonNullable<SessionState["replies"]> = [];
   /**
-   * The owner's voice state, as the server last said it (state reads,
-   * and its "voice" messages), which the bar's pill shows (showVoice).
+   * The story's narration, as the server last said it to its owner
+   * (state reads, and its "voice" messages), which the captions popover
+   * shows (showNarration). Null in a visitor's view.
    */
   let voice: ViewerVoice | null = null;
   /**
@@ -736,18 +742,37 @@ export function startViewer(o: ViewerOptions): void {
         show(playback);
       }
     },
-    minutesSheet: async (button) =>
-      o.pageMinutes === undefined
+    captionsSheet: async (button) =>
+      o.pageCaptions === undefined
         ? false
-        : o.pageMinutes.open({
-            right: Math.max(0, innerWidth - button.right),
-            bottom: Math.max(0, innerHeight - button.bottom),
-            width: button.width,
-            height: button.height,
-          }),
+        : o.pageCaptions.open(
+            {
+              right: Math.max(0, innerWidth - button.right),
+              bottom: Math.max(0, innerHeight - button.bottom),
+              width: button.width,
+              height: button.height,
+            },
+            {
+              captionsOn: store.get().captionsOn,
+              forced: captionsForced(store.get()),
+              narration: store.get().narration,
+            },
+            (on) => actions.setCaptions(on),
+          ),
+    narrate: async () => {
+      // Never from a sandbox view, whose server voices nothing either.
+      if (o.sandbox === true || source.narrate === undefined) {
+        return;
+      }
+      const now = await source.narrate();
+      if (now !== null) {
+        voice = now;
+        showNarration(playback);
+      }
+    },
     getMinutes: (href) => {
-      if (o.pageMinutes !== undefined) {
-        o.pageMinutes.account();
+      if (o.pageCaptions !== undefined) {
+        o.pageCaptions.account();
       } else if (openLink === undefined) {
         window.open(href, "_blank", "noopener");
       } else {
@@ -855,7 +880,9 @@ export function startViewer(o: ViewerOptions): void {
   createRoot(strip).render(createElement(PlayerBar, { store, actions }));
 
   // Space toggles playback, unless a control has the keyboard: a
-  // scene's button or clickable node takes Space as a press.
+  // scene's button or clickable node takes Space as a press. "c" turns
+  // captions on or off, as video players' do: the fast way, beside the
+  // captions button's popover, the one that shows.
   window.addEventListener("keydown", (e) => {
     const target = e.target as HTMLElement | null;
     const typing =
@@ -865,6 +892,16 @@ export function startViewer(o: ViewerOptions): void {
     if (e.key === " " && !typing) {
       e.preventDefault();
       actions.togglePlay();
+    } else if (
+      (e.key === "c" || e.key === "C") &&
+      !typing &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      captionsForced(store.get()) === null
+    ) {
+      e.preventDefault();
+      actions.setCaptions(!store.get().captionsOn);
     }
   });
 
@@ -1363,41 +1400,57 @@ export function startViewer(o: ViewerOptions): void {
   }
 
   /**
-   * The owner's voice minutes in the bar's pill, while they matter
-   * (minutes.ts's pillOf); in a view the sandbox sent, that lines play
-   * with captions, while any does (`captionsOnly`). In a
-   * conversation, only the latest view shows it, so it doesn't repeat
-   * down the conversation: the latest reply's, or the view pinned to the
-   * latest turn.
+   * The story's narration in the captions popover (narration.ts): who
+   * is looking, the owner's state of it from the server, and the lines
+   * with none, as this view counts them. The button wears its badge
+   * while lines lack narration or are being narrated, never for a
+   * visitor, and in a conversation only in the latest view, so it
+   * doesn't repeat down the conversation: the latest reply's, or the
+   * view pinned to the latest turn.
    */
-  function showVoice(p: Playback | undefined): void {
+  function showNarration(p: Playback | undefined): void {
     const latest =
       reply !== null
         ? replyOpen()
         : pinned === null || p === undefined || p.entries.at(-1)?.id === pinned;
-    const now = store.get().minutes;
-    if (o.captionsOnly !== undefined) {
-      const href = o.captionsOnly.href;
-      if (!latest || p === undefined || !hasCaptionedLine(p.entries)) {
-        if (now !== null) {
-          store.set({ minutes: null });
+    const who: NarrationWho =
+      o.sandbox === true ? "sandbox" : voice !== null ? "owner" : "visitor";
+    const on = new Set(p?.speaking ?? []);
+    let lines = 0;
+    let missing = 0;
+    for (const b of p?.entries ?? []) {
+      for (const l of b.lines) {
+        lines++;
+        if (l.audio === undefined && !on.has(`${b.id}/${l.id}`)) {
+          missing++;
         }
-      } else if (now?.pill !== "sandbox" || now.href !== href) {
-        store.set({ minutes: { pill: "sandbox", href } });
       }
-      return;
     }
-    const pill = latest ? pillOf(voice) : null;
-    if (pill === null || voice === null) {
-      if (now !== null) {
-        store.set({ minutes: null });
-      }
-    } else if (
-      now === null ||
-      now.pill !== pill ||
-      JSON.stringify(now.voice) !== JSON.stringify(voice)
-    ) {
-      store.set({ minutes: { pill, voice } });
+    const shared = store.get().share;
+    const next: NarrationState = {
+      who,
+      voice: who === "visitor" ? null : voice,
+      lines,
+      missing,
+      badge: false,
+      site:
+        o.share?.service === undefined ||
+        shared === null ||
+        shared.by === "asking"
+          ? null
+          : siteName(o.share.site),
+    };
+    const badged = {
+      ...next,
+      badge:
+        latest &&
+        who !== "visitor" &&
+        (missingOf(next) > 0 ||
+          otherVoiceOf(next) > 0 ||
+          next.voice?.narrating !== undefined),
+    };
+    if (JSON.stringify(store.get().narration) !== JSON.stringify(badged)) {
+      store.set({ narration: badged });
     }
   }
 
@@ -1737,7 +1790,7 @@ export function startViewer(o: ViewerOptions): void {
     for (const entry of added) {
       p.add(copy(entry), libraries.get(entry.library));
     }
-    showVoice(p);
+    showNarration(p);
   }
 
   /**
@@ -1972,7 +2025,7 @@ export function startViewer(o: ViewerOptions): void {
       }
       case "voice": {
         voice = m.voice;
-        showVoice(p);
+        showNarration(p);
         break;
       }
       case "speaking": {

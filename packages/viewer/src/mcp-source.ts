@@ -7,7 +7,7 @@
  */
 
 import type { App } from "@modelcontextprotocol/ext-apps";
-import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
+import type { ViewerEvent, ViewerMessage, ViewerVoice } from "@vizmode/core";
 import type { ShareService, Sharing } from "./share.ts";
 import {
   Refused,
@@ -293,6 +293,24 @@ export class McpSource implements Source {
         }),
       ]).finally(() => clearTimeout(timer));
     });
+  }
+
+  /** The owner asks the server to narrate the story (Source.narrate). */
+  async narrate(): Promise<ViewerVoice | null> {
+    const r = await this.#app.callServerTool({
+      name: "scene_view_narrate",
+      arguments: { session: this.#session },
+    });
+    if (r.isError === true) {
+      throw new Error(
+        "The story couldn’t be narrated just now. Try again in a moment.",
+      );
+    }
+    const voice = (r.structuredContent as { voice?: ViewerVoice } | undefined)
+      ?.voice;
+    // The next look for changes, soon, follows it as it is made.
+    this.expect(true);
+    return voice ?? null;
   }
 
   report(message: string): void {

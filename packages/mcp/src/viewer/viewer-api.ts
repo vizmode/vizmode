@@ -43,7 +43,7 @@ export interface ExplainerSummary {
 }
 
 const API =
-  /^\/api\/sessions\/([\w-]+)(?:\/(live|assets\/(.+)|export\.html|export\.mp4|poster\.png))?$/;
+  /^\/api\/sessions\/([\w-]+)(?:\/(live|narrate|assets\/(.+)|export\.html|export\.mp4|poster\.png))?$/;
 
 /** Whether a path is the viewer API's. */
 export function isApiPath(path: string): boolean {
@@ -162,6 +162,17 @@ export async function serve(
   const ref = { storyId };
   if (part === undefined) {
     return json(await StoryClient.viewerState(env, ref, person));
+  }
+  if (part === "narrate") {
+    // The owner's request to narrate the story, which spends their
+    // minutes: a POST from the viewer's own page, never another site's.
+    if (request.method !== "POST") {
+      throw new HttpError(405, "narration is asked for with POST");
+    }
+    if (request.headers.get("origin") !== appOrigin) {
+      throw new HttpError(403, "narration is asked for from its own page");
+    }
+    return json({ voice: await StoryClient.narrate(env, ref, person) });
   }
   if (part === "live") {
     if (request.headers.get("origin") !== appOrigin) {

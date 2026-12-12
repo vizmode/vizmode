@@ -153,9 +153,14 @@ export interface SpeechMeter {
   /**
    * Asked once as a beat's narration starts, with the characters its
    * lines without audio would take (speechCharacters): how many may be
-   * voiced now.
+   * voiced now. `asked` is narration the owner asked for by hand
+   * (Session.narrateStory, or a download that needs the voice), which
+   * their "Narrate new beats" being off does not hold back.
    */
-  admit(characters: number): Promise<SpeechGrant>;
+  admit(
+    characters: number,
+    options?: { readonly asked?: boolean },
+  ): Promise<SpeechGrant>;
   /**
    * The readout's voice line for the model: why new lines are not voiced
    * now and what the user can do, or how many minutes of voice are left
@@ -171,11 +176,6 @@ export interface SpeechMeter {
   minutes?(): VoiceMinutes | undefined;
   /** Asks where they stand afresh, as a view of the story opening does. */
   refresh?(): Promise<void>;
-  /**
-   * Asks again whether a pause for want of minutes still stands, as a
-   * play does: minutes bought or refilled since lift it.
-   */
-  recheck?(): Promise<void>;
 }
 
 /**
@@ -205,34 +205,67 @@ export interface VoiceMinutes {
 }
 
 /**
- * The owner's voice minutes as their story's player shows them: where
- * they stand, and what of this story waits on them. Given only to the
- * owner's own views; a visitor's never carry it.
+ * Why a line has no narration, as the story keeps it on the line
+ * (LineEntry.unnarrated), so the player can say why and nothing voices
+ * it behind the owner's back (notebooks/costs.md, 2026-12-11):
+ *
+ * - `out`: the owner's voice minutes ran out;
+ * - `off`: the owner's "Narrate new beats" was off;
+ * - `sandbox`: committed through the hosted sandbox endpoint, which
+ *   never voices;
+ * - `none`: the host had no voice, as a local install without a
+ *   speech key;
+ * - `failed`: its speech failed, or waited on the hourly limit: the
+ *   one reason VizMode voices it again on its own.
+ *
+ * Only new beats are voiced without being asked. A line marked any
+ * other way is voiced only when the owner asks (Session.narrateStory).
  */
-export interface ViewerVoice extends VoiceMinutes {
+export type Unnarrated = "out" | "off" | "sandbox" | "none" | "failed";
+
+/**
+ * The story's narration as its owner's player shows it: the lines with
+ * none, why, what narrating them would take, and a request to narrate
+ * it under way. Given only to the owner's own views; a visitor's never
+ * carry it.
+ */
+export interface ViewerVoice {
+  /** Whether this host makes speech for the view's requests. */
+  readonly speaks: boolean;
+  /** Lines with no narration and none on its way. */
+  readonly missing: number;
   /**
-   * Lines of this story waiting for narration: those with no voice yet,
-   * playing with captions, and those narrated in a voice other than the
-   * story's (`otherVoice`), playing in the voice that made them.
+   * Of them, how many for each reason; `unknown` for lines committed
+   * before reasons were kept.
    */
-  readonly held: number;
+  readonly why: Readonly<Partial<Record<Unnarrated | "unknown", number>>>;
   /**
-   * Of `held`, the lines narrated in a voice other than the story's, as
-   * after its voice changed; absent for none. They are never voiced
-   * again on their own, only when the owner asks.
+   * Lines narrated in a voice other than the story's, as after its voice
+   * changed; absent for none. They play, in the voice that made them,
+   * and are narrated again in the story's only when the owner asks.
    */
   readonly otherVoice?: number;
   /**
-   * Lines of this story without voice when it was opened or played,
-   * being voiced now.
+   * What narrating the lines with none, and those in another voice,
+   * would send the voice, in characters.
    */
-  readonly voicing: number;
+  readonly characters: number;
+  /** The owner's request to narrate the story, while it is under way. */
+  readonly narrating?: { readonly done: number; readonly total: number };
+  /** The owner's voice minutes, where the host meters them and knows them. */
+  readonly minutes?: VoiceMinutes;
 }
 
 /** What a meter admitted for one beat's narration. */
 export interface SpeechGrant {
   /** How many characters may be voiced, at most those asked. */
   readonly characters: number;
+  /**
+   * Why fewer were admitted than asked, as the lines left out keep it:
+   * `out` of minutes, narration `off`, or `failed`, for a limit that
+   * passes on its own. Absent when all were admitted.
+   */
+  readonly held?: "out" | "off" | "failed";
   /** Told the characters of each line as it is voiced. */
   voiced(characters: number): void;
   /** Told once the beat's speech is over, so what went unspoken is given back. */
@@ -306,6 +339,13 @@ export interface Host {
   readonly shaper?: Shaper;
   /** Null when no speech service is configured: viewers show captions. */
   readonly tts: TTSProvider | null;
+  /**
+   * Set for a request through the hosted sandbox endpoint, which never
+   * voices (its tts is null): the lines it commits are kept as made
+   * there (Unnarrated `sandbox`), and the views watching the story are
+   * told nothing of voice from it.
+   */
+  readonly sandbox?: boolean;
   /**
    * The voices a story may be told in, and the default for a story that
    * names none: VizMode's catalog (voices.ts's VOICES) unless given. A

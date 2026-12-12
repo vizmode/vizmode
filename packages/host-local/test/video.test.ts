@@ -337,7 +337,7 @@ void suite("exporting a story as video", { skip }, () => {
     );
   });
 
-  void test("speaks what was never spoken before drawing", async () => {
+  void test("narrates nothing: lines never spoken stay captioned, with a voice to hand", async () => {
     const s = await story(null);
     assert.ok(
       s.record.beats.every((b) => b.lines.every((l) => l.audio === undefined)),
@@ -352,7 +352,9 @@ void suite("exporting a story as video", { skip }, () => {
       width: 640,
       fps: 8,
     });
-    assert.deepEqual([video.voiced, video.lines], [4, 4]);
+    // Spending voice is the owner's choice, made in the player
+    // (notebooks/costs.md, 2026-12-11).
+    assert.deepEqual([video.voiced, video.lines], [0, 4]);
   });
 
   void test("stops when cancelled, leaving nothing behind", async () => {

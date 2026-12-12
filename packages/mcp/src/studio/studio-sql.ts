@@ -8,6 +8,7 @@ import migration0005 from "../../migrations/studio/0005-pages.sql";
 import migration0006 from "../../migrations/studio/0006-credit.sql";
 import migration0007 from "../../migrations/studio/0007-listed.sql";
 import migration0008 from "../../migrations/studio/0008-credit-checked.sql";
+import migration0009 from "../../migrations/studio/0009-narration.sql";
 import type { StoryListing } from "@vizmode/core/hosted";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
@@ -27,13 +28,15 @@ const studioMigrations: readonly Migration[] = [
     name: "credit-checked",
     sql: migration0008,
   },
+  { aspect: "studio", version: 9, name: "narration", sql: migration0009 },
 ];
 
 const STUDIO_COLUMNS =
   "studioId, createdAt, captionsOn, muted, credit, creditChecked";
 const EXPLAINER_COLUMNS =
   "studioId, storyId, title, beats, description, audience, category, " +
-  "categoryChosen, voiced, opening, createdAt, updatedAt, listedAt";
+  "categoryChosen, voiced, opening, createdAt, updatedAt, listedAt, " +
+  "lines, narrated";
 const CONVERSATION_COLUMNS =
   "studioId, conversationId, storyId, views, client, createdAt, updatedAt";
 
@@ -282,7 +285,7 @@ function updateExplainer(
     sql,
     "UPDATE Explainer SET title = ?, beats = ?, description = ?, " +
       "audience = ?, category = ?, categoryChosen = ?, voiced = ?, " +
-      "opening = ?, updatedAt = ?, " +
+      "opening = ?, lines = ?, narrated = ?, updatedAt = ?, " +
       "listedAt = coalesce(listedAt, CASE WHEN ? > 0 THEN ? END) " +
       "WHERE studioId = ? AND storyId = ? RETURNING " +
       EXPLAINER_COLUMNS,
@@ -294,6 +297,8 @@ function updateExplainer(
     explainer.categoryChosen ? 1 : 0,
     explainer.voiced ? 1 : 0,
     explainer.opening,
+    explainer.lines,
+    explainer.narrated,
     now,
     explainer.beats,
     now,

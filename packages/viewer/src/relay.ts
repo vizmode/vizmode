@@ -25,10 +25,11 @@
  * events and reports; and one of its player's own: a chunk of the
  * player by its file name, which the page fetches from its own origin
  * (fetchChunk). A page with a share sheet of its own opens it when the
- * player's Share asks (ShareAt); one that opens the owner's minutes
- * sheet itself, on a phone, opens it when the player's minutes pill
- * asks, worded from the voice state it relayed, never from what the
- * frame says; and a page that may fills its window with the frame when
+ * player's Share asks (ShareAt); one that opens the owner's captions
+ * popover as its own sheet, on a phone, opens it when the player's
+ * captions button asks, its narration worded from the state it relayed,
+ * never from what the frame says, which gives only the switch's state
+ * and how many lines the story has (CaptionsView); and a page that may fills its window with the frame when
  * the player's Fullscreen asks, where the browser has no fullscreen of
  * an element (FillHost). The same relay plays a finished story, a
  * shared or published one, from a ContentSource (content-source.ts), so
@@ -39,6 +40,7 @@ import type { ViewerEvent, ViewerMessage, ViewerVoice } from "@vizmode/core";
 import type { SafeInsets } from "./fullscreen.ts";
 import { safeInsetsOf } from "./fullscreen.ts";
 import { PictureUrls } from "./pictures.ts";
+import type { NarrationState } from "./narration.ts";
 import type { Picture, SessionState, Source } from "./source.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
 
@@ -70,7 +72,8 @@ type Op =
   | "video-stop"
   | "share-able"
   | "share"
-  | "minutes"
+  | "captions"
+  | "narrate"
   | "account"
   | "fill-able"
   | "fill"
@@ -117,7 +120,32 @@ type Live =
       readonly event: "fill";
       readonly filling: boolean;
       readonly insets: SafeInsets;
+    }
+  | {
+      readonly kind: typeof LIVE;
+      readonly event: "captions";
+      readonly on: boolean;
     };
+
+/**
+ * What the player's captions popover shows as it opens (CaptionsPanel),
+ * which the page's own sheet of it, on a phone, starts from.
+ */
+export interface CaptionsView {
+  readonly captionsOn: boolean;
+  readonly forced: "silent" | "muted" | null;
+  readonly narration: NarrationState;
+}
+
+/**
+ * The page's hold on the framed player's captions popover, while its
+ * own sheet of it is open: captions on or off, and the owner's request
+ * to narrate the story, whose answer the player hears too.
+ */
+export interface CaptionsControl {
+  setCaptions(on: boolean): void;
+  narrate(): Promise<void>;
+}
 
 /**
  * The page's side of a video of the story, which it makes in a hidden
@@ -184,6 +212,42 @@ export function shareAtOf(value: unknown): ShareAt | null {
     pressedAt > 0
     ? { right, bottom, width, height, pressedAt }
     : { right, bottom, width, height };
+}
+
+/**
+ * A CaptionsView from what the frame sent, or null for anything else.
+ * Of its narration, only how many lines the story has and lack
+ * narration are the frame's word, which can say nothing but that; the
+ * page words the rest from the state it relayed itself.
+ */
+export function captionsViewOf(value: unknown): CaptionsView | null {
+  if (value === null || typeof value !== "object") {
+    return null;
+  }
+  const { captionsOn, forced, narration } = value as Record<string, unknown>;
+  const n = (narration ?? {}) as Record<string, unknown>;
+  const count = (v: unknown): number =>
+    typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 1_000_000
+      ? v
+      : 0;
+  if (
+    typeof captionsOn !== "boolean" ||
+    !(forced === null || forced === "silent" || forced === "muted")
+  ) {
+    return null;
+  }
+  return {
+    captionsOn,
+    forced,
+    narration: {
+      who: "owner",
+      voice: null,
+      lines: count(n.lines),
+      missing: count(n.missing),
+      badge: false,
+      site: null,
+    },
+  };
 }
 
 /**
@@ -288,6 +352,7 @@ export class RelaySource implements Source {
   #onLost: (() => void) | null = null;
   #onVideo: ((video: PlayerVideo) => void) | null = null;
   #onFill: ((filling: boolean, insets: SafeInsets) => void) | null = null;
+  #onCaptions: ((on: boolean) => void) | null = null;
   /** The pictures' blob: URLs, kept while the frame may draw them. */
   readonly #pictures = new PictureUrls();
 
@@ -320,6 +385,8 @@ export class RelaySource implements Source {
             this.#onVideo?.(data.video);
           } else if (data.event === "fill") {
             this.#onFill?.(data.filling, safeInsetsOf(data.insets));
+          } else if (data.event === "captions") {
+            this.#onCaptions?.(data.on);
           } else {
             this.#onMessage?.(data.message);
           }
@@ -480,12 +547,28 @@ export class RelaySource implements Source {
   }
 
   /**
-   * Asks the page around the frame to open the owner's minutes sheet
-   * beside the pill at `at`, as a phone's page does: true if it did,
-   * false where the player opens its own.
+   * Asks the page around the frame to open the owner's captions popover
+   * as its own sheet beside the button at `at`, as a phone's page does,
+   * from `view`, what the player's popover would show: true if it did,
+   * false where the player opens its own. From then on `onCaptions`
+   * hears the captions switch turned there.
    */
-  async minutes(at: ShareAt): Promise<boolean> {
-    return (await this.#call<unknown>("minutes", at)) === true;
+  async captions(
+    at: ShareAt,
+    view: CaptionsView,
+    onCaptions: (on: boolean) => void,
+  ): Promise<boolean> {
+    this.#onCaptions = onCaptions;
+    return (await this.#call<unknown>("captions", at, view)) === true;
+  }
+
+  /**
+   * The owner asks to narrate the story: the page around the frame,
+   * which holds the session's source, asks the server (Source.narrate).
+   */
+  async narrate(): Promise<ViewerVoice | null> {
+    const v = await this.#call<ViewerVoice | null>("narrate");
+    return typeof v === "object" ? v : null;
   }
 
   /** Asks the page around the frame to go to the Account page's minutes. */
@@ -692,12 +775,19 @@ export function serveRelay(
      */
     readonly share?: (at: ShareAt) => void;
     /**
-     * Opens the page's own minutes sheet beside the pill where the frame
-     * says it is, from the owner's voice state as the page last relayed
-     * it, if the page takes it now (a phone's): true if it did. Without
-     * it, the player opens its own.
+     * Opens the page's own sheet of the captions popover beside the
+     * button where the frame says it is, from what the player's popover
+     * would show and the owner's narration as the page last relayed it,
+     * if the page takes it now (a phone's): true if it did. Without it,
+     * the player opens its own. `control` turns the player's captions
+     * and narrates the story while the sheet is open.
      */
-    readonly minutes?: (at: ShareAt, voice: ViewerVoice | null) => boolean;
+    readonly captions?: (
+      at: ShareAt,
+      view: CaptionsView,
+      voice: ViewerVoice | null,
+      control: CaptionsControl,
+    ) => boolean;
     /** The owner's voice state, each time the page relays a new one. */
     readonly onVoice?: (voice: ViewerVoice | null) => void;
     /**
@@ -738,6 +828,22 @@ export function serveRelay(
   let port: MessagePort | null = null;
   const post = (m: Answer | Live, transfer: Transferable[] = []) =>
     port?.postMessage(m, transfer);
+  /** The page's sheet's hold on the player's captions and narration. */
+  const control: CaptionsControl = {
+    setCaptions: (on) => post({ kind: LIVE, event: "captions", on }),
+    narrate: async () => {
+      const now = (await source.narrate?.()) ?? null;
+      if (now !== null) {
+        heard(now);
+        // The player hears it as it would from the server.
+        post({
+          kind: LIVE,
+          event: "message",
+          message: { type: "voice", voice: now },
+        });
+      }
+    },
+  };
   const answer = async (call: Call): Promise<void> => {
     try {
       switch (call.op) {
@@ -799,14 +905,24 @@ export function serveRelay(
         case "fill":
           o.fill?.set(call.args[0] === true);
           return;
-        case "minutes": {
+        case "captions": {
           const at = shareAtOf(call.args[0]);
+          const view = captionsViewOf(call.args[1]);
           post({
             kind: CALL,
             id: call.id,
             ok: true,
-            value: at !== null && o.minutes?.(at, voice) === true,
+            value:
+              at !== null &&
+              view !== null &&
+              o.captions?.(at, view, voice, control) === true,
           });
+          return;
+        }
+        case "narrate": {
+          const now = (await source.narrate?.()) ?? null;
+          heard(now ?? voice);
+          post({ kind: CALL, id: call.id, ok: true, value: now });
           return;
         }
         case "account":

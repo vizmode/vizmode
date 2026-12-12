@@ -372,6 +372,14 @@ export interface MyStory {
    */
   readonly voiced: boolean | null;
   /**
+   * Its lines, and of them those narrated, which its page says ("9 of 12
+   * lines narrated"); null where the service can't say yet.
+   */
+  readonly narration: {
+    readonly lines: number;
+    readonly narrated: number;
+  } | null;
+  /**
    * The story's category, which the model sets for every story as it
    * sets the title, so the share sheet can offer it already chosen;
    * null until it has. The person may choose another (setCategory, or

@@ -433,6 +433,9 @@ export class PersonDomain extends DurableObject<Env> {
   async admitWork(personId: string, work: Work): Promise<Admission> {
     if (
       work?.kind === "voice" &&
+      // Voice that "Narrate new beats" refuses buys nothing.
+      (work.asked === true ||
+        CreditsOps.narratesNew({ context: this.#usage(personId) })) &&
       CreditsOps.topUpDue(
         { context: this.#usage(personId) },
         Date.now(),
@@ -682,6 +685,17 @@ export class PersonDomain extends DurableObject<Env> {
     }
     this.#topUpSoon(personId);
     return { ok: true, credits: this.creditsOf(personId) };
+  }
+
+  /**
+   * "Narrate new beats" turned on or off, as the person set it on their
+   * account; answers their minutes and the rest of Account as they then
+   * stand. Not limited as buying is: it spends nothing.
+   */
+  setNarrateNew(personId: string, on: boolean): Credits.View {
+    const context = this.#usage(personId);
+    CreditsOps.setNarrateNew({ context }, (on as unknown) === true, Date.now());
+    return this.creditsOf(personId);
   }
 
   /**

@@ -14,7 +14,6 @@ import type {
   SpeechMeter,
   Speech,
   TTSProvider,
-  VoiceMinutes,
 } from "@vizmode/core";
 import { Session, speechCharacters } from "@vizmode/core";
 import { loadShaper } from "../src/fonts.ts";
@@ -146,7 +145,7 @@ void suite("metered speech", () => {
     // It names the lines waiting for voice, as scene_get reads it.
     assert.ok(
       readout.includes(
-        "\nvoice: not voiced yet: b1 l1, l2, l3; b2 l1 (voice is paused). They play with captions until then, and are voiced on their own once voice resumes, when the pause's own voice line says. Nothing needs to be sent or committed again.\n",
+        "\nvoice: no narration: b1 l1, l2, l3; b2 l1 (voice is paused, as its own voice line says). They play with captions, and VizMode does not voice them later on its own: the user can narrate the story from the captions button in the player. Nothing needs to be sent or committed again.\n",
       ),
       readout,
     );
@@ -217,70 +216,6 @@ void suite("metered speech", () => {
     await again.speech("b1");
     assert.deepEqual(meter.asked, []);
     assert.ok(r.ok && !r.snapshot.includes("\nvoice:"));
-  });
-
-  void test("the owner's voice state: lines held while out, voiced as the story opens once minutes come, then nothing", async () => {
-    const tts = new Recorder();
-    // A ledger of characters, which the meter spends and a grant fills.
-    let left = 28;
-    const meter = new TestMeter((asked) => {
-      const granted = Math.min(asked, left);
-      left -= granted;
-      return granted;
-    });
-    const state = (): VoiceMinutes => ({
-      state: left <= 0 ? "out" : "low",
-      left,
-      free: left,
-      allowance: 860,
-      perMinute: 860,
-      refillsAt: "2027-01-01T00:00:00.000Z",
-      buy: true,
-      stories: 0,
-      account: "https://vizmode.ai/account#minutes",
-    });
-    const channel = new NullChannel();
-    const id = `meter${++counter}`;
-    const s = await Session.open(id, {
-      ...localHost({ session: id, shaper, channel, tts, root }),
-      meter: Object.assign(meter, {
-        minutes: state,
-        refresh: () => {
-          // Minutes came: the pause no longer stands.
-          meter.reason = left > 0 ? undefined : meter.reason;
-          return Promise.resolve();
-        },
-      }),
-    });
-    await s.submit(BEAT);
-    await s.speech("b1");
-    // Out, with the beat's third line showing captions.
-    assert.deepEqual(
-      {
-        state: s.voice()?.state,
-        held: s.voice()?.held,
-        voicing: s.voice()?.voicing,
-      },
-      { state: "out", held: 1, voicing: 0 },
-    );
-    const told = () =>
-      channel.sent.filter((m) => m.type === "voice").map((m) => m.voice);
-    assert.equal(told().at(-1)?.state, "out");
-    // Minutes come, and the story opens: the held line is being voiced,
-    // then voiced, and nothing is held.
-    left = 860;
-    const opening = await s.opened();
-    assert.equal(opening?.state, "low");
-    await s.speech("b1");
-    assert.deepEqual(tts.spoken.at(-1), LINES[2]);
-    assert.ok(
-      told().some((v) => v?.voicing === 1),
-      "said while being voiced",
-    );
-    assert.deepEqual(
-      { held: s.voice()?.held, voicing: s.voice()?.voicing },
-      { held: 0, voicing: 0 },
-    );
   });
 
   void test("without a meter every line is voiced, and the readout has no voice line", async () => {

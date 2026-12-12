@@ -83,6 +83,33 @@ export function beats(n: number): string {
 }
 
 /**
+ * How much of the story is narrated, as its owner's page says it:
+ * "Narrated", "9 of 12 lines narrated", or "Captions only"; for a story
+ * whose counts its studio was not yet told, "Narrated" or "Not all
+ * narrated". Null where nothing is known, or the story says nothing.
+ */
+export function narrationWords(
+  story: Pick<MyStory, "voiced" | "narration">,
+): string | null {
+  const n = story.narration;
+  if (n === null) {
+    return story.voiced === null
+      ? null
+      : story.voiced
+        ? "Narrated"
+        : "Not all narrated";
+  }
+  if (n.lines === 0) {
+    return null;
+  }
+  return n.narrated >= n.lines
+    ? "Narrated"
+    : n.narrated === 0
+      ? "Captions only"
+      : `${n.narrated} of ${n.lines} lines narrated`;
+}
+
+/**
  * A story's name, or what stands in for one it lacks: what it says
  * first, or, for a story that says nothing, "Untitled story".
  */
