@@ -2975,3 +2975,75 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 **The site's series page after the merge (2026-12-11).** A run of the hosted e2e `series-owner.e2e.ts` on `change-sets-merged` was reported failing 4 of 5: on the series' page, More showed only "Remove from series…" where "Move down" was expected, read as Add stories not adding. The suspect was the deletion of scene_series_change's add and remove from `core/src/series.ts`. Neither holds:
 - **The site never reached that code.** Add stories and Remove from series post to `/mine/series/<page>` (`site/src/pages/mine/series/[page].ts`, `add` and `remove`), which call the story service's `placeStory`, then `site/site-series.ts` `placeStory`, the studio's `placeStory` and `SeriesOps.placeRows`. `seriesChange` is called from one place, `core/src/tools.ts`, the tool. The merge changed nothing in `mcp/src/series`, `mcp/src/site`, `mcp/src/studio` or the site's islands; the removed `leaveAny`, `scrub` and the add and remove branches had no other caller. Nothing was restored.
 - **It does not reproduce.** On a fresh `pnpm build` of fd8b9e93, the e2e alone passed 5 of 5 three times in a row, and three copies run at once passed 5 of 5 each. The series unit tests (core, host-local, and mcp's series*.test.ts with security.test.ts) passed 57 of 57; check and lint exit 0. The failing run was most likely against a stale build, a dist from before the merge, or a build still being written. Its log was not kept, so this can't be confirmed.
+
+## UnitChart: a count drawn as units, seats, squares, discs or samples, that never move as the count grows (#203; 2026-12-12)
+
+The issue: three of the twelve hand-built stories drew units by hand. One was a 435-seat hemicycle with yea, nay and a cloture threshold, one coins rising against a threshold, one electron hits building a pattern. Branch `worktree-agent-ae7ba46c463b62f51`, from fc177379. The name and prop shape were the coordinator's. Two corrections came mid-task: the threshold takes Bar's shape exactly, and the fourth arrangement is "sampled", since `Scatter` already names something else.
+
+**Three subjects** (PLAN.md, "What belongs in the standard library"): a unit chart is a form, the count you see one by one. It serves seat charts (a chamber, a board, a jury), stacks and jars of units (savings, doses, a budget against a limit) and samples from a distribution (hits on a screen, a Galton board, a histogram building up). All four arrangements were drawn (below).
+
+**The prop shape.** `n` (a param; fractional while it moves), `arrangement` ("hemicycle" | "grid" (default) | "stack" | "sampled"), `groups: [{count, color?, name?, label?}]` filled in order, `total`, `threshold`, and for sampled `distribution` (a density in x over `x`, default [-3, 3]), `seed` and `bins`. Also `width`, `height`, `per` (units to a row or a stack), `color` (units past every group), `empty`, `labels` and `size`.
+- **`total` is what holds identity.** Places are laid out for `total` units, by default the groups' counts, so drawing more units adds them and moves none, and the node's box holds still at any count. Without it a growing `n` would relay the chamber each frame. The guide says to give it whenever `n` grows.
+- **`name` keys a group and `label` shows it**, `name` doing both when it is a word, as Bar's bars do. A name with a space is refused, pointing to `"label"`. Reserved names (the chart's own keys, `unitN`, `thresholdN`) and duplicates are refused.
+- **`threshold` is Bar's** (`stages.ts` now exports `thresholdProp`, `thresholdList` and `THRESHOLD_STYLE`, and Bar uses them): a count, `{value, label?, color?}`, or a list, keyed `threshold` or `threshold1`, ….
+
+**Layouts** (`unit-chart.ts`):
+- **Hemicycle:** the standard parliament layout. Rows run on arcs from 0.4 of the outer radius, as few rows as hold every seat at a pitch. Each row takes seats in proportion to its length, by largest remainder. All seats are then sorted by angle, left to right, inner row first on ties, so unit k is the k-th seat by angle and a group is a wedge. 435 seats make 12 rows.
+- **Grid:** squares in rows of `per` (by default a round 5, 10, 20, 25, 50 or 100, rows no more than columns), filled from the bottom row up, rising.
+- **Stack:** discs in stacks of `per` (one stack up to 40), seen a little from above. Each disc's edge is a band from its bottom rim to its face's rim. A disc on top covers the one below's face, so only each stack's top disc draws its face.
+- **Sampled:** a density sampled to 1,024 cells and drawn by inverse CDF from `ctx.random(seed)`, two draws per unit. Unit k is always the k-th draw, so it stands in one place at every `n` and every `total`. Strewn, the second draw is its height. With `bins`, unit k settles on the units already in its bin, `m` across, as few as let the tallest bin stand in `height`, inside a margin so bins read apart. A pile depends only on earlier samples, so it too only grows.
+- **The top unit eases in:** a dot or square grows from its center (smoothstep), and a disc drops onto its stack from four thicknesses up. Both fade in over the first two thirds.
+
+**What a frame costs.** A moving `n` redraws every unit each frame, and the check weighs that by the numbers drawn (#199). The first cut keyed each unit as its own filled circle, 26 numbers a unit plus its style. The 435-seat chamber was then 13,179 numbers, 4.2 ms on a mid phone, over the 4 ms budget, and 2,000 samples were 8.3 ms. Now:
+- **Each group is one path of short strokes**, one subpath of 8 numbers per unit, with round caps for a dot and butt caps for a square, `scaleWidth` so it scales with the node. The chamber is now well under budget, with no warning.
+- **A pile's column is one dotted stroke**, its dashes a pitch apart, so 600 or 2,000 piled samples cost a few hundred numbers. The check's dash lint holds such dots to its least period, 0.06. A pile packed finer than that is drawn unit by unit instead, with a warning that names the `height` that would space it.
+- **2,000 strewn samples are still 16,007 numbers, 5.1 ms,** and the check says so. Eight numbers is the floor for a dot at an arbitrary place, and the warning is true. The guide says about 1,500 dots keep a phone smooth.
+- So **units are anchors, not keyed elements:** `unit1` … `unitN` (with `indexed: {unit: "unit"}` for `@chart.unit(k)`), in scene space for a Connector, Callouts or an expression. A focus or pulse on one rings it, as on any anchor. Groups stay keyed, so a focus on a group dims the rest and a pulse swells it. A parts listing (`parts.ts`'s `listParts`) gave every anchor, which for 2,000 units is about 40,000 characters, so a numbered run of anchors is now given by its ends, `unit1 -2.9,-1.4 … unit435 2.9,-1.4 (435)`, as keyed runs already were. A Duct's `at` anchors list shorter too.
+
+**Thresholds.**
+- **Grid:** the line runs across between rows. A count partway along a row steps round it, so every unit below the count is below the line.
+- **Stack:** the line runs across the stack the count reaches, at its level, and on to the label beside the chart.
+- **Both:** the label stands beside the chart, level with its line. Labels there, group names and thresholds together, are spread apart in order where they would meet. A clear band in the page's color runs beneath each line (`backing`), so a dashed line over discs reads in both themes.
+- **Hemicycle:** the first cut was one radial line at the mean angle, and with a backing it sliced through seats, since a wedge's edge is ragged row by row. Now the mark runs out between the seats taken and those left, row by row (`seatBoundary`), crossing no seat, narrowed to the gap. Its label stands past its outer end, aligned away from it.
+- **Group labels on a hemicycle** stand past the arc at their wedge's middle, turned toward the wedge's far side while they would meet a threshold's label. One with no room is left out with a warning.
+- **Sampled:** a sampled chart refuses a threshold, since a count has no place on it.
+
+**Errors teach,** each by prop: no `n`, groups or `total`; more than 5,000 units (let one stand for several, or use Bar or Plot); counts past `total`; duplicate, reserved or spaced names; an unknown key in a group (strict, so `"colour"` is never dropped silently); a sampled chart without a distribution, or a distribution elsewhere; a density 0 everywhere, or one that reads what isn't a param. Warnings: `n` past `total` (naming the total to give), below 0, `per`, `bins` or `height` given where they do nothing, a density below 0, a pile too fine, `empty` on a stack.
+
+**Pictures**, drawn with the CLI in a temporary home made by `host-local/test/temp.ts` (VIZMODE_TTS=off), every one in both themes, in the session scratchpad `i203/`:
+- `house-*`: 435 seats, yea 290 and nay 145, cloture at 290, `cast` animated 0 to 435. Frames at 150 (and 150.5, a seat easing in) show the wedge sweeping left to right over faint empty seats.
+- `coins-*`: 30 discs stacking to a 24 threshold, with frames at 17.5 (one dropping) and films in both themes.
+- `slits-*`: 2,000 hits strewn by `cos(4x)^2 exp(-x^2/2)`, at 50 and 2,000, with films in both themes.
+- `pile-*`: 600 samples of a normal in 30 bins, the first 100 a group of their own and focused.
+- `grid-*`: 100 answers in three groups with labels, a threshold at 50, a stepped one at 57, 43.5 with a square growing, and a focus ringing unit 50.
+
+What reading them changed:
+- the hemicycle's threshold slicing seats (above);
+- the stack's threshold lost on the discs, hence the backing;
+- empty places as 26-number rings, now faint dabs at 0.3;
+- the pile's bins running together, hence the margin;
+- strewn heights shifting with `total`, since the dot's size entered them; now only the box grows by the radius.
+
+**Docs.** The diagrams guide gains a part, `diagrams/counts` (section COUNTS AS UNITS, 4,147 characters with UnitChart's full props): arrangements, `total`, thresholds, sampling, parts and anchors, and the cost of a moving count. The diagrams guide's line names unit charts. The manual's index gains UnitChart's line (n, arrangement, groups{count,color}). That is paid for in full, the manual going from 44,964 to 44,976 characters, by cutting index phrases that their components' own lines already say:
+- "who sends what to whom in order (sequence diagrams)" to "sequence diagrams";
+- "labeled figures";
+- "a live close-up of a small part" (Magnifier's line);
+- "markers that pulse" (the maps part);
+- the stages line's "(seasons, the cell cycle, an engine's strokes)" (Dial's line);
+- the 3d line's "(a twisted ladder, a coil, a screw thread)" (Helix's line).
+
+**Tests:** `scene/test/unit-chart.test.ts` (11):
+- counts per group, past the groups and with none;
+- identity, explicitly: for the hemicycle, grid and sampled, at counts 1 through 2,000, every unit drawn at a smaller count stands at the same point in the same group at every larger one, the box holds still, and the anchors name every place;
+- discs and pile columns only grow;
+- the top unit easing in;
+- the hemicycle's geometry: 10 to 14 rows, inner radius 0.4 of the outer, no seat touching another, groups as wedges by angle, outer rows fuller, labels off the seats and each other;
+- thresholds: the hemicycle's mark crossing no seat and standing between seats 290 and 291, a grid's straight and stepped lines, a stack's level, labels beside, several keyed in turn;
+- seeded sampling the same at any count and total, different by seed, following the density, reading a param;
+- every refusal and warning above, by prop;
+- anchors through expressions, `@c.unit(290)` and a Connector, and listed as a run by its ends; focus and pulse on groups and a unit in the player, a focused group dimming the other;
+- contrast in both themes for six default colors, their labels, the threshold, the faint places and the page-colored backing.
+
+The guide-page budgets, key props, Bar's own tests (stages, computed), check and lint all pass.
+
+**Not verified:** the player in a real browser (frames and films come from the server's renderer). The dotted pile and the round-capped dabs are standard canvas and SVG strokes, but no browser was opened. Light-theme gold discs read brown, as the theme maps gold, though plainly.
