@@ -226,10 +226,18 @@ const description =
     --rail-gap: 64px;
     --column: 760px;
     --dot: 9px;
+    /* The rail's day takes the entry's own metrics, so its weekday
+       stands level with the entry's time and its date with the entry's
+       title, baseline to baseline: the small line, its gap, and the
+       heading's line height. */
+    --small-line: 22px;
+    --small-gap: var(--vm-space-1-5);
+    --heading-leading: 1.25;
     /* The middle of the date's line, under its weekday: where the
        day's dot sits, and where the line begins. */
     --date-mid: calc(
-      var(--vm-size-sm) * var(--vm-leading-snug) + var(--vm-size-h3) * 0.6
+      var(--small-line) + var(--small-gap) + var(--vm-size-h3) *
+        var(--heading-leading) / 2
     );
   }
   @media (max-width: 1100px) {
@@ -297,11 +305,12 @@ const description =
   }
   .day-head h2 {
     display: grid;
-    font: 600 var(--vm-size-h3) / 1.2 var(--vm-display);
+    font: 600 var(--vm-size-h3) / var(--heading-leading) var(--vm-display);
     letter-spacing: -0.01em;
   }
   .day-head .weekday {
-    font: 400 var(--vm-size-sm) / var(--vm-leading-snug) var(--vm-text);
+    margin-bottom: var(--small-gap);
+    font: 400 var(--vm-size-sm) / var(--small-line) var(--vm-text);
     letter-spacing: 0;
     color: var(--vm-dim-text);
   }
@@ -325,9 +334,9 @@ const description =
   }
 
   .entry .when {
-    margin: 0 0 var(--vm-space-1-5);
+    margin: 0 0 var(--small-gap);
     font-size: var(--vm-size-sm);
-    line-height: 22px;
+    line-height: var(--small-line);
     color: var(--vm-dim-text);
     font-variant-numeric: tabular-nums;
   }
@@ -340,7 +349,7 @@ const description =
     text-underline-offset: 3px;
   }
   .entry h3 {
-    font: 600 var(--vm-size-h3) / 1.25 var(--vm-display);
+    font: 600 var(--vm-size-h3) / var(--heading-leading) var(--vm-display);
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
