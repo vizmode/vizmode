@@ -36,7 +36,6 @@ export {
   MenuAction,
   MenuLabel,
   MenuSeparator,
-  MenuSwitch,
 } from "./dialogs.tsx";
 export type {
   ConfirmDialogProps,
@@ -44,7 +43,6 @@ export type {
   MenuActionProps,
   MenuItem,
   MenuProps,
-  MenuSwitchProps,
 } from "./dialogs.tsx";
 export { Choices } from "./Choices.tsx";
 export type { ChoiceItem, ChoicesProps } from "./Choices.tsx";

@@ -6,8 +6,8 @@
 //
 // - GET: the page; signed out, through sign-in and back.
 // - POST: the islands' changes (islands/HandleSetting, CreditSetting,
-//   DeleteAccount, VoiceMinutes, and the account menu's "Narrate new
-//   beats"), answered as JSON; without script, back here, or
+//   DeleteAccount, and VoiceMinutes with its "Narrate new beats"),
+//   answered as JSON; without script, back here, or
 //   home once deleted. Only from this site's own pages (account.ts's
 //   fromThisSite), and only for the person signed in.
 import { NOT_DELETED, clearedSession, closeAccount, fromThisSite, sessionToken } from "../account.ts";
@@ -58,8 +58,8 @@ if (Astro.request.method === "POST") {
   // account buys nothing (VoiceMinutes), though a code may give it
   // minutes. A code is guarded per address as well as per person, so
   // the address goes with it.
-  // "Narrate new beats", turned on or off from the account menu or this
-  // page: any account, work ones too, since it spends nothing.
+  // "Narrate new beats", turned on or off on this page: any account,
+  // work ones too, since it spends nothing.
   if (action === "narrate") {
     const billing = billingOf(env);
     let answer: CreditsView | { readonly error: string };

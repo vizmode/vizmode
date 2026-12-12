@@ -54,10 +54,3 @@ export function dayOf(iso: string): string {
  * out) as its detail, so the header's badge follows at once.
  */
 export const MINUTES_CHANGED = "vizmode:minutes";
-
-/**
- * The window event sent as the person turns "Narrate new beats" on or
- * off, in the account menu or on the Account page, with the setting as
- * its detail (a boolean), so the other follows at once.
- */
-export const NARRATE_CHANGED = "vizmode:narrate";

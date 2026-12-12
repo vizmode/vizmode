@@ -319,11 +319,6 @@ export function narrateNewHint(on: boolean): string {
     : "New beats show captions and use no minutes. Narrate a story from its captions button.";
 }
 
-/** The same, shorter, as the account menu's line says it. */
-export function narrateNewMenuHint(on: boolean): string {
-  return on ? "Uses voice minutes" : "New beats show captions";
-}
-
 /**
  * The account menu's reminder while minutes are low or out: the badge
  * on the avatar, and the Voice minutes row's line.

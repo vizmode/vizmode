@@ -70,12 +70,7 @@ import {
   showsKept,
   usageWords,
 } from "../credit-words.ts";
-import {
-  MINUTES_CHANGED,
-  NARRATE_CHANGED,
-  UNAVAILABLE,
-  postAccount,
-} from "./account-post.ts";
+import { MINUTES_CHANGED, UNAVAILABLE, postAccount } from "./account-post.ts";
 
 export interface VoiceMinutesProps {
   readonly credits: CreditsView;
@@ -573,7 +568,7 @@ function CodeField({ variant, onRedeemed }: CodeFieldProps) {
 
 interface NarrateNewProps {
   readonly on: boolean;
-  /** The setting as the service took it, here or in the account menu. */
+  /** The setting as the service took it. */
   readonly onChanged: (on: boolean) => void;
 }
 
@@ -581,26 +576,13 @@ interface NarrateNewProps {
  * "Narrate new beats", a switch beside its words. A form that posts to
  * /account, so it works before script arrives: its switch is the form's
  * button, sending the setting it turns to. With script, it posts the
- * same and shows the setting once the service has taken it, telling
- * the account menu (NARRATE_CHANGED), and follows the menu's changes.
+ * same and shows the setting once the service has taken it.
  */
 function NarrateNew({ on, onChanged }: NarrateNewProps) {
   const name = useId();
   const hint = useId();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const changedRef = useRef(onChanged);
-  changedRef.current = onChanged;
-  useEffect(() => {
-    const changed = (e: Event) => {
-      const next = (e as CustomEvent<unknown>).detail;
-      if (typeof next === "boolean") {
-        changedRef.current(next);
-      }
-    };
-    window.addEventListener(NARRATE_CHANGED, changed);
-    return () => window.removeEventListener(NARRATE_CHANGED, changed);
-  }, []);
   const turn = () => {
     if (busy) {
       return;
@@ -618,9 +600,6 @@ function NarrateNew({ on, onChanged }: NarrateNewProps) {
           return;
         }
         onChanged(c.narrateNew);
-        window.dispatchEvent(
-          new CustomEvent(NARRATE_CHANGED, { detail: c.narrateNew }),
-        );
       })
       .catch(() => setProblem(UNAVAILABLE))
       .finally(() => setBusy(false));
