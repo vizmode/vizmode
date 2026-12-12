@@ -15,7 +15,9 @@
  *   (account-ops.ts's finishDeletion) fail before they begin, as when
  *   the service is unavailable for a moment;
  * - `test-web`, with `picture-ms:N`: pictures are fetched from a web
- *   made in the Worker (testWeb), within N ms.
+ *   made in the Worker (testWeb), within N ms;
+ * - `public-alarm-ms:N`: the PublicDomain's alarm waits N ms once it has
+ *   worked out when it runs next, so a request comes in while it runs.
  */
 
 import type { Speech, TTSProvider } from "@vizmode/core/hosted";

@@ -17,6 +17,11 @@ interface PosterVal extends Story.Ref {
   readonly drawn: number | null;
   /** Changes since that may have changed it, not yet looked at. */
   readonly stale: number;
+  /**
+   * When the alarm draws it, while it is stale: a moment after the last
+   * change. Null on a row from before this was kept, due at once.
+   */
+  readonly due: number | null;
 }
 
 /** A poster as the Worker serves it. */

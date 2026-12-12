@@ -10,6 +10,7 @@ import { publicDomain } from "../public/public-client.ts";
 import * as SeriesOps from "../series/series-ops.ts";
 import * as QueueSql from "../series-queue/series-queue-sql.ts";
 import * as StoryClient from "../story/story-client.ts";
+import { alarmBy } from "../util/alarm.ts";
 import {
   decodeKeyset,
   encodeKeyset,
@@ -573,10 +574,7 @@ function draftIdleMs(env: Studio.Context["env"]): number {
 async function scheduleSweep(access: StudioContextAccess): Promise<void> {
   const { storage, env } = access.context;
   const at = Date.now() + emptyIdleMs(env);
-  const set = await storage.getAlarm();
-  if (set === null || set > at) {
-    await storage.setAlarm(at);
-  }
+  await alarmBy(storage, at);
 }
 
 /** How many explainers the clean-up reads from its listing at once. */
@@ -641,12 +639,12 @@ export async function sweep(access: StudioContextAccess): Promise<void> {
   }
   if (after !== undefined) {
     await context.storage.put(SWEEP_AT, after);
-    await context.storage.setAlarm(Date.now() + SWEEP_AGAIN_MS);
+    await alarmBy(context.storage, Date.now() + SWEEP_AGAIN_MS);
     return;
   }
   await context.storage.delete(SWEEP_AT);
   if (StudioSql.hasEmpty(context.sql, context.entity)) {
-    await context.storage.setAlarm(Date.now() + Math.min(idle, SWEEP_EVERY_MS));
+    await alarmBy(context.storage, Date.now() + Math.min(idle, SWEEP_EVERY_MS));
   }
 }
 

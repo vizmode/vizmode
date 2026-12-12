@@ -17,6 +17,7 @@
  */
 
 import * as MediaR2 from "../media/media-r2.ts";
+import { alarmBy } from "../util/alarm.ts";
 import * as Asset from "./asset.ts";
 import * as AssetSql from "./asset-sql.ts";
 
@@ -186,9 +187,7 @@ export function status(access: AssetContextAccess): Asset.Status {
 }
 
 async function retryLater(context: Asset.Context): Promise<void> {
-  if ((await context.storage.getAlarm()) === null) {
-    await context.storage.setAlarm(Date.now() + RETRY_MS);
-  }
+  await alarmBy(context.storage, Date.now() + RETRY_MS);
 }
 
 /**

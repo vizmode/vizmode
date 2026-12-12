@@ -74,10 +74,12 @@ import * as StoryClient from "../story/story-client.ts";
 import type { Owner } from "../share/share-ops.ts";
 import * as ShareOps from "../share/share-ops.ts";
 import * as ShareSql from "../share/share-sql.ts";
+import { alarmBy } from "../util/alarm.ts";
 import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
 import { rows } from "../util/sql.ts";
+import { testCount } from "../util/test-faults.ts";
 import {
   agentConfigured,
   budgetDayMsOf,
@@ -195,14 +197,14 @@ export class PublicDomain extends DurableObject<Env> {
         MirrorOps.drain({ context }, this.#mirroring()),
       );
       if (next !== null) {
-        await alarmBy(context, Math.max(next, Date.now() + 1000));
+        await alarmBy(context.storage, Math.max(next, Date.now() + 1000));
       }
     } catch (err) {
       console.error(
         "mirroring the read model failed; the alarm tries again",
         err,
       );
-      await alarmBy(context, Date.now() + MirrorOps.backoffMs(1));
+      await alarmBy(context.storage, Date.now() + MirrorOps.backoffMs(1));
     }
   }
 
@@ -323,7 +325,10 @@ export class PublicDomain extends DurableObject<Env> {
       return { ok: true, vote: now };
     });
     if (voted.ok) {
-      await alarmBy(context, Date.now() + RankOps.snapshotEvery(context.env));
+      await alarmBy(
+        context.storage,
+        Date.now() + RankOps.snapshotEvery(context.env),
+      );
       await this.#mirror();
     }
     return voted;
@@ -352,7 +357,7 @@ export class PublicDomain extends DurableObject<Env> {
     }
     const now = Date.now();
     if (await ViewOps.record({ context }, story.storyId, viewing, now)) {
-      await alarmBy(context, now + RankOps.snapshotEvery(context.env));
+      await alarmBy(context.storage, now + RankOps.snapshotEvery(context.env));
     }
   }
 
@@ -382,6 +387,12 @@ export class PublicDomain extends DurableObject<Env> {
       const at = due.filter((d): d is number => d !== null);
       return at.length === 0 ? null : Math.min(...at);
     });
+    // The tests hold the alarm here (public-alarm-ms) to let a request in
+    // while it runs, as the awaits below do.
+    const hold = testCount(context.env, "public-alarm-ms");
+    if (hold !== undefined) {
+      await new Promise((done) => setTimeout(done, hold));
+    }
     const sweep = await sweepReviews(context, now);
     const asked = await askPreparing(context, this.#asked, now);
     let mirror: number | null;
@@ -396,8 +407,12 @@ export class PublicDomain extends DurableObject<Env> {
     const at = [next, sweep, asked, mirror].filter(
       (d): d is number => d !== null,
     );
+    // By the earlier, never over an alarm set while this one ran: the
+    // awaits above let requests in, and a view or a mirror asked for
+    // then has set its own (getAlarm is null until something does), which
+    // `next`, worked out before them, does not know of.
     if (at.length > 0) {
-      await context.storage.setAlarm(Math.max(Math.min(...at), now + 1000));
+      await alarmBy(context.storage, Math.max(Math.min(...at), now + 1000));
     }
   }
 
@@ -512,7 +527,10 @@ export class PublicDomain extends DurableObject<Env> {
     for (const pageId of series) {
       await forgetSeriesFiles(context.env.media, pageId);
     }
-    await alarmBy(context, Date.now() + RankOps.snapshotEvery(context.env));
+    await alarmBy(
+      context.storage,
+      Date.now() + RankOps.snapshotEvery(context.env),
+    );
     return more;
   }
 
@@ -735,12 +753,12 @@ export class PublicDomain extends DurableObject<Env> {
     const submitted = PublicationOps.submit({ context }, def);
     const now = Date.now();
     if (submitted.prepare) {
-      await alarmBy(context, now + PREPARE_RECHECK_MS);
+      await alarmBy(context.storage, now + PREPARE_RECHECK_MS);
     } else if (
       agentConfigured(context.env) &&
       VerdictOps.request({ context }, submitted.standing, def.studioId, now)
     ) {
-      await alarmBy(context, now);
+      await alarmBy(context.storage, now);
     }
     await this.#mirror();
     return submitted;
@@ -768,7 +786,7 @@ export class PublicDomain extends DurableObject<Env> {
         agentConfigured(context.env) &&
         VerdictOps.request({ context }, standing, owner.studioId, now)
       ) {
-        await alarmBy(context, now);
+        await alarmBy(context.storage, now);
       }
     }
     await this.#mirror();
@@ -1031,7 +1049,7 @@ export class PublicDomain extends DurableObject<Env> {
       return { ok: true as const, owned, asked };
     });
     if (done.ok && done.asked) {
-      await alarmBy(context, now);
+      await alarmBy(context.storage, now);
     }
     await this.#mirror();
     return done.ok ? { ok: true, owned: done.owned } : done;
@@ -1258,7 +1276,7 @@ export class PublicDomain extends DurableObject<Env> {
       now,
     );
     if (task !== null) {
-      await alarmBy(context, now);
+      await alarmBy(context.storage, now);
     }
     return task;
   }
@@ -1402,13 +1420,6 @@ async function forgetSeriesFiles(
 }
 
 /** Sets the alarm for `at`, unless one is set sooner already. */
-async function alarmBy(context: Public.Context, at: number): Promise<void> {
-  const set = await context.storage.getAlarm();
-  if (set === null || set > at) {
-    await context.storage.setAlarm(at);
-  }
-}
-
 function ownedOf(
   context: Public.Context,
   page: SeriesPage.PageVal,

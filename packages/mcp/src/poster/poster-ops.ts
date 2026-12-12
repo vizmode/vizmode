@@ -10,6 +10,7 @@
 import type { Session } from "@vizmode/core/hosted";
 import { BUILDS } from "../engine/isolates.ts";
 import type * as Story from "../story/story.ts";
+import { alarmBy } from "../util/alarm.ts";
 import { digestOf } from "../util/digest.ts";
 import type * as Poster from "./poster.ts";
 import * as PosterR2 from "./poster-r2.ts";
@@ -29,13 +30,37 @@ export const POSTER_WIDTH = 1280;
  */
 export const POSTER_DELAY_MS = 2000;
 
-/** Counts a change against the poster, and looks again in a moment. */
+/**
+ * Counts a change against the poster, and puts its drawing off until a
+ * moment after: each change moves the poster's own time, never the
+ * story's alarm, which its other concerns share (util/alarm.ts).
+ */
 export function noteChange(access: PosterContextAccess): void {
   const { context } = access;
-  PosterSql.markStale(context.sql, context.entity);
-  context.storage
-    .setAlarm(Date.now() + POSTER_DELAY_MS)
-    .catch((err: unknown) => console.error(err));
+  const due = Date.now() + POSTER_DELAY_MS;
+  PosterSql.markStale(context.sql, context.entity, due);
+  alarmBy(context.storage, due).catch((err: unknown) => console.error(err));
+}
+
+/** Whether the alarm draws the poster now: stale, and its moment come. */
+export function isDue(access: PosterContextAccess, now: number): boolean {
+  const had = PosterSql.select(access.context.sql, access.context.entity);
+  return had !== undefined && had.stale > 0 && (had.due ?? 0) <= now;
+}
+
+/**
+ * When the alarm next draws the poster: while it is stale and its moment
+ * is still to come. A drawing that failed asks for no time again; the
+ * next change, or a page asking for the poster, draws it.
+ */
+export function nextDue(
+  access: PosterContextAccess,
+  now: number,
+): number | null {
+  const had = PosterSql.select(access.context.sql, access.context.entity);
+  return had !== undefined && had.stale > 0 && had.due !== null && had.due > now
+    ? had.due
+    : null;
 }
 
 /** The poster as stored, without looking at whether it is current. */
