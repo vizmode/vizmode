@@ -382,7 +382,10 @@ export async function storyVideo(
       "nothing has been committed yet, so there is no story to make a video of",
     );
   }
-  await session.narrate();
+  // A video narrates nothing: lines without narration show captions,
+  // unless the owner narrates the story first (notebooks/costs.md,
+  // 2026-12-11).
+  await session.speechDone();
   const elsewhere = await session.video(o);
   if (elsewhere !== null) {
     return elsewhere;

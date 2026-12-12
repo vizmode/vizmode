@@ -4,7 +4,7 @@
  * the same way.
  */
 
-import type { ViewerEvent, ViewerMessage } from "@vizmode/core";
+import type { ViewerEvent, ViewerMessage, ViewerVoice } from "@vizmode/core";
 import type { Picture, SessionState, Source } from "./source.ts";
 
 export class Connection implements Source {
@@ -100,6 +100,23 @@ export class Connection implements Source {
       setTimeout(() => this.listen(onMessage, onOpen, onLost), this.#retry);
       this.#retry = Math.min(this.#retry * 2, 8000);
     };
+  }
+
+  /** The owner asks the server to narrate the story (Source.narrate). */
+  async narrate(): Promise<ViewerVoice | null> {
+    const res = await fetch(
+      `${this.base}/api/sessions/${encodeURIComponent(this.session)}/narrate`,
+      { method: "POST" },
+    );
+    if (!res.ok) {
+      throw new Error(
+        res.status === 429
+          ? "Too many requests just now. Try again in a minute."
+          : "The story couldn’t be narrated just now. Try again in a moment.",
+      );
+    }
+    const answer = (await res.json()) as { voice?: ViewerVoice };
+    return answer.voice ?? null;
   }
 
   send(event: Omit<ViewerEvent, "at">): void {

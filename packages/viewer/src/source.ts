@@ -82,9 +82,11 @@ export interface SessionState {
     readonly opened?: string;
   }[];
   /**
-   * The owner's voice minutes, and what of the story waits on them,
-   * where the server meters them: given only to the owner's own views
-   * (the site's page of their story, and Claude's), never to a visitor.
+   * The story's narration, as its owner's player shows it: the lines
+   * with none and why, a request to narrate it under way, and the
+   * owner's minutes where the server meters them. Given only to the
+   * owner's own views (the site's page of their story, Claude's, and a
+   * local server's window), never to a visitor.
    */
   readonly voice?: ViewerVoice;
 }
@@ -121,6 +123,13 @@ export interface Source {
     onLost?: () => void,
   ): void;
   send(event: Omit<ViewerEvent, "at">): void;
+  /**
+   * The owner asks to narrate the story's lines that have none, which
+   * spends their minutes: answers the story's narration once the server
+   * has taken the request, or null where it said none. Only a source of
+   * the owner's own story has it.
+   */
+  narrate?(): Promise<ViewerVoice | null>;
   /** Diagnostics for whoever runs the server. */
   report(message: string): void;
   /**
