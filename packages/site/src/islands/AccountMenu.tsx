@@ -115,15 +115,17 @@ export default function AccountMenu(props: AccountMenuProps) {
           handle !== null && <MenuLabel>@{handle}</MenuLabel>
         )}
         {minutes !== null && (
-          <MenuAction
-            icon={<AudioLines aria-hidden />}
-            href="/account#minutes"
-            hint={minutes.hint}
-          >
-            Voice minutes
-          </MenuAction>
+          <>
+            <MenuAction
+              icon={<AudioLines aria-hidden />}
+              href="/account#minutes"
+              hint={minutes.hint}
+            >
+              Voice minutes
+            </MenuAction>
+            <MenuSeparator />
+          </>
         )}
-        {minutes !== null && <MenuSeparator />}
         <MenuAction icon={<LayoutList aria-hidden />} href="/mine">
           My stories
         </MenuAction>
