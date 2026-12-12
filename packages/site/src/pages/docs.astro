@@ -87,8 +87,8 @@ const READING: readonly Tool[] = [
   },
   {
     name: "scene_open",
-    title: "Reopen an earlier session",
-    does: "Moves the conversation back onto one of your stories, by its session name.",
+    title: "Open one of your stories",
+    does: "Moves the conversation onto one of your own stories, from any conversation: by its session name, a link to it, or words from its title.",
   },
   {
     name: "scene_export",
@@ -425,10 +425,20 @@ const VIEW: readonly Tool[] = [
     </p>
     <p>
       Past your minutes, the story keeps going: new lines play with captions
-      and no voice. They are voiced on their own once the minutes refill,
-      when the story is next opened or played, with nothing to send again.
-      An hourly limit on voice works the same way, and refills within the
-      hour. Buying minutes isn't open yet.
+      and no voice. Once the minutes refill, new beats are narrated again.
+      Lines that showed captions are narrated only when you ask: press the
+      captions button on the story's player and choose Narrate this story,
+      which says what it will cost first. Buying minutes isn't open yet.
+    </p>
+    <p>
+      An hourly limit on voice is different: lines past it are voiced on
+      their own within the hour, with nothing to send again.
+    </p>
+    <p>
+      To spend minutes only when you choose, turn off Narrate new beats in
+      the account menu or on your Account page. New beats then show captions
+      and use no minutes, and you can narrate any story from its captions
+      button.
     </p>
 
     <h2 id="troubleshooting">Troubleshooting</h2>
@@ -509,9 +519,10 @@ const VIEW: readonly Tool[] = [
         player shows Play, press it.
       </li>
       <li>
-        If captions show and no voice plays, your voice minutes or the hourly
-        limit may be used up (<a href="#voice">voice minutes</a>). Those lines
-        are voiced on their own later.
+        If captions show and no voice plays, your voice minutes may be used up,
+        or Narrate new beats may be off (<a href="#voice">voice minutes</a>).
+        Narrate those lines from the captions button on the story's player.
+        Lines past the hourly limit are voiced on their own within the hour.
       </li>
     </ul>
 

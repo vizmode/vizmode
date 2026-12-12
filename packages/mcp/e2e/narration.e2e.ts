@@ -1,36 +1,37 @@
 /**
- * Running out of voice minutes, as the owner of a story meets it
- * (packages/site/design/upgrade/DECISIONS.md), through the whole local
- * stack: vizmode-mcp with the test voice, vizmode-auth with 15 free
- * minutes and billing on (test keys, Stripe's API faked by the network
- * guard), and the site as `pnpm build` built it, in Chromium and
- * WebKit, at a desktop's width and a phone's, light and dark.
+ * Narration on request, as the owner of a story meets it
+ * (notebooks/costs.md, 2026-12-11): spending voice minutes is the
+ * owner's decision, made where they see the cost, and only new beats
+ * spend on their own. Through the whole local stack: vizmode-mcp with
+ * the test voice, slowed so a story being narrated stays so long enough
+ * to see, vizmode-auth with 15 free minutes and billing on (test keys,
+ * Stripe's API faked by the network guard), and the site as `pnpm
+ * build` built it, in Chromium and WebKit, at a desktop's width and a
+ * phone's, light and dark.
  *
  * Sam tells a story through MCP, as claude.ai does, and every state is
  * the server's own, reached as a person reaches it:
  *
- * - healthy: nothing in the player, no badge, no menu row;
- * - low, after a long beat spends all but about 5 minutes: "5 minutes
- *   left" in the player, its sheet, a blue badge, and the menu's row;
+ * - fully narrated: the captions button wears no badge, and its
+ *   popover holds only the captions switch;
+ * - low: the account menu's badge and row and Account, unchanged, and
+ *   nothing in the player;
  * - out, after a beat in a second reply spends the rest and leaves
- *   lines with captions: "Captions only", its sheet (the frame's
- *   popover on a desktop, the page's own sheet on a phone), an orange
- *   badge, "None left until …", and Account's calm line; in Claude,
- *   only the latest reply's view shows the pill;
- * - a visitor to the story, shared by link, sees none of it;
- * - a maintainer's grant, standing in for a purchase, and the story
- *   opened: "Voicing this story" in every player and in Claude's latest
- *   view, until the lines are voiced, and then nothing. This stack's
- *   port carries no WebSocket, so the site's pages learn the voice state
- *   as they open; Claude's view, which looks for changes, follows it
- *   live (the live socket's "voice" messages are host-local's
- *   meter.test.ts's);
- * - bought through Checkout: Account says the minutes are here, and
- *   when the lines that showed captions are voiced.
+ *   three lines with captions: the captions button's badge in the
+ *   latest view only, its popover (the frame's on a desktop, the
+ *   page's own sheet on a phone) saying how many lines and why, and
+ *   "Get more minutes" to Account;
+ * - a visitor to the story, shared by link: no badge, and only the
+ *   switch;
+ * - minutes come back (a maintainer's grant, standing in for a
+ *   purchase): opening and playing the story voice nothing; the popover
+ *   offers "Narrate this story" with its cost; asked from Claude's
+ *   view, twice, the story is narrated once, every player opened
+ *   meanwhile says so, and then the badge goes;
+ * - bought through Checkout: Account says the minutes are here.
  *
  * axe finds nothing on any of it. Needs `pnpm build`. VIZMODE_SHOTS=
- * <dir> keeps a picture of each state in each setting, named as the
- * design's mockups are, to look at beside them.
+ * <dir> keeps a picture of each state in each setting.
  */
 
 import assert from "node:assert/strict";
@@ -120,7 +121,7 @@ function beat(session: string, lines: readonly string[], id: string) {
 }
 
 void suite(
-  "running out of voice minutes",
+  "narration on request",
   { skip: !siteBuilt && "run pnpm build first" },
   () => {
     let r: Running;
@@ -340,7 +341,38 @@ void suite(
       await r?.harness.close();
     });
 
-    void test("healthy: nothing in the player, no badge, no menu row", async () => {
+    /**
+     * The captions button of a player, and its popover opened as a
+     * person opens it: in the player's frame, or, for the owner on a
+     * phone, as the page's own sheet over it.
+     */
+    async function captionsOf(
+      where: { page: Page; player: FrameLocator | Frame },
+      sheet: boolean,
+    ): Promise<Locator> {
+      await push(where.player.locator(".captions-button"));
+      const popover = (sheet ? where.page : where.player).getByRole("dialog", {
+        name: /^Captions( and narration)?$/,
+      });
+      await popover.waitFor();
+      await popover.locator(".captions-panel").waitFor();
+      return popover;
+    }
+
+    /** The story's narration, as Claude's view of it is told. */
+    async function told(): Promise<{
+      missing: number;
+      why: Record<string, number>;
+      narrating?: { done: number; total: number };
+    }> {
+      const state = await call(sam.client, "scene_view_state", {
+        session: story,
+        known: "",
+      });
+      return state.structured?.["voice"] as never;
+    }
+
+    void test("fully narrated: no badge, and the popover holds only the captions switch", async () => {
       const first = await call(sam.client, "scene_beat", {
         ...beat(story, ["A ribosome sits on a copy of a gene."], "a"),
         story: {
@@ -352,30 +384,69 @@ void suite(
       assert.equal(first.isError, false, first.text);
       const m = await settled();
       assert.equal(m.state, "ok");
+      assert.equal((await told()).missing, 0);
       await each(async (b, setting, context) => {
         const { page, player, frame } = await storyPage(context);
-        assert.equal(await player.locator(".minutes-pill").count(), 0);
-        await cleanAll(page, frame, `healthy, ${setting.name}, ${b.name}`);
-        await snap(page, named("player", "healthy", setting, b));
+        const button = player.locator(".captions-button");
+        await button.waitFor();
+        assert.equal(await button.getAttribute("data-badge"), null);
+        assert.equal(
+          await button.getAttribute("aria-label"),
+          "Captions and narration",
+        );
+        await cleanAll(page, frame, `voiced, ${setting.name}, ${b.name}`);
+        await snap(page, named("player", "voiced", setting, b));
+        // The page says it is narrated, and its downloads hold narration.
+        await page.getByText("Narrated", { exact: true }).first().waitFor();
+        await push(player.getByRole("button", { name: "Share" }));
+        const share = page.getByRole("dialog", { name: "Share" });
+        await share.waitFor();
+        await landed(page);
+        await push(share.getByRole("button", { name: /^Download/ }));
+        const download = page.getByRole("dialog", { name: "Download" });
+        await download
+          .getByText("Plays offline, narration and captions")
+          .waitFor();
+        assert.equal(
+          await download
+            .getByText("Lines with no narration download with captions.", {
+              exact: false,
+            })
+            .count(),
+          0,
+        );
+        await clean(page, `voiced download, ${setting.name}, ${b.name}`);
+        await snap(page, named("player", "voiced-download", setting, b));
+        await page.keyboard.press("Escape");
+        await download.waitFor({ state: "detached" });
+        const popover = await captionsOf({ page, player }, setting.phone);
+        await popover.getByRole("switch", { name: /^Captions/ }).waitFor();
+        assert.equal(await popover.locator(".narration-section").count(), 0);
+        if (setting.phone) {
+          await clean(page, `voiced popover, ${setting.name}, ${b.name}`);
+        } else {
+          await cleanAll(
+            page,
+            frame,
+            `voiced popover, ${setting.name}, ${b.name}`,
+          );
+        }
+        await snap(page, named("player", "voiced-popover", setting, b));
+        await page.keyboard.press("Escape");
+        // Closed, so the avatar's press opens its menu rather than
+        // closing the popover as a press outside it.
+        await popover.waitFor({ state: "detached" });
         const { avatar } = await openMenu(page);
         assert.equal(await avatar.getAttribute("data-minutes"), null);
         assert.equal(
           await page.getByRole("menuitem", { name: /Voice minutes/ }).count(),
           0,
         );
-        await snap(page, named("menu", "healthy", setting, b, false));
         await page.keyboard.press("Escape");
-        await account(page, r.site);
-        assert.equal(await page.locator("[data-out]").count(), 0);
-        await page
-          .getByText(/^Refills on /)
-          .first()
-          .waitFor();
-        await snap(page, named("account", "healthy", setting, b, false));
       });
     });
 
-    void test("low: 5 minutes left in the player, its sheet, the badge and the menu's row, and Account", async () => {
+    void test("low: the menu's badge and row, and Account, as before; nothing in the player", async () => {
       // All but about 5 minutes and a half, spent.
       const before = await minutes();
       const spend = before.free.left - (5 * PER_MINUTE + 430);
@@ -388,73 +459,30 @@ void suite(
       const m = await settled();
       assert.equal(m.state, "low");
       await each(async (b, setting, context) => {
-        const { page, player, frame } = await storyPage(context);
-        const pill = player.locator('.minutes-pill[data-minutes="low"]');
-        await pill.waitFor();
+        const { page, player } = await storyPage(context);
+        await player.locator(".captions-button").waitFor();
         assert.equal(
-          await pill.getAttribute("aria-label"),
-          "Voice minutes: 5 minutes left",
+          await player.locator(".captions-button[data-badge]").count(),
+          0,
+          "every line is narrated",
         );
-        if (!setting.phone) {
-          assert.equal((await pill.textContent())?.trim(), "5 minutes left");
-        }
-        await cleanAll(page, frame, `low, ${setting.name}, ${b.name}`);
-        await snap(page, named("player", "low", setting, b));
-        // Its sheet: the frame's popover on a desktop, the page's own on a phone.
-        await push(pill);
-        const text = `5 of your 15 free minutes are left for ${monthNow()}, about two stories. When they run out, new lines show captions until they refill on ${refillDay()}.`;
-        if (setting.phone) {
-          const sheet = page.getByRole("dialog", {
-            name: "Your voice minutes",
-          });
-          await sheet.waitFor();
-          await sheet.getByText(text).waitFor();
-          await clean(page, `low sheet, ${setting.name}, ${b.name}`);
-        } else {
-          const sheet = player.getByRole("dialog", {
-            name: "Your voice minutes",
-          });
-          await sheet.waitFor();
-          await sheet.getByText(text).waitFor();
-          assert.equal(
-            await sheet
-              .getByRole("link", { name: "Get more minutes" })
-              .getAttribute("data-variant"),
-            null,
-            "secondary while only low",
-          );
-          await cleanAll(page, frame, `low sheet, ${setting.name}, ${b.name}`);
-        }
-        await snap(page, named("player", "low-sheet", setting, b));
-        await page.keyboard.press("Escape");
-        await page.reload();
-        await pageAwake(page);
         const { avatar } = await openMenu(page);
         assert.equal(await avatar.getAttribute("data-minutes"), "low");
-        assert.match(
-          (await avatar.getAttribute("aria-label")) ?? "",
-          /^Account, @[\w-]+, voice minutes low$/,
-        );
         await page
           .getByRole("menuitem", { name: /Voice minutes\s*5 minutes left/ })
           .waitFor();
         await clean(page, `low menu, ${setting.name}, ${b.name}`);
-        await snap(page, named("menu", "low", setting, b, false));
         await page.keyboard.press("Escape");
         await account(page, r.site);
-        await page
-          .getByText(`About two stories’ worth. Refills on ${refillDay()}.`)
-          .waitFor();
         assert.match(
           (await page.locator("[data-free-left]").textContent()) ?? "",
           /5\s+of 15 minutes left/,
         );
         await clean(page, `low account, ${setting.name}, ${b.name}`);
-        await snap(page, named("account", "low", setting, b, false));
       });
     });
 
-    void test("out: captions only in the latest view, its sheet, the badge and row, and Account's calm line", async () => {
+    void test("out: the lines left with captions badge the latest view; its popover says why, and leads to more minutes", async () => {
       // A second reply, whose beat spends exactly what is left and has
       // three lines more, which show captions.
       const shown = await call(sam.client, "scene_show", { session: story });
@@ -471,25 +499,18 @@ void suite(
       assert.equal(out.isError, false, out.text);
       assert.match(
         out.text,
-        /\nvoice: paused: the user's voice minutes are used up \(this month's free 15, and none bought\)/,
+        /\nvoice: paused: the user's voice minutes are used up \(this month's free 15, and none bought\)[^\n]*new beats are narrated again, and the user can narrate these lines from the player's captions button\./,
       );
       const m = await settled();
       assert.equal(m.state, "out");
-      const pillText = "Captions only";
-      const sheetText = `Your voice minutes for ${monthNow()} are used up, so new lines show captions. Once your free minutes refill on ${refillDay()}, or once you get more, they’re voiced the next time you open or play this story.`;
-      // Claude's view of the story is told of the voice, its owner's.
-      const viewState = await call(sam.client, "scene_view_state", {
-        session: story,
-      });
-      const told = viewState.structured?.["voice"] as
-        | { state?: string; held?: number }
-        | undefined;
+      const v = await told();
       assert.deepEqual(
-        [told?.state, (told?.held ?? 0) > 0],
-        ["out", true],
-        JSON.stringify(viewState.structured?.["voice"]),
+        { missing: v.missing, why: v.why },
+        { missing: 3, why: { out: 3 } },
       );
-      // In Claude: only the latest reply's view shows the pill.
+      const state = "3 lines have no narration";
+      const reason = "Your voice minutes ran out when they were made.";
+      // In Claude: only the latest reply's view wears the badge.
       for (const b of browsers) {
         for (const [size, mount] of [
           ["desktop", { viewport: { width: 1280, height: 900 }, width: 720 }],
@@ -509,13 +530,10 @@ void suite(
               o,
             );
             await earlier.view.locator(".transport").waitFor();
-            // The earlier view has had every look it needs to know its
-            // reply is over: none shows.
-            await earlier.view.waitForFunction(
-              () => document.querySelector(".transport") !== null,
-            );
             assert.equal(
-              await earlier.view.locator(".minutes-pill").count(),
+              await earlier.view
+                .locator(".captions-button[data-badge]")
+                .count(),
               0,
             );
             await earlier.host.context().close();
@@ -527,46 +545,47 @@ void suite(
               views[1]!.shown,
               o,
             );
-            const pill = latest.view.locator(
-              '.minutes-pill[data-minutes="out"]',
+            const button = latest.view.locator(".captions-button[data-badge]");
+            await button.waitFor({ timeout: 30_000 });
+            assert.equal(
+              await button.getAttribute("aria-label"),
+              `Captions and narration: ${state.toLowerCase()}`,
             );
-            await pill.waitFor({ timeout: 30_000 });
+            const where = `Claude's view, ${size} ${theme} ${b.name}`;
             const found = await audit(latest.view);
-            assert.deepEqual(
-              found,
-              [],
-              `Claude's view, ${size} ${theme} ${b.name}: ${JSON.stringify(found)}`,
-            );
-            const shot = (state: string) =>
+            assert.deepEqual(found, [], `${where}: ${JSON.stringify(found)}`);
+            const shot = (name: string) =>
               snap(
                 latest.host,
-                `chat-${size === "phone" ? "phone-" : ""}${state}-${theme}-${b.name}`,
+                `chat-${size === "phone" ? "phone-" : ""}${name}-${theme}-${b.name}`,
               );
             await shot("out");
-            await push(pill);
-            const sheet = latest.view.getByRole("dialog", {
-              name: "Captions only, for now",
-            });
-            await sheet.waitFor();
-            await sheet.getByText(sheetText).waitFor();
-            const inSheet = await audit(latest.view);
-            assert.deepEqual(
-              inSheet,
-              [],
-              `Claude's sheet, ${size} ${theme} ${b.name}: ${JSON.stringify(inSheet)}`,
+            const popover = await captionsOf(
+              { page: latest.host, player: latest.view },
+              false,
             );
-            await shot("sheet");
+            await popover.getByText(state).waitFor();
+            await popover.getByText(reason).waitFor();
+            await popover
+              .getByText("Needs about 1 min. You have none left.")
+              .waitFor();
+            await landed(latest.host);
+            const inPopover = await audit(latest.view);
+            assert.deepEqual(
+              inPopover,
+              [],
+              `${where}, the popover: ${JSON.stringify(inPopover)}`,
+            );
+            await shot("out-popover");
             // Get more minutes asks the host to open Account's minutes.
-            await press(sheet.getByRole("link", { name: "Get more minutes" }));
+            await press(
+              popover.getByRole("link", { name: "Get more minutes" }),
+            );
             await latest.host.waitForFunction(() =>
               (window as unknown as { opened: string[] }).opened.some((u) =>
                 u.endsWith("/account#minutes"),
               ),
             );
-            // WebKit reports each property of the host's window the
-            // view's interpreter (sval) tries as it copies the globals,
-            // though the view catches it (share-view.e2e.ts): nothing
-            // of the minutes'.
             assert.deepEqual(
               latest.errors.filter(
                 (e) => !/^Blocked a frame at "null"/.test(e),
@@ -579,71 +598,68 @@ void suite(
       }
       await each(async (b, setting, context) => {
         const { page, player, frame } = await storyPage(context);
-        const pill = player.locator('.minutes-pill[data-minutes="out"]');
-        await pill.waitFor();
-        assert.equal(
-          await pill.getAttribute("aria-label"),
-          "Captions only: out of voice minutes",
-        );
-        if (!setting.phone) {
-          assert.equal((await pill.textContent())?.trim(), pillText);
-        }
+        await player
+          .locator(".captions-button[data-badge]")
+          .waitFor({ timeout: 60_000 });
         await cleanAll(page, frame, `out, ${setting.name}, ${b.name}`);
         await snap(page, named("player", "out", setting, b));
-        await push(pill);
-        const where = setting.phone ? page : player;
-        const sheet = where.getByRole("dialog", {
-          name: "Captions only, for now",
-        });
-        await sheet.waitFor();
-        await sheet.getByText(sheetText).waitFor();
-        const more = sheet.getByRole("link", { name: "Get more minutes" });
+        // The page says how much is narrated.
+        await page
+          .getByText(/^\d+ of \d+ lines narrated$/)
+          .first()
+          .waitFor();
+        // Download narrates nothing: the owner's share sheet says the
+        // lines download with captions, and how to narrate them first.
+        await push(player.getByRole("button", { name: "Share" }));
+        const share = page.getByRole("dialog", { name: "Share" });
+        await share.waitFor();
+        // Landed, so a press finds the row, not the sheet sliding in.
+        await landed(page);
+        await push(share.getByRole("button", { name: /^Download/ }));
+        const download = page.getByRole("dialog", { name: "Download" });
+        await download
+          .getByText(
+            "Lines with no narration download with captions. To narrate them first, use the captions button on the player.",
+          )
+          .waitFor();
+        await download.getByText("Plays offline", { exact: true }).waitFor();
+        await clean(page, `out download, ${setting.name}, ${b.name}`);
+        await snap(page, named("player", "out-download", setting, b));
+        await page.keyboard.press("Escape");
+        await download.waitFor({ state: "detached" });
+        const popover = await captionsOf({ page, player }, setting.phone);
+        await popover.getByText(state).waitFor();
+        await popover.getByText(reason).waitFor();
+        const more = popover.getByRole("link", { name: "Get more minutes" });
         assert.equal(await more.getAttribute("data-variant"), "primary");
         if (setting.phone) {
           await clean(page, `out sheet, ${setting.name}, ${b.name}`);
         } else {
-          await cleanAll(page, frame, `out sheet, ${setting.name}, ${b.name}`);
+          await cleanAll(
+            page,
+            frame,
+            `out popover, ${setting.name}, ${b.name}`,
+          );
         }
-        await snap(page, named("player", "sheet", setting, b));
+        await snap(page, named("player", "out-popover", setting, b));
         // Get more minutes: Account's minutes, in this tab.
         await push(more);
         await page.waitForURL(`${r.site}/account#minutes`);
         await page.locator("#minutes [data-out]").waitFor();
-        await page
-          .getByText(
-            "Until your free minutes refill or you buy minutes, new lines show captions. Then they’re voiced the next time you open or play their story.",
-          )
-          .waitFor();
-        assert.equal(
-          await page
-            .locator('#minutes [data-out][data-tone="attention"]')
-            .count(),
-          0,
-          "said calmly",
-        );
         await pageAwake(page);
         await clean(page, `out account, ${setting.name}, ${b.name}`);
-        await snap(page, named("account", "out", setting, b, false));
         const { avatar } = await openMenu(page);
         assert.equal(await avatar.getAttribute("data-minutes"), "out");
-        assert.match(
-          (await avatar.getAttribute("aria-label")) ?? "",
-          /^Account, @[\w-]+, out of voice minutes$/,
-        );
         await page
           .getByRole("menuitem", {
             name: new RegExp(`Voice minutes\\s*None left until ${refillDay()}`),
           })
           .waitFor();
         await clean(page, `out menu, ${setting.name}, ${b.name}`);
-        await page.goto(`${r.site}/mine/${story}`);
-        await pageAwake(page);
-        await openMenu(page);
-        await snap(page, named("menu", "out", setting, b, false));
       });
     });
 
-    void test("visitors: a story shared by link shows none of it, while its owner is out", async () => {
+    void test("visitors: no badge, and the popover holds only the captions switch", async () => {
       const shared = await call(sam.client, "scene_view_set_sharing", {
         session: story,
         shared: true,
@@ -651,36 +667,34 @@ void suite(
       assert.equal(shared.isError, false, shared.text);
       const link = new URL(shared.structured?.["url"] as string);
       for (const b of browsers) {
-        const context = await b.b.newContext({
-          viewport: { width: 1280, height: 900 },
-        });
-        const page = await context.newPage();
-        await page.goto(`${r.site}${link.pathname}`);
-        const player = page.frameLocator(".player iframe");
-        await player.locator(".transport").waitFor({ timeout: 60_000 });
-        assert.equal(await player.locator(".minutes-pill").count(), 0);
-        assert.equal(await page.locator(".vm-avatar-button").count(), 0);
-        await context.close();
+        for (const setting of SETTINGS) {
+          const context = await contextFor(b.b, setting, []);
+          const page = await context.newPage();
+          await page.goto(`${r.site}${link.pathname}`);
+          const player = page.frameLocator(".player iframe");
+          await player.locator(".transport").waitFor({ timeout: 60_000 });
+          const button = player.locator(".captions-button");
+          assert.equal(await button.getAttribute("data-badge"), null);
+          assert.equal(await button.getAttribute("aria-label"), "Captions");
+          const popover = await captionsOf({ page, player }, false);
+          assert.equal(await popover.locator(".narration-section").count(), 0);
+          await popover
+            .getByText("Always on for lines with no narration.")
+            .waitFor();
+          const frame = await (
+            await page.locator(".player iframe").elementHandle()
+          ).contentFrame();
+          assert.ok(frame !== null);
+          await cleanAll(page, frame, `visitor, ${setting.name}, ${b.name}`);
+          await snap(page, named("player", "visitor-popover", setting, b));
+          await context.close();
+        }
       }
       // The owner, all the while, is out.
       assert.equal((await minutes()).state, "out");
     });
 
-    void test("a grant standing in for a purchase: the story is voiced as it opens, then the pill goes", async () => {
-      // Claude's latest view, out, watching the story as it does.
-      const claude = await openView(
-        browsers[0]!.b,
-        hostPort,
-        sam.client,
-        html,
-        views[1]!.shown,
-        { viewport: { width: 1280, height: 900 }, width: 720, theme: "light" },
-      );
-      await claude.view
-        .locator('.minutes-pill[data-minutes="out"]')
-        .waitFor({ timeout: 30_000 });
-      // An opening voices again at most every half minute.
-      await new Promise((done) => setTimeout(done, 31_000));
+    void test("minutes come back: opening and playing voice nothing; the owner narrates the story by hand, once", async () => {
       const granted = await r.s.fetch(`${MCP}/review/minutes/${samId}`, {
         method: "POST",
         headers: {
@@ -690,70 +704,86 @@ void suite(
         body: JSON.stringify({ grant: 70, note: "the e2e's purchase" }),
       });
       assert.equal(granted.status, 200, await granted.text());
-      // The story opened: its lines without voice are voiced. Once the
-      // server says they are being made, every player opened says so
-      // while they are, in every browser and setting at once. (This
-      // stack's port carries no WebSocket, so a page here learns it as it
-      // opens, not live; Claude's view, which looks for changes, learns
-      // it live.)
-      const opener = await signedIn(browsers[0]!, SETTINGS[0]);
-      await storyPage(opener);
-      for (let tries = 0; ; tries++) {
-        const viewState = await call(sam.client, "scene_view_state", {
-          session: story,
-          known: "",
-        });
-        const v = viewState.structured?.["voice"] as
-          | { voicing?: number }
-          | undefined;
-        if ((v?.voicing ?? 0) > 0) {
-          break;
-        }
-        assert.ok(tries < 40, `never voicing: ${JSON.stringify(v)}`);
-        await new Promise((done) => setTimeout(done, 250));
-      }
-      await opener.close();
-      const open = await Promise.all(
-        browsers.flatMap((b) =>
-          SETTINGS.map(async (setting) => {
-            const context = await signedIn(b, setting);
-            const { page, player } = await storyPage(context);
-            return { b, setting, page, player, context };
-          }),
-        ),
-      );
-      for (const o of open) {
-        const pill = o.player.locator('.minutes-pill[data-minutes="voicing"]');
-        await pill.waitFor({ timeout: 5_000 });
-        assert.equal(await pill.getAttribute("role"), "status");
-        if (!o.setting.phone) {
-          assert.equal(
-            (await pill.textContent())?.trim(),
-            "Voicing this story",
+      const before = await minutes();
+      // Opened and played in every browser and setting: nothing is voiced.
+      await each(async (b, setting, context) => {
+        const { page, player, frame } = await storyPage(context);
+        await player
+          .locator(".captions-button[data-badge]")
+          .waitFor({ timeout: 60_000 });
+        const popover = await captionsOf({ page, player }, setting.phone);
+        await popover.getByText("3 lines have no narration").waitFor();
+        await popover
+          .getByRole("button", { name: "Narrate this story" })
+          .waitFor();
+        await popover.getByText(/^About 1 min of your \d+$/).waitFor();
+        if (setting.phone) {
+          await clean(page, `minutes back, ${setting.name}, ${b.name}`);
+        } else {
+          await cleanAll(
+            page,
+            frame,
+            `minutes back, ${setting.name}, ${b.name}`,
           );
         }
-        await snap(o.page, named("player", "voicing", o.setting, o.b));
-      }
+        await snap(page, named("player", "narrate", setting, b));
+        await page.keyboard.press("Escape");
+        // Played, if it isn't playing already.
+        const transport = player.getByRole("button", { name: /\(space\)$/ });
+        if (
+          !/^Pause/.test((await transport.getAttribute("aria-label")) ?? "")
+        ) {
+          await push(transport);
+        }
+      });
+      await new Promise((done) => setTimeout(done, 2_000));
+      const after = await minutes();
+      assert.equal(after.held, 0, "nothing is being voiced");
+      assert.equal(after.bought, before.bought, "nothing was spent");
+      assert.deepEqual((await told()).why, { out: 3 });
+      // The owner asks, in Claude's latest view; asked twice, it is one
+      // request.
+      const claude = await openView(
+        browsers[0]!.b,
+        hostPort,
+        sam.client,
+        html,
+        views[1]!.shown,
+        { viewport: { width: 1280, height: 900 }, width: 720, theme: "light" },
+      );
+      const popover = await captionsOf(
+        { page: claude.host, player: claude.view },
+        false,
+      );
+      await press(popover.getByRole("button", { name: "Narrate this story" }));
+      const again = await call(sam.client, "scene_view_narrate", {
+        session: story,
+      });
+      assert.equal(again.isError, false, again.text);
+      await popover.getByText("Narrating this story").waitFor();
+      await popover.getByText(/^\d of 3 lines$/).waitFor();
+      await snap(claude.host, "chat-narrating-light-chromium");
+      const during = await told();
+      assert.equal(during.narrating?.total, 3);
+      // Opened while it is under way, every player says so.
+      await each(async (b, setting, context) => {
+        const { page, player } = await storyPage(context);
+        await player
+          .locator(".captions-button[data-badge]")
+          .waitFor({ timeout: 60_000 });
+        const p = await captionsOf({ page, player }, setting.phone);
+        await p.getByText("Narrating this story").waitFor();
+        await snap(page, named("player", "narrating", setting, b));
+      });
+      // Narrated: the badge goes in Claude's view as it looks.
       await claude.view
-        .locator('.minutes-pill[data-minutes="voicing"]')
-        .waitFor({ timeout: 15_000 });
-      await snap(claude.host, "chat-voicing-light-chromium");
-      // Voiced: the pill goes, with nothing to say, in Claude's view as it
-      // looks, and in each player as it next opens.
-      await claude.view
-        .locator(".minutes-pill")
-        .waitFor({ state: "detached", timeout: 2 * VOICE_MS + 30_000 });
-      await snap(claude.host, "chat-voiced-light-chromium");
-      const m = await settled();
-      assert.equal(m.state, "ok");
-      for (const o of open) {
-        await o.page.reload();
-        await o.player.locator(".transport").waitFor({ timeout: 60_000 });
-        await o.page.locator(".player.loaded").waitFor({ timeout: 60_000 });
-        assert.equal(await o.player.locator(".minutes-pill").count(), 0);
-        await snap(o.page, named("player", "voiced", o.setting, o.b));
-        await o.context.close();
-      }
+        .locator(".captions-button:not([data-badge])")
+        .waitFor({ timeout: 2 * VOICE_MS + 60_000 });
+      await snap(claude.host, "chat-narrated-light-chromium");
+      const done = await settled();
+      // Spent once: the three lines' characters, 140 each.
+      assert.equal(before.bought - done.bought, 3 * 140);
+      assert.equal((await told()).missing, 0);
       assert.deepEqual(
         claude.errors.filter((e) => !/^Blocked a frame at "null"/.test(e)),
         [],
@@ -761,7 +791,7 @@ void suite(
       await claude.host.context().close();
     });
 
-    void test("bought through Checkout: Account says the minutes are here, and when the lines are voiced", async () => {
+    void test("bought through Checkout: Account says the minutes are here", async () => {
       let n = 0;
       await each(async (b, setting, context) => {
         const page = await context.newPage();
@@ -771,18 +801,11 @@ void suite(
           .waitFor();
         await paid(r.s, samId, `pi_e2e_voice_${++n}`);
         await page
-          .getByText(
-            "Thank you. Your 70 minutes are here. Lines that showed captions are voiced the next time you open or play their story.",
-          )
+          .getByText(/^Thank you\. Your 70 minutes are here\./)
           .waitFor({ timeout: 40_000 });
-        assert.equal(
-          await page.getByRole("switch", { name: /^Auto top-up/ }).count(),
-          0,
-        );
         const avatar = page.locator(".vm-avatar-button");
         assert.equal(await avatar.getAttribute("data-minutes"), null);
         await clean(page, `bought, ${setting.name}, ${b.name}`);
-        await snap(page, named("account", "bought", setting, b, false));
       });
       assert.deepEqual(refused(r.s.server), []);
     });
@@ -797,14 +820,6 @@ function refillDay(): string {
   ).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-/** This month's name, in UTC, as the sheet says it. */
-function monthNow(): string {
-  return new Date().toLocaleDateString("en-US", {
-    month: "long",
     timeZone: "UTC",
   });
 }

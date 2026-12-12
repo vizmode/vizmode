@@ -7,8 +7,9 @@
  * While the minutes are low, the free minutes' hint says about how many
  * stories are left; once they are out, a calm line beneath says new
  * lines show captions until they refill or more are bought, and that
- * those lines are voiced when their story is next opened or played
- * (packages/site/design/upgrade/DECISIONS.md). There is no auto top-up:
+ * the person can narrate those lines later from their story's captions
+ * button, since they are never voiced on their own (notebooks/costs.md).
+ * There is no auto top-up:
  * billing moves to Stripe Managed Payments (#182), which drops it, and
  * the low state's reminders take its place. Back from Checkout, the
  * note over the card says the minutes are on their way, then that they
@@ -27,6 +28,10 @@
  * While buying isn't open, or for a work account, the section is the
  * minutes alone, and says nothing of paying.
  *
+ * "Narrate new beats" (NarrateNew), beneath the minutes, is on unless
+ * the person turns it off: then new beats show captions and spend
+ * nothing, and a story is narrated by hand from its captions button.
+ *
  * "Have a code?" takes a promo code (CodeField): free minutes are added
  * at once, and a discount is applied at the pack choice, each pack
  * showing its price with it. Where packs are offered the field sits
@@ -35,8 +40,8 @@
  * to know which kind their code is.
  */
 
-import { useEffect, useRef, useState } from "react";
-import { Progress, TextField } from "@vizmode/ui/react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Progress, SubmitSwitch, TextField } from "@vizmode/ui/react";
 import type {
   BillingLink,
   CodeOutcome,
@@ -56,6 +61,7 @@ import {
   leftWords,
   minutesIn,
   money,
+  narrateNewHint,
   offersBuying,
   outOfMinutes,
   outWords,
@@ -64,7 +70,12 @@ import {
   showsKept,
   usageWords,
 } from "../credit-words.ts";
-import { MINUTES_CHANGED, UNAVAILABLE, postAccount } from "./account-post.ts";
+import {
+  MINUTES_CHANGED,
+  NARRATE_CHANGED,
+  UNAVAILABLE,
+  postAccount,
+} from "./account-post.ts";
 
 export interface VoiceMinutesProps {
   readonly credits: CreditsView;
@@ -193,7 +204,10 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
       {awaiting && (
         <p className="vm-note" role="status" data-billing-returned>
           {arrived
-            ? boughtWords(credits.history[0]?.minutes ?? null)
+            ? boughtWords(
+                credits.history[0]?.minutes ?? null,
+                credits.narrateNew,
+              )
             : "Thank you. Your minutes appear here as soon as Stripe confirms the payment, usually within a minute."}
         </p>
       )}
@@ -262,6 +276,11 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
           )}
           {usage !== null && <p className="vm-hint">{usage}</p>}
         </div>
+
+        <NarrateNew
+          on={credits.narrateNew}
+          onChanged={(on) => setCredits((c) => ({ ...c, narrateNew: on }))}
+        />
 
         {buying && (
           <div className="vm-setting" data-setting="buy" data-layout="stacked">
@@ -549,5 +568,96 @@ function CodeField({ variant, onRedeemed }: CodeFieldProps) {
         </div>
       )}
     </div>
+  );
+}
+
+interface NarrateNewProps {
+  readonly on: boolean;
+  /** The setting as the service took it, here or in the account menu. */
+  readonly onChanged: (on: boolean) => void;
+}
+
+/**
+ * "Narrate new beats", a switch beside its words. A form that posts to
+ * /account, so it works before script arrives: its switch is the form's
+ * button, sending the setting it turns to. With script, it posts the
+ * same and shows the setting once the service has taken it, telling
+ * the account menu (NARRATE_CHANGED), and follows the menu's changes.
+ */
+function NarrateNew({ on, onChanged }: NarrateNewProps) {
+  const name = useId();
+  const hint = useId();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const changedRef = useRef(onChanged);
+  changedRef.current = onChanged;
+  useEffect(() => {
+    const changed = (e: Event) => {
+      const next = (e as CustomEvent<unknown>).detail;
+      if (typeof next === "boolean") {
+        changedRef.current(next);
+      }
+    };
+    window.addEventListener(NARRATE_CHANGED, changed);
+    return () => window.removeEventListener(NARRATE_CHANGED, changed);
+  }, []);
+  const turn = () => {
+    if (busy) {
+      return;
+    }
+    const next = !on;
+    setBusy(true);
+    setProblem(null);
+    postAccount<CreditsView | { readonly error?: string }>({
+      action: "narrate",
+      on: next ? "on" : "off",
+    })
+      .then((c) => {
+        if (!("narrateNew" in c)) {
+          setProblem(UNAVAILABLE);
+          return;
+        }
+        onChanged(c.narrateNew);
+        window.dispatchEvent(
+          new CustomEvent(NARRATE_CHANGED, { detail: c.narrateNew }),
+        );
+      })
+      .catch(() => setProblem(UNAVAILABLE))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <form
+      className="vm-setting"
+      data-setting="narrate"
+      data-layout="switch"
+      method="post"
+      action="/account"
+      onSubmit={(e) => {
+        e.preventDefault();
+        turn();
+      }}
+    >
+      <input type="hidden" name="action" value="narrate" />
+      <div className="vm-setting-text">
+        <h3 className="vm-setting-name" id={name}>
+          Narrate new beats
+        </h3>
+        <p className="vm-hint" id={hint} aria-live="polite">
+          {narrateNewHint(on)}
+        </p>
+        {problem !== null && (
+          <p className="vm-hint" data-tone="attention" role="alert">
+            {problem}
+          </p>
+        )}
+      </div>
+      <SubmitSwitch
+        checked={on}
+        name="on"
+        labelledBy={name}
+        describedBy={hint}
+        busy={busy}
+      />
+    </form>
   );
 }

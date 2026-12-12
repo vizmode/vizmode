@@ -2111,10 +2111,23 @@ export default component({
       });
       const page = await browser.newPage();
       await page.goto(`http://127.0.0.1:${port}/s/prefs`);
+      // No voice on this computer: captions are held on, and the
+      // captions popover says why.
       await page.waitForSelector(
-        '.transport button[aria-label="Captions stay on: this story has no voice"]',
+        '.transport .captions-button[data-captions="on"]',
         { timeout: STATE_MS },
       );
+      await page.click(".transport .captions-button");
+      const held = page.getByRole("dialog", { name: /^Captions/ });
+      const captions = held.getByRole("switch", { name: /^Captions/ });
+      await captions.waitFor({ timeout: STATE_MS });
+      assert.equal(await captions.getAttribute("aria-checked"), "true");
+      assert.equal(await captions.isDisabled(), true);
+      await held
+        .getByText("Narration is off on this computer.")
+        .waitFor({ timeout: STATE_MS });
+      await page.keyboard.press("Escape");
+      await held.waitFor({ state: "detached" });
       await page.click(
         '.transport button[aria-label="Mute"][aria-pressed="false"]',
       );

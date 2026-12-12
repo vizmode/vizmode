@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { suite, test } from "node:test";
+import { drawingDigest } from "./drawing-digest.ts";
 import { testShaper } from "./fixtures.ts";
 import { ALIASES } from "../src/aliases.ts";
 import { isDark } from "../src/anatomy.ts";
@@ -544,10 +544,11 @@ void suite("Avian", () => {
  * have drawn since figures went flat (2026-12-07), which changed their
  * paint on purpose and none of their geometry, and since whiskers and
  * wing bars took a pen's weight. The aliases must keep drawing every
- * one exactly so.
+ * one exactly so. Hashed through drawingDigest since #168: the same
+ * drawings, with the same digest on arm64 and x86-64.
  */
 const GOLDEN: [string, Record<string, unknown>, string][] = [
-  ["Dog", {}, "cf057b55cde5e17c"],
+  ["Dog", {}, "bf4b2dd5b5f02a9d"],
   [
     "Dog",
     {
@@ -558,12 +559,12 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
       wag: 1.3,
       facing: "left",
     },
-    "32e7c019ab1dd7f9",
+    "cb2b0ebafc1479de",
   ],
   [
     "Dog",
     { pose: "lie", mood: "afraid", color: "cream", lick: 0.2 },
-    "6fb0adf98a8208e5",
+    "dd3fac790c0f2225",
   ],
   [
     "Dog",
@@ -575,44 +576,44 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
       color: "brown",
       joints: { ears: 20, tail: -15, head: 10 },
     },
-    "17a8d088aa2cc84b",
+    "c0dd4658cc35474e",
   ],
-  ["Bird", {}, "a3625784bfea6864"],
+  ["Bird", {}, "86d05f2a6d7ea0df"],
   [
     "Bird",
     { kind: "owl", perch: true, beak: 0.4, neck: 0.3, eyes: 0.5 },
-    "cee28715e89d43b3",
+    "8299a48441231802",
   ],
   [
     "Bird",
     { kind: "hawk", pose: "fly", flap: 0.3, facing: "left" },
-    "06cb08465a300bf1",
+    "e102860004e05523",
   ],
   [
     "Bird",
     { pose: "peck", color: "sparrow", beak: 1, wings: 1, head: 20 },
-    "86502489ae78d66d",
+    "9be041cd43c2c8fd",
   ],
   [
     "Bird",
     { kind: "owl", color: "barn", pose: "fly", flap: 1.6 },
-    "454208f44da734b4",
+    "13797127878899e0",
   ],
-  ["Rodent", {}, "a7ff0441a58dd057"],
-  ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "7365eb5248bfede3"],
+  ["Rodent", {}, "e874c6914306815e"],
+  ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "d9bb1aa6874cfef5"],
   [
     "Rodent",
     { pose: "run", color: "white", facing: "left", tail: 30, sniff: 0.3 },
-    "8dabb5f266edac09",
+    "b9a245e29108082f",
   ],
-  ["Pour", { from: [0, 2], to: [2, 0], t: 0.5 }, "c86308329c91453f"],
+  ["Pour", { from: [0, 2], to: [2, 0], t: 0.5 }, "0d13fc924257d275"],
   [
     "Pour",
     { from: [-1, 1], to: [1, -1], t: 0.9, width: 0.08, splash: false, seed: 4 },
-    "d7450077555083d1",
+    "b6e222489eedcced",
   ],
-  ["Heap", { fill: 0.6, shape: "coin" }, "ce1ff054bf8c8705"],
-  ["Heap", { n: 80, size: 0.12, shape: "grain", seed: 3 }, "473b3059d9d59a38"],
+  ["Heap", { fill: 0.6, shape: "coin" }, "5be9182e5399cb0e"],
+  ["Heap", { n: 80, size: 0.12, shape: "grain", seed: 3 }, "72c29d3a6a29e804"],
 ];
 
 void suite("retired names", () => {
@@ -622,12 +623,11 @@ void suite("retired names", () => {
     for (const [name, props, hash] of GOLDEN) {
       const c = STANDARD_COMPONENTS.get(name)!;
       const p = c.props.parse(props);
-      const text = JSON.stringify([
+      const now = drawingDigest([
         c.render(p, ctx),
         c.anchors?.(p, ctx) ?? null,
         c.bounds?.(p, ctx) ?? null,
       ]);
-      const now = createHash("sha256").update(text).digest("hex").slice(0, 16);
       if (now !== hash) {
         differ.push(`${name} ${JSON.stringify(props)}: ${now}, not ${hash}`);
       }

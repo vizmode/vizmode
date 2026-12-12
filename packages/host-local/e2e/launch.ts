@@ -20,6 +20,7 @@ import type { ChildProcess } from "node:child_process";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import type { Socket } from "node:net";
+import path from "node:path";
 import type { Browser, BrowserType, LaunchOptions } from "playwright-core";
 import { chromium, webkit } from "playwright-core";
 import { tempDir } from "../test/temp.ts";
@@ -56,15 +57,126 @@ export function launchChromium(
   );
 }
 
-/** Playwright's WebKit. */
-export function launchWebkit(options: Options = {}): Promise<Browser> {
-  return launch(webkit, options);
+/**
+ * Playwright's WebKit, whose clicks land where they are sent.
+ *
+ * On macOS, the WebKit build Playwright 1.65 installs (webkit-2388)
+ * maps the mouse through the display's current mode, not the one the
+ * browser read as it started: with the computer's only display asleep,
+ * a click sent to (24, 778) reached the page at (-1191, 1956), the same
+ * scale and offset in every context and viewport, headless or headed,
+ * so every press missed (2026-12-11). The build before it, webkit-2359,
+ * lands each click where it was sent under the same displays. That is
+ * Playwright's WebKit's bug, not this repository's; it is not reported
+ * upstream from here yet.
+ *
+ * So each launch on macOS checks where a click lands, and where it
+ * misses, launches instead the newest other build of Playwright's own
+ * WebKit in its cache whose clicks land, saying so once; with none, it
+ * says why no WebKit test can run, rather than letting each press time
+ * out. Elsewhere, the build Playwright installs is used as it is.
+ */
+export async function launchWebkit(options: Options = {}): Promise<Browser> {
+  const browser = await launch(webkit, options);
+  if (process.platform !== "darwin" || (await clicksLand(browser))) {
+    return browser;
+  }
+  await browser.close();
+  for (const build of await olderWebkits()) {
+    const other = await launch(webkit, options, undefined, build.executable);
+    if (await clicksLand(other)) {
+      if (!told) {
+        told = true;
+        console.warn(
+          `vizmode e2e: Playwright's ${path.basename(path.dirname(webkit.executablePath()))} sends clicks off target on this Mac's displays; using ${build.name}, whose clicks land (packages/host-local/e2e/launch.ts)`,
+        );
+      }
+      return other;
+    }
+    await other.close();
+  }
+  throw new Error(
+    "Playwright's WebKit sends clicks off target on this Mac, by its displays' current mode (as when the only display is asleep), and no other build of Playwright's WebKit in its cache lands them: wake a display, or install an earlier Playwright's WebKit (packages/host-local/e2e/launch.ts)",
+  );
+}
+
+/** Whether the fallback was said, once a process. */
+let told = false;
+
+/**
+ * Whether a click sent to a point of a page reaches the page there:
+ * pressed at (37, 59) of a page with no margin, the press is heard
+ * within a pixel of it.
+ */
+async function clicksLand(browser: Browser): Promise<boolean> {
+  const context = await browser.newContext({
+    viewport: { width: 200, height: 200 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.setContent(
+      '<body style="margin:0"><script>window.heard = null; addEventListener("pointerdown", (e) => { window.heard = [e.clientX, e.clientY]; }, true);</script></body>',
+    );
+    await page.mouse.click(37, 59);
+    const heard = await page.evaluate(
+      () => (globalThis as unknown as { heard: [number, number] | null }).heard,
+    );
+    return (
+      heard !== null &&
+      Math.abs(heard[0] - 37) < 1 &&
+      Math.abs(heard[1] - 59) < 1
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * The other builds of Playwright's own WebKit in its cache, beside the
+ * one it installs, newest first: never a browser installed apart from
+ * Playwright.
+ */
+async function olderWebkits(): Promise<
+  { readonly name: string; readonly executable: string }[]
+> {
+  const current = path.dirname(webkit.executablePath());
+  const cache = path.dirname(current);
+  const revision = Number(/webkit-(\d+)$/.exec(current)?.[1] ?? Number.NaN);
+  let names: string[];
+  try {
+    names = await fs.readdir(cache);
+  } catch {
+    return [];
+  }
+  const builds: { name: string; revision: number; executable: string }[] = [];
+  for (const name of names) {
+    const n = Number(/^webkit-(\d+)$/.exec(name)?.[1] ?? Number.NaN);
+    const executable = path.join(
+      cache,
+      name,
+      path.basename(webkit.executablePath()),
+    );
+    if (
+      Number.isFinite(n) &&
+      n !== revision &&
+      (await fs.stat(executable).then(
+        () => true,
+        () => false,
+      ))
+    ) {
+      builds.push({ name, revision: n, executable });
+    }
+  }
+  return builds
+    .sort((a, b) => b.revision - a.revision)
+    .map(({ name, executable }) => ({ name, executable }));
 }
 
 async function launch(
   type: BrowserType,
   options: Options,
   channel?: "chromium",
+  executablePath?: string,
 ): Promise<Browser> {
   if ("channel" in options || "executablePath" in options) {
     throw new Error(
@@ -82,7 +194,9 @@ async function launch(
   try {
     browser = await type.launch(
       channel === undefined || temp === undefined
-        ? options
+        ? executablePath === undefined
+          ? options
+          : { ...options, executablePath }
         : {
             ...options,
             channel,

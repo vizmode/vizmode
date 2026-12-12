@@ -60,11 +60,13 @@ import {
   NEW_STORY_TOOL,
   VIEWED_WORK_TOOLS,
 } from "./mcp/mcp-ops.ts";
+import * as OpenOps from "./mcp/open-ops.ts";
 import {
   CALLER_HEADER,
   CARRIED_HEADER,
   CLIENT_HEADER,
   NEW_HEADER,
+  OPENED_HEADER,
   ORIGIN_HEADER,
   SANDBOX_HEADER,
   VIEWS_HEADER,
@@ -369,6 +371,11 @@ function moved(url: URL): Response {
  *   names carried from the explainer the call leaves: the one its
  *   `session` names, or else its conversation's. A 2025-protocol
  *   conversation is switched to it.
+ * - For scene_open, the person's story its `session` names, by name,
+ *   by any link to it, or by words from its title (mcp/open-ops.ts),
+ *   from whichever conversation; nothing else's, and words naming
+ *   several or none are answered here, routed nowhere. A 2025-protocol
+ *   conversation is switched to it.
  * - The explainer a tool call names in its `session` argument, if it
  *   is the person's. Every tool takes one here (mcp-ops.ts), and every
  *   readout begins with the name, so a conversation that has made one
@@ -491,6 +498,8 @@ async function mcp(
   let storyId: string;
   let rendersViews = said ?? false;
   let carried: Carried | undefined;
+  /** Whether this is a scene_open the Worker found its story for. */
+  let opened = false;
   if (fresh !== undefined || named !== undefined) {
     if (fresh !== undefined) {
       if ("error" in fresh) {
@@ -527,6 +536,22 @@ async function mcp(
       }
       storyId = made.storyId;
       carried = made.carried;
+    } else if (
+      named !== undefined &&
+      message !== undefined &&
+      toolName(message) === OPEN_TOOL
+    ) {
+      // scene_open names one of the person's stories however the user
+      // gave it: by name, link or title words (open-ops.ts).
+      const found = await OpenOps.findOwn(env, ref, s, named);
+      if ("refusal" in found) {
+        return toolError(message, found.refusal);
+      }
+      if ("deleted" in found) {
+        return toolError(message, deletedStory(found.deleted));
+      }
+      storyId = found.storyId;
+      opened = true;
     } else if (named !== undefined && (await s.has(named))) {
       storyId = named;
     } else if (named !== undefined && (await s.deleted(named))) {
@@ -617,8 +642,12 @@ async function mcp(
   }
   inner.headers.delete(NEW_HEADER);
   inner.headers.delete(CARRIED_HEADER);
+  inner.headers.delete(OPENED_HEADER);
   if (fresh !== undefined) {
     inner.headers.set(NEW_HEADER, storyId);
+  }
+  if (opened) {
+    inner.headers.set(OPENED_HEADER, storyId);
   }
   if (carried !== undefined) {
     inner.headers.set(CARRIED_HEADER, carriedHeader(carried));
@@ -826,6 +855,9 @@ function explainerFree(message: RpcMessage): boolean {
   const name = toolName(message);
   return name !== undefined && EXPLAINER_FREE_TOOLS.has(name);
 }
+
+/** The tool the Worker finds a story for, by name, link or title words. */
+const OPEN_TOOL = "scene_open";
 
 /** The tool a tool call calls. */
 function toolName(message: RpcMessage): string | undefined {

@@ -59,13 +59,8 @@ import type * as Publication from "../publication/publication.ts";
 import { seriesKeeper } from "../series/series-keeper.ts";
 import type * as Studio from "../studio/studio.ts";
 import { studio } from "../studio/studio-client.ts";
-import type { StoryMeter } from "../usage/usage-ops.ts";
 import * as UsageOps from "../usage/usage-ops.ts";
-import {
-  pictureRefused,
-  publishRefused,
-  publishUnvoiced,
-} from "../usage/usage-text.ts";
+import { pictureRefused, publishRefused } from "../usage/usage-text.ts";
 import * as NarrationOps from "../narration/narration-ops.ts";
 import { HttpError } from "../util/http.ts";
 import * as TestFaults from "../util/test-faults.ts";
@@ -289,6 +284,11 @@ export function hostOf(
     get tts() {
       return sandboxNow() ? null : tts;
     },
+    // Lines it commits keep that they were made there (Unnarrated
+    // "sandbox"), and views are told nothing of voice from it.
+    get sandbox() {
+      return sandboxNow();
+    },
     // A person's voice is metered against their minutes (usage-ops.ts).
     ...(meter === undefined
       ? {}
@@ -360,6 +360,11 @@ export function listingOf(record: SessionRecord): Studio.ExplainerNote {
     category: record.category?.id ?? null,
     categoryChosen: record.category?.by === "person",
     voiced: unvoiced(record) === 0,
+    lines: record.beats.reduce((n, b) => n + b.lines.length, 0),
+    narrated: record.beats.reduce(
+      (n, b) => n + b.lines.filter((l) => l.audio !== undefined).length,
+      0,
+    ),
     opening: openingOf(record.beats),
   };
 }
@@ -571,8 +576,8 @@ export type Submitted =
  * What stands between the story and the gallery, each said for its
  * author as the site shows it: beats, a title, a description, a
  * category, and voice on every line, since published stories are
- * always voiced. Lines without it are given it now where speech is
- * available, so asking again in a minute succeeds.
+ * always voiced. Lines without it are voiced only when the owner asks,
+ * from the player, which says what it costs.
  */
 export function publishProblems(session: Session): string[] {
   const record = session.record;
@@ -595,22 +600,17 @@ export function publishProblems(session: Session): string[] {
   }
   const missing = unvoiced(record);
   if (missing > 0) {
+    // Publishing voices nothing: spending minutes is the owner's choice,
+    // made in the player, where it says what it costs (notebooks/
+    // costs.md, 2026-12-11).
     const lines = missing === 1 ? "1 line has" : `${missing} lines have`;
-    // Asked again as it is voiced: minutes bought since may voice it now.
-    const paused = (session.host.meter as StoryMeter | undefined)?.refusal();
-    if (session.host.tts === null) {
-      problems.push(
-        `Gallery stories are always voiced, and ${lines} no voice, which VizMode cannot make right now. Try again later.`,
-      );
-    } else if (paused !== undefined) {
-      void session.narrate();
-      problems.push(publishUnvoiced(lines, paused));
-    } else {
-      void session.narrate();
-      problems.push(
-        `Gallery stories are always voiced, and ${lines} no voice yet. It is being made now: publish again in a minute.`,
-      );
-    }
+    problems.push(
+      session.host.tts === null
+        ? `Gallery stories are always narrated, and ${lines} no narration, which VizMode cannot make right now. Try again later.`
+        : session.voice().narrating !== undefined
+          ? `Gallery stories are always narrated, and this one is being narrated now: publish again in a minute.`
+          : `Gallery stories are always narrated, and ${lines} no narration yet. Narrate the story from the captions button on its player, then publish again.`,
+    );
   }
   return problems;
 }

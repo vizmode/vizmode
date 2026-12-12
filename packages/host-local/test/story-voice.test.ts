@@ -245,8 +245,8 @@ void suite("a story's voice", () => {
       meter: new Minutes(),
     });
     assert.deepEqual(old.otherVoiceLines(), []);
-    assert.equal(old.voice()?.held, 0);
-    assert.equal(old.voice()?.otherVoice, undefined);
+    assert.equal(old.voice().missing, 0);
+    assert.equal(old.voice().otherVoice, undefined);
     await old.setStoryVoice("other");
     assert.deepEqual(old.otherVoiceLines(), [
       { beat: "b1", line: "l1" },
@@ -260,15 +260,14 @@ void suite("a story's voice", () => {
     assert.equal((await s.submit(BEAT)).ok, true);
     await s.speech("b1");
     const before = s.record.beats[0]!.lines.map((l) => l.audio);
-    assert.equal(s.voice()?.held, 0);
+    assert.equal(s.voice().otherVoice, undefined);
     tts.asked.length = 0;
 
     await s.setStoryVoice("other");
-    // Among the lines waiting for narration, as a line with no voice is.
+    // Waiting for narration in the story's voice, though they play.
     const state = s.voice();
-    assert.equal(state?.held, 2);
-    assert.equal(state?.otherVoice, 2);
-    assert.equal(state?.voicing, 0);
+    assert.equal(state.missing, 0);
+    assert.equal(state.otherVoice, 2);
     assert.deepEqual(s.otherVoiceLines(), [
       { beat: "b1", line: "l1" },
       { beat: "b1", line: "l2" },
@@ -278,7 +277,7 @@ void suite("a story's voice", () => {
     // play, not narrating the story, not a beat after them or one that
     // replaces theirs and keeps their words.
     await s.opened();
-    s.revoice();
+    await s.receive({ kind: "play", beat: "b1", at: new Date().toISOString() });
     await s.narrate();
     assert.equal((await s.submit({ script: [{ say: "Three." }] })).ok, true);
     await s.speech("b2");
@@ -306,8 +305,28 @@ void suite("a story's voice", () => {
       ["elise", "elise"],
     );
     // The new line is in the story's voice; the two kept ones are not.
-    assert.equal(s.voice()?.held, 2);
-    assert.equal(s.voice()?.otherVoice, 2);
+    assert.equal(s.voice().otherVoice, 2);
+
+    // The owner asks: they are narrated in the story's voice, and keep
+    // their old audio, and play it, until the new lands.
+    const asked = s.narrateStory();
+    assert.deepEqual(
+      s.record.beats[0]!.lines.map((l) => l.audio),
+      before,
+    );
+    await asked.done;
+    assert.deepEqual(
+      tts.asked.slice(1).map((a) => [a.voice, a.text]),
+      [
+        ["other", "One."],
+        ["other", "Two."],
+      ],
+    );
+    assert.deepEqual(
+      s.record.beats[0]!.lines.map((l) => l.voice),
+      ["other", "other"],
+    );
+    assert.equal(s.voice().otherVoice, undefined);
   });
 
   void test("an exported story carries its voice, and each line the voice that made it", async () => {

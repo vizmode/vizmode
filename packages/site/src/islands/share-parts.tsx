@@ -119,26 +119,56 @@ export function Downloads(props: {
   readonly page: WebPage;
   readonly video: VideoDownload | undefined;
   readonly rehearsal?: Rehearsal | undefined;
+  /**
+   * What of the story is narrated, as its owner's page knows it: all of
+   * it (`full`), not all (`partial`), or, for a visitor, `unknown`. A
+   * download narrates nothing, so the rows say what the file holds, and
+   * where lines have none, the owner is told how to narrate them first,
+   * where it says what that costs.
+   */
+  readonly narration?: "full" | "partial" | "unknown";
 }) {
   const able = useCanMakeVideo();
+  const narration = props.narration ?? "unknown";
+  const holds =
+    narration === "full"
+      ? {
+          page: "Plays offline, narration and captions",
+          video: "With its narration and captions",
+        }
+      : narration === "partial"
+        ? { page: "Plays offline", video: "With captions" }
+        : {
+            page: "Plays offline, as it plays here",
+            video: "As it plays here, with captions",
+          };
   return (
-    <List label="Files" className="share-rows">
-      <ListRow
-        icon={<Globe aria-hidden />}
-        label="Web page"
-        hint="Plays offline, voice and all"
-        href={props.page.href}
-        download={props.page.name ?? true}
-        end={<Download aria-label="Download" />}
-      />
-      {able && props.video !== undefined && (
-        <VideoRow
-          video={props.video}
-          {...(props.rehearsal === undefined
-            ? {}
-            : { rehearsal: props.rehearsal })}
-        />
+    <>
+      {narration === "partial" && (
+        <p className="share-lead">
+          Lines with no narration download with captions. To narrate them first,
+          use the captions button on the player.
+        </p>
       )}
-    </List>
+      <List label="Files" className="share-rows">
+        <ListRow
+          icon={<Globe aria-hidden />}
+          label="Web page"
+          hint={holds.page}
+          href={props.page.href}
+          download={props.page.name ?? true}
+          end={<Download aria-label="Download" />}
+        />
+        {able && props.video !== undefined && (
+          <VideoRow
+            video={props.video}
+            holds={holds.video}
+            {...(props.rehearsal === undefined
+              ? {}
+              : { rehearsal: props.rehearsal })}
+          />
+        )}
+      </List>
+    </>
   );
 }

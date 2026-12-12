@@ -207,6 +207,8 @@ function note(storyId: string, beats: number, title: string | null = null) {
     category: null,
     categoryChosen: false,
     voiced: true,
+    lines: 1,
+    narrated: 1,
     opening: beats > 0 ? "Two dots meet" : "",
   };
 }

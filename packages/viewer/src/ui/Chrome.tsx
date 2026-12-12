@@ -8,9 +8,9 @@
  * below the scene, so nothing ever covers the picture or its captions:
  * a notice about the view itself, when it has one, as a strip above
  * the controls; one play button (pause, play on, or replay the
- * finished story), mute, for the story's owner the quiet pill of their
- * voice minutes while they matter (MinutesPill), a scrubber over the
- * whole story (Scrubber.tsx), captions, the sources, the chapters,
+ * finished story), mute, a scrubber over the whole story
+ * (Scrubber.tsx), captions and narration (CaptionsButton), the sources,
+ * the chapters,
  * Share, and fullscreen. Share holds the downloads too: in Claude it is
  * a popover (SharePopover.tsx); on the site, its page's own share
  * sheet, which has them; anywhere else a menu of sharing on the site,
@@ -44,12 +44,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type {
-  ComponentPropsWithRef,
-  MouseEvent,
-  ReactElement,
-  ReactNode,
-} from "react";
+import type { MouseEvent, ReactElement, ReactNode } from "react";
 import {
   useEffect,
   useLayoutEffect,
@@ -71,11 +66,11 @@ import {
   Panel,
   Popover,
   Progress,
-  Tip,
   TipProvider,
 } from "@vizmode/ui/react";
-import type { BarPill } from "../minutes.ts";
-import { barParts } from "../minutes.ts";
+import type { NarrationState } from "../narration.ts";
+import { captionsButtonName, missingOf, narrationParts } from "../narration.ts";
+import { CaptionsPanel } from "./CaptionsPanel.tsx";
 import { captionFonts, captionPieces } from "./caption.ts";
 import { captionShown, captionsForced } from "./store.ts";
 import type { TurnItem, UiActions, UiState, UiStore } from "./store.ts";
@@ -548,7 +543,6 @@ export function PlayerBar({
 }): ReactNode {
   const s = useSyncExternalStore(store.subscribe, store.get);
   const bar = useRef<HTMLDivElement>(null);
-  const narrow = useNarrow(bar);
   return (
     <TipProvider>
       <div className="bar" ref={bar}>
@@ -596,16 +590,13 @@ export function PlayerBar({
           >
             {s.muted ? <VolumeX /> : <Volume2 />}
           </IconToggle>
-          {s.minutes === null ? null : (
-            <MinutesPill state={s.minutes} narrow={narrow} actions={actions} />
-          )}
           <Scrubber s={s} actions={actions} />
           {/* The length gives way first in a narrow bar (style.css). */}
           <span className="time">
             <span>{clock(s.position)}</span>
             <span className="time-total"> / {clock(s.total)}</span>
           </span>
-          <CaptionsToggle s={s} actions={actions} />
+          <CaptionsButton s={s} actions={actions} />
           {s.sources.items.length === 0 &&
           s.sources.firsthand.length === 0 ? null : (
             <SourcesMenu sources={s.sources} />
@@ -639,6 +630,7 @@ export function PlayerBar({
               site={s.share?.site ?? null}
               downloads={s.downloads}
               video={s.video}
+              narration={s.narration}
               disabled={s.turns.length === 0}
               actions={actions}
             />
@@ -655,153 +647,6 @@ export function PlayerBar({
         </div>
       </div>
     </TipProvider>
-  );
-}
-
-/** The bar's width at which it lays out as a phone's (style.css). */
-const NARROW_BAR = 480;
-
-/**
- * Whether the bar is as narrow as a phone's, as its container query
- * lays it out: there the minutes pill is an icon, named by its tip.
- */
-function useNarrow(bar: { readonly current: HTMLElement | null }): boolean {
-  const [narrow, setNarrow] = useState(false);
-  useLayoutEffect(() => {
-    const el = bar.current;
-    if (el === null || typeof ResizeObserver === "undefined") {
-      return undefined;
-    }
-    const seen = () => setNarrow(el.clientWidth <= NARROW_BAR);
-    seen();
-    const watching = new ResizeObserver(seen);
-    watching.observe(el);
-    return () => watching.disconnect();
-  }, [bar]);
-  return narrow;
-}
-
-/**
- * The owner's voice minutes, beside volume, while they matter to the
- * story (packages/site/design/upgrade/DECISIONS.md): "5 minutes left"
- * while low, "Captions only" while out and this story has lines showing
- * captions for it, each a button that opens its sheet; and "Voicing this
- * story", a status, while lines that had no voice are voiced. In a view
- * the sandbox sent, "Captions only" while the story has lines without
- * narration, a button whose sheet says where narration comes from. In the bar's dim ink, its one
- * color a small dot. Narrow, it is an icon button
- * like the others, the dot on its shoulder, its words its name and tip.
- *
- * Its sheet is the system's popover, which covers what is beneath it
- * while open, as Chapters and Share do; the story plays on. On the
- * site's page on a phone, the page opens it as its own sheet instead
- * (actions.minutesSheet), as it does Share's.
- */
-function MinutesPill({
-  state,
-  narrow,
-  actions,
-}: {
-  state: BarPill;
-  narrow: boolean;
-  actions: UiActions;
-}): ReactNode {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const pill = state.pill;
-  const { sheet, label, name } = barParts(state);
-  const parts = (
-    <>
-      <AudioLines className="minutes-icon" aria-hidden />
-      {pill === "voicing" ? null : <span className="minutes-dot" aria-hidden />}
-      <span className="minutes-label">{label}</span>
-    </>
-  );
-  if (sheet === null) {
-    return (
-      <span className="minutes-pill" data-minutes={pill} role="status">
-        {parts}
-      </span>
-    );
-  }
-  return (
-    <Popover
-      label={sheet.title}
-      className="minutes-popover"
-      outsidePress="closes"
-      side="top"
-      align="start"
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          setOpen(false);
-          return;
-        }
-        // On the site's page on a phone, the page opens its own sheet.
-        const box = button.current?.getBoundingClientRect();
-        if (box === undefined) {
-          setOpen(true);
-          return;
-        }
-        actions.minutesSheet(box).then(
-          (byPage) => setOpen(!byPage),
-          () => setOpen(true),
-        );
-      }}
-      trigger={
-        <PillButton
-          ref={button}
-          tip={narrow ? name : null}
-          className="minutes-pill"
-          data-minutes={pill}
-          aria-label={name}
-        >
-          {parts}
-        </PillButton>
-      }
-    >
-      <div className="vm-surface-body minutes-sheet-body">
-        <h2 className="minutes-sheet-title">{sheet.title}</h2>
-        <p>{sheet.text}</p>
-        <a
-          className="vm-button"
-          {...(sheet.primary ? { "data-variant": "primary" } : {})}
-          data-size="sm"
-          href={sheet.href}
-          target="_blank"
-          rel="noopener"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setOpen(false);
-            actions.getMinutes(sheet.href);
-          }}
-        >
-          {sheet.button}
-        </a>
-      </div>
-    </Popover>
-  );
-}
-
-/**
- * The pill as a button, with its tip where it is only its icon; what
- * else it is given passes on to the button, so it can open a popover.
- */
-function PillButton({
-  tip,
-  ...rest
-}: ComponentPropsWithRef<"button"> & {
-  readonly tip: string | null;
-  readonly "data-minutes": BarPill["pill"];
-}): ReactNode {
-  const b = <button type="button" {...rest} />;
-  return tip === null ? (
-    b
-  ) : (
-    <Tip label={tip} side="top">
-      {b}
-    </Tip>
   );
 }
 
@@ -916,6 +761,7 @@ function ShareMenu({
   site,
   downloads,
   video,
+  narration,
   disabled,
   actions,
 }: {
@@ -923,6 +769,7 @@ function ShareMenu({
   site: string | null;
   downloads: { readonly html: string; readonly video?: string } | null;
   video: PlayerVideo | null;
+  narration: NarrationState;
   disabled: boolean;
   actions: UiActions;
 }): ReactNode {
@@ -943,7 +790,12 @@ function ShareMenu({
       )}
       {site !== null && files ? <MenuSeparator /> : null}
       {files ? (
-        <DownloadItems downloads={downloads} video={video} actions={actions} />
+        <DownloadItems
+          downloads={downloads}
+          video={video}
+          narration={narration}
+          actions={actions}
+        />
       ) : null}
     </Menu>
   );
@@ -960,10 +812,12 @@ function ShareMenu({
 function DownloadItems({
   downloads,
   video,
+  narration,
   actions,
 }: {
   downloads: { readonly html: string; readonly video?: string } | null;
   video: PlayerVideo | null;
+  narration: NarrationState;
   actions: UiActions;
 }): ReactNode {
   const making = video === null ? null : makingWords(video);
@@ -971,9 +825,58 @@ function DownloadItems({
     video?.state === "making" &&
     (video.stage === "loading" || video.stage === "finishing");
   const fraction = video?.state === "making" ? video.fraction : 0;
+  // A download narrates nothing (notebooks/costs.md, 2026-12-11): where
+  // lines have none, the owner chooses here, with what it costs, to
+  // narrate first, or downloads with captions for them.
+  const parts = narrationParts(narration);
+  const missing = missingOf(narration);
+  const action = parts?.action ?? null;
+  const offer = action?.kind === "narrate";
+  const label =
+    parts === null
+      ? "Download the story as"
+      : missing > 0
+        ? offer
+          ? "Or download with captions, as"
+          : "Download with captions, as"
+        : offer
+          ? "Or download as"
+          : "Download the story as";
   return (
     <>
-      <MenuLabel>Download the story as</MenuLabel>
+      {parts === null || action === null ? null : action.kind === "narrate" ? (
+        <>
+          <MenuLabel>{parts.state}</MenuLabel>
+          <MenuAction
+            icon={<AudioLines aria-hidden />}
+            onSelect={() => void actions.narrate()}
+            {...(action.cost === null ? {} : { hint: action.cost })}
+          >
+            Narrate first
+          </MenuAction>
+          <MenuSeparator />
+        </>
+      ) : action.kind === "progress" ? (
+        <>
+          <MenuAction
+            disabled
+            icon={<AudioLines aria-hidden />}
+            hint={
+              <>
+                <Progress
+                  fraction={action.total === 0 ? 0 : action.done / action.total}
+                  decorative
+                />
+                {action.text}
+              </>
+            }
+          >
+            Narrating this story
+          </MenuAction>
+          <MenuSeparator />
+        </>
+      ) : null}
+      <MenuLabel>{label}</MenuLabel>
       {/* A file of another origin's, as it is for a viewer in a
           sandboxed frame (relay.ts), opens in a tab of its own, which
           downloads it: there the download attribute does not apply. */}
@@ -1047,36 +950,92 @@ function DownloadItems({
 }
 
 /**
- * Captions on or off, as the person chooses, and kept. With no voice to
- * hear, the story's words are the only way to follow it, so captions
- * stay on and the toggle says why, without changing the choice.
+ * The captions button, which always opens its popover, as a television's
+ * subtitles button opens a menu: the captions switch, and, while lines of
+ * the story have no narration, what to do about it (CaptionsPanel). The
+ * popover is used rarely, so it needs no one-press toggle; "c" toggles
+ * captions directly (viewer.ts).
+ *
+ * While lines lack narration, in the owner's latest view, the button
+ * wears a small badge, and its name says why. A visitor's never does:
+ * captions just show. On the site's page on a phone, for the owner, the
+ * page opens the same popover as its own sheet (actions.captionsSheet),
+ * as it does Share's, since the frame is too short to hold it.
  */
-function CaptionsToggle({
+function CaptionsButton({
   s,
   actions,
 }: {
   s: UiState;
   actions: UiActions;
 }): ReactNode {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   const forced = captionsForced(s);
   const on = forced !== null || s.captionsOn;
+  const name = captionsButtonName(s.narration);
   return (
-    <IconToggle
-      label="Captions"
-      tip={s.captionsOn ? "Hide captions" : "Show captions"}
-      tipSide="top"
-      pressed={on}
-      held={
-        forced === null
-          ? null
-          : forced === "muted"
-            ? "Captions stay on while muted"
-            : "Captions stay on: this story has no voice"
+    <Popover
+      label={
+        s.narration.who === "visitor" ? "Captions" : "Captions and narration"
       }
-      onPressedChange={(next) => actions.setCaptions(next)}
+      className="captions-popover"
+      outsidePress="closes"
+      side="top"
+      align="end"
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          setOpen(false);
+          return;
+        }
+        // For the owner on the site's page on a phone, the page opens
+        // its own sheet.
+        const box = button.current?.getBoundingClientRect();
+        if (box === undefined || s.narration.who !== "owner") {
+          setOpen(true);
+          return;
+        }
+        actions.captionsSheet(box).then(
+          (byPage) => setOpen(!byPage),
+          () => setOpen(true),
+        );
+      }}
+      trigger={
+        <IconButton
+          ref={button}
+          label={name}
+          tip={s.narration.badge ? name : "Captions (c)"}
+          tipSide="top"
+          className="captions-button"
+          data-captions={on ? "on" : "off"}
+          {...(s.narration.badge ? { "data-badge": "" } : {})}
+        >
+          {on ? <Captions /> : <CaptionsOff />}
+          {s.narration.badge ? (
+            <span className="captions-badge" aria-hidden />
+          ) : null}
+        </IconButton>
+      }
     >
-      {on ? <Captions /> : <CaptionsOff />}
-    </IconToggle>
+      <div className="vm-surface-body">
+        <CaptionsPanel
+          captionsOn={s.captionsOn}
+          forced={forced}
+          narration={s.narration}
+          onCaptions={(next) => actions.setCaptions(next)}
+          onNarrate={() => actions.narrate()}
+          onMinutes={(href) => {
+            setOpen(false);
+            actions.getMinutes(href);
+          }}
+          onSite={async () => {
+            await actions.openOnSite();
+            setOpen(false);
+          }}
+        />
+      </div>
+    </Popover>
   );
 }
 

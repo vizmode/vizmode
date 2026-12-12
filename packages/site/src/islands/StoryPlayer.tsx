@@ -18,12 +18,14 @@
  * Their captions and sound, which the frame can't keep, this page keeps
  * for a finished story (prefs.ts); the owner's session keeps its own.
  *
- * The owner's player shows their voice minutes while they matter (the
- * viewer's minutes.ts). On a phone its pill's sheet is this page's
- * own, over the frame, scrim and all, as Share's is, since a frame a
- * few hundred pixels tall can't hold one; it is worded from the voice
- * state this page relayed, never from what the frame says. Its "Get
- * more minutes", here or in the frame, goes to Account's minutes.
+ * The owner's player says, in its captions popover, what of the story
+ * has no narration, why, and what to do (the viewer's narration.ts). On
+ * a phone that popover is this page's own sheet, over the frame, scrim
+ * and all, as Share's is, since a frame a few hundred pixels tall can't
+ * hold one; its narration is worded from the state this page relayed,
+ * never from what the frame says, and its captions switch and "Narrate
+ * this story" act through the relay (CaptionsControl). Its "Get more
+ * minutes", here or in the frame, goes to Account's minutes.
  *
  * The frame's sandbox matches the CSP the player is served with
  * (security.ts): the story runs in an opaque origin of its own, never
@@ -40,9 +42,14 @@ import { useEffect, useRef, useState } from "react";
 import type { ViewerVoice } from "@vizmode/core";
 import { Popsheet, SHEET_QUERY } from "@vizmode/ui/react";
 import { Connection } from "@vizmode/viewer/connection";
-import { pillOf, sheetOf } from "@vizmode/viewer/minutes";
+import { CaptionsPanel } from "@vizmode/viewer/captions-panel";
 import { ContentSource } from "@vizmode/viewer/content-source";
-import type { ShareAt, UpNext } from "@vizmode/viewer/relay";
+import type {
+  CaptionsControl,
+  CaptionsView,
+  ShareAt,
+  UpNext,
+} from "@vizmode/viewer/relay";
 import { serveRelay } from "@vizmode/viewer/relay";
 import type { WindowFill } from "../fill.ts";
 import { windowFill } from "../fill.ts";
@@ -214,10 +221,18 @@ export default function StoryPlayer({
   const [loaded, setLoaded] = useState(false);
   const [painted, setPainted] = useState(false);
   const [pressed, setPressed] = useState(false);
-  /** The owner's voice state, as this page relayed it to the player. */
+  /** The story's narration, as this page relayed it to the owner's player. */
   const [voice, setVoice] = useState<ViewerVoice | null>(null);
-  /** Where the pill is whose sheet this page has open, on a phone. */
-  const [minutesAt, setMinutesAt] = useState<ShareAt | null>(null);
+  /**
+   * The captions popover this page has open as its sheet, on a phone:
+   * where the button is, what the player's popover showed as it was
+   * pressed, and the hold on the player it acts through.
+   */
+  const [captions, setCaptions] = useState<{
+    readonly at: ShareAt;
+    readonly view: CaptionsView;
+    readonly control: CaptionsControl;
+  } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   /**
@@ -292,23 +307,23 @@ export default function StoryPlayer({
         // change from the name the player first loaded. That first name
         // is the page's own, or older, if the owner renamed the story
         // while the player was loading, so it is never told.
-        // The owner's minutes: on a phone, the pill's sheet is this
-        // page's, over the frame; "Get more minutes" goes to Account.
+        // The owner's captions popover: on a phone, this page's sheet,
+        // over the frame; "Get more minutes" goes to Account.
         ...(live === undefined
           ? {}
           : {
               onVoice: setVoice,
-              minutes: (at: ShareAt, now: ViewerVoice | null) => {
-                const pill = pillOf(now);
-                if (
-                  !matchMedia(SHEET_QUERY).matches ||
-                  pill === null ||
-                  pill === "voicing"
-                ) {
+              captions: (
+                at: ShareAt,
+                view: CaptionsView,
+                now: ViewerVoice | null,
+                control: CaptionsControl,
+              ) => {
+                if (!matchMedia(SHEET_QUERY).matches) {
                   return false;
                 }
                 setVoice(now);
-                setMinutesAt(at);
+                setCaptions({ at, view, control });
                 return true;
               },
               account: () => location.assign(MINUTES),
@@ -387,40 +402,42 @@ export default function StoryPlayer({
       seen.disconnect();
     };
   }, [loaded, painted]);
-  const pill = pillOf(voice);
-  const sheet =
-    minutesAt === null || pill === null || voice === null
-      ? null
-      : sheetOf(pill, voice);
   return (
     <div
       ref={root}
       className={`player${loaded ? " framed" : ""}${painted ? " loaded" : ""}`}
       {...(shares ? { "data-shares": "" } : {})}
     >
-      {sheet === null ? null : (
+      {captions === null ? null : (
         <Popsheet
-          title={sheet.title}
+          title="Captions and narration"
           open
           onOpenChange={(open) => {
             if (!open) {
-              setMinutesAt(null);
+              setCaptions(null);
             }
           }}
-          anchor={besideShare(minutesAt)}
+          anchor={besideShare(captions.at)}
           side="top"
-          align="start"
+          align="end"
           returnFocus={backToPlayer}
         >
-          <div className="vm-surface-section minutes-sheet-body">
-            <p>{sheet.text}</p>
-            <a
-              className="vm-button"
-              {...(sheet.primary ? { "data-variant": "primary" } : {})}
-              href={MINUTES}
-            >
-              {sheet.button}
-            </a>
+          <div className="vm-surface-section">
+            <CaptionsPanel
+              captionsOn={captions.view.captionsOn}
+              forced={captions.view.forced}
+              narration={{ ...captions.view.narration, voice }}
+              onCaptions={(on) => {
+                captions.control.setCaptions(on);
+                setCaptions({
+                  ...captions,
+                  view: { ...captions.view, captionsOn: on },
+                });
+              }}
+              onNarrate={() => captions.control.narrate()}
+              onMinutes={() => location.assign(MINUTES)}
+              onSite={() => Promise.resolve()}
+            />
           </div>
         </Popsheet>
       )}

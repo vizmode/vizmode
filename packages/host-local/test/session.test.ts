@@ -1554,7 +1554,9 @@ export default component({ props: z.object({}), render: () => circle(0.4, { key:
     ]);
     const r = await s.remove("b3");
     assert.ok(r.ok);
-    const told = channel.sent.at(-1);
+    // The whole order, then the story's narration, which the removal
+    // changed.
+    const told = channel.sent.filter((m) => m.type !== "voice").at(-1);
     assert.ok(told?.type === "beats");
     assert.deepEqual(
       told.entries.map((e) => e.id),

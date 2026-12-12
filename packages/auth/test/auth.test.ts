@@ -534,10 +534,15 @@ void suite("vizmode-auth in workerd", () => {
       /; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=\d+/,
     );
     // A state that has been tampered with opens to nothing.
+    // A character in the middle, changed to another, so the decoded bytes
+    // always differ: the last characters of base64url carry padding bits,
+    // and overwriting them sometimes left the state as it was.
     const tampered = new URL(callback);
+    const state = tampered.searchParams.get("state")!;
+    const at = Math.floor(state.length / 2);
     tampered.searchParams.set(
       "state",
-      `${tampered.searchParams.get("state")!.slice(0, -2)}AA`,
+      `${state.slice(0, at)}${state[at] === "A" ? "B" : "A"}${state.slice(at + 1)}`,
     );
     const opened = await ada.request(tampered);
     assert.equal(opened.status, 400);

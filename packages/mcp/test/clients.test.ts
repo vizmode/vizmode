@@ -164,7 +164,7 @@ void suite(
             assert.equal(reopened.isError, false, reopened.text);
             assert.equal(
               noteOf(reopened.text),
-              `reopened: 2 turns. New turns continue this scene. ${NO_VIEW} Unless you gave the user this story's link earlier in this conversation, give it to them now in one short sentence. The link: ${link}`,
+              `reopened: 2 turns of "${BEAT.story.title}". New turns continue this scene. ${NO_VIEW} Unless you gave the user this story's link earlier in this conversation, give it to them now in one short sentence. The link: ${link}`,
             );
           } finally {
             await p.client.close();

@@ -231,3 +231,9 @@ One entry for #191, dated by its deploy (`e189ce49`, "vizmode deploy: done" at 0
 One entry for #180, dated by its deploy (`7f29ef6d`, done at 07:17:57). #178 (params scoped to the scene that reads them), deployed at about 06:20, is left out: it changes how Claude writes params, and a viewer sees no difference.
 
 **How the picture was made:** #180's own four-arrow case (scratchpad `i180/fan3.json`), committed in a scratch `VIZMODE_HOME` with the #180 worktree's CLI and drawn with `vizmode frame --width 1600`, with and without `--light`. Main drew the four routes in one channel with their labels run together ("login cart profile charge"); the entry shows the branch.
+
+## Fields that read in both themes (2026-12-11)
+
+One entry for #199, deployed in the batch of 13:11:09 (`cb677658`). The sandbox endpoint, data for components (#200), the voice groundwork and the signal-hang fix in the same batch are left out: none changes what someone watching a story sees.
+
+**How the picture was made:** #199's agent drew the double slit with the final "diverging" map, whose zero is clear, in both themes (scratchpad `i199/both`). The user judged the first, dark-centered map: good on dark, a black slab on light; then proposed the clear zero. The pair shows the same pixels over each page.
