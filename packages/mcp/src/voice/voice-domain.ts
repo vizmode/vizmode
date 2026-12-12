@@ -55,28 +55,16 @@ function concurrencyOf(env: Env): number {
   return Number.isInteger(n) && n >= 1 ? n : DEFAULT_CONCURRENCY;
 }
 
-/** How long a slot may be held: a minute, or less where the tests say. */
-function slotMsOf(env: Env): number | undefined {
-  const n = Number(env.VIZMODE_TEST_SLOT_MS);
-  return env.VIZMODE_NO_NETWORK !== undefined && Number.isInteger(n) && n > 0
-    ? n
-    : undefined;
-}
-
 /**
  * The context, made on first use: the object keeps nothing in storage,
  * only the gate in memory.
  */
 function contextOf(domain: VoiceDomain): Voice.Context {
   if (domain.context === undefined) {
-    const slotMs = slotMsOf(domain.env);
     domain.context = {
       env: domain.env,
       state: domain.ctx,
-      gate: new Gate({
-        limit: concurrencyOf(domain.env),
-        ...(slotMs === undefined ? {} : { slotMs }),
-      }),
+      gate: new Gate({ limit: concurrencyOf(domain.env) }),
     };
   }
   return domain.context;

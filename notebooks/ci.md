@@ -458,3 +458,28 @@ An earlier loop of the signal test alone on origin/main, without the reaper, hun
 **The fix** (`packages/host-local/e2e/launch.ts`): `launchWebkit` clicks a blank page after launch and checks the click lands within a pixel; if it misses, it relaunches with the newest other cached Playwright WebKit build whose clicks land, warning once, and fails at launch with a message naming the cause if none does. macOS only; nothing outside Playwright's cache is touched.
 
 **Rejected:** waking the display with `caffeinate` from the test harness, which the second agent built and which works. It turns the person's screen on for a test run (at any hour), an effect on their machine a harness should not have. If the fallback build ever stops landing too, the launch fails loudly and the remedy is to wake the display by hand.
+
+## 2026-12-11: the voice gate's tests, which a 400 ms slot life made load-sensitive (branch `fix-voice-gate-flake`)
+
+**The failures.** Full `pnpm test` runs on a loaded Mac failed mcp `voice-gate.test.ts` in two places. "starts from the configured limit…" failed twice on 2026-12-11. "many stories speaking at once…" failed once the same day, refusing 3 lines where it should refuse none (the #210 entry's full run). Each test passed alone every time.
+
+**The cause was the tests, not the gate.** The whole suite ran one VoiceDomain with `VIZMODE_TEST_SLOT_MS=400`: every slot it granted was taken back 400 ms later, on the wall clock. Only the expiry test needed that. The gate did exactly what it was told. Under load, the RPCs between a grant and its release took longer than 400 ms:
+- **The headers test.** Its three slots were taken back before the test released them. Then the release that reported four open at ElevenLabs found none of the gate's own still held, so the gate counted three as someone else's. The loop below caught both forms: `external` 3 where 1 (twice), and `held` 0 where 3 (once). If a waiter's 300 ms wait outlasted a slot's 400 ms life, it would also have been granted a fourth slot.
+- **The stories test.** A line that held its slot past 400 ms lost it to the gate, which let a fifth request through. The fake ElevenLabs refused that one.
+
+In production a slot lives a minute (`SLOT_MS`), and a line's request takes seconds, so this is not a race in the product.
+
+**The fix.**
+- The workerd suite no longer sets a slot life, so slots live their production minute, and nothing a test holds is taken back while a loaded computer is slow to return it. The headers, first-come, stories and latency tests are unchanged; what they assert is now true whatever the load.
+- A new unit test, `packages/mcp/test/gate.test.ts`, runs the Gate (`gate-ops.ts`) on node:test's mock clock (`setTimeout` and `Date`, through the Gate's `now` option). It covers each timing to the millisecond: a Retry-After of 1 pauses grants for exactly 1,000 ms; with no Retry-After the pause doubles, 1,000, 2,000, 4,000, then stays at 8,000; an answer resets it, so the next request is granted at once and the next refusal pauses 500 ms; an overdue slot is taken back at 400 ms and not a millisecond sooner; a slot returned late changes nothing; and a waiter gets no slot after exactly its wait. The test fails against each of three broken gates, each tried: a slot taken back a millisecond late, a pause that never doubles, and a pause an answer never resets.
+- The workerd expiry test moved there whole. The workerd backoff test kept what only workerd shows, and asserts it against the gate's own state instead of elapsed times: the pause the gate holds (`pausedUntil`) ends at least 1,000 ms after the refusal was sent; the waiting request is granted only once the pause has passed, woken by the object's own timer; then the gate holds no pause and no slot. Gone: `waited >= 900` measured from after the release returned, `first < 2000`, `second >= first + 400` and `< 300` for "no pause after an answer". Each was a wall-clock bound that load could break, and the unit test now proves what they meant exactly.
+- `VIZMODE_TEST_SLOT_MS`, whose only reader was this suite, is gone from `voice-domain.ts` and `Env`.
+
+**Measured.** The file in a loop with 16 `yes` processes on 10 cores, beside other sessions' suites. Before is origin/main `84b9d518`; after is this branch, running `voice-gate.test.ts` with `gate.test.ts`.
+
+|        | runs | passed | failed                                                            | load (5 min) |
+| ------ | ---- | ------ | ----------------------------------------------------------------- | ------------ |
+| before | 20   | 17     | 3, all the headers test: `external` 3 where 1 (×2), `held` 0 where 3 | 102–212      |
+| after  | 25   | 25     | 0                                                                 | 93–232       |
+
+The stories test didn't fail in these 20 runs, but its failure has the same mechanism, and it is gone with the short slot life. The latency test's average acquire stayed at 2.6 ms or less before, and 4.0 ms or less after, under its 20 ms bound.
