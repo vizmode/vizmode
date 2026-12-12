@@ -96,6 +96,7 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Funnel: ["items", "shape", "labels"],
   Table: ["columns", "rows"],
   Sequence: ["lifelines", "messages"],
+  Circuit: ["parts{name,kind,at}", "wires", "currents{through,charge}"],
   Module: ["label", "ports"],
   Map: ["places", "territories"],
   Keyboard: ["from", "to", "lit"],
