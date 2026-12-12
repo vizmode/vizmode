@@ -37,6 +37,16 @@ import { tempDir } from "../test/temp.ts";
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
 /**
+ * How long a test waits for a state, such as a view ready, a turn
+ * played or a button shown, before it fails: two minutes, an outer bound
+ * a loaded machine stays far inside, never what a test asserts, as in
+ * live.e2e.ts (#210). It is every page's default, for its actions and
+ * waits alike. Where time is the point (Replay "at once"), a test says
+ * so with a bound of its own.
+ */
+const STATE_MS = 120_000;
+
+/**
  * What Desktop's sandbox allows: inline scripts and styles, data: images
  * and fonts, nothing else; and the origins a resource declares it
  * fetches from (`connectDomains`), where the host honors them, as
@@ -242,6 +252,7 @@ async function hostPage(
     viewport,
     ...(device.touch === true ? { hasTouch: true, isMobile: true } : {}),
   });
+  context.setDefaultTimeout(STATE_MS);
   const errors: string[] = [];
   const violations: string[] = [];
   let page: Page;
@@ -302,11 +313,15 @@ async function hostPage(
       ] as const,
     );
     // The host loads the gate, which runs the view in a frame of its own.
-    const gate = page.frame({ name })!;
-    let view = gate.childFrames()[0];
-    for (let i = 0; view === undefined && i < 100; i++) {
+    // Playwright hears of each frame a moment after the page has it.
+    const gate = await (
+      await page.locator(`iframe[name="${name}"]`).elementHandle()
+    ).contentFrame();
+    const deadline = Date.now() + STATE_MS;
+    let view = gate?.childFrames()[0];
+    while (view === undefined && Date.now() < deadline) {
       await page.waitForTimeout(50);
-      view = gate.childFrames()[0];
+      view = gate?.childFrames()[0];
     }
     if (view === undefined) {
       throw new Error(
@@ -314,11 +329,7 @@ async function hostPage(
       );
     }
     try {
-      await view.waitForFunction(
-        () => document.body.dataset.state === "ready",
-        null,
-        { timeout: 20000 },
-      );
+      await view.waitForFunction(() => document.body.dataset.state === "ready");
     } catch (err) {
       const state = await view.evaluate(() => ({
         state: document.body.dataset.state,
@@ -453,7 +464,7 @@ async function appHost(
   const until = async (
     what: string,
     done: (log: LoggedEvent[]) => boolean,
-    ms = 40_000,
+    ms = STATE_MS,
   ): Promise<LoggedEvent[]> => {
     const deadline = Date.now() + ms;
     for (;;) {
@@ -564,13 +575,14 @@ async function cardOf(view: Frame, page: Page) {
   const card = view.getByRole("dialog", { name: "Sources" });
   const start = view.locator(".start");
   // A browser that holds sound until a gesture waits on Play.
-  for (let i = 0; i < 200 && !(await card.isVisible()); i++) {
+  const deadline = Date.now() + STATE_MS;
+  while (!(await card.isVisible()) && Date.now() < deadline) {
     if (await start.isVisible()) {
       await start.tap();
     }
     await page.waitForTimeout(200);
   }
-  await card.waitFor({ timeout: 20000 });
+  await card.waitFor();
   return card;
 }
 
@@ -672,7 +684,7 @@ async function measured(
     ([w, h]) => innerWidth === w && innerHeight === h,
     [size.width, size.height] as const,
   );
-  const deadline = Date.now() + 30_000;
+  const deadline = Date.now() + STATE_MS;
   let last = "";
   for (;;) {
     await drawn(view);
@@ -1045,8 +1057,6 @@ void suite("MCP App", () => {
       // It drew, so its code ran, at load and at render.
       await view.waitForFunction(
         () => document.querySelectorAll("svg.stage path").length > 0,
-        null,
-        { timeout: 20000 },
       );
       await page.waitForTimeout(1500);
       const opened = await page.evaluate(
@@ -1146,10 +1156,6 @@ void suite("MCP App", () => {
       const view = await app.mount("reply", shown);
       await view.waitForFunction(
         () => document.querySelectorAll("svg.stage path").length > 6,
-        null,
-        {
-          timeout: 15000,
-        },
       );
       // The turn played whole, its picture at rest.
       await app.until("b1 never ended", (log) =>
@@ -1186,10 +1192,6 @@ void suite("MCP App", () => {
       await page.waitForFunction(
         () =>
           (window as unknown as { contexts: unknown[] }).contexts.length > 0,
-        null,
-        {
-          timeout: 5000,
-        },
       );
       const contexts = await page.evaluate(() =>
         JSON.stringify((window as unknown as { contexts: unknown[] }).contexts),
@@ -1209,26 +1211,20 @@ void suite("MCP App", () => {
       await page.mouse.down();
       await page.mouse.move(hit.x - 40, hit.y + hit.height / 2, { steps: 6 });
       await page.mouse.up();
-      await page.waitForFunction(
-        () =>
-          JSON.stringify(
-            (window as unknown as { contexts: unknown[] }).contexts,
-          ).includes("set lr to 0 "),
-        null,
-        { timeout: 5000 },
+      await page.waitForFunction(() =>
+        JSON.stringify(
+          (window as unknown as { contexts: unknown[] }).contexts,
+        ).includes("set lr to 0 "),
       );
       await page.screenshot({ path: app.shot("app-slider.png") });
 
       // Clicking the steps themselves sets the rate, in the sandboxed
       // view as in the window, and reaches the model's context.
       await view.click('.scene-control.press[aria-label^="steps"]');
-      await page.waitForFunction(
-        () =>
-          JSON.stringify(
-            (window as unknown as { contexts: unknown[] }).contexts,
-          ).includes("clicked steps (on b1)"),
-        null,
-        { timeout: 5000 },
+      await page.waitForFunction(() =>
+        JSON.stringify(
+          (window as unknown as { contexts: unknown[] }).contexts,
+        ).includes("clicked steps (on b1)"),
       );
       // The press is heard before the next frame draws its value.
       await view.waitForFunction(
@@ -1236,8 +1232,6 @@ void suite("MCP App", () => {
           document
             .querySelector('.scene-control[role="slider"]')
             ?.getAttribute("aria-valuenow") === "0.6",
-        null,
-        { timeout: 5000 },
       );
 
       // Claude replaces the turn in the same reply: the reply's view,
@@ -1266,7 +1260,6 @@ void suite("MCP App", () => {
       await view.waitForFunction(
         (n) => document.querySelectorAll("svg.stage path").length !== n,
         before,
-        { timeout: 15_000 },
       );
       assert.equal(await view.$('.scene-control[role="slider"]'), null);
       await view.click('.transport button[aria-label="Chapters"]');
@@ -1290,8 +1283,6 @@ void suite("MCP App", () => {
       });
       await old.waitForFunction(
         () => document.querySelectorAll("svg.stage path").length > 6,
-        null,
-        { timeout: 15_000 },
       );
       assert.equal(await old.$(".reply-empty"), null);
 
@@ -1464,7 +1455,7 @@ export default component({
       await app.call("scene_beat", dotBeat("b", 2, 5));
       const view = await app.mount("reply", shown);
       const notice = view.locator(".bar .bar-notice");
-      await notice.waitFor({ timeout: 10_000 });
+      await notice.waitFor();
       assert.equal(
         await notice.textContent(),
         "This view is from an older VizMode and can't show part of this scene. Reopen the conversation to see all of it.",
@@ -1552,22 +1543,24 @@ export default component({
         ],
       });
       const view = await app.mount("reply", shown);
-      // The line plays with its marks: [1] a link, [2] not.
-      const mark = view.locator(".caption a.mark");
-      await mark.waitFor({ timeout: 20000 });
-      assert.equal(await mark.textContent(), "[1]");
-      assert.equal(
-        await view.locator(".caption span.mark").textContent(),
-        "[2]",
-      );
+      // The line plays with its marks: [1] a link, [2] not, read as they
+      // first show, and [1] tapped at once, while the line still plays.
+      const marks = await view.waitForFunction(() => {
+        const link = document.querySelector(".caption a.mark");
+        const plain = document.querySelector(".caption span.mark");
+        return link !== null && plain !== null
+          ? [link.textContent, plain.textContent]
+          : null;
+      });
+      await view.locator(".caption a.mark").click();
+      assert.deepEqual(await marks.jsonValue(), ["[1]", "[2]"]);
       await page.screenshot({ path: app.shot("app-sources-caption.png") });
-      await mark.click();
       await page.waitForFunction(
         () => (window as unknown as { opened: string[] }).opened.length === 1,
       );
       // The story plays on to its end, which shows the card.
       const card = view.getByRole("dialog", { name: "Sources" });
-      await card.waitFor({ timeout: 40000 });
+      await card.waitFor();
       assert.deepEqual(await card.locator(".source-n").allTextContents(), [
         "1",
         "2",
@@ -1721,7 +1714,7 @@ export default component({
       });
       const view = await app.mount("reply", shown);
       const e4 = '.scene-control.key[aria-label="kb: play E4"]';
-      await view.waitForSelector(e4, { timeout: 15_000 });
+      await view.waitForSelector(e4);
       const playing = () =>
         view.evaluate(
           () =>
@@ -1732,15 +1725,11 @@ export default component({
         () =>
           document.querySelector('.transport button[aria-label^="Pause"]') !==
           null,
-        null,
-        { timeout: 15_000 },
       );
       await view.click(e4);
       await view.waitForFunction(
         () =>
           ((window as unknown as { heard: number[] }).heard.length ?? 0) > 0,
-        null,
-        { timeout: 5000 },
       );
       assert.deepEqual(
         await view.evaluate(
@@ -1750,13 +1739,10 @@ export default component({
         "E4 sounds in the sandboxed view",
       );
       assert.ok(await playing(), "the turn plays on");
-      await page.waitForFunction(
-        () =>
-          JSON.stringify(
-            (window as unknown as { contexts: unknown[] }).contexts,
-          ).includes("played E4 on kb (on b1)"),
-        null,
-        { timeout: 5000 },
+      await page.waitForFunction(() =>
+        JSON.stringify(
+          (window as unknown as { contexts: unknown[] }).contexts,
+        ).includes("played E4 on kb (on b1)"),
       );
       await app.until("the key never reached the log", (log) =>
         log.some(
@@ -1840,7 +1826,7 @@ export default component({
         path: app.shot("reply-waiting-more.png"),
       });
       await app.call("scene_beat", dotBeat("d", 4, 4));
-      await two.waitForSelector(".start-note", { timeout: 15_000 });
+      await two.waitForSelector(".start-note");
       assert.match(
         (await two.textContent(".start-note")) ?? "",
         /Plays after the turn above/,
@@ -1906,8 +1892,6 @@ export default component({
         () =>
           document.querySelector(".reply-empty")?.textContent ===
           "Nothing was added to the scene in this reply",
-        null,
-        { timeout: 15_000 },
       );
 
       assert.deepEqual(app.errors, []);
@@ -2095,7 +2079,7 @@ function backend(
     chunks: async () =>
       [...(await log()).matchAll(/chunk [^"\\\n]+/g)].map((m) => m[0]),
     until: async (last) => {
-      const deadline = Date.now() + 40_000;
+      const deadline = Date.now() + STATE_MS;
       for (;;) {
         const seen = await plays();
         if (seen.includes(last)) {
@@ -2160,9 +2144,7 @@ after(async () => {
  */
 async function hostedBackend(refusing = false): Promise<Backend> {
   const s = await hostedStack();
-  // Someone new each time, with stories of their own, and the stack's
-  // log from here on: what this test's views reported.
-  const from = s.server.getLogs().length;
+  // Someone new each time, with stories of their own.
   const { client } = await person(
     s,
     `ada-${++people}@example.com`,
@@ -2193,7 +2175,19 @@ async function hostedBackend(refusing = false): Promise<Backend> {
       assert.equal(r.isError, false, r.text);
     },
     () => playsOf((p) => client.callTool(p), session ?? ""),
-    () => Promise.resolve(JSON.stringify(s.server.getLogs().slice(from))),
+    // What this test's views reported: the stack's log is every test's.
+    () =>
+      Promise.resolve(
+        JSON.stringify(
+          s.server
+            .getLogs()
+            .filter(
+              (l) =>
+                session !== undefined &&
+                JSON.stringify(l).includes(`view ${session}: `),
+            ),
+        ),
+      ),
     async () => {
       await host.close();
       await client.close();
@@ -2225,7 +2219,7 @@ for (const [where, open] of [
           const view = await b.host.mount("reply", await b.show());
           await view.waitForSelector(".reply-empty.alone");
           await b.beat(dotBeat("a", -3, 8));
-          await view.waitForSelector(".start", { timeout: 15_000 });
+          await view.waitForSelector(".start");
           const one = await positionOf(view);
           await b.beat(dotBeat("b", 0, 8));
           // The view has the second turn before the click.
@@ -2237,7 +2231,6 @@ for (const [where, open] of [
                   ?.getAttribute("aria-valuemax"),
               ) > n,
             one,
-            { timeout: 15_000 },
           );
           await view.click(".start");
           const log = await b.until("ended b2");
@@ -2267,8 +2260,6 @@ for (const [where, open] of [
           await b.beat(dotBeat("a", -3, 4));
           await view.waitForFunction(
             () => document.querySelectorAll("svg.stage path").length > 0,
-            null,
-            { timeout: 15_000 },
           );
           const before = await b.chunks();
           assert.ok(
@@ -2297,7 +2288,7 @@ for (const [where, open] of [
             ],
           });
           // The formula is drawn once MathJax has come.
-          const deadline = Date.now() + 20_000;
+          const deadline = Date.now() + STATE_MS;
           let after = await b.chunks();
           while (!after.some((l) => l.includes("math-"))) {
             assert.ok(Date.now() < deadline, after.join("\n"));
@@ -2389,7 +2380,7 @@ for (const [where, open] of [
           await leaveAndReturn(view);
           await b.beat(dotBeat("b", 0, 4));
           // It came, and waits: a Play over the scene, and Play below.
-          await view.waitForSelector(".start", { timeout: 15_000 });
+          await view.waitForSelector(".start");
           await view.waitForSelector(
             '.transport button[aria-label="Play (space)"]',
             { timeout: 3000 },
@@ -2432,7 +2423,7 @@ for (const [where, open] of [
           // It plays b1 again (its last play now comes after its end),
           // and through to its end once more, where it is Replay again.
           const seen: string[][] = [];
-          for (let i = 0; i < 240; i++) {
+          for (const by = Date.now() + STATE_MS; Date.now() < by;) {
             const log = await b.plays();
             seen.push(log);
             if (
@@ -2454,7 +2445,6 @@ for (const [where, open] of [
           await b.beat(dotBeat("b", 0, 4));
           await view.waitForSelector(
             '.transport button[aria-label="Play (space)"]',
-            { timeout: 15_000 },
           );
           await pressPlay(view);
           await b.until("ended b2");
@@ -2540,10 +2530,8 @@ void suite(
         });
         await view.waitForFunction(
           () => document.querySelectorAll("svg.stage path").length > 0,
-          null,
-          { timeout: 20_000 },
         );
-        const deadline = Date.now() + 20_000;
+        const deadline = Date.now() + STATE_MS;
         let lines = await b.chunks();
         while (!lines.some((l) => / math-.* through the host in /.test(l))) {
           assert.ok(Date.now() < deadline, lines.join("\n"));
@@ -2601,7 +2589,7 @@ const NEEDED = [
  */
 async function untilCaption(view: Frame, line: string): Promise<void> {
   const button = view.locator('.transport button[aria-label$="(space)"]');
-  const deadline = Date.now() + 30_000;
+  const deadline = Date.now() + STATE_MS;
   for (;;) {
     const shown = await view.evaluate(
       () => document.querySelector(".caption")?.textContent ?? null,
@@ -2632,13 +2620,11 @@ async function scriptsInTheView(
   await b.beat(dotBeat("a", -3, 4));
   await view.waitForFunction(
     () => document.querySelectorAll("svg.stage path").length > 0,
-    null,
-    { timeout: 20_000 },
   );
   assert.deepEqual(scriptChunksIn(await b.chunks()), [], "an English story");
   const scripts = await b.host.mount("scripts", await b.show());
   await b.beat(SCRIPTS_BEAT);
-  const deadline = Date.now() + 60_000;
+  const deadline = Date.now() + STATE_MS;
   let loaded = scriptChunksIn(await b.chunks());
   while (!NEEDED.every((f) => loaded.includes(f))) {
     assert.ok(Date.now() < deadline, loaded.join(", "));
@@ -2653,8 +2639,6 @@ async function scriptsInTheView(
   );
   await scripts.waitForFunction(
     () => document.querySelectorAll("svg.stage path").length > 200,
-    null,
-    { timeout: 30_000 },
   );
   for (const [name, line] of Object.entries(SCRIPT_LINES)) {
     await untilCaption(scripts, line);
