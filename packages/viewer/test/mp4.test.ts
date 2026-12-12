@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { audioSpecificConfig } from "../src/video/encode.ts";
+import { audioSpecificConfig, primingFrom } from "../src/video/encode.ts";
 import type { Mp4Input, Mp4Sample } from "../src/video/mp4.ts";
 import { mp4 } from "../src/video/mp4.ts";
 
@@ -16,6 +16,63 @@ void suite("audioSpecificConfig", () => {
       ),
     );
     assert.deepEqual(audioSpecificConfig(safari), asc);
+  });
+});
+
+void suite("primingFrom", () => {
+  // Recorded 2026-12-12 on this project's Mac (#216, notebooks/ci.md):
+  // a click at sample 4096 of 8192, encoded at 48 kHz stereo 160 kb/s.
+  // Each engine gave 11 AAC frames and decoded them to 11 × 1024
+  // samples, the click coming back at 6208.
+  const recorded = { at: 4096, chunks: 11, decoded: 11_264, found: 6208 };
+
+  void test("reads AudioToolbox's 2112 in Chrome for Testing 159", () => {
+    assert.equal(primingFrom({ ...recorded, peak: 0.615 }), 2112);
+  });
+
+  void test("reads 2112 in WebKit 2388, and in 2359 decoding the config the file carries", () => {
+    // Both builds heard the click alike, at 0.578.
+    assert.equal(primingFrom({ ...recorded, peak: 0.578 }), 2112);
+  });
+
+  void test("reads the same in a longer sound fed in blocks, as the story's is", () => {
+    // A click at 9600 of a second, fed 16 × 1024 samples at a time: Chrome
+    // gave 50 frames, WebKit (both builds) 49, each heard at 11712.
+    const long = { at: 9600, found: 11_712, peak: 0.61 };
+    assert.equal(primingFrom({ ...long, chunks: 50, decoded: 51_200 }), 2112);
+    assert.equal(primingFrom({ ...long, chunks: 49, decoded: 50_176 }), 2112);
+  });
+
+  void test("counts what a decoder trims before the click as priming", () => {
+    // A decoder that dropped the 2112 itself would hear the click where
+    // it went in, and give back 2112 samples fewer than the frames hold.
+    assert.equal(
+      primingFrom({
+        ...recorded,
+        decoded: 11_264 - 2112,
+        found: 4096,
+        peak: 0.6,
+      }),
+      2112,
+    );
+  });
+
+  void test("reads nothing where the decoder gave nothing back", () => {
+    // WebKit 2359 decoding with its encoder's own description: an
+    // EncodingError, no samples, no click.
+    assert.equal(
+      primingFrom({ at: 4096, chunks: 11, decoded: 0, found: -1, peak: 0 }),
+      null,
+    );
+  });
+
+  void test("reads nothing that is not a priming an AAC encoder has", () => {
+    assert.equal(primingFrom({ ...recorded, found: 4000, peak: 0.6 }), null);
+    assert.equal(primingFrom({ ...recorded, found: 9000, peak: 0.6 }), null);
+    assert.equal(
+      primingFrom({ ...recorded, decoded: 12_288, peak: 0.6 }),
+      null,
+    );
   });
 });
 

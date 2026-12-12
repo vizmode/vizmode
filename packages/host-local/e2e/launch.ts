@@ -75,8 +75,17 @@ export function launchChromium(
  * WebKit in its cache whose clicks land, saying so once; with none, it
  * says why no WebKit test can run, rather than letting each press time
  * out. Elsewhere, the build Playwright installs is used as it is.
+ *
+ * `VIZMODE_E2E_WEBKIT` names a build in Playwright's cache to launch
+ * instead, as `webkit-2359`, so a test can be run on the fallback build
+ * with a display awake, or the installed build with it asleep. A named
+ * build is launched as it is, saying once if its clicks miss.
  */
 export async function launchWebkit(options: Options = {}): Promise<Browser> {
+  const named = process.env.VIZMODE_E2E_WEBKIT;
+  if (named !== undefined && named !== "") {
+    return launchNamedWebkit(named, options);
+  }
   const browser = await launch(webkit, options);
   if (process.platform !== "darwin" || (await clicksLand(browser))) {
     return browser;
@@ -102,6 +111,32 @@ export async function launchWebkit(options: Options = {}): Promise<Browser> {
 
 /** Whether the fallback was said, once a process. */
 let told = false;
+
+/** The build of Playwright's WebKit `VIZMODE_E2E_WEBKIT` names. */
+async function launchNamedWebkit(
+  name: string,
+  options: Options,
+): Promise<Browser> {
+  const current = path.basename(path.dirname(webkit.executablePath()));
+  const build =
+    name === current
+      ? { name, executable: webkit.executablePath() }
+      : (await olderWebkits()).find((b) => b.name === name);
+  if (build === undefined) {
+    throw new Error(
+      `VIZMODE_E2E_WEBKIT names ${name}, which is not in Playwright's cache (packages/host-local/e2e/launch.ts)`,
+    );
+  }
+  const browser = await launch(webkit, options, undefined, build.executable);
+  if (!told) {
+    told = true;
+    const lands = process.platform !== "darwin" || (await clicksLand(browser));
+    console.warn(
+      `vizmode e2e: using Playwright's ${name}, as VIZMODE_E2E_WEBKIT says${lands ? "" : ", though its clicks land off target on this Mac's displays"} (packages/host-local/e2e/launch.ts)`,
+    );
+  }
+  return browser;
+}
 
 /**
  * Whether a click sent to a point of a page reaches the page there:

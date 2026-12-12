@@ -521,8 +521,18 @@ async function encodeSound(
  * How many samples of silence the browser's AAC encoder puts before
  * the sound, which the file must tell players to skip. Encoders don't
  * say, and differ (AudioToolbox, behind Chrome and Safari on a Mac,
- * primes with 2112), so it is measured: a click is encoded and decoded
- * again, and found where it comes back. Zero if it cannot be measured.
+ * primes with 2112), and their chunks' timestamps don't show it, so it
+ * is measured: a click is encoded and decoded again, and found where it
+ * comes back (`primingFrom`).
+ *
+ * The click is decoded as a player reads the file, with the
+ * AudioSpecificConfig the MP4 carries, and only failing that with the
+ * description the encoder gave: Playwright's WebKit build 2359 describes
+ * its AAC as a whole ES descriptor, as Safari 26.4 does, and its decoder
+ * fails on that description but decodes the config inside it (#216).
+ *
+ * Zero if it cannot be measured: the file then has no edit list, and
+ * plays the encoder's priming as silence before the sound.
  */
 async function primingOf(): Promise<number> {
   const at = 4096;
@@ -556,35 +566,114 @@ async function primingOf(): Promise<number> {
     if (config === undefined) {
       return 0;
     }
-    let decoded = 0;
-    let peak = 0;
-    let found = -1;
-    const decoder = new AudioDecoder({
-      output: (audio) => {
-        const left = new Float32Array(audio.numberOfFrames);
-        audio.copyTo(left, { planeIndex: 0, format: "f32-planar" });
-        for (let i = 0; i < left.length; i++) {
-          if (Math.abs(left[i]!) > peak) {
-            peak = Math.abs(left[i]!);
-            found = decoded + i;
-          }
+    // An encoder that gives no description has its frames read as they
+    // are; one that does, by the config the file carries first.
+    const tries: AudioDecoderConfig[] = [];
+    if (config.description === undefined) {
+      tries.push(config);
+    } else {
+      const given = bytesOf(config.description);
+      const carried = audioSpecificConfig(given);
+      tries.push({ ...config, description: carried });
+      if (!sameBytes(carried, given)) {
+        tries.push({ ...config, description: given });
+      }
+    }
+    for (const tried of tries) {
+      const trip = await roundTrip(chunks, tried, at);
+      const priming = trip === null ? null : primingFrom(trip);
+      if (priming !== null) {
+        return priming;
+      }
+    }
+    return 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** A click's round trip through the browser's AAC encoder and decoder. */
+export interface ClickTrip {
+  /** The sample the click was put at. */
+  readonly at: number;
+  /** How many AAC frames the encoder gave. */
+  readonly chunks: number;
+  /** How many samples the decoder gave back from them. */
+  readonly decoded: number;
+  /** The sample among them where the loudest came back. */
+  readonly found: number;
+  /** How loud it came back. */
+  readonly peak: number;
+}
+
+/**
+ * The encoder's priming, from where a click came back: the samples
+ * before it, less those before it went in, plus any the decoder held
+ * back. Each AAC frame decodes to 1024 samples, so a decoder that trims
+ * the priming itself gives fewer samples than the encoder's frames
+ * hold, and the click comes back that much early; no browser measured
+ * trims (#216, notebooks/ci.md). Null where the click was not heard, or
+ * where what was read is not a priming an AAC encoder has.
+ */
+export function primingFrom(trip: ClickTrip): number | null {
+  const trimmed = trip.chunks * AAC_FRAME - trip.decoded;
+  const priming = trip.found + trimmed - trip.at;
+  return trip.peak > 0.1 &&
+    trimmed >= 0 &&
+    priming >= 0 &&
+    priming <= 4 * AAC_FRAME
+    ? priming
+    : null;
+}
+
+/**
+ * Decodes a click's frames and says where it came back; null if the
+ * decoder fails on them.
+ */
+async function roundTrip(
+  chunks: readonly EncodedAudioChunk[],
+  config: AudioDecoderConfig,
+  at: number,
+): Promise<ClickTrip | null> {
+  let decoded = 0;
+  let peak = 0;
+  let found = -1;
+  let failed = false;
+  const decoder = new AudioDecoder({
+    output: (audio) => {
+      const left = new Float32Array(audio.numberOfFrames);
+      audio.copyTo(left, { planeIndex: 0, format: "f32-planar" });
+      for (let i = 0; i < left.length; i++) {
+        if (Math.abs(left[i]!) > peak) {
+          peak = Math.abs(left[i]!);
+          found = decoded + i;
         }
-        decoded += audio.numberOfFrames;
-        audio.close();
-      },
-      error: () => undefined,
-    });
+      }
+      decoded += audio.numberOfFrames;
+      audio.close();
+    },
+    error: () => {
+      failed = true;
+    },
+  });
+  try {
     decoder.configure(config);
     for (const chunk of chunks) {
       decoder.decode(chunk);
     }
     await answered(decoder.flush());
-    decoder.close();
-    const priming = found - at;
-    return peak > 0.1 && priming >= 0 && priming <= 4 * AAC_FRAME ? priming : 0;
   } catch {
-    return 0;
+    return null;
+  } finally {
+    if (decoder.state !== "closed") {
+      decoder.close();
+    }
   }
+  return failed ? null : { at, chunks: chunks.length, decoded, found, peak };
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
 /**
