@@ -10,13 +10,12 @@
  */
 
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
 import { suite, test } from "node:test";
+import { sha256Hex } from "../src/util/crypto.ts";
 import { memorySql } from "./sqlite.ts";
 import { FakeStripe } from "./stripe.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
-const { sha256, sha256Hex } = await import("../src/util/sha256.ts");
 const Chain = await import("../src/credits/credits-chain.ts");
 const CreditsOps = await import("../src/credits/credits-ops.ts");
 const CreditsSql = await import("../src/credits/credits-sql.ts");
@@ -92,34 +91,25 @@ function directory() {
   return sql;
 }
 
+void suite("the chain's hash", () => {
+  void test("is SHA-256 in hex, from @noble/hashes", () => {
+    assert.equal(
+      sha256Hex(""),
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    );
+    assert.equal(
+      sha256Hex("abc"),
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+  });
+});
+
 /** Tells the directory everything the ledger hasn't, as PersonDomain does. */
 function tell(person: SqlStorage, dir: SqlStorage, now = T0 + 5 * HOUR) {
   return AuditOps.tellLedger(person, (ledger, entries) =>
     AuditOps.record(dir, ledger, entries, now),
   );
 }
-
-void suite("SHA-256", async () => {
-  void test("is Node's on every length across four blocks, and on random text", async () => {
-    for (let n = 0; n <= 260; n++) {
-      const bytes = randomBytes(n);
-      assert.equal(
-        [...sha256(bytes)].map((b) => b.toString(16).padStart(2, "0")).join(""),
-        createHash("sha256").update(bytes).digest("hex"),
-        `length ${n}`,
-      );
-    }
-    const text = "ledger ✓ 账本 \u0000 " + randomBytes(40).toString("base64");
-    assert.equal(
-      sha256Hex(text),
-      createHash("sha256").update(text).digest("hex"),
-    );
-    assert.equal(
-      sha256Hex(""),
-      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    );
-  });
-});
 
 void suite("the ledger's chain", async () => {
   void test("every entry appended links to the one before it, and the whole verifies", async () => {

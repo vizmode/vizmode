@@ -218,7 +218,7 @@ export class IssuerDomain extends DurableObject<Env> {
   async spend(s: Spend): Promise<Issuer.Admission> {
     // Digested before anything is read, so that what follows runs
     // without a pause another request could slip into.
-    const jtiHash = await digest(`${s.issuer}\u0000${s.jti}`);
+    const jtiHash = digest(`${s.issuer}\u0000${s.jti}`);
     const sql = this.#sql();
     const standing = IssuerSql.selectStanding(sql);
     const stood = standing?.issuer === s.issuer ? standing : undefined;

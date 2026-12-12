@@ -52,7 +52,7 @@ export async function issue(
   SessionSql.insert(
     sql,
     {
-      tokenHash: await digest(token),
+      tokenHash: digest(token),
       personId: entity.personId,
       audience,
       expiresAt,
@@ -71,7 +71,7 @@ export async function recognize(
 ): Promise<Session.Val | undefined> {
   return SessionSql.selectLive(
     access.context.sql,
-    { tokenHash: await digest(token), audience },
+    { tokenHash: digest(token), audience },
     now,
   );
 }
@@ -80,7 +80,7 @@ export async function end(
   access: SessionContextAccess,
   token: string,
 ): Promise<void> {
-  SessionSql.remove(access.context.sql, { tokenHash: await digest(token) });
+  SessionSql.remove(access.context.sql, { tokenHash: digest(token) });
 }
 
 /** Ends every session of the person's, on every origin. */
@@ -98,7 +98,7 @@ export async function handoff(
   SessionSql.deleteExpired(sql);
   const code = tokenFor(entity.personId);
   SessionSql.insertHandoff(sql, {
-    codeHash: await digest(code),
+    codeHash: digest(code),
     personId: entity.personId,
     audience,
     challenge,
@@ -118,12 +118,12 @@ export async function redeem(
   verifier: string,
   audience: string,
 ): Promise<Session.Issued | undefined> {
-  const taken = SessionSql.takeHandoff(access.context.sql, await digest(code));
+  const taken = SessionSql.takeHandoff(access.context.sql, digest(code));
   if (
     taken === undefined ||
     taken.expiresAt <= Date.now() ||
     taken.audience !== audience ||
-    !(await timingSafeEqual(await pkceChallenge(verifier), taken.challenge))
+    !timingSafeEqual(pkceChallenge(verifier), taken.challenge)
   ) {
     return undefined;
   }
@@ -154,7 +154,7 @@ export async function mintSiteLink(
   }
   const { sql, entity } = access.context;
   const code = tokenFor(entity.personId);
-  const codeHash = await digest(code);
+  const codeHash = digest(code);
   // After the await: what follows reads and writes with no pause between.
   SessionSql.deleteExpired(sql, now);
   if (
@@ -195,10 +195,7 @@ export async function siteLinkOf(
   code: string,
   now: number,
 ): Promise<SiteLinkState> {
-  const link = SessionSql.selectSiteLink(
-    access.context.sql,
-    await digest(code),
-  );
+  const link = SessionSql.selectSiteLink(access.context.sql, digest(code));
   if (link === undefined) {
     return { state: "unknown" };
   }
@@ -238,9 +235,9 @@ export async function redeemSiteLink(
   now: number,
 ): Promise<Redeemed> {
   const { sql, entity } = access.context;
-  const codeHash = await digest(code);
+  const codeHash = digest(code);
   const token = tokenFor(entity.personId);
-  const tokenHash = await digest(token);
+  const tokenHash = digest(token);
   // Past the last await: the link is read, spent and its session made
   // with no pause another request could slip into.
   const link = SessionSql.selectSiteLink(sql, codeHash);

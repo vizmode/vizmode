@@ -176,7 +176,7 @@ async function authorize(env: Env, form: FormData): Promise<Response> {
     );
   }
   const code: Code = {
-    sub: await digest(`standin\u0000${email}`),
+    sub: digest(`standin\u0000${email}`),
     email,
     verified: form.get("verified") === "1",
     name: field("name") === "" ? email : field("name"),
@@ -200,7 +200,7 @@ async function token(env: Env, form: FormData): Promise<Response> {
   };
   if (
     get("client_id") !== STANDIN_CLIENT_ID ||
-    !(await timingSafeEqual(get("client_secret"), await standinSecret(env)))
+    !timingSafeEqual(get("client_secret"), await standinSecret(env))
   ) {
     return json({ error: "invalid_client" }, 401);
   }
@@ -214,12 +214,7 @@ async function token(env: Env, form: FormData): Promise<Response> {
   if (code.redirectUri !== get("redirect_uri")) {
     return tokenError("invalid_grant", "the redirect URI differs");
   }
-  if (
-    !(await timingSafeEqual(
-      await pkceChallenge(get("code_verifier")),
-      code.challenge,
-    ))
-  ) {
+  if (!timingSafeEqual(pkceChallenge(get("code_verifier")), code.challenge)) {
     return tokenError("invalid_grant", "the PKCE verifier does not match");
   }
   // Once only. KV cannot read and write as one step, which a stand-in

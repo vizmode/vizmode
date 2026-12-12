@@ -28,7 +28,7 @@
 
 import type * as Credits from "../credits/credits.ts";
 import { GENESIS } from "../credits/credits-chain.ts";
-import { sha256Hex } from "../util/sha256.ts";
+import { sha256Hex } from "../util/crypto.ts";
 
 /** An entry of a ledger as told: all it records, sealed. */
 export type Entry = Credits.Entry & {

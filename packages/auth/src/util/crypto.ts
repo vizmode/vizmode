@@ -4,6 +4,9 @@
  * AES-GCM sealing for state that travels through a provider and back.
  */
 
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+
 const encoder = new TextEncoder();
 
 export function base64url(bytes: Uint8Array): string {
@@ -28,24 +31,20 @@ export function randomToken(size = 32): string {
   return base64url(crypto.getRandomValues(new Uint8Array(size)));
 }
 
-export async function sha256(text: string): Promise<Uint8Array> {
-  return new Uint8Array(
-    await crypto.subtle.digest("SHA-256", encoder.encode(text)),
-  );
-}
-
 /** A digest to store in place of a secret, or to send as a challenge. */
-export async function digest(text: string): Promise<string> {
-  return base64url(await sha256(text));
+export function digest(text: string): string {
+  return base64url(sha256(utf8ToBytes(text)));
 }
 
 /**
  * Whether two strings are equal, compared by their digests so that the
  * time taken says nothing of where they differ, nor of their lengths.
  */
-export async function timingSafeEqual(a: string, b: string): Promise<boolean> {
-  const [x, y] = await Promise.all([sha256(a), sha256(b)]);
-  return crypto.subtle.timingSafeEqual(x, y);
+export function timingSafeEqual(a: string, b: string): boolean {
+  return crypto.subtle.timingSafeEqual(
+    sha256(utf8ToBytes(a)),
+    sha256(utf8ToBytes(b)),
+  );
 }
 
 async function aesKey(
@@ -109,6 +108,18 @@ export async function unseal<T>(
 }
 
 /** The PKCE S256 challenge of a verifier (RFC 7636). */
-export function pkceChallenge(verifier: string): Promise<string> {
+export function pkceChallenge(verifier: string): string {
   return digest(verifier);
+}
+
+/**
+ * The SHA-256 of some text, in hex, synchronously, by @noble/hashes (an
+ * audited pure-JavaScript implementation): for a ledger entry hashed in
+ * the same run that appends it. WebCrypto's digest is asynchronous, and
+ * an await there would let another request into the Durable Object
+ * between reading the last entry and writing the next (credits/
+ * credits-chain.ts).
+ */
+export function sha256Hex(text: string): string {
+  return bytesToHex(sha256(utf8ToBytes(text)));
 }

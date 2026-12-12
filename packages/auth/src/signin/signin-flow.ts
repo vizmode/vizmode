@@ -169,7 +169,7 @@ export async function begin(
     verifier,
     back,
     flow,
-    binding: await digest(binding),
+    binding: digest(binding),
     began: Date.now(),
   };
   const to = new URL(provider.authorizeEndpoint);
@@ -179,7 +179,7 @@ export async function begin(
     redirect_uri: callbackOf(env, provider),
     scope: provider.scope,
     state: await seal(authKey(env), "signin-state", state),
-    code_challenge: await pkceChallenge(verifier),
+    code_challenge: pkceChallenge(verifier),
     code_challenge_method: "S256",
     ...provider.authorizeParams,
   };
@@ -219,7 +219,7 @@ export async function finish(
   const binding = readCookie(request, flowCookie(state.flow));
   if (
     binding === undefined ||
-    !(await timingSafeEqual(await digest(binding), state.binding))
+    !timingSafeEqual(digest(binding), state.binding)
   ) {
     // No way to start again from here: the page that would offer it is
     // in a browser that did not begin this sign-in.
