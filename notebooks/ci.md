@@ -530,3 +530,19 @@ The click at 9600 came back at 11712 in all three, again 2112. A first timestamp
 - 2388 forced, with the display asleep: passed, 2 of 2.
 - Not forced: the launch fell back to 2359 as the display slept, and it passed, 2 of 2.
 - The old `encode.ts` with 2359 forced: failed "in WebKit" with "b1/l1 begins at sample 11722; the local video's at 9610; the plan's at 9600", as the gate did.
+
+## 2026-12-12: a push refused for a fake key, and the history rewritten (session `03a8833d`)
+
+The gate on `243c8182` passed every step, then GitHub's push protection refused the push. It flagged a "Stripe Live API Restricted Key" in `packages/auth/test/stripe.ts:24`, from the billing commit `20d9a863`. The value was `rk_live_` followed by 28 zeros: a fixture the test uses to check that production takes a restricted key. A second fixture, `sk_live_abc`, wasn't flagged.
+
+GitHub's bypass link was not used. It overrides a security control on the owner's account, and a live-shaped literal left in the history would trip every later scanner. Instead:
+- the 13 unpushed commits were rewritten (`git filter-branch --tree-filter`, `origin/main..main`, with a backup branch kept until the push landed) so that both fixtures are built at run time;
+- only those two test lines changed;
+- the billing test passed 61 of 61, and every other gate result stood.
+
+**CI's own lint then failed:** my rewritten line in `billing.test.ts` wanted oxfmt's line break. A local check had put `--check` after the file names, where it didn't take effect, so it missed this. It was formatted, pushed, and deployed at 11:15:53.
+
+**Afterward:**
+- **The convention:** CLAUDE.md now says fake credentials are never written in a real one's shape.
+- **The manual agent's branch:** it had merged the old main, so it was rebuilt from the rewritten one as a fresh diff (`manual-search`). Its ancestry was checked to be free of `20d9a863` before merging.
+- **The leftovers:** the backup branch and filter-branch's saved refs, which held the old commit, were deleted once main was pushed.

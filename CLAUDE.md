@@ -33,6 +33,8 @@ The workspace uses:
 
 Tests, benches and scripts make temporary folders only with `packages/host-local/test/temp.ts`, which removes them however the test or process ends. `pnpm test`, `pnpm test:file` and `pnpm e2e` run under `with-temp.ts`, which gives each run a temporary directory of its own and removes it at the end (#184).
 
+A test's fake credential is never written in the shape of a real one (`rk_live_…`, `sk_live_…`, a provider's token prefix): GitHub's push protection refuses the push, and a scanner can't tell zeros from a key. Build it at run time instead, as `packages/auth/test/stripe.ts` does.
+
 The Cloudflare host decomposes each Durable Object into aspects: one concern per directory, with its own types, storage, routes and operations.
 
 The ElevenLabs key is `ELEVENLABS_API_KEY` in the environment. It is read on the server only and never sent to a viewer.
