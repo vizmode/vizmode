@@ -122,12 +122,13 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **WebKit videos in sync** (#216, notebooks/ci.md): the priming is measured with the config the file carries.
 - **Feedback triage:** seven old local reports cleared; rundown cells, a scene's opening linted, TeX in expression strings, and more.
 
-**On main, not yet deployed** (the next gate carries them):
-- **Symbols** (#161, notebooks/viewer.md): fallback fonts for UI and terminal symbols, loaded only when used; pieces that join across lines fill Code's rows.
+**Live since 2026-12-12, 11:15:53 and 13:26:51** (`1247057e`, `30d8215e`):
+- **Symbols** (#161, notebooks/viewer.md): fallback fonts for UI and terminal symbols, loaded only when used; pieces that join across lines fill Code's rows, and along a line a run of blocks or box strokes has no seams (#218).
 - **Map's globe** (#205): orthographic, turnable; territories turned about a pole in every projection. Follow-ups are #217.
 - **Billing ready, still off** (#182, notebooks/costs.md, "Billing under Managed Payments"): Managed Payments in Checkout, thin events, fraud warnings, disputes, random idempotency keys; auto top-up removed; Stripe's webhook addresses checked nightly. **The owner's step:** one sandbox run with Stripe test keys (the notebook lists it); and whether the packs' prices absorb Managed Payments' 3.5%.
-
-**Running:** the manual as a summary, with `scene_guide` search and an authoring eval comparing it with the old manual; changelog entries for the 09:55 deploy.
+- **`scene_guide` search** (notebooks/authoring.md, "Decided: the full manual stays, with search"): `{"search": "Callouts"}` returns a component's whole reference and its guide section; any words find the matching sections across the manual and guides. A summary manual was built and measured against the full one by an authoring eval (Sonnet 5.5, 4 runs per case, $43.8 in all): 14 of 48 first beats clean against 21 of 48, so the full manual stays, pointing to search for props. Tolerating what has one meaning (`"draft": "true"`, `"at": "start"` on a line, `cite: null`, `place` on an add step, a poster naming the beat it plans next) took replayed first-beat refusals from 54 to 29 of 137; phrase anchors in `at`. The eval: `pnpm --filter @vizmode/mcp manual-eval --yes`.
+- **Reliability:** the viewer's prefs save in turn (an ENOENT under two views); the in-chat view's event tests wait on arrivals, not a clock.
+- **The changelog** gained counts, eras, molecules, seasons, a turning globe and terminal symbols.
 
 **Known:**
 - **WebKit e2e on this Mac:** while the display sleeps, Playwright's webkit-2388 sends clicks off target, and `launchWebkit` falls back to webkit-2359 (notebooks/ci.md, 2026-12-11). Videos made on 2359 were 2112 samples late until #216's fix (live 2026-12-12).
