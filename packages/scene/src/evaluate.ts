@@ -4262,9 +4262,9 @@ export function boxPoint(box: Box, name: string): Vec | undefined {
 }
 
 /**
- * Reads `@id.path`: a box point, a component anchor, a TeX term (its
- * center, or a point of its box), `width` or `height`, and optionally a
- * trailing `.x` or `.y`.
+ * Reads `@id.path`: a box point, a component anchor (one with a dot in
+ * its name too, `@c.R1.a`), a TeX term (its center, or a point of its
+ * box), `width` or `height`, and optionally a trailing `.x` or `.y`.
  */
 function readAnchor(
   id: string,
@@ -4283,7 +4283,12 @@ function readAnchor(
   }
   let v: Value | undefined;
   const [first, second, ...more] = rest;
-  if (first === undefined) {
+  // An anchor whose name has a dot of its own, as a circuit's terminal
+  // "R1.a" does, read whole.
+  const dotted = rest.length > 1 ? info.anchors[rest.join(".")] : undefined;
+  if (dotted !== undefined) {
+    v = dotted;
+  } else if (first === undefined) {
     v = info.anchors.center;
   } else if (more.length > 0) {
     v = undefined;
