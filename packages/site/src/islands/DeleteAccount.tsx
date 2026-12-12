@@ -140,7 +140,8 @@ export default function DeleteAccount(props: DeleteAccountProps) {
               </li>
               <li>your sign-in, and every AI's access to VizMode;</li>
               <li>
-                your voice minutes, and any card saved with Stripe for them.
+                your voice minutes, and your customer record at Stripe if you
+                bought any.
               </li>
             </ul>
             <p>

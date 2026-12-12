@@ -11,7 +11,6 @@
  */
 
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
 import { after, before, suite, test } from "node:test";
 import { CHARS_PER_MINUTE } from "@vizmode/auth/usage";
 import type {
@@ -22,6 +21,7 @@ import type {
 import { runReview } from "../scripts/review.ts";
 import type { Stack } from "./stack.ts";
 import { AUTH, MCP, built, person, refused, stack } from "./stack.ts";
+import { deliverThin } from "./stripe-fixtures.ts";
 
 const TOKEN = "review-token-for-the-tests-0123456789abcdef";
 const WEBHOOK_SECRET = "whsec_test0000000000000000000000000000";
@@ -528,61 +528,45 @@ void suite(
   },
 );
 
-let serial = 0;
-function event(
-  type: string,
-  object: Record<string, unknown>,
-): Record<string, unknown> {
-  return {
-    id: `evt_promo${++serial}_${randomBytes(4).toString("hex")}`,
-    object: "event",
-    api_version: "2026-11-18.endive",
-    type,
-    created: Math.floor(Date.now() / 1000),
-    data: { object },
-  };
+/**
+ * A discounted Checkout's session, paid or ended, told by its thin
+ * event, which the webhook reads back with the session from the fake
+ * API (test/stripe-fixtures.ts).
+ */
+function deliver(
+  s: Stack,
+  e: { type: string; object: Record<string, unknown> },
+) {
+  return deliverThin(s, e.type, e.object, WEBHOOK_SECRET);
 }
 
-async function deliver(s: Stack, e: Record<string, unknown>) {
-  const body = JSON.stringify(e);
-  const t = Math.floor(Date.now() / 1000);
-  const v1 = createHmac("sha256", WEBHOOK_SECRET)
-    .update(`${t}.${body}`)
-    .digest("hex");
-  const r = await s.fetch(`${AUTH}/stripe/webhook`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "stripe-signature": `t=${t},v1=${v1}`,
-    },
-    body,
-  });
-  assert.equal(r.status, 200, await r.clone().text());
-  return (await r.json()) as Record<string, unknown>;
-}
-
-/** A discounted Checkout's session, as Stripe sends it, paid or ended. */
+/** A discounted Checkout's session, as Stripe's API answers it, paid or ended. */
 function session(type: string, personId: string, promo: string, cents: number) {
-  const paid = type === "checkout.session.completed";
-  return event(type, {
-    id: "cs_test_fixture",
-    object: "checkout.session",
-    mode: "payment",
-    status: paid ? "complete" : "expired",
-    payment_status: paid ? "paid" : "unpaid",
-    amount_total: cents,
-    currency: "usd",
-    customer: "cus_fixture",
-    client_reference_id: personId,
-    payment_intent: paid ? `pi_${promo.slice(0, 8)}` : null,
-    metadata: {
-      personId,
-      pack: "70",
-      chars: String(70 * CHARS_PER_MINUTE),
-      kind: "checkout",
-      promo,
+  const paid = type === "v1.checkout.session.completed";
+  return {
+    type,
+    object: {
+      // Its own id: the fake API answers cs_test_fixture as still open,
+      // which a second checkout with the code reads.
+      id: `cs_test_${promo.slice(0, 8)}`,
+      object: "checkout.session",
+      mode: "payment",
+      status: paid ? "complete" : "expired",
+      payment_status: paid ? "paid" : "unpaid",
+      amount_total: cents,
+      currency: "usd",
+      customer: "cus_fixture",
+      client_reference_id: personId,
+      payment_intent: paid ? `pi_${promo.slice(0, 8)}` : null,
+      metadata: {
+        personId,
+        pack: "70",
+        chars: String(70 * CHARS_PER_MINUTE),
+        kind: "checkout",
+        promo,
+      },
     },
-  });
+  };
 }
 
 void suite(
@@ -672,7 +656,7 @@ void suite(
       assert.equal(use.purpose, "checkout");
       const applied = await deliver(
         s,
-        session("checkout.session.completed", ada.id, use.useId, 800),
+        session("v1.checkout.session.completed", ada.id, use.useId, 800),
       );
       assert.equal(applied["applied"], "applied");
       assert.deepEqual((await shown(s, "SPRING")).promo.uses, {
@@ -731,7 +715,7 @@ void suite(
       const open = two.uses.find((u) => u.state === "reserved")!;
       await deliver(
         s,
-        session("checkout.session.expired", bob.id, open.useId, 1600),
+        session("v1.checkout.session.expired", bob.id, open.useId, 1600),
       );
       assert.deepEqual((await shown(s, "SPRING")).promo.uses, {
         reserved: 0,

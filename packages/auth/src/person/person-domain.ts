@@ -426,31 +426,16 @@ export class PersonDomain extends DurableObject<Env> {
   /**
    * How much of some costly work may be done now, asked once before
    * it (usage-ops.ts): exact, since this object answers one request at
-   * a time. Voice past what is left, for someone whose auto top-up is
-   * on, waits for the top-up's charge first, so the beat is voiced
-   * rather than captioned; and voice that leaves them low starts one.
+   * a time. Nothing is ever bought here: voice past what is left is
+   * refused, and the surfaces that show the minutes say so.
    */
-  async admitWork(personId: string, work: Work): Promise<Admission> {
-    if (
-      work?.kind === "voice" &&
-      // Voice that "Narrate new beats" refuses buys nothing.
-      (work.asked === true ||
-        CreditsOps.narratesNew({ context: this.#usage(personId) })) &&
-      CreditsOps.topUpDue(
-        { context: this.#usage(personId) },
-        Date.now(),
-        work.amount,
-      ) !== null
-    ) {
-      await this.#topUp(personId, work.amount);
-    }
+  admitWork(personId: string, work: Work): Admission {
     const admitted = UsageOps.admit(
       { context: this.#usage(personId) },
       work,
       Date.now(),
     );
-    if (work.kind === "voice") {
-      this.#topUpSoon(personId);
+    if (work?.kind === "voice") {
       // Where the minutes then stand, which the story's player shows.
       return { ...admitted, minutes: this.minutesOf(personId) };
     }
@@ -459,8 +444,7 @@ export class PersonDomain extends DurableObject<Env> {
 
   /**
    * Counts what a story reports it did, each entry once; answers the
-   * number of the last entry applied. Minutes spent that leave the
-   * person low start an auto top-up, if theirs is on.
+   * number of the last entry applied.
    */
   async reportUsage(personId: string, report: UsageReport): Promise<number> {
     const applied = UsageOps.report(
@@ -468,11 +452,6 @@ export class PersonDomain extends DurableObject<Env> {
       report,
       Date.now(),
     );
-    // Only spent minutes start a top-up: a report of other work, such
-    // as the sandbox's, which spends none, never reaches Stripe.
-    if (report.entries.some((e) => e.kind === "voice")) {
-      this.#topUpSoon(personId);
-    }
     await this.#tellCensus();
     return applied;
   }
@@ -552,7 +531,7 @@ export class PersonDomain extends DurableObject<Env> {
     return CreditsOps.minutes({ context: this.#usage(personId) }, Date.now());
   }
 
-  /** The person's minutes, auto top-up and purchases, for their account. */
+  /** The person's minutes and purchases, for their account. */
   creditsOf(personId: string): Credits.View {
     const context = this.#usage(personId);
     return CreditsOps.view(
@@ -658,36 +637,6 @@ export class PersonDomain extends DurableObject<Env> {
   }
 
   /**
-   * Auto top-up turned on or off, its pack and its monthly ceiling, as
-   * the person set them; limited as buying is. Turned on while minutes
-   * are already low, it tops up at once.
-   */
-  setAutoTopUp(
-    personId: string,
-    setting: Credits.TopUpSetting,
-  ): Credits.CreditsOutcome {
-    const limited = this.#limitBilling(personId);
-    if (limited !== undefined) {
-      return { ok: false, reason: limited };
-    }
-    const context = this.#usage(personId);
-    const refused = CreditsOps.setAutoTopUp(
-      { context },
-      {
-        on: (setting as { on?: unknown } | undefined)?.on === true,
-        pack: String(setting?.pack ?? ""),
-        ceilingCents: Number(setting?.ceilingCents),
-      },
-      Date.now(),
-    );
-    if (refused !== null) {
-      return { ok: false, reason: refused };
-    }
-    this.#topUpSoon(personId);
-    return { ok: true, credits: this.creditsOf(personId) };
-  }
-
-  /**
    * "Narrate new beats" turned on or off, as the person set it on their
    * account; answers their minutes and the rest of Account as they then
    * stand. Not limited as buying is: it spends nothing.
@@ -699,9 +648,10 @@ export class PersonDomain extends DurableObject<Env> {
   }
 
   /**
-   * A Stripe event whose signature verified, applied once
-   * (billing-ops.ts); a discount code's use it decided is then told to
-   * the code's object.
+   * A Stripe event whose signature verified and which Stripe's API
+   * confirmed, applied once (billing-ops.ts); a discount code's use it
+   * decided is then told to the code's object. An early fraud warning
+   * refunds what is left unspent of its payment, which asks Stripe.
    */
   async applyStripeEvent(
     personId: string,
@@ -713,6 +663,19 @@ export class PersonDomain extends DurableObject<Env> {
       return "unknown person";
     }
     const context = this.#billing(personId);
+    if (event.warning !== null) {
+      const config = billingOf(this.env);
+      if (config === null) {
+        return "ignored";
+      }
+      return BillingOps.earlyFraudWarning(
+        { context },
+        stripeApi(config.secretKey),
+        event,
+        () => crypto.randomUUID(),
+        () => Date.now(),
+      );
+    }
     const applied = BillingOps.applyEvent({ context }, event, Date.now());
     const useId = event.ended?.promo ?? event.payment?.promo ?? null;
     if (useId !== null) {
@@ -722,8 +685,8 @@ export class PersonDomain extends DurableObject<Env> {
   }
 
   /**
-   * Deletes the person's Stripe customer, and with it their saved card,
-   * as deleting their account must first (billing-ops.ts).
+   * Deletes the person's Stripe customer, as deleting their account
+   * must first (billing-ops.ts).
    */
   async forgetBilling(personId: string): Promise<{ customer: boolean }> {
     const config = billingOf(this.env);
@@ -749,7 +712,7 @@ export class PersonDomain extends DurableObject<Env> {
     return this.creditsOf(personId);
   }
 
-  /** Refuses buying or changing auto top-up past its limit, saying so. */
+  /** Refuses buying past its limit, saying so. */
   #limitBilling(personId: string): string | undefined {
     const admitted = UsageOps.admit(
       { context: this.#usage(personId) },
@@ -759,42 +722,6 @@ export class PersonDomain extends DurableObject<Env> {
     return admitted.refusal === null
       ? undefined
       : "Too many tries just now. Try again in a few minutes.";
-  }
-
-  /** The top-up under way, which a second asker waits on rather than repeats. */
-  #toppingUp: Promise<CreditsOps.TopUpResult> | undefined;
-
-  /** Makes the auto top-up that is due, if billing is on and one is. */
-  #topUp(personId: string, need = 0): Promise<CreditsOps.TopUpResult> {
-    const config = billingOf(this.env);
-    if (config === null) {
-      return Promise.resolve("not due");
-    }
-    this.#toppingUp ??= CreditsOps.topUp(
-      { context: this.#usage(personId) },
-      stripeApi(config.secretKey),
-      () => Date.now(),
-      need,
-    ).finally(() => {
-      this.#toppingUp = undefined;
-    });
-    return this.#toppingUp;
-  }
-
-  /** Starts a due top-up without anyone waiting on it. */
-  #topUpSoon(personId: string): void {
-    if (
-      billingOf(this.env) === null ||
-      CreditsOps.topUpDue({ context: this.#usage(personId) }, Date.now()) ===
-        null
-    ) {
-      return;
-    }
-    this.ctx.waitUntil(
-      this.#topUp(personId).catch((err: unknown) => {
-        console.error("vizmode credits: a top-up failed", err);
-      }),
-    );
   }
 
   /**

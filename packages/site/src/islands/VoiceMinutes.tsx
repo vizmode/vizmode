@@ -9,9 +9,9 @@
  * lines show captions until they refill or more are bought, and that
  * the person can narrate those lines later from their story's captions
  * button, since they are never voiced on their own (notebooks/costs.md).
- * There is no auto top-up:
- * billing moves to Stripe Managed Payments (#182), which drops it, and
- * the low state's reminders take its place. Back from Checkout, the
+ * There is no auto top-up: billing is Stripe's Managed Payments (#182),
+ * which charges nothing without the person there, and the low state's
+ * reminders take its place. Back from Checkout, the
  * note over the card says the minutes are on their way, then that they
  * are here; and as the minutes change, the header's account menu
  * follows (MINUTES_CHANGED).
@@ -282,8 +282,8 @@ export default function VoiceMinutes(props: VoiceMinutesProps) {
             <div className="vm-setting-text">
               <h3 className="vm-setting-name">Buy minutes</h3>
               <p className="vm-hint">
-                Paid once through Stripe. Nothing renews, and bought minutes
-                never expire.
+                Paid once through Stripe, which adds sales tax or VAT where it
+                applies. Nothing renews, and bought minutes never expire.
               </p>
             </div>
             <form

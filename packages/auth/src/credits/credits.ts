@@ -2,9 +2,10 @@
  * A person's voice minutes, kept by their PersonDomain as a ledger:
  * minutes free each month, which refill and don't accumulate; minutes
  * bought in packs, which never expire and are spent after the free
- * ones; and an opt-in auto top-up that buys the same pack again when
- * the minutes left run low, never past a monthly ceiling the person
- * sets. There is no subscription (PLAN.md, "Paying for voices").
+ * ones. There is no subscription, and nothing is ever bought without
+ * the person there: when the minutes run low, the surfaces that show
+ * them say so, and the person buys a pack if they choose (PLAN.md,
+ * "Paying for voices").
  *
  * Minutes are what a person reads ("42 minutes left"). Underneath they
  * are characters actually voiced, re-voicing included, exactly as
@@ -41,10 +42,6 @@ export interface Pricing {
   readonly freeMinutes: number;
   /** The packs on offer, smallest first. */
   readonly packs: readonly Pack[];
-  /** Auto top-up buys when fewer minutes than this are left. */
-  readonly topUpBelowMinutes: number;
-  /** The monthly ceiling on auto top-ups until the person sets one. */
-  readonly defaultCeilingCents: number;
 }
 
 /**
@@ -53,9 +50,8 @@ export interface Pricing {
  * $5 for 30 minutes, $10 for 70 and $20 for 150: each above the
  * break-even of about one creator in twenty buying, with margin for
  * costs the model doesn't see, and a little less a minute the more
- * bought; auto top-up below five minutes, up
- * to $20 a month unless the person sets otherwise. Used only where a
- * Worker var is missing or unreadable; wrangler.jsonc sets them all.
+ * bought. Used only where a Worker var is missing or unreadable;
+ * wrangler.jsonc sets them all.
  */
 export const DEFAULT_PRICING: Pricing = {
   freeMinutes: 10,
@@ -64,8 +60,6 @@ export const DEFAULT_PRICING: Pricing = {
     { id: "70", minutes: 70, cents: 1000 },
     { id: "150", minutes: 150, cents: 2000 },
   ],
-  topUpBelowMinutes: 5,
-  defaultCeilingCents: 2000,
 };
 
 /**
@@ -75,14 +69,9 @@ export const DEFAULT_PRICING: Pricing = {
  */
 export const MIN_PACK_CENTS = 500;
 
-/** The most a person may set their monthly auto top-up ceiling to. */
-export const MAX_CEILING_CENTS = 50_000;
-
 interface PricingEnv {
   readonly VIZMODE_FREE_MINUTES?: string;
   readonly VIZMODE_PACKS?: string;
-  readonly VIZMODE_TOPUP_BELOW_MINUTES?: string;
-  readonly VIZMODE_TOPUP_CEILING_CENTS?: string;
 }
 
 /** The pricing the Worker's vars configure, each var falling back alone. */
@@ -90,14 +79,6 @@ export function pricingOf(env: PricingEnv): Pricing {
   return {
     freeMinutes: whole(env.VIZMODE_FREE_MINUTES, DEFAULT_PRICING.freeMinutes),
     packs: packsOf(env.VIZMODE_PACKS) ?? DEFAULT_PRICING.packs,
-    topUpBelowMinutes: whole(
-      env.VIZMODE_TOPUP_BELOW_MINUTES,
-      DEFAULT_PRICING.topUpBelowMinutes,
-    ),
-    defaultCeilingCents: whole(
-      env.VIZMODE_TOPUP_CEILING_CENTS,
-      DEFAULT_PRICING.defaultCeilingCents,
-    ),
   };
 }
 
@@ -136,50 +117,35 @@ export function packOf(pricing: Pricing, id: unknown): Pack | undefined {
   return pricing.packs.find((p) => p.id === id);
 }
 
-/** A person's billing and auto top-up, as stored (credits-sql.ts). */
+/** A person's link to Stripe and their settings, as stored (credits-sql.ts). */
 interface AccountVal {
   readonly personId: string;
   /** Their Stripe customer, once a first purchase made one. */
   readonly customerId: string | null;
-  /** The card saved at a purchase, for auto top-up to charge. */
-  readonly paymentMethod: string | null;
-  readonly autoTopUp: number;
-  /** The pack auto top-up buys, by its id. */
-  readonly autoPack: string | null;
-  /** The most auto top-up may charge in a calendar month, in cents. */
-  readonly autoCeilingCents: number | null;
   /**
-   * Counts auto top-ups decided, success or failure: the charge's
-   * idempotency key, so one retried after a lost answer is one charge.
+   * The idempotency key making their customer is asked under, random,
+   * until a customer is linked; and when it was made, in ms. A retry
+   * within the hour reuses it, so a lost answer is one customer.
    */
-  readonly topUpAttempt: number;
-  /** When a top-up's charge was sent and not yet answered, in ms. */
-  readonly topUpStartedAt: number | null;
-  /**
-   * 1 while a top-up's charge Stripe answered as processing waits for
-   * its webhook: no other top-up starts meanwhile, however long.
-   */
-  readonly topUpProcessing: number;
-  /** What the person should be told of auto top-up, if anything. */
-  readonly notice: Notice | null;
-  readonly noticeAt: number | null;
+  readonly customerKey: string | null;
+  readonly customerKeyAt: number | null;
   /** 1 while new beats are narrated as committed ("Narrate new beats"); 0 off. */
   readonly narrateNew: number;
   readonly updatedAt: number;
 }
 
 /**
- * Why auto top-up stopped or held back, for the account page:
- * `declined`, a charge failed and auto top-up was turned off;
- * `authentication`, the bank asked the person to confirm a charge they
- * weren't there for, so it was turned off; `ceiling`, this month's
- * ceiling was reached, and it buys again next month; `pack`, the pack
- * it bought is no longer offered, so it was turned off.
+ * What an entry records; `promo`, minutes a promo code gave; `restore`,
+ * minutes a chargeback took, given back when the money came back (a
+ * dispute won).
  */
-export type Notice = "declined" | "authentication" | "ceiling" | "pack";
-
-/** What an entry records; `promo`, minutes a promo code gave. */
-export type EntryKind = "grant" | "purchase" | "spend" | "refund" | "promo";
+export type EntryKind =
+  | "grant"
+  | "purchase"
+  | "spend"
+  | "refund"
+  | "restore"
+  | "promo";
 
 /**
  * Which minutes an entry is in: the month's free ones; bought ones,
@@ -200,10 +166,8 @@ interface EntryVal {
   readonly chars: number;
   /** What was paid (positive) or given back (negative), in cents. */
   readonly cents: number | null;
-  /** The Stripe PaymentIntent a purchase or refund is of. */
+  /** The Stripe PaymentIntent a purchase, refund or restoral is of. */
   readonly paymentIntent: string | null;
-  /** Whether auto top-up made the purchase. */
-  readonly auto: number;
   readonly note: string | null;
   /** For promo minutes, and spends from them: the code's use they came by. */
   readonly lot: string | null;
@@ -258,18 +222,6 @@ interface CreditsView {
   /** Whether this person may buy: billing is open and theirs isn't a work account. */
   readonly canBuy: boolean;
   readonly packs: readonly Pack[];
-  readonly autoTopUp: {
-    readonly on: boolean;
-    /** The pack it buys; the middle one until the person picks. */
-    readonly pack: string | null;
-    readonly ceilingCents: number;
-    /** What it charged this month, in cents. */
-    readonly spentCents: number;
-    /** Whether a card is saved for it, from a purchase. */
-    readonly cardSaved: boolean;
-    readonly belowMinutes: number;
-  };
-  readonly notice: Notice | null;
   /** Purchases, refunds, grants and codes, the newest first, up to ten. */
   readonly history: readonly HistoryItem[];
   /** This month's other costly work. */
@@ -283,8 +235,11 @@ interface CreditsView {
 /** A line of the account page's history. */
 export interface HistoryItem {
   readonly at: string;
-  /** `auto` is a purchase auto top-up made; `code`, minutes a code gave. */
-  readonly kind: "purchase" | "auto" | "refund" | "grant" | "code";
+  /**
+   * `code`, minutes a code gave; `restored`, minutes a chargeback took,
+   * given back when it closed in VizMode's favor.
+   */
+  readonly kind: "purchase" | "refund" | "restored" | "grant" | "code";
   /** Minutes added, or taken back by a refund (negative). */
   readonly minutes: number;
   /** Paid, or given back (negative), in cents; null for a grant. */
@@ -294,18 +249,6 @@ export interface HistoryItem {
   /** When minutes a code gave expire (ISO), if they do. */
   readonly expiresAt: string | null;
 }
-
-/** What the person may set of auto top-up. */
-export interface TopUpSetting {
-  readonly on: boolean;
-  readonly pack: string;
-  readonly ceilingCents: number;
-}
-
-/** A change of settings: the view after it, or why it wasn't made. */
-export type CreditsOutcome =
-  | { readonly ok: true; readonly credits: CreditsView }
-  | { readonly ok: false; readonly reason: string };
 
 /** Characters as whole minutes, rounded down, as minutes left are said. */
 export function minutesOf(chars: number): number {

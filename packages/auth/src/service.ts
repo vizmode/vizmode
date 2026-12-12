@@ -9,7 +9,8 @@
  *   GET  /authorize, POST /authorize                sign-in gate and consent
  *   GET  /signin…, POST /signout                    our own sign-in
  *   /standin/…                                      the local stand-in provider
- *   POST /stripe/webhook                            Stripe's events, signed
+ *   POST /stripe/webhook                            Stripe's thin events, signed
+ *   POST /test/fixtures                             the tests' fake network, only theirs
  *   any request to www.<issuer host>                 301 to the issuer, same path
  */
 
@@ -54,7 +55,11 @@ import type * as RedemptionOps from "./redemption/redemption-ops.ts";
 import { refusal } from "./redemption/redemption.ts";
 import { HttpError } from "./util/http.ts";
 import { limited, limitedOAuth } from "./util/limits.ts";
-import { guardNetwork } from "./util/net.ts";
+import {
+  TEST_FIXTURES_PATH,
+  guardNetwork,
+  handleTestFixtures,
+} from "./util/net.ts";
 import { toHttps, withHsts } from "./util/transport.ts";
 
 /**
@@ -114,6 +119,9 @@ export class AuthService extends WorkerEntrypoint<Env> {
       }
       if (p.startsWith("/standin/")) {
         return await handleStandin(request, this.env);
+      }
+      if (p === TEST_FIXTURES_PATH) {
+        return await handleTestFixtures(request, this.env);
       }
       if (p === "/") {
         return await this.#home(request);
@@ -451,7 +459,7 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     return this.#ledger(personId).minutesOf(personId);
   }
 
-  /** The person's voice minutes, auto top-up and purchases, for their account. */
+  /** The person's voice minutes and purchases, for their account. */
   async creditsOf(personId: string): Promise<Credits.View> {
     this.#caller("vizmode-mcp");
     return this.#ledger(personId).creditsOf(personId);
@@ -532,15 +540,6 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     return out;
   }
 
-  /** Auto top-up, as the signed-in person set it. */
-  async setAutoTopUp(
-    personId: string,
-    setting: Credits.TopUpSetting,
-  ): Promise<Credits.CreditsOutcome> {
-    this.#caller("vizmode-mcp");
-    return this.#ledger(personId).setAutoTopUp(personId, setting);
-  }
-
   /** "Narrate new beats", as the signed-in person set it. */
   async setNarrateNew(personId: string, on: boolean): Promise<Credits.View> {
     this.#caller("vizmode-mcp");
@@ -551,8 +550,8 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
   }
 
   /**
-   * Deletes the person's Stripe customer, and their saved card with it,
-   * for deleting their account: call it before their object is
+   * Deletes the person's Stripe customer, for deleting their account:
+   * call it before their object is
    * emptied. Throws, changing nothing, if they have a customer and
    * Stripe cannot be asked.
    */
@@ -854,9 +853,6 @@ export type {
   View as CreditsView,
   Pack,
   HistoryItem,
-  Notice as CreditsNotice,
-  TopUpSetting,
-  CreditsOutcome,
 } from "./credits/credits.ts";
 export type {
   Admission,

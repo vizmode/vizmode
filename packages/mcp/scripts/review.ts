@@ -1582,7 +1582,6 @@ async function minutes(
     free: { allowance: number; used: number; left: number };
     bought: number;
     held: number;
-    autoTopUp: { on: boolean; spentCents: number; ceilingCents: number };
     usage: { stories: number; exports: number; publications: number };
   };
   if (values.json === true) {
@@ -1592,8 +1591,7 @@ async function minutes(
   const m = (chars: number) => Math.floor(chars / view.charsPerMinute);
   const u = view.usage;
   io.out(
-    `${personId}: ${m(view.free.left)} of ${m(view.free.allowance)} free minutes left in ${view.month}, ${m(view.bought)} bought${view.held > 0 ? ` (${view.held} characters being voiced)` : ""}; ` +
-      `auto top-up ${view.autoTopUp.on ? `on, $${(view.autoTopUp.spentCents / 100).toFixed(2)} of $${(view.autoTopUp.ceilingCents / 100).toFixed(2)} this month` : "off"}\n` +
+    `${personId}: ${m(view.free.left)} of ${m(view.free.allowance)} free minutes left in ${view.month}, ${m(view.bought)} bought${view.held > 0 ? ` (${view.held} characters being voiced)` : ""}\n` +
       `${view.month}: ${u.stories} stories, ${u.exports} exports, ${u.publications} published\n`,
   );
   return 0;

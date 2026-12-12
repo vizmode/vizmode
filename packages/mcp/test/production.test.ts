@@ -145,11 +145,15 @@ void suite("production config", () => {
     assert.ok(problems(cheap).some((p) => p.includes("a pack under $5")));
     const unset = configs();
     delete vars(unset)["VIZMODE_FREE_MINUTES"];
-    vars(unset)["VIZMODE_TOPUP_BELOW_MINUTES"] = "a few";
     const found = problems(unset).filter((p) =>
       p.includes("must be set to a whole number"),
     );
-    assert.equal(found.length, 2);
+    assert.equal(found.length, 1);
+    const few = configs();
+    vars(few)["VIZMODE_FREE_MINUTES"] = "a few";
+    assert.ok(
+      problems(few).some((p) => p.includes("must be set to a whole number")),
+    );
   });
 
   void test("says whether billing will be on, which is never a problem", () => {

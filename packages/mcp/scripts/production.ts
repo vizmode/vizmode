@@ -511,18 +511,13 @@ export const BILLING_SECRETS = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"];
 
 /**
  * vizmode-auth's voice minutes and billing (its credits/ and billing/):
- * the free minutes and auto top-up's numbers set, as whole numbers;
- * the packs readable, none under the least a pack may cost; and
- * Stripe's keys never vars, and never required, since billing stays
- * off until they exist.
+ * the free minutes set, as a whole number; the packs readable, none
+ * under the least a pack may cost; and Stripe's keys never vars, and
+ * never required, since billing stays off until they exist.
  */
 export function billingProblems(a: Config): string[] {
   const out: string[] = [];
-  for (const name of [
-    "VIZMODE_FREE_MINUTES",
-    "VIZMODE_TOPUP_BELOW_MINUTES",
-    "VIZMODE_TOPUP_CEILING_CENTS",
-  ]) {
+  for (const name of ["VIZMODE_FREE_MINUTES"]) {
     const value = varOf(a, name);
     if (value === undefined || !/^\d+$/.test(value)) {
       out.push(`vizmode-auth: ${name} must be set to a whole number`);

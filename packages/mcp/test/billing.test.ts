@@ -3,17 +3,18 @@
  * vizmode-mcp metering a person's work against their minutes in their
  * PersonDomain in vizmode-auth, the site's minutes and billing calls
  * through SiteRpc, the maintainer's grant through the review routes,
- * and Stripe's webhook on vizmode-auth, with signed fixture events and
- * a fake of Stripe's API served by the network guard: Checkout, an
- * auto top-up's charge, and a refunded payment's metadata. Nothing
- * reaches Stripe or ElevenLabs: the guard refuses and logs any
- * attempt, and each test checks it logged none.
+ * and Stripe's webhook on vizmode-auth: thin events' notifications,
+ * signed, each read back from a fake of Stripe's API served by the
+ * network guard (`GET /v2/core/events/:id`, then the object it is
+ * about), with Checkout, customers, refunds and a payment's metadata
+ * faked the same way. Nothing reaches Stripe or ElevenLabs: the guard
+ * refuses and logs any attempt, and each test checks it logged none.
  *
  * Needs `pnpm build` (the viewer, then this package's isolates).
  */
 
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { after, before, suite, test } from "node:test";
 import { CHARS_PER_MINUTE } from "@vizmode/auth/usage";
 import type { BillingLink, CreditsView } from "@vizmode/site/billing";
@@ -30,6 +31,7 @@ import {
   stack,
   viewPage,
 } from "./stack.ts";
+import { standinPerson } from "./stripe-fixtures.ts";
 
 const TOKEN = "review-token-for-the-tests-0123456789abcdef";
 const WEBHOOK_SECRET = "whsec_test0000000000000000000000000000";
@@ -39,41 +41,223 @@ const STRANGER = "f".repeat(32);
 /** The 30-minute pack, in characters, as its payment's metadata says. */
 const PACK_CHARS = 30 * CHARS_PER_MINUTE;
 
+/**
+ * Ada, as the stand-in names her: the fixtures below name her before
+ * she signs in, as the metadata on her payments would.
+ */
+const ADA = standinPerson("ada@example.com");
+
+const API = "https://api.stripe.com";
+
+/** What this service sets on a pack's payment. */
+function packMeta(personId: string) {
+  return { personId, pack: "30", chars: String(PACK_CHARS), kind: "checkout" };
+}
+
+/** A pack's PaymentIntent, succeeded. */
+function intent(id: string, personId: string) {
+  return {
+    id,
+    object: "payment_intent",
+    amount: 500,
+    amount_received: 500,
+    currency: "usd",
+    status: "succeeded",
+    customer: "cus_fixture",
+    payment_method: "pm_fixture",
+    metadata: packMeta(personId),
+  };
+}
+
+/** Checkout's session for the 30-minute pack, paid. */
+function session(id: string, personId: string, pi: string) {
+  return {
+    id,
+    object: "checkout.session",
+    mode: "payment",
+    status: "complete",
+    payment_status: "paid",
+    amount_subtotal: 500,
+    amount_total: 500,
+    currency: "usd",
+    customer: "cus_fixture",
+    client_reference_id: personId,
+    payment_intent: pi,
+    metadata: packMeta(personId),
+  };
+}
+
+/** A charge of a payment, refunded in full; it names no one. */
+function refunded(id: string, pi: string) {
+  return {
+    id,
+    object: "charge",
+    amount: 500,
+    amount_refunded: 500,
+    refunded: true,
+    customer: "cus_fixture",
+    payment_intent: pi,
+    metadata: {},
+  };
+}
+
+/** A chargeback of a payment, as it stands. */
+function dispute(id: string, pi: string, status: string) {
+  return {
+    id,
+    object: "dispute",
+    amount: 500,
+    currency: "usd",
+    charge: "ch_any",
+    payment_intent: pi,
+    reason: "fraudulent",
+    status,
+  };
+}
+
+/** The objects the fake API serves, by the path it serves each at. */
+const OBJECTS: Record<string, Record<string, unknown>> = {
+  "/v1/checkout/sessions/cs_ada_1": session("cs_ada_1", ADA, "pi_ada_1"),
+  "/v1/checkout/sessions/cs_nobody": session("cs_nobody", "", "pi_nobody"),
+  "/v1/checkout/sessions/cs_stranger": session(
+    "cs_stranger",
+    STRANGER,
+    "pi_stranger",
+  ),
+  "/v1/payment_intents/pi_ada_1": intent("pi_ada_1", ADA),
+  "/v1/payment_intents/pi_ada_2": intent("pi_ada_2", ADA),
+  "/v1/payment_intents/pi_ada_3": intent("pi_ada_3", ADA),
+  "/v1/payment_intents/pi_stranger": intent("pi_stranger", STRANGER),
+  "/v1/charges/ch_stranger": refunded("ch_stranger", "pi_stranger"),
+  "/v1/charges/ch_ada_1": refunded("ch_ada_1", "pi_ada_1"),
+  "/v1/disputes/du_ada_open": dispute(
+    "du_ada_open",
+    "pi_ada_2",
+    "needs_response",
+  ),
+  "/v1/disputes/du_ada_won": dispute("du_ada_won", "pi_ada_2", "won"),
+  "/v1/radar/early_fraud_warnings/issfr_ada": {
+    id: "issfr_ada",
+    object: "radar.early_fraud_warning",
+    actionable: true,
+    charge: "ch_ada_3",
+    fraud_type: "made_with_stolen_card",
+    livemode: false,
+    payment_intent: "pi_ada_3",
+  },
+  "/v1/radar/early_fraud_warnings/issfr_done": {
+    id: "issfr_done",
+    object: "radar.early_fraud_warning",
+    actionable: false,
+    charge: "ch_ada_3",
+    payment_intent: "pi_ada_3",
+  },
+};
+
+/** The events the fake API serves: id, type, and the object's path. */
+const EVENTS: Record<string, readonly [string, string]> = {
+  evt_completed_ada: [
+    "v1.checkout.session.completed",
+    "/v1/checkout/sessions/cs_ada_1",
+  ],
+  evt_succeeded_ada: [
+    "v1.payment_intent.succeeded",
+    "/v1/payment_intents/pi_ada_1",
+  ],
+  evt_bought_ada_2: [
+    "v1.payment_intent.succeeded",
+    "/v1/payment_intents/pi_ada_2",
+  ],
+  evt_bought_ada_3: [
+    "v1.payment_intent.succeeded",
+    "/v1/payment_intents/pi_ada_3",
+  ],
+  evt_refund_stranger: ["v1.charge.refunded", "/v1/charges/ch_stranger"],
+  evt_refund_ada: ["v1.charge.refunded", "/v1/charges/ch_ada_1"],
+  evt_dispute_ada: ["v1.charge.dispute.created", "/v1/disputes/du_ada_open"],
+  evt_dispute_won_ada: ["v1.charge.dispute.closed", "/v1/disputes/du_ada_won"],
+  evt_warning_ada: [
+    "v1.radar.early_fraud_warning.created",
+    "/v1/radar/early_fraud_warnings/issfr_ada",
+  ],
+  evt_warning_done: [
+    "v1.radar.early_fraud_warning.created",
+    "/v1/radar/early_fraud_warnings/issfr_done",
+  ],
+  evt_nobody: [
+    "v1.checkout.session.completed",
+    "/v1/checkout/sessions/cs_nobody",
+  ],
+  evt_stranger: [
+    "v1.checkout.session.completed",
+    "/v1/checkout/sessions/cs_stranger",
+  ],
+};
+
 /** The fake of Stripe's API the network guard serves, by method and URL. */
-const STRIPE_FIXTURES = {
-  "POST https://api.stripe.com/v1/customers": JSON.stringify({
+const STRIPE_FIXTURES: Record<string, string> = {
+  [`POST ${API}/v1/customers`]: JSON.stringify({
     id: "cus_fixture",
     object: "customer",
   }),
-  "POST https://api.stripe.com/v1/checkout/sessions": JSON.stringify({
+  [`POST ${API}/v1/checkout/sessions`]: JSON.stringify({
     id: "cs_test_fixture",
     object: "checkout.session",
     url: "https://checkout.stripe.com/c/pay/cs_test_fixture",
   }),
-  // An auto top-up's off-session charge of the saved card.
-  "POST https://api.stripe.com/v1/payment_intents": JSON.stringify({
-    id: "pi_auto_fixture",
-    object: "payment_intent",
-    amount: 1000,
+  // An early fraud warning's refund of what is left unspent.
+  [`POST ${API}/v1/refunds`]: JSON.stringify({
+    id: "re_fixture",
+    object: "refund",
     status: "succeeded",
   }),
-  // A refunded payment, read for whose it was (a GET, by URL alone).
-  "https://api.stripe.com/v1/payment_intents/pi_fixture_1": JSON.stringify({
-    id: "pi_fixture_1",
-    object: "payment_intent",
-    metadata: {
-      personId: STRANGER,
-      pack: "30",
-      chars: "30100",
-      kind: "checkout",
-    },
-  }),
-  "DELETE https://api.stripe.com/v1/customers/cus_fixture": JSON.stringify({
+  [`DELETE ${API}/v1/customers/cus_fixture`]: JSON.stringify({
     id: "cus_fixture",
     object: "customer",
     deleted: true,
   }),
+  // Reads, a GET's fixture named by its URL alone.
+  ...Object.fromEntries(
+    Object.entries(OBJECTS).map(([path, o]) => [
+      `${API}${path}`,
+      JSON.stringify(o),
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(EVENTS).map(([id, [type, path]]) => [
+      `${API}/v2/core/events/${id}`,
+      JSON.stringify({
+        id,
+        object: "v2.core.event",
+        type,
+        created: new Date().toISOString(),
+        livemode: false,
+        related_object: {
+          id: path.slice(path.lastIndexOf("/") + 1),
+          type: String(OBJECTS[path]!["object"]),
+          url: path,
+        },
+      }),
+    ]),
+  ),
 };
+
+/** A thin event's notification, as Stripe posts it, for an event above. */
+function notified(id: string, type = EVENTS[id]?.[0] ?? "v1.charge.refunded") {
+  const path = EVENTS[id]?.[1] ?? "/v1/charges/ch_any";
+  return {
+    id,
+    object: "v2.core.event",
+    type,
+    livemode: false,
+    created: new Date().toISOString(),
+    related_object: {
+      id: path.slice(path.lastIndexOf("/") + 1),
+      type: "charge",
+      url: path,
+    },
+  };
+}
 
 type Person = Awaited<ReturnType<typeof person>> & { readonly id: string };
 
@@ -124,16 +308,16 @@ async function until<T>(
   return last!;
 }
 
-/** A Stripe event, signed as Stripe signs it, posted to the webhook. */
+/** A body, signed as Stripe signs it, posted to the webhook. */
 async function deliver(
   s: Stack,
-  event: Record<string, unknown>,
+  body: Record<string, unknown>,
   o: { secret?: string; at?: number } = {},
 ): Promise<{ status: number; body: Record<string, unknown> }> {
-  const body = JSON.stringify(event);
+  const text = JSON.stringify(body);
   const t = o.at ?? Math.floor(Date.now() / 1000);
   const v1 = createHmac("sha256", o.secret ?? WEBHOOK_SECRET)
-    .update(`${t}.${body}`)
+    .update(`${t}.${text}`)
     .digest("hex");
   const r = await s.fetch(`${AUTH}/stripe/webhook`, {
     method: "POST",
@@ -141,70 +325,12 @@ async function deliver(
       "content-type": "application/json",
       "stripe-signature": `t=${t},v1=${v1}`,
     },
-    body,
+    body: text,
   });
   return {
     status: r.status,
     body: (await r.json()) as Record<string, unknown>,
   };
-}
-
-let serial = 0;
-function event(
-  type: string,
-  object: Record<string, unknown>,
-): Record<string, unknown> {
-  return {
-    id: `evt_stack${++serial}_${randomBytes(4).toString("hex")}`,
-    object: "event",
-    api_version: "2026-11-18.endive",
-    type,
-    created: Math.floor(Date.now() / 1000),
-    data: { object },
-  };
-}
-
-/** What this service sets on a pack's payment, as its events carry it. */
-function packMeta(personId: string, kind = "checkout") {
-  return {
-    personId,
-    pack: "30",
-    chars: String(PACK_CHARS),
-    kind,
-  };
-}
-
-/** Checkout's completion for the 30-minute pack, paid. */
-function checkoutCompleted(personId: string, intent: string) {
-  return event("checkout.session.completed", {
-    id: `cs_test_${intent}`,
-    object: "checkout.session",
-    mode: "payment",
-    status: "complete",
-    payment_status: "paid",
-    amount_total: 500,
-    currency: "usd",
-    customer: "cus_fixture",
-    client_reference_id: personId,
-    payment_intent: intent,
-    metadata: packMeta(personId),
-  });
-}
-
-/** The pack's PaymentIntent succeeding, its card saved for later. */
-function intentSucceeded(personId: string, intent: string) {
-  return event("payment_intent.succeeded", {
-    id: intent,
-    object: "payment_intent",
-    amount: 500,
-    amount_received: 500,
-    currency: "usd",
-    status: "succeeded",
-    customer: "cus_fixture",
-    payment_method: "pm_fixture",
-    setup_future_usage: "off_session",
-    metadata: packMeta(personId),
-  });
 }
 
 void suite(
@@ -271,31 +397,26 @@ void suite(
       assert.equal(credits.charsPerMinute, CHARS_PER_MINUTE);
     });
 
-    void test("with billing off, buying says so, auto top-up can't be set, and the webhook does not exist", async () => {
+    void test("with billing off, buying says so, there is nothing to set of auto top-up, and the webhook does not exist", async () => {
       assert.deepEqual(await site<BillingLink>(s, "buyMinutes", ada.id, "30"), {
         ok: false,
         reason: "Buying minutes isn't open yet.",
       });
-      assert.deepEqual(
-        await site(s, "setAutoTopUp", ada.id, {
-          on: true,
-          pack: "30",
-          ceilingCents: 2000,
-        }),
-        { ok: false, reason: "Buying minutes isn't open yet." },
+      // Gone from the site's service, not merely refused.
+      const r = await s.site("/stories/setAutoTopUp", {
+        method: "POST",
+        body: JSON.stringify([ada.id, { on: true }]),
+      });
+      assert.notEqual(r.status, 200);
+      assert.equal(
+        (await deliver(s, notified("evt_completed_ada"))).status,
+        404,
       );
-      const e = checkoutCompleted(ada.id, "pi_billing_off");
-      assert.equal((await deliver(s, e)).status, 404);
       assert.equal((await site<CreditsView>(s, "credits", ada.id)).bought, 0);
     });
 
     void test("only the app may read minutes or start billing, and only for a person", async () => {
-      for (const method of [
-        "credits",
-        "buyMinutes",
-        "setAutoTopUp",
-        "forgetBilling",
-      ]) {
+      for (const method of ["credits", "buyMinutes", "forgetBilling"]) {
         const r = await s.site(`/stranger-stories/${method}`, {
           method: "POST",
           body: JSON.stringify([ada.id]),
@@ -339,7 +460,7 @@ void suite(
       assert.equal(given.code, 0, given.err);
       assert.match(
         given.out,
-        /: 0 of 0 free minutes left in \d{4}-\d{2}, 30 bought;/,
+        /: 0 of 0 free minutes left in \d{4}-\d{2}, 30 bought\n/,
       );
       const credits = await site<CreditsView>(s, "credits", ada.id);
       assert.equal(credits.bought, 30 * CHARS_PER_MINUTE);
@@ -368,6 +489,7 @@ void suite(
   () => {
     let s: Stack;
     let ada: Person;
+    const credits = () => site<CreditsView>(s, "credits", ada.id);
 
     before(async () => {
       s = await stack({
@@ -382,6 +504,8 @@ void suite(
         },
       });
       ada = await signedIn(s, "ada@example.com");
+      // The fixtures named her before she signed in.
+      assert.equal(ada.id, ADA);
     });
 
     after(async () => {
@@ -409,177 +533,184 @@ void suite(
         (await site<BillingLink>(s, "buyMinutes", ada.id, "1")).ok,
         false,
       );
-      const credits = await site<CreditsView>(s, "credits", ada.id);
+      const c = await credits();
       // Minutes arrive only when Stripe's webhook says the payment did.
-      assert.equal(credits.bought, 0);
-      assert.equal(credits.canBuy, true);
+      assert.equal(c.bought, 0);
+      assert.equal(c.canBuy, true);
       assert.deepEqual(
-        credits.packs.map((p) => [p.id, p.minutes, p.cents]),
+        c.packs.map((p) => [p.id, p.minutes, p.cents]),
         [
           ["30", 30, 500],
           ["70", 70, 1000],
           ["150", 150, 2000],
         ],
       );
-      // No card yet: auto top-up waits for a first purchase.
-      assert.equal(credits.autoTopUp.cardSaved, false);
-      const refusedTopUp = await site<{ ok: boolean; reason?: string }>(
-        s,
-        "setAutoTopUp",
-        ada.id,
-        { on: true, pack: "70", ceilingCents: 2000 },
-      );
-      assert.equal(refusedTopUp.ok, false);
-      assert.match(refusedTopUp.reason ?? "", /Buy minutes once first/);
+      // Nothing of auto top-up is left in what the account says.
+      assert.equal("autoTopUp" in c, false);
+      assert.equal("notice" in c, false);
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("forged, stale and unsigned events are refused and change nothing", async () => {
-      const e = checkoutCompleted(ada.id, "pi_forged");
+    void test("forged, stale, unsigned and snapshot bodies are refused, and change nothing", async () => {
+      const n = notified("evt_completed_ada");
       assert.equal(
-        (await deliver(s, e, { secret: "whsec_not_stripes" })).status,
+        (await deliver(s, n, { secret: "whsec_not_stripes" })).status,
         400,
       );
-      const stale = await deliver(s, e, {
+      const stale = await deliver(s, n, {
         at: Math.floor(Date.now() / 1000) - 3600,
       });
       assert.equal(stale.status, 400);
       const unsigned = await s.fetch(`${AUTH}/stripe/webhook`, {
         method: "POST",
-        body: JSON.stringify(e),
+        body: JSON.stringify(n),
       });
       assert.equal(unsigned.status, 400);
-      assert.equal((await site<CreditsView>(s, "credits", ada.id)).bought, 0);
+      // A snapshot event, signed: this endpoint takes thin events alone.
+      const snapshot = await deliver(s, {
+        id: "evt_snapshot",
+        object: "event",
+        type: "checkout.session.completed",
+        data: { object: session("cs_ada_1", ADA, "pi_ada_1") },
+      });
+      assert.deepEqual(snapshot, {
+        status: 400,
+        body: { error: "not a thin event" },
+      });
+      assert.equal((await credits()).bought, 0);
+      assert.deepEqual(refused(s.server), []);
     });
 
-    void test("a pack paid for is credited once, whichever event says so, and its card is saved", async () => {
-      const completed = checkoutCompleted(ada.id, "pi_fixture_1");
-      assert.deepEqual((await deliver(s, completed)).body, {
+    void test("a notification is only an id: what is applied is what Stripe's API says", async () => {
+      // Posted as a refund, read back as a Checkout's completion.
+      const lied = await deliver(
+        s,
+        notified("evt_completed_ada", "v1.charge.refunded"),
+      );
+      assert.deepEqual(lied.body, {
+        received: true,
+        ignored: "not the event notified",
+      });
+      // A type not acted on is acknowledged, and nothing is read.
+      const other = await deliver(
+        s,
+        notified("evt_not_read", "v1.charge.succeeded"),
+      );
+      assert.deepEqual(other.body, {
+        received: true,
+        ignored: "not an event acted on",
+      });
+      assert.equal((await credits()).bought, 0);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a pack paid for is credited once, whichever event says so", async () => {
+      assert.deepEqual((await deliver(s, notified("evt_completed_ada"))).body, {
         received: true,
         applied: "applied",
       });
-      let credits = await site<CreditsView>(s, "credits", ada.id);
-      assert.equal(credits.bought, PACK_CHARS);
+      assert.equal((await credits()).bought, PACK_CHARS);
       // Delivered again, as Stripe retries: a duplicate.
-      assert.deepEqual((await deliver(s, completed)).body, {
+      assert.deepEqual((await deliver(s, notified("evt_completed_ada"))).body, {
         received: true,
         applied: "duplicate",
       });
-      // The same payment's own event: applied, crediting nothing more,
-      // and saving the card for auto top-up.
-      const succeeded = intentSucceeded(ada.id, "pi_fixture_1");
-      assert.equal((await deliver(s, succeeded)).body["applied"], "applied");
-      credits = await site<CreditsView>(s, "credits", ada.id);
-      assert.equal(credits.bought, PACK_CHARS);
-      assert.equal(credits.autoTopUp.cardSaved, true);
-      assert.deepEqual(
-        credits.history.map((h) => [h.kind, h.minutes, h.cents]),
-        [["purchase", 30, 500]],
-      );
-    });
-
-    void test("a refund takes back what is left of the pack; then auto top-up, turned on, buys it again at once", async () => {
-      // A charge carries none of its payment's metadata: whose it was
-      // is read from the PaymentIntent (faked, as a stranger's here,
-      // who never signed in, so nothing is applied).
-      const refund = (metadata: Record<string, string>) =>
-        event("charge.refunded", {
-          id: "ch_fixture_1",
-          object: "charge",
-          amount: 500,
-          amount_refunded: 500,
-          customer: "cus_fixture",
-          payment_intent: "pi_fixture_1",
-          metadata,
-        });
+      // The same payment's own event: applied, crediting nothing more.
       assert.equal(
-        (await deliver(s, refund({}))).body["applied"],
-        "unknown person",
-      );
-      // A charge that does name its person is applied to them.
-      assert.equal(
-        (await deliver(s, refund({ personId: ada.id }))).body["applied"],
+        (await deliver(s, notified("evt_succeeded_ada"))).body["applied"],
         "applied",
       );
-      let credits = await site<CreditsView>(s, "credits", ada.id);
-      assert.equal(credits.bought, 0);
-      assert.equal(credits.history[0]!.kind, "refund");
-      assert.equal(credits.history[0]!.cents, -500);
-      // A limit under the pack's price is refused, and says why.
-      const low = await site<{ ok: boolean; reason?: string }>(
-        s,
-        "setAutoTopUp",
-        ada.id,
-        { on: true, pack: "70", ceilingCents: 500 },
-      );
-      assert.equal(low.ok, false);
-      assert.match(low.reason ?? "", /whole dollars, from \$10/);
-      const on = await site<{ ok: boolean; credits?: CreditsView }>(
-        s,
-        "setAutoTopUp",
-        ada.id,
-        { on: true, pack: "70", ceilingCents: 2000 },
-      );
-      assert.equal(on.ok, true);
-      assert.equal(on.credits?.autoTopUp.on, true);
-      // Below the threshold already: the saved card is charged (faked),
-      // and the pack credited from Stripe's answer.
-      credits = await until(
-        () => site<CreditsView>(s, "credits", ada.id),
-        (c) => c.bought > 0,
-      );
-      assert.equal(credits.bought, 70 * CHARS_PER_MINUTE);
-      assert.equal(credits.autoTopUp.spentCents, 1000);
+      const c = await credits();
+      assert.equal(c.bought, PACK_CHARS);
       assert.deepEqual(
-        credits.history.map((h) => h.kind),
-        ["auto", "refund", "purchase"],
+        c.history.map((h) => [h.kind, h.minutes, h.cents]),
+        [["purchase", 30, 500]],
       );
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("a top-up's failed charge turns auto top-up off and says so", async () => {
-      const failed = event("payment_intent.payment_failed", {
-        id: "pi_auto_failed",
-        object: "payment_intent",
-        amount: 1000,
-        currency: "usd",
-        status: "requires_payment_method",
-        customer: "cus_fixture",
-        last_payment_error: { code: "card_declined", type: "card_error" },
-        metadata: { ...packMeta(ada.id, "auto"), pack: "70", attempt: "2" },
+    void test("a refund is read for whose payment it was, and takes back what is left of the pack", async () => {
+      // A charge carries none of its payment's metadata: whose it was
+      // is read from the PaymentIntent (a stranger's here, who never
+      // signed in, so nothing is applied).
+      assert.equal(
+        (await deliver(s, notified("evt_refund_stranger"))).body["applied"],
+        "unknown person",
+      );
+      assert.equal(
+        (await deliver(s, notified("evt_refund_ada"))).body["applied"],
+        "applied",
+      );
+      const c = await credits();
+      assert.equal(c.bought, 0);
+      assert.equal(c.history[0]!.kind, "refund");
+      assert.equal(c.history[0]!.cents, -500);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a chargeback takes back what is left, and a chargeback won gives it back", async () => {
+      await deliver(s, notified("evt_bought_ada_2"));
+      assert.equal((await credits()).bought, PACK_CHARS);
+      assert.equal(
+        (await deliver(s, notified("evt_dispute_ada"))).body["applied"],
+        "applied",
+      );
+      assert.equal((await credits()).bought, 0);
+      assert.equal(
+        (await deliver(s, notified("evt_dispute_won_ada"))).body["applied"],
+        "applied",
+      );
+      const c = await credits();
+      assert.equal(c.bought, PACK_CHARS);
+      assert.deepEqual(
+        c.history.slice(0, 3).map((h) => [h.kind, h.cents]),
+        [
+          ["restored", 500],
+          ["refund", -500],
+          ["purchase", 500],
+        ],
+      );
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("an early fraud warning refunds what is left unspent of its payment, once; one not actionable, nothing", async () => {
+      await deliver(s, notified("evt_bought_ada_3"));
+      assert.equal((await credits()).bought, 2 * PACK_CHARS);
+      assert.equal(
+        (await deliver(s, notified("evt_warning_done"))).body["ignored"],
+        "disputed or refunded already",
+      );
+      assert.deepEqual((await deliver(s, notified("evt_warning_ada"))).body, {
+        received: true,
+        applied: "applied",
       });
-      assert.equal((await deliver(s, failed)).body["applied"], "applied");
-      const credits = await site<CreditsView>(s, "credits", ada.id);
-      assert.equal(credits.autoTopUp.on, false);
-      assert.equal(credits.notice, "declined");
+      // The refund (POST /v1/refunds, faked) was of all of pi_ada_3:
+      // none of it was spent, so its minutes are taken back.
+      const c = await credits();
+      assert.equal(c.bought, PACK_CHARS);
+      assert.equal(c.history[0]!.kind, "refund");
+      assert.equal(c.history[0]!.cents, -500);
+      assert.equal(
+        (await deliver(s, notified("evt_warning_ada"))).body["applied"],
+        "duplicate",
+      );
+      assert.equal((await credits()).bought, PACK_CHARS);
+      assert.deepEqual(refused(s.server), []);
     });
 
     void test("events for no one, or for someone who never signed in, change nothing", async () => {
-      const nobody = checkoutCompleted("", "pi_nobody");
-      assert.deepEqual((await deliver(s, nobody)).body, {
+      assert.deepEqual((await deliver(s, notified("evt_nobody"))).body, {
         received: true,
         ignored: "names no person",
       });
-      const stranger = checkoutCompleted(
-        randomBytes(16).toString("hex"),
-        "pi_stranger",
-      );
       assert.equal(
-        (await deliver(s, stranger)).body["applied"],
+        (await deliver(s, notified("evt_stranger"))).body["applied"],
         "unknown person",
       );
-      const other = await deliver(s, {
-        id: "evt_charge",
-        object: "event",
-        type: "charge.succeeded",
-        created: Math.floor(Date.now() / 1000),
-        data: { object: { id: "ch_1" } },
-      });
-      assert.equal(other.status, 200);
-      assert.equal(other.body["ignored"], "not an event acted on");
+      assert.deepEqual(refused(s.server), []);
     });
 
-    void test("deleting an account deletes its Stripe customer, and its saved card, before anything else", async () => {
+    void test("deleting an account deletes its Stripe customer before anything else", async () => {
       const bob = await signedIn(s, "bob@example.com");
       assert.equal(
         (await site<BillingLink>(s, "buyMinutes", bob.id, "30")).ok,
@@ -587,22 +718,18 @@ void suite(
       );
       assert.deepEqual(await site(s, "deleteAccount", bob.id), { ok: true });
       // The customer is gone (Stripe's DELETE, faked), and with it the
-      // link to it: nothing is left to charge.
+      // link to it.
       assert.deepEqual(await site(s, "forgetBilling", bob.id), {
         customer: false,
       });
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("forgetting billing deletes the customer and turns auto top-up off", async () => {
+    void test("forgetting billing deletes the customer; the minutes bought stay the person's", async () => {
       assert.deepEqual(await site(s, "forgetBilling", ada.id), {
         customer: true,
       });
-      const credits = await site<CreditsView>(s, "credits", ada.id);
-      assert.equal(credits.autoTopUp.cardSaved, false);
-      assert.equal(credits.autoTopUp.on, false);
-      // The minutes bought stay the person's.
-      assert.equal(credits.bought, 70 * CHARS_PER_MINUTE);
+      assert.equal((await credits()).bought, PACK_CHARS);
       assert.deepEqual(refused(s.server), []);
     });
   },

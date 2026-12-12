@@ -77,7 +77,6 @@ const STORY_METHODS = new Set([
   // Voice minutes and billing (@vizmode/site/billing).
   "credits",
   "buyMinutes",
-  "setAutoTopUp",
   "setNarrateNew",
   "forgetBilling",
   "redeemCode",

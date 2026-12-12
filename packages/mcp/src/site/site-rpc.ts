@@ -59,9 +59,7 @@ import type {
   BillingLink,
   BillingService,
   CodeOutcome,
-  CreditsOutcome,
   CreditsView,
-  TopUpSetting,
 } from "@vizmode/site/billing";
 import * as AccountOps from "../account/account-ops.ts";
 import type { Env } from "../cloudflare.ts";
@@ -454,19 +452,6 @@ export class SiteRpc
       typeof attempt === "string" ? attempt.slice(0, 64) : null,
       typeof address === "string" ? address.slice(0, 64) : "unknown",
     );
-  }
-
-  async setAutoTopUp(
-    personId: string,
-    setting: TopUpSetting,
-  ): Promise<CreditsOutcome> {
-    const given = (setting ?? {}) as Partial<TopUpSetting>;
-    return this.#env.AUTH.setAutoTopUp(this.#person(personId), {
-      on: given.on === true,
-      pack: typeof given.pack === "string" ? given.pack : "",
-      ceilingCents:
-        typeof given.ceilingCents === "number" ? given.ceilingCents : NaN,
-    });
   }
 
   async setNarrateNew(personId: string, on: boolean): Promise<CreditsView> {

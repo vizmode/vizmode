@@ -134,7 +134,7 @@ void suite("voice against the person's minutes", () => {
     const { access, entry } = ledger({ free: 1 });
     CreditsOps.credit(
       access,
-      { intent: "pi_1", cents: 500, chars: 35 * MINUTE, auto: false },
+      { intent: "pi_1", cents: 500, chars: 35 * MINUTE },
       T0,
     );
     const a = UsageOps.admit(access, { kind: "voice", amount: 5_000 }, T0);

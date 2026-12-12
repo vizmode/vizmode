@@ -3,16 +3,15 @@
  * PersonDomain keeps it: the month's free minutes granted at the
  * month's first touch, refilling and never accumulating; spends taken
  * from the free minutes first and then from bought ones; purchases
- * credited once; auto top-up, which charges the saved card (a fake of
- * Stripe's API) when minutes run low, never past the person's monthly
- * ceiling, never twice at once, and turns itself off when a charge
- * fails; and plan rows carried over from before there were minutes.
+ * credited once; the key a Stripe customer is made under; and rows
+ * carried over: plans from before there were minutes, and auto top-up's
+ * columns from before Managed Payments, which charges nothing without
+ * the person there.
  */
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { memorySql } from "./sqlite.ts";
-import { FakeStripe } from "./stripe.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
 const CreditsOps = await import("../src/credits/credits-ops.ts");
@@ -49,15 +48,10 @@ function ledger(o: { free?: number; canBuy?: boolean } = {}) {
   const ref = { personId: ADA };
   const left = (at = T0) => CreditsOps.left(access, at);
   const buy = (chars: number, intent = `pi_${chars}`, at = T0) =>
-    CreditsOps.credit(access, { intent, cents: 1000, chars, auto: false }, at);
-  /** A purchase whose card was saved: auto top-up may be turned on. */
-  const saveCard = () => {
-    CreditsOps.linkCustomer(access, "cus_1", T0);
-    CreditsOps.saveCard(access, "pm_1", T0);
-  };
+    CreditsOps.credit(access, { intent, cents: 1000, chars }, at);
   const account = () => CreditsSql.selectAccount(sql, ref);
   const entries = () => CreditsSql.selectEntries(sql, ref);
-  return { sql, access, ref, left, buy, saveCard, account, entries };
+  return { sql, access, ref, left, buy, account, entries };
 }
 
 void suite("the month's free minutes", () => {
@@ -220,338 +214,45 @@ void suite("purchases and grants", () => {
   });
 });
 
-void suite("auto top-up's settings", () => {
-  void test("can't be turned on before a purchase saved a card", () => {
-    const { access } = ledger();
-    assert.match(
-      CreditsOps.setAutoTopUp(
-        access,
-        { on: true, pack: "70", ceilingCents: 2000 },
-        T0,
-      ) ?? "",
-      /Buy minutes once first/,
-    );
-  });
-
-  void test("need a pack on offer and a ceiling in whole dollars, from the pack's price to $500", () => {
-    const { access, saveCard, account } = ledger();
-    saveCard();
-    const set = (pack: string, ceilingCents: number) =>
-      CreditsOps.setAutoTopUp(access, { on: true, pack, ceilingCents }, T0);
-    assert.match(set("12", 2000) ?? "", /packs on offer/);
-    for (const bad of [500, 1050, 50_100, Number.NaN]) {
-      assert.match(
-        set("70", bad) ?? "",
-        /whole dollars, from \$10 to \$500/,
-        String(bad),
-      );
-    }
-    assert.equal(set("70", 1000), null);
-    assert.equal(account()?.autoTopUp, 1);
-    assert.equal(account()?.autoCeilingCents, 1000);
-  });
-
-  void test("are refused for a work account, and while billing is off", () => {
-    const work = ledger({ canBuy: false });
-    assert.match(
-      CreditsOps.setAutoTopUp(
-        work.access,
-        { on: false, pack: "70", ceilingCents: 2000 },
-        T0,
-      ) ?? "",
-      /Work accounts/,
-    );
-    const off = ledger();
-    const access = {
-      context: { ...off.access.context, billing: false, canBuy: false },
-    };
-    assert.match(
-      CreditsOps.setAutoTopUp(
-        access,
-        { on: false, pack: "70", ceilingCents: 2000 },
-        T0,
-      ) ?? "",
-      /isn't open yet/,
-    );
-  });
-});
-
-void suite("auto top-up", () => {
-  /** A ledger with a card saved and auto top-up on for the 70-minute pack. */
-  function topping(o: { free?: number; ceiling?: number } = {}) {
-    const l = ledger({ free: o.free ?? 0 });
-    l.saveCard();
-    assert.equal(
-      CreditsOps.setAutoTopUp(
-        l.access,
-        { on: true, pack: "70", ceilingCents: o.ceiling ?? 2000 },
-        T0,
-      ),
-      null,
-    );
-    return l;
-  }
-  const clock = () => {
-    let t = T0;
-    return () => (t += 1000);
+void suite("the key a Stripe customer is made under", () => {
+  const keys = () => {
+    let n = 0;
+    return () => `key-${++n}`;
   };
 
-  void test("buys the person's pack when fewer than five minutes are left, and credits it from Stripe's answer", async () => {
-    const { access, left, buy, entries, account } = topping();
-    buy(6 * MINUTE, "pi_first");
-    const api = new FakeStripe();
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
-    CreditsOps.spend(access, [{ chars: 2 * MINUTE, at: T0 }], T0);
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "bought");
-    assert.equal(left().bought, 4 * MINUTE + 70 * MINUTE);
-    assert.deepEqual(
-      api.charges.map((c) => [c.pack.id, c.paymentMethod, c.attempt]),
-      [["70", "pm_1", 1]],
-    );
-    const auto = entries().find((e) => e.auto === 1)!;
-    assert.deepEqual(
-      [auto.kind, auto.cents, auto.paymentIntent],
-      ["purchase", 1000, "pi_auto_1"],
-    );
-    assert.equal(account()?.topUpAttempt, 1);
-    assert.equal(account()?.topUpStartedAt, null);
-    // Its webhook, arriving after, credits nothing more.
+  void test("is random, kept and used again within the hour, and new after it", () => {
+    const { access, account } = ledger();
+    const next = keys();
+    const first = CreditsOps.customerKey(access, next, T0);
+    assert.equal(first, "key-1");
+    assert.equal(account()?.customerKey, "key-1");
+    // A retry, as after a lost answer: the same key, the same customer.
+    assert.equal(CreditsOps.customerKey(access, next, T0 + 59 * 60_000), first);
     assert.equal(
-      CreditsOps.credit(
-        access,
-        { intent: "pi_auto_1", cents: 1000, chars: 70 * MINUTE, auto: true },
-        T0,
-      ),
-      "duplicate",
+      CreditsOps.customerKey(access, next, T0 + CreditsOps.CUSTOMER_KEY_MS),
+      "key-2",
     );
   });
 
-  void test("counts free minutes and what is being voiced toward what is left", async () => {
-    const { access, sql } = topping({ free: 6 });
-    const api = new FakeStripe();
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
-    // Two minutes being voiced leave four.
-    UsageSql.insertHold(
-      sql,
-      { personId: ADA },
-      {
-        holdId: "h1",
-        kind: "voice",
-        month: "2026-12",
-        amount: 2 * MINUTE,
-        expiresAt: T0 + UsageOps.HOLD_MS,
-      },
-    );
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "bought");
-  });
-
-  void test("a beat asking for more than is left tops up even above the threshold", async () => {
-    const { access } = topping({ free: 8 });
-    const api = new FakeStripe();
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
-    assert.equal(
-      await CreditsOps.topUp(access, api, clock(), 9 * MINUTE),
-      "bought",
-    );
-  });
-
-  void test("never two at once: while a charge waits, no other top-up starts", async () => {
-    const { access } = topping();
-    const api = new FakeStripe();
-    let second: Promise<string> | undefined;
-    api.during = () => {
-      api.during = undefined;
-      second = CreditsOps.topUp(access, api, clock());
-    };
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "bought");
-    assert.equal(await second, "not due");
-    assert.equal(api.charges.length, 1);
-  });
-
-  void test("never past the monthly ceiling: it waits for next month, and says so once", async () => {
-    const { access, account, left } = topping({ ceiling: 2000 });
-    const api = new FakeStripe();
-    const drain = () =>
-      CreditsOps.spend(access, [{ chars: left(T0).bought, at: T0 }], T0);
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "bought");
-    drain();
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "bought");
-    drain();
-    // $20 spent of $20: a third pack would pass it.
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
-    assert.equal(api.charges.length, 2);
-    assert.equal(account()?.notice, "ceiling");
-    assert.equal(account()?.autoTopUp, 1);
-    const view = CreditsOps.view(
-      access,
-      { month: "2026-12", voiced: 0, stories: 0, exports: 0, publications: 0 },
-      T0,
-    );
-    assert.equal(view.autoTopUp.spentCents, 2000);
-    assert.equal(view.notice, "ceiling");
-    // January: room again, and the notice is last month's.
-    let t = JANUARY;
-    assert.equal(
-      CreditsOps.view(
-        access,
-        {
-          month: "2027-01",
-          voiced: 0,
-          stories: 0,
-          exports: 0,
-          publications: 0,
-        },
-        JANUARY,
-      ).notice,
-      null,
-    );
-    assert.equal(
-      await CreditsOps.topUp(access, api, () => (t += 1000)),
-      "bought",
-    );
-  });
-
-  void test("a card declined turns it off and says so", async () => {
-    const { access, account } = topping();
-    const api = new FakeStripe();
-    api.outcomes = ["declined"];
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "declined");
-    assert.equal(account()?.autoTopUp, 0);
-    assert.equal(account()?.notice, "declined");
-    assert.equal(account()?.topUpAttempt, 1);
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
-    assert.equal(api.charges.length, 1);
-  });
-
-  void test("a bank asking for the person, who isn't there (SCA), turns it off and says so", async () => {
-    const { access, account } = topping();
-    const api = new FakeStripe();
-    api.outcomes = ["authentication"];
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "declined");
-    assert.equal(account()?.autoTopUp, 0);
-    assert.equal(account()?.notice, "authentication");
-  });
-
-  void test("turned on again, the notice clears and it buys again", async () => {
-    const { access, account } = topping();
-    const api = new FakeStripe();
-    api.outcomes = ["declined"];
-    await CreditsOps.topUp(access, api, clock());
-    assert.equal(
-      CreditsOps.setAutoTopUp(
-        access,
-        { on: true, pack: "70", ceilingCents: 2000 },
-        T0,
-      ),
-      null,
-    );
-    assert.equal(account()?.notice, null);
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "bought");
-    assert.equal(api.charges.at(-1)?.attempt, 2);
-  });
-
-  void test("Stripe unreachable leaves it on, to try again with the same key, so a lost answer is never a second charge", async () => {
-    const { access, account } = topping();
-    const api = new FakeStripe();
-    api.outcomes = ["unreachable"];
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "failed");
-    assert.equal(account()?.autoTopUp, 1);
-    assert.equal(account()?.topUpStartedAt, null);
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "bought");
-    assert.deepEqual(
-      api.charges.map((c) => c.attempt),
-      [1, 1],
-    );
-  });
-
-  void test("a charge still processing waits for its webhook, which credits it once", async () => {
-    const { access, account, left } = topping();
-    const api = new FakeStripe();
-    api.outcomes = ["processing"];
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "pending");
-    assert.notEqual(account()?.topUpStartedAt, null);
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
-    CreditsOps.credit(
-      access,
-      { intent: "pi_auto_1", cents: 1000, chars: 70 * MINUTE, auto: true },
-      T0,
-    );
-    CreditsOps.settle(access, 1, null, T0);
-    assert.equal(left().bought, 70 * MINUTE);
-    assert.equal(account()?.topUpStartedAt, null);
-  });
-
-  void test("a charge still processing counts against the ceiling, and no second starts while it does, however long it takes", async () => {
-    const { access, account, left } = topping({ ceiling: 2000 });
-    const api = new FakeStripe();
-    api.outcomes = ["processing", "processing", "processing"];
-    // A bank debit can stay processing for days: an hour between tries.
-    let t = T0;
-    const hourly = () => (t += 60 * 60 * 1000);
-    assert.equal(await CreditsOps.topUp(access, api, hourly), "pending");
-    assert.equal(await CreditsOps.topUp(access, api, hourly), "not due");
-    assert.equal(await CreditsOps.topUp(access, api, hourly), "not due");
-    assert.equal(api.charges.length, 1);
-    // Turning it off and on again starts no second charge either.
-    for (const on of [false, true]) {
-      assert.equal(
-        CreditsOps.setAutoTopUp(
-          access,
-          { on, pack: "70", ceilingCents: 2000 },
-          t,
-        ),
-        null,
-      );
-    }
-    assert.equal(await CreditsOps.topUp(access, api, hourly), "not due");
-    assert.equal(api.charges.length, 1);
-    // Its webhook settles it; the next, $20 of $20 with it, may go.
-    CreditsOps.credit(
-      access,
-      { intent: "pi_auto_1", cents: 1000, chars: 70 * MINUTE, auto: true },
-      t,
-    );
-    CreditsOps.settle(access, 1, null, t);
-    CreditsOps.spend(access, [{ chars: left(t).bought, at: t }], t);
-    assert.equal(await CreditsOps.topUp(access, api, hourly), "pending");
-    assert.equal(account()?.topUpAttempt, 2);
-    // Its own failure, told by webhook, frees it.
-    CreditsOps.settle(access, 2, "declined", t);
-    assert.equal(account()?.autoTopUp, 0);
-    assert.equal(api.charges.length, 2);
-  });
-
-  void test("a pack no longer offered turns it off and says so", async () => {
-    const l = topping();
-    const access = {
-      context: {
-        ...l.access.context,
-        pricing: {
-          ...DEFAULT_PRICING,
-          freeMinutes: 0,
-          packs: DEFAULT_PRICING.packs.filter((p) => p.id !== "70"),
-        },
-      },
-    };
-    const api = new FakeStripe();
-    assert.equal(await CreditsOps.topUp(access, api, clock()), "not due");
-    assert.equal(l.account()?.autoTopUp, 0);
-    assert.equal(l.account()?.notice, "pack");
-    assert.equal(api.charges.length, 0);
-  });
-
-  void test("never for a work account", async () => {
-    const l = topping();
-    const access = { context: { ...l.access.context, canBuy: false } };
-    assert.equal(
-      await CreditsOps.topUp(access, new FakeStripe(), clock()),
-      "not due",
-    );
+  void test("goes once a customer is linked, or Stripe refuses it, and never names the person", () => {
+    const { access, account } = ledger();
+    const next = keys();
+    CreditsOps.customerKey(access, next, T0);
+    CreditsOps.dropCustomerKey(access, T0);
+    assert.equal(account()?.customerKey, null);
+    assert.equal(CreditsOps.customerKey(access, next, T0), "key-2");
+    CreditsOps.linkCustomer(access, "cus_1", T0);
+    assert.equal(account()?.customerId, "cus_1");
+    assert.equal(account()?.customerKey, null);
+    // The real keys are UUIDs, with nothing of the person in them.
+    const real = CreditsOps.customerKey(access, () => crypto.randomUUID(), T0);
+    assert.match(real, /^[0-9a-f-]{36}$/);
+    assert.equal(real.includes(ADA), false);
   });
 });
 
 void suite("the account's view", () => {
-  void test("says free minutes used and left, bought, auto top-up, and purchases newest first", () => {
+  void test("says free minutes used and left, bought, and purchases newest first; nothing of auto top-up", () => {
     const { access, buy } = ledger();
     buy(70 * MINUTE, "pi_1", T0 - 1000);
     CreditsOps.grant(access, 5, null, T0);
@@ -574,14 +275,8 @@ void suite("the account's view", () => {
     });
     assert.equal(view.bought, 75 * MINUTE);
     assert.equal(view.refillsAt, "2027-01-01T00:00:00.000Z");
-    assert.deepEqual(view.autoTopUp, {
-      on: false,
-      pack: "70",
-      ceilingCents: 2000,
-      spentCents: 0,
-      cardSaved: false,
-      belowMinutes: 5,
-    });
+    assert.equal("autoTopUp" in view, false);
+    assert.equal("notice" in view, false);
     assert.deepEqual(
       view.history.map((h) => [h.kind, h.minutes, h.cents]),
       [
@@ -600,8 +295,6 @@ void suite("pricing is configured", () => {
       pricingOf({
         VIZMODE_FREE_MINUTES: "15",
         VIZMODE_PACKS: "100:1000,40:500",
-        VIZMODE_TOPUP_BELOW_MINUTES: "3",
-        VIZMODE_TOPUP_CEILING_CENTS: "5000",
       }),
       {
         freeMinutes: 15,
@@ -609,8 +302,6 @@ void suite("pricing is configured", () => {
           { id: "40", minutes: 40, cents: 500 },
           { id: "100", minutes: 100, cents: 1000 },
         ],
-        topUpBelowMinutes: 3,
-        defaultCeilingCents: 5000,
       },
     );
     assert.deepEqual(pricingOf({}), DEFAULT_PRICING);
@@ -673,6 +364,50 @@ void suite("plans, carried over", () => {
       ...CreditsSql.migrations,
     ]);
     assert.equal(CreditsSql.boughtBalance(sql, ref), 150_000);
+  });
+
+  void test("auto top-up's columns go, its card with them, and the minutes and purchases stay", () => {
+    const { sql } = memorySql();
+    const before = CreditsSql.migrations.filter(
+      (m) => m.aspect !== "credits" || m.version < 6,
+    );
+    applyAspectMigrations(sql, [...UsageSql.migrations, ...before]);
+    // As an object kept auto top-up before Managed Payments.
+    sql.exec(
+      "INSERT INTO CreditAccount (personId, customerId, paymentMethod, autoTopUp, autoPack, autoCeilingCents, topUpAttempt, notice, updatedAt) VALUES (?, 'cus_1', 'pm_1', 1, '70', 2000, 3, 'ceiling', ?)",
+      ADA,
+      T0,
+    );
+    sql.exec(
+      "INSERT INTO CreditEntry (personId, at, kind, pot, month, chars, cents, paymentIntent, auto) VALUES (?, ?, 'purchase', 'bought', '2026-12', ?, 1000, 'pi_auto_1', 1)",
+      ADA,
+      T0,
+      70 * MINUTE,
+    );
+    applyAspectMigrations(sql, [
+      ...UsageSql.migrations,
+      ...CreditsSql.migrations,
+    ]);
+    const columns = (table: string) =>
+      sql
+        .exec<{ name: string }>(
+          `SELECT name FROM pragma_table_info('${table}')`,
+        )
+        .toArray()
+        .map((c) => c.name);
+    assert.deepEqual(columns("CreditAccount"), [
+      "personId",
+      "customerId",
+      "updatedAt",
+      "narrateNew",
+      "customerKey",
+      "customerKeyAt",
+    ]);
+    assert.equal(columns("CreditEntry").includes("auto"), false);
+    const ref = { personId: ADA };
+    assert.equal(CreditsSql.selectAccount(sql, ref)?.customerId, "cus_1");
+    assert.equal(CreditsSql.boughtBalance(sql, ref), 70 * MINUTE);
+    assert.equal(CreditsSql.selectPurchase(sql, ref, "pi_auto_1")?.cents, 1000);
   });
 
   void test("an object made new runs every migration, with nothing to carry", () => {

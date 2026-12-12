@@ -130,9 +130,7 @@ export function charsLeft(c: CreditsView): number {
  * "Bought and given" when it shows both.
  */
 export function keptTitle(c: CreditsView): string {
-  const bought = c.history.some(
-    (h) => h.kind === "purchase" || h.kind === "auto",
-  );
+  const bought = c.history.some((h) => h.kind === "purchase");
   const given = c.history.some(
     (h) => (h.kind === "code" && h.expiresAt === null) || h.kind === "grant",
   );
@@ -391,8 +389,8 @@ export function historyWords(item: HistoryItem): HistoryWords {
         ? `Bought with ${item.code}`
         : {
             purchase: "Bought",
-            auto: "Auto top-up",
             refund: "Refunded",
+            restored: "Restored",
             grant: "From VizMode",
           }[item.kind];
   return {
@@ -457,10 +455,4 @@ export function redeemedWords(o: CodeOutcome): string {
   return o.expiresAt === null
     ? `Added ${minutesWord(o.minutes)}. They never expire.`
     : `Added ${minutesWord(o.minutes)}. They expire on ${fullDay(o.expiresAt)}.`;
-}
-
-/** Whole dollars typed for a limit, as cents; NaN for anything else. */
-export function ceilingCents(dollars: string): number {
-  const t = dollars.trim().replace(/^\$/, "");
-  return /^\d{1,5}$/.test(t) ? Number(t) * 100 : Number.NaN;
 }
