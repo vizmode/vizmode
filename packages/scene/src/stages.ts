@@ -70,7 +70,7 @@ function tint(color: string, strength: number): string {
 }
 
 /** The light tone of a palette hue, for text in that hue. */
-function light(color: string): string {
+export function light(color: string): string {
   return PALETTE[`${color}-light`] === undefined ? color : `${color}-light`;
 }
 
@@ -2012,14 +2012,45 @@ const thresholdSchema = z.object({
   color: colorSchema.optional(),
 });
 
+/**
+ * A threshold, as Bar and UnitChart take it: a value, {"value",
+ * "label"?, "color"?}, or a list of those. One shape across components,
+ * so it is learned once.
+ */
+export const thresholdProp = z.union([
+  z.number(),
+  thresholdSchema,
+  z.array(thresholdSchema).min(1),
+]);
+
+export type Threshold = z.infer<typeof thresholdSchema>;
+
+/** A threshold prop as the list it stands for. */
+export function thresholdList(
+  t: z.infer<typeof thresholdProp> | undefined,
+): readonly Threshold[] {
+  return t === undefined
+    ? []
+    : typeof t === "number"
+      ? [{ value: t }]
+      : Array.isArray(t)
+        ? t
+        : [t];
+}
+
+/** How a threshold's line is drawn, where its color is not given. */
+export const THRESHOLD_STYLE = {
+  color: "orange",
+  width: 0.035,
+  dash: [0.16, 0.1],
+} as const;
+
 const barProps = z.object({
   bars: z.array(barSchema).min(1),
   max: z.number(),
   min: z.number().default(0),
   baseline: z.number().optional(),
-  threshold: z
-    .union([z.number(), thresholdSchema, z.array(thresholdSchema).min(1)])
-    .optional(),
+  threshold: thresholdProp.optional(),
   height: z.number().positive().default(4),
   barWidth: z.number().positive().default(1.2),
   gap: z.number().nonnegative().default(0.8),
@@ -2069,7 +2100,7 @@ interface BarLayout {
   /** The plot's width, from the axis at its left, which sits at x0. */
   readonly x0: number;
   readonly plot: number;
-  readonly thresholds: readonly z.infer<typeof thresholdSchema>[];
+  readonly thresholds: readonly Threshold[];
   readonly bounds: Box;
 }
 
@@ -2134,14 +2165,7 @@ function barLayout(p: BarProps, ctx: RenderContext): BarLayout {
     });
     return { name, x, total, color, pieces, label: bar.label };
   });
-  const thresholds =
-    p.threshold === undefined
-      ? []
-      : typeof p.threshold === "number"
-        ? [{ value: p.threshold }]
-        : Array.isArray(p.threshold)
-          ? p.threshold
-          : [p.threshold];
+  const thresholds = thresholdList(p.threshold);
   // The box, whatever the values: the scale, its numbers, the labels
   // under it, the room a value takes over the top, and labels beside
   // the last bar's pieces, so the node holds still as the bars move.
@@ -2356,7 +2380,7 @@ export const Bar = component({
       fill: null,
     });
     g.thresholds.forEach((t, j) => {
-      const color = t.color ?? "orange";
+      const color = t.color ?? THRESHOLD_STYLE.color;
       const ty = g.y(clip(t.value));
       const children: (Element | null)[] = [
         {
@@ -2367,8 +2391,8 @@ export const Bar = component({
             [g.x0 + g.plot, ty],
           ]),
           color,
-          width: 0.035,
-          dash: [0.16, 0.1],
+          width: THRESHOLD_STYLE.width,
+          dash: THRESHOLD_STYLE.dash,
           fill: null,
         },
         t.label === undefined

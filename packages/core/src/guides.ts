@@ -184,6 +184,12 @@ const DIAGRAM_PARTS: readonly Part[] = [
     components: ["Circuit"],
   },
   {
+    name: "counts",
+    when: "a count shown one unit at a time: seats in a hemicycle filling by group, a grid or stacks rising to a threshold, dots sampled from a distribution building its shape",
+    sections: ["COUNTS AS UNITS"],
+    components: ["UnitChart"],
+  },
+  {
     name: "labels",
     when: "naming parts of a node, labeling a drawing's parts with leaders, labeled points, notes beside a figure, text over lines, measurements",
     sections: [
@@ -284,7 +290,7 @@ const FIGURE_PARTS: readonly Part[] = [
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, who sends what to whom in order (sequence diagrams), labels against bars, modules with ports, circuits, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, sequence diagrams, labels against bars, modules with ports, circuits, unit charts, flows, trees, graphs laid out from their edges (control flow, dependencies), cross-sections in concentric layers, maps and routes with a traveler riding them: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -303,6 +309,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Table",
       "Sequence",
       "Circuit",
+      "UnitChart",
       "Connector",
       "Callouts",
       "Dots",
@@ -410,6 +417,20 @@ Current is "currents": each a loop through the parts in the order the current pa
   "currents": [{"through": ["B1", "S1", "L1"], "charge": {"$": "q"}}]
 A Toggle on "on" then throws the switch, lights the lamp and sets the charges going (guide: interaction). They run along wires and leads and slip into each part's body, a resistor's zigzag or a lamp's circle, coming out the other side in step; across an open switch they show nowhere. "carriers": "electrons" moves them the other way and colors them apart. A ground and a supply are joined off the drawing, so ["VCC", "RC", "Q1", "GND"] closes with no wire back; a transistor is left by whichever terminal leads on. Two currents may share a wire, the base's and the collector's. Charging that rushes and then stops: "charge": {"$": "4 * (1 - exp(-t / 1.2))"} on the current, and the capacitor's own "charge" (0 to 1) shows on its plates.
 Parts are keyed by name ("c.S1"), wires wire1, wire2, … in their order, and currents current1, … or their "name": {"focus": "c.R2"}, {"pulse": "c.L1"}, {"flow": ["c.wire1", "c.wire2"]} along wires, {"flow": "c.current1"} once round a loop. Terminals are anchors, "c.R1.b" for a Connector and @c.R1.b in an expression. A terminal a part does not have is refused with the ones it has.
+
+COUNTS AS UNITS
+A count to be felt one by one, as seats, people, coins or samples, is a UnitChart: "n" units in an "arrangement", colored by "groups", which fill in order. Animate a param "n" reads and units are added, one easing in at a time:
+  {"add": {"id": "votes", "use": "UnitChart", "props": {"arrangement": "hemicycle", "n": {"$": "cast"}, "total": 435,
+    "groups": [{"count": 290, "color": "green", "name": "yes"}, {"count": 145, "color": "red", "name": "no", "label": "No (145)"}],
+    "threshold": {"value": 290, "label": "two-thirds"}}, "place": {"at": "center"}}}
+  {"animate": "cast", "to": 435, "over": "line"}
+Arrangements: "hemicycle", seats on arcs taken by angle, left to right, so each group is a wedge; "grid" (the default), squares in rows of "per", filled from the bottom row up; "stack", discs in stacks of "per" (one stack up to 40), each dropping on as it comes; "sampled", dots drawn from a distribution (below). "width" sizes it.
+"total" is how many places are laid out, by default the groups' counts: give it whenever "n" grows, so every place is laid out once and no unit moves as more come. Places not yet filled show faint on a hemicycle or grid ("empty": false hides them). Units past every group's count take "color".
+"threshold" is Bar's: a count, {"value", "label"?, "color"?}, or a list of them. On a hemicycle it runs out between the seats where the count is reached, its label past the arc; on a grid or stack it is a line across at that level, stepping round a row partly reached, its label beside it. A group's "label", its "name" unless given, stands beside its block where there is room; "name" is a word that keys it.
+"sampled" draws unit k as the k-th sample of a stream seeded by "seed", so each unit keeps its place at every n. "distribution" is a density in x over "x" (default [-3, 3]): any formula 0 or more, which may read params. The units are strewn over "width" by "height", or with "bins", piled up in columns, a histogram of the samples drawn:
+  {"arrangement": "sampled", "n": {"$": "hits"}, "total": 2000, "distribution": "cos(4 * x)^2 * exp(-x^2 / 2)", "width": 10, "height": 4, "color": "teal"}
+Parts: each group by its "name" ("votes.no"), "threshold" (threshold1, … for several): {"focus": "votes.no"}, {"pulse": "votes.yes"}. Units are anchors in order, unit1, unit2, …: @votes.unit290 or @votes.unit(k) in an expression, "votes.unit290" for a Connector or Callouts, and a focus or pulse rings it.
+While "n" moves, every unit is drawn again each frame: up to about 1,500 dots keep a phone smooth, and a pile's columns cost little at any count.
 
 GROWING A LAYOUT
 "into" adds nodes to the end of a Row, Column, Grid, Group or Graph, or of a level of a Tiers ("into": "levels.low"), in the step that adds them; they arrive in their places while the rest make room. For a Graph, "edges" adds edges with them:
@@ -596,7 +617,7 @@ PITFALLS
 - The check looks at every state the narration rests on, not only the end: a label added on one word and taken away on a later one must not land on something meanwhile.`,
   },
   stages: {
-    when: "teaching in stages: a how-to's steps with the one under way, a rundown or agenda across the frame with its current item, a title card whose words change from part to part, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run, the phase of a repeating cycle on a dial (seasons, the cell cycle, an engine's strokes)",
+    when: "teaching in stages: a how-to's steps with the one under way, a rundown or agenda across the frame with its current item, a title card whose words change from part to part, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run, the phase of a repeating cycle on a dial",
     components: ["Checklist", "Card", "Scale", "Timeline", "Timer", "Dial"],
     body: String.raw`ONE NUMBER SETS THE STATE
 Each of these draws its state from one number, and a set of that number moves it on: the highlight slides to the next row, the marker rides along, the next date appears. Give the number when you add the node, so the first set has a value to move from, and set it over the line that tells it.
@@ -895,7 +916,7 @@ WHAT THE USER DID
 scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1", "clicked praise 6 times, leaving admiration at 0.9"). Answer it: explain what they found.`,
   },
   "3d": {
-    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, folded paper, rings and knots, fields; projecting it, ordering what is in front across nodes, strands that cross over and under and fade with depth, strands wound round an axis with rungs between (a twisted ladder, a coil, a screw thread), letting the user turn it",
+    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, folded paper, rings and knots, fields; projecting it, ordering what is in front across nodes, strands that cross over and under and fade with depth, strands wound round an axis with rungs between, letting the user turn it",
     components: [
       "Surface",
       "Points",
