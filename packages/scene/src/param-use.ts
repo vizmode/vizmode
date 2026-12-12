@@ -105,17 +105,7 @@ function expressionReads(src: string): readonly string[] {
  */
 export function paramsReadBy(node: SceneNode, library: Library): Set<string> {
   const out = new Set<string>();
-  const walk = (v: unknown): void => {
-    if (isExpression(v)) {
-      for (const p of expressionReads(v.$)) {
-        out.add(p);
-      }
-    } else if (Array.isArray(v)) {
-      v.forEach(walk);
-    } else if (typeof v === "object" && v !== null) {
-      Object.values(v).forEach(walk);
-    }
-  };
+  const walk = (v: unknown) => expressionsRead(v, out);
   walk(node.props);
   walk(node.versions);
   walk(node.opacity);
@@ -142,6 +132,42 @@ export function paramsReadBy(node: SceneNode, library: Library): Set<string> {
     }
   }
   return out;
+}
+
+/**
+ * The params read by the expressions of some of a node's props, named
+ * at the top level: what a part of its drawing kept apart reads through
+ * the props it touches (memo.ts's `keptPart`). A node drawn as versions
+ * gives each version props of its own, so every version is read too.
+ */
+export function paramsReadByProps(
+  node: SceneNode,
+  names: readonly string[],
+): Set<string> {
+  const out = new Set<string>();
+  const props = node.props ?? {};
+  for (const name of names) {
+    expressionsRead(props[name], out);
+  }
+  expressionsRead(node.versions, out);
+  return out;
+}
+
+/** Adds the params the expressions in `v` read, at any depth, to `out`. */
+function expressionsRead(v: unknown, out: Set<string>): void {
+  if (isExpression(v)) {
+    for (const p of expressionReads(v.$)) {
+      out.add(p);
+    }
+  } else if (Array.isArray(v)) {
+    for (const x of v) {
+      expressionsRead(x, out);
+    }
+  } else if (typeof v === "object" && v !== null) {
+    for (const x of Object.values(v)) {
+      expressionsRead(x, out);
+    }
+  }
 }
 
 /** The params a param's own definition reads: a derived one's, an integral's rate's. */

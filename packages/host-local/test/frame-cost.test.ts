@@ -303,3 +303,78 @@ void suite("renders too costly for every frame", () => {
     assert.deepEqual(lines, []);
   });
 });
+
+/** A Map an animate moves, by "a" from 0 to 60 over the line. */
+function moved(props: object): object {
+  return {
+    params: { a: { value: 0, min: 0, max: 60 } },
+    script: [
+      { add: { id: "world", use: "Map", props } },
+      { say: "Africa swings north and east across the map." },
+      { animate: "a", to: 60, over: "line" },
+    ],
+  };
+}
+
+const AFRICA = [
+  [-17, 15],
+  [-5, 36],
+  [10, 37],
+  [32, 31],
+  [43, 12],
+  [51, 11],
+  [40, -15],
+  [20, -35],
+  [12, -5],
+  [9, 4],
+];
+
+void suite("a map whose territories or lines move (#217)", () => {
+  void test("a plate turning on a flat world map is drawn alone, and not warned of", async () => {
+    const lines = slow(
+      await warned(
+        moved({
+          width: 12,
+          rivers: true,
+          territories: {
+            africa: {
+              points: AFRICA,
+              label: "Africa",
+              rotate: { pole: [-20, 75], angle: { $: "a" } },
+            },
+          },
+          lines: {
+            route: {
+              points: [
+                [139.7, 35.7],
+                [-122.4, 37.8],
+              ],
+              geodesic: true,
+              drawn: { $: "a / 60" },
+            },
+          },
+        }),
+      ),
+    );
+    assert.deepEqual(lines, []);
+  });
+
+  void test("a globe turning with rivers and a grid is still weighed whole", async () => {
+    const lines = slow(
+      await warned(
+        moved({
+          projection: "globe",
+          width: 7,
+          center: [{ $: "a" }, 20],
+          rivers: true,
+          grid: 15,
+        }),
+      ),
+    );
+    assert.equal(lines.length, 1, lines.join("\n"));
+    assert.match(
+      lines[0]!,
+      /^node "world": Map renders again every frame while an animate carries "a", which it reads/,
+    );
+  });
+});

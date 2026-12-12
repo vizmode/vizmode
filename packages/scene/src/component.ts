@@ -163,6 +163,8 @@ export interface RenderContext {
         readonly parts: Readonly<Record<string, Box>>;
         /** The parts that are keyed elements of its drawing. */
         readonly elements?: readonly string[];
+        /** Its anchors that do not wholly show; see `Component.shown`. */
+        readonly shown?: Readonly<Record<string, number>>;
       }
     | undefined;
   /**
@@ -496,6 +498,14 @@ export interface ComponentSpec<P> {
   readonly indexed?: Readonly<Record<string, string | IndexedFamily>>;
   /** Named points in the component's own coordinates, for arrows and layout. */
   anchors?(props: P, ctx: RenderContext): Readonly<Record<string, Vec>>;
+  /**
+   * The anchors that do not wholly show, and how much of each does, from
+   * 0 (hidden) to 1: a place on a globe's far side is hidden, and one
+   * at its edge partly. A node placed at one, by "origin" or "on" or by
+   * an "origin" or "center" that reads it, shows as much as it does, and
+   * so does a dot of Dots at one. An anchor left out shows whole.
+   */
+  shown?(props: P, ctx: RenderContext): Readonly<Record<string, number>>;
   /** Makes the node a control the user can move in the viewer. */
   control?(props: P, ctx: RenderContext): Control;
   /**

@@ -3597,3 +3597,53 @@ Notes on the replay:
 - The Callouts description and the size message change what a model writes next, not what a recorded beat was. The replay cannot show them, and they are unmeasured.
 
 **Tests:** 239 targeted tests pass (core: guides, guide pages, key props, search, unvoiced, functions, tolerate, beat shape, story; scene: beat, callouts, say; host-local: mcp, drafts, tolerance, rejections; mcp: model-text). Check is clean. Lint is clean in this work; on the branch's base, main's `auth/test/billing.test.ts` failed `oxfmt --check`, which main's next commit (1247057e) fixes.
+
+## Map keeps its world drawn while territories move, and a node at a place behind the globe fades (#217; 2026-12-12)
+
+Found while building #205. Branch from 73e7cd97.
+
+**1. The world drawn once.** A territory turned by a param, or a line drawn on by one, made Map's render read the param, so each frame drew the coasts again: 255,854 numbers, 82 ms a frame on the check's mid phone, and the check warned. The guide's workaround was a second Map overlaid.
+
+- **The mechanism: parts of a render kept apart** (`scene/src/memo.ts`, `keptPart(name, props, ctx, draw)`). It is general. Map's own split was considered: a cache inside map.ts keyed by the world's props. That would be a second memo beside #199's, with its own limits, its own font-retry scope, and its own handling of rivers' warnings. It would also be invisible to the cost check, which would go on counting the world every frame. Extending #199 gives any standard component the same keeping, under the same rules.
+  - A part is kept with what it read: each top-level prop it touches (a Proxy on the props, as `ctx.params` is one), and what it asks its context, recorded through a second recording context over the render's own. It is taken when every read holds. Its context reads are asked again through the render's context, so the render reads them too, kept or not, and its warnings are given again.
+  - Kept in the component's store beside its renders, under the node and the part's name, 4 results each, with the same limits and the same font-retry scope.
+  - What it returns goes where the render puts it, so **no key changes**: `m/land` stays `m/land`. A nested render (`use()`) would have added a key level.
+  - **Its cost is told apart.** The render's own cost leaves out the parts' ticks, cells and size, and each part is told as a `RenderCost` with `part` and the `props` it read. `frame-cost.ts` counts a part only when the params read by those props' expressions (`paramsReadByProps`, new in param-use.ts), or the params it read itself, move. So a turning globe still counts its world, and a plate on a still map does not.
+  - Not kept: a part inside a part (it draws), and a part that reads another node's drawing (as for renders).
+- **Map** draws its world in two parts, the layers beneath the territories (sea, grid, land) and those over them (lakes, rivers, coast), in the same order as before. `drawGlobe` folded into the same render: each part draws flat or round. Each part computes its own frame from the props it is given, never from a value of the render's.
+- **Measured** (`host-local/e2e/plate-bench.ts`: the check's warning, what it counts as `a` moves, and the median of 120 frames' evaluation on the M1 Max, under a load average of 30 to 380 from other sessions):
+
+| case | numbers drawn again, before → after | modeled, mid phone | evaluation a frame, M1 Max |
+|---|---|---|---|
+| Africa turned on a flat world map, 12 wide, rivers | 255,854 → 2,390 | 82 → 0.8 ms; warned → not | 7.2–7.5 → 1.0–1.3 ms (base and branch alternating) |
+| a geodesic line drawn on over the same map | 254,005 → 408 | 81 → 0.1 ms; warned → not | 7.0 → 0.9–1.8 ms |
+| the old overlay (two Maps) | 2,391 either way | 0.8 ms | 1.1–2.2 ms either way, within the noise |
+| a turning globe, 7 wide | 10,584 either way | 3.4 ms | 0.4 ms either way |
+
+  The plate now costs what the overlay did. A turning globe with a grid or rivers still warns (5.4 ms with a 30° grid; 18k numbers with rivers and grid, as #205 found): its world turns, so it is drawn again, and the check says so.
+- **The guide** loses the overlay. MAPS says the world beneath stays drawn while plates and lines move over it.
+
+**2. A node at an anchor behind the globe.** Decided on principle: an anchor may say how much of it shows, and placement reads that.
+- **`Component.shown(props, ctx)`**: the anchors that do not wholly show, and how much of each does, from 0 to 1. It is general, not a Map case: any component whose anchors can be hidden (a far side, a cutaway, an occluded part) can say so. Evaluate carries it on the node's info (`NodeInfo.shown`), and `ctx.nodeInfo` gives it to components.
+- **Placement reads it.** A node whose place puts it at such an anchor, by `"origin"` or `"on"` naming it, or by an `"origin"` or `"center"` expression that reads it (`@world.lima`, or `@world.lima + [0, 0.3]`), has its opacity multiplied by the least of them. Its box stays, so nothing placed against it moves.
+- **Dots** fades a dot at such an anchor, and a hidden dot's label takes no room from the others' (it waits unplaced on its right).
+- **Map's** places and territories on a globe: a place fades over the last 0.1 of its depth toward you, about the last 6° before the edge, where it is drawn within half a percent of the outline anyway, so a turning globe takes a Dot over the edge smoothly. It is 0 behind. A territory's anchor fades by the depth of its middle as drawn, and is 0 when none of it shows. A flat map says nothing, so no flat map changes.
+- Connectors and Callouts to a hidden place still stop at the outline, as #205 decided. A Text placed beside a faded Dot does not fade: it is placed against a box, which stays. Dots' labels, which the guide uses for places, fade with their dots.
+- Considered: a boolean "hidden" flag. It would pop a Dot out on the limb as the globe turns, where a share fades it.
+
+**Unchanged drawings.** Before anything changed, `map-layers.test.ts` pinned, on 73e7cd97, everything Map draws and offers for four new maps (a plate turned across 180° on a world map with rivers, grid and a line drawn partway; a globe with every layer, a turned plate, a geodesic and places on both sides; a zoomed globe whose coast is stroked apart; a Mercator view with layers recolored and off), and a whole frame with a Dot and Dots at places that face you on a globe and a Connector to one behind. All identical after, as are #205's four digests. Kept against drawn whole (`keepRenders(false)`): identical frames, keys, anchors, parts and issues at four angles. No local session uses Map, so there was nothing more to replay.
+
+**Pictures** (scratchpad `i217/`, `cli.ts frame --width 1600`, a temporary home from `temp.ts`, VIZMODE_TTS=off, both themes; I looked at each):
+- `plate-a{0,30,60}-*`, `plate-film-*`: Africa and India turning on one flat world map with rivers and a grid, no overlay; committed with no frame-cost warning.
+- `globe-lon{120,172,176,200}-*`, `globe-film-*`: a ring Dot at Delhi and Dots at Cairo and Tokyo on a globe turned from 40° to 230°: Delhi whole at 120, at the edge at 172, fading at 176, gone at 200, with Cairo gone too and Tokyo still facing.
+
+**Tests:**
+- `scene/test/map-layers.test.ts` (9): the four digests and the dotted frame; a turning plate and a line drawn on keep the world (2 parts drawn, then 6 taken), and a prop beneath draws only that part again; kept and whole frames identical under the same keys; the cost told by part, with the props each read; which anchors a globe says do not wholly show, and a flat map none; a Dot hidden by origin, by a center reading the place, by an origin computed from it, and by a territory turned away; the fade as the globe turns a place over the edge and back; Dots fading a hidden dot with the others' labels unmoved.
+- `scene/test/memo.test.ts` (3 more): a part drawn again only when a prop or param it reads changes; a kept part gives the frame, warnings and reads a drawn one does; its cost told apart, the render's own leaving it out.
+- `host-local/test/frame-cost.test.ts` (2 more): a plate and a line moving on a world map, not warned of; a globe turning with rivers and a grid, still warned of.
+- With map, map-globe, map-routes, celestial, zoom, labels, computed, box-shapes, temp, and core's guides, validate, naming, guide pages, key props, functions, search, beat shape, and mcp's model-text and host-local's idioms: 279 targeted tests pass. `pnpm check` and `pnpm lint` are clean.
+
+**Left open:**
+- `keptPart` is for standard components. An authored component cannot call it yet; the frame-cost warning still tells authors to give what moves a node of its own.
+- A turning globe with a grid or rivers still warns. Its world moves, so it is drawn again; a coarser globe grid would be the next cut.
+- A node riding `"along"` a list of anchors, one of them hidden, does not fade.

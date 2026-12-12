@@ -151,9 +151,29 @@ export const Dots = component({
         dot.label === undefined
           ? undefined
           : ctx.measure(labelElement(dot, p, [0, 0], "left", "middle"));
-      placed.push({ dot, key, at, label, side: "right", box: EMPTY_BOX });
+      const shown = shownOf(dot.at, ctx);
+      placed.push({
+        dot,
+        key,
+        at,
+        label,
+        side: "right",
+        // A hidden dot's label waits on its right, unplaced.
+        box:
+          label === undefined || shown > 0
+            ? EMPTY_BOX
+            : boxAt("right", at, label, p.r, p.size),
+        shown,
+      });
     });
-    place(placed, p, figure, clear);
+    // A dot at a place that does not show, as one behind a globe, fades
+    // with it; while it is hidden, its label takes no room from others.
+    place(
+      placed.filter((d) => d.shown > 0),
+      p,
+      figure,
+      clear,
+    );
     return placed.map((d): Element => {
       const color = d.dot.color ?? p.color;
       const children = marker(
@@ -183,7 +203,12 @@ export const Dots = component({
           ),
         );
       }
-      return { kind: "group", key: d.key, children };
+      return {
+        kind: "group",
+        key: d.key,
+        children,
+        ...(d.shown < 1 ? { opacity: d.shown } : {}),
+      };
     });
   },
 });
@@ -248,6 +273,21 @@ interface Placed {
   side: Side;
   /** Where its label is, in scene space. */
   box: Box;
+  /** How much of its place shows, from 0 to 1. */
+  readonly shown: number;
+}
+
+/**
+ * How much shows of a point named by "node.part", from 0 to 1: an anchor
+ * of a node that says it does not wholly show, as a place behind a
+ * globe, or else all of it.
+ */
+function shownOf(at: Vec | string, ctx: RenderContext): number {
+  if (typeof at !== "string") {
+    return 1;
+  }
+  const { node, part } = splitPart(at);
+  return part === undefined ? 1 : (ctx.nodeInfo(node)?.shown?.[part] ?? 1);
 }
 
 /** A point named by "node.part": an anchor, or the middle of a part or node. */
