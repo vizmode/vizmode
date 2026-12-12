@@ -55,6 +55,13 @@ function center(b: Box): Vec {
   return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
 }
 
+function near(actual: number, expected: number, tolerance = 1e-6): void {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `expected ${expected}, got ${actual}`,
+  );
+}
+
 function play(...beats: Beat[]): Player {
   const p = new Player(shaper);
   beats.forEach((beat, i) =>
@@ -134,6 +141,105 @@ void suite("a rundown across the frame (#140a)", () => {
     assert.match(
       warnings(f).join("\n"),
       /give "width": [\d.]+ to share it out/,
+    );
+  });
+
+  // A session's rundown of a series (feedback 2026-12-07): with equal
+  // cells, "Evaluator" ran into "4" and "Contributing" past the frame,
+  // and the width the warning gave did not fix it.
+  const SERIES = [
+    "The loop",
+    "A beat",
+    "Evaluator",
+    "Time",
+    "Viewer",
+    "Hosting",
+    "Sharing",
+    "Contributing",
+  ];
+  const series = (props: Record<string, unknown>) =>
+    run([
+      {
+        id: "run",
+        use: "Checklist",
+        props: { direction: "row", steps: SERIES, current: 2, ...props },
+      },
+    ]);
+  /** Each step's text ends before the next step's badge begins. */
+  const contained = (f: Frame) => {
+    for (let i = 1; i < SERIES.length; i++) {
+      const text = f.marks.filter((m) => m.key.startsWith(`run/s${i}/text/`));
+      const right = Math.max(...text.map((m) => box(m).x1));
+      const next = box(mark(f, `run/s${i + 1}/badge`)).x0;
+      assert.ok(
+        right < next,
+        `${SERIES[i - 1]} ends at ${right}, past ${next}`,
+      );
+    }
+  };
+
+  void test("a cell widens to hold its longest word, and the others narrow to pay for it", () => {
+    // A size at which the steps just fit the frame, wrapped where they
+    // can be: the strip is then about as narrow as its words.
+    const size = 0.28;
+    const width = 15.5 - 2 * size * 0.45 - 0.1;
+    const f = series({ size, width });
+    assert.deepEqual(warnings(f), []);
+    contained(f);
+    const info = f.nodes.get("run")!.box;
+    near(info.x1 - info.x0, width + 2 * size * 0.45);
+    // The cells are not all equal: the long words' are wider.
+    const lefts = SERIES.map((_, i) => box(mark(f, `run/s${i + 1}/badge`)).x0);
+    const cells = lefts.slice(1).map((x, i) => x - lefts[i]!);
+    assert.ok(
+      cells[2]! > cells[3]! + 0.1,
+      `Evaluator ${cells[2]}, Time ${cells[3]}`,
+    );
+  });
+
+  void test("steps whose words overflow the frame name a size that fits them, not a width that cannot", () => {
+    for (const width of [13.2, 15, undefined]) {
+      const f = series({
+        size: 0.32,
+        ...(width === undefined ? {} : { width }),
+      });
+      contained(f);
+      const said = warnings(f).join("\n");
+      const advice = /give "size": (0\.\d+) with "width": ([\d.]+)/.exec(said);
+      assert.ok(advice !== null, said);
+      const fits = series({
+        size: Number(advice[1]),
+        width: Number(advice[2]),
+      });
+      assert.deepEqual(warnings(fits), [], `${width}: ${advice[0]}`);
+      contained(fits);
+    }
+  });
+
+  void test("a width narrower than the steps' words is drawn as wide as they need, and says so", () => {
+    const f = series({ size: 0.25, width: 10 });
+    contained(f);
+    const said = warnings(f).join("\n");
+    const need =
+      /"width" is 10, but its steps' longest words, which do not wrap, need ([\d.]+), so it is drawn that wide/.exec(
+        said,
+      );
+    assert.ok(need !== null, said);
+    const info = f.nodes.get("run")!.box;
+    near(info.x1 - info.x0, Number(need[1]) + 2 * 0.25 * 0.45, 0.01);
+    const column = run([
+      {
+        id: "run",
+        use: "Checklist",
+        props: { steps: ["Contributing", "A beat"], width: 1 },
+      },
+    ]);
+    const text = column.marks.filter((m) => m.key.startsWith("run/s1/text/"));
+    const right = Math.max(...text.map((m) => box(m).x1));
+    assert.ok(right <= column.nodes.get("run")!.box.x1, `${right}`);
+    assert.match(
+      warnings(column).join("\n"),
+      /"width" is 1, but its steps' longest words/,
     );
   });
 

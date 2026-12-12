@@ -611,7 +611,7 @@ A RUNDOWN ACROSS THE FRAME
 The same Checklist with "direction": "row" runs the parts of a story, an agenda or a process across one strip, the highlight sliding along it to the current one; done ones are checked and dimmed. Set "current" once a part, never recolor boxes:
   {"add": {"id": "parts", "use": "Checklist", "props": {"direction": "row", "steps": ["Setup", "First idea", "Second idea", "Payoff"], "current": 1}, "place": {"at": "top", "margin": 0.5}}}
   {"set": "parts", "props": {"current": 2}, "at": "first", "over": "line"}
-A "width" shares the strip out in equal cells and wraps long steps; without one each step takes its own width. A strip wider than the frame is warned of, with the width to give.
+A "width" shares the strip out in equal cells and wraps long steps, widening a cell whose longest word cannot wrap; without one each step takes its own width. A strip wider than the frame is warned of, with the width to give, or the size where even its words are too wide.
 
 A CARD WHOSE WORDS CHANGE
 Card sets a "kicker" (what kind of thing this is), a "headline" and a "deck" (a line saying more) on a panel with an accent edge: a title card, a lower third, a term and its gloss. Keep one Card and change its words with a set rather than adding another:
