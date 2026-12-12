@@ -101,6 +101,14 @@ void suite("drafts by id", () => {
     assert.equal(s.drafts()[0]?.committed, "b1");
   });
 
+  void test('"draft": "true", as models often write it, drafts as true does', async () => {
+    const s = await session();
+    const id = drafted(await s.draft({ ...BEAT, draft: "true" }));
+    assert.equal(s.record.beats.length, 0);
+    ok(await s.submit({ commit: id }));
+    assert.deepEqual(firstLines(s), ["Two dots, side by side."]);
+  });
+
   void test("a draft is revised in place: its id stays, and edits stack on it", async () => {
     const s = await session();
     const id = drafted(await s.draft({ ...BEAT, draft: true }));

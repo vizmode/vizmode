@@ -14,6 +14,7 @@
     "review": "node scripts/review.ts",
     "review-eval": "node scripts/review-eval.ts",
     "series-eval": "node scripts/series-eval.ts",
+    "manual-eval": "node scripts/manual-eval.ts",
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json"
   },
   "dependencies": {

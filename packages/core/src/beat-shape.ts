@@ -118,6 +118,9 @@ const PLACE_KEYS = [
   "orient",
 ];
 
+/** The sizing relations, each a relation of its own in a "place" list. */
+const SIZE_KEYS = ["scale", "width", "height", "fit", "fill", "sameScale"];
+
 /**
  * When placement keys were written beside a node's own keys, as
  * `"origin": [1, 0]` next to "id" and "use", says that they belong
@@ -134,11 +137,33 @@ function placeKeys(
   if (keys.length === 0) {
     return undefined;
   }
-  // Joined with any place there is, so the JSON given is whole.
-  const place = {
-    ...(isObject(o.place) ? o.place : {}),
-    ...Object.fromEntries(keys.map((k) => [k, o[k]])),
-  };
+  // Joined with any place there is, so the JSON given is whole: a
+  // position joins the place's relation, and a size is a relation of
+  // its own, {"scale": 0.8}, beside it.
+  const position = keys.filter((k) => !SIZE_KEYS.includes(k));
+  const sizes = keys
+    .filter((k) => SIZE_KEYS.includes(k))
+    .map((k) => ({ [k]: o[k] }));
+  const given: Json[] = Array.isArray(o.place)
+    ? [...(o.place as readonly Json[])]
+    : o.place === undefined
+      ? []
+      : [o.place];
+  const last = given.findLastIndex(
+    (r) => isObject(r) && !Object.keys(r).some((k) => SIZE_KEYS.includes(k)),
+  );
+  const joined =
+    position.length === 0
+      ? given
+      : last < 0
+        ? [...given, Object.fromEntries(position.map((k) => [k, o[k]]))]
+        : given.map((r, i) =>
+            i === last && isObject(r)
+              ? { ...r, ...Object.fromEntries(position.map((k) => [k, o[k]])) }
+              : r,
+          );
+  const relations = [...joined, ...sizes];
+  const place = relations.length === 1 ? relations[0] : relations;
   const names = keys.map((k) => `"${k}"`).join(", ");
   return `${names} ${keys.length === 1 ? "is a placement and belongs" : "are placements and belong"} under "place": write "place": ${JSON.stringify(place)}`;
 }
@@ -148,7 +173,11 @@ function placeKeys(
  * only beside "along"; a drag has a "param" of its own, inside it.
  */
 function isPlaceKey(key: string, o: Record<string, Json>): boolean {
-  return PLACE_KEYS.includes(key) || (key === "param" && "along" in o);
+  return (
+    PLACE_KEYS.includes(key) ||
+    SIZE_KEYS.includes(key) ||
+    (key === "param" && "along" in o)
+  );
 }
 
 /** Node-level numbers, which a set may change too. */

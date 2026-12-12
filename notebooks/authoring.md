@@ -3257,3 +3257,343 @@ What reading them changed: the frame cost above (the first film's warning); labe
 **Docs.** Map's description gains the globe and `rotate` after its first sentence; the manual's line, that sentence, is unchanged (44,995 of 45,000). The maps part's line names a globe that turns and plates that move about a pole; MAPS gains a paragraph and an example (India turned about [30, 0]) and the overlay; `diagrams/maps` is 6,792 of 25,000. The mapProjection line names the globe and `facing`.
 
 **Tests:** `map-globe.test.ts` (10): the four digests; a globe's center in the middle, 90° away on the limb, the far side not facing, unproject round trip, a tipped center; near-side drawing inside the disc, anchors of hidden places and territories on the limb, hidden names; sizing by width, scale and view; lines cut at the limb and drawn by length over the sphere; rotation keeping distance from the pole, 360° returning, east about the north pole; anchors following a turned territory flat and round, angle 0 where it stands, a Callout on it; a territory across 180° in two pieces and its label on the larger side, and one written across 180°; a cap round the south pole closed along the bottom, still holding it at 40°, slid off at 120°, and an Arctic one in Mercator along the top; the refusals. With map, map-routes, celestial, box-shapes and core's guides, guide-pages and functions: 92 of 92; `pnpm check` and lint pass. `box-shapes.test.ts` had a type error on main (`{ center: [0, 0] }` not a Vec), fixed so `pnpm check` passes.
+
+## The manual as a summary, and search over the manual and guides (2026-12-12)
+
+On branch `worktree-agent-a52b75cdfe0c061e7`, from main at fc177379, with main merged in at 48047bf8 (UnitChart, Molecule). The user: "The ergonomics and token efficiency of learning Viz Mode on the fly is super important." Every model learns VizMode per conversation from `scene_guide`, and with no topic it returned the manual whole: 44,999 of its 45,000 characters.
+
+### Sizes
+
+| | before | after |
+|---|---|---|
+| the manual, characters | 44,999 | 30,899 |
+| the manual, tokens (count_tokens, Sonnet 5.5) | 16,944 | 11,751 (at 30,871 characters, before the poster sentence's last words) |
+| `MANUAL_BUDGET` | 45,000 | 32,000 |
+| COMPONENTS | 14,864 (5 signatures, 75 lines of key props and first sentence) | 11,935 (12 signatures, 9,856; the rest by name) |
+| GUIDES (the index) | 5,232 | 1,432 |
+| WORKFLOW / EDITING / BEAT / NODES | 4,902 / 1,912 / 7,155 / 3,900 | 3,181 / 837 / 3,961 / 2,516 |
+| EXPRESSIONS, STYLE, EXAMPLE | 2,944, 620, 1,847 | unchanged |
+
+The brief's target was about 25,000. The core signatures alone are 9,856 characters: twelve components, chosen by use (below), and the coordinator's later word was that the core stays inline in full, so a typical first beat needs no lookup. Prose went from about 24,900 characters to about 19,600.
+
+### The core, from use
+
+Component uses were counted over the stories on this computer: the 43 sessions in `~/.vizmode/sessions`, the 85 stories models wrote in the series eval's runs (`~/.vizmode/series-eval`, written from the manual), and the repo's two (`site/stories/sessions/protein-dialog`, `host-local/test/fixtures/story-6502`), 130 stories in all. The review eval's 52 stories are hand-written fixtures for the abuse filter, Text and Dot alone, and were left out. The columns are the stories using it, the stories whose first beat uses it, and its nodes.
+
+| component | stories | first beats | nodes |
+|---|---|---|---|
+| Text | 63 | 55 | 450 |
+| Dot | 49 | 39 | 121 |
+| Box | 43 | 27 | 519 |
+| Connector | 27 | 13 | 174 |
+| Math | 27 | 18 | 76 |
+| Row | 25 | 13 | 54 |
+| Slider | 25 | 6 | 31 |
+| Arrow | 22 | 12 | 114 |
+| Column | 22 | 5 | 43 |
+| Callouts | 21 | 18 | 33 |
+| Shape | 17 | 9 | 33 |
+| Line | 15 | 8 | 30 |
+| Code | 12 | 3 | 26 |
+| Grid | 9 | 1 | 14 |
+| Plot | 9 | 5 | 11 |
+| Cycle | 8 | 2 | 8 |
+| Group | 6 | 0 | 13 |
+
+Then come Icon and Staircase (4 stories); Blob, Checklist and Keyboard (3); Toggle, Scatter, Page, Scale, Tiers and Sun (2); and Dimension, Tone, Quadruped, Person, PitchClock, Bubble, Timer, Table, Brace and Graph (1). 41 components were never used. Most stories predate most components (Circuit, Map, Molecule, UnitChart), so the count favors the old ones.
+
+**The rule:** a standard component that one story in ten uses (13 of 130) is core: Text, Dot, Box, Connector, Math, Row, Slider, Arrow, Column, Callouts, Shape and Line (`CORE`, primer.ts). Code (12) misses by one; a code story reads the code guide anyway.
+
+### The manual
+
+- **What stays:** DRAW THE THING, WORKFLOW, EDITING, BEAT, NODES and EXPRESSIONS, as a summary of the format; STYLE and the EXAMPLE as they were; the core's full signatures.
+- **The rest of the components** are listed by name, a line per guide page (`  diagrams/labels: Notes (a column of notes beside a figure), Dots (labeled points), Dimension (a measurement)`), with a few words beside a name that does not say what it draws (`NAME_HINTS`), as the coordinator decided. Above them, the manual says `scene_guide {"search": "Dial"}` gives a component's every prop, its parts and the section that teaches it.
+- **The guide index** is a short line per guide (each guide's `when`, shortened; the parts keep theirs).
+- **Nothing was deleted.** What left the manual is in a new guide, `format`, "the beat format in full". Its sections are the story's fields, saying names and code, series, stories and sessions, drafts, editing beats, params, library, data and scenes, the steps in full, timing words, node fields, relations in full, and looking at it: 15,819 characters, in one piece.
+  - `core/test/manual-summary.test.ts` holds every sentence the whole manual said (read from the eval's copy, `mcp/eval/manual-before.json`) to being said still: word for word in the manual or a guide, or, for 14 reworded sentences, by the words that now say it.
+  - It also holds every component's old line (its first sentence) to being in what search answers for its name.
+- **Key props** (#198) left the manual with the lines, so `key-props.ts`, its test and the manifest's `keyProps` were removed: search gives every prop. The meanings they wrote (Dial's `value` and `start`, Math's `colors`, Callouts' `open`) are in the components' descriptions or guides.
+
+### Search
+
+`scene_guide {"search": "…"}` searches the manual and the guides; with `topic` as well it is refused ("give "topic" or "search", not both"). It lives in core (`search.ts`), so the local server, the hosted one and the sandbox answer alike; `model-text.test.ts` now compares four searches across them.
+- **Sections:**
+  - the manual's, but its component list and guide index;
+  - every guide page's, cut at their capital headings and filed under the page that holds them;
+  - one per standard component: its signature with every prop and its whole description, then where it is taught, as `(taught in stages › A CYCLE THAT REPEATS)`. That is the first section on its page with `"use": "Dial"`, else the first that names it.
+- **Ranking:**
+  - BM25 over stems (plural, -ing and -ed forms, and a final e);
+  - a heading's words weigh five times a body's, and a quoted key (`"pulse":`) three times a word;
+  - the score is scaled by how much of the query a section answers, weighed by how rare each word is;
+  - a component named comes first, in the order named. It is named when written as its name (`Dial`), or in any case in a query of names alone and words such as "props".
+- **The answer:**
+  - the best sections whole, best first, up to 6,000 characters and six sections;
+  - the best one always, however long;
+  - each headed `[page › SECTION]`;
+  - then "Also matching:", up to eight more, by where they are;
+  - when nothing matches, it says so and gives the guide index and the pages in parts.
+- **Examples:**
+  - "Callouts Dial" gives both references.
+  - "label the parts of a drawing" gives diagrams/labels › LABELING PARTS whole, and names PARTS OF A NODE and six more.
+  - "pronounce" gives code › SAYING CODE, format › SAYING NAMES AND CODE and the manual's BEAT.
+  - "a node riding along a path" gives motion › RIDING ANOTHER NODE'S PATH first.
+- **Speed:** a first search builds the index in about 150 ms; later ones take a millisecond.
+- **Descriptions:** scene_guide's, its topic's and a new one for search say that search exists, each under 900 characters. A refused first beat's guide line says it too.
+
+### The eval: `pnpm --filter @vizmode/mcp manual-eval`
+
+`mcp/scripts/manual-eval.ts` is built on the series eval.
+- **The server:** `vizmode serve` in a temporary home (`host-local/test/temp.ts`), with `VIZMODE_TTS=off`, both keys taken out of its environment, and a client named claude-ai, so scene_show is listed.
+- **The prompts** (`mcp/eval/manual-cases.json`): 12, each a conversation's first message. They are DNS, the derivative of sin, binary search, a bill becoming law, the printing press, a spinning top, a neuron, salt dissolving, a differential, compound interest, the moon's phases, and major and minor chords.
+- **The arms:** "before" serves scene_guide as it was at 48047bf8 (its description and topic, no search, the whole manual: `manual-before.json`); "after" is the branch.
+- **The measure:** the model's first scene_beat is sent as a draft, whatever it asked; it is recorded, and the run ends.
+- **The flags:** `--yes` to spend, `--budget`, `--parallel`, and `--dry-run` with a fake model.
+- **The model:** Sonnet 5.5, 24,000 output tokens a call, thinking as the API defaults.
+
+**Round 1** ran 2 runs a case and arm. It stopped at its $10 budget, so the moon's second runs and chords did not run: 21 runs an arm.
+
+| case | before 1 | before 2 | after 1 | after 2 |
+|---|---|---|---|---|
+| dns | refused | warned (2) | clean | refused† |
+| derivative | warned (2) | warned (7) | refused† | refused |
+| binary-search | clean | clean | refused | clean |
+| bill | warned (1) | refused† | refused | cut off |
+| printing-press | refused | warned (2) | refused | warned (12) |
+| spinning-top | clean | warned (4) | refused† | warned (3) |
+| neuron | warned (1) | refused† | clean | refused† |
+| salt | refused† | warned (1) | cut off | refused |
+| differential | cut off | cut off | cut off | clean |
+| compound-interest | clean | refused† | refused | refused |
+| moon-phases | refused | – | warned (1) | – |
+
+† Refused only for `"draft": "true"`, written as a string. "Cut off" means the model's thinking ran through the 24,000 output tokens before it wrote a beat.
+
+| arm | runs | clean | warned | refused (of them †) | cut off | lookups before the beat | input tokens to the beat | output tokens | cost |
+|---|---|---|---|---|---|---|---|---|---|
+| before | 21 | 4 | 8 | 7 (4) | 2 | 2.7 | 124,810 | 16,167 | $5.14 |
+| after | 21 | 4 | 3 | 11 (4) | 3 | 2.6 | 110,040 | 18,508 | $5.47 |
+
+- **Lookups** are mostly the components guide. The manual tells a first beat to draw the thing with a component of its own, so 16 of 21 runs before and 19 of 21 after read `components` and `components/writing`. Beside those:
+  - before: 0 lookups in 4 runs, 1 in 13, and more in 4 (mean 1.19);
+  - after: 0 in 9, 1 in 7, and more in 5 (mean 0.95).
+- **Characters read before the beat:** 74,938 before, 57,365 after.
+- **Refusals not marked †, by cause:**
+  - before (3): a `cite` with no sources; a Dot's `at` as a string; timing words not in the line.
+  - after (7): a poster naming a beat still to come; `beside` with `"at": "centerX"`; `center` as two expressions; `place` on the step; a Callouts label to several parts without its `key`; a `cite` with no sources; `at` on a say.
+  - Only the poster traces to what left the manual: its sentence "no "beat": this one".
+
+**What was put back or fixed:**
+- **The poster's sentence**, shortened, in the BEAT story line: the poster is in a beat committed or this one, never a beat still to come.
+- **`beside` fixes both axes**, now on its line in NODES: "align" or "with" sets the other, never a second relation. The old manual did not say it either; the diagrams guide did.
+- **`"draft": "true"`** written as a string now drafts as `true` does (session.ts). 8 of the 42 first beats in round 1 were refused for it, in both arms alike, and no draft is ever named "true". The test is in `host-local/test/drafts.test.ts`.
+- A refused first beat's guide line names search.
+
+**Round 2** ran the after arm alone, with the put-backs and the draft fix in, 1 run a case, for $3.02:
+- binary-search came out clean;
+- dns, bill and printing-press were warned, one warning each: a 0.3 s animate, a label past the frame's edge, and a node 0.23 from the top;
+- spinning-top, moon-phases and chords were refused: `origin` outside `place`; an "at" list one word short, with a poster again naming a later beat; and a node placed beside one added later;
+- the other five were cut off at the output limit;
+- none was refused for the string "true".
+
+The last poster wording ("never a beat still to come") was written after this round and is unmeasured.
+
+**What the numbers say:**
+- **Tokens:** the summary reads 31% fewer tokens up front and about 12% fewer input tokens up to the first beat, with fewer lookups beside the components guide.
+- **First-try quality is not better:**
+  - beats that passed the check (clean or warned) were 12 of the 19 sent before and 7 of the 18 sent after in round 1, and 4 of 7 in round 2;
+  - refusals other than † were 3 before, and 7 and then 3 after;
+  - of the after arm's refusals, only the poster traces to what left the manual. The rest are format slips that the old manual did not prevent either, and each error names its fix;
+  - with 7 to 21 runs an arm, the difference is within noise (Fisher's exact test on 3 of 15 refusals against 7 of 14, p ≈ 0.13).
+- **Cost:** output tokens rose 14% in the after arm, and they cost five times as much as input, so a run cost about the same.
+- **The decision:** the final manual is the summary, with the two put-backs.
+
+**Spend:** about $13.8 in all:
+- round 1: $10.62;
+- round 2: $3.02;
+- a first launch of round 1, stopped during its first run so it could run in parallel: its one call's cost went unrecorded, a few tens of cents at most.
+
+**scene_library's `names` beside search.** Models reach for whichever the manual names:
+- before: 3 scene_library `names` calls in 21 runs, and no search, since there was none;
+- after: 7 searches in 21 runs (Icon twice, Dots, Timeline, Planet, and two in words), and no scene_library;
+- round 2: 2 searches, and one scene_library `names` call (Dots and Map, after the maps page).
+
+For standard components, search gives what `names` gives, plus the section that teaches the component. Only scene_library:
+- lists the session's components, with its own components' hashes and sizes and the data they import;
+- gives one of its own components' source, or part of it (`lines`, `find`);
+- gives several of the session's own components' props at once (`props: true`).
+
+Search reads only the standard components (library version 0), never the session's own.
+
+**Tests:**
+- `core/test/search.test.ts`, 7 tests:
+  - every component is found by name, first, with its whole signature and where it is taught;
+  - several names come in order;
+  - seven queries have the expected first section;
+  - the answer keeps to its cap, and the best section comes whole even over it;
+  - nothing found says so;
+  - the same query gets the same answer twice;
+  - 32 facts that left the manual are each found by a query a model might write.
+- `core/test/manual-summary.test.ts`, 3 tests.
+- `guides.test.ts` and `guide-pages.test.ts`: the index by name, and the core whole.
+- `host-local/test/mcp.test.ts`: search over MCP, and a topic with search refused.
+- `drafts.test.ts`: the string "true".
+- `mcp/test/model-text.test.ts`: four searches answer the same hosted, local and in the sandbox, and the hosted manual's index.
+
+112 targeted tests pass; check and lint are clean.
+
+**Left, and unverified:**
+- The eval is small: one model, 12 prompts, 2 runs (1 in round 2), and 3 to 5 runs an arm cut off at the output limit. A larger run (4 runs a case, 32,000 output tokens) would cost about $25 and would settle whether first-try quality differs.
+- The final poster wording was not measured.
+- STATUS.md still says the manual sits at its 45,000-character budget. vizmode.ai/docs' line for scene_guide now names search.
+
+### Settling it: 4 runs a case, and why first beats fail (2026-12-12, later)
+
+The coordinator asked for the eval priced above, then for the causes of failed first beats across every round, the fixes that are plainly right, and a small round with them.
+
+**The settling run** compared the whole manual with the summary, with the put-backs and the last poster wording in. It ran 4 runs a case and arm, Sonnet 5.5, 32,000 output tokens, and everything else as round 1, for $24.16. `"draft": "true"` was accepted in both arms by then, since it is the server's.
+
+| arm | runs | clean | warned | refused | cut off | lookups before | input tokens to the beat (mean / median) | cost | cost per clean beat |
+|---|---|---|---|---|---|---|---|---|---|
+| before | 48 | 21 | 11 | 15 | 1 | 2.9 | 133,924 / 123,449 | $12.22 | $0.58 |
+| after | 48 | 14 | 14 | 18 | 2 | 2.5 | 106,721 / 96,326 | $11.94 | $0.85 |
+
+Per case, clean beats before / after, with C clean, w warned, R refused and x cut off:
+
+| case | before | after | clean before | clean after |
+|---|---|---|---|---|
+| dns | wCCC | RRCC | 3 | 2 |
+| derivative | wwwR | wRww | 0 | 0 |
+| binary-search | RRCC | CRRC | 2 | 2 |
+| bill | wCCC | CRwR | 3 | 1 |
+| printing-press | wwRR | wCRw | 0 | 1 |
+| spinning-top | RwCw | wRww | 1 | 0 |
+| neuron | RwRC | RwCC | 1 | 2 |
+| salt | CCCR | wCwR | 3 | 1 |
+| differential | CxCC | xCxR | 3 | 1 |
+| compound-interest | wCCC | CCww | 3 | 2 |
+| moon-phases | RRRR | RRRR | 0 | 0 |
+| chords | RCCR | RCCR | 2 | 2 |
+
+- **Quality.** The summary is not better, and leans worse:
+  - clean first beats were 21 of 48 against 14 of 48 (Fisher's exact test, p = 0.20);
+  - clean or warned were 32 of 47 sent against 28 of 46 (p = 0.52);
+  - per case, more clean beats before in 7 cases, after in 2, the same in 3.
+- **Tokens and cost:** input tokens to the first beat fell by 20% (mean) and 22% (median). Output rose (median 12,349 to 15,025 tokens a run), so a run cost the same, and a clean beat cost 47% more.
+- **Reading:**
+  - lookups beside the components guide averaged 1.27 before and 0.88 after;
+  - 0 lookups in 10 of 48 runs before and 15 of 48 after;
+  - the components guide was read in 37 and 41 runs;
+  - 14 searches after (half of them for a clock that keeps running, the rest for Dots, Icon, Timeline, UnitChart, Code and a glow); 11 scene_library `names` calls before, and none after.
+
+**Why first beats fail**, over all 150 first beats sent or cut off in rounds 1 and 2 and the settling run. Each cause counts the beats refused or warned for it, once a beat.
+
+| cause | beats (before / after) | example | where the fix belongs |
+|---|---|---|---|
+| a key in the wrong place: `"at": "start"` on a line (6), `"place"` on an add step (2), `"origin"` or `"scale"` on the node (3), `"over"` inside `"play"` (3) | 14 (6 / 8) | `script[0] (say): unknown key "at"` (the line was `{"say": "…", "at": "start"}`) | accepting what was written, where it means one thing; `scale` on a node left for its message |
+| `"draft": "true"` as a string | 8 (4 / 4) | `draft: this story has no draft "true"` | accepting it (done earlier) |
+| a poster naming a beat still to come | 7 (2 / 5) | `story.poster.beat: there is no beat "slope"` | accepting it: the poster stands once that beat commits |
+| a timing word not in its line, or an occurrence it lacks | 5 (2 / 3) | `"https" is not a word of line l2`; `"sorted#2": line l2 has "sorted" only 1 time` | the model's; a phrase that is in the line could anchor at its first word (proposed, not made) |
+| a node or part named before the step that adds it | 4 (2 / 2) | `node "moon": is placed relative to "orbit.path", but there is no such node; … it plays before step 4` | the model's; the error already says which step to move |
+| an `"at"` list a word short or long | 3 (2 / 1) | `"at" lists 3 words for 4 items` | the model's; the error names the fix |
+| a Callouts label to several parts without its `key` | 3 (0 / 3) | `a label to several parts has no one part to be keyed by, so give it a "key"` | the summary's: Callouts' full signature now advertises several parts; the description says the key is needed |
+| a component's own code: params it reads that the beat never declares, a syntax error | 2 (1 / 1) | `prop "spike": reads unknown param "spike"` | the model's |
+| `"cite": null` on a line | 2 (1 / 1) | `script[2].cite: the id of a source in "story": {"sources"}` | accepting it |
+| two relations fixing one axis | 2 (1 / 1) | `place {"at": "right"} fixes x, but {"beside": …} already fixes x` | the manual's (now on `beside`'s line) and the error's, which says it |
+| one each | | a clock param animated, a set naming a param, a `via` of the wrong kind, a beat key `script_note`, a prop of the wrong kind | the model's |
+
+Warnings, by the beats they came in: text or a line through text (16); a node at or past the frame's edge (15); a drawing past its `bounds()` (10); text that wraps or runs past its box (7); an animation too quick to follow (4); overlap (3). Each warning names its fix. They are the drawing's, the same in both arms.
+
+**Fixes made, each with a test:**
+- **`core/src/tolerate.ts`**, applied to every beat that scene_beat commits or drafts, before anything checks it. The beat is kept as if written exactly, so the committed JSON never shows the loose form. Tests: `core/test/tolerate.test.ts` and `host-local/test/tolerance.test.ts`. It takes:
+  - `"cite": null` and `"confidence": null` on a line or an added node as citing nothing; a set's null still takes a citation away;
+  - `"at": "start"` on a line as nothing; `"at"` at a word is still refused;
+  - `"over"` or `"at"` inside `"play"` as its step's, when the step has neither;
+  - `"place"` on a step adding one node with no place of its own as that node's place.
+- **A poster naming a beat still to come** is kept, with a note in the answer: "story.poster: there is no beat "orbit" yet, so the latest beat's end stands in until a beat by that name is committed". It becomes the poster when that beat commits, which is how `poster()` already treats a poster whose beat was removed. A poster sent alone still has to name a beat that exists.
+
+**Replayed:** every recorded first beat, sent again as a draft to a server with the fixes, with no model involved.
+- Refusals fell from 54 to 29 of the 137 beats sent, and clean beats rose from 44 to 61.
+- In the settling run: before, refused 15 to 7 and clean 21 to 27; after, refused 18 to 12 and clean 14 to 19.
+
+The fixes help both arms about equally, and the gap between the manuals stays.
+
+**The small round with the fixes** ran the summary alone, 2 runs a case, for $5.86. Its $4.40 budget let the last batch of six runs start, so it went $0.86 over the $5 asked.
+- Results: clean 10 of 24, warned 6, refused 7, cut off 1. That is 42% clean, against 29% for the same manual in the settling run.
+- The poster note fired 3 times, each a refusal before.
+- What refused:
+  - `"at"` lists the wrong length (2);
+  - phrases used as anchors, "C major" and "interest on interest" (2);
+  - `"#2"` occurrences that are not in the line;
+  - a node read before it is added;
+  - `"scale"` on a node;
+  - a beat key `script_note`.
+
+**Cut-offs** are the model thinking itself out of its budget on a hard drawing.
+- At 32,000 output tokens there were 3, all the differential, in both arms (1 before, 2 after); at 24,000 there were 10 in rounds 1 and 2, all mechanism prompts.
+- Their thinking (summarized, which changes only what is returned) is about the gears' geometry, which 2D view to draw, and the later beats: 0, 8 and 2 words about the format against 150 to 226 about the drawing.
+- Over all the settling runs, thinking was 11,583 characters a run before and 12,155 after, with the same count of words about the format (2.6 and 2.8 a run) and about guides (3.1 and 3.3). Nothing suggests the summary makes a model re-derive the format.
+- A real client's larger output budget would absorb them.
+
+**Spend for this part:** $24.16 + $5.86 = $30.02; $43.8 for the eval in all.
+
+**Proposed, not made:**
+- A phrase in an `"at"` that is in the line, anchoring at its first word (4 refusals across the rounds).
+- `"scale"` (and the other sizing relations) on a node told as a placement, as `"origin"` is (3, all in the summary arm).
+- Callouts' description to say the key first where it describes a label to several parts (3, all in the summary arm).
+
+### Decided: the full manual stays, with search (2026-12-12, later)
+
+By the rule the coordinator set before the settling run, the summary manual did not merge: at 4 runs a case it was not better. The branch was rebuilt from main (after main's history was rewritten to drop a test key GitHub's push protection refused), with the work applied as a fresh diff, not merged:
+
+**Kept:**
+- search (`search.ts`, scene_guide's `search`, its tests, and the check that local, hosted and the sandbox answer it alike);
+- `tolerate.ts` and the poster note;
+- `"draft": "true"`;
+- the eval;
+- vizmode.ai/docs' line.
+
+The eval's copy of the old scene_guide is now `mcp/eval/manual-snapshot.json`, the full manual and scene_guide's descriptions at 48047bf8. Its "before" arm serves the snapshot against the server as it is, so a later change to the manual can be measured the same way.
+
+**Reverted:**
+- the summary manual and the `format` guide (the manual is the one source of truth);
+- `manual-summary.test.ts`;
+- the removal of key props;
+- `MANUAL_BUDGET`, back to 45,000.
+
+**The one pointer changed.** Models use what the manual names: with the old manual, 11 scene_library `names` calls and no search in 48 runs. The manual's line above the component index now reads "Not all: before a component's first use, scene_guide {"search": "Callouts"} gives every prop and its guide." scene_library stays the way to a story's own components. The manual is 44,994 characters: main's was 45,000, and the new sentence is 6 shorter than the one it replaced.
+
+**Search, changed for this:** a component named comes whole with the guide section that teaches it, past the 6,000-character cap if need be, within 23,000.
+- "Dial" answers with Dial's reference and stages › A CYCLE THAT REPEATS.
+- "Callouts" answers with its reference and diagrams/labels › LABELING PARTS (9,399 characters).
+- Sections well below the best are now measured against the best section a name did not lift. Before, a name's bonus hid them: "Icon names laptop server lock" gave Icon's reference alone, without the icon list in figures/things › THINGS AND SIGNS.
+- The test of facts that had left the manual became one of the searches Sonnet 5.5 wrote in the eval, each finding its section.
+
+**The three proposed fixes, each with a test:**
+- **A phrase in `"at"` or `"over"`** that its line says word for word anchors at its first word: "C major", "interest on interest", "l1:on interest". A phrase the line does not say is still refused, and the error now says what an anchor may be (`scene/src/beat.ts`, `scene/test/beat.test.ts`).
+- **A size on a node** (`scale`, `width`, `height`, `fit`, `fill`, `sameScale`) is told as a placement, as `origin` is. The error gives the exact `"place"`, a size as a relation of its own beside the place there is: `"place": [{"at":"left"},{"width":3}]`, with a position joining the place's relation and not a size's (`core/src/beat-shape.ts`, `core/test/beat-shape.test.ts`).
+  - Told, not accepted. Accepting would rewrite the node's place into a list the model never wrote, and the error says it exactly.
+- **Callouts' description** says that a label to several parts, or to a point, needs a `"key"` of its own before its example of one (`scene/src/callouts.ts`, `scene/test/callouts.test.ts`).
+
+**Replay** of the 137 recorded first beats of rounds 1 and 2 and the settling run, as drafts against this branch, with no model involved:
+
+| cause of the first refusal | beats | refused before | refused now | clean now | warned now |
+|---|---|---|---|---|---|
+| all | 137 | 54 | 29 | 61 (44 before) | 47 (39 before) |
+| a key in the wrong place | 15 | 15 | 5 | 8 | 2 |
+| `"draft": "true"` as a string | 8 | 8 | 1 | 4 | 3 |
+| a poster naming a later beat | 6 | 6 | 0 | 4 | 2 |
+| other: a prop of the wrong kind, an unknown param, a clock animated, `via`, a component's syntax | 6 | 6 | 6 | 0 | 0 |
+| a phrase or an occurrence not in the line | 5 | 5 | 5 | 0 | 0 |
+| a node named before the step that adds it | 4 | 4 | 4 | 0 | 0 |
+| an `"at"` list the wrong length | 3 | 3 | 3 | 0 | 0 |
+| a label to several parts without a key | 3 | 3 | 3 | 0 | 0 |
+| a cite with no source (`"cite": null`) | 2 | 2 | 0 | 1 | 1 |
+| two relations fixing one axis | 2 | 2 | 2 | 0 | 0 |
+
+Notes on the replay:
+- The beats clean or warned before are unchanged.
+- The 5 phrase-and-occurrence refusals are words the line never says ("https", "Earth", "scattered", "first") or an occurrence it lacks, which the phrase fix does not cover.
+- The phrase fix shows in the round with the fixes: of its 23 first beats sent, the two refused for a phrase ("C major", "interest on interest") are now clean (7 refused before, 5 now).
+- The Callouts description and the size message change what a model writes next, not what a recorded beat was. The replay cannot show them, and they are unmeasured.
+
+**Tests:** 239 targeted tests pass (core: guides, guide pages, key props, search, unvoiced, functions, tolerate, beat shape, story; scene: beat, callouts, say; host-local: mcp, drafts, tolerance, rejections; mcp: model-text). Check is clean. Lint is clean in this work; on the branch's base, main's `auth/test/billing.test.ts` failed `oxfmt --check`, which main's next commit (1247057e) fixes.

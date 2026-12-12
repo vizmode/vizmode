@@ -313,6 +313,28 @@ void suite("beat shape", () => {
         'script[1] (set): "gap", "side" are placements and belong under "place": write "place": {"beside":"a","gap":0.3,"side":"left"}',
       ],
     );
+    // A size beside a node's own keys is a relation of its own, beside
+    // the place there is (notebooks/authoring.md, 2026-12-12).
+    assert.deepEqual(
+      check([
+        { add: { id: "a", use: "Dot", scale: 0.8 } },
+        { add: { id: "b", use: "Dot", place: { at: "left" }, width: 3 } },
+        {
+          add: {
+            id: "c",
+            use: "Dot",
+            place: [{ at: "top" }, { height: 2 }],
+            fit: true,
+            offset: [0, -1],
+          },
+        },
+      ]),
+      [
+        'script[0].add: "scale" is a placement and belongs under "place": write "place": {"scale":0.8}',
+        'script[1].add: "width" is a placement and belongs under "place": write "place": [{"at":"left"},{"width":3}]',
+        'script[2].add: "fit", "offset" are placements and belong under "place": write "place": [{"at":"top","offset":[0,-1]},{"height":2},{"fit":true}]',
+      ],
+    );
   });
 
   void test("node keys on an add step say where they go, opacity what to use", () => {
