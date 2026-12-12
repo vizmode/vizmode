@@ -451,6 +451,24 @@ void suite("Scale on a continuous value (#207)", () => {
     const meso = partMarks("geo", "mesozoic", info, f.marks) as Mark[];
     assert.ok(meso.some((m) => m.key === "geo/mesozoic/band"));
     assert.ok(meso.some((m) => m.key.startsWith("geo/labels/mesozoic/label")));
+    // A path of keys names a stage's label alone, and its band alone.
+    const label = partMarks("geo", "s8.label", info, f.marks);
+    assert.ok(typeof label !== "string", String(label));
+    assert.ok(
+      label.length > 0 &&
+        label.every((m) => m.key.startsWith("geo/labels/s8/label/")),
+    );
+    const band = partMarks("geo", "s8.band", info, f.marks);
+    assert.ok(typeof band !== "string" && band.length === 1);
+    const pointed = run(geo(), {
+      id: "note",
+      use: "Callouts",
+      props: {
+        around: "geo",
+        labels: [{ to: "geo.s8.label", text: "the Jurassic" }],
+      },
+    });
+    assert.deepEqual(errors(pointed), []);
   });
 
   void test("refuses, by prop, stages that overlap in a row, run the wrong way, start before the scale, or skip a row", () => {

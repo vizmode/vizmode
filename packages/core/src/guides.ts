@@ -632,6 +632,8 @@ Geologic periods, dynasties and epochs are a Scale too. It runs the way its valu
   {"add": {"id": "geo", "use": "Scale", "props": {"from": 541, "stages": [{"label": "Cambrian", "to": 485}, {"label": "Ordovician", "to": 444}, …, {"label": "Quaternary", "to": 0}, {"label": "Paleozoic", "to": 252, "row": 1}, {"label": "Mesozoic", "to": 66, "row": 1}, {"label": "Cenozoic", "to": 0, "row": 1}], "value": {"$": "t"}, "readout": true, "unit": " Ma", "width": 14}}}
   {"animate": "t", "to": 0, "at": "Cambrian", "over": "line", "ease": "linear"}
 "geo.s3", or a stage's "name", is a part for focus, pulse and Callouts; "geo.marker" is the marker.
+Dated events go on a Timeline beneath it, as wide as the Scale, with the Scale's two ends as its "range", lined up by the Scale's start, so each date stands under its era:
+  {"add": {"id": "events", "use": "Timeline", "props": {"events": [{"date": -221, "label": "China unified"}, …], "range": [-1600, 1912], "width": 14}, "place": {"beside": "dyn", "side": "below", "align": "start", "with": "dyn.start"}}}
 
 A HISTORY, ONE DATE AT A TIME
 Timeline puts dated events on an axis to scale, labels alternating above and below. With "current", the events up to it show, earlier ones dimmed, and one set a beat advances it:

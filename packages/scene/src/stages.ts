@@ -1354,6 +1354,11 @@ const timelineProps = z.object({
   upcoming: z.enum(["hide", "show"]).default("hide"),
   spacing: z.enum(["time", "even"]).default("time"),
   breaks: z.array(z.tuple([z.number(), z.number()])).default([]),
+  /**
+   * The values at the axis's two ends, left then right: dates then lie
+   * on its whole width, as a Scale's do, so the two line up.
+   */
+  range: z.tuple([z.number(), z.number()]).optional(),
   width: z.number().positive().default(13),
   size: z.number().positive().default(0.3),
   labelWidth: z.number().positive().default(2.4),
@@ -1384,6 +1389,9 @@ const TEXT_APART = 0.18;
 
 /** The closest two events' dots may sit before they read as one. */
 const CROWDED = 0.22;
+
+/** How far the axis's arrowhead reaches past a range's right end. */
+const HEAD_PAST = 0.3;
 
 interface TimelineEntry {
   readonly name: string;
@@ -1420,6 +1428,9 @@ function timelineXs(p: TimelineProps): {
   gaps: [number, number][];
 } {
   const n = p.events.length;
+  if (p.range !== undefined) {
+    return rangeXs(p, p.range);
+  }
   const x0 = -p.width / 2 + INSET;
   const x1 = p.width / 2 - INSET;
   const whole: [number, number][] = [[-p.width / 2, p.width / 2]];
@@ -1503,6 +1514,53 @@ function timelineXs(p: TimelineProps): {
     return starts[k]! + ((d - a) / total) * length;
   });
   return { xs, pieces, gaps };
+}
+
+/**
+ * Where each event's date falls on an axis given its two ends: the
+ * whole width, with no inset, the way the range runs, as a Scale lays
+ * its values, so a Timeline as wide as a Scale with its two ends as the
+ * range puts each date under the same value on the Scale.
+ */
+function rangeXs(
+  p: TimelineProps,
+  [r0, r1]: readonly [number, number],
+): { xs: number[]; pieces: [number, number][]; gaps: [number, number][] } {
+  if (r0 === r1) {
+    throw new RenderError(
+      `the range [${formatNumber(r0)}, ${formatNumber(r1)}] has no length; give the values at the axis's left and right ends`,
+      "range",
+    );
+  }
+  if (p.breaks.length > 0) {
+    throw new RenderError(
+      'a "range" lays the dates to one scale across the whole axis, so it cuts nothing out; leave out "breaks", or the range',
+      "breaks",
+    );
+  }
+  if (p.spacing === "even") {
+    throw new RenderError(
+      'a "range" lays the dates to scale, and "spacing": "even" spaces them evenly; leave out one of them',
+      "spacing",
+    );
+  }
+  const lo = Math.min(r0, r1);
+  const hi = Math.max(r0, r1);
+  p.events.forEach((e, i) => {
+    if (e.date < lo || e.date > hi) {
+      throw new RenderError(
+        `the event "${e.label}" at ${formatNumber(e.date)} lies outside the range [${formatNumber(r0)}, ${formatNumber(r1)}]; widen the range, or leave the event out`,
+        `events[${i}].date`,
+      );
+    }
+  });
+  return {
+    xs: p.events.map(
+      (e) => -p.width / 2 + ((e.date - r0) / (r1 - r0)) * p.width,
+    ),
+    pieces: [[-p.width / 2, p.width / 2 + HEAD_PAST]],
+    gaps: [],
+  };
 }
 
 /**
@@ -1590,7 +1648,12 @@ function timelineLayout(p: TimelineProps, ctx: RenderContext): TimelineLayout {
       0,
       ...blocks.filter((_, i) => places[i]!.side === side).map((b) => b.height),
     );
-  let bounds: Box = { x0: -p.width / 2, y0: -0.2, x1: p.width / 2, y1: 0.2 };
+  let bounds: Box = {
+    x0: -p.width / 2,
+    y0: -0.2,
+    x1: p.width / 2 + (p.range === undefined ? 0 : HEAD_PAST),
+    y1: 0.2,
+  };
   const entries = blocks.map((b, i): TimelineEntry => {
     const { side, tier } = places[i]!;
     const stem = STEM + tier * (tierHeight(side) + TIER_GAP);
@@ -1619,7 +1682,7 @@ function timelineLayout(p: TimelineProps, ctx: RenderContext): TimelineLayout {
 
 export const Timeline = component({
   describe:
-    'Dated events along an axis, their labels alternating above and below it, with a marker on the event reached. Earlier ones are dimmed, and later ones hidden until reached ("upcoming": "show" to show them). Advance it one step a beat by setting "current" (1 is the first event): the marker slides on and the next event appears. Events are {"date", "label", "when"?, "side"?, "name"?}: "date" is a number (a year, negative for BCE), "when" writes it otherwise. The axis is to scale in time; "breaks": [[from, to]] cuts a long empty stretch out, drawn as a break mark, or "spacing": "even" spaces events evenly. Each event is a part, e1, e2, … (or its "name"); @node.marker is the marker.',
+    'Dated events along an axis, their labels alternating above and below it, with a marker on the event reached. Earlier ones are dimmed, and later ones hidden until reached ("upcoming": "show" to show them). Advance it one step a beat by setting "current" (1 is the first event): the marker slides on and the next event appears. Events are {"date", "label", "when"?, "side"?, "name"?}: "date" is a number (a year, negative for BCE), "when" writes it otherwise. The axis is to scale in time; "breaks": [[from, to]] cuts a long empty stretch out, drawn as a break mark, or "spacing": "even" spaces events evenly. "range": [left, right] lays the dates across its whole width between those values, either way, as a Scale lays its values: one as wide as a Scale, with the Scale\'s ends as its range, placed {"beside": "scale", "side": "below", "align": "start", "with": "scale.start"}, puts each date under the same value. Each event is a part, e1, e2, … (or its "name"); @node.marker is the marker.',
   props: timelineProps,
   arrivals: (props) => arrivalNames(props, "events", "e"),
   render: (p, ctx) => {
@@ -1641,15 +1704,17 @@ export const Timeline = component({
         "breaks",
       );
     }
+    // In the order the axis runs: down, when a range says so.
+    const dir = p.range !== undefined && p.range[1] < p.range[0] ? -1 : 1;
     const order = p.events.findIndex(
-      (e, i) => i > 0 && e.date < p.events[i - 1]!.date,
+      (e, i) => i > 0 && dir * (e.date - p.events[i - 1]!.date) < 0,
     );
     if (order > 0) {
       ctx.warn(
-        `its events are out of date order: "${p.events[order]!.label}" (${formatNumber(p.events[order]!.date)}) comes after "${p.events[order - 1]!.label}" (${formatNumber(p.events[order - 1]!.date)}); list them by date, the order "current" counts them in`,
+        `its events are out of date order: "${p.events[order]!.label}" (${formatNumber(p.events[order]!.date)}) comes after "${p.events[order - 1]!.label}" (${formatNumber(p.events[order - 1]!.date)}); list them by date${dir < 0 ? ", from the range's left end to its right" : ""}, the order "current" counts them in`,
         "events",
       );
-    } else if (p.spacing === "time") {
+    } else if (p.spacing === "time" && p.range === undefined) {
       // Dots too close to tell apart: suggest cutting out the longest
       // empty stretch, which gives the rest of the axis to them.
       const close = g.entries.findIndex(
@@ -1699,6 +1764,7 @@ export const Timeline = component({
     );
     const out: Element[] = [];
     const head = 0.18;
+    const tip = p.width / 2 + (p.range === undefined ? 0 : HEAD_PAST);
     const axis = (
       key: string,
       [a, b]: readonly [number, number],
@@ -1728,9 +1794,9 @@ export const Timeline = component({
           key: "head",
           d: P.polyline(
             [
-              [p.width / 2, 0],
-              [p.width / 2 - head * 1.1, head * 0.5],
-              [p.width / 2 - head * 1.1, -head * 0.5],
+              [tip, 0],
+              [tip - head * 1.1, head * 0.5],
+              [tip - head * 1.1, -head * 0.5],
             ],
             true,
           ),
