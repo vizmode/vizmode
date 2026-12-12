@@ -37,7 +37,7 @@ function boxOf(f: Frame, node: string, key: string): Box {
 
 void suite("a Box drawn as a cylinder", () => {
   void test("is a drum with a lid, taller than the box by its lid and bottom, its text on the front", () => {
-    const at = { center: [0, 0] };
+    const at: SceneNode["place"] = { center: [0, 0] };
     const plain = run([
       { id: "b", use: "Box", props: { label: "orders", width: 2 }, place: at },
     ]);
