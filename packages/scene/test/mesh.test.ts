@@ -332,4 +332,20 @@ void suite("space", () => {
     // b2 is farther than b1 but stays after it.
     assert.deepEqual(merged, ["a1", "b1", "b2", "a2", "label"]);
   });
+
+  void test("merging ties depths equal but for a float's last bit to the earlier list", () => {
+    const mark = (key: string, depth: number) =>
+      ({ key, depth }) as unknown as Mark;
+    // 0.1 + 0.2 is a bit above 0.3, by a bit a machine's Math.sin can
+    // turn either way (#168): a tie, which the earlier list wins.
+    const keys = (lists: Mark[][]) => mergeByDepth(lists).map((m) => m.key);
+    assert.deepEqual(keys([[mark("a", 0.3)], [mark("b", 0.1 + 0.2)]]), [
+      "a",
+      "b",
+    ]);
+    assert.deepEqual(keys([[mark("b", 0.1 + 0.2)], [mark("a", 0.3)]]), [
+      "b",
+      "a",
+    ]);
+  });
 });
