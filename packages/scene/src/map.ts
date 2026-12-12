@@ -32,6 +32,7 @@ import { group, path, rect, text } from "./draw.ts";
 import type { Element, PathElement } from "./element.ts";
 import { LAKES, LAND, RIVERS } from "./earth.ts";
 import { RenderError } from "./flatten.ts";
+import { keptPart } from "./memo.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { overlapArea } from "./geometry.ts";
 import * as P from "./path.ts";
@@ -286,6 +287,13 @@ const SEA_COLOR = "#16202a";
 const COAST_COLOR = "#6d736c";
 const RIVER_COLOR = "#3d6f8f";
 const GRID_COLOR = "#2a3946";
+
+/**
+ * How near the globe's edge a place fades, in its depth toward you as a
+ * share of the radius: 0.1 is the last 6 degrees before the limb, where
+ * a place is drawn within half a percent of the edge anyway.
+ */
+const EDGE_FADE = 0.1;
 
 /** The world, when no view or center is given. */
 const WORLD: readonly [number, number, number, number] = [-180, -58, 180, 84];
@@ -941,74 +949,23 @@ function keyOf(name: string): string {
 
 export const MapC = component({
   describe:
-    'A map: coastlines, lakes and rivers of the world (Natural Earth 1:50m), with territories, lines and places in [lon, lat]. "view": [west, south, east, north] frames a region, fitted to "width" (and "height"); a west greater than its east crosses 180°, centering the Pacific. Or "center": [lon, lat] with "scale", a degree of latitude in scene units. "projection": "equirect" (default), "mercator" or "globe": the sphere seen from afar, "center" facing you ({"$": "lon"} turns it), filling "width" unless "scale" or a "view" zooms in; what lies behind is hidden, and a place or territory behind is anchored on the globe\'s edge, the way it lies. territories (by name) are keyed polygons, {"points": [[lon, lat], …], "color"?, "label"?, "rotate"?}, and "colors": {"aedui": "gold"} recolors them by name; "map.aedui" is a part, for focus, pulse and Connectors, and an anchor at its middle. "rotate": {"pole": [lon, lat], "angle": {"$": "a"}} turns one on the sphere about that pole, counterclockwise seen from above it, as a plate moves: its anchor and label follow it, and a flat map draws it across 180° on both sides, or closed along its edge round a pole. lines (by name) are routes and borders, {"points", "color"?, "width"?, "dash"?, "smooth"?, "geodesic"?, "drawn"?}: a point is [lon, lat] or a place\'s name; "geodesic": true takes each leg along a great circle; "drawn" (0 to 1) shows that share from its start, {"$": "s"} drawing it on. A node rides a line: "place": {"along": "map.march", "param": "s"}. places (by name) are anchors, {"alesia": [4.5, 47.54]}, named with Dots at "map.alesia". A set changes these by name: {"lines": {"add": {"raid": {…}}, "drop": ["march"]}}. "rivers": true or a list of names; "grid": 10 draws meridians and parallels; "land", "coast" and "sea" take false or a color. Its box is its frame, and all is clipped to it.',
+    'A map: coastlines, lakes and rivers of the world (Natural Earth 1:50m), with territories, lines and places in [lon, lat]. "view": [west, south, east, north] frames a region, fitted to "width" (and "height"); a west greater than its east crosses 180°, centering the Pacific. Or "center": [lon, lat] with "scale", a degree of latitude in scene units. "projection": "equirect" (default), "mercator" or "globe": the sphere seen from afar, "center" facing you ({"$": "lon"} turns it), filling "width" unless "scale" or a "view" zooms in; what lies behind is hidden, and a place or territory behind is anchored on the globe\'s edge, the way it lies; a node placed at it fades out. territories (by name) are keyed polygons, {"points": [[lon, lat], …], "color"?, "label"?, "rotate"?}, and "colors": {"aedui": "gold"} recolors them by name; "map.aedui" is a part, for focus, pulse and Connectors, and an anchor at its middle. "rotate": {"pole": [lon, lat], "angle": {"$": "a"}} turns one on the sphere about that pole, counterclockwise seen from above it, as a plate moves: its anchor and label follow it, and a flat map draws it across 180° on both sides, or closed along its edge round a pole. lines (by name) are routes and borders, {"points", "color"?, "width"?, "dash"?, "smooth"?, "geodesic"?, "drawn"?}: a point is [lon, lat] or a place\'s name; "geodesic": true takes each leg along a great circle; "drawn" (0 to 1) shows that share from its start, {"$": "s"} drawing it on. A node rides a line: "place": {"along": "map.march", "param": "s"}. places (by name) are anchors, {"alesia": [4.5, 47.54]}, named with Dots at "map.alesia". A set changes these by name: {"lines": {"add": {"raid": {…}}, "drop": ["march"]}}. "rivers": true or a list of names; "grid": 10 draws meridians and parallels; "land", "coast" and "sea" take false or a color. Its box is its frame, and all is clipped to it.',
   props: mapProps,
   render: (p, ctx) => {
+    // The world is drawn in two parts kept apart from what moves on it,
+    // beneath the territories and over them, so a territory or a line a
+    // param moves draws again alone (#217). Each part reads only the
+    // props it is given, and its marks keep their keys.
     const frame = frameOf(p);
-    if (frame.globe !== undefined) {
-      return drawGlobe(p, frame, frame.globe, ctx);
-    }
-    const r = frame.rect;
-    const w = theWorld();
     const out: Element[] = [];
-    const sea = paint(p.sea, SEA_COLOR);
-    if (sea !== null) {
-      out.push(
-        rect(frame.width, frame.height, {
-          key: "sea",
-          fill: sea,
-          stroke: null,
-        }),
-      );
-    }
-    if (p.grid !== undefined) {
-      out.push(graticule(p.grid, frame));
-    }
-    const landFill = paint(p.land, LAND_COLOR);
-    const coast = paint(p.coast, COAST_COLOR);
-    const shown = w.land.filter((poly) => mayShow(poly[0]!, frame));
-    if (landFill !== null) {
-      const filled = shown.flatMap((poly) =>
-        poly.map((line) => clipPolygon(projectLine(line, frame), r)),
-      );
-      out.push(
-        path(rings(filled), { key: "land", fill: landFill, stroke: null }),
-      );
-    }
+    out.push(...keptPart("under", p, ctx, worldUnder));
     const drawn = drawTerritories(p, frame);
     out.push(territories(p, drawn, ctx));
-    if (p.lakes) {
-      const lakes = w.lakes
-        .filter((l) => mayShow(l, frame))
-        .map((l) => clipPolygon(projectLine(l, frame), r));
-      out.push(
-        path(rings(lakes), {
-          key: "lakes",
-          fill: sea ?? SEA_COLOR,
-          ...(coast === null
-            ? { stroke: null }
-            : { color: coast, width: 0.015 }),
-        }),
-      );
-    }
-    if (p.rivers !== false) {
-      out.push(rivers(p.rivers, frame, ctx));
-    }
-    if (coast !== null) {
-      // The coast is the land's outline, cut where the frame cuts it, so
-      // no stroke runs along the frame's edge.
-      const lines = shown.flatMap((poly) =>
-        poly.flatMap((line) => {
-          const pts = projectLine(line, frame);
-          return clipPolyline([...pts, pts[0]!], r);
-        }),
-      );
-      out.push(
-        path(strokes(lines), { key: "coast", color: coast, width: 0.025 }),
-      );
-    }
+    out.push(...keptPart("over", p, ctx, worldOver));
     out.push(territoryEdges(p, drawn));
     out.push(...routes(p, frame, ctx));
+    const landFill = paint(p.land, LAND_COLOR);
+    const sea = paint(p.sea, SEA_COLOR);
     out.push(
       territoryLabels(p, drawn, frame, landFill ?? sea ?? "background", ctx),
     );
@@ -1045,11 +1002,197 @@ export const MapC = component({
     }
     return out;
   },
+  // On a globe, a place or territory behind is anchored on the edge, so
+  // what points at it stops at the outline; a node placed there fades
+  // as the place passes over the edge, and is hidden while it is behind.
+  shown: (p) => {
+    const frame = frameOf(p);
+    const g = frame.globe;
+    const out: Record<string, number> = {};
+    if (g === undefined) {
+      return out;
+    }
+    const near = (z: number) => Math.min(1, Math.max(0, z / EDGE_FADE));
+    for (const [name, d] of Object.entries(drawTerritories(p, frame))) {
+      // Its middle as drawn: what shows of it, or on the edge.
+      const s = Math.hypot(d.at[0], d.at[1]) / g.r;
+      out[keyOf(name)] = d.seen ? near(Math.sqrt(Math.max(0, 1 - s * s))) : 0;
+    }
+    for (const [name, [lon, lat]] of Object.entries(p.places)) {
+      out[keyOf(name)] = near(g.view(lon, lat)[2]);
+    }
+    return Object.fromEntries(Object.entries(out).filter(([, v]) => v < 1));
+  },
   bounds: (p) => {
     const { rect: r } = frameOf(p);
     return [r.u0, r.v0, r.u1, r.v1];
   },
 });
+
+// ----- The world ------------------------------------------------------------
+
+/**
+ * The world beneath the territories: the sea, the grid and the land.
+ * Drawn from the props alone, so it is kept while they hold.
+ */
+function worldUnder(p: MapProps): Element[] {
+  const frame = frameOf(p);
+  const out: Element[] = [];
+  const sea = paint(p.sea, SEA_COLOR);
+  const landFill = paint(p.land, LAND_COLOR);
+  const g = frame.globe;
+  if (g !== undefined) {
+    const w = globeWorld(g.r);
+    const fits = fitsFrame(frame, g.r);
+    if (sea !== null) {
+      out.push(
+        path(
+          fits
+            ? P.circle(0, 0, g.r)
+            : rings([clipPolygon(limbOf(g), frame.rect)]),
+          { key: "sea", fill: sea, stroke: null },
+        ),
+      );
+    }
+    if (p.grid !== undefined) {
+      out.push(globeGraticule(p.grid, frame, g));
+    }
+    if (landFill !== null) {
+      const filled = w.land.flatMap((poly) =>
+        discLoops(clipToDisc(poly, g.view), frame, g.r),
+      );
+      const coast = paint(p.coast, COAST_COLOR);
+      out.push(
+        path(rings(filled), {
+          key: "land",
+          fill: landFill,
+          ...(strokesLand(p, frame, g)
+            ? { color: coast, width: 0.025 }
+            : { stroke: null }),
+        }),
+      );
+    }
+    return out;
+  }
+  const r = frame.rect;
+  if (sea !== null) {
+    out.push(
+      rect(frame.width, frame.height, {
+        key: "sea",
+        fill: sea,
+        stroke: null,
+      }),
+    );
+  }
+  if (p.grid !== undefined) {
+    out.push(graticule(p.grid, frame));
+  }
+  if (landFill !== null) {
+    const filled = landShown(frame).flatMap((poly) =>
+      poly.map((line) => clipPolygon(projectLine(line, frame), r)),
+    );
+    out.push(
+      path(rings(filled), { key: "land", fill: landFill, stroke: null }),
+    );
+  }
+  return out;
+}
+
+/**
+ * The world over the territories: the lakes, the rivers and the coast.
+ * Drawn from the props alone, with the warnings rivers give, so it is
+ * kept while they hold.
+ */
+function worldOver(p: MapProps, ctx: RenderContext): Element[] {
+  const frame = frameOf(p);
+  const out: Element[] = [];
+  const sea = paint(p.sea, SEA_COLOR);
+  const coast = paint(p.coast, COAST_COLOR);
+  const g = frame.globe;
+  if (p.lakes) {
+    const lakes =
+      g === undefined
+        ? theWorld()
+            .lakes.filter((l) => mayShow(l, frame))
+            .map((l) => clipPolygon(projectLine(l, frame), frame.rect))
+        : globeWorld(g.r).lakes.flatMap((l) =>
+            discLoops(clipToDisc([l], g.view), frame, g.r),
+          );
+    out.push(
+      path(rings(lakes), {
+        key: "lakes",
+        fill: sea ?? SEA_COLOR,
+        ...(coast === null ? { stroke: null } : { color: coast, width: 0.015 }),
+      }),
+    );
+  }
+  if (p.rivers !== false) {
+    out.push(rivers(p.rivers, frame, ctx));
+  }
+  if (coast === null) {
+    return out;
+  }
+  if (g === undefined) {
+    // The coast is the land's outline, cut where the frame cuts it, so
+    // no stroke runs along the frame's edge.
+    const lines = landShown(frame).flatMap((poly) =>
+      poly.flatMap((line) => {
+        const pts = projectLine(line, frame);
+        return clipPolyline([...pts, pts[0]!], frame.rect);
+      }),
+    );
+    out.push(
+      path(strokes(lines), { key: "coast", color: coast, width: 0.025 }),
+    );
+    return out;
+  }
+  // The globe's own edge, and the land's outline cut at the limb where
+  // the land's fill does not draw it.
+  const lines = strokesLand(p, frame, g)
+    ? []
+    : globeWorld(g.r).land.flatMap((poly) =>
+        poly.flatMap((ring) => globeLine(ring, true, frame, g)),
+      );
+  const limb = limbOf(g);
+  out.push(
+    path(
+      fitsFrame(frame, g.r)
+        ? [...strokes(lines), ...P.circle(0, 0, g.r)]
+        : strokes([...lines, ...clipPolyline([...limb, limb[0]!], frame.rect)]),
+      { key: "coast", color: coast, width: 0.025 },
+    ),
+  );
+  return out;
+}
+
+/** The land a flat map's frame may show. */
+function landShown(frame: Frame): World["land"] {
+  return theWorld().land.filter((poly) => mayShow(poly[0]!, frame));
+}
+
+/**
+ * Whether a globe strokes its land's outline with the fill: a whole
+ * globe in its frame does, since a coast cut at the limb is closed
+ * along the limb, which the coast draws anyway: half the numbers, for a
+ * globe drawn every frame.
+ */
+function strokesLand(p: MapProps, frame: Frame, g: Globe): boolean {
+  return (
+    fitsFrame(frame, g.r) &&
+    paint(p.land, LAND_COLOR) !== null &&
+    paint(p.coast, COAST_COLOR) !== null
+  );
+}
+
+/** A globe's outline, 180 points round. */
+function limbOf(g: Globe): Vec[] {
+  const limb: Vec[] = [];
+  for (let i = 0; i < 180; i++) {
+    const a = (2 * Math.PI * i) / 180;
+    limb.push([g.r * Math.cos(a), g.r * Math.sin(a)]);
+  }
+  return limb;
+}
 
 // ----- The globe ------------------------------------------------------------
 
@@ -1143,100 +1286,6 @@ function globeLine(
     seen.push(seen[0]!);
   }
   return discRuns(clipLineToDisc(seen), frame, g.r);
-}
-
-/**
- * A globe: the sea a disc, the near side of everything on it, what lies
- * behind hidden. The same pieces as a flat map, under the same keys.
- */
-function drawGlobe(
-  p: MapProps,
-  frame: Frame,
-  g: Globe,
-  ctx: RenderContext,
-): Element[] {
-  const w = globeWorld(g.r);
-  const out: Element[] = [];
-  const sea = paint(p.sea, SEA_COLOR);
-  const landFill = paint(p.land, LAND_COLOR);
-  const coast = paint(p.coast, COAST_COLOR);
-  const fits = fitsFrame(frame, g.r);
-  const limb: Vec[] = [];
-  for (let i = 0; i < 180; i++) {
-    const a = (2 * Math.PI * i) / 180;
-    limb.push([g.r * Math.cos(a), g.r * Math.sin(a)]);
-  }
-  if (sea !== null) {
-    out.push(
-      path(
-        fits ? P.circle(0, 0, g.r) : rings([clipPolygon(limb, frame.rect)]),
-        { key: "sea", fill: sea, stroke: null },
-      ),
-    );
-  }
-  if (p.grid !== undefined) {
-    out.push(globeGraticule(p.grid, frame, g));
-  }
-  // A whole globe in its frame strokes its land's outline with the fill,
-  // since a coast cut at the limb is closed along the limb, which the
-  // coast draws anyway: half the numbers, for a globe drawn every frame.
-  const stroked = fits && landFill !== null && coast !== null;
-  if (landFill !== null) {
-    const filled = w.land.flatMap((poly) =>
-      discLoops(clipToDisc(poly, g.view), frame, g.r),
-    );
-    out.push(
-      path(rings(filled), {
-        key: "land",
-        fill: landFill,
-        ...(stroked ? { color: coast, width: 0.025 } : { stroke: null }),
-      }),
-    );
-  }
-  const drawn = drawTerritories(p, frame);
-  out.push(territories(p, drawn, ctx));
-  if (p.lakes) {
-    const lakes = w.lakes.flatMap((l) =>
-      discLoops(clipToDisc([l], g.view), frame, g.r),
-    );
-    out.push(
-      path(rings(lakes), {
-        key: "lakes",
-        fill: sea ?? SEA_COLOR,
-        ...(coast === null ? { stroke: null } : { color: coast, width: 0.015 }),
-      }),
-    );
-  }
-  if (p.rivers !== false) {
-    out.push(rivers(p.rivers, frame, ctx));
-  }
-  if (coast !== null) {
-    // The globe's own edge, and the land's outline cut at the limb where
-    // the land's fill does not draw it.
-    const lines = stroked
-      ? []
-      : w.land.flatMap((poly) =>
-          poly.flatMap((ring) => globeLine(ring, true, frame, g)),
-        );
-    out.push(
-      path(
-        fits
-          ? [...strokes(lines), ...P.circle(0, 0, g.r)]
-          : strokes([
-              ...lines,
-              ...clipPolyline([...limb, limb[0]!], frame.rect),
-            ]),
-        { key: "coast", color: coast, width: 0.025 },
-      ),
-    );
-  }
-  out.push(territoryEdges(p, drawn));
-  out.push(...routes(p, frame, ctx));
-  out.push(
-    territoryLabels(p, drawn, frame, landFill ?? sea ?? "background", ctx),
-  );
-  placesOutside(p, frame, ctx);
-  return out;
 }
 
 /**

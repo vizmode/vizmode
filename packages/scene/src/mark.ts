@@ -410,6 +410,11 @@ export interface NodeInfo {
   /** Boxes in scene space of TeX terms keyed with `\cssId`. */
   readonly parts: Readonly<Record<string, Box>>;
   /**
+   * Its anchors that do not wholly show, and how much of each does, from
+   * 0 to 1, as a place behind a globe; see `Component.shown`.
+   */
+  readonly shown?: Readonly<Record<string, number>>;
+  /**
    * Which parts are keyed elements of its drawing that other nodes name,
    * boxed as drawn; the rest are boxes laid over the drawing, as a Code
    * panel's lines, or TeX terms.

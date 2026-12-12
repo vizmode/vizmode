@@ -1555,6 +1555,19 @@ function evaluatePass(
           );
         }
       }
+      // Anchors that do not wholly show, as a place behind a globe.
+      let shown: Record<string, number> | undefined;
+      if (comp.shown !== undefined && d.versions === undefined) {
+        refillLoopBudget();
+        const partly = Object.entries(comp.shown(props, ctx)).filter(
+          ([, v]) => v < 1,
+        );
+        if (partly.length > 0) {
+          shown = Object.fromEntries(
+            partly.map(([k, v]) => [k, Math.max(0, v)]),
+          );
+        }
+      }
       let control: Control | undefined;
       if (comp.control !== undefined) {
         try {
@@ -1653,6 +1666,7 @@ function evaluatePass(
         box,
         parts,
         anchors,
+        ...(shown === undefined ? {} : { shown }),
         ...(control === undefined ? {} : { control }),
         ...(sound === undefined ? {} : { sound }),
         ...(link === undefined ? {} : { link }),
@@ -2366,6 +2380,14 @@ function evaluatePass(
       for (const [name, box] of Object.entries(info.parts)) {
         placed.set(`${id}.${name}`, { box, scale: t.s });
       }
+      // A node placed at an anchor that does not wholly show, as a place
+      // behind a globe, shows as much as it does.
+      const at = shownAt(node, (n) =>
+        drawn.has(n) ? drawn.get(n)!.shown : infos.get(n)?.shown,
+      );
+      if (at < 1) {
+        opacities.set(id, (opacities.get(id) ?? 1) * at);
+      }
       const opacity = opacities.get(id) ?? 1;
       // A fixed node is the frame's own, a title or a header, not a part of
       // what the focus picks among, so it stays lit.
@@ -2901,6 +2923,8 @@ interface Drawn {
   readonly box: Box;
   readonly parts: Record<string, Box>;
   readonly anchors: Record<string, Vec>;
+  /** Anchors that do not wholly show, and how much of each does. */
+  readonly shown?: Record<string, number>;
   readonly control?: Control;
   readonly sound?: Sound;
   readonly link?: string;
@@ -3832,6 +3856,50 @@ function mountPoint(
     : `${name}.saddle`;
 }
 
+/**
+ * How much shows of the anchors a node is placed at, the least of
+ * them, from 0 to 1: those its "origin" or "on" names, and those an
+ * "origin" or "center" it computes reads (`@map.lima`). A node is where
+ * such a point is, so a point that does not show, a place behind a
+ * globe, takes the node with it. `shownOf` gives a node's anchors that
+ * do not wholly show.
+ */
+function shownAt(
+  node: SceneNode,
+  shownOf: (id: string) => Readonly<Record<string, number>> | undefined,
+): number {
+  let least = 1;
+  const at = (name: string) => {
+    const dot = name.indexOf(".");
+    if (dot > 0) {
+      const v = shownOf(name.slice(0, dot))?.[name.slice(dot + 1)];
+      if (v !== undefined) {
+        least = Math.min(least, v);
+      }
+    }
+  };
+  for (const place of placesOf(node)) {
+    if (typeof place !== "object" || place === null) {
+      continue;
+    }
+    for (const key of ["origin", "on", "center"] as const) {
+      const v = (place as Readonly<Record<string, unknown>>)[key];
+      if (typeof v === "string" && key !== "center") {
+        at(v);
+      } else if (isExpression(v)) {
+        try {
+          for (const name of dependencies(parse(v.$)).names) {
+            at(name);
+          }
+        } catch {
+          // Resolving the place says what is wrong with it.
+        }
+      }
+    }
+  }
+  return least;
+}
+
 function resolvePlaces(node: SceneNode, env: Env): SolvedPlace[] {
   const list = Array.isArray(node.place);
   return placesOf(node).map((place, j) => {
@@ -4718,6 +4786,7 @@ function place(
     box: Box;
     parts: Record<string, Box>;
     anchors: Record<string, Vec>;
+    shown?: Record<string, number>;
     control?: Control;
     sound?: Sound;
     link?: string;
@@ -4746,6 +4815,7 @@ function place(
     parts,
     scale,
     fixed: node.fixed === true,
+    ...(d.shown === undefined ? {} : { shown: d.shown }),
     ...(d.control === undefined ? {} : { control: d.control }),
     ...(d.sound === undefined ? {} : { sound: d.sound }),
     ...(d.link === undefined ? {} : { link: d.link }),

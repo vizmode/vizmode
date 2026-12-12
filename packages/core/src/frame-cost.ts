@@ -7,7 +7,9 @@
  * param that integrates a rate, and a param an animate carries, while
  * it does. A node whose render reads one of those, through its props'
  * expressions or `ctx.params`, renders again every frame: that is the
- * cost the check weighs.
+ * cost the check weighs. A part of a render kept apart (memo.ts's
+ * `keptPart`), as a map's world beneath a turning territory, is weighed
+ * only when the props it touched or what it read move (#217).
  *
  * The cost is counted, never timed: the loop iterations and calls a
  * component's own code runs (scene's guard.ts), the raster cells it
@@ -26,7 +28,12 @@
  */
 
 import type { Folded, Frame, RenderCost, Work } from "@vizmode/scene";
-import { isClock, paramsReadBy, withSources } from "@vizmode/scene";
+import {
+  isClock,
+  paramsReadBy,
+  paramsReadByProps,
+  withSources,
+} from "@vizmode/scene";
 
 /** Nanoseconds a step of a component's own code takes on the M1 Max. */
 const TICK_NS = 100;
@@ -104,7 +111,9 @@ export function slowRenders(
         [...withSources(names, scene.params)].filter((n) => moving.has(n));
       // The node's own renders run again when their props or their
       // reads move; the components their drawings use, then too, or
-      // when their own reads move.
+      // when their own reads move. A part of its own render kept apart
+      // runs again only when the props it touched or its reads move,
+      // as a map's world stays drawn while a territory on it turns.
       const ownBy = reading([
         ...paramsReadBy(node, new Map()),
         ...costs.filter((c) => c.own).flatMap((c) => c.params),
@@ -112,7 +121,12 @@ export function slowRenders(
       const run: RenderCost[] = [];
       const by = new Set<string>();
       for (const c of costs) {
-        const because = c.own ? ownBy : [...ownBy, ...reading(c.params)];
+        const because =
+          c.own && c.part !== undefined
+            ? reading([...paramsReadByProps(node, c.props ?? []), ...c.params])
+            : c.own
+              ? ownBy
+              : [...ownBy, ...reading(c.params)];
         if (because.length > 0) {
           run.push(c);
           for (const n of because) {

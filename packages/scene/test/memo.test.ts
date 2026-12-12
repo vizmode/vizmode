@@ -7,7 +7,7 @@ import { rect, text } from "../src/draw.ts";
 import type { EvaluateOptions } from "../src/evaluate.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame } from "../src/mark.ts";
-import { keepRenders, memoStats } from "../src/memo.ts";
+import { keepRenders, keptPart, memoStats } from "../src/memo.ts";
 import { raster } from "../src/raster.ts";
 import type { ParamDef, Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, circle, use } from "../src/std.ts";
@@ -81,8 +81,33 @@ const Field = component({
   },
 });
 
+/**
+ * A base kept apart as a part, as tall as the param "h" and as wide as
+ * its "base" prop, which warns when negative; and a marker its "mover"
+ * prop moves, drawn afresh.
+ */
+const Layered = component({
+  props: z.object({
+    base: z.number().default(1),
+    mover: z.number().default(0),
+  }),
+  render: (p, ctx) => {
+    count("Layered");
+    const under = keptPart("under", p, ctx, (q, c) => {
+      count("under");
+      if (q.base < 0) {
+        c.warn(`"base" is negative, so the base has no width`, "base");
+      }
+      const h = Number(c.params["h"] ?? 1);
+      return [rect(Math.max(0.1, q.base), h, { key: "base" })];
+    });
+    return [...under, circle(0.2, { key: "mover", at: [p.mover, 0] })];
+  },
+});
+
 const library = new Map([
   ...STANDARD_COMPONENTS,
+  ["Layered", Layered],
   ["Bar", Bar],
   ["Dot", Dot],
   ["Framed", Framed],
@@ -280,6 +305,99 @@ void suite("renders kept while what they read holds", () => {
     assert.deepEqual(a.marks, b.marks);
     // Both passes of the first evaluation ran; the second kept both.
     assert.equal(zoomed.length, 2);
+  });
+});
+
+void suite("parts of a render kept apart", () => {
+  const layered = (id: string, base: number) =>
+    scene([{ id, use: "Layered", props: { base, mover: { $: "m" } } }], {
+      m: { value: 0 },
+      h: { value: 1 },
+    });
+
+  void test("a part is drawn again only when a prop or param it reads changes", () => {
+    const s = layered("l1", 1);
+    const keys = (f: Frame) => f.marks.map((m) => m.key);
+    for (const m of [0, 1, 2]) {
+      assert.deepEqual(keys(draw(s, { params: { m, h: 1 } })), [
+        "l1/base",
+        "l1/mover",
+      ]);
+    }
+    assert.deepEqual(Object.fromEntries(ran), { Layered: 3, under: 1 });
+    // A param it reads through its context.
+    draw(s, { params: { m: 2, h: 2 } });
+    assert.deepEqual(Object.fromEntries(ran), { Layered: 4, under: 2 });
+    // A prop it reads.
+    draw(layered("l1", 2), { params: { m: 2, h: 2 } });
+    assert.deepEqual(Object.fromEntries(ran), { Layered: 5, under: 3 });
+    // Back to the first, among the few kept.
+    draw(s, { params: { m: 3, h: 1 } });
+    assert.deepEqual(Object.fromEntries(ran), { Layered: 6, under: 3 });
+  });
+
+  void test("a kept part gives the frame, warnings and reads a drawn one does", () => {
+    const s = layered("l2", -1);
+    const moments = [0, 0.5, 1, 1.5].map((m) => ({ m, h: 1 }));
+    keepRenders(false);
+    const fresh = moments.map((params) =>
+      shown(evaluateScene(s, library, shaper, { params })),
+    );
+    keepRenders(true);
+    const before = memoStats.partsKept;
+    const kept = moments.map((params) =>
+      shown(evaluateScene(s, library, shaper, { params })),
+    );
+    assert.deepEqual(kept, fresh);
+    assert.equal(memoStats.partsKept - before, 3);
+    const f = evaluateScene(s, library, shaper, { params: { m: 2, h: 1 } });
+    assert.deepEqual(
+      f.issues.map((i) => i.message),
+      [`"base" is negative, so the base has no width`],
+    );
+    assert.ok(f.paramsRead.has("h"));
+  });
+
+  void test("its cost is told apart, with the props and params it read", () => {
+    const s = layered("l3", 1);
+    for (const m of [0, 1]) {
+      const f = evaluateScene(s, library, shaper, { params: { m, h: 1 } });
+      const costs = f.renders?.get("l3") ?? [];
+      assert.deepEqual(
+        costs.map(({ size, ...c }) => ({ ...c, size })),
+        [
+          {
+            use: "Layered",
+            own: true,
+            ticks: 0,
+            cells: 0,
+            size: costs[0]!.size,
+            params: ["h"],
+          },
+          {
+            use: "Layered",
+            own: true,
+            part: "under",
+            props: ["base"],
+            ticks: 0,
+            cells: 0,
+            size: costs[1]!.size,
+            params: ["h"],
+          },
+        ],
+      );
+    }
+    // The render's own size leaves the part's out: the marker's circle
+    // alone, as a Dot of the same circle draws it.
+    const f = evaluateScene(s, library, shaper, { params: { m: 0, h: 1 } });
+    const [own, part] = f.renders!.get("l3")!;
+    const dot = evaluateScene(
+      scene([{ id: "c", use: "Dot", props: { r: 0.2 } }], {}),
+      library,
+      shaper,
+    ).renders!.get("c")![0]!;
+    assert.ok(part!.size > 0);
+    assert.ok(Math.abs(own!.size - dot.size) <= 2, `${own!.size} ${dot.size}`);
   });
 });
 

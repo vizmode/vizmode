@@ -27,6 +27,13 @@
  *
  * What a render returns is shared by every frame that takes it, so it
  * must not be changed after: nothing that flattens or draws it does.
+ *
+ * A render may also keep parts of its drawing apart (`keptPart`, #217):
+ * each part is kept with what it read, the props it touched and what it
+ * asked its context, so a part whose own reads hold is taken again
+ * while the rest of the render runs afresh, as a map keeps its world
+ * drawn while a territory on it turns. The part's elements go where the
+ * render puts them, under the keys they always had.
  */
 
 import type { Component, RenderContext } from "./component.ts";
@@ -57,10 +64,22 @@ export interface RenderCost extends Work {
   readonly own: boolean;
   /** The params it read through its context, by name as read. */
   readonly params: readonly string[];
+  /**
+   * For a part a render keeps apart (`keptPart`), its name. The render's
+   * own cost then leaves the part's out.
+   */
+  readonly part?: string;
+  /**
+   * For a part, the props it read, by top-level name: it is drawn again
+   * only when one of them or a param it read changes.
+   */
+  readonly props?: readonly string[];
 }
 
 type Read =
   | { readonly kind: "param"; readonly name: string; readonly value: unknown }
+  /** A part's read of one of the props it was given, by top-level name. */
+  | { readonly kind: "input"; readonly name: string; readonly value: unknown }
   | { readonly kind: "has"; readonly name: string; readonly value: boolean }
   | { readonly kind: "keys"; readonly value: string }
   | { readonly kind: "prop"; readonly name: string; readonly value: unknown }
@@ -79,6 +98,18 @@ interface Entry {
   readonly cells: number;
   /** The drawing's size, measured when first asked: only a check asks. */
   size?: number;
+  /**
+   * The parts kept apart that the drawing holds, drawn or taken: the
+   * render's own ticks leave out theirs, and its cells and size are
+   * told without them.
+   */
+  readonly parts?: readonly Part[];
+}
+
+/** A part of a render's drawing kept apart, by its name. */
+interface Part {
+  readonly name: string;
+  readonly entry: Entry;
 }
 
 /** Context members whose answers are too large or too live to keep. */
@@ -121,7 +152,12 @@ const kept = new WeakMap<Shaper, WeakMap<Component, Kept>>();
 let on = true;
 
 /** Counts of renders run and taken from what was kept, for tests and benches. */
-export const memoStats = { rendered: 0, kept: 0 };
+export const memoStats = {
+  rendered: 0,
+  kept: 0,
+  partsDrawn: 0,
+  partsKept: 0,
+};
 
 /** Turns keeping renders off, or on again: for tests and benches that compare. */
 export function keepRenders(keep: boolean): void {
@@ -133,11 +169,25 @@ export function keepRenders(keep: boolean): void {
  * with components in it renders them inside its own, and what they read
  * is read by it too.
  */
-const active: {
+const active: Active[] = [];
+
+/** A render under way, or a part of one. */
+interface Active {
   readonly reads: Read[];
   readonly warnings: (readonly [string, string | undefined])[];
   readonly state: { keep: boolean };
-}[] = [];
+  /** Where its parts are kept: the render's shaper and component. */
+  readonly scope: Shaper;
+  readonly comp: Component;
+  /** The node, after the font retries its text was measured under. */
+  readonly node: string;
+  /** For a render, the parts it kept apart so far. */
+  readonly parts?: Part[];
+  /** The ticks the parts it drew ran, which are theirs, not its own. */
+  partTicks: number;
+  /** For a part, its name. */
+  readonly part?: string;
+}
 
 /** Told what each render outside another costs, while set; see `withCosts`. */
 let sink: ((cost: RenderCost) => void) | undefined;
@@ -198,7 +248,18 @@ export function memoRender(
   const warnings: (readonly [string, string | undefined])[] = [];
   const state = { keep: true };
   const before = loopsSpent();
-  active.push({ reads, warnings, state });
+  const parts: Part[] = [];
+  const frame: Active = {
+    reads,
+    warnings,
+    state,
+    scope,
+    comp,
+    node: `${scope.retried}\u0000${node}`,
+    parts,
+    partTicks: 0,
+  };
+  active.push(frame);
   let rendered: Rendered;
   try {
     rendered = comp.render(props, recording(ctx, reads, warnings, state));
@@ -209,24 +270,155 @@ export function memoRender(
     reads,
     rendered,
     warnings,
-    ticks: Math.max(0, loopsSpent() - before),
-    cells: cellsIn(rendered),
+    ticks: Math.max(0, loopsSpent() - before - frame.partTicks),
+    cells: Math.max(
+      0,
+      cellsIn(rendered) - parts.reduce((n, q) => n + q.entry.cells, 0),
+    ),
+    ...(parts.length === 0 ? {} : { parts }),
   };
   memoStats.rendered += 1;
   told(use, own, entry);
   if (key !== undefined && state.keep) {
-    if (store === undefined) {
-      let scoped = kept.get(scope);
-      if (scoped === undefined) {
-        scoped = new WeakMap();
-        kept.set(scope, scoped);
+    keep((store ??= storeOf(scope, comp)), key, entry);
+  }
+  return rendered;
+}
+
+/** Where a component's results are kept, made when first needed. */
+function storeOf(scope: Shaper, comp: Component): Kept {
+  let scoped = kept.get(scope);
+  if (scoped === undefined) {
+    scoped = new WeakMap();
+    kept.set(scope, scoped);
+  }
+  let store = scoped.get(comp);
+  if (store === undefined) {
+    store = { entries: new Map(), cells: 0 };
+    scoped.set(comp, store);
+  }
+  return store;
+}
+
+/**
+ * Draws a part of a render's drawing apart from the rest, and keeps it
+ * while what it reads holds. `draw` is given `props` and `ctx`, and
+ * must read nothing else that changes: the part is drawn again only
+ * when a prop it touches (by top-level name) or something it asks its
+ * context changes. A Map keeps its world, the land, coast, sea, lakes,
+ * rivers and grid, while a territory on it turns (#217).
+ *
+ * What it returns goes in the render's drawing as it always did, so no
+ * key changes. The render reads what the part read, kept or not: a
+ * kept part is taken by asking `ctx` again, as a kept render is, and
+ * its warnings are given again. Its cost is told apart from the
+ * render's, with the props it read, so the check counts it only when
+ * they change every frame. Called outside a render, or inside another
+ * part, it only draws.
+ */
+export function keptPart<P extends object, R extends Rendered>(
+  name: string,
+  props: P,
+  ctx: RenderContext,
+  draw: (props: P, ctx: RenderContext) => R,
+): R {
+  const outer = active.at(-1);
+  if (outer?.parts === undefined) {
+    return draw(props, ctx);
+  }
+  const key = `\u0001${outer.node}\u0000${name}`;
+  const store = on ? storeOf(outer.scope, outer.comp) : undefined;
+  const entries = store?.entries.get(key);
+  const given = props as Record<string, unknown>;
+  if (entries !== undefined) {
+    for (let k = 0; k < entries.length; k++) {
+      const e = entries[k]!;
+      const holds = e.reads.every((r) =>
+        r.kind === "input"
+          ? equal(r.value, comparable(given[r.name]))
+          : same(r, ctx),
+      );
+      if (holds) {
+        if (k > 0) {
+          entries.splice(k, 1);
+          entries.unshift(e);
+        }
+        for (const [message, prop] of e.warnings) {
+          ctx.warn(message, prop);
+        }
+        memoStats.partsKept += 1;
+        outer.parts.push({ name, entry: e });
+        return e.rendered as R;
       }
-      store = { entries: new Map(), cells: 0 };
-      scoped.set(comp, store);
     }
+  }
+  const reads: Read[] = [];
+  const warnings: (readonly [string, string | undefined])[] = [];
+  const state = { keep: true };
+  const before = loopsSpent();
+  active.push({
+    reads,
+    warnings,
+    state,
+    scope: outer.scope,
+    comp: outer.comp,
+    node: outer.node,
+    partTicks: 0,
+    part: name,
+  });
+  let rendered: R;
+  try {
+    rendered = draw(
+      inputs(props, reads),
+      recording(ctx, reads, warnings, state),
+    );
+  } finally {
+    active.pop();
+  }
+  const ticks = Math.max(0, loopsSpent() - before);
+  outer.partTicks += ticks;
+  const entry: Entry = {
+    reads,
+    rendered,
+    warnings,
+    ticks,
+    cells: cellsIn(rendered),
+  };
+  memoStats.partsDrawn += 1;
+  outer.parts.push({ name, entry });
+  if (store !== undefined && state.keep) {
     keep(store, key, entry);
   }
   return rendered;
+}
+
+/**
+ * `props` as a part sees them: each top-level prop it reads is written
+ * to `reads`, once.
+ */
+function inputs<P extends object>(props: P, reads: Read[]): P {
+  const seen = new Set<string>();
+  const read = (name: string, value: unknown) => {
+    if (!seen.has(name)) {
+      seen.add(name);
+      reads.push({ kind: "input", name, value: comparable(value) });
+    }
+  };
+  return new Proxy(props, {
+    get(target, name) {
+      const value = (target as Record<string | symbol, unknown>)[name];
+      if (typeof name === "string") {
+        read(name, value);
+      }
+      return value;
+    },
+    has(target, name) {
+      if (typeof name === "string") {
+        read(name, (target as Record<string, unknown>)[name]);
+      }
+      return name in target;
+    },
+  });
 }
 
 /**
@@ -234,14 +426,28 @@ export function memoRender(
  * read it too, or else to the sink.
  */
 function told(use: string, own: boolean, e: Entry): void {
-  const outer = active.at(-1);
-  if (outer !== undefined) {
-    outer.reads.push(...e.reads);
-    outer.warnings.push(...e.warnings);
+  if (active.length > 0) {
+    // To a part under way, and to the render it is part of, which did
+    // not read this through the context it gave the part.
+    for (let i = active.length - 1; i >= 0; i--) {
+      const outer = active[i]!;
+      outer.reads.push(...e.reads);
+      outer.warnings.push(...e.warnings);
+      if (outer.part === undefined) {
+        break;
+      }
+    }
     return;
   }
   if (sink !== undefined) {
-    e.size ??= sizeOf(e.rendered);
+    const parts = e.parts ?? [];
+    for (const q of parts) {
+      q.entry.size ??= sizeOf(q.entry.rendered);
+    }
+    e.size ??= Math.max(
+      0,
+      sizeOf(e.rendered) - parts.reduce((n, q) => n + q.entry.size!, 0),
+    );
     sink({
       use,
       own,
@@ -250,6 +456,21 @@ function told(use: string, own: boolean, e: Entry): void {
       size: e.size,
       params: paramsOf(e.reads),
     });
+    for (const q of parts) {
+      const props = q.entry.reads.flatMap((r) =>
+        r.kind === "input" ? [r.name] : [],
+      );
+      sink({
+        use,
+        own,
+        part: q.name,
+        props,
+        ticks: q.entry.ticks,
+        cells: q.entry.cells,
+        size: q.entry.size!,
+        params: paramsOf(q.entry.reads),
+      });
+    }
   }
 }
 
@@ -338,6 +559,9 @@ function equal(a: unknown, b: unknown): boolean {
 /** Whether `ctx` answers a read as it was answered, asking it again. */
 function same(r: Read, ctx: RenderContext): boolean {
   switch (r.kind) {
+    case "input":
+      // A part's props, which `keptPart` compares itself.
+      return true;
     case "param":
       return equal(r.value, comparable(ctx.params[r.name]));
     case "has":
