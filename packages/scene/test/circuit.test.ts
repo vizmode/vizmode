@@ -513,6 +513,32 @@ void suite("Circuit", () => {
     assert.equal(keyed(draw(flashlight()), "L1/light").length, 1);
   });
 
+  void test("a light's label stands clear of its glow, and stays put as it lights", () => {
+    const lamp = (glow: number) =>
+      draw(
+        flashlight({
+          parts: flashlight().parts.map((p) =>
+            p.name === "L1" ? { ...p, glow, label: "lamp" } : p,
+          ),
+        }),
+      );
+    const lit = lamp(1);
+    const label = boxOf(keyed(lit, "L1/label"));
+    const glow = boxOf(keyed(lit, "L1/halo"));
+    assert.ok(
+      label.x0 >= glow.x1 ||
+        label.x1 <= glow.x0 ||
+        label.y0 >= glow.y1 ||
+        label.y1 <= glow.y0,
+      `the label ${JSON.stringify(label)} is clear of the glow ${JSON.stringify(glow)}`,
+    );
+    for (const g of [0, 0.5]) {
+      const at = boxOf(keyed(lamp(g), "L1/label"));
+      near(at.x0, label.x0);
+      near(at.y0, label.y0);
+    }
+  });
+
   void test("a current names its path in order, and says so when the wires do not join it", () => {
     // Listed the other way round, the current runs the other way.
     const f = draw(
