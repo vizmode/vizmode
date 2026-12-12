@@ -1978,7 +1978,7 @@ function boxLayout(
 
 const Box = component({
   describe:
-    'A rounded box, sized to its label unless width and height are given. With a width, a long label wraps and the box grows taller, unless height is given. caption adds a smaller second line, such as a source path. shape "cylinder" is a database\'s drum. Anchors: in (left middle) and out (right middle).',
+    'A rounded box, sized to its label unless width and height are given. With a width, a long label wraps and the box grows taller, unless height is given. caption adds a smaller second line, such as a source path. "cylinder" is a database drum. Anchors: in (left middle) and out (right middle).',
   props: boxProps,
   fixes: { sizes: { label: "size", caption: "size" } },
   render: (p, ctx) => {
