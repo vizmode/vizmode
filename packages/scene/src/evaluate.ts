@@ -1856,6 +1856,12 @@ function evaluatePass(
             located.add(id);
             return measured?.placements.get(id);
           },
+          // One path ridden, by its name; several joined end to end name
+          // no one carrier.
+          riding: () => {
+            const along = riding.length === 1 ? riding[0]!.along : undefined;
+            return typeof along === "string" ? splitPart(along) : undefined;
+          },
           shapeOf,
           inkOf,
           ...(steady === undefined ||

@@ -133,6 +133,16 @@ export interface RenderContext {
   /** A param's declaration: its range, step and label. */
   paramDef(name: string): ParamDef | undefined;
   /**
+   * The path the node itself rides, placed {"along": …}: the node, and
+   * its part, as "track.path" names them, for a drawing that depends on
+   * what carries it, as a Planet riding a squashed Orbit is lit from
+   * that orbit's depth. The node is placed already, so `nodeInfo`
+   * reads it. Undefined for a node placed any other way.
+   */
+  riding():
+    | { readonly node: string; readonly part: string | undefined }
+    | undefined;
+  /**
    * Where the node itself is placed: the matrix from the component's
    * own coordinates to the scene's, for a drawing that depends on where
    * it lands, as a planet's lit side faces its sun wherever its orbit
