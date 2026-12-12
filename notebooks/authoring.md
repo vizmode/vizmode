@@ -3011,3 +3011,25 @@ The first draft named the orbit with a prop. Drawn again without it, once `ridin
 A first try measured depth by the night mark's box. That box spans center to far limb whatever the elevation in front, so the measure was replaced.
 
 The scene suite passes, 1,523 of 1,523, and the guide budgets pass. The guide's "THE SKY" gains two sentences.
+
+## Helpers authors built by hand (#181; 2026-12-12, session `03a8833d`)
+
+#181 gathered nine requests from 13 agents' feedback (2026-12-08). Each was judged against the code as it stands and the three-subjects test (PLAN.md):
+
+| Request | Decision | Why |
+|---|---|---|
+| A packet along a path, lost and reverse variants (5 of 13) | **Built:** `"lost": 0.6` on a flow | Reverse already works: a flow runs each connector from the end nearer where it has got to, so naming the far end first sends it back (the motion guide says so). A lost packet had no way to be drawn: it stops at that share of its route, at its usual pace, and fades there over the rest of the step. Networks, nerve signals and mail all lose things. |
+| A reveal or appear helper (3) | **Already there** | The add's entrances: fade, draw, grow, write, roll. |
+| A thumbnail mode for recap montages (4) | **Declined for now** | A recap is a camera move or a Magnifier over what is drawn. A mode that drops small text and scales strokes is a renderer setting, not a component, and nothing here measures what a montage needs. |
+| A brace over a list of parts (2) | **Built:** Brace's `to` takes a list | It spans their boxes together. A missing name is named, as for one. |
+| `along(points, t)` | **Declined** | Placing along a Shape's path (`{"along": "s.path"}`) covers it, keyed and drawn. |
+| A Cylinder (database) shape | **Built:** Box `shape: "cylinder"` | A drum with a lid, the text and the in/out anchors on its front. A height given is the whole drum's, otherwise it is the box's height plus lid and bottom. A Box, not a new component, so labels, captions, wrapping and Connectors all apply. |
+| A state-machine layout | **Already there** | Graph lays out cycles and self-loops ("idle->idle"). The diagrams guide now says a state machine is a Graph. |
+| Arrowheads that scale on short arrows | **Already there** | `headFor` shrinks a head on a short arrow down to MIN_HEAD, and the lint warns below that. |
+| Patching list props by key | **Declined** | Change sets with `edits` (old and new text) change one item of a list. A second patch language would be the combinatorial surface the tool review warned against. |
+
+**The manual's budget.** Box's line is in the manual, which was at 44,964 of 45,000. The cylinder's prop and sentence paid for themselves by tightening two clauses of the same description ("wraps to fit it, and the box grows taller" and "under the label, such as a source path under a module's name"): 44,995. The flow and Graph lines went to the guides.
+
+**Pictures** (scratchpad `i181/`): an app, a server and a postgres "orders" cylinder joined by Connectors, a brace "the back end" over the server and the database, in both themes; and a film of a yellow request reaching the database, then a red one lost partway and fading.
+
+**Tests** (scene and core suites, 1,837 of 1,837): `box-shapes.test.ts` (the drum's height, lid, front-centered text and anchors, a given height; a brace over two of three boxes, and a missing name), and `player.test.ts` "a lost packet" (it travels, stops where lost, fades and is gone; a share outside 0 to 1 is refused, saying what it takes).

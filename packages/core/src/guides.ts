@@ -365,7 +365,7 @@ For nodes joined by arrows that branch and meet, a control-flow graph of basic b
            {"id": "cfg", "use": "Graph", "props": {"items": ["bb0", "bb1", "bb2", "bb3"],
              "edges": [{"from": "bb0", "to": "bb1", "label": "Some"}, {"from": "bb0", "to": "bb2", "label": "None"}, "bb1->bb3", "bb2->bb3"]}}],
    "at": ["entry", "some", "none", "join"]}
-A word per item brings each node in with its edges. Every edge is a part named by its ends: {"focus": ["bb1", "cfg.bb1->bb3"]}, {"pulse": "cfg.bb0->bb1"}, and {"flow": ["cfg.bb0->bb1", "cfg.bb1->bb3"]} runs along them. Arms listed first are drawn left. "direction": "right" lays it out left to right, for a long chain. A graph larger than the frame is warned of; {"fit": true} in its "place" shrinks it into the room there is.
+A word per item brings each node in with its edges. Every edge is a part named by its ends: {"focus": ["bb1", "cfg.bb1->bb3"]}, {"pulse": "cfg.bb0->bb1"}, and {"flow": ["cfg.bb0->bb1", "cfg.bb1->bb3"]} runs along them. Arms listed first are drawn left. "direction": "right" lays it out left to right, for a long chain. A state machine is a Graph: "idle->idle" loops a state back to itself. A graph larger than the frame is warned of; {"fit": true} in its "place" shrinks it into the room there is.
 
 PORTS
 For an architecture, a Module is a box with named ports on its sides; a Connector or a Graph edge that ends on a port meets it head on, out of its side.
@@ -1066,6 +1066,7 @@ Change both layouts' "items" in steps with the same "at" and "over". The node fl
 CARRYING SHAPES ALONG A ROUTE
 A flow with "shape" sends a copy of that node's drawing along the route instead of a dot, and the node stays where it is: vesicles budding off and travelling. Names in a flow may be nodes and parts with no arrow between them; the shape passes through their centers on a smooth curve. A part drawn as a line, a keyed curve such as an intestine, is followed as drawn, from its start to its end: {"flow": ["gut.gizzard", "gut.intestine"]}.
   {"flow": ["golgi.trans", "membrane.east"], "shape": "vesicle", "at": "ship", "over": "line"}
+A flow with "lost": 0.6 gets 60% of the way and fades there: a packet dropped, a signal that never arrives.
 For one object that travels and stays, use set with "via" instead.
 
 ENTRANCES AND EXITS
