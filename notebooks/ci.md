@@ -483,3 +483,16 @@ In production a slot lives a minute (`SLOT_MS`), and a line's request takes seco
 | after  | 25   | 25     | 0                                                                 | 93–232       |
 
 The stories test didn't fail in these 20 runs, but its failure has the same mechanism, and it is gone with the short slot life. The latency test's average acquire stayed at 2.6 ms or less before, and 4.0 ms or less after, under its 20 ms bound.
+
+## 2026-12-12: the gate's last two failures, a narration race and the fallback WebKit's video (session `03a8833d`)
+
+**The narration e2e, "minutes come back".** The step "opened while it is under way, every player says so" opens eight story pages one after another, two browsers by four settings, while three lines are voiced at 30 s each. In the full hosted run the badge never showed on a page within 60 s. Alone the file passed, 6 of 6. A narration of fixed wall-clock length raced pages whose opening time grows with load. A longer narration would only move the edge. The test now holds it instead:
+- a test fault, `voice-hold`, makes the test voice wait before each line while the media bucket holds `VOICE_HOLD_KEY` (`packages/mcp/src/util/voice-hold.ts`, a module with no Worker types so the e2e can import it);
+- the test puts the key before asking for narration and deletes it once every player has been checked;
+- the narration then lasts exactly as long as the checks.
+
+The next gate's hosted run passed 69 of 69 (`92926a55`).
+
+**The video e2e, "in WebKit".** b1/l1 began at sample 11722 in the browser-made video, against 9600 planned and 9610 in the local server's video, in the gate and in three runs alone, every time with `launchWebkit`'s fallback to webkit-2359, since this Mac's display slept. The 2122-sample offset is AudioToolbox's 2112 samples of AAC priming plus the 10 every video shows. The likely cause: 2359's AudioDecoder trims priming itself, so `primingOf`'s round trip reads 0 and the file gets no edit list. The pinned build, 2388, passed the test at the 21:45 deploy, and nothing in this batch touches video. So the gate finished its remaining steps (visibility, the dry run, push, deploy, smoke) and the question is #216: whether a shipping Safari does the same, and a measurement that doesn't depend on the decoder.
+
+**Also:** stopping a gate mid-run left `packages/mcp/.wrangler-deploy-<pid>.jsonc` behind, which would fail the deploy's clean-tree check. The republishing test wrote it beside the real config and removed it only in a `finally`. temp.ts's `tempPath` now makes such a file temporary, removed with the folders however the process ends (`b7f3ec2f`).

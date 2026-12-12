@@ -71,11 +71,11 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 ## In flight
 
 **Live in production since 2026-12-10** (from `git log` on main through `eae674a2`; each change has its notebook entry):
-- **Out of voice minutes:** the player's "Captions only" pill and sheet, the account badge and menu row, the Account page's states, and Claude's one-time line; lines are voiced on the next open or play once minutes return (notebooks/costs.md).
+- **Out of voice minutes:** the player's "Captions only" pill and sheet, the account badge and menu row, the Account page's states, and Claude's one-time line; those lines are narrated when the owner asks, since 2026-12-11 (below; notebooks/costs.md).
 - **Narration waits for its voice:** the player waits on the server's word of each line instead of a 4-second timer, a stalled speech request fails after 20 s of silence, and Play during the wait plays at once with captions (notebooks/viewer.md).
 - **Pronunciation per occurrence:** `<say ipa="…" as="…">word</say>`, sent as quoted IPA on Eleven v4, with the story lexicon as the fallback (notebooks/foundations.md, the measurement).
 - **Fonts for the world's scripts** (#208), loaded only when a story writes in them, in browsers and on the server; number formatting (#195); Strands drawn partway (#204); Callouts that hold still and resolve crossings (#189, #190); warnings that name the cause (#192); component edits reaching earlier beats (#187); key props in the manual (#198); checks by id with a strict `"checked": true` (#185, #186).
-- **The site:** /changelog with 43 entries; /docs; the header with Add to AI as its button; security.txt; Download moved into Share; iPhone fullscreen; the terms' 14-day notice and refund of unused bought minutes.
+- **The site:** /changelog (50 entries by 2026-12-12); /docs; the header with Add to AI as its button; security.txt; Download moved into Share; iPhone fullscreen; the terms' 14-day notice and refund of unused bought minutes.
 - **The directory:** every tool annotated (read-only unless it changes or loses something the user has), scene_series split, and **`https://mcp.vizmode.ai/sandbox`**, the sandbox, the endpoint for Anthropic's Connectors Directory: it calls no third party (no ElevenLabs, no picture fetched by address), never generates speech, and plays narration already recorded with the full connector (notebooks/hosting.md, 2026-12-11; `/unvoiced` before it, which nothing used). The full server with narration stays the custom connector. The owner emailed mcp-review@anthropic.com about narration.
 - **Infrastructure:** CI split into six balanced shares (about 2½ minutes); tests leave no temporary folders (#184); every deploy goes through the CI gate or a stated `--skip-ci` reason.
 
@@ -98,12 +98,25 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
   - three viewer races load exposed (#210): a turn lost while a window connects, a turn a catch-up took away, a voice's word missed. The live e2e now passes 29/29 under heavy load.
 - **The changelog** gained four entries: curve labels, motion that speeds up and slows down, labels that arrive as they're named, arrows that leave a box side by side. `vizmode film --light` draws films in the light theme.
 
-**Running:**
-- #210's follow-up: whether the hosted socket path has the same races, and the `import-into` exit-code flake. #210 stays open until then.
-- #199: memoized renders, a slow-render warning, Raster colormap stops.
-- #214: a region crop that crashes resvg.
+**Live in production since 2026-12-11, through the day and into 2026-12-12** (from `git log --first-parent` on main, `1dcb0e64..92926a55`; the last deploy, `92926a55`, at 00:20:23 on 2026-12-12; each change has its notebook entry). Nothing is in flight.
+- **Editing a story through change sets** (PLAN.md, "Editing a story through change sets"; notebooks/authoring.md): `scene_beat` inserts (`{"before": slug, …}`), replaces, removes and moves beats, named by slugs, in one atomic call, with the seams quoted and unbounded undo. `scene_remove_beat` and `scene_reset` are folded in, and `scene_series_change` keeps only order and naming; a story joins or leaves a series by `{"story": {"series": …}}`. Tools were removed, so **the directory portal needs a re-sync** (the owner's step).
+- **Narration on request** (notebooks/costs.md, 2026-12-11): past lines are never voiced on their own. The owner narrates a story from its captions popover, at a shown cost; every line says why it has no narration; the "Narrate new beats" switch sits on the Account page alone, and the account menu is exactly as before it.
+- **A voice for each story**, from VizMode's own catalog (`packages/core/src/voices.ts`), Elise the default.
+- **`scene_open`** finds the person's own stories by session name, link or title words from any conversation; another person's private story is indistinguishable from a missing one (notebooks/hosting.md).
+- **The sandbox, `/sandbox`** (`/unvoiced` before, removed): no ElevenLabs, no picture fetched, base64 pictures and recorded narration still play.
+- **Drawing:** the standard Circuit (#201) with labels clear of a light's glow; fields whose zero is clear in both themes, memoized renders and a slow-render warning (#199); data components import (#200); regions that no longer crash the renderer (#214); drawings identical on x86-64 and Arm, with a CI lane (#168).
+- **Reliability:**
+  - the hosted socket's races (#210);
+  - one alarm for every concern of a Durable Object, the earliest winning (`packages/mcp/src/util/alarm.ts`): a view counted while the public alarm ran was put off to the day's end, and the poster pushed a story's whole alarm (notebooks/hosting.md, 2026-12-11);
+  - with-temp.ts's signal race;
+  - tests made load-proof: the voice gate (#215), the narration e2e's hold, the sandbox's audits, auth's tamper;
+  - a file a test writes in place is temporary (`tempPath`).
+- **The changelog** gained fields in both themes, narration when you choose, and circuits; the day's date stands level with its first entry.
 
-**Next:** #181 (helpers), #200 (data assets), the standard components (#201–#203, #205–#207), #161 (symbol glyphs), #168 (x86 golden hashes).
+**Known:**
+- **WebKit e2e on this Mac:** while the display sleeps, Playwright's webkit-2388 sends clicks off target, and `launchWebkit` falls back to webkit-2359 (notebooks/ci.md, 2026-12-11). On 2359 the browser-made video's audio is 2112 samples late, so `video.e2e.ts` "in WebKit" fails there: #216 (notebooks/ci.md, 2026-12-12).
+
+**Next:** #216 (the priming measurement), #181 (helpers), the standard components (#202, #203, #205–#207), #161 (symbol glyphs), #169 (a real-Safari lane), #105 (install links), and billing's #182 and #183.
 
 **The manual sits at its 45,000-character budget:** any addition must pay for itself, or move detail into guides.
 
@@ -156,12 +169,10 @@ Updated 2026-12-09, from `git log` on main (through `5b687cd`) and the notebooks
 The deployed commit is not recorded in the repo. Deploys go through the gate from a clean, pushed HEAD that passed CI.
 
 **Built, not merged or deployed:** `review import <session> --into <gallery id>` and `review series words <page>`, on branch `review-import-into` (notebooks/hosting.md, "Updating a curated story", 2026-12-09). It imports a local session as the new revision of a curated story, keeping its ids, votes, views, series, category, license and credit. The change goes through review as a person's published change does. `--dry-run` says what would change. It needs no migration or new class. It is the way to update the eight "How VizMode works" stories without new addresses. Their redrafts are on branch `how-vizmode-works-update`, not yet voiced.
-
-
-**Known:**
 - **WebKit e2e clicks** misplace while this Mac's display sleeps in a mirror set; tests press keys instead.
 
 **To do:**
+- **The directory portal:** re-sync it, since change sets removed `scene_remove_beat` and `scene_reset` and narrowed `scene_series_change` (the owner's step).
 - **Series' discretion eval:** run 2026-12-08 (`pnpm --filter @vizmode/mcp series-eval`, one run per model): Haiku, Sonnet and Opus each 4 of 4 expected, $4.88 in all. Haiku grouped the vaccines series but didn't say so. Report: `~/.vizmode/series-eval/2026-12-09T00-41-07-797Z/report.md`; notebooks/authoring.md.
 - **The review agent:** the Anthropic key, and a few mild but unambiguous unsuitable examples in `~/.config/vizmode/review-eval/` so the eval can measure false approvals; then `pnpm --filter @vizmode/mcp review-eval --yes`.
 - **macOS Safari:** allow remote automation (`sudo safaridriver --enable`) to verify #28 there.
@@ -178,4 +189,3 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 
 - **Committed** on `main`, pushed to `origin` (github.com/vizmode/vizmode).
 - **Local only:** `packages/host-cf/`, the first Cloudflare spike, ignored by git and outside the workspace; superseded by `packages/mcp`.
-- **Local only:** a backup branch of the history before the cleanup. It holds what the cleanup removed, so it must never be pushed.

@@ -243,3 +243,13 @@ One entry for #199, deployed in the batch of 13:11:09 (`cb677658`). The sandbox 
 **How the picture was made:** not by the hosted e2e but by a script of its own (scratchpad `changelog-shot.ts`): a local window on a real server in a scratch home, voiced by the e2e's fake voice behind a meter that runs out after the first line, so the beat's last two lines keep captions; then the minutes put back to 38 and the captions popover opened. An 800×450 window at 2x, dark then light.
 
 **Retaken the same day:** the first dark picture was taken at 0:00, while the scene was still writing its labels in, so "copy", "ribosome" and "acids" were half drawn. The light picture, taken second, already showed the story's end. The script now takes the player to the end with the scrubber's End and waits for its button to say Replay before it opens the popover; the dark picture is retaken that way, and the light one comes out byte for byte the same. The narration e2e's "narrate" state does the same before its picture (`atEnd`), so its shots never catch the scene mid-draw either.
+
+## Circuits, with current you can watch (2026-12-12)
+
+One entry for #201, dated by its deploy (`92926a55`, done at 00:20:23). The same deploy carried change sets (story editing), the account menu restored as it was, one alarm for every concern (views counted mid-alarm), the voice gate's tests, and two test fixes. None of those changes what someone watching a story sees, so they are left out.
+
+**How the picture was made:** the Circuit's own flashlight case (scratchpad `circuit-entry/flashlight.json`, from #201's `i201/beats/flash1.json`), committed in a scratch `VIZMODE_HOME` with main's CLI and drawn with `vizmode frame --width 1600 --at Open`, with and without `--light`, at `--param q=0.35` (script `circuit-entry/draw.ts`).
+- **Not #201's own pictures:** they were drawn before its last commit, which moved the charges.
+- **Why q = 0.35:** at the story's own reading, one charge sat on the switch's left post, which in a still reads as a filled post. At 0.35 both posts are clear, and a charge rides the closed blade.
+
+**Fixed on the way:** the lamp's label stood inside its own glow, where the label's halo carved an outline round each letter, dark in the dark theme and white in the light. A part that gives light now says how far its light reaches, and its label stands clear of that, lit or not (`663708ad`, with a test that fails on the old code).
