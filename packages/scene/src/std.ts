@@ -144,7 +144,7 @@ import { elementsOf, madeBy, makerOf } from "./element.ts";
 import type { Value } from "./expr.ts";
 import { evaluate as evalExpr, formatNumber, parse } from "./expr.ts";
 import type { Box as Extent, Vec } from "./geometry.ts";
-import { besideLine, boxHeight, boxWidth } from "./geometry.ts";
+import { besideLine, boxHeight, boxWidth, union } from "./geometry.ts";
 import type { Path } from "./path.ts";
 import * as P from "./path.ts";
 import type { OverContext, PlotCurve, PlotSpace } from "./plotting.ts";
@@ -1447,10 +1447,14 @@ const KAPPA = 0.5523;
 
 const Brace = component({
   describe:
-    'A curly brace along one side of a node or a part of one, with a label beyond its tip, as a lecture marks a term. {"to": "eq.w", "label": "weights ≥ 0"} sets a brace under the TeX term keyed w. side: "below" (default), "above", "left" or "right". A label in dollars is TeX: "$w_i \\\\ge 0$". It reads where its term is, so it follows the term when the formula changes. Takes no place: it draws where its term is.',
+    'A curly brace along one side of a node or a part of one, with a label beyond its tip, as a lecture marks a term. {"to": "eq.w", "label": "weights ≥ 0"} sets a brace under the TeX term keyed w; a list, {"to": ["row.a", "row.c"]}, spans them all. side: "below" (default), "above", "left" or "right". A label in dollars is TeX: "$w_i \\\\ge 0$". It reads where its term is, so it follows the term when the formula changes. Takes no place: it draws where its term is.',
   props: z.object({
-    /** What the brace spans: "node.part" (a TeX term, a keyed element) or a node. */
-    to: z.string(),
+    /**
+     * What the brace spans: "node.part" (a TeX term, a keyed element) or
+     * a node, or a list of them, spanned together, as the items of a
+     * Row or the cells of a table's column.
+     */
+    to: z.union([z.string(), z.array(z.string()).min(1)]),
     label: z.string().optional(),
     side: z.enum(["below", "above", "left", "right"]).default("below"),
     color: colorSchema.default("ink"),
@@ -1460,18 +1464,25 @@ const Brace = component({
   }),
   nodeProps: ["to"],
   render: (p, ctx) => {
-    const { node, part } = splitPart(p.to);
-    const info = ctx.nodeInfo(node);
-    if (info === undefined) {
-      // The evaluator has already reported the name as missing.
-      return null;
+    let b: Extent | undefined;
+    for (const name of typeof p.to === "string" ? [p.to] : p.to) {
+      const { node, part } = splitPart(name);
+      const info = ctx.nodeInfo(node);
+      if (info === undefined) {
+        // The evaluator has already reported the name as missing.
+        return null;
+      }
+      const box = part === undefined ? info.box : info.parts[part];
+      if (box === undefined) {
+        throw new RenderError(
+          `"${name}" is a point, and a brace spans a box: name a TeX term, a keyed element or a node`,
+          "to",
+        );
+      }
+      b = b === undefined ? box : union(b, box);
     }
-    const b = part === undefined ? info.box : info.parts[part];
     if (b === undefined) {
-      throw new RenderError(
-        `"${p.to}" is a point, and a brace spans a box: name a TeX term, a keyed element or a node`,
-        "to",
-      );
+      return null;
     }
     // Drawn in a frame along the side: u runs along it, v outward. The
     // brace's arms touch v = 0 and its tip stands out to v = 2d.
@@ -1815,6 +1826,11 @@ const boxProps = z.object({
   size: z.number().positive().default(0.38),
   pad: z.number().nonnegative().default(0.3),
   radius: z.number().nonnegative().default(0.12),
+  /**
+   * "cylinder" draws it as a drum seen a little from above, the shape
+   * diagrams give a database or a store, its text on the front.
+   */
+  shape: z.enum(["rounded", "cylinder"]).default("rounded"),
 });
 
 /** A caption's size, as a fraction of its label's. */
@@ -1961,22 +1977,59 @@ function boxLayout(
 
 const Box = component({
   describe:
-    "A rounded box, sized to its label unless width and height are given. With a width, a long label wraps to fit it, and the box grows taller unless height is given. caption adds a smaller second line under the label, such as a source path under a module's name. Anchors: in (left middle) and out (right middle).",
+    'A rounded box, sized to its label unless width and height are given. With a width, a long label wraps and the box grows taller, unless height is given. caption adds a smaller second line, such as a source path. shape "cylinder" is a database\'s drum. Anchors: in (left middle) and out (right middle).',
   props: boxProps,
   fixes: { sizes: { label: "size", caption: "size" } },
   render: (p, ctx) => {
     const { w, h, texts } = boxLayout(p, ctx, true);
     const fill = p.fill ?? mix(p.color, PALETTE.background!, 0.82);
+    if (p.shape === "cylinder") {
+      const c = cylinderOf(p, w, h);
+      return [
+        path(c.body, { key: "box", stroke: p.color, fill }),
+        path(c.lid, { key: "lid", stroke: p.color, fill: null }),
+        ...texts.map((t) => ({
+          ...t,
+          at: [t.at![0], t.at![1] + c.front] as Vec,
+        })),
+      ];
+    }
     return [
       rect(w, h, { key: "box", radius: p.radius, color: p.color, fill }),
       ...texts,
     ];
   },
   anchors: (p, ctx) => {
-    const { w } = boxLayout(p, ctx);
-    return { in: [-w / 2, 0], out: [w / 2, 0] };
+    const { w, h } = boxLayout(p, ctx);
+    const y = p.shape === "cylinder" ? cylinderOf(p, w, h).front : 0;
+    return { in: [-w / 2, y], out: [w / 2, y] };
   },
 });
+
+/**
+ * A Box drawn as a drum: its outline (the sides, the bottom's curve and
+ * the top's far rim), the lid's whole rim, and where the middle of its
+ * front is, which its text and anchors sit on. A height given is the
+ * whole drum's; otherwise the drum is the box's height plus its lid and
+ * the bottom's curve, so the text keeps the room a box gives it.
+ */
+function cylinderOf(
+  p: z.infer<typeof boxProps>,
+  w: number,
+  h: number,
+): { body: P.Path; lid: P.Path; front: number } {
+  const ry = Math.min(0.25, Math.max(0.08, 0.1 * w));
+  const H = p.height ?? h + 2 * ry;
+  const top = H / 2 - ry;
+  const bottom = -H / 2 + ry;
+  const body = new P.PathBuilder();
+  P.arcSegments(body, 0, top, w / 2, ry, 0, Math.PI, true);
+  P.arcSegments(body, 0, bottom, w / 2, ry, Math.PI, 2 * Math.PI, false);
+  const lid = new P.PathBuilder();
+  P.arcSegments(lid, 0, top, w / 2, ry, 0, 2 * Math.PI, true);
+  // The front runs from the lid's near rim down to the bottom's curve.
+  return { body: body.close().build(), lid: lid.close().build(), front: -ry };
+}
 
 const Shape = component({
   describe:

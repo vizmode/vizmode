@@ -2104,7 +2104,9 @@ export function flowPacket(
   if (total === 0) {
     return [];
   }
-  let at = p * total;
+  // A packet lost stops where it is lost, and fades there.
+  const lost = step.lost;
+  let at = (lost === undefined ? p : Math.min(p, lost)) * total;
   let point: Vec | null = null;
   for (const x of legs) {
     if (at <= x.length || x === legs.at(-1)) {
@@ -2116,7 +2118,10 @@ export function flowPacket(
   if (point === null) {
     return [];
   }
-  const fade = Math.min(1, p * 10, (1 - p) * 10);
+  const fade =
+    lost === undefined || p <= lost
+      ? Math.min(1, p * 10, lost === undefined ? (1 - p) * 10 : 1)
+      : Math.max(0, 1 - (p - lost) / (1 - lost));
   const owner = splitPart(ids[0]!).node;
   if (step.label !== undefined) {
     const m = translate(point[0], point[1]);
