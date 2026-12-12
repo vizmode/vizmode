@@ -1,6 +1,6 @@
 ---
 title: "Narration when you choose"
-date: 2026-12-11T18:00:00-08:00
+date: 2026-12-11T21:45:26-08:00
 shots:
   - src: "./img/narrate-on-request.png"
     light: "./img/narrate-on-request-light.png"
