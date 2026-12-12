@@ -563,14 +563,24 @@ async function primingOf(): Promise<number> {
     click.close();
     await answered(encoder.flush());
     encoder.close();
-    if (config?.description === undefined) {
+    if (config === undefined) {
       return 0;
     }
-    const given = bytesOf(config.description);
-    const carried = audioSpecificConfig(given);
-    const descriptions = sameBytes(carried, given) ? [given] : [carried, given];
-    for (const description of descriptions) {
-      const trip = await roundTrip(chunks, { ...config, description }, at);
+    // An encoder that gives no description has its frames read as they
+    // are; one that does, by the config the file carries first.
+    const tries: AudioDecoderConfig[] = [];
+    if (config.description === undefined) {
+      tries.push(config);
+    } else {
+      const given = bytesOf(config.description);
+      const carried = audioSpecificConfig(given);
+      tries.push({ ...config, description: carried });
+      if (!sameBytes(carried, given)) {
+        tries.push({ ...config, description: given });
+      }
+    }
+    for (const tried of tries) {
+      const trip = await roundTrip(chunks, tried, at);
       const priming = trip === null ? null : primingFrom(trip);
       if (priming !== null) {
         return priming;
