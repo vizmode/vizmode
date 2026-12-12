@@ -591,7 +591,6 @@ void suite(
         );
         for (const [tool, args] of [
           ["scene_get", { session: adas }],
-          ["scene_open", { session: adas }],
           ["scene_beat", { ...BEAT, session: adas }],
           ["scene_view_state", { session: adas }],
         ] as const) {
@@ -600,6 +599,16 @@ void suite(
           assert.match(r.text, /no explainer of yours is named/);
           assert.doesNotMatch(r.text, /Two dots/);
         }
+        // scene_open searches Eve's own stories alone (an earlier test
+        // gave her one called "Two dots"), and answers Ada's name as it
+        // answers a name of nothing.
+        const opened = await call(eve.client, "scene_open", { session: adas });
+        const nothing = await call(eve.client, "scene_open", {
+          session: "20991231-000000-deadbeef",
+        });
+        assert.equal(opened.isError, true, opened.text);
+        assert.equal(opened.text, nothing.text);
+        assert.ok(!opened.text.includes(adas), opened.text);
         // Eve's viewer, signed in as Eve.
         await signInThroughStandin(eve.browser, `${MCP}/`, "eve@example.com");
         assert.notEqual(

@@ -166,15 +166,15 @@ function pageShareOf(
 }
 
 /**
- * The owner's minutes sheet and Account page, by the page around the
- * frame: on a phone it opens the sheet itself, as it does Share's, and
- * "Get more minutes" goes to Account in its own tab.
+ * The owner's captions popover and Account page, by the page around the
+ * frame: on a phone it opens the popover as its own sheet, as it does
+ * Share's, and "Get more minutes" goes to Account.
  */
-function pageMinutesOf(
+function pageCaptionsOf(
   relay: RelaySource,
-): NonNullable<ViewerOptions["pageMinutes"]> {
+): NonNullable<ViewerOptions["pageCaptions"]> {
   return {
-    open: (at) => relay.minutes(at),
+    open: (at, view, onCaptions) => relay.captions(at, view, onCaptions),
     account: () => relay.account(),
   };
 }
@@ -374,9 +374,9 @@ function startRelayed(q: URLSearchParams): void {
     // by a page without one, it opens the story's page on the site,
     // which the page around this frame allows.
     pageShare: pageShareOf(relay),
-    // The owner's minutes: the page opens the sheet on a phone, and
-    // goes to Account.
-    pageMinutes: pageMinutesOf(relay),
+    // The owner's captions popover: the page opens it as its sheet on a
+    // phone, and goes to Account.
+    pageCaptions: pageCaptionsOf(relay),
     ...shareFor(siteOf(server), session),
   });
 }

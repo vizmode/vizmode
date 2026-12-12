@@ -307,6 +307,9 @@ export class LocalServer {
           // not live here voices none.
           speaking: live?.session.speaking() ?? [],
           ...(live === undefined ? {} : { seq: live.channel.seq }),
+          // The story's narration, for its player's captions button: a
+          // live session's, whose server can narrate it on request.
+          ...(live === undefined ? {} : { voice: live.session.voice() }),
           // Not "build", which views made before they could tell what
           // they can't draw take as reason enough to warn.
           ...(viewerBuild() === undefined
@@ -320,6 +323,27 @@ export class LocalServer {
             : { description: now.description }),
         }),
       );
+      return;
+    }
+    if ((m = /^\/api\/sessions\/([\w-]+)\/narrate$/.exec(p)) !== null) {
+      // The owner asked, from the player, to narrate the story: only by
+      // POST, from this server's own page (refused, above).
+      if (req.method !== "POST") {
+        res.writeHead(405, { "content-type": "text/plain", allow: "POST" });
+        res.end("narration is asked for with POST");
+        return;
+      }
+      const session = await this.#session(m[1]!);
+      if (session === null) {
+        res.writeHead(404, { "content-type": "text/plain" });
+        res.end(`no session ${m[1]!}`);
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      });
+      res.end(JSON.stringify({ voice: session.narrateStory().voice }));
       return;
     }
     if ((m = /^\/api\/sessions\/([\w-]+)\/export\.html$/.exec(p)) !== null) {

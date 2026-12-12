@@ -62,6 +62,14 @@ export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
   scene_view_chunk: READS,
   scene_view_event: READS,
   scene_view_report: READS,
+  // The owner's own request to narrate their story, from their view:
+  // it spends their voice minutes and asks the voice, once however
+  // often it is asked.
+  scene_view_narrate: {
+    ...WRITES,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
   scene_view_sharing: READS,
   scene_view_embed: READS,
   scene_view_site_link: READS,

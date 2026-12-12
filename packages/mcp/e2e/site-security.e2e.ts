@@ -12,7 +12,9 @@
  *   leaves out; Chromium's own cross-site form proves the same, and
  *   another site can't frame a page of the site's but the embed page.
  * - Another person, or no one, finds nothing of a private story or
- *   series: not its page, data, download, pictures, card or player.
+ *   series: not its page, data, download, pictures, card or player,
+ *   and every address of it answers them byte for byte as an id that
+ *   names nothing does, so not even that it exists.
  * - The webhook takes only Stripe's signed, fresh events, each once,
  *   and a pack's price is the server's: no pack but those offered,
  *   no ceiling past the most allowed.
@@ -519,6 +521,207 @@ void suite(
         )
       ).json()) as { ok: boolean };
       assert.equal(vote.ok, false, "no vote on a story Bob can't see");
+    });
+
+    void test("a private story or series answers anyone else exactly as an id that names nothing", async () => {
+      const created = (await (
+        await post(
+          ada.browser,
+          "/mine/series",
+          { action: "create", title: "Ada's unseen series", story: story.id },
+          own,
+        )
+      ).json()) as SeriesOutcome;
+      assert.ok(created.ok, JSON.stringify(created));
+      // Ids of the same shapes that name nothing: a page's, a series
+      // page's (both 16 random bytes), and a story's own (its moment
+      // and four random bytes).
+      const real = {
+        page: story.page,
+        id: story.id,
+        series: created.series.page,
+      };
+      const none = {
+        page: randomBytes(16).toString("base64url"),
+        id: `${story.id.slice(0, -8)}${randomBytes(4).toString("hex")}`,
+        series: randomBytes(16).toString("base64url"),
+      };
+      type Ids = typeof real;
+      // The addresses are real ones: Ada's own reach her story.
+      for (const [path, status] of [
+        [`/story/${real.page}`, 200],
+        [`/story/${real.page}/story.json`, 200],
+        [`/s/${real.id}`, 302],
+        [`/api/sessions/${real.id}`, 200],
+        [`/series/${real.series}`, 200],
+      ] as const) {
+        const r = await ada.browser.request(`${SITE}${path}`);
+        await r.body?.cancel();
+        assert.equal(r.status, status, `Ada: ${path}`);
+      }
+      const gets = (i: Ids): string[] => [
+        `/story/${i.page}`,
+        `/story/${i.page}?share`,
+        `/story/${i.page}/story.json`,
+        `/story/${i.page}/export`,
+        `/story/${i.page}/poster.png`,
+        `/story/${i.page}/poster-light.png`,
+        `/story/${i.page}/card.png`,
+        `/story/${i.page}/assets/audio/a.mp3`,
+        `/story/${i.page}/r/1/story.json`,
+        `/story/${i.page}/r/1/fork.json`,
+        `/story/${i.page}/r/1/poster.png`,
+        `/story/${i.page}/r/1/card.png`,
+        `/story/${i.page}/r/1/assets/audio/a.mp3`,
+        `/shared/${i.page}`,
+        `/shared/${i.page}/story.json`,
+        `/shared/${i.page}/fork.json`,
+        `/shared/${i.page}/poster.png`,
+        `/shared/${i.page}/poster-light.png`,
+        `/shared/${i.page}/card.png`,
+        `/shared/${i.page}/assets/audio/a.mp3`,
+        `/embed/${i.page}`,
+        `/gallery/${i.page}`,
+        `/gallery/${i.page}/fork.json`,
+        `/gallery/${i.page}/poster.png`,
+        `/oembed?url=${encodeURIComponent(`${SITE}/story/${i.page}`)}`,
+        `/oembed?url=${encodeURIComponent(`${SITE}/embed/${i.page}`)}`,
+        `/s/${i.id}`,
+        `/s/${i.id}?beat=b1`,
+        `/mine/${i.id}`,
+        `/mine/${i.id}?share`,
+        `/mine/${i.id}/poster.png`,
+        `/mine/${i.id}/poster-light.png`,
+        `/api/sessions/${i.id}`,
+        `/api/sessions/${i.id}/live`,
+        `/api/sessions/${i.id}/export.html`,
+        `/api/sessions/${i.id}/export.mp4`,
+        `/api/sessions/${i.id}/poster.png`,
+        `/api/sessions/${i.id}/assets/audio/a.mp3`,
+        `/series/${i.series}`,
+        `/series/${i.series}/card.png`,
+        `/mine/series/${i.series}`,
+      ];
+      const posts = (i: Ids): [string, Record<string, string>][] => [
+        [`/story/${i.page}/vote`, { vote: "up" }],
+        [`/story/${i.page}/view`, {}],
+        [`/mine/${i.id}`, { action: "share" }],
+        [`/mine/${i.id}`, { action: "details", title: "Pwned" }],
+        [`/mine/${i.id}`, { action: "delete" }],
+        [`/mine/series/${i.series}`, { action: "details", title: "Pwned" }],
+        [`/mine/series/${i.series}`, { action: "add", story: i.id }],
+        ["/mine/series", { action: "create", title: "Bob's", story: i.id }],
+      ];
+      /**
+       * What a response says, with the asked ids written as their kind,
+       * so an answer that only repeats the address asked compares equal:
+       * its status, the headers a client acts on, and its body.
+       */
+      const said = async (r: Response, i: Ids): Promise<string> => {
+        const plain = (text: string) =>
+          text
+            .replaceAll(i.page, "<page>")
+            .replaceAll(encodeURIComponent(i.page), "<page>")
+            .replaceAll(i.id, "<id>")
+            .replaceAll(encodeURIComponent(i.id), "<id>")
+            .replaceAll(i.series, "<series>")
+            // A new series of Bob's, made empty, has an id of its own.
+            .replace(/"page":"[\w-]{22}"/g, '"page":"<new>"')
+            // A server island's id and address are made afresh for
+            // every page drawn, whatever it shows.
+            .replace(
+              /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
+              "<island>",
+            )
+            .replace(/(\/_server-islands\/\w+\?e=)[^&"]+/g, "$1<sealed>");
+        const headers = [
+          "location",
+          "content-type",
+          "cache-control",
+          "vary",
+          "content-disposition",
+          "www-authenticate",
+        ]
+          .map((h) => `${h}: ${plain(r.headers.get(h) ?? "-")}`)
+          .join("\n");
+        return `${r.status}\n${headers}\n\n${plain(await r.text())}`;
+      };
+      /** Where two answers first part, with a little of each around it. */
+      const parting = (a: string, b: string): string => {
+        let at = 0;
+        while (at < a.length && a[at] === b[at]) {
+          at++;
+        }
+        const from = Math.max(0, at - 80);
+        return `\n  private: …${a.slice(from, at + 120)}\n  missing: …${b.slice(from, at + 120)}`;
+      };
+      const differences: string[] = [];
+      const stranger = new Browser(s.fetch);
+      for (const [who, name] of [
+        [bob.browser, "Bob"],
+        [stranger, "no one"],
+      ] as const) {
+        const answer = async (i: Ids, accept?: string) => {
+          const out: string[] = [];
+          for (const path of gets(i)) {
+            const r = await who.request(`${SITE}${path}`, {
+              ...(accept === undefined ? {} : { headers: { accept } }),
+            });
+            out.push(await said(r, i));
+          }
+          for (const [path, fields] of posts(i)) {
+            out.push(await said(await post(who, path, fields, own), i));
+          }
+          return out;
+        };
+        for (const accept of [undefined, "application/json"]) {
+          const privately = await answer(real, accept);
+          const missing = await answer(none, accept);
+          const all = [
+            ...gets(real),
+            ...posts(real).map(([p, f]) => `POST ${p} ${JSON.stringify(f)}`),
+          ];
+          for (const [n, path] of all.entries()) {
+            if (privately[n] !== missing[n]) {
+              differences.push(
+                `${name}, ${accept ?? "any"}: ${path}${parting(privately[n]!, missing[n]!)}`,
+              );
+            }
+          }
+        }
+      }
+      assert.deepEqual(differences, []);
+      // Shared, a series holding only her private story still shows no
+      // one anything of it: it is as one that was never there.
+      const shared = (await (
+        await post(
+          ada.browser,
+          `/mine/series/${real.series}`,
+          { action: "share" },
+          own,
+        )
+      ).json()) as SeriesOutcome;
+      assert.ok(shared.ok, JSON.stringify(shared));
+      for (const [who, name] of [
+        [bob.browser, "Bob"],
+        [stranger, "no one"],
+      ] as const) {
+        for (const path of [
+          (i: Ids) => `/series/${i.series}`,
+          (i: Ids) => `/series/${i.series}/card.png`,
+        ]) {
+          const privately = await said(
+            await who.request(`${SITE}${path(real)}`),
+            real,
+          );
+          const missing = await said(
+            await who.request(`${SITE}${path(none)}`),
+            none,
+          );
+          assert.equal(privately, missing, `${name}: shared ${path(real)}`);
+        }
+      }
+      assert.deepEqual(refused(s.server), []);
     });
 
     void test("the webhook takes only Stripe's signed, fresh events, each once", async () => {

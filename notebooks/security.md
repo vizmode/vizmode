@@ -1081,3 +1081,28 @@ The change is in `hosting.md`, "Pictures from files, from data, and scene_pictur
 - **The Worker's body cap.** The Worker reads up to `MAX_PICTURE_BODY` (about 11.9 MB) only to see whether the request is a single scene_picture call; anything else over 1 MB is refused as before. `MCP_LIMIT` bounds how often a person can send one.
 - **Per person.** Every fetch, on each call that gives the address, and every new picture given as data counts against `picture`, 600 an hour. That bounds the bytes one account can make the service fetch or store this way to about 4.8 GB an hour. A picture given as data that the story holds already, or one refused before it is fetched or stored, costs nothing.
 - **Identity is kept.** A name a committed beat shows is never given another picture. A file that changed, or data stored under a taken digest name, goes under a new name.
+
+## Another person's private story is never acknowledged (2026-12-11)
+
+The user's rule: another person's private story must never be exposed, not even acknowledged as existing. Only their shared or published stories may be copied or acknowledged. An address, id or name of someone else's private story gets exactly what one that names nothing gets.
+
+**The audit, by path.** Every answer was compared byte for byte, for Bob signed in and for a stranger signed out, between Ada's private story (or series) and an id of the same shape that names nothing. Ids that only repeat the address asked were written as their kind first, and so were a server island's id and sealed address, which Astro makes afresh for every page drawn.
+- **The site's story pages and their bytes, by page id.** `/story/<page>` (with `?share`), `story.json`, `export`, `poster.png`, `poster-light.png`, `card.png`, `assets/<key>`, and `r/<revision>/` beneath it (`story.json`, `fork.json`, `poster.png`, `card.png`, `assets/<key>`). Also `/shared/<page>` and everything beneath it, `/embed/<page>`, `/gallery/<id>` with its `fork.json` and poster, and `/oembed` for a story's and an embed's address. Identical. Each, plain and asking for JSON.
+- **The owner's addresses, by the story's own id.** `/s/<id>` (with `?beat`), `/mine/<id>` (with `?share`), its posters, and the viewer API `/api/sessions/<id>`, `/live`, `export.html`, `export.mp4`, `poster.png`, `assets/<key>`. Identical.
+- **Posts.** A vote, a view, and Share, Edit details and Delete on `/mine/<id>`. Edit details and adding a story on `/mine/series/<page>`, and making a series with Ada's story in it. Identical: each is refused alike, and a series Bob makes holds nothing of hers.
+- **Series.** `/series/<page>`, its card and `/mine/series/<page>`, private and then shared while it holds only her private story. Identical: a series shows others only the stories they could see anyway (`visibleOf`), and one with none is not found.
+- **MCP tools naming her story as `session`.** scene_get, scene_beat, scene_check, scene_export, scene_frame, scene_library, every scene_view_* tool, and scene_new with `library`. Identical: the Worker answers "no explainer of yours is named …" from Bob's own studio, and its `deleted` check reads only his.
+- **scene_new `from`, by every link to her private story.** The bare page id, `/story/<page>` (with a query and a fragment), `/shared/`, `/embed/`, `/gallery/`, `/s/<id>` and `/mine/<id>`. Identical: a page that is not shared and not published is "no story is shared at that link", as one that never was. The lookup does the same D1 read either way, and nothing more. A local server copies through `/shared/<page>/fork.json`, which is identical, so its refusal is too.
+- **scene_series and scene_series_change, naming her series** by its id or its link. Identical: `seriesKeeper` takes a page id only for a series of the caller's studio, and otherwise looks for a title among the caller's own.
+- **Readouts that name other stories.**
+  - Series listings name stories through the caller's own studio (`storyTitles`).
+  - A copy's credit to its original (`creditedOriginal`) names it only while it is in the gallery or was copied under a license. The credit was recorded when the original was shared or published.
+  - A copy's own readout ("copied from …") is its owner's record of what they copied while it was shared.
+- **Assets by key.** `scene_view_asset` serves only keys the story's own record names (`guardingAssets`), and answers "no asset <key>" otherwise.
+- **The MCP Worker's own viewer paths.** In production, `/s/*` and `/api/*` are a 308 to the same path on the app, whatever the id. In local development, `#viewer` answers "no such explainer" from the person's own studio.
+
+**Result.** No leak was found, so nothing in the code changed. Two tests keep it so:
+- site-security.e2e.ts, "a private story or series answers anyone else exactly as an id that names nothing", covers the site.
+- security.test.ts, "another person's private story or series answers every tool exactly as a name that names nothing", covers MCP.
+
+scene_open's own resolution of links and title words is in `hosting.md`.

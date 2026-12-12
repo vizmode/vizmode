@@ -65,6 +65,9 @@ interface ExplainerNote {
   readonly categoryChosen: boolean;
   /** Whether every line of narration has its audio. */
   readonly voiced: boolean;
+  /** Its lines, and of them those narrated (with audio). */
+  readonly lines: number;
+  readonly narrated: number;
   /**
    * What it says first, which stands in for a title it lacks: its first
    * line of narration, trimmed (core's openingOf); '' for a
@@ -82,6 +85,12 @@ interface ExplainerVal extends ExplainerRef {
   readonly categoryChosen: boolean;
   /** Null for a story listed before its studio was told. */
   readonly voiced: boolean | null;
+  /**
+   * Its lines and those narrated; null for a story listed before its
+   * studio was told them (migration 0009), until its story next says.
+   */
+  readonly lines: number | null;
+  readonly narrated: number | null;
   /**
    * ExplainerNote's; null for a story listed before its studio was
    * told it, until its story next says.
@@ -106,6 +115,8 @@ interface ExplainerRow extends ExplainerRef {
   readonly categoryChosen: number | null;
   readonly voiced: number | null;
   readonly opening: string | null;
+  readonly lines: number | null;
+  readonly narrated: number | null;
   readonly createdAt: number;
   readonly updatedAt: number;
   readonly listedAt: number | null;

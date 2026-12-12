@@ -223,16 +223,17 @@ export function voiceMinutes(m: Minutes, site: string): VoiceMinutes {
 const MINUTES_FRESH_MS = 5000;
 
 /**
- * How long a refusal until next month holds voice back in the story
- * before it asks again, as opening or playing it does: minutes bought
- * may let it voice before then.
+ * How long a refusal for want of minutes, or with narration off, holds
+ * new beats back in the story before the next beat asks again: minutes
+ * bought, or narration turned back on, may let it voice before then.
  */
 export const RECHECK_MS = 5 * 60 * 1000;
 
 /**
- * A pause that ends within this is waited out by the story's alarm,
- * which then voices the lines it left with captions (narration-ops.ts);
- * a longer one, by opening or playing the story after it.
+ * A pause for the hourly limit that ends within this is waited out by
+ * the story's alarm, which then voices the lines it left with captions
+ * (narration-ops.ts). Lines left for want of minutes, or with narration
+ * off, are never voiced so: only when the owner asks.
  */
 export const HEAL_WITHIN_MS = 60 * 60 * 1000;
 
@@ -244,10 +245,12 @@ export const HEAL_WITHIN_MS = 60 * 60 * 1000;
  *
  * A refusal holds new lines back with captions while it stands: until
  * the hour's limit has room, when the story's alarm voices them; or,
- * for minutes, until it is asked again, after RECHECK_MS, as the story
- * is opened or played (core's revoice), or sooner once the person's
- * minutes, read afresh as a view opens or the story is played
- * (`refresh`, `recheck`), are no longer out.
+ * for minutes or with narration off, until the next beat asks again,
+ * after RECHECK_MS, or sooner once the person's minutes, read afresh as
+ * a view opens (`refresh`), are no longer out, or narration is on. The
+ * lines a refusal for minutes or with narration off left are kept so
+ * (core's Unnarrated), and voiced only when the owner asks, which
+ * their "Narrate new beats" does not hold back (`asked`).
  *
  * It also keeps where those minutes stand, as the latest admission or
  * read left them, for the owner's player (`minutes`, core's
@@ -266,11 +269,18 @@ export function speechMeter(
   let reading: Promise<void> | undefined;
   // What the readout last said of voice, so it is said once.
   let told: string | undefined;
+  // Whether the readout said narration is off, since it was last on:
+  // said once, however many beats it holds back.
+  let offSaid = false;
   const learned = (minutes: Minutes) => {
     known = { minutes, at: Date.now() };
-    // Minutes refilled or bought since a pause for want of them began:
-    // it no longer stands, and the next opening or play voices.
-    if (minutes.left > 0 && latest?.refusal.reason === "minutes") {
+    // Minutes refilled or bought since a pause for want of them began,
+    // or narration turned back on: it no longer stands, and the next
+    // beat is voiced.
+    if (
+      (minutes.left > 0 && latest?.refusal.reason === "minutes") ||
+      (minutes.narrateNew && latest?.refusal.reason === "off")
+    ) {
       latest = undefined;
     }
   };
@@ -300,18 +310,29 @@ export function speechMeter(
     return until > now ? r : undefined;
   };
   return {
-    async admit(characters: number): Promise<SpeechGrant> {
+    async admit(characters, options): Promise<SpeechGrant> {
+      const asked = options?.asked === true;
       const admitted = await admit(access, {
         kind: "voice",
         amount: characters,
+        ...(asked ? { asked: true } : {}),
       });
       const now = Date.now();
-      latest =
-        admitted.refusal === null
-          ? undefined
-          : { refusal: admitted.refusal, at: now };
-      const until = admitted.refusal?.until;
-      if (until !== undefined && until - now <= HEAL_WITHIN_MS) {
+      const refusal = admitted.refusal;
+      // A request the owner made says nothing of new beats: narration
+      // off holds them back still.
+      if (refusal !== null || !asked || latest?.refusal.reason !== "off") {
+        latest = refusal === null ? undefined : { refusal, at: now };
+      }
+      if (refusal?.reason !== "off" && !asked) {
+        offSaid = false;
+      }
+      const until = refusal?.until;
+      if (
+        refusal?.reason === "rate" &&
+        until !== undefined &&
+        until - now <= HEAL_WITHIN_MS
+      ) {
         // The lines it leaves with captions are voiced once it ends.
         NarrationOps.later(
           { context: access.context },
@@ -327,8 +348,17 @@ export function speechMeter(
         known = { minutes: admitted.minutes, at: Date.now() };
       }
       const hold = admitted.hold;
+      const held =
+        refusal === null
+          ? undefined
+          : refusal.reason === "minutes"
+            ? ("out" as const)
+            : refusal.reason === "off"
+              ? ("off" as const)
+              : ("failed" as const);
       return {
         characters: admitted.granted,
+        ...(held === undefined ? {} : { held }),
         voiced: (n) => record(access, "voice", n, hold),
         done: () => {
           if (hold !== null) {
@@ -340,7 +370,15 @@ export function speechMeter(
     },
     note() {
       const now = Date.now();
-      const said = voiceNote(told, standing(), left, site, now, known?.minutes);
+      const refusal = standing();
+      if (refusal?.reason === "off") {
+        // Said once, since narration was last on.
+        if (offSaid) {
+          return undefined;
+        }
+        offSaid = true;
+      }
+      const said = voiceNote(told, refusal, left, site, now, known?.minutes);
       told = said.told;
       return said.text;
     },
@@ -349,14 +387,6 @@ export function speechMeter(
     minutes: () =>
       known === undefined ? undefined : voiceMinutes(known.minutes, site),
     refresh,
-    // A play asks again while a pause for want of minutes stands: some
-    // may have been bought or refilled since (learned lifts it).
-    recheck: async () => {
-      if (latest?.refusal.reason === "minutes") {
-        known = undefined;
-        await refresh();
-      }
-    },
   };
 }
 

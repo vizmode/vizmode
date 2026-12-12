@@ -469,6 +469,13 @@ export class SiteRpc
     });
   }
 
+  async setNarrateNew(personId: string, on: boolean): Promise<CreditsView> {
+    return this.#env.AUTH.setNarrateNew(
+      this.#person(personId),
+      (on as unknown) === true,
+    );
+  }
+
   async forgetBilling(
     personId: string,
   ): Promise<{ readonly customer: boolean }> {

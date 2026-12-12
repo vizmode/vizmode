@@ -2106,3 +2106,82 @@ Not reached from an MCP call: sign-in with Google or GitHub, and a work account'
 - **`viewer/test/minutes.test.ts`:** the pill's sheet, and `hasCaptionedLine`. **`auth/test/resource.test.ts`:** `/sandbox` is named exactly.
 - **`mcp/e2e/sandbox.e2e.ts`** (was `unvoiced.e2e.ts`): the pill, the sheet and its button in Claude's host harness, Chromium and WebKit, desktop and phone, light and dark, axe clean.
 - **The whole run** (local; nothing deployed or pushed): `pnpm build`, `check` and `lint` exit 0. `pnpm test`: 3,540 tests, 3,538 pass and 1 skipped; the one failure was host-local's images.test.ts matching the old words "this server fetches no pictures", now updated, 13 of 13 alone. The hosted e2e: 65 tests, 64 pass; voice-minutes' "a grant standing in for a purchase" timed out waiting 5 s for a player's "Voicing" pill under the full run's load, and passed alone, 6 of 6. The app e2e: 30 of 30. The production deploy's dry run bundles all three Workers.
+
+## Narration latency after the voice gate: no regression found (2026-12-10)
+
+*Measured and written on 2026-12-10 on its own branch, and landed here on 2026-12-11, when a cleanup found it had never been merged.*
+
+**The report**, the user's words: "I generated a story about an hour ago that twice I ran into unvoiced beat delays, which was a bit unusual because I feel like I never used to encounter any delays… please make sure that your changes to how we access ElevenLabs hasn't adversely affected latency of voice generations."
+
+**What production recorded.** Workers Logs can't be read with wrangler's token (the observability query answers Forbidden), so the evidence is Cloudflare's GraphQL analytics, with Durable Object invocations by object at one-second resolution and their wall times, plus R2's `last_modified` on each line's audio, to the millisecond.
+
+- **The stories.** No audio was stored between 10:00 and 18:17 PST. The person's two stories that evening ran on the code deployed at 16:36 PST, which includes the gate, voice minutes and `/unvoiced`. They were `20261211-021706-acdb144d` (18:17 to 18:23, 39 lines) and `20261211-023637-5a5cd3fe` (18:36 to 18:47, 42 lines), and they did not overlap. The stories ran in IAD and EWR, the VoiceDomain in IAD, the person's object in vizmode-auth in SJC, and the `vizmode-media` bucket is in WNAM.
+- **The gate held no line.** The VoiceDomain had 162 invocations: an acquire and a release for each of the 81 lines, so every line was asked for once, with no 429 and no retry. Its longest invocation took 74 ms, and its median per minute was 3 to 15 ms. A request waiting for a slot would show its wait as wall time.
+- **No line waited on minutes or on a view.** Every line's audio landed in its beat's batch, 2 to 5 s after that beat's lookups. None was held, paused or voiced later by an opening or a play.
+- **Voicing time per beat.** This is measured from the second a beat's lines are looked up (the AssetDomain holds `#speak` makes) to each line's audio in R2:
+
+  | | beats | lines | first line stored, mean | last line stored: median, mean, p90, max |
+  |---|---|---|---|---|
+  | evening, with the gate | 19 | 81 | 3.19 s | 3.59, 3.70, 4.16, 5.28 s |
+  | 12-10 morning, before the gate | 33 | 116 | 2.52 s | 3.46, 3.48, 4.10, 6.54 s |
+  | 12-09, before the gate | 87 | 665 | 2.66 s | 3.41, 4.96, 6.89, 53.8 s |
+
+  A beat waits for its last line, and that moved by 0.1 to 0.2 s, within the one-second resolution. The first line landing later is the concurrency change: at 3 at once (until 10:06), a beat's first lines came back before its fourth was asked for. At 5, they all come back together.
+- **Where a beat's time goes, evening.** From lookup to gate acquire took 1.3 s on average, and 2 to 3 s in the slowest beats: an AssetDomain hold, an R2 read in WNAM from the East, and the admission at the person's object in SJC (vizmode-auth's invocations took 95 to 140 ms). From acquire to the last line stored took about 2.3 s, nearly constant: ElevenLabs, then a hold and two R2 writes, one after the other. The slowest beats were slow before ElevenLabs was asked.
+- **ElevenLabs directly** (this computer, Elise on v4 Turbo, `stream/with-timestamps`): one 70-character line took 1.42 s, and five such lines at once took 1.39 to 1.52 s each. ElevenLabs is no slower with five open. The key on this computer is a Creator account, which answers `maximum-concurrent-requests: 5`, with `current-concurrent-requests` counting each request as it arrived (1 to 5). The service's key is a separate Pro account, whose header wasn't read. The gate's status after the evening said 10, but the object had restarted since, so that number tells nothing. 538 characters were spent, under $0.15.
+- **The unvoiced mark doesn't leak onto the root.** All 81 lines asked at the root were voiced at their commit.
+
+**What the user saw.** The player waits at most `NARRATION_WAIT` (4 s) for a fresh beat's lines to have audio, showing "narration is on its way…". After that it plays the beat with captions. A beat's audio is stored 3.6 s after its lookups at the median, and after more than 4 s in 4 of the evening's 19 beats. After storing, the audio still has to reach the player. A player that starts the beat at its commit, as the site's live page does, therefore waits or plays it unvoiced about that often. That was as true before the gate as after: before it, the 90th percentile was 4.1 s, and on 12-09 it was 6.9 s. Claude's in-chat view starts later, after the answer and its rendering, so it shows this less.
+
+**Not changed.** There was no regression to fix in the gate, the minutes check or `/unvoiced`. What would shorten a beat's voicing is the pre-existing path: the R2 bucket in WNAM while stories run in the East, the admission's trip to SJC, and the two R2 writes in sequence. Another option is for the player to wait on the server's state of the lines rather than a 4-second timer. These are decisions for the owner, not fixes for this report.
+
+## scene_open finds the person's own stories from any conversation (2026-12-11)
+
+**The report**, the user's words: other sessions can't open their private stories, even signed in to the same account.
+
+**What was wrong.** The hosted service already let any conversation open any story in the person's studio, private ones included: the Worker routed a scene_open naming one of theirs (`s.has`, `switchTo`). Three things kept a model in another conversation from using it:
+
+- scene_open took only the raw story name, so a pasted link was taken literally and matched nothing.
+- Its description and its refusal pointed to names from "this conversation's" readouts, so a model in another conversation concluded it could not open the story.
+- Nothing found a story by what the person calls it.
+
+**What scene_open takes now, on every host** (core's `find-story.ts`):
+
+- The story's session name.
+- Any link to it: its page in every form (`/story/<page>`, with anything beneath it, `/shared/<page>`, `/embed/<page>`, `/gallery/<id>`), the owner's `/s/<id>` and `/mine/<id>`, and `/api/sessions/<id>/…`, with or without a query or fragment, with or without its scheme, with or without www. A local server takes `/s/<name>` on any port of this computer, since an earlier run may have had another.
+- Words from its title. They match as the gallery's search does: case and accents never matter, common English words are dropped, a term matches any word it begins, and a plural matches its singular. Every term must match.
+  - The title is searched first. A story's opening line stands in for a title it lacks. Only when no title matches are the description and opening searched too, so a title word is never crowded out by stories that merely mention it.
+  - One match opens it.
+  - Several open none and are listed: title, "changed 3 days ago", and the session name to pass. The latest to change comes first, at most 10, with a count of the rest.
+  - None lists the person's 5 latest the same way, and points to scene_series for a story in a series.
+
+A bare token is tried as a name first, then as words, so "gears" finds a title.
+
+**Whose stories.** The hosted Worker answers scene_open before routing (`mcp/open-ops.ts`). It searches the person's own studio alone (`StudioDomain.findStories`, over the stories their list shows), and a page or gallery link is looked up in the read model (D1). Following the user's rule that another person's private story is never acknowledged:
+
+- A name, link or title words that name another person's private story get the same answer as a name of nothing. The "none" text never repeats what was asked, so the answers are byte-identical, and both go through the same lookups: one D1 read for a page link, then the person's own latest.
+- Another person's story that is shared by link or published may be acknowledged. A link to it is refused with a pointer to scene_new's `"from"`, which copies it.
+- A deleted story of the person's keeps today's message (`deletedStory`).
+
+The Worker tells the story it found by a header (`x-vizmode-opened`), which it always strips from the client's request first. The story's session then opens as itself, whatever the argument said. scene_open stays `readOnlyHint` and `idempotentHint`: opening changes nothing the user has.
+
+**Wording.**
+
+- The title is "Open one of your stories" (docs page too).
+- The description:
+  > Opens one of the user's own stories, made in this conversation or any other, with its turns and components, so this conversation continues it. Name it by its session name ("session: ..." heads every scene readout), by any link to it the user gives, or by words from its title; words that fit several of the user's stories open none and list them, each with the session name to pass. Opening changes nothing in the story. A restarted server starts empty: if this conversation used VizMode before, reopening its story continues that scene rather than starting over. Another person's story can't be opened; scene_new with "from" copies one they shared.
+- Its argument says "The story: its session name, a link to it, or words from its title."
+- The empty scene's hint names the same three.
+- No scene_open refusal says "this conversation's".
+- A story that opens says its title: `reopened: 3 turns of "Gears in a clock"`.
+- The manual (primer.ts) is unchanged. It never stated the old rule; it says only to reopen rather than rebuild after a restart, which still holds.
+
+**Tests.**
+
+- `core/test/find-story.test.ts`: every link form, words against names, title and description tiers, case and accents, several and none, and the words for "when".
+- `host-local/test/open.test.ts`: two server processes over one sessions folder, as two conversations. Covers name, viewer links at other ports with a query and fragment, accentless words, several, none (byte-identical for words, a missing name and a missing link), a vizmode.ai link pointed at scene_new, and the description.
+- `mcp/test/open.test.ts`: in workerd, Ada's second conversation opens each of her private stories by name and by 12 link forms, and by title words. Several and none are listed. Bob gets byte-identical answers for Ada's name, `/s/`, `/mine/`, `/api/sessions/`, `/story/` (with a query and fragment), `/shared/`, `/embed/` and her titles' words as for a name or link of nothing. Once Ada shares a story, Bob's link to it points at scene_new, and the copy is made.
+- `mcp/test/security.test.ts`: Bob's scene_open of Ada's name is the same as a name of nothing.
+- The audit of every other path for the same leak is in `security.md`, under the same date.
+- `mcp/test/worker.test.ts` and `clients.test.ts` follow: Eve's scene_open of Ada's name equals her answer for a name of nothing and holds nothing of Ada's, and a reopened story says its title.
+- **The run** (local; nothing pushed or deployed): `pnpm build`, `check` and `lint` exit 0. One full `pnpm test` ran before the coordinator asked agents to stop full runs: 3,633 tests, 3,624 pass, 1 skipped and 8 fail. Seven of those failures were tests that still held the old wording (clients.test.ts's six cases and worker.test.ts's one), now updated: 39 of 39 alone. The eighth was host-local's engine-sandbox "stuck in native work" under load, and passed alone, 5 of 5. The touched and new files: 45 of 45. The hosted e2e for the paths changed, `site-security.e2e.ts` (the docs page and the private-story audit) and `interface.e2e.ts`, pass 24 of 24.

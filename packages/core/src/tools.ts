@@ -204,6 +204,16 @@ export interface Sessions {
   /** Makes an existing session current; null when there is none by that name. */
   open(id: string): Promise<Session | null>;
   /**
+   * What scene_open's argument names among the person's own stories,
+   * as the name `open` takes, or the refusal, written for the model
+   * (find-story.ts). A host that finds the story before the call reaches
+   * a session, as the hosted Worker does, leaves it out, and `open`
+   * takes the argument as it came.
+   */
+  find?(
+    asked: string,
+  ): Promise<{ readonly id: string } | { readonly refusal: string }>;
+  /**
    * Makes a new session current, empty, or copied from the story a
    * fork names (fork.ts), and keeps the one that was current as it is.
    * With `library`, the components and modules it names come from the
@@ -1062,25 +1072,40 @@ export function registerTools(
   server.registerTool(
     "scene_open",
     {
-      title: "Reopen an earlier session",
+      title: OPEN_TITLE,
       description:
-        'Reopens a session by name, with its turns and components, so this conversation continues its scene. A restarted server starts empty; if this conversation used VizMode before, its earlier results name the session ("session: ..." heads every scene readout; older results show it in a viewer link, /s/<name>), and reopening it continues that scene rather than starting over.',
-      inputSchema: z.object({ session: z.string().min(1) }),
+        "Opens one of the user's own stories, made in this conversation or any other, with its turns and components, so this conversation continues it. Name it by its session name (\"session: ...\" heads every scene readout), by any link to it the user gives, or by words from its title; words that fit several of the user's stories open none and list them, each with the session name to pass. Opening changes nothing in the story. A restarted server starts empty: if this conversation used VizMode before, reopening its story continues that scene rather than starting over. Another person's story can't be opened; scene_new with \"from\" copies one they shared.",
+      inputSchema: z.object({
+        session: z
+          .string()
+          .min(1)
+          .describe(
+            "The story: its session name, a link to it, or words from its title.",
+          ),
+      }),
       annotations: {
-        title: "Reopen an earlier session",
+        title: OPEN_TITLE,
         readOnlyHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
     },
-    async ({ session: id }) => {
+    async ({ session: asked }) => {
+      let id = asked;
+      if (sessions.find !== undefined) {
+        const found = await sessions.find(asked);
+        if ("refusal" in found) {
+          return { isError: true, content: [text(found.refusal)] };
+        }
+        id = found.id;
+      }
       const s = await sessions.open(id);
       if (s === null) {
         return {
           isError: true,
           content: [
             text(
-              `no session named "${id}": use the exact name from a "session: ..." line of an earlier result in this conversation`,
+              `session: no story of the user's is named "${id.slice(0, 200)}"; pass a story's session name, a link to it, or words from its title`,
             ),
           ],
         };
@@ -1098,7 +1123,7 @@ export function registerTools(
       return {
         content: [
           text(
-            `reopened: ${s.record.beats.length} turns. New turns continue this scene.${where}\n\n${await s.snapshot({ full: true })}`,
+            `reopened: ${s.record.beats.length} turns${s.record.title === undefined ? "" : ` of "${s.record.title}"`}. New turns continue this scene.${where}\n\n${await s.snapshot({ full: true })}`,
           ),
         ],
       };
@@ -1782,6 +1807,9 @@ export function registerTools(
           s.record.title === undefined
             ? "the story, untitled,"
             : `"${s.record.title}"`;
+        // An export narrates nothing: spending voice is the user's
+        // choice, made in the player, which says what it costs.
+        const silent = unnarratedNote(s.voice().missing);
         if (out.file === undefined) {
           // A host the user reaches only through a browser: the link is
           // the only way to the file, so it is what Claude passes on.
@@ -1792,7 +1820,7 @@ export function registerTools(
           return {
             content: [
               text(
-                `ok: made ${name} ${what}. Give the user this link to download it, which works for them while signed in to VizMode: ${out.url ?? "(none)"}${out.video === undefined ? ". The page plays with no server: they can open it from disk or put it on any static host." : ""}`,
+                `ok: made ${name} ${what}. Give the user this link to download it, which works for them while signed in to VizMode: ${out.url ?? "(none)"}${out.video === undefined ? ". The page plays with no server: they can open it from disk or put it on any static host." : ""}${silent}`,
               ),
             ],
           };
@@ -1805,7 +1833,7 @@ export function registerTools(
           out.video === undefined
             ? `as a standalone web page of ${megabytes(out.bytes)} to ${out.file}. It plays with no server: the user can open it from disk or put it on any static host.`
             : `as a video to ${out.file}: ${describeVideo(out.video)}.`;
-        return { content: [text(`ok: wrote ${name} ${what}${also}`)] };
+        return { content: [text(`ok: wrote ${name} ${what}${also}${silent}`)] };
       } catch (err) {
         return {
           isError: true,
@@ -2067,7 +2095,10 @@ const NO_VIEW =
 const PAGE_LINK = "The link: ";
 
 const EMPTY_HINT =
-  'The scene is empty. If this conversation used VizMode earlier and the server restarted (it starts empty when the app does), reopen that session with scene_open, named in the "session: ..." line of an earlier result (or the /s/<name> part of an earlier viewer link), instead of rebuilding it. A story scene_new started is empty until its first beat.';
+  'The scene is empty. If this conversation used VizMode earlier and the server restarted (it starts empty when the app does), reopen that story with scene_open instead of rebuilding it: by the name in the "session: ..." line of an earlier result, a link to it, or words from its title. A story scene_new started is empty until its first beat.';
+
+/** scene_open's title, as a client shows it. */
+const OPEN_TITLE = "Open one of your stories";
 
 /**
  * Pointers from errors to the guides that cover what they name: an error
@@ -2228,8 +2259,33 @@ async function chunkBytes(
  * The owner's voice state, short, for a view's stamp: what the player
  * shows of it, so a view looks again when that changes.
  */
+/**
+ * What an export's answer adds where lines have no narration: an export
+ * narrates nothing, so they show captions, and how the user narrates
+ * them first. Nothing where every line is narrated.
+ */
+export function unnarratedNote(missing: number): string {
+  if (missing === 0) {
+    return "";
+  }
+  const lines = missing === 1 ? "1 line has" : `${missing} lines have`;
+  return ` ${lines} no narration, so ${missing === 1 ? "it shows" : "they show"} captions in it. To narrate ${missing === 1 ? "it" : "them"} first, the user presses "Narrate this story" under the captions button in the player, which says what it costs; then export again.`;
+}
+
 function voiceStamp(v: ViewerVoice): string {
-  return `${v.state[0]}${Math.floor(v.left / v.perMinute)}h${v.held}w${v.voicing}${v.buy ? "b" : ""}`;
+  const m = v.minutes;
+  const minutes =
+    m === undefined
+      ? ""
+      : `${m.state[0]}${Math.floor(m.left / m.perMinute)}${m.buy ? "b" : ""}`;
+  const narrating =
+    v.narrating === undefined
+      ? ""
+      : `n${v.narrating.done}/${v.narrating.total}`;
+  const why = Object.entries(v.why)
+    .map(([k, n]) => `${k[0]}${n}`)
+    .join("");
+  return `${v.speaks ? "s" : "q"}${v.missing}${why}c${v.characters}${narrating}${minutes}`;
 }
 
 /**
@@ -2495,6 +2551,35 @@ export function registerViewTools(
         at: new Date().toISOString(),
       } as ViewerEvent);
       return { content: [text("ok")] };
+    },
+  );
+  server.registerTool(
+    "scene_view_narrate",
+    {
+      title: "Narrate the story",
+      description:
+        "The owner asked, from the view, to narrate the story's lines that have none, spending their voice minutes.",
+      inputSchema: z.object({ session: z.string() }),
+      annotations: {
+        title: "Narrate the story",
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      _meta: hidden,
+    },
+    ({ session: id }) => {
+      // Only the session this server has open is the owner's to voice,
+      // and voicing it is the same request however often it is asked.
+      if (id !== sessions.current.record.id) {
+        return {
+          isError: true,
+          content: [text(`session ${id} is not open here`)],
+        };
+      }
+      const { voice } = sessions.current.narrateStory();
+      return { content: [text("ok")], structuredContent: { voice } };
     },
   );
   server.registerTool(

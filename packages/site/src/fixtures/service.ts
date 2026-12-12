@@ -282,6 +282,7 @@ export class FixtureStories implements StoryService {
       audience: r.audience,
       beats: r.beats,
       voiced: r.voiced,
+      narration: null,
       category: k.category?.id ?? null,
       categoryChosen: k.category?.chosen ?? false,
       createdAt: k.createdAt,

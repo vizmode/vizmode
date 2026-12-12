@@ -138,7 +138,6 @@ void suite(
       for (const [name, args] of [
         ["scene_get", { session: ada.story }],
         ["scene_beat", { ...BEAT, session: ada.story }],
-        ["scene_open", { session: ada.story }],
         ["scene_export", { session: ada.story }],
         ["scene_frame", { session: ada.story }],
         ["scene_view_state", { session: ada.story }],
@@ -157,6 +156,19 @@ void suite(
         assert.equal(r.status, 200, name);
         assert.ok(r.text.includes(theirs), `${name}: ${r.text.slice(0, 300)}`);
       }
+      // scene_open finds among Bob's own stories alone, and answers
+      // Ada's name as it answers a name of nothing (open.test.ts).
+      const hers = await raw(
+        bob,
+        tool(bob, "scene_open", { session: ada.story }),
+      );
+      const none = await raw(
+        bob,
+        tool(bob, "scene_open", { session: "20991231-000000-deadbeef" }),
+      );
+      assert.equal(hers.status, 200);
+      assert.match(hers.text, /none of the user's stories matches that/);
+      assert.equal(hers.text, none.text);
       // A link to the owner's page of a story is no share link.
       const fork = await raw(
         bob,
@@ -182,6 +194,97 @@ void suite(
       // No second beat: "b2" as a beat's id, never as letters inside the
       // random session id the readout also names.
       assert.doesNotMatch(mine.text, /\bb2\b/);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("another person's private story or series answers every tool exactly as a name that names nothing", async () => {
+      const ada = await connected("ada-unseen@example.com");
+      const bob = await connected("bob-unseen@example.com");
+      // Ada's story's page, as her view's Share reads it, and a private
+      // series of hers with it.
+      const sharing = await call(ada.client, "scene_view_sharing", {
+        session: ada.story,
+      });
+      const page = /\/story\/([\w-]+)$/.exec(
+        String(sharing.structured?.["url"]),
+      )?.[1];
+      assert.ok(page !== undefined, JSON.stringify(sharing.structured));
+      assert.equal(sharing.text, "not shared");
+      const made = await call(ada.client, "scene_series_change", {
+        session: ada.story,
+        series: "Ada's private course",
+        add: true,
+      });
+      assert.equal(made.isError, false, made.text);
+      const listed = await call(ada.client, "scene_series", {
+        session: ada.story,
+      });
+      const series = / · id ([\w-]{22})/.exec(listed.text)?.[1];
+      assert.ok(series !== undefined, listed.text);
+      const real = { story: ada.story, page, series };
+      const none = {
+        story: `${ada.story.slice(0, -8)}0123abcd`,
+        page: `${page.slice(0, -4)}${page.endsWith("AAAA") ? "BBBB" : "AAAA"}`,
+        series: `${series.slice(0, -4)}${series.endsWith("AAAA") ? "BBBB" : "AAAA"}`,
+      };
+      type Ids = typeof real;
+      const calls = (i: Ids): [string, Record<string, unknown>][] => [
+        ["scene_get", { session: i.story }],
+        ["scene_beat", { ...BEAT, session: i.story }],
+        ["scene_check", { ...BEAT, session: i.story }],
+        ["scene_export", { session: i.story }],
+        ["scene_frame", { session: i.story }],
+        ["scene_library", { session: i.story }],
+        ["scene_view_state", { session: i.story }],
+        ["scene_view_asset", { session: i.story, key: "audio/x" }],
+        ["scene_view_sharing", { session: i.story }],
+        ["scene_view_set_sharing", { session: i.story, shared: true }],
+        ["scene_view_site_link", { session: i.story }],
+        ["scene_view_embed", { session: i.story }],
+        ["scene_new", { session: i.story, library: ["Dot"] }],
+        // A copy asked of the private story, by every link to it.
+        ["scene_new", { from: i.page }],
+        ["scene_new", { from: `${MCP}/story/${i.page}` }],
+        ["scene_new", { from: `${MCP}/story/${i.page}?beat=b1#top` }],
+        ["scene_new", { from: `${MCP}/shared/${i.page}` }],
+        ["scene_new", { from: `${MCP}/embed/${i.page}` }],
+        ["scene_new", { from: `${MCP}/gallery/${i.page}` }],
+        ["scene_new", { from: `${MCP}/s/${i.story}` }],
+        ["scene_new", { from: `${MCP}/mine/${i.story}` }],
+        // Her series, from a story of Bob's.
+        ["scene_series", { session: bob.story, series: i.series }],
+        [
+          "scene_series",
+          { session: bob.story, series: `${MCP}/series/${i.series}` },
+        ],
+        [
+          "scene_series_change",
+          { session: bob.story, series: i.series, title: "Pwned" },
+        ],
+      ];
+      const plain = (text: string, i: Ids) =>
+        text
+          .replaceAll(i.story, "<story>")
+          .replaceAll(i.page, "<page>")
+          .replaceAll(i.series, "<series>");
+      for (const [n, [name, args]] of calls(real).entries()) {
+        const [, missing] = calls(none)[n]!;
+        const privately = await raw(bob, tool(bob, name, args));
+        const nothing = await raw(bob, tool(bob, name, missing));
+        assert.equal(privately.status, nothing.status, name);
+        assert.equal(
+          plain(privately.text, real),
+          plain(nothing.text, none),
+          `${name} ${JSON.stringify(args)}`,
+        );
+      }
+      // Ada's story and series are as she left them.
+      const after = await call(ada.client, "scene_series", {
+        session: ada.story,
+        series,
+      });
+      assert.equal(after.isError, false, after.text);
+      assert.match(after.text, /^series: "Ada's private course" · 1 story/m);
       assert.deepEqual(refused(s.server), []);
     });
 

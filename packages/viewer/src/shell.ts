@@ -38,8 +38,7 @@ import { chunksFrom, shellParts } from "./chunks/loader.ts";
 import { McpSharing, McpSource } from "./mcp-source.ts";
 import { PortTransport, gatePort, gated } from "./port-transport.ts";
 import { hostInsets } from "./insets.ts";
-import { NARRATION_PATH } from "./minutes.ts";
-import { SANDBOX_META, SIGNIN_META, SITE_META, siteOf } from "./share.ts";
+import { SIGNIN_META, SITE_META, SANDBOX_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
 import type { FullscreenHost } from "./fullscreen.ts";
@@ -75,18 +74,16 @@ const SIGNIN =
   ) ?? undefined;
 
 /**
- * Where narration comes from, in a view the hosted service's sandbox
- * sent, which says so in the page: the site's section on it,
- * which the player's "Captions only" sheet opens. Undefined elsewhere,
- * and wherever no site is named.
+ * Whether the hosted service's sandbox endpoint sent this view, which
+ * says so in the page: it never voices, so the captions popover offers
+ * the story's page on the site, where the owner can narrate it, and
+ * never narration itself.
  */
-const CAPTIONS_ONLY =
+const SANDBOX =
   SITE !== null &&
   document
     .querySelector(`meta[name="${SANDBOX_META}"]`)
-    ?.getAttribute("content") === "1"
-    ? { href: new URL(NARRATION_PATH, SITE).toString() }
-    : undefined;
+    ?.getAttribute("content") === "1";
 
 const root = document.getElementById("root")!;
 const app = new App(
@@ -250,7 +247,7 @@ app.ontoolresult = (result) => {
     inline: true,
     ...parts,
     openLink: (url) => void app.openLink({ url }),
-    ...(CAPTIONS_ONLY === undefined ? {} : { captionsOnly: CAPTIONS_ONLY }),
+    ...(SANDBOX ? { sandbox: true } : {}),
     // The session is the one the server's own result named, never one a
     // story wrote; on the hosted service it is the story's id. Share
     // works through the service's own tools.

@@ -60,6 +60,11 @@ export interface VisitorMinutes {
   readonly refillsAt: number;
   readonly buy: boolean;
   readonly stories: number;
+  /**
+   * "Narrate new beats": false once the person turned it off; absent
+   * from a service that doesn't say, taken as on.
+   */
+  readonly narrateNew?: boolean;
 }
 
 /** vizmode-auth's AuthRpc, as a binding whose props name this Worker. */

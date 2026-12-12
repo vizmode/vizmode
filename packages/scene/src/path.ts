@@ -7,7 +7,7 @@
  */
 
 import type { Box, Matrix, Vec } from "./geometry.ts";
-import { EMPTY_BOX, apply, union } from "./geometry.ts";
+import { EMPTY_BOX, apply, settle, union } from "./geometry.ts";
 
 /**
  * One connected run of cubic segments. `pts` holds the start point
@@ -710,7 +710,7 @@ function svgArc(
 /** Serializes a path as SVG path data, rounding to `digits` decimals. */
 export function toSvgPath(path: Path, digits = 3): string {
   const f = 10 ** digits;
-  const r = (v: number) => String(Math.round(v * f) / f);
+  const r = (v: number) => String(Math.round(settle(v) * f) / f);
   const parts: string[] = [];
   for (const sub of path) {
     const p = sub.pts;

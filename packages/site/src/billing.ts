@@ -26,6 +26,7 @@ const METHODS = [
   "credits",
   "buyMinutes",
   "setAutoTopUp",
+  "setNarrateNew",
   "forgetBilling",
   "redeemCode",
 ] as const satisfies readonly (keyof BillingService)[];
@@ -44,12 +45,14 @@ function nextMonth(now: Date): string {
  * Minutes as the fixtures keep them: buying open (Stripe isn't, so a
  * pack's button says so), six of ten free minutes used, twenty-five bought
  * minutes left of a 30-minute pack, a card saved and auto top-up off,
- * which turns on and changes here for the session's life. Two promo
+ * which turns on and changes here for the session's life, as "Narrate
+ * new beats" does. Two promo
  * codes, for development only: WELCOME gives 30 minutes once, and
  * SPRING takes 20% off a pack.
  */
 class FixtureBilling implements BillingService {
   #auto = { on: false, pack: "70", ceilingCents: 2000 };
+  #narrateNew = true;
   #welcomed: HistoryItem | null = null;
 
   credits(): Promise<CreditsView> {
@@ -66,6 +69,7 @@ class FixtureBilling implements BillingService {
       held: 0,
       state: "ok",
       stories: 12,
+      narrateNew: this.#narrateNew,
       billing: true,
       canBuy: true,
       packs: [
@@ -123,6 +127,11 @@ class FixtureBilling implements BillingService {
       ceilingCents: setting.ceilingCents,
     };
     return { ok: true, credits: await this.credits() };
+  }
+
+  setNarrateNew(_personId: string, on: boolean): Promise<CreditsView> {
+    this.#narrateNew = on;
+    return this.credits();
   }
 
   forgetBilling(): Promise<{ readonly customer: boolean }> {
