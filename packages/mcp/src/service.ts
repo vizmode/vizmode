@@ -73,6 +73,7 @@ import {
   carriedHeader,
   story,
 } from "./story/story-client.ts";
+import { dailyAudit } from "./audit/audit-daily.ts";
 import * as Review from "./review/review-api.ts";
 import type * as Studio from "./studio/studio.ts";
 import { studio } from "./studio/studio-client.ts";
@@ -168,6 +169,20 @@ function endpointOf(p: string): Endpoint | null {
 const WELL_KNOWN = "/.well-known/oauth-protected-resource";
 
 export class VizModeService extends WorkerEntrypoint<Env> {
+  /**
+   * The schedule (`triggers.crons` in wrangler.jsonc): the billing
+   * audit's daily run (audit/audit-daily.ts), which anchors the ledger's
+   * log and reconciles a day with Stripe and ElevenLabs, recording what
+   * disagrees and acting on nothing.
+   */
+  override async scheduled(controller: ScheduledController): Promise<void> {
+    guardNetwork(this.env);
+    const runs = await dailyAudit(this.env, controller.scheduledTime);
+    for (const r of runs) {
+      console.log(`vizmode-mcp: audit ${r.part} ${r.day}: ${r.state}`);
+    }
+  }
+
   override async fetch(request: Request): Promise<Response> {
     guardNetwork(this.env);
     guardSandbox(this.env);

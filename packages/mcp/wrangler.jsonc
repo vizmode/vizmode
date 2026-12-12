@@ -170,6 +170,12 @@
       // The whole hostname, so a custom domain: the first deploy makes
       // its DNS record and certificate.
       "routes": [{ "pattern": "mcp.vizmode.ai", "custom_domain": true }],
+      // The billing audit's daily run, at 03:17 UTC (src/audit/
+      // audit-daily.ts): it anchors the ledger's log in vizmode-auth's
+      // bucket, once the bucket is bound there, and reconciles the day
+      // two days back with Stripe and ElevenLabs. Production only:
+      // local development runs it with `review audit run --local`.
+      "triggers": { "crons": ["17 3 * * *"] },
       // One origin only, the resource's: its metadata names it, and
       // the viewer's socket and sign-in check it.
       "workers_dev": false,

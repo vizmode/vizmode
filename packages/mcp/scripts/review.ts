@@ -195,6 +195,15 @@
  *         person's and studio's record tell it what it lacks; until then
  *         its totals are lower bounds, marked ≥. --help says what each
  *         number counts.
+ *     pnpm --filter @vizmode/mcp review audit [--log-only] [--json]
+ *     pnpm --filter @vizmode/mcp review audit run --yes
+ *         the billing audit trail (scripts/review-audit.ts): the log of
+ *         every ledger entry verified end to end, every person's own
+ *         chain against it (unless --log-only; production only), the
+ *         anchors in the locked bucket checked against it, the daily
+ *         runs, and the discrepancies reconciliation with Stripe and
+ *         ElevenLabs recorded; exits 1 when anything fails to verify.
+ *         `run` makes the daily run now.
  *     pnpm --filter @vizmode/mcp review posters [status] [--json]
  *     pnpm --filter @vizmode/mcp review posters backfill (--dry-run | --yes) [--json]
  *         the posters of revisions kept for the gallery or for a link
@@ -244,6 +253,7 @@ import { PROMO_USAGE, promo } from "./review-promo.ts";
 import { SERIES_USAGE, series, seriesLine } from "./review-series.ts";
 import { READS_USAGE, reads } from "./review-reads.ts";
 import { STATS_USAGE, stats } from "./review-stats.ts";
+import { AUDIT_USAGE, audit } from "./review-audit.ts";
 
 /** A submission as the routes answer (publication-ops.ts's Submission). */
 export interface Submission {
@@ -379,7 +389,7 @@ ${PROMO_USAGE}       review issuer [list] [--json]
        review feedback clear <id> (--issue <url> | --dismissed "…" | --escalated "…") [--resolve] --yes [--json]
        review feedback dispositions [--limit 50] [--cursor <next>] [--json]
        review feedback backfill --yes
-${READS_USAGE}${STATS_USAGE}${POSTERS_USAGE}       (--local or --origin <url> for a local stack)
+${READS_USAGE}${STATS_USAGE}${AUDIT_USAGE}${POSTERS_USAGE}       (--local or --origin <url> for a local stack)
 `;
 
 /** Runs one command; answers the exit code. */
@@ -478,6 +488,9 @@ export async function runReview(
   }
   if (command === "stats") {
     return stats(id, values, io, USAGE);
+  }
+  if (command === "audit") {
+    return audit(id, values, io, USAGE);
   }
   if (command === "posters") {
     return posters(id, values, io, USAGE);
@@ -672,6 +685,7 @@ const OPTIONS = {
   work: { type: "boolean" },
   active: { type: "boolean" },
   help: { type: "boolean" },
+  "log-only": { type: "boolean" },
 } as const;
 
 /** An agent verdict or a decision, as the verdicts route answers. */

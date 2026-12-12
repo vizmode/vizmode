@@ -47,6 +47,13 @@
   // The grant store: clients, grants and tokens, by hash, as
   // workers-oauth-provider keeps them.
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // The billing audit's anchors (src/audit/), here as in env.production,
+  // whose comment says why it waits for the owner (README.md, "Billing",
+  // step 8). `wrangler dev` keeps a local bucket of its own.
+  //
+  // "r2_buckets": [
+  //   { "binding": "AUDIT_ANCHORS", "bucket_name": "vizmode-audit-anchors" },
+  // ],
   // vizmode-mcp's MemberRpc, which a work account's retention alarm
   // asks to delete the account, its stories first, 180 days after its
   // last use (src/person/person-domain.ts). The props name this Worker
@@ -181,6 +188,15 @@
       // No id: the first deploy creates "vizmode-auth-oauth-kv", and
       // later deploys keep the namespace the Worker is bound to.
       "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+      // The billing audit's anchors (src/audit/): bound only once the
+      // owner has made the bucket with its lock (README.md, "Billing",
+      // step 8). Not before: a deploy makes any bucket a binding names
+      // and the account lacks, and it would make this one unlocked.
+      // Until it is bound, the daily run writes no anchor and says so.
+      //
+      // "r2_buckets": [
+      //   { "binding": "AUDIT_ANCHORS", "bucket_name": "vizmode-audit-anchors" },
+      // ],
       "services": [
         {
           "binding": "MEMBERS",

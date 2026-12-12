@@ -6,10 +6,18 @@
  * lists every promo code the maintainer made, and guards against
  * guessing them, per address (guard/). And it keeps the census's
  * totals (census/): bare numbers of accounts and usage, which each
- * person's object tells it as they change.
+ * person's object tells it as they change; and the billing audit's
+ * log (audit/): every ledger entry each person's object tells it, by
+ * the ledger's pseudonym, hash-chained, anchored daily and reconciled.
  */
 
 import { DurableObject } from "cloudflare:workers";
+import type * as Audit from "../audit/audit.ts";
+import { isDay, isEntries, isLedger } from "../audit/audit.ts";
+import * as AuditOps from "../audit/audit-ops.ts";
+import * as AuditSql from "../audit/audit-sql.ts";
+import { billingOf } from "../billing/billing.ts";
+import { stripeApi } from "../billing/stripe.ts";
 import type * as Census from "../census/census.ts";
 import { isCounts } from "../census/census.ts";
 import * as CensusOps from "../census/census-ops.ts";
@@ -37,8 +45,61 @@ export class DirectoryDomain extends DurableObject<Env> {
       ...DirectorySql.migrations,
       ...GuardSql.migrations,
       ...CensusSql.migrations,
+      ...AuditSql.migrations,
     ]);
     return sql;
+  }
+
+  // ---- The billing audit (audit/): ledgers by pseudonym, never whose. ----
+
+  /** What a ledger's object tells of its entries, appended to the log. */
+  auditRecord(ledger: string, entries: Audit.Entry[]): Audit.Recorded {
+    if (!isLedger(ledger) || !isEntries(entries)) {
+      throw new Error("not a ledger's entries");
+    }
+    const sql = this.#sql();
+    return this.ctx.storage.transactionSync(() =>
+      AuditOps.record(sql, ledger, entries, Date.now()),
+    );
+  }
+
+  /** A ledger closed, as its account is deleted. */
+  auditClose(ledger: string): boolean {
+    if (!isLedger(ledger)) {
+      throw new Error("not a ledger");
+    }
+    const sql = this.#sql();
+    return this.ctx.storage.transactionSync(() =>
+      AuditOps.close(sql, ledger, Date.now()),
+    );
+  }
+
+  /** The last entry the log holds of a ledger. Only reads. */
+  auditLedgerHead(ledger: string): { seq: number; hash: string } | null {
+    if (!isLedger(ledger)) {
+      throw new Error("not a ledger");
+    }
+    return AuditSql.selectLedgerHead(this.#sql(), ledger) ?? null;
+  }
+
+  /**
+   * The daily run (vizmode-mcp's schedule, or `review audit run`):
+   * today's anchor and the reconciliation of the day two days back.
+   */
+  async auditDaily(voice: Audit.VoiceBilled | null): Promise<Audit.Run[]> {
+    const config = billingOf(this.env);
+    return AuditOps.daily(
+      this.#sql(),
+      this.env.AUDIT_ANCHORS,
+      config === null ? null : stripeApi(config.secretKey),
+      voice !== null && isDay(voice.day) ? voice : null,
+      Date.now(),
+    );
+  }
+
+  /** What `review audit` shows. */
+  auditReport(): Promise<Audit.Report> {
+    return AuditOps.report(this.#sql(), this.env.AUDIT_ANCHORS, Date.now());
   }
 
   // ---- The census (census/): bare totals, never whose. ----

@@ -11,6 +11,7 @@ import type {
   CheckoutParams,
   CheckoutStatus,
   CustomerParams,
+  Move,
   ObjectKind,
   RefundParams,
   StripeApi,
@@ -309,5 +310,17 @@ export class FakeStripe implements StripeApi {
   deleteCustomer(customer: string): Promise<void> {
     this.deleted.push(customer);
     return Promise.resolve();
+  }
+
+  /** The account's balance transactions, as the audit reads them. */
+  moves: Move[] = [];
+  /** Spans the audit asked for, as `[from, to]`. */
+  readonly spans: [number, number][] = [];
+
+  balanceTransactions(from: number, to: number): Promise<Move[]> {
+    this.spans.push([from, to]);
+    return Promise.resolve(
+      this.moves.filter((m) => m.created >= from && m.created < to),
+    );
   }
 }

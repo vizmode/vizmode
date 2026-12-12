@@ -78,6 +78,13 @@ export interface Env {
    */
   readonly STRIPE_SECRET_KEY?: string;
   readonly STRIPE_WEBHOOK_SECRET?: string;
+  /**
+   * The billing audit's anchors (audit/): an R2 bucket under a bucket
+   * lock, where each day's anchor can be neither overwritten nor
+   * deleted. Unbound until the owner makes the bucket (README.md,
+   * "Billing"); until then the audit writes no anchor and says so.
+   */
+  readonly AUDIT_ANCHORS?: R2Bucket;
 
   /**
    * vizmode-mcp's MemberRpc, which deletes a work account's stories and
