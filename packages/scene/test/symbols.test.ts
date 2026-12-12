@@ -202,7 +202,8 @@ void suite("shaping symbols", () => {
     for (const style of [SANS, MONO]) {
       const shaped = shaper.text("H ✻ ↯ ⏵ ⎿ ✔ ✘ ⏺", style);
       const h = ink(glyph(shaped, "H"));
-      for (const ch of "✻↯⏵⎿✔✘⏺") {
+      // ⎿ joins across lines, and spans its row in mono (below).
+      for (const ch of style === SANS ? "✻↯⏵⎿✔✘⏺" : "✻↯⏵✔✘⏺") {
         const g = ink(glyph(shaped, ch));
         const middle = (g.y0 + g.y1) / 2;
         // Its middle near a capital's, and no taller than a line.
@@ -229,15 +230,142 @@ void suite("shaping symbols", () => {
         Math.abs(at(shaped, "R") - at(plain, "R")) < 1e-9,
         `${line}: R at ${at(shaped, "R")}, not ${at(plain, "R")}`,
       );
-      // Its ink inside its cell.
+      // Its ink inside its cell; ⎿'s foot, drawn to meet the next
+      // cell's stroke, to its edge.
       const sym = glyph(shaped, Array.from(line)[0]!);
       const box = ink(sym);
-      assert.ok(box.x0 >= sym.cell![0] && box.x1 <= sym.cell![1], line);
+      const [c0, c1] = sym.cell!;
+      if (line.startsWith("⎿")) {
+        assert.ok(box.x0 >= c0 && Math.abs(box.x1 - c1) < 0.02, line);
+      } else {
+        assert.ok(box.x0 >= c0 && box.x1 <= c1, line);
+      }
     }
     // In proportional text, it keeps its own width.
     const sans = shaper.text("✻ Read", SANS);
     const star = glyph(sans, "✻");
     assert.ok(star.cell![1] - star.cell![0] > 0.7);
+  });
+
+  void test("in monospaced text, ⎿ spans its row, as └ does, and hangs from the line above", async () => {
+    const shaper = await shaperReading();
+    // Code's rows: 1.55 of the text's size apart.
+    const rows = { ...MONO, leading: 1.55 };
+    const shaped = shaper.text(
+      "⏺ Read(src/session.ts)\n  ⎿  └ Read 3 files",
+      rows,
+    );
+    const box = (ch: string) => ink(glyph(shaped, ch));
+    // The second row: about the middle of the mono face's line, 1.55 tall.
+    const middle = -1.55 + 0.36;
+    const top = middle + 1.55 / 2;
+    const bottom = middle - 1.55 / 2;
+    const hair = 0.03;
+    const elbow = box("⎿");
+    assert.ok(
+      Math.abs(elbow.y1 - top) < hair,
+      `⎿ reaches ${elbow.y1}, not ${top}`,
+    );
+    assert.ok(
+      Math.abs(elbow.y0 - bottom) < hair,
+      `⎿ reaches ${elbow.y0}, not ${bottom}`,
+    );
+    assert.ok(Math.abs(box("└").y1 - top) < hair, `└ reaches ${box("└").y1}`);
+    // Its top meets the bottom of the row above, where ⏺ stands.
+    assert.ok(elbow.y1 > box("⏺").y0 - 1.55 / 2);
+    // In proportional text, as Noto draws it: on the baseline, a capital tall.
+    const sans = ink(glyph(shaper.text("⎿ Read", SANS), "⎿"));
+    assert.ok(Math.abs(sans.y0) < 0.01 && sans.y1 < 0.8, JSON.stringify(sans));
+  });
+
+  void test("pieces stacked on lines join with no gaps: brackets, braces, boxes and blocks", async () => {
+    const shaper = await shaperReading();
+    for (const leading of [1.3, 1.55, 2]) {
+      const style = { ...MONO, leading };
+      for (const stack of [
+        "⎛⎜⎝",
+        "⎡⎢⎣",
+        "⎧⎨⎩",
+        "⎾⎿",
+        "⎰⎱",
+        "⎮⎮⎮",
+        "│├└",
+        "███",
+        "║║",
+      ]) {
+        const shaped = shaper.text(Array.from(stack).join("\n"), style);
+        const boxes = shaped.glyphs.map(ink);
+        for (let i = 1; i < boxes.length; i++) {
+          assert.ok(
+            boxes[i]!.y1 >= boxes[i - 1]!.y0,
+            `${stack} at ${leading}: a gap of ${boxes[i - 1]!.y0 - boxes[i]!.y1} below line ${i}`,
+          );
+          // Overlapping by a hair, not into the next line's letters.
+          assert.ok(
+            boxes[i]!.y1 - boxes[i - 1]!.y0 < 0.05,
+            `${stack} at ${leading}`,
+          );
+        }
+      }
+    }
+  });
+
+  void test("a box's bars stay level with its lines as its sides stretch, and ⎯ joins along its line", async () => {
+    const shaper = await shaperReading();
+    // Where a glyph's ink is, up and down, right of its vertical stroke.
+    const barOf = (g: ShapedGlyph) => {
+      const ys = g.path.flatMap((sub) =>
+        sub.pts.filter(
+          (_, i) => i % 2 === 1 && sub.pts[i - 1]! > g.cell![0] + 0.45,
+        ),
+      );
+      return [Math.min(...ys), Math.max(...ys)] as const;
+    };
+    const alone = ink(shaper.text("─", MONO).glyphs[0]!);
+    for (const leading of [1.3, 1.55, 2]) {
+      const shaped = shaper.text("─├", { ...MONO, leading });
+      const line = ink(shaped.glyphs[0]!);
+      // ─ is drawn as it is on a line of its own, and ├'s bar with it.
+      assert.ok(
+        Math.abs(line.y0 - alone.y0) < 1e-9 &&
+          Math.abs(line.y1 - alone.y1) < 1e-9,
+      );
+      const [b0, b1] = barOf(shaped.glyphs[1]!);
+      assert.ok(
+        Math.abs(b0 - line.y0) < 1e-9 && Math.abs(b1 - line.y1) < 1e-9,
+        `${leading}`,
+      );
+    }
+    const run = shaper.text("⎯⎯⎯", MONO);
+    const dashes = run.glyphs.map(ink);
+    for (let i = 1; i < dashes.length; i++) {
+      assert.ok(dashes[i]!.x0 <= dashes[i - 1]!.x1 + 1e-9, "⎯⎯ meet");
+    }
+  });
+
+  void test("in Code, joining pieces stacked on lines raise no overlap", async () => {
+    const shaper = await shaperReading();
+    const frame = evaluateScene(
+      {
+        name: "main",
+        params: {},
+        camera: {},
+        nodes: [
+          {
+            id: "brk",
+            use: "Code",
+            props: {
+              lang: "text",
+              source:
+                "⎛ 1 0 ⎞ ┌─┬─┐\n⎜ 0 1 ⎟ │ ├─┤\n⎝ 0 0 ⎠ └─┴─┘\n⏺ Read\n  ⎿  Read 3 files\n░▒▓█▀ ╔═╗\n░▒▓█▄ ╚═╝",
+            },
+          },
+        ],
+      },
+      new Map(STANDARD_COMPONENTS),
+      shaper,
+    );
+    assert.deepEqual(frame.issues.map(formatIssue), []);
   });
 
   void test("the check warns of no symbol a font draws, and still names one none does", async () => {

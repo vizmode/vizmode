@@ -18,9 +18,10 @@ import {
   mirrored,
   visualOrder,
 } from "./bidi.ts";
-import type { ScriptFonts } from "./font-files.ts";
+import type { CodeRange, ScriptFonts } from "./font-files.ts";
 import {
   MATH_FONT_FILES,
+  inRanges,
   isDrawable,
   scriptFaceDraws,
   scriptFontsFor,
@@ -86,6 +87,88 @@ interface Choice {
 /** The widest a glyph set in a cell is, of the cell, so neighbors part. */
 const CELL_INK = 0.86;
 
+/**
+ * Characters Unicode made to join across lines: box drawing and block
+ * elements (│ ├ █ ▀), the pieces of tall brackets, braces, integrals and
+ * sums (⎛ ⎜ ⎝ ⎮ ⎲), and the dentistry symbols, "light vertical and …"
+ * (⎾ ⎿). In monospaced text each spans its row's whole height, as a
+ * terminal draws them, so a ⎿ hangs from the line above, a bracket
+ * stacked over three lines is one, and a box's sides are unbroken where
+ * lines are further apart than the mono face's own line. ⎯, the
+ * horizontal line extension, joins along its line instead (JOINS_ALONG).
+ */
+const JOINS_ACROSS: readonly CodeRange[] = [
+  [0x239b, 0x23ae],
+  [0x23b0, 0x23b3],
+  [0x23be, 0x23cc],
+  [0x2500, 0x259f],
+];
+
+/** Characters made to join their neighbors along a line: ⎯. */
+const JOINS_ALONG: readonly CodeRange[] = [[0x23af, 0x23af]];
+
+/**
+ * How far a piece that joins across lines reaches past its row, of the
+ * row, above and below, so stacked pieces overlap rather than meet at a
+ * seam the antialiasing shows.
+ */
+const JOIN_OVERLAP = 0.01;
+
+/**
+ * How much of a joining piece keeps its shape as it is stretched to its
+ * row, of its height: a band at each end and one about its middle. The
+ * foot of ⎿, the hook of ⎛, the point of ⎨ and the bar of ─ or ├ stay
+ * as drawn, and the straight strokes between them lengthen.
+ */
+const JOIN_BAND = 0.12;
+
+/**
+ * Maps heights from `y0`..`y1` onto `b`..`t`. The bands JOIN_BAND keeps,
+ * at each end and about the middle, move whole, the middle's to the
+ * middle of `b`..`t`. Between them it stretches smoothly, as steep as
+ * the bands where it meets them, so a curve through it bends without a
+ * kink. Where it would have to shrink a stretch too far, evenly instead.
+ */
+function stretch(
+  y0: number,
+  y1: number,
+  b: number,
+  t: number,
+): (y: number) => number {
+  const l = y1 - y0;
+  const band = JOIN_BAND * l;
+  const from = l / 2 - 2 * band;
+  const to = (t - b) / 2 - 2 * band;
+  if (l <= 0 || from <= 0 || to < from / 3) {
+    const k = l > 0 ? (t - b) / l : 1;
+    return (y) => b + (y - y0) * k;
+  }
+  const c = (y0 + y1) / 2;
+  const ct = (b + t) / 2;
+  // Each stretch, from a source height to a target one, its slopes at
+  // both ends those of the bands: Hermite's cubic.
+  const span = (s: number, d: number) => (y: number) => {
+    const u = (y - s) / from;
+    const u2 = u * u;
+    const u3 = u2 * u;
+    return (
+      d + from * (u3 - 2 * u2 + u) + to * (3 * u2 - 2 * u3) + from * (u3 - u2)
+    );
+  };
+  const low = span(y0 + band, b + band);
+  const high = span(c + band, ct + band);
+  return (y) =>
+    y <= y0 + band
+      ? y + (b - y0)
+      : y < c - band
+        ? low(y)
+        : y <= c + band
+          ? y + (ct - c)
+          : y < y1 - band
+            ? high(y)
+            : y + (t - y1);
+}
+
 /** The advance of a monospaced face's every glyph, in its units. */
 function monoCell(mono: fontkit.Font): number {
   return mono.layout("0").positions[0]?.xAdvance ?? mono.unitsPerEm * 0.6;
@@ -108,8 +191,11 @@ interface Piece {
   readonly k: number;
   readonly seq: number;
   readonly merge: boolean;
-  /** A glyph set in a cell: its scale, and where it moves, in font units. */
-  readonly fit?: readonly [number, number, number];
+  /**
+   * Where each point of a glyph set in a cell, or stretched to its row,
+   * goes, in its face's units; otherwise it is moved by `pos`'s offsets.
+   */
+  readonly place?: (x: number, y: number) => readonly [number, number];
 }
 
 /** Glyphs of one face and one direction, in the order they are seen. */
@@ -245,6 +331,7 @@ export {
   FONT_FILES,
   FONT_RANGES,
   MATH_FONT_FILES,
+  inRanges,
   SCRIPT_FONTS,
   isDrawable,
   scriptChunkName,
@@ -618,33 +705,82 @@ export class Shaper {
         seqs[v] = owner;
       }
       const fit = choice.fit;
+      const font = choice.font;
+      // A row of monospaced text, in this face's units: its middle, the
+      // middle of the mono face's line, and its height, the step from
+      // one line to the next.
+      const units = font.unitsPerEm / mono.unitsPerEm;
+      const middle = ((mono.ascent + mono.descent) / 2) * units;
+      const half = ((o.leading * font.unitsPerEm) / 2) * (1 + JOIN_OVERLAP);
       const pieces = laid.glyphs.map((glyph, v): Piece => {
+        const pos = laid.positions[v]!;
         const piece = {
           glyph,
-          pos: laid.positions[v]!,
+          pos,
           k: scale,
           seq: seqs[v]!,
           merge: merges[v]!,
         };
-        if (fit === undefined) {
+        const cp = glyph.codePoints[0];
+        const across =
+          o.font === "mono" && cp !== undefined && inRanges(JOINS_ACROSS, cp);
+        const along = cp !== undefined && inRanges(JOINS_ALONG, cp);
+        let fx = (x: number) => x + pos.xOffset;
+        let fy = (y: number) => y + pos.yOffset;
+        const { minX, maxX, minY, maxY } = glyph.bbox;
+        if (fit !== undefined) {
+          const advance = glyph.advanceWidth;
+          if (across || along) {
+            // Its advance fitted to the cell, so a stroke drawn to its
+            // edge, as ⎿'s foot is, meets its neighbor's.
+            const s = advance > 0 ? Math.min(1, fit.cell / advance) : 1;
+            fx = (x) => fit.cell / 2 + s * (x - advance / 2);
+            fy = (y) => y;
+          } else {
+            // Centered in its cell, and shrunk toward the middle of a
+            // capital where it is wider than the cell allows.
+            const ink = maxX - minX;
+            const s = ink > 0 ? Math.min(1, (fit.cell * CELL_INK) / ink) : 1;
+            const dx = ink > 0 ? fit.cell / 2 - (s * (minX + maxX)) / 2 : 0;
+            const dy = fit.middle * (1 - s);
+            fx = (x) => s * x + dx;
+            fy = (y) => s * y + dy;
+          }
+        }
+        if (across) {
+          // From its ends to its row's. A symbol font draws a piece to
+          // its ink. The mono face draws its pieces to its own line, a
+          // bracket's exactly and a box's a little past it, all about
+          // the line's middle: so its ends are its line's, or its ink's
+          // as far from that middle where the ink reaches further, and
+          // every piece keeps its place about the middle, the bar of ├
+          // level with ─.
+          let y0 = minY;
+          let y1 = maxY;
+          if (fit === undefined) {
+            const c = (font.ascent + font.descent) / 2;
+            const h = Math.max(font.ascent - c, c - minY, maxY - c);
+            y0 = c - h;
+            y1 = c + h;
+          }
+          fy = stretch(y0, y1, middle - half, middle + half);
+        }
+        if (fit === undefined && !across) {
           return piece;
         }
-        // Centered in its cell, and shrunk toward the middle of a
-        // capital where it is wider than the cell allows.
-        const { minX, maxX } = glyph.bbox;
-        const ink = maxX - minX;
-        const s = ink > 0 ? Math.min(1, (fit.cell * CELL_INK) / ink) : 1;
         return {
           ...piece,
-          pos: { xAdvance: fit.cell, yAdvance: 0, xOffset: 0, yOffset: 0 },
-          fit:
-            ink > 0
-              ? [
-                  s,
-                  fit.cell / 2 - (s * (minX + maxX)) / 2,
-                  fit.middle * (1 - s),
-                ]
-              : [1, 0, 0],
+          ...(fit === undefined
+            ? {}
+            : {
+                pos: {
+                  xAdvance: fit.cell,
+                  yAdvance: 0,
+                  xOffset: 0,
+                  yOffset: 0,
+                },
+              }),
+          place: (x, y) => [fx(x), fy(y)],
         };
       });
       return {
@@ -791,24 +927,27 @@ export class Shaper {
           x += item.gap;
           continue;
         }
-        for (const { glyph, pos, k: gk, seq: at, merge, fit } of item.pieces) {
+        for (const piece of item.pieces) {
+          const { glyph, pos, k: gk, seq: at, merge, place } = piece;
           // Glyph 0 is the font's empty box for a character it lacks:
           // never drawn, and the character is reported as missing.
           const drawn = glyph.id !== 0 && glyph.path.commands.length > 0;
-          const [s, dx, dy] = fit ?? [1, pos.xOffset, pos.yOffset];
+          const outline = drawn ? glyphPath(glyph.path.commands) : [];
           placed.push({
             seq: at,
             merge,
             text: String.fromCodePoint(...glyph.codePoints),
             path: drawn
-              ? transformPath(glyphPath(glyph.path.commands), [
-                  gk * s,
-                  0,
-                  0,
-                  gk * s,
-                  x + dx * gk,
-                  y + dy * gk,
-                ])
+              ? place === undefined
+                ? transformPath(outline, [
+                    gk,
+                    0,
+                    0,
+                    gk,
+                    x + pos.xOffset * gk,
+                    y + pos.yOffset * gk,
+                  ])
+                : transformPath(mapPath(outline, place), [gk, 0, 0, gk, x, y])
               : [],
             slot,
             cell: [x, x + pos.xAdvance * gk],
@@ -1158,6 +1297,22 @@ function glyphKey(text: string, counts: Map<string, number>): string {
       /^[A-Za-z0-9]$/.test(ch) ? ch : `u${ch.codePointAt(0)!.toString(16)}`,
     ).join("") || "glyph";
   return n === 0 ? name : `${name}.${n}`;
+}
+
+/** A path with each point moved by `f`. */
+function mapPath(
+  path: Path,
+  f: (x: number, y: number) => readonly [number, number],
+): Path {
+  return path.map((sub) => {
+    const pts = new Array<number>(sub.pts.length);
+    for (let i = 0; i < sub.pts.length; i += 2) {
+      const [x, y] = f(sub.pts[i]!, sub.pts[i + 1]!);
+      pts[i] = x;
+      pts[i + 1] = y;
+    }
+    return { closed: sub.closed, pts };
+  });
 }
 
 function glyphPath(commands: readonly fontkit.PathCommand[]): Path {

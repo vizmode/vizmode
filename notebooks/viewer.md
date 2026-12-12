@@ -1391,7 +1391,30 @@ All three are OFL 1.1, from the source #208's Noto fonts came from, the unhinted
 - **The fix.** A new field, `ScriptFonts.cell`, which the symbol fonts set. In monospaced text, each of their glyphs takes one cell of the mono face, as a terminal sets a symbol its font lacks. The glyph is centered in the cell. If it is wider than 0.86 of the cell, it is shrunk to fit, toward the middle of a capital, so it stays on the line. Proportional text keeps the glyphs' own widths.
 - **After the fix.** The transcript's columns line up, and each symbol sits on the row with the text: ✻ about a capital's height, ⏺ and ⏵ centered, ✔ ✘ smaller than in Inter but whole. In Inter, ✻ ↯ ⏵ ✔ ✘ ☐ ☑ ⚙ ⇄ ⤴ stand on the baseline at about cap height, with ✔ ✘ heavier than Inter's own ✓ ✗, as the heavy marks are. Both themes are clean.
 - **The exported page**, opened from disk with no network: in Chromium (an offline context) and in WebKit, dark and light, it drew the same symbols as the server's frames, before and after Play. No request left the page, and the page logged no errors. It carries the three faces cut to the story's symbols: 2,382 bytes (dingbats), 1,389 (symbols) and 1,665 (arrows).
-- **Noto's ⎿** is an L from the baseline to a capital's height. A terminal's font draws it from the top of the cell, so it joins the line above. Next to text it can read as a capital L. This is Noto's design, left as it is.
+- **Noto's ⎿** runs from the baseline to a capital's height, an L. In the transcript, under a ⏺ line, it read as a capital L, not an elbow from the line above. The next section takes it up.
+
+**Pieces that join across lines** (the same day, at the coordinator's word on the pictures).
+- **The principle.** Characters Unicode made to join across lines span their row's whole height in monospaced text, as a terminal draws them. These are:
+  - the pieces of tall brackets, braces, integrals and sums (U+239B–23AE, 23B0–23B3: ⎛ ⎜ ⎝ ⎮ ⎲);
+  - the dentistry symbols, "light vertical and …" (U+23BE–23CC: ⎾ ⎿);
+  - box drawing and block elements (U+2500–259F).
+
+  ⎯ (U+23AF), the horizontal line extension, joins along its line instead. In a cell its advance is fitted to the cell, so a run of ⎯ is one line; before, each was shrunk to 0.86 of a cell and they stood apart. The scan lines ⎺⎻⎼⎽ would join too, but no font here draws them. Proportional text keeps every glyph as its font draws it.
+- **Why box drawing and block elements too.** The coordinator took JetBrains Mono's box drawing as the model, so it was measured. The face draws its brackets and blocks to its own line, descender to ascender, 1.32 em. It draws its box drawing 0.1 em past that line at each end, 1.52 em. Code's rows are 1.55 em apart. So in Code a stacked bracket broke by 0.23 em at every line, a column of █ was striped, and a box's sides broke by 0.03 em at every line. That last break showed as notches when zoomed in (`pics5/dark-brackets.png`). It is the same principle, so they span their row too.
+- **The row.** A shaped text now knows its row as its line step, `leading` times its size, centered on the middle of the mono face's line. Code passes its own step, 1.55 (`ROW` in `code.ts`), on each token's text. Before, a token was one line, and its leading changed nothing. A piece reaches 1% of its row past each end, so stacked pieces overlap instead of meeting at a seam that antialiasing shows. That overlap is 0.03 em, under the lint's 0.1 em for letters that collide.
+- **The stretch** (`stretch` in `shape.ts`). It maps a piece's ends onto its row's ends:
+  - A band at each end and one about the middle, each 12% of the piece's height, move whole. The middle's band goes to the middle of the row. So the foot of ⎿, the hook of ⎛, the point of ⎨, and the bar of ─ or ├ keep their shape and place. ├'s bar stays level with ─.
+  - Between the bands, a cubic (Hermite's) lengthens the straight strokes, as steep as the bands where it meets them, so a curve through it does not kink.
+  - A piece from the mono face spans its face's line, or its own ink where that reaches further about the line's middle. So all of JetBrains Mono's pieces keep their places about one middle. A piece from a symbol font spans its ink.
+  - A symbol font's pieces have their advance fitted to the cell, so the foot of ⎿, drawn to its advance's edge, meets the next cell. Its ink reaches 0.01 em past the cell, as JetBrains Mono's └ reaches past its own.
+- **A first cut** stretched JetBrains Mono's box drawing from its line, as for its brackets. That carried its 0.1 em overhang past the row, and the lint then called each line of a box an overlap with the next. Taking the source extent about the line's middle, as above, fixed it.
+- **Looked at** (`pics6`, `pics7`), in both themes:
+  - In the transcript, ⎿ hangs from the bottom of the ⏺ line's row to the bottom of its own, and its foot turns right under the next column: an elbow from the line above, as in the terminal.
+  - ⎛⎜⎝ and ⎞⎟⎠ are one bracket over three lines; ⎾⏋ over ⎿⏌ make a box; ⎰ over ⎱ is a brace; ⎮⎮ is one bar.
+  - ┌─┬─┐ │ ├─┤ └─┴─┘ and ╔═╗ ╚═╝ have unbroken sides with their bars where they were. █ stacks solid, and ░▒▓ keep their patterns.
+  - ⎯⎯⎯⎯ is one line, thinner than JetBrains Mono's ────, as Noto Sans Symbols draws it.
+  - In Inter, ⎿ is still Noto's L, as asked.
+  - The exported page, from disk with no network, in Chromium and WebKit, dark and light, draws the same, before Play and after.
 
 **Bytes** (raw, then brotli at quality 9 and 11). Base `fc177379`.
 
@@ -1409,7 +1432,7 @@ All three are OFL 1.1, from the source #208's Noto fonts came from, the unhinted
 - The build now writes 65 faces of scripts' fonts, against 62.
 
 **Tests.**
-- `scene/test/symbols.test.ts` (9, new) covers:
+- `scene/test/symbols.test.ts` (13, new) covers:
   - which font each symbol belongs to, and that ✓ ✗ ⌘ ⏎ ─ █ → stay with the faces every player carries;
   - coverage of the nine blocks, each symbol in at most one font, and exactly the 19 left out;
   - each symbol font drawing everything its table gives it, and nothing the faces every player carries draw in every style;
@@ -1417,13 +1440,17 @@ All three are OFL 1.1, from the source #208's Noto fonts came from, the unhinted
   - a text with ✓ ✗ → ⌘ ⏎ and box drawing loading no symbol font, in sans and in mono;
   - ✻ ↯ ⏵ ⎿ ✓ ✗ drawn with nothing missing, loading exactly the three fonts;
   - each symbol's ink centered near a capital's middle, no taller than a line, on it, in sans and in mono;
-  - in mono, a symbol taking one cell, so the next column is where it would be, its ink inside its cell, while in sans ✻ keeps its own width;
+  - in mono, a symbol taking one cell, so the next column is where it would be, its ink inside its cell (⎿'s foot to its edge), while in sans ✻ keeps its own width;
+  - in Code's rows, ⎿ spanning its row within 0.03 em of its top and bottom, as └ on the same line does at the top. ⎿ meets the row above, and in Inter it stays Noto's, on the baseline;
+  - stacks with no gap and no more than 0.05 em of overlap, at leadings 1.3, 1.55 and 2: ⎛⎜⎝, ⎡⎢⎣, ⎧⎨⎩, ⎾⎿, ⎰⎱, ⎮⎮⎮, │├└, ███ and ║║;
+  - ─ drawn as on a line of its own, and ├'s bar level with it, at each leading, and ⎯⎯⎯ meeting;
+  - a Code node of brackets, boxes, blocks and the transcript raising no issue at all;
   - the check giving no missing-glyph warning for ✻ ↯ ⏵ ⎿ ✓ ✗ in a Code node and a Text, and still naming ✅ (U+2705).
 - Core's `story.test.ts` (one added): a story with ✓ → ⌘ carries no symbol font. One with ✻ ⎿ ↯ carries each of the three, cut to its own symbol.
 - `font-parity.test.ts` now shapes a symbols line in sans and a transcript in mono, whole files against the cut chunks: the same keys, picture, boxes and issues.
 - mcp's `subset.test.ts` adds ✻ ⎿ ↯ to its text, so the hosted exporter cuts the symbol fonts to the same bytes as the local export.
 - **Run on this change:**
-  - the scene package's tests, core's `story.test.ts`, `font-parity`, `subset` and host-local's `export.test.ts`: 1,529 run, none failing;
+  - the scene and viewer packages' tests, core's `story.test.ts`, mcp's `subset.test.ts` and host-local's `export.test.ts`: 1,803 run, none failing; and core's tests, 335, none failing;
   - `scripts.test.ts` (#208's), unchanged and passing;
   - `pnpm build`, `pnpm check` and `pnpm lint` exit 0.
   
@@ -1431,6 +1458,8 @@ All three are OFL 1.1, from the source #208's Noto fonts came from, the unhinted
 
 **Limits.**
 - One weight: in bold text, a symbol is drawn regular.
+- A joining piece fills its row only in monospaced text, and the row is the text's line step. A component that sets its lines of mono text apart by more than its `leading` says leaves gaps there. Code passes its row.
+- The dentistry symbols with a shape on their stroke (⏀ ⏃ ⏆) stretch it where it falls outside the bands; they are rare.
 - The 19 above are left out. Emoji would need a color font.
 - The manual does not mention the symbols. It stands at 44,962 characters of its 45,000 budget. The clause first tried in its line on scripts put it 18 over, and a shorter one would leave 9 for everyone else, so it was left out. The check warns of a symbol no font draws, as before.
 - The prefetch loads a symbol font for ⌢ ♀ ⚲ even in a style whose own face draws them. It is harmless, and only those three.
