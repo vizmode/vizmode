@@ -273,26 +273,33 @@ interface Stretch {
   readonly from: Vec;
   readonly to: Vec;
   /**
-   * The part whose inside it crosses, where its charges are not drawn:
-   * a source between its plates, a capacitor's plates, a transistor, a
-   * switch while it is open.
+   * The part whose body it crosses, where its charges are not drawn: a
+   * resistor's zigzag, a lamp's circle, a source between its plates, a
+   * transistor, a switch while it is open (closed, its blade is wire).
    */
   readonly core?: string;
 }
 
 /**
- * Where each terminal's lead meets the inside of a part the charges are
- * not drawn through, in the symbol's own coordinates. A part not listed
- * is drawn through, its charges running along it end to end, so a
- * current through a resistor or a lamp is seen to pass it.
+ * Where each terminal's lead meets a part's body, in the symbol's own
+ * coordinates. Charges run along the leads and vanish into the body,
+ * coming out the other side in step, so they never sit on a symbol's
+ * lines; a part with no leads to speak of, a supply or a ground, has
+ * none here.
  */
 const CORES: Partial<Record<Kind, Readonly<Record<string, Vec>>>> = {
   battery: { "-": [-0.18, 0], "+": [0.18, 0] },
   cell: { "-": [-0.05, 0], "+": [0.05, 0] },
   capacitor: { a: [-0.22, 0], b: [0.22, 0] },
+  resistor: { a: [-0.3, 0], b: [0.3, 0] },
+  inductor: { a: [-0.3, 0], b: [0.3, 0] },
+  lamp: { a: [-0.22, 0], b: [0.22, 0] },
+  meter: { a: [-0.25, 0], b: [0.25, 0] },
+  diode: { a: [-0.14, 0], b: [0.14, 0] },
+  led: { a: [-0.14, 0], b: [0.14, 0] },
   switch: { a: [-0.25, 0], b: [0.25, 0] },
-  npn: { b: [-0.18, 0], c: [0, 0.2], e: [0, -0.2] },
-  pnp: { b: [-0.18, 0], c: [0, -0.2], e: [0, 0.2] },
+  npn: { b: [-0.38, 0], c: [0, 0.3], e: [0, -0.3] },
+  pnp: { b: [-0.38, 0], c: [0, -0.3], e: [0, 0.3] },
   nmos: { g: [-0.2, 0], d: [0, 0.18], s: [0, -0.18] },
   pmos: { g: [-0.31, 0], d: [0, -0.18], s: [0, 0.18] },
 };
@@ -820,10 +827,10 @@ const LINE = 0.04;
 const HEAVY = 0.075;
 
 /** How far apart a current's charges are, in grid units. */
-const SPACING = 0.4;
+const SPACING = 0.7;
 
 /** A charge's radius, in grid units. */
-const CARRIER = 0.05;
+const CARRIER = 0.055;
 
 function clamp01(x: number): number {
   return Math.min(1, Math.max(0, x));

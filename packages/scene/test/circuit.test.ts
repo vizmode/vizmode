@@ -414,12 +414,27 @@ void suite("Circuit", () => {
     // Electrons go the other way: as far back as the charge is on.
     assert.deepEqual(at(0.1, "electrons"), at(-0.1));
     assert.notDeepEqual(at(0.1, "electrons"), at(0.1));
-    // As far on as one spacing, they stand as they began: the charges
-    // run on round the loop.
-    assert.equal(at(5).length, at(0).length);
+    // Once round the loop, they stand as they began, every charge where
+    // one was: they run on round, evenly spaced, the seam unseen.
+    const lap = geometry(flashlight()).currents[0]!.reduce(
+      (l, st) => l + Math.hypot(st.to[0] - st.from[0], st.to[1] - st.from[1]),
+      0,
+    );
+    const order = (dots: Vec[]) =>
+      [...dots].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const once = order(at(0.3 + lap));
+    const first = order(at(0.3));
+    assert.equal(once.length, first.length);
+    once.forEach((d, k) => {
+      near(d[0], first[k]![0], 1e-6);
+      near(d[1], first[k]![1], 1e-6);
+    });
+    // Spaced well apart, to read as things moving, not a dotted line.
+    const gaps = before.slice(1).map((x, i) => x - before[i]!);
+    assert.ok(Math.min(...gaps) > 0.9, `${Math.min(...gaps)} apart`);
   });
 
-  void test("charges are hidden inside a source and across an open switch, and pass a closed one", () => {
+  void test("charges are hidden over a part's body and across an open switch, and run its leads and a closed blade", () => {
     const g = geometry(flashlight());
     const sw = g.byName.get("S1")!.body;
     const bat = g.byName.get("B1")!.body;
@@ -439,7 +454,9 @@ void suite("Circuit", () => {
     let battery = 0;
     // Over a spacing's worth of charge, every place along the path has
     // had a charge pass it.
-    for (let k = 0; k < 8; k++) {
+    let lamp = 0;
+    let leads = 0;
+    for (let k = 0; k < 14; k++) {
       const charge = k * 0.05;
       const shut = charges(
         draw(
@@ -460,7 +477,12 @@ void suite("Circuit", () => {
       closed += inside(shut, sw, 1.76, 2.24, 0.9, 1.1);
       open += inside(wide, sw, 1.76, 2.24, 0.9, 1.1);
       battery += inside(shut, bat, -0.1, 0.1, -0.17, 0.17);
+      // The lamp, at [4, 0] pointing down: its circle, and its leads.
+      lamp += inside(shut, bat, 3.9, 4.1, -0.2, 0.2);
+      leads += inside(shut, bat, 3.9, 4.1, 0.24, 0.5);
     }
+    assert.equal(lamp, 0, "none over the lamp's circle");
+    assert.ok(leads > 0, "along the lamp's leads");
     assert.ok(closed > 0, "through a closed switch");
     assert.equal(open, 0, "none across an open one");
     assert.equal(battery, 0, "none between the battery's plates");
