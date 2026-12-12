@@ -121,6 +121,7 @@ import { Spans } from "./spans.ts";
 import { Sequence } from "./sequence.ts";
 import { Table } from "./table.ts";
 import { Circuit } from "./circuit.ts";
+import { Molecule } from "./molecule.ts";
 import { UnitChart } from "./unit-chart.ts";
 import { Dial } from "./dial.ts";
 import { Colorbar, Raster, raster } from "./raster.ts";
@@ -4939,6 +4940,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Table", Table],
   ["Sequence", Sequence],
   ["Circuit", Circuit],
+  ["Molecule", Molecule],
   ["UnitChart", UnitChart],
   ["Module", Module],
   ["Map", MapC],
