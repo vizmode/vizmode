@@ -50,6 +50,7 @@ import type {
 } from "playwright-core";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { press } from "../../host-local/e2e/press.ts";
+import { VOICE_HOLD_KEY } from "../src/util/voice-hold.ts";
 import { audit } from "../test/axe.ts";
 import { AUTH, MCP, call, person, refused } from "../test/stack.ts";
 import type { Mount } from "./claude-view.ts";
@@ -71,6 +72,12 @@ import {
 
 /** How long the test voice takes to say a line, so voicing can be seen. */
 const VOICE_MS = 30_000;
+
+/** The media bucket, as the test holds the voice with it. */
+interface Held {
+  put(key: string, value: string): Promise<unknown>;
+  delete(key: string): Promise<void>;
+}
 
 /** The free minutes, the design's working number. */
 const FREE = 15;
@@ -312,9 +319,18 @@ void suite(
       return { avatar, menu };
     }
 
+    /** The mcp Worker's media bucket, where the test holds the voice. */
+    async function mediaOf(): Promise<Held> {
+      return (
+        await r.harness.getWorker<{ media: Held }>("vizmode-mcp").getEnv()
+      ).media;
+    }
+
     before(async () => {
       r = await running(FREE, {
-        mcp: { VIZMODE_TEST_FAULTS: `test-voice,voice-ms:${VOICE_MS}` },
+        mcp: {
+          VIZMODE_TEST_FAULTS: `test-voice,voice-ms:${VOICE_MS},voice-hold`,
+        },
       });
       browsers = [
         { name: "chromium", b: await launchChromium({ scale: 2 }) },
@@ -773,6 +789,10 @@ void suite(
         { page: claude.host, player: claude.view },
         false,
       );
+      // Held while every player is checked as it narrates, however long
+      // that takes under load; let go once they have been.
+      const media = await mediaOf();
+      await media.put(VOICE_HOLD_KEY, "held");
       await press(popover.getByRole("button", { name: "Narrate this story" }));
       const again = await call(sam.client, "scene_view_narrate", {
         session: story,
@@ -793,6 +813,7 @@ void suite(
         await p.getByText("Narrating this story").waitFor();
         await snap(page, named("player", "narrating", setting, b));
       });
+      await media.delete(VOICE_HOLD_KEY);
       // Narrated: the badge goes in Claude's view as it looks.
       await claude.view
         .locator(".captions-button:not([data-badge])")
