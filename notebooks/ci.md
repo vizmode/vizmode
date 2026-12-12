@@ -496,3 +496,37 @@ The next gate's hosted run passed 69 of 69 (`10b32730`).
 **The video e2e, "in WebKit".** b1/l1 began at sample 11722 in the browser-made video, against 9600 planned and 9610 in the local server's video, in the gate and in three runs alone, every time with `launchWebkit`'s fallback to webkit-2359, since this Mac's display slept. The 2122-sample offset is AudioToolbox's 2112 samples of AAC priming plus the 10 every video shows. The likely cause: 2359's AudioDecoder trims priming itself, so `primingOf`'s round trip reads 0 and the file gets no edit list. The pinned build, 2388, passed the test at the 21:45 deploy, and nothing in this batch touches video. So the gate finished its remaining steps (visibility, the dry run, push, deploy, smoke) and the question is #216: whether a shipping Safari does the same, and a measurement that doesn't depend on the decoder.
 
 **Also:** stopping a gate mid-run left `packages/mcp/.wrangler-deploy-<pid>.jsonc` behind, which would fail the deploy's clean-tree check. The republishing test wrote it beside the real config and removed it only in a `finally`. temp.ts's `tempPath` now makes such a file temporary, removed with the folders however the process ends (`436a3b82`).
+
+## 2026-12-12: the browser-made video's priming, measured in every engine (#216, branch `worktree-agent-a807356ca02368d59`)
+
+**The hypothesis was wrong.** 2359's AudioDecoder does not trim the priming. It fails. A page on `localhost` encoded a click with the video's own AAC config (48 kHz stereo, 160 kb/s) and decoded it again, in Chrome for Testing 159 and in Playwright's WebKit 2359 and 2388 (`VIZMODE_E2E_WEBKIT`, below, picks the build):
+
+| | Chromium 159 | WebKit 2388 | WebKit 2359 |
+| --- | --- | --- | --- |
+| encoder's description | `1190` (the AudioSpecificConfig) | `1190` | `038080802200000004808080144014001800000000000000000005808080021190068080800102`, the whole ES descriptor around `1190`, byte for byte what Safari 26.4 gave (mp4.test.ts) |
+| chunks for a click at 4096 of 8192 | 11, timestamps 0, 21333, 42666 … 213333 µs, each 21333 µs | 11, the same | 11, the same |
+| chunks for a click at 9600 of 48000, fed 16 × 1024 at a time | 50 | 49 | 49 |
+| decoded with the encoder's own description | 11 outputs × 1024, timestamps as sent; click at 6208 | the same; click at 6208 | `EncodingError: InternalAudioDecoderCocoa decoding failed`, 0 outputs |
+| decoded with the AudioSpecificConfig the MP4 carries | (the same bytes) | (the same bytes) | 11 outputs × 1024, timestamps as sent; click at 6208 |
+| priming | 2112 | 2112 | 2112 |
+
+The click at 9600 came back at 11712 in all three, again 2112. A first timestamp of 1 s instead of 0 moved nothing but the timestamps.
+
+**The mechanism.** 2359's encoder describes its AAC as an ES descriptor (AudioToolbox's magic cookie), and 2359's own decoder refuses that description. `primingOf` caught the error and returned 0, so the file had no edit list. Every player then heard the 2112 samples of priming before the sound: 11722 = 9600 + 2112 + the 10 every video shows. The file itself was always sound, since mp4.ts writes the AudioSpecificConfig taken out of the descriptor (`audioSpecificConfig`). 2388's encoder gives the bare config, so its round trip never met the problem.
+
+**What the encoder and decoder don't show.** No engine's chunk timestamps carry the priming: each starts at the first input's timestamp and steps by 1024 samples. The chunk count only bounds it, and not alike: Chromium emits one frame more than WebKit for the same second of input. No decoder trims, and each returns `chunks × 1024` samples, timestamped as the chunks were. So the round trip is the only measurement, and it needs a decoder that accepts the config.
+
+**The fix** (`packages/viewer/src/video/encode.ts`):
+- `primingOf` decodes the click with the AudioSpecificConfig the MP4 carries, as a player of the file reads it and as WebCodecs' AAC registration defines `description`. Only if that fails does it try the description the encoder gave. This covers a decoder that, like 2359's, refuses the descriptor, and one that might take only its own form.
+- `primingFrom`, a pure function, does the arithmetic. The priming is where the click came back, less where it went in, plus the samples the decoder gave back short of `chunks × 1024`. That last term is zero in every engine measured. It keeps the measurement right for a decoder that trims the priming from the front, which the issue suspected. It is null when the click wasn't heard, when the decoder gave back more than the frames hold, or when the value isn't between 0 and 4096.
+- If nothing can be measured, the priming is still 0, which means no edit list. Every engine measured is now measured, so there is no evidence for any other default: 2112 is AudioToolbox's priming, not every encoder's.
+
+**Shipping Safari.** Safari 26.4's encoder gives the same descriptor (recorded on 2026-12-06). The commit that made browser videos says it measured 2112 "in Chrome and Safari", which suggests 26.4's decoder accepted the descriptor. That is not verified here, since tests never launch an installed browser. With the fix it no longer matters: the ASC is tried first and the descriptor second.
+
+**`VIZMODE_E2E_WEBKIT`** (`packages/host-local/e2e/launch.ts`) names a build of Playwright's WebKit in its cache to launch, as `webkit-2359`. It is launched as it is, with one warning that names it and says if its clicks miss. This way a run can use the fallback build with a display awake, or the installed one with it asleep. The video e2e doesn't click.
+
+**Tests.** `mp4.test.ts`'s `primingFrom` suite runs the arithmetic on the recorded numbers for each engine, a trimming decoder, a decoder that failed, and readings out of range: 16 of 16 in the file. `video.e2e.ts`, each run Chromium and WebKit:
+- 2359 forced: 3 of 3 runs passed, 2 of 2 tests each.
+- 2388 forced, with the display asleep: passed, 2 of 2.
+- Not forced: the launch fell back to 2359 as the display slept, and it passed, 2 of 2.
+- The old `encode.ts` with 2359 forced: failed "in WebKit" with "b1/l1 begins at sample 11722; the local video's at 9610; the plan's at 9600", as the gate did.
