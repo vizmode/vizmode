@@ -1077,12 +1077,10 @@ export default component({ props: z.object({}), render: () => circle(X0 * scale)
     const still = await s.posterFrame(320);
     assert.match(still.label, /b2 at "glows"/);
 
-    // A beat or word that isn't there is refused before anything commits.
+    // A word that isn't there is refused before anything commits; a beat
+    // still to come is taken at its word on a call that writes a beat
+    // (refresh.test.ts refuses one on a replace).
     for (const [poster, error] of [
-      [
-        { beat: "b9" },
-        /story\.poster\.beat: there is no beat "b9"; name a beat of the story \(b1, b2\)/,
-      ],
       [
         { beat: "b1", at: "glows" },
         /story\.poster\.at: "glows" is not a word of the beat's narration/,

@@ -2855,12 +2855,15 @@ export class Session {
       this.#jobLibraries(fresh),
     );
     errors.push(...checked.errors);
-    // A poster naming a beat still to come is taken at its word: until a
-    // beat by that name is committed, the latest beat's end stands in, as
-    // it does for a poster whose beat was removed (poster()).
+    // A poster naming a beat still to come is taken at its word, on a
+    // call that writes a new beat: until a beat by that name is
+    // committed, the latest beat's end stands in, as it does for a
+    // poster whose beat was removed (poster()). A replace writes no new
+    // beat, so its poster names one the story has.
     const poster = posterOf(body);
     const ids = o.ids ?? this.record.beats.map((b) => b.id);
     const ahead =
+      replaced === undefined &&
       poster?.beat !== undefined &&
       poster.beat !== own &&
       !ids.includes(poster.beat);
