@@ -46,9 +46,9 @@ for (const [what, text] of [
   });
 }
 
-void test("cuts the scripts' fonts to the same bytes as the local export, CJK without its alternates", async () => {
+void test("cuts the scripts' and symbols' fonts to the same bytes as the local export, CJK without its alternates", async () => {
   const hb = await load();
-  const text = "שלום مرحبا हिन्दी 漢字かな 한국어 𒀭 Ж ɑ̃";
+  const text = "שלום مرحبا हिन्दी 漢字かな 한국어 𒀭 Ж ɑ̃ ✻ ⎿ ↯";
   const local = await subsetScriptFaces(text);
   const faces = storyScriptFaces(text);
   assert.deepEqual(

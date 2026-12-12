@@ -74,6 +74,21 @@ export interface Shaped {
 interface Choice {
   readonly font: fontkit.Font;
   readonly features: Readonly<Record<string, boolean>>;
+  /**
+   * In monospaced text, the mono face's cell each glyph of a face that
+   * sets its glyphs in cells (ScriptFonts' `cell`) takes, and the height
+   * a glyph shrunk to fit it shrinks toward, the middle of a capital:
+   * in this face's units.
+   */
+  readonly fit?: { readonly cell: number; readonly middle: number };
+}
+
+/** The widest a glyph set in a cell is, of the cell, so neighbors part. */
+const CELL_INK = 0.86;
+
+/** The advance of a monospaced face's every glyph, in its units. */
+function monoCell(mono: fontkit.Font): number {
+  return mono.layout("0").positions[0]?.xAdvance ?? mono.unitsPerEm * 0.6;
 }
 
 /** Code shows exactly the characters written: no ligatures in mono. */
@@ -93,6 +108,8 @@ interface Piece {
   readonly k: number;
   readonly seq: number;
   readonly merge: boolean;
+  /** A glyph set in a cell: its scale, and where it moves, in font units. */
+  readonly fit?: readonly [number, number, number];
 }
 
 /** Glyphs of one face and one direction, in the order they are seen. */
@@ -494,14 +511,27 @@ export class Shaper {
       face.layout(" ", face === mono ? MONO_FEATURES : {}).positions[0]
         ?.xAdvance ?? face.unitsPerEm / 4;
     const choices = new Map<fontkit.Font, Choice>();
-    const choiceOf = (font: fontkit.Font, name: string): Choice => {
+    const choiceOf = (
+      font: fontkit.Font,
+      name: string,
+      fonts?: ScriptFonts,
+    ): Choice => {
       let c = choices.get(font);
       if (c === undefined) {
-        // Code shows exactly the characters written: no ligatures in mono.
+        const units = font.unitsPerEm / mono.unitsPerEm;
         c = {
           font,
+          // Code shows exactly the characters written: no ligatures in mono.
           features:
             font === mono || name.startsWith("mono-") ? MONO_FEATURES : {},
+          ...(o.font === "mono" && fonts?.cell === true
+            ? {
+                fit: {
+                  cell: monoCell(mono) * units,
+                  middle: (mono.capHeight / 2) * units,
+                },
+              }
+            : {}),
         };
         choices.set(font, c);
       }
@@ -528,7 +558,7 @@ export class Shaper {
           }
           const f = this.#scriptFace(g, name);
           if (f !== null && cps.every((cp) => f.hasGlyphForCodePoint(cp))) {
-            return choiceOf(f, name);
+            return choiceOf(f, name, g);
           }
         }
       }
@@ -587,13 +617,36 @@ export class Shaper {
         }
         seqs[v] = owner;
       }
-      const pieces = laid.glyphs.map((glyph, v) => ({
-        glyph,
-        pos: laid.positions[v]!,
-        k: scale,
-        seq: seqs[v]!,
-        merge: merges[v]!,
-      }));
+      const fit = choice.fit;
+      const pieces = laid.glyphs.map((glyph, v): Piece => {
+        const piece = {
+          glyph,
+          pos: laid.positions[v]!,
+          k: scale,
+          seq: seqs[v]!,
+          merge: merges[v]!,
+        };
+        if (fit === undefined) {
+          return piece;
+        }
+        // Centered in its cell, and shrunk toward the middle of a
+        // capital where it is wider than the cell allows.
+        const { minX, maxX } = glyph.bbox;
+        const ink = maxX - minX;
+        const s = ink > 0 ? Math.min(1, (fit.cell * CELL_INK) / ink) : 1;
+        return {
+          ...piece,
+          pos: { xAdvance: fit.cell, yAdvance: 0, xOffset: 0, yOffset: 0 },
+          fit:
+            ink > 0
+              ? [
+                  s,
+                  fit.cell / 2 - (s * (minX + maxX)) / 2,
+                  fit.middle * (1 - s),
+                ]
+              : [1, 0, 0],
+        };
+      });
       return {
         pieces,
         level,
@@ -738,22 +791,23 @@ export class Shaper {
           x += item.gap;
           continue;
         }
-        for (const { glyph, pos, k: gk, seq: at, merge } of item.pieces) {
+        for (const { glyph, pos, k: gk, seq: at, merge, fit } of item.pieces) {
           // Glyph 0 is the font's empty box for a character it lacks:
           // never drawn, and the character is reported as missing.
           const drawn = glyph.id !== 0 && glyph.path.commands.length > 0;
+          const [s, dx, dy] = fit ?? [1, pos.xOffset, pos.yOffset];
           placed.push({
             seq: at,
             merge,
             text: String.fromCodePoint(...glyph.codePoints),
             path: drawn
               ? transformPath(glyphPath(glyph.path.commands), [
-                  gk,
+                  gk * s,
                   0,
                   0,
-                  gk,
-                  x + pos.xOffset * gk,
-                  y + pos.yOffset * gk,
+                  gk * s,
+                  x + dx * gk,
+                  y + dy * gk,
                 ])
               : [],
             slot,

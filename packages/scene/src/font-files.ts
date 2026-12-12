@@ -1,9 +1,12 @@
 /**
  * The face file names in `packages/scene/fonts`, by face. A module of
- * its own, importing nothing, so that code that only names the fonts,
- * such as a hosted service cutting them for an exported page, need not
- * load the shaper and MathJax with them (`@vizmode/scene/font-files`).
+ * its own, importing nothing but its table of symbols, so that code
+ * that only names the fonts, such as a hosted service cutting them for
+ * an exported page, need not load the shaper and MathJax with them
+ * (`@vizmode/scene/font-files`).
  */
+import { SYMBOL_RANGES } from "./symbol-ranges.ts";
+
 export const FONT_FILES: Readonly<Record<string, string>> = {
   "sans-regular": "Inter-Regular.ttf",
   "sans-italic": "Inter-Italic.ttf",
@@ -136,6 +139,12 @@ export interface ScriptFonts {
    * kana need none in a line of text, and theirs would triple a slice.
    */
   readonly plain?: boolean;
+  /**
+   * In monospaced text, each glyph takes one cell of the mono face,
+   * centered in it and shrunk to fit if wider, as a terminal sets a
+   * symbol its font lacks: so the columns of a transcript stay in line.
+   */
+  readonly cell?: boolean;
 }
 
 /** Zero-width joiner and non-joiner, which shape the letters around them. */
@@ -328,9 +337,52 @@ function cjk(name: string, script: string): ScriptFonts {
 }
 
 /**
+ * The symbols of UIs and diagrams that the faces every player carries
+ * lack, though FONT_RANGES holds their blocks: ✻ ✔ ✘ ⏵ ⏺ ☐ ♔ from Noto
+ * Sans Symbols 2, ⎿ ⎯ ⚙ from Noto Sans Symbols, and arrows, ↯ ⇄ ⤴,
+ * from Noto Sans Math (#161). Each draws exactly the characters
+ * symbol-ranges.ts gives it, which its file is cut to, so a symbol is
+ * drawn from one font alone and a story that writes none loads none.
+ * Where a face every player carries draws a symbol in the style a text
+ * is set in, that face draws it.
+ */
+const SYMBOL_FONTS: readonly ScriptFonts[] = [
+  symbols(
+    "dingbats",
+    "Symbols (dingbats, shapes, signs)",
+    "NotoSansSymbols2-Regular.ttf",
+  ),
+  symbols(
+    "symbols",
+    "Symbols (technical, signs)",
+    "NotoSansSymbols-Regular.ttf",
+  ),
+  symbols("arrows", "Arrows", "NotoSansMath-Regular.ttf"),
+];
+
+function symbols(
+  name: keyof typeof SYMBOL_RANGES,
+  script: string,
+  file: string,
+): ScriptFonts {
+  return {
+    name,
+    script,
+    ranges: SYMBOL_RANGES[name],
+    faces: { "sans-regular": file },
+    cell: true,
+  };
+}
+
+/** The first and last code points any symbol font draws. */
+const SYMBOLS_FROM = 0x2190;
+const SYMBOLS_TO = 0x297f;
+
+/**
  * The scripts text draws beyond FONT_RANGES, each loaded only when a
- * story uses it. A character no entry draws is left out, and the check
- * names its script (missingScripts).
+ * story uses it, and the symbols that the faces every player carries
+ * lack (SYMBOL_FONTS). A character no entry draws is left out, and the
+ * check names its script (missingScripts).
  */
 export const SCRIPT_FONTS: readonly ScriptFonts[] = [
   {
@@ -442,12 +494,19 @@ export const SCRIPT_FONTS: readonly ScriptFonts[] = [
     "NotoSansEgyptianHieroglyphs-Regular.ttf",
     [[0x13000, 0x1345f]],
   ),
+  ...SYMBOL_FONTS,
 ];
 
-/** The script fonts that draw `codePoint`, or null; never for FONT_RANGES. */
+/**
+ * The script fonts that draw `codePoint`, or null: for a character of
+ * FONT_RANGES, only the symbols those faces lack.
+ */
 export function scriptFontsFor(codePoint: number): ScriptFonts | null {
   if (isDrawable(codePoint)) {
-    return null;
+    if (codePoint < SYMBOLS_FROM || codePoint > SYMBOLS_TO) {
+      return null;
+    }
+    return SYMBOL_FONTS.find((s) => inRanges(s.ranges, codePoint)) ?? null;
   }
   for (const s of SCRIPT_FONTS) {
     if (

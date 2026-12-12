@@ -113,6 +113,8 @@ const SAMPLES: Record<string, string> = {
   mixedEmoji: "lives: ♥♥ 😀",
   latin: "naïve café ﬁ",
   mono: "x -> y != z ♥",
+  symbols: "✻ Thinking… ⎿ ↯ ⏵ ✔ ✘ ⇄ ☐",
+  monoSymbols: "✻ Thinking… (esc)\n  ⎿  Read 3 files ✔ ✘ ↯ ⏵⏵",
 };
 
 /** A drawing whose parts are texts, as a game's heads-up display. */
@@ -127,7 +129,7 @@ const Hud = component({
         key,
         size: 0.3,
         at: [-6, 3.5 - i * 0.4],
-        ...(key === "mono" ? { font: "mono" as const } : {}),
+        ...(key.startsWith("mono") ? { font: "mono" as const } : {}),
       }),
     ),
   ],

@@ -185,6 +185,27 @@ void suite("the characters a story's fonts must keep", () => {
     );
   });
 
+  void test("a story carries a symbol font only where it writes a symbol of it, cut to those", () => {
+    // Symbols the faces every player carries draw, and none they lack.
+    assert.deepEqual(
+      storyScriptFaces(
+        storyText(bundle({ beats: [entry("b1", "Done ✓, next → ⌘K")] })),
+      ),
+      [],
+    );
+    const text = storyText(
+      bundle({ beats: [entry("b1", "✻ Thinking… ⎿ Read 3 files ↯")] }),
+    );
+    assert.deepEqual(
+      storyScriptFaces(text).map((f) => [f.fonts.name, f.face, f.text]),
+      [
+        ["arrows", "sans-regular", "↯"],
+        ["symbols", "sans-regular", "⎿"],
+        ["dingbats", "sans-regular", "✻"],
+      ],
+    );
+  });
+
   void test("the page carries the scripts' faces it is given, by script and face", () => {
     const page = storyPage(
       TEMPLATE,
