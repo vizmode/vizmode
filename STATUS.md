@@ -113,10 +113,26 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
   - a file a test writes in place is temporary (`tempPath`).
 - **The changelog** gained fields in both themes, narration when you choose, and circuits; the day's date stands level with its first entry.
 
-**Known:**
-- **WebKit e2e on this Mac:** while the display sleeps, Playwright's webkit-2388 sends clicks off target, and `launchWebkit` falls back to webkit-2359 (notebooks/ci.md, 2026-12-11). On 2359 the browser-made video's audio is 2112 samples late, so `video.e2e.ts` "in WebKit" fails there: #216 (notebooks/ci.md, 2026-12-12).
+**Live in production since 2026-12-12, 09:55:51** (`48047bf8`; each has its notebook entry, `notebooks/authoring.md` unless named):
+- **Molecule** (#202): ball-and-stick molecules in 3D shaped by VSEPR, with charges, dipoles and live angles; guide `diagrams/molecules`.
+- **UnitChart** (#203): hemicycles, grids, stacks and sampled dots, against Bar's thresholds; guide `diagrams/counts`.
+- **Eras** (#207): Scale runs either way, in rows, with a readout; a Timeline with a `range` lines up under it.
+- **Planet** (#206): axis and poles; lit from a squashed orbit's depth, read through `RenderContext.riding()`.
+- **Helpers** (#181): a lost packet on a flow, Brace over several parts, Box `shape: "cylinder"`.
+- **WebKit videos in sync** (#216, notebooks/ci.md): the priming is measured with the config the file carries.
+- **Feedback triage:** seven old local reports cleared; rundown cells, a scene's opening linted, TeX in expression strings, and more.
 
-**Next:** #216 (the priming measurement), #181 (helpers), the standard components (#202, #203, #205–#207), #161 (symbol glyphs), #169 (a real-Safari lane), #105 (install links), and billing's #182 and #183.
+**On main, not yet deployed** (the next gate carries them):
+- **Symbols** (#161, notebooks/viewer.md): fallback fonts for UI and terminal symbols, loaded only when used; pieces that join across lines fill Code's rows.
+- **Map's globe** (#205): orthographic, turnable; territories turned about a pole in every projection. Follow-ups are #217.
+- **Billing ready, still off** (#182, notebooks/costs.md, "Billing under Managed Payments"): Managed Payments in Checkout, thin events, fraud warnings, disputes, random idempotency keys; auto top-up removed; Stripe's webhook addresses checked nightly. **The owner's step:** one sandbox run with Stripe test keys (the notebook lists it); and whether the packs' prices absorb Managed Payments' 3.5%.
+
+**Running:** the manual as a summary, with `scene_guide` search and an authoring eval comparing it with the old manual; changelog entries for the 09:55 deploy.
+
+**Known:**
+- **WebKit e2e on this Mac:** while the display sleeps, Playwright's webkit-2388 sends clicks off target, and `launchWebkit` falls back to webkit-2359 (notebooks/ci.md, 2026-12-11). Videos made on 2359 were 2112 samples late until #216's fix (live 2026-12-12).
+
+**Next:** #183 (the billing audit trail, after #182), #217 (Map's world kept drawn; hidden anchors), #169 (a real-Safari lane: needs `safaridriver --enable`, the owner's sudo), #105 (directory listings: the owner's submissions, with `/sandbox`; `/unvoiced` no longer exists).
 
 **The manual sits at its 45,000-character budget:** any addition must pay for itself, or move detail into guides.
 
@@ -172,7 +188,7 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 - **WebKit e2e clicks** misplace while this Mac's display sleeps in a mirror set; tests press keys instead.
 
 **To do:**
-- **The directory portal:** re-sync it, since change sets removed `scene_remove_beat` and `scene_reset` and narrowed `scene_series_change` (the owner's step).
+- **The directory portal:** re-sync it, since change sets removed `scene_remove_beat` and `scene_reset` and narrowed `scene_series_change`, and `scene_guide` gains `search` once the manual work deploys (the owner's step).
 - **Series' discretion eval:** run 2026-12-08 (`pnpm --filter @vizmode/mcp series-eval`, one run per model): Haiku, Sonnet and Opus each 4 of 4 expected, $4.88 in all. Haiku grouped the vaccines series but didn't say so. Report: `~/.vizmode/series-eval/2026-12-09T00-41-07-797Z/report.md`; notebooks/authoring.md.
 - **The review agent:** the Anthropic key, and a few mild but unambiguous unsuitable examples in `<private folder>` so the eval can measure false approvals; then `pnpm --filter @vizmode/mcp review-eval --yes`.
 - **macOS Safari:** allow remote automation (`sudo safaridriver --enable`) to verify #28 there.
