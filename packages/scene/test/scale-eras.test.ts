@@ -453,7 +453,10 @@ void suite("Scale on a continuous value (#207)", () => {
     assert.ok(meso.some((m) => m.key.startsWith("geo/labels/mesozoic/label")));
     // A path of keys names a stage's label alone, and its band alone.
     const label = partMarks("geo", "s8.label", info, f.marks);
-    assert.ok(typeof label !== "string", typeof label === "string" ? label : "");
+    assert.ok(
+      typeof label !== "string",
+      typeof label === "string" ? label : "",
+    );
     assert.ok(
       label.length > 0 &&
         label.every((m) => m.key.startsWith("geo/labels/s8/label/")),
