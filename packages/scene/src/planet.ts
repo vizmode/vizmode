@@ -38,13 +38,10 @@ import { clamp } from "./kit.ts";
 import { decode } from "./map.ts";
 import * as P from "./path.ts";
 import { splitPart } from "./scene.ts";
-
-const RAD = Math.PI / 180;
+import type { Polygon } from "./sphere.ts";
+import { RAD, clipToDisc, ringArea, simplify, viewFrom } from "./sphere.ts";
 
 // ----- Surfaces -------------------------------------------------------------
-
-/** Rings of longitude, latitude pairs: an outline, then any holes. */
-type Polygon = readonly Float64Array[];
 
 /** Features of one color on a surface, such as all of Earth's ice. */
 interface Layer {
@@ -62,65 +59,6 @@ interface Surface {
   /** The point that faces the viewer, before any spin. */
   readonly longitude: number;
   readonly latitude: number;
-}
-
-/**
- * Douglas–Peucker over a closed ring of longitude, latitude pairs, in
- * degrees: a globe is drawn far smaller than the coastlines' detail.
- */
-function simplify(ring: Float64Array, tolerance: number): Float64Array {
-  const n = ring.length / 2;
-  if (n <= 4) {
-    return ring;
-  }
-  const keep = new Uint8Array(n);
-  keep[0] = 1;
-  keep[n - 1] = 1;
-  const stack: [number, number][] = [[0, n - 1]];
-  while (stack.length > 0) {
-    const [a, b] = stack.pop()!;
-    const ax = ring[2 * a]!;
-    const ay = ring[2 * a + 1]!;
-    const dx = ring[2 * b]! - ax;
-    const dy = ring[2 * b + 1]! - ay;
-    const len = Math.hypot(dx, dy);
-    let far = -1;
-    let at = -1;
-    for (let i = a + 1; i < b; i++) {
-      const px = ring[2 * i]! - ax;
-      const py = ring[2 * i + 1]! - ay;
-      const d =
-        len < 1e-12 ? Math.hypot(px, py) : Math.abs(px * dy - py * dx) / len;
-      if (d > far) {
-        far = d;
-        at = i;
-      }
-    }
-    if (far > tolerance) {
-      keep[at] = 1;
-      stack.push([a, at], [at, b]);
-    }
-  }
-  const out: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (keep[i] === 1) {
-      out.push(ring[2 * i]!, ring[2 * i + 1]!);
-    }
-  }
-  return Float64Array.from(out);
-}
-
-/** A ring's area in square degrees, its longitudes shrunk by latitude. */
-function ringArea(ring: Float64Array): number {
-  let sum = 0;
-  const n = ring.length / 2;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const k = Math.cos(((ring[2 * i + 1]! + ring[2 * j + 1]!) / 2) * RAD);
-    sum +=
-      (ring[2 * i]! * ring[2 * j + 1]! - ring[2 * j]! * ring[2 * i + 1]!) * k;
-  }
-  return Math.abs(sum) / 2;
 }
 
 /** Degrees a globe's coastlines are simplified to. */
@@ -280,141 +218,6 @@ const SURFACES: Readonly<Record<string, Surface>> = {
 };
 
 export const PLANET_KINDS = Object.keys(SURFACES);
-
-// ----- Projecting and clipping ----------------------------------------------
-
-/** A point on the unit sphere, x right, y up, z toward the viewer. */
-type Point3 = readonly [number, number, number];
-
-/** The orthographic view of a sphere centered on a longitude and latitude. */
-function viewFrom(
-  lon0: number,
-  lat0: number,
-): (lon: number, lat: number) => Point3 {
-  const s0 = Math.sin(lat0 * RAD);
-  const c0 = Math.cos(lat0 * RAD);
-  return (lon, lat) => {
-    const dl = (lon - lon0) * RAD;
-    const cl = Math.cos(lat * RAD);
-    const sl = Math.sin(lat * RAD);
-    return [
-      cl * Math.sin(dl),
-      c0 * sl - s0 * cl * Math.cos(dl),
-      s0 * sl + c0 * cl * Math.cos(dl),
-    ];
-  };
-}
-
-/** Where an edge from a seen point to a hidden one crosses the limb. */
-function limbCrossing(a: Point3, b: Point3): Vec {
-  const t = a[2] / (a[2] - b[2]);
-  const x = a[0] + t * (b[0] - a[0]);
-  const y = a[1] + t * (b[1] - a[1]);
-  const n = Math.hypot(x, y) || 1;
-  return [x / n, y / n];
-}
-
-/** A run of a ring across the seen side, from the limb back to it. */
-interface Run {
-  readonly pts: Vec[];
-  readonly enter: number;
-  readonly exit: number;
-}
-
-/** Points along the limb, counterclockwise from one angle by a turn. */
-function limbArc(from: number, turn: number, out: Vec[]): void {
-  const steps = Math.ceil(turn / (4 * RAD));
-  for (let i = 1; i < steps; i++) {
-    const a = from + (turn * i) / steps;
-    out.push([Math.cos(a), Math.sin(a)]);
-  }
-}
-
-/**
- * A polygon on the sphere as seen: closed loops on the unit disc. Each
- * ring is cut where it passes behind the limb, and the pieces in front
- * are joined along the limb, counterclockwise from where one leaves to
- * where the next enters, which keeps the inside on the left for
- * outlines (counterclockwise) and holes (clockwise) alike. A ring
- * wholly behind is dropped: no outline here is large enough to hold
- * the whole seen side inside it.
- */
-export function clipToDisc(
-  rings: Polygon,
-  view: (lon: number, lat: number) => Point3,
-): Vec[][] {
-  const loops: Vec[][] = [];
-  const runs: Run[] = [];
-  for (const ring of rings) {
-    const n = ring.length / 2;
-    const pts: Point3[] = [];
-    for (let i = 0; i < n; i++) {
-      pts.push(view(ring[2 * i]!, ring[2 * i + 1]!));
-    }
-    const seen = (i: number): boolean => pts[i]![2] > 0;
-    if (pts.every((p) => p[2] > 0)) {
-      loops.push(pts.map((p) => [p[0], p[1]]));
-      continue;
-    }
-    const start = pts.findIndex((_, i) => seen(i) && !seen((i - 1 + n) % n));
-    if (start < 0) {
-      continue;
-    }
-    let cur: Vec[] | undefined;
-    let enter = 0;
-    for (let k = 0; k < n; k++) {
-      const i = (start + k) % n;
-      if (!seen(i)) {
-        continue;
-      }
-      const prev = (i - 1 + n) % n;
-      const next = (i + 1) % n;
-      if (!seen(prev)) {
-        const c = limbCrossing(pts[i]!, pts[prev]!);
-        cur = [c];
-        enter = Math.atan2(c[1], c[0]);
-      }
-      cur!.push([pts[i]![0], pts[i]![1]]);
-      if (!seen(next)) {
-        const c = limbCrossing(pts[i]!, pts[next]!);
-        cur!.push(c);
-        runs.push({ pts: cur!, enter, exit: Math.atan2(c[1], c[0]) });
-        cur = undefined;
-      }
-    }
-  }
-  const ccw = (a: number, b: number) =>
-    (((b - a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  const used = new Set<number>();
-  for (let i = 0; i < runs.length; i++) {
-    if (used.has(i)) {
-      continue;
-    }
-    const loop: Vec[] = [];
-    let j = i;
-    for (let guard = 0; guard <= runs.length; guard++) {
-      used.add(j);
-      const run = runs[j]!;
-      loop.push(...run.pts);
-      let best = j;
-      let gap = Infinity;
-      for (const [k, other] of runs.entries()) {
-        const d = ccw(run.exit, other.enter);
-        if (d < gap && (k === i || !used.has(k))) {
-          gap = d;
-          best = k;
-        }
-      }
-      limbArc(run.exit, gap, loop);
-      if (best === i) {
-        break;
-      }
-      j = best;
-    }
-    loops.push(loop);
-  }
-  return loops;
-}
 
 // ----- The light ------------------------------------------------------------
 

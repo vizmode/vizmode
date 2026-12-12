@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { evaluateScene } from "../src/evaluate.ts";
-import type { Box } from "../src/geometry.ts";
+import type { Box, Vec } from "../src/geometry.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import type { Frame } from "../src/mark.ts";
 import type { SceneNode } from "../src/scene.ts";
@@ -38,6 +38,8 @@ function boxOf(f: Frame, node: string, key: string): Box {
 void suite("a Box drawn as a cylinder", () => {
   void test("is a drum with a lid, taller than the box by its lid and bottom, its text on the front", () => {
     const at: SceneNode["place"] = { center: [0, 0] };
+
+    const at = { center: [0, 0] as Vec };
     const plain = run([
       { id: "b", use: "Box", props: { label: "orders", width: 2 }, place: at },
     ]);

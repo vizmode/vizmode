@@ -221,7 +221,7 @@ const DIAGRAM_PARTS: readonly Part[] = [
   },
   {
     name: "maps",
-    when: "coasts, territories and routes in longitude and latitude, a route drawing on behind a traveler, markers that pulse",
+    when: "coasts, territories and routes in longitude and latitude, a globe that turns, plates that move about a pole, a route drawing on behind a traveler, markers that pulse",
     sections: ["MAPS"],
     components: ["Map"],
   },
@@ -571,6 +571,10 @@ A line's points may name places, "points": ["home", "far"], and "geodesic": true
   {"add": {"id": "traveler", "use": "Dot", "props": {"r": 0.14, "color": "red", "ring": true}, "place": {"along": "gaul.march", "param": "s"}}}
   {"animate": "s", "to": 0.5, "at": "halfway", "over": "line"}   ← the line draws to halfway, the ring riding its tip
 A node riding a line follows the line's whole course while only part of it shows. A Dot set from one place's "at" to another's, {"$": "@gaul.alesia"}, tweens straight across the screen; to travel the great circle, ride a geodesic line, or set its place with "via": ["gaul.march"].
+A globe is "projection": "globe", the sphere seen from afar, "center": [lon, lat] facing you, filling "width"; a param in the center turns it, "center": [{"$": "lon"}, 20]. What passes behind is hidden, and a place or territory there is anchored on the globe's edge, the way it lies. A territory turns on the sphere about a pole, as a plate moves, by degrees counterclockwise seen from above the pole:
+  {"set": "world", "props": {"territories": {"add": {"india": {"points": [[68, 24], [77, 8], [88, 22], [77, 31]], "rotate": {"pole": [30, 0], "angle": {"$": "a"}}}}}}}
+  {"animate": "a", "to": 0, "at": "north", "over": "line"}   ← from a = -50, India swings north into Asia, its label and Callouts with it
+Every projection draws it: a flat map draws a territory turned across 180° on both sides, and one that comes round a pole closed along the map's top or bottom. A Map whose territories move draws its whole world again each frame; on a flat map of the world, put them on a second Map over the first, the same "view" and "width", with "land", "coast", "sea" and "lakes" false, so the world is drawn once.
 To mark where things are now, a Dot takes "ring": true, a hollow ring, and "ripple" to send rings out from it: {"$": "t"} with a clock param t pulses it once a second, {"$": "t / 2"} every two. Dots takes "ring" too, on the node or on one dot. A marker added after a Dots node draws over its labels: give the Dots a higher "z" to keep its names on top.
 
 TEXT OVER LINES
@@ -1504,7 +1508,7 @@ Helpers:
   textWidth(ctx, s, {size, font, …}) is how wide text() would set it; fitText(ctx, s, width, {size, minSize, …}) is a text() no wider than width, at its size where it fits and smaller in proportion where it does not, on one line (maxWidth wraps instead): fitText(ctx, p.name, 2.6, { key: "name", align: "center", minSize: 0.25 })
   raster(rows of values, {width, height?, colormap?: "viridis" | "magma" | "diverging", colors?, range?: [lo, hi], smooth?, key?, at?, opacity?}) draws values as colored cells, rows from the top, width by height (the rows' proportions unless given) about its at, colored over range (the values' own unless given), or by colors as a Raster takes them. It is one element with no parts: key it to name it. A Raster node's parts are "field" and "border" (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
-  mapProjection(the Map's props) returns {project(lon, lat), unproject(x, y), width, height}: [lon, lat] to the point the Map draws it at, in its own units, its middle 0,0, so a drawing placed {"origin": "map"} lines up with it (equirect: x is degrees east of the middle times scale times the cosine of its latitude, y degrees north times scale; mercator: y the Mercator northing in the same units)
+  mapProjection(the Map's props) returns {project(lon, lat), unproject(x, y), width, height}: [lon, lat] to the point the Map draws it at, in its own units, its middle 0,0, so a drawing placed {"origin": "map"} lines up with it (equirect: x is degrees east of the middle times scale times the cosine of its latitude, y degrees north times scale; mercator: y the Mercator northing in the same units; globe: the sphere seen from afar, and facing(lon, lat) is false for a point behind it)
   bend(from, a0, a1, length, {n, curl, wave, waves}) a centerline setting off at a0 degrees and turning to a1 by its end; ribbon(points, width) the outline of a stroke whose width runs along it (a number, [0.1, 0] tapering to a point, or (t) => w), for polygon(); hairs(points, {every, length, side, lean, from, to, offset, jitter, seed}) short lines along it, each {index, side, from, to, t}, numbered from its start so they keep their keys as it grows. The standard Stem puts them together (guide: figures).
 
 MECHANISMS

@@ -10,7 +10,7 @@ import { formatIssue, markBox } from "../src/mark.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { orbitPath } from "../src/orbit.ts";
 import { pathBounds, pointAt } from "../src/path.ts";
-import { clipToDisc } from "../src/planet.ts";
+import { clipToDisc } from "../src/sphere.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, circle } from "../src/std.ts";
 
