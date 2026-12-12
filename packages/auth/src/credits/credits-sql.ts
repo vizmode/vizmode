@@ -1,10 +1,11 @@
-/** A person's billing, auto top-up and ledger of minutes (credits.ts). */
+/** A person's link to Stripe, their settings, and their ledger of minutes (credits.ts). */
 
 import migration0001 from "../../migrations/credits/0001-initial.sql";
 import migration0002 from "../../migrations/credits/0002-promo.sql";
 import migration0003 from "../../migrations/credits/0003-topup-processing.sql";
 import migration0004 from "../../migrations/credits/0004-pending-refunds.sql";
 import migration0005 from "../../migrations/credits/0005-narrate-new.sql";
+import migration0006 from "../../migrations/credits/0006-managed-payments.sql";
 import planMigration0001 from "../../migrations/plan/0001-initial.sql";
 import planMigration0002 from "../../migrations/plan/0002-into-credits.sql";
 import type { Migration } from "../util/migrations.ts";
@@ -39,6 +40,12 @@ const creditsMigrations: readonly Migration[] = [
     sql: migration0004,
   },
   { aspect: "credits", version: 5, name: "narrate-new", sql: migration0005 },
+  {
+    aspect: "credits",
+    version: 6,
+    name: "managed-payments",
+    sql: migration0006,
+  },
 ];
 
 interface PersonRef {
@@ -46,9 +53,7 @@ interface PersonRef {
 }
 
 const ACCOUNT_COLUMNS =
-  "personId, customerId, paymentMethod, autoTopUp, autoPack, " +
-  "autoCeilingCents, topUpAttempt, topUpStartedAt, topUpProcessing, notice, " +
-  "noticeAt, narrateNew, updatedAt";
+  "personId, customerId, customerKey, customerKeyAt, narrateNew, updatedAt";
 
 function selectAccount(
   sql: SqlStorage,
@@ -94,15 +99,8 @@ function ensureAccount(
 /** What may change of an account; each field left out stays as it is. */
 interface AccountChange extends PersonRef {
   readonly customerId?: string | null;
-  readonly paymentMethod?: string | null;
-  readonly autoTopUp?: number;
-  readonly autoPack?: string | null;
-  readonly autoCeilingCents?: number | null;
-  readonly topUpAttempt?: number;
-  readonly topUpStartedAt?: number | null;
-  readonly topUpProcessing?: number;
-  readonly notice?: Credits.Notice | null;
-  readonly noticeAt?: number | null;
+  readonly customerKey?: string | null;
+  readonly customerKeyAt?: number | null;
   readonly narrateNew?: number;
 }
 
@@ -134,21 +132,22 @@ function updateAccount(
 }
 
 /**
- * Forgets everything Stripe holds of the person: their customer and
- * saved card, so auto top-up is off. Their ledger stays theirs.
+ * Forgets the person's link to Stripe: their customer, the key it was
+ * made under, and what early fraud warnings refunded. Their ledger
+ * stays theirs.
  */
 function clearBilling(sql: SqlStorage, ref: PersonRef, now: number): void {
   sql.exec(
-    "UPDATE CreditAccount SET customerId = NULL, paymentMethod = NULL, " +
-      "autoTopUp = 0, topUpStartedAt = NULL, topUpProcessing = 0, " +
-      "updatedAt = ? WHERE personId = ?",
+    "UPDATE CreditAccount SET customerId = NULL, customerKey = NULL, " +
+      "customerKeyAt = NULL, updatedAt = ? WHERE personId = ?",
     now,
     ref.personId,
   );
+  sql.exec("DELETE FROM FraudRefund WHERE personId = ?", ref.personId);
 }
 
 const ENTRY_COLUMNS =
-  "seq, at, kind, pot, month, chars, cents, paymentIntent, auto, note, lot, " +
+  "seq, at, kind, pot, month, chars, cents, paymentIntent, note, lot, " +
   "expiresAt";
 
 /** An entry to append; its number and nothing else is the ledger's. */
@@ -157,8 +156,8 @@ type NewEntry = Omit<Credits.Entry, "seq">;
 function insertEntry(sql: SqlStorage, ref: PersonRef, e: NewEntry): void {
   sql.exec(
     "INSERT INTO CreditEntry (personId, at, kind, pot, month, chars, cents, " +
-      "paymentIntent, auto, note, lot, expiresAt) " +
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "paymentIntent, note, lot, expiresAt) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     ref.personId,
     e.at,
     e.kind,
@@ -167,7 +166,6 @@ function insertEntry(sql: SqlStorage, ref: PersonRef, e: NewEntry): void {
     e.chars,
     e.cents,
     e.paymentIntent,
-    e.auto,
     e.note,
     e.lot,
     e.expiresAt,
@@ -249,7 +247,10 @@ function selectPurchase(
   );
 }
 
-/** What refunds of a payment took so far, as positive amounts. */
+/**
+ * What refunds and chargebacks of a payment took so far, less what a
+ * dispute won gave back, as positive amounts.
+ */
 function refundedOf(
   sql: SqlStorage,
   ref: PersonRef,
@@ -258,7 +259,8 @@ function refundedOf(
   const r = first<{ cents: number | null; chars: number | null }>(
     sql,
     "SELECT -SUM(cents) AS cents, -SUM(chars) AS chars FROM CreditEntry " +
-      "WHERE personId = ? AND kind = 'refund' AND paymentIntent = ?",
+      "WHERE personId = ? AND kind IN ('refund', 'restore') AND " +
+      "paymentIntent = ?",
     ref.personId,
     paymentIntent,
   );
@@ -327,20 +329,113 @@ function hasPendingDispute(
   );
 }
 
-/** What auto top-up charged in a month, in cents; refunds don't make room. */
-function autoSpentIn(sql: SqlStorage, ref: PersonRef, month: string): number {
-  return sum(
+/** The take-back a chargeback of the payment made, if one did. */
+function selectDisputeTake(
+  sql: SqlStorage,
+  ref: PersonRef,
+  paymentIntent: string,
+): Credits.Entry | undefined {
+  return first<Credits.Entry>(
     sql,
-    "SELECT SUM(cents) AS total FROM CreditEntry WHERE personId = ? AND " +
-      "kind = 'purchase' AND auto = 1 AND month = ?",
+    `SELECT ${ENTRY_COLUMNS} FROM CreditEntry WHERE personId = ? AND ` +
+      "kind = 'refund' AND paymentIntent = ? AND note LIKE 'disputed%' " +
+      "ORDER BY seq LIMIT 1",
     ref.personId,
-    month,
+    paymentIntent,
+  );
+}
+
+/** Whether what a dispute of the payment took was given back already. */
+function hasRestore(
+  sql: SqlStorage,
+  ref: PersonRef,
+  paymentIntent: string,
+): boolean {
+  return (
+    first<{ found: number }>(
+      sql,
+      "SELECT 1 AS found FROM CreditEntry WHERE personId = ? AND " +
+        "kind = 'restore' AND paymentIntent = ?",
+      ref.personId,
+      paymentIntent,
+    ) !== undefined
+  );
+}
+
+/** Drops a chargeback of the payment that waited for it, as one won. */
+function deletePendingDisputes(
+  sql: SqlStorage,
+  ref: PersonRef,
+  paymentIntent: string,
+): void {
+  sql.exec(
+    "DELETE FROM PendingRefund WHERE personId = ? AND paymentIntent = ? " +
+      "AND kind = 'dispute'",
+    ref.personId,
+    paymentIntent,
+  );
+}
+
+/** What an early fraud warning refunds of a payment, or refunded. */
+interface FraudRefund {
+  readonly paymentIntent: string;
+  readonly cents: number;
+  readonly idempotencyKey: string;
+  readonly createdAt: number;
+  readonly refundId: string | null;
+  readonly doneAt: number | null;
+}
+
+function selectFraudRefund(
+  sql: SqlStorage,
+  ref: PersonRef,
+  paymentIntent: string,
+): FraudRefund | undefined {
+  return first<FraudRefund>(
+    sql,
+    "SELECT paymentIntent, cents, idempotencyKey, createdAt, refundId, " +
+      "doneAt FROM FraudRefund WHERE personId = ? AND paymentIntent = ?",
+    ref.personId,
+    paymentIntent,
+  );
+}
+
+function insertFraudRefund(
+  sql: SqlStorage,
+  ref: PersonRef,
+  r: Omit<FraudRefund, "refundId" | "doneAt">,
+): void {
+  sql.exec(
+    "INSERT INTO FraudRefund (personId, paymentIntent, cents, " +
+      "idempotencyKey, createdAt) VALUES (?, ?, ?, ?, ?)",
+    ref.personId,
+    r.paymentIntent,
+    r.cents,
+    r.idempotencyKey,
+    r.createdAt,
+  );
+}
+
+function finishFraudRefund(
+  sql: SqlStorage,
+  ref: PersonRef,
+  paymentIntent: string,
+  refundId: string | null,
+  now: number,
+): void {
+  sql.exec(
+    "UPDATE FraudRefund SET refundId = ?, doneAt = ? WHERE personId = ? " +
+      "AND paymentIntent = ?",
+    refundId,
+    now,
+    ref.personId,
+    paymentIntent,
   );
 }
 
 /**
- * Purchases, refunds and grants of bought minutes, and minutes codes
- * gave, the newest first.
+ * Purchases, refunds, restorals and grants of bought minutes, and
+ * minutes codes gave, the newest first.
  */
 function selectHistory(
   sql: SqlStorage,
@@ -350,7 +445,8 @@ function selectHistory(
   return rows<Credits.Entry>(
     sql,
     `SELECT ${ENTRY_COLUMNS} FROM CreditEntry WHERE personId = ? AND ` +
-      "((pot = 'bought' AND kind IN ('purchase', 'refund', 'grant')) OR " +
+      "((pot = 'bought' AND " +
+      "kind IN ('purchase', 'refund', 'restore', 'grant')) OR " +
       "kind = 'promo') ORDER BY seq DESC LIMIT ?",
     ref.personId,
     limit,
@@ -398,7 +494,7 @@ function hasPromo(sql: SqlStorage, ref: PersonRef, lot: string): boolean {
   );
 }
 
-export type { AccountChange as Change, NewEntry, PersonRef };
+export type { AccountChange as Change, FraudRefund, NewEntry, PersonRef };
 
 export {
   creditsMigrations as migrations,
@@ -418,7 +514,12 @@ export {
   spentIn,
   selectPurchase,
   refundedOf,
-  autoSpentIn,
+  selectDisputeTake,
+  hasRestore,
+  deletePendingDisputes,
+  selectFraudRefund,
+  insertFraudRefund,
+  finishFraudRefund,
   selectHistory,
   selectEntries,
   selectLots,

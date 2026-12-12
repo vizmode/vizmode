@@ -22,7 +22,6 @@ import {
   priceWith,
   showsKept,
   redeemedWords,
-  ceilingCents,
   charsLeft,
   freeFraction,
   freeMinutes,
@@ -61,15 +60,6 @@ function credits(o: Partial<CreditsView> = {}): CreditsView {
       { id: "75", minutes: 75, cents: 1000 },
       { id: "160", minutes: 160, cents: 2000 },
     ],
-    autoTopUp: {
-      on: false,
-      pack: "75",
-      ceilingCents: 2000,
-      spentCents: 0,
-      cardSaved: false,
-      belowMinutes: 5,
-    },
-    notice: null,
     history: [],
     usage: { stories: 0, exports: 0, publications: 0 },
     ...o,
@@ -282,14 +272,6 @@ void suite("low, bought, and the account menu", () => {
     );
     assert.equal(creditsMenu(credits()), null);
   });
-
-  void test("a limit is whole dollars", () => {
-    assert.equal(ceilingCents("20"), 2000);
-    assert.equal(ceilingCents(" $35 "), 3500);
-    assert.ok(Number.isNaN(ceilingCents("20.50")));
-    assert.ok(Number.isNaN(ceilingCents("")));
-    assert.ok(Number.isNaN(ceilingCents("lots")));
-  });
 });
 
 void suite("the history and the month's work", () => {
@@ -308,7 +290,12 @@ void suite("the history and the month's work", () => {
       minutes: "75 minutes",
       amount: "$10",
     });
-    assert.equal(historyWords(h("auto", 75, 1000)).what, "Auto top-up");
+    assert.deepEqual(historyWords(h("restored", 75, 1000)), {
+      what: "Restored",
+      when: "December 8, 2026",
+      minutes: "75 minutes",
+      amount: "$10",
+    });
     assert.deepEqual(historyWords(h("refund", -75, -1000)), {
       what: "Refunded",
       when: "December 8, 2026",

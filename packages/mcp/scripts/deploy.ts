@@ -510,16 +510,18 @@ async function planOf(
   }
   if (w.name === "vizmode-auth") {
     // Billing is off, and nobody offered minutes to buy, until both
-    // Stripe keys exist; that is never a blocker.
+    // Stripe keys exist; that is never a blocker. A secret's value
+    // can't be read here, so the Worker itself keeps billing off if
+    // the key isn't a restricted one (vizmode-auth's billing.ts).
     const billing = billingState(
       c,
       account === undefined ? undefined : (account.secrets.get(w.name) ?? []),
     );
     lines.push(
       billing.on
-        ? "Billing: on (Stripe's keys are set; minutes can be bought)"
+        ? "Billing: on if STRIPE_SECRET_KEY is a restricted key (rk_); Stripe's keys are set, so minutes can be bought"
         : account === undefined
-          ? "Billing: on only if STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are set"
+          ? "Billing: on only if STRIPE_SECRET_KEY (a restricted key, rk_) and STRIPE_WEBHOOK_SECRET are set"
           : `Billing: off, free minutes only (unset: ${billing.lacks.join(", ")}; README.md, "Billing")`,
     );
   }

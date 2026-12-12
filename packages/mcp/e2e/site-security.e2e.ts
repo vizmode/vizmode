@@ -15,15 +15,16 @@
  *   series: not its page, data, download, pictures, card or player,
  *   and every address of it answers them byte for byte as an id that
  *   names nothing does, so not even that it exists.
- * - The webhook takes only Stripe's signed, fresh events, each once,
- *   and a pack's price is the server's: no pack but those offered,
- *   no ceiling past the most allowed.
+ * - The webhook takes only Stripe's signed, fresh thin events, each
+ *   once, and acts on what Stripe's API says of them; a pack's price is
+ *   the server's: no pack but those offered; and nothing sets up a
+ *   charge for later, since auto top-up is gone.
  *
  * Needs `pnpm build` (the viewer, vizmode-mcp's isolates and the site).
  */
 
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -50,6 +51,13 @@ import {
   refused,
   sessionOf,
 } from "../test/stack.ts";
+import {
+  deliverPayment,
+  paymentEvents,
+  paymentFixtures,
+  signedNotification,
+  standinPerson,
+} from "../test/stripe-fixtures.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -79,6 +87,23 @@ const STRIPE_FIXTURES = {
     object: "checkout.session",
     url: CHECKOUT,
   }),
+  // The payments the webhook is sent, as Stripe's API answers for them
+  // when each thin event is read back: Ada's and Bob's 70-minute packs.
+  ...paymentFixtures([
+    ...["pi_sec_1", "pi_sec_2", "pi_sec_3"].map((intent) => ({
+      email: "ada@example.com",
+      intent,
+      minutes: 70,
+      cents: 1000,
+    })),
+    {
+      email: "bob@example.com",
+      intent: "pi_bob_1",
+      minutes: 70,
+      cents: 1000,
+      customer: "cus_bob",
+    },
+  ]),
 };
 
 async function listening(host: string): Promise<{
@@ -133,24 +158,21 @@ function proxy(
   });
 }
 
-let serial = 0;
-
-/** A Stripe event's body, and its signature as Stripe signs it at `t`. */
+/**
+ * A payment's thin `v1.payment_intent.succeeded`, signed as Stripe signs
+ * it at `t`: its notification's body, and its signature.
+ */
 function signed(
-  type: string,
-  object: Record<string, unknown>,
+  intent: string,
   t = Math.floor(Date.now() / 1000),
   secret = WEBHOOK_SECRET,
 ): { body: string; signature: string } {
-  const body = JSON.stringify({
-    id: `evt_sec${++serial}_${randomBytes(4).toString("hex")}`,
-    object: "event",
-    type,
-    created: t,
-    data: { object },
-  });
-  const v1 = createHmac("sha256", secret).update(`${t}.${body}`).digest("hex");
-  return { body, signature: `t=${t},v1=${v1}` };
+  return signedNotification(
+    paymentEvents(intent)[1],
+    "v1.payment_intent.succeeded",
+    secret,
+    t,
+  );
 }
 
 void suite(
@@ -336,10 +358,6 @@ void suite(
         ["/mine/series", { action: "create", title: "Pwned" }],
         ["/account", { action: "credit", credit: "Pwned" }],
         ["/account", { action: "handle", handle: "pwned-handle" }],
-        [
-          "/account",
-          { action: "autotopup", on: "on", pack: "70", ceiling: "500" },
-        ],
         ["/account", { action: "buy", pack: "70" }],
         [`/story/${story.page}/vote`, { vote: "up" }],
         [`/story/${story.page}/view`, {}],
@@ -724,7 +742,7 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
-    void test("the webhook takes only Stripe's signed, fresh events, each once", async () => {
+    void test("the webhook takes only Stripe's signed, fresh events, each once, as Stripe's API says them", async () => {
       const hook = (body: string, signature: string | null) =>
         s.fetch(`${AUTH}/stripe/webhook`, {
           method: "POST",
@@ -734,21 +752,8 @@ void suite(
           },
           body,
         });
-      const payment = (intent: string) => ({
-        id: intent,
-        object: "payment_intent",
-        amount: 1000,
-        amount_received: 1000,
-        currency: "usd",
-        status: "succeeded",
-        customer: "cus_fixture",
-        metadata: {
-          personId: adaId,
-          pack: "70",
-          chars: String(70 * PER_MINUTE),
-          kind: "checkout",
-        },
-      });
+      // The fixtures name Ada as the stand-in does.
+      assert.equal(adaId, standinPerson("ada@example.com"));
       const bought = async () =>
         (
           (await (
@@ -759,22 +764,17 @@ void suite(
 
       // Unsigned, signed with another secret, changed after signing,
       // or signed long ago: refused, and nothing credited.
-      const good = signed("payment_intent.succeeded", payment("pi_sec_1"));
-      const stale = signed(
-        "payment_intent.succeeded",
-        payment("pi_sec_2"),
-        Math.floor(Date.now() / 1000) - 600,
-      );
+      const good = signed("pi_sec_1");
+      const stale = signed("pi_sec_2", Math.floor(Date.now() / 1000) - 600);
       const other = signed(
-        "payment_intent.succeeded",
-        payment("pi_sec_3"),
+        "pi_sec_3",
         undefined,
         "whsec_someoneelse000000000000000000",
       );
       for (const [body, sig] of [
         [good.body, null],
         [good.body, "t=1,v1=00"],
-        [good.body.replace('"amount":1000', '"amount":1'), good.signature],
+        [good.body.replace("pi_sec_1", "pi_sec_2"), good.signature],
         [stale.body, stale.signature],
         [other.body, other.signature],
       ] as const) {
@@ -796,7 +796,13 @@ void suite(
         ((await again.json()) as { applied: string }).applied,
         "duplicate",
       );
-      const resent = signed("payment_intent.succeeded", payment("pi_sec_1"));
+      // The same payment's Checkout, told by its own event: applied,
+      // crediting nothing more.
+      const resent = signedNotification(
+        paymentEvents("pi_sec_1")[0],
+        "v1.checkout.session.completed",
+        WEBHOOK_SECRET,
+      );
       const twice = await hook(resent.body, resent.signature);
       assert.equal(twice.status, 200);
       await twice.arrayBuffer();
@@ -804,7 +810,7 @@ void suite(
       assert.deepEqual(refused(harness), []);
     });
 
-    void test("a pack's price and the top-up ceiling are the server's", async () => {
+    void test("a pack's price is the server's, and nothing sets a charge for later", async () => {
       // Ada's tries count against buying's limit, ten an hour.
       for (const pack of [
         "-1",
@@ -824,28 +830,17 @@ void suite(
         await post(ada.browser, "/account", { action: "buy", pack: "70" }, own)
       ).json()) as { ok: boolean; url?: string };
       assert.deepEqual(offered, { ok: true, url: CHECKOUT });
-      // A ceiling is whole dollars, from the pack's price to $500,
-      // checked whether auto top-up is on or off (Bob's own limit).
-      for (const ceiling of ["-100", "5", "100000", "5.5", "1e9"]) {
-        const r = (await (
-          await post(
-            bob.browser,
-            "/account",
-            { action: "autotopup", pack: "70", ceiling },
-            own,
-          )
-        ).json()) as { ok: boolean };
-        assert.equal(r.ok, false, ceiling);
-      }
-      const fits = (await (
+      // Auto top-up is gone (Managed Payments, #182): its old action is
+      // not one the page does.
+      const topUp = (await (
         await post(
           bob.browser,
           "/account",
-          { action: "autotopup", pack: "70", ceiling: "20" },
+          { action: "autotopup", on: "on", pack: "70", ceiling: "20" },
           own,
         )
       ).json()) as { ok: boolean };
-      assert.equal(fits.ok, true);
+      assert.equal(topUp.ok, false);
     });
 
     void test("every page and island works under the site's CSP, no inline script but by hash, in Chromium and WebKit, with no violation and axe clean", async () => {
@@ -1213,36 +1208,12 @@ void suite(
     });
 
     void test("deleting an account with minutes bought says they're lost and not refunded, and waits for the person's word", async () => {
-      const bobId = (
-        bob.browser.cookie(AUTH, "__Host-vizmode-session") ?? ""
-      ).split(".")[0]!;
-      const meta = {
-        personId: bobId,
-        pack: "70",
-        chars: String(70 * PER_MINUTE),
-        kind: "checkout",
-      };
-      const paid = signed("payment_intent.succeeded", {
-        id: "pi_bob_1",
-        object: "payment_intent",
-        amount: 1000,
-        amount_received: 1000,
-        currency: "usd",
-        status: "succeeded",
-        customer: "cus_bob",
-        payment_method: "pm_bob",
-        setup_future_usage: "off_session",
-        metadata: meta,
-      });
-      const r = await s.fetch(`${AUTH}/stripe/webhook`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "stripe-signature": paid.signature,
-        },
-        body: paid.body,
-      });
-      assert.equal(r.status, 200, await r.text());
+      // Bob's 70-minute pack, told by its thin events, which the
+      // fixtures answer for him as the stand-in names him.
+      assert.deepEqual(await deliverPayment(s, "pi_bob_1", WEBHOOK_SECRET), [
+        "applied",
+        "applied",
+      ]);
       const handle = (
         (await (await bob.browser.request(`${SITE}/account`)).text()).match(
           // His handle as given at sign-up, which he never changed.

@@ -376,7 +376,8 @@ So the split is by weight instead. MathJax is a lazy chunk, loaded only for a st
   - **The unit is minutes of narration,** what a person understands ("42 minutes left"), metered underneath in characters actually voiced, re-voicing included, at the measured ~14 characters a second.
   - **A free allowance each month** (decided 2026-12-08: monthly, not weekly, to match the cost model and ElevenLabs' billing; one pot is easier to explain than four). It refills; it doesn't accumulate. Unvoiced stories are free and unlimited.
   - **Bought minutes** come in a few packs through a one-time Stripe Checkout (no products or prices created in Stripe: the amount is set per session). They never expire and are spent after the month's free minutes.
-  - **Auto top-up, opt-in:** off by default; when on, the same pack is bought again when the balance runs low, with the card saved at the first purchase, never more than a monthly ceiling the person sets, and a failed charge turns it off and says so.
+  - **Stripe is the merchant of record** (Managed Payments, decided 2026-12-08, for tax): Stripe, through Link, sells each pack and collects and remits sales tax and VAT. Prices are before tax.
+  - **No auto top-up.** Managed Payments takes no charge without the person there, so it was dropped (2026-12-12, #182); the low-balance reminders take its place. Nothing is ever bought for a person but on Stripe's own page (notebooks/costs.md, "Billing under Managed Payments").
   - **The price** is ElevenLabs' cost per minute marked up to cover Stripe's fees, Cloudflare, and the free minutes others use (notebooks/costs.md models it). It is presented as minutes for a price, never as a markup.
   - **Out of minutes:** new lines play silently with captions and the model is told why; never a broken story.
   - **Promo codes.** The user, 2026-12-08: "I'd like a way that I can create promo codes either for a discount or a free top-up. The codes obviously can't be committed to GitHub, just the capability. I want to be able to create codes that can be used a limited number of times by anybody and a limited number of times per account." Decided:
@@ -393,8 +394,8 @@ So the split is by weight instead. MathJax is a lazy chunk, loaded only for a st
     - **In PersonDomain:** usage counters per person per month in its own SQL, reported by story objects after costly work, in batches, never in a hot path's round-trip.
     - **Limits on costly work** (speech, new stories, publishing, exports): a token bucket checked once, before the work, exact because the object is single-threaded, with limits written for the model.
     - **Floods of cheap requests** (reads, page loads, sign-in): Cloudflare's rate-limiting binding at the edge, keyed by person or address, approximate by design.
-  - **A billing seam:** an interface with a Stripe implementation (one-time Checkout, off-session top-ups, signed webhooks), tested against Stripe's fixtures and off until keys exist.
-  - **On the account page:** a Voice minutes section (free minutes left and when they refill, bought minutes, packs, auto top-up, purchases), with the secondary line about keeping VizMode free for everyone.
+  - **A billing seam:** an interface with a Stripe implementation (one-time Checkout under Managed Payments, thin events read back from Stripe's API), tested against a fake of Stripe's API and off until keys exist.
+  - **On the account page:** a Voice minutes section (free minutes left and when they refill, bought minutes, packs, purchases), with the secondary line about keeping VizMode free for everyone.
   - **Waiting on the user:** a yes on the modeled prices (notebooks/costs.md, 2026-12-08), a Stripe account and its two keys, and ElevenLabs' resale terms.
 - **Modeling first:** the ElevenLabs cost per story, the share of stories voiced, and Cloudflare's per-story costs, before a price is set. Stripe comes then.
 

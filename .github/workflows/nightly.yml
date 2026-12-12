@@ -32,3 +32,6 @@ jobs:
           node-version: 26
       # The script imports nothing outside Node, so nothing is installed.
       - run: node packages/mcp/scripts/smoke.ts
+      # The addresses the Stripe webhook route allows are still the ones
+      # Stripe sends from: a new one would refuse real payment events.
+      - run: node packages/auth/scripts/stripe-ips.ts

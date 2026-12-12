@@ -35,8 +35,6 @@ export interface Env {
   readonly SIGNIN_LIMIT: RateLimit;
   readonly TOKEN_LIMIT: RateLimit;
   readonly REGISTER_LIMIT: RateLimit;
-  /** Stripe's webhook, per address (billing/billing-routes.ts). */
-  readonly WEBHOOK_LIMIT: RateLimit;
   /** Auto-connect's exchanges, per issuer (ema/ema-ops.ts). */
   readonly EMA_LIMIT: RateLimit;
 
@@ -69,16 +67,14 @@ export interface Env {
 
   /**
    * Voice minutes' pricing (credits/credits.ts): the minutes free each
-   * month; the packs, as `minutes:cents,…`; and auto top-up's
-   * threshold in minutes and its default monthly ceiling in cents.
+   * month, and the packs, as `minutes:cents,…`.
    */
   readonly VIZMODE_FREE_MINUTES?: string;
   readonly VIZMODE_PACKS?: string;
-  readonly VIZMODE_TOPUP_BELOW_MINUTES?: string;
-  readonly VIZMODE_TOPUP_CEILING_CENTS?: string;
   /**
    * Billing (billing/billing.ts), off until both exist: two secrets,
-   * read here only and never sent anywhere but Stripe.
+   * read here only and never sent anywhere but Stripe. In production
+   * the key must be a restricted one (`rk_`).
    */
   readonly STRIPE_SECRET_KEY?: string;
   readonly STRIPE_WEBHOOK_SECRET?: string;

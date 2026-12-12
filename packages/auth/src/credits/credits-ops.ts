@@ -3,19 +3,15 @@
  * month's free minutes granted as the month is first touched; spends
  * taken from them first and then from bought minutes; purchases
  * credited once per payment, however many events or answers say it
- * was paid; refunds taking back what is left of what they paid for;
- * and auto top-up, which buys the person's pack again on the card they
- * saved when their minutes run low, never past their monthly ceiling.
+ * was paid; refunds and chargebacks taking back what is left of what
+ * they paid for; and a chargeback won giving it back.
  *
- * Every function here but the top-up's charge runs to its end without
- * waiting, in an object that answers one request at a time, so what it
- * reads is what it writes against. The charge waits on Stripe; while
- * it does, the account says a top-up is under way, so no other request
- * starts a second.
+ * Every function here runs to its end without waiting, in an object
+ * that answers one request at a time, so what it reads is what it
+ * writes against. Nothing here charges anyone: a person buys only on
+ * Stripe's own Checkout page.
  */
 
-import type { StripeApi } from "../billing/stripe.ts";
-import { StripeError } from "../billing/stripe.ts";
 import type { Minutes, MonthUsage } from "../usage/usage.ts";
 import {
   minutesState,
@@ -25,12 +21,7 @@ import {
 } from "../usage/usage.ts";
 import * as UsageSql from "../usage/usage-sql.ts";
 import type * as Credits from "./credits.ts";
-import {
-  CHARS_PER_MINUTE,
-  MAX_CEILING_CENTS,
-  charsOf,
-  packOf,
-} from "./credits.ts";
+import { CHARS_PER_MINUTE, charsOf } from "./credits.ts";
 import * as CreditsSql from "./credits-sql.ts";
 
 /** What the ledger needs: the person's own storage, and the pricing. */
@@ -47,14 +38,6 @@ export interface CreditsContext {
 interface CreditsContextAccess {
   readonly context: CreditsContext;
 }
-
-/**
- * How long a top-up's charge may go unanswered before another may be
- * tried: far past Stripe's answer, which takes a second or two, and
- * past an object evicted while it waited. The next one reuses the
- * charge's idempotency key, so it can never charge twice.
- */
-export const TOPUP_PENDING_MS = 10 * 60 * 1000;
 
 /** The month's free minutes, granted the first time the month is touched. */
 function ensureFreeGrant(
@@ -74,7 +57,6 @@ function ensureFreeGrant(
     chars: charsOf(context.pricing.freeMinutes),
     cents: null,
     paymentIntent: null,
-    auto: 0,
     note: null,
     lot: null,
     expiresAt: null,
@@ -196,7 +178,6 @@ export function spend(
       chars: -chars,
       cents: null,
       paymentIntent: null,
-      auto: 0,
       note: null,
       lot,
       expiresAt: null,
@@ -214,12 +195,12 @@ export function spend(
   }
 }
 
-/** A payment to credit, as an event or a top-up's own answer says it. */
+/** A payment to credit, as an event says it. */
 export interface Purchase {
   readonly intent: string;
+  /** What was charged, tax included. */
   readonly cents: number;
   readonly chars: number;
-  readonly auto: boolean;
   /** A discount code's use it was paid with, and the code. */
   readonly promo?: { readonly useId: string; readonly code: string } | null;
 }
@@ -245,7 +226,6 @@ export function credit(
     chars: p.chars,
     cents: p.cents,
     paymentIntent: p.intent,
-    auto: p.auto ? 1 : 0,
     // A code's use names it as the lot, and the code as the note.
     note: p.promo?.code ?? null,
     lot: p.promo?.useId ?? null,
@@ -306,9 +286,7 @@ export function refund(
 /**
  * Takes back, for a chargeback, the share of a purchase's minutes its
  * disputed amount is of, as far as they are left and as a refund would
- * (what was refunded or disputed before is never taken twice), and
- * stops auto top-up, forgetting the card: nothing is charged to a card
- * whose holder disputed a charge, until a new purchase saves one.
+ * (what was refunded or disputed before is never taken twice).
  */
 export function dispute(
   access: CreditsContextAccess,
@@ -317,16 +295,6 @@ export function dispute(
 ): "applied" | "duplicate" | "pending" {
   const { context } = access;
   const { sql } = context;
-  CreditsSql.updateAccount(
-    sql,
-    {
-      personId: context.personId,
-      autoTopUp: 0,
-      paymentMethod: null,
-      topUpStartedAt: null,
-    },
-    now,
-  );
   const purchase = CreditsSql.selectPurchase(sql, context, d.intent);
   if (purchase === undefined || (purchase.cents ?? 0) <= 0) {
     // Told before its payment was credited: kept for when it is.
@@ -346,6 +314,108 @@ export function dispute(
   }
   takeBack(access, purchase, newly, "disputed", now);
   return "applied";
+}
+
+/**
+ * Gives back, for a chargeback closed with the money the service's
+ * again (won, an inquiry closed, or prevented), the minutes it took,
+ * once. One that waited for its payment to be credited is dropped, so
+ * it never takes anything.
+ */
+export function restore(
+  access: CreditsContextAccess,
+  d: { readonly intent: string },
+  now: number,
+): "applied" | "duplicate" {
+  const { context } = access;
+  const { sql } = context;
+  CreditsSql.deletePendingDisputes(sql, context, d.intent);
+  const take = CreditsSql.selectDisputeTake(sql, context, d.intent);
+  if (take === undefined) {
+    return "applied";
+  }
+  if (CreditsSql.hasRestore(sql, context, d.intent)) {
+    return "duplicate";
+  }
+  CreditsSql.insertEntry(sql, context, {
+    at: now,
+    kind: "restore",
+    pot: "bought",
+    month: monthOf(now),
+    chars: -take.chars,
+    cents: take.cents === null ? null : -take.cents,
+    paymentIntent: d.intent,
+    note: "dispute won",
+    lot: null,
+    expiresAt: null,
+  });
+  return "applied";
+}
+
+/**
+ * What an early fraud warning on a payment refunds: the share of it
+ * whose minutes are left unspent, its minutes taken back now, before
+ * Stripe is asked, so none of them can be spent meanwhile; planned
+ * once, under a random idempotency key kept here, so a warning told
+ * again asks for the same refund. Null if the payment isn't credited
+ * yet, to be told again once it is.
+ */
+export function fraudRefund(
+  access: CreditsContextAccess,
+  intent: string,
+  newKey: () => string,
+  now: number,
+): CreditsSql.FraudRefund | null {
+  const { context } = access;
+  const { sql } = context;
+  const planned = CreditsSql.selectFraudRefund(sql, context, intent);
+  if (planned !== undefined) {
+    return planned;
+  }
+  const purchase = CreditsSql.selectPurchase(sql, context, intent);
+  if (purchase === undefined || (purchase.cents ?? 0) <= 0) {
+    return null;
+  }
+  const paid = purchase.cents!;
+  const before = CreditsSql.refundedOf(sql, context, intent);
+  const unrefunded = Math.max(0, paid - before.cents);
+  // Of the purchase's minutes not yet taken back, those still left:
+  // bought minutes are one pot, so what is left of this purchase is at
+  // most what is left of all of them.
+  const ofPurchase = Math.max(0, purchase.chars - before.chars);
+  const unspent = Math.min(
+    ofPurchase,
+    Math.max(0, CreditsSql.boughtBalance(sql, context)),
+  );
+  const cents =
+    ofPurchase === 0
+      ? 0
+      : Math.min(unrefunded, Math.floor((paid * unspent) / purchase.chars));
+  const plan = {
+    paymentIntent: intent,
+    cents,
+    idempotencyKey: newKey(),
+    createdAt: now,
+  };
+  CreditsSql.insertFraudRefund(sql, context, plan);
+  if (cents === 0) {
+    // Nothing left unspent: nothing to refund, and nothing to ask.
+    CreditsSql.finishFraudRefund(sql, context, intent, null, now);
+    return { ...plan, refundId: null, doneAt: now };
+  }
+  takeBack(access, purchase, cents, "early fraud warning", now);
+  return { ...plan, refundId: null, doneAt: null };
+}
+
+/** A fraud refund Stripe made, or one there was nothing to make of. */
+export function fraudRefunded(
+  access: CreditsContextAccess,
+  intent: string,
+  refundId: string | null,
+  now: number,
+): void {
+  const { context } = access;
+  CreditsSql.finishFraudRefund(context.sql, context, intent, refundId, now);
 }
 
 /** A refund entry for `newly` cents of a purchase, of what is left. */
@@ -374,7 +444,6 @@ function takeBack(
     chars: -taken,
     cents: -newly,
     paymentIntent: purchase.paymentIntent,
-    auto: purchase.auto,
     note: why === null ? spent : spent === null ? why : `${why}: ${spent}`,
     lot: null,
     expiresAt: null,
@@ -409,7 +478,6 @@ export function grant(
     chars: charsOf(minutes),
     cents: null,
     paymentIntent: null,
-    auto: 0,
     note: note === null ? null : note.slice(0, 200),
     lot: null,
     expiresAt: null,
@@ -447,26 +515,11 @@ export function promoGrant(
     chars: charsOf(g.minutes),
     cents: null,
     paymentIntent: null,
-    auto: 0,
     note: g.code,
     lot: g.useId,
     expiresAt: g.expiresAt,
   });
   return "applied";
-}
-
-/** Keeps the card a purchase saved with Stripe, for auto top-up. */
-export function saveCard(
-  access: CreditsContextAccess,
-  method: string,
-  now: number,
-): void {
-  const { context } = access;
-  CreditsSql.updateAccount(
-    context.sql,
-    { personId: context.personId, paymentMethod: method },
-    now,
-  );
 }
 
 /** Links the person's Stripe customer, if none is linked yet. */
@@ -480,75 +533,67 @@ export function linkCustomer(
   if (account.customerId === null) {
     CreditsSql.updateAccount(
       context.sql,
-      { personId: context.personId, customerId: customer },
+      {
+        personId: context.personId,
+        customerId: customer,
+        customerKey: null,
+        customerKeyAt: null,
+      },
       now,
     );
   }
 }
 
-/** The pack auto top-up buys until the person picks: the middle one. */
-export function defaultPack(
-  pricing: Credits.Pricing,
-): Credits.Pack | undefined {
-  return pricing.packs[Math.floor((pricing.packs.length - 1) / 2)];
-}
-
-/** "$10". */
-function dollars(cents: number): string {
-  return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
-}
+/**
+ * How long the key a customer is made under is used again: long enough
+ * for every retry of one purchase, and well inside the 24 hours Stripe
+ * keeps a key. After it, a new key; at worst, a customer made under the
+ * old one whose answer was lost is left unused, with no card and no
+ * payment.
+ */
+export const CUSTOMER_KEY_MS = 60 * 60 * 1000;
 
 /**
- * Changes auto top-up as the person asked, or says why not. Turning
- * it on needs a card saved by a purchase; its ceiling is whole dollars,
- * at least the pack's price. Any change clears a notice, since the
- * person has seen it.
+ * The idempotency key to make the person's Stripe customer under: the
+ * one kept, if it is recent, or a new one, random, kept until a
+ * customer is linked. Never the person's id, so an account deleted and
+ * made again never gets the customer deleted with it (Stripe would
+ * answer a key it remembers with the customer it made then).
  */
-export function setAutoTopUp(
+export function customerKey(
   access: CreditsContextAccess,
-  setting: Credits.TopUpSetting,
+  newKey: () => string,
   now: number,
-): string | null {
+): string {
   const { context } = access;
-  if (!context.billing) {
-    return "Buying minutes isn't open yet.";
-  }
-  if (!context.canBuy) {
-    return "Work accounts can't buy minutes.";
-  }
-  const pack = packOf(context.pricing, setting?.pack);
-  if (pack === undefined) {
-    return "Choose one of the packs on offer.";
-  }
-  const ceiling = setting.ceilingCents;
-  if (
-    typeof ceiling !== "number" ||
-    !Number.isInteger(ceiling) ||
-    ceiling % 100 !== 0 ||
-    ceiling < pack.cents ||
-    ceiling > MAX_CEILING_CENTS
-  ) {
-    return `Set a monthly limit in whole dollars, from ${dollars(pack.cents)} to ${dollars(MAX_CEILING_CENTS)}.`;
-  }
   const account = CreditsSql.ensureAccount(context.sql, context, now);
-  const on = setting.on;
-  if (on && (account.paymentMethod === null || account.customerId === null)) {
-    return "Buy minutes once first. Your card is saved with Stripe then, for auto top-up to use.";
+  if (
+    account.customerKey !== null &&
+    account.customerKeyAt !== null &&
+    now - account.customerKeyAt < CUSTOMER_KEY_MS
+  ) {
+    return account.customerKey;
   }
+  const key = newKey();
   CreditsSql.updateAccount(
     context.sql,
-    {
-      personId: context.personId,
-      autoTopUp: on ? 1 : 0,
-      autoPack: pack.id,
-      autoCeilingCents: ceiling,
-      notice: null,
-      noticeAt: null,
-      ...(on && account.autoTopUp === 0 ? { topUpStartedAt: null } : {}),
-    },
+    { personId: context.personId, customerKey: key, customerKeyAt: now },
     now,
   );
-  return null;
+  return key;
+}
+
+/** Drops the key, as one Stripe refused, so the next try makes a new one. */
+export function dropCustomerKey(
+  access: CreditsContextAccess,
+  now: number,
+): void {
+  const { context } = access;
+  CreditsSql.updateAccount(
+    context.sql,
+    { personId: context.personId, customerKey: null, customerKeyAt: null },
+    now,
+  );
 }
 
 /**
@@ -606,216 +651,6 @@ function heldNow(access: CreditsContextAccess, now: number): number {
   return UsageSql.heldAll(context.sql, context);
 }
 
-/** A top-up to make now: its pack, the card, and its number. */
-export interface TopUp {
-  readonly pack: Credits.Pack;
-  readonly customer: string;
-  readonly paymentMethod: string;
-  readonly attempt: number;
-}
-
-/**
- * The top-up to make now, if one is due: auto top-up is on with a
- * card, none is under way, fewer than the threshold's minutes are left
- * (free and bought, less what is being voiced), and the pack fits
- * under this month's ceiling. A pack no longer offered turns auto
- * top-up off; a ceiling reached says so, once a month, and waits for
- * the next.
- */
-export function topUpDue(
-  access: CreditsContextAccess,
-  now: number,
-  need = 0,
-): TopUp | null {
-  const { context } = access;
-  if (!context.canBuy) {
-    return null;
-  }
-  const account = CreditsSql.selectAccount(context.sql, context);
-  if (
-    account?.autoTopUp !== 1 ||
-    account.customerId === null ||
-    account.paymentMethod === null ||
-    account.topUpProcessing === 1 ||
-    (account.topUpStartedAt !== null &&
-      now - account.topUpStartedAt < TOPUP_PENDING_MS)
-  ) {
-    return null;
-  }
-  const available = total(access, now) - heldNow(access, now);
-  const threshold = charsOf(context.pricing.topUpBelowMinutes);
-  if (available >= Math.max(threshold, need)) {
-    return null;
-  }
-  const pack = packOf(context.pricing, account.autoPack);
-  if (pack === undefined) {
-    CreditsSql.updateAccount(
-      context.sql,
-      {
-        personId: context.personId,
-        autoTopUp: 0,
-        notice: "pack",
-        noticeAt: now,
-      },
-      now,
-    );
-    return null;
-  }
-  const month = monthOf(now);
-  const ceiling =
-    account.autoCeilingCents ?? context.pricing.defaultCeilingCents;
-  if (
-    CreditsSql.autoSpentIn(context.sql, context, month) + pack.cents >
-    ceiling
-  ) {
-    if (
-      account.notice !== "ceiling" ||
-      account.noticeAt === null ||
-      monthOf(account.noticeAt) !== month
-    ) {
-      CreditsSql.updateAccount(
-        context.sql,
-        { personId: context.personId, notice: "ceiling", noticeAt: now },
-        now,
-      );
-    }
-    return null;
-  }
-  return {
-    pack,
-    customer: account.customerId,
-    paymentMethod: account.paymentMethod,
-    attempt: account.topUpAttempt + 1,
-  };
-}
-
-/** What became of a top-up. */
-export type TopUpResult =
-  | "not due"
-  | "bought"
-  | "pending"
-  | "declined"
-  | "failed";
-
-/**
- * Makes the top-up that is due, if one is: marks it under way, charges
- * the saved card off session, and credits the pack at once when Stripe
- * says it succeeded (its webhook, arriving too, is then a duplicate).
- * A card refused, or a bank asking for the person to confirm, turns
- * auto top-up off and says why on their account. Stripe unreachable
- * leaves it to be tried at the next spend, with the same idempotency
- * key, so a charge whose answer was lost is never made twice.
- */
-export async function topUp(
-  access: CreditsContextAccess,
-  api: StripeApi,
-  now: () => number,
-  need = 0,
-): Promise<TopUpResult> {
-  const { context } = access;
-  const due = topUpDue(access, now(), need);
-  if (due === null) {
-    return "not due";
-  }
-  const started = now();
-  CreditsSql.updateAccount(
-    context.sql,
-    { personId: context.personId, topUpStartedAt: started },
-    started,
-  );
-  const chars = charsOf(due.pack.minutes);
-  try {
-    const intent = await api.chargeSaved({
-      personId: context.personId,
-      customer: due.customer,
-      paymentMethod: due.paymentMethod,
-      pack: due.pack,
-      chars,
-      attempt: due.attempt,
-    });
-    const at = now();
-    if (intent.status === "succeeded") {
-      credit(
-        access,
-        { intent: intent.id, cents: due.pack.cents, chars, auto: true },
-        at,
-      );
-      settle(access, due.attempt, null, at);
-      return "bought";
-    }
-    if (intent.status === "processing") {
-      // Its webhook credits it, or turns auto top-up off. Until then
-      // no other top-up starts, however long it takes: it isn't
-      // credited, so the monthly ceiling can't count it yet.
-      CreditsSql.updateAccount(
-        context.sql,
-        {
-          personId: context.personId,
-          topUpAttempt: due.attempt,
-          topUpProcessing: 1,
-        },
-        at,
-      );
-      return "pending";
-    }
-    // Anything else wants the person, who isn't there.
-    settle(access, due.attempt, "authentication", at);
-    return "declined";
-  } catch (err) {
-    const at = now();
-    if (err instanceof StripeError && err.declined) {
-      settle(
-        access,
-        due.attempt,
-        err.code === "authentication_required" ? "authentication" : "declined",
-        at,
-      );
-      return "declined";
-    }
-    console.error(
-      `vizmode credits: a top-up for ${context.personId} was not answered`,
-      err,
-    );
-    CreditsSql.updateAccount(
-      context.sql,
-      { personId: context.personId, topUpStartedAt: null },
-      at,
-    );
-    return "failed";
-  }
-}
-
-/**
- * A top-up decided: its number counted, nothing under way, and, for a
- * failure, auto top-up off with a notice. Told twice, by the charge's
- * answer and its webhook, it is the same.
- */
-export function settle(
-  access: CreditsContextAccess,
-  attempt: number,
-  failure: Credits.Notice | null,
-  now: number,
-): void {
-  const { context } = access;
-  const account = CreditsSql.ensureAccount(context.sql, context, now);
-  if (attempt < account.topUpAttempt) {
-    return;
-  }
-  CreditsSql.updateAccount(
-    context.sql,
-    {
-      personId: context.personId,
-      topUpAttempt: attempt,
-      topUpStartedAt: null,
-      topUpProcessing: 0,
-      ...(failure === null
-        ? {}
-        : { autoTopUp: 0, notice: failure, noticeAt: now }),
-    },
-    now,
-  );
-}
-
 /** How many history lines the account page shows. */
 const HISTORY = 10;
 
@@ -832,15 +667,6 @@ export function view(
   const allowance = CreditsSql.freeGrantedIn(sql, context, month);
   const all = Math.max(0, total(access, now) - heldNow(access, now));
   const account = CreditsSql.selectAccount(sql, context);
-  const pack =
-    packOf(pricing, account?.autoPack) ?? defaultPack(pricing) ?? null;
-  const notice =
-    account?.notice === undefined ||
-    account.notice === null ||
-    (account.notice === "ceiling" &&
-      (account.noticeAt === null || monthOf(account.noticeAt) !== month))
-      ? null
-      : account.notice;
   return {
     charsPerMinute: CHARS_PER_MINUTE,
     month,
@@ -862,26 +688,13 @@ export function view(
     billing: context.billing,
     canBuy: context.canBuy,
     packs: pricing.packs,
-    autoTopUp: {
-      on: account?.autoTopUp === 1,
-      pack: pack?.id ?? null,
-      ceilingCents: account?.autoCeilingCents ?? pricing.defaultCeilingCents,
-      spentCents: CreditsSql.autoSpentIn(sql, context, month),
-      cardSaved:
-        (account?.paymentMethod ?? null) !== null &&
-        (account?.customerId ?? null) !== null,
-      belowMinutes: pricing.topUpBelowMinutes,
-    },
-    notice,
     history: CreditsSql.selectHistory(sql, context, HISTORY).map((e) => ({
       at: new Date(e.at).toISOString(),
       kind:
-        e.kind === "purchase"
-          ? e.auto === 1
-            ? "auto"
-            : "purchase"
-          : e.kind === "refund"
-            ? "refund"
+        e.kind === "purchase" || e.kind === "refund"
+          ? e.kind
+          : e.kind === "restore"
+            ? "restored"
             : e.kind === "promo"
               ? "code"
               : "grant",

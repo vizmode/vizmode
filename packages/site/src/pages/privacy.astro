@@ -13,7 +13,7 @@ export const prerender = true;
 const OPERATOR = "VizMode LLC";
 /** Where privacy requests go. */
 const PRIVACY_EMAIL = "vizmodeai@gmail.com";
-const UPDATED = "December 8, 2026";
+const UPDATED = "December 12, 2026";
 ---
 
 <Layout
@@ -284,12 +284,14 @@ const UPDATED = "December 8, 2026";
         as <a href="#organizations">described above</a>.
       </li>
       <li>
-        <strong>Stripe</strong> will handle payment if you buy credits, should
-        we offer them. Stripe would receive your payment details directly, and
-        from us your email address, your name if your provider gave one, and
-        your account's internal ID, so that your purchases are tied to your
-        account; we would keep only what you bought and when, never your card
-        number.
+        <strong>Stripe</strong>, through its Link service, sells you voice
+        minutes if you buy them, once we offer them: Link is the seller of
+        record, which collects any sales tax or VAT and sends your receipts.
+        Stripe receives your payment details and billing address directly,
+        and from us your email address, your name if your provider gave one,
+        and your account's internal ID, so that your purchases are tied to
+        your account; we keep only what you bought, what you paid, and when,
+        never your card number.
       </li>
     </ul>
     <p>
@@ -408,10 +410,9 @@ const UPDATED = "December 8, 2026";
       </li>
       <li>
         your minutes: what you used each month, the minutes you bought,
-        including any not yet used, and the record of your purchases and auto
-        top-ups; and, if you ever bought any, your customer record at Stripe,
-        which removes any card saved there for auto top-up, so that nothing
-        can be charged again, before anything else is deleted;
+        including any not yet used, and the record of your purchases; and, if
+        you ever bought any, your customer record at Stripe, before anything
+        else is deleted;
       </li>
       <li>
         which promo codes you used: each code forgets it was you, and keeps

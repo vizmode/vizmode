@@ -24,7 +24,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { memorySql } from "./sqlite.ts";
-import { FakeStripe, event } from "./stripe.ts";
+import { FakeStripe, thin } from "./stripe.ts";
 
 // Loaded after sqlite.ts, which teaches Node to load their `.sql`.
 const Promo = await import("../src/promo/promo.ts");
@@ -301,7 +301,7 @@ void suite("free minutes from a code", () => {
     const ada = personObject();
     CreditsOps.credit(
       ada.access,
-      { intent: "pi_1", cents: 500, chars: 35 * MINUTE, auto: false },
+      { intent: "pi_1", cents: 500, chars: 35 * MINUTE },
       T0,
     );
     const out = await ada.redeem(code.port, "TEACHER");
@@ -734,40 +734,50 @@ function discount(o: Partial<Def> = {}) {
       (d) => BillingOps.checkout(ada.access, api, pack, returns, () => at, d),
       () => at,
     );
-  const apply = (e: Record<string, unknown>) => {
-    const s = summarize(e);
-    assert.ok(s !== null, `${String(e["type"])} is summarized`);
+  const apply = (e: Read) => {
+    const s = summarize(thin(e.type, e.object), e.object);
+    assert.ok(s !== null, `${e.type} is summarized`);
     return BillingOps.applyEvent(ada.access, s, T0);
   };
   return { code, ada, api, buy, apply };
 }
 
-/** What Stripe sends of a discounted Checkout, paid or ended. */
+/** A thin event's type, and its object as Stripe's API answers it. */
+interface Read {
+  readonly type: string;
+  readonly object: Record<string, unknown>;
+}
+
+/** What Stripe's API says of a discounted Checkout, paid or ended. */
 function session(
   type: string,
   o: { personId: string; session: string; promo: string; cents: number },
-) {
-  return event(type, {
-    id: o.session,
-    object: "checkout.session",
-    mode: "payment",
-    status: type === "checkout.session.expired" ? "expired" : "complete",
-    payment_status: type === "checkout.session.completed" ? "paid" : "unpaid",
-    amount_total: o.cents,
-    currency: "usd",
-    client_reference_id: o.personId,
-    // The customer the fake made for the person's first Checkout.
-    customer: `cus_for_${o.personId.slice(0, 8)}`,
-    payment_intent:
-      type === "checkout.session.completed" ? `pi_${o.session}` : null,
-    metadata: {
-      personId: o.personId,
-      pack: "70",
-      chars: String(70 * MINUTE),
-      kind: "checkout",
-      promo: o.promo,
+): Read {
+  return {
+    type,
+    object: {
+      id: o.session,
+      object: "checkout.session",
+      mode: "payment",
+      status: type === "v1.checkout.session.expired" ? "expired" : "complete",
+      payment_status:
+        type === "v1.checkout.session.completed" ? "paid" : "unpaid",
+      amount_total: o.cents,
+      currency: "usd",
+      client_reference_id: o.personId,
+      // The customer the fake made for the person's first Checkout.
+      customer: `cus_for_${o.personId.slice(0, 8)}`,
+      payment_intent:
+        type === "v1.checkout.session.completed" ? `pi_${o.session}` : null,
+      metadata: {
+        personId: o.personId,
+        pack: "70",
+        chars: String(70 * MINUTE),
+        kind: "checkout",
+        promo: o.promo,
+      },
     },
-  });
+  };
 }
 
 void suite("a discount on one pack", () => {
@@ -820,7 +830,7 @@ void suite("a discount on one pack", () => {
     assert.equal(use?.cents, 800);
     assert.equal(
       apply(
-        session("checkout.session.completed", {
+        session("v1.checkout.session.completed", {
           personId: ada.personId,
           session: "cs_test_made",
           promo: sent.discount.useId,
@@ -846,7 +856,7 @@ void suite("a discount on one pack", () => {
     await buy("70");
     const useId = api.checkouts[0]!.discount!.useId;
     apply(
-      session("checkout.session.expired", {
+      session("v1.checkout.session.expired", {
         personId: ada.personId,
         session: "cs_test_made",
         promo: useId,
@@ -865,29 +875,32 @@ void suite("a discount on one pack", () => {
     await buy("70");
     const useId = api.checkouts[0]!.discount!.useId;
     // A card refused on Checkout's own page: the person may try another
-    // there, so the session, and its use, stand.
-    apply(
-      event("payment_intent.payment_failed", {
-        id: "pi_refused",
-        object: "payment_intent",
-        amount: 800,
-        currency: "usd",
-        customer: `cus_for_${ada.personId.slice(0, 8)}`,
-        status: "requires_payment_method",
-        last_payment_error: { code: "card_declined", type: "card_error" },
-        metadata: {
-          personId: ada.personId,
-          pack: "70",
-          chars: String(70 * MINUTE),
-          kind: "checkout",
-          promo: useId,
-        },
-      }),
+    // there, so the session, and its use, stand. Its PaymentIntent's
+    // failure is not an event this service acts on at all.
+    const refused = {
+      id: "pi_refused",
+      object: "payment_intent",
+      amount: 800,
+      currency: "usd",
+      customer: `cus_for_${ada.personId.slice(0, 8)}`,
+      status: "requires_payment_method",
+      last_payment_error: { code: "card_declined", type: "card_error" },
+      metadata: {
+        personId: ada.personId,
+        pack: "70",
+        chars: String(70 * MINUTE),
+        kind: "checkout",
+        promo: useId,
+      },
+    };
+    assert.equal(
+      summarize(thin("v1.payment_intent.payment_failed", refused), refused),
+      null,
     );
     assert.equal(ada.uses()[0]?.state, "pending");
     // A payment that settles later failed: the session is over.
     apply(
-      session("checkout.session.async_payment_failed", {
+      session("v1.checkout.session.async_payment_failed", {
         personId: ada.personId,
         session: "cs_test_made",
         promo: useId,
@@ -988,7 +1001,7 @@ void suite("a discount on one pack", () => {
     );
     PromoOps.release(code.sql, useId, T0);
     apply(
-      session("checkout.session.completed", {
+      session("v1.checkout.session.completed", {
         personId: ada.personId,
         session: "cs_test_made",
         promo: useId,

@@ -1745,8 +1745,8 @@ a.cover::after {
 
 /* The Account page's voice minutes (islands/VoiceMinutes): this
    month's free minutes and the minutes bought, side by side, each a
-   figure; the packs as tiles, minutes over their price; auto top-up's
-   pack and limit on one line; and a short history, a line a purchase. */
+   figure; the packs as tiles, minutes over their price; and a short
+   history, a line a purchase. */
 .minutes-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -1873,22 +1873,6 @@ a.cover::after {
 .minutes-code input {
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-.minutes-topup {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) auto;
-  align-items: end;
-  gap: var(--vm-space-3);
-  margin: 0;
-}
-@media (max-width: 560px) {
-  .minutes-topup {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 7rem);
-  }
-  .minutes-topup > .vm-button {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
 }
 .minutes-history {
   display: grid;

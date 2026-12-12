@@ -8,7 +8,7 @@
  */
 
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -20,6 +20,7 @@ import type { Fetch } from "../../auth/test/browser.ts";
 import { audit } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
 import { AUTH, MCP, authConfig, built, mcpConfig } from "../test/stack.ts";
+import { deliverThin } from "../test/stripe-fixtures.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -48,12 +49,6 @@ const STRIPE_FIXTURES = {
     id: "cs_test_fixture",
     object: "checkout.session",
     url: CHECKOUT,
-  }),
-  "POST https://api.stripe.com/v1/payment_intents": JSON.stringify({
-    id: "pi_auto_fixture",
-    object: "payment_intent",
-    amount: 1000,
-    status: "succeeded",
   }),
   "https://api.stripe.com/v1/checkout/sessions/cs_test_fixture": JSON.stringify(
     { id: "cs_test_fixture", object: "checkout.session", status: "open" },
@@ -222,38 +217,6 @@ export async function running(
   return { harness, s, site, port };
 }
 
-let serial = 0;
-
-/** A Stripe event, signed as Stripe signs it, posted to the webhook. */
-export async function deliver(
-  s: Stack,
-  type: string,
-  object: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
-  const body = JSON.stringify({
-    id: `evt_e2e${++serial}_${randomBytes(4).toString("hex")}`,
-    object: "event",
-    api_version: "2026-11-18.endive",
-    type,
-    created: Math.floor(Date.now() / 1000),
-    data: { object },
-  });
-  const t = Math.floor(Date.now() / 1000);
-  const v1 = createHmac("sha256", WEBHOOK_SECRET)
-    .update(`${t}.${body}`)
-    .digest("hex");
-  const r = await s.fetch(`${AUTH}/stripe/webhook`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "stripe-signature": `t=${t},v1=${v1}`,
-    },
-    body,
-  });
-  assert.equal(r.status, 200, await r.clone().text());
-  return (await r.json()) as Record<string, unknown>;
-}
-
 /** A browser context in `setting`, signed in with `cookies`. */
 export async function contextFor(
   chrome: Chrome,
@@ -340,9 +303,9 @@ export function idOf(cookie: string | undefined): string {
 }
 
 /**
- * The 70-minute pack, paid through Checkout, its card saved: Stripe's
- * two events, as it sends them, each applied. `intent` names the
- * payment, a new one for each purchase.
+ * The 70-minute pack, paid through Checkout: Stripe's two thin events,
+ * as it sends them, each read back from the fake API and applied.
+ * `intent` names the payment, a new one for each purchase.
  */
 export async function paid(s: Stack, personId: string, intent: string) {
   const meta = {
@@ -351,31 +314,39 @@ export async function paid(s: Stack, personId: string, intent: string) {
     chars: String(70 * PER_MINUTE),
     kind: "checkout",
   };
-  const completed = await deliver(s, "checkout.session.completed", {
-    id: `cs_test_${intent}`,
-    object: "checkout.session",
-    mode: "payment",
-    status: "complete",
-    payment_status: "paid",
-    amount_total: 1000,
-    currency: "usd",
-    customer: "cus_fixture",
-    client_reference_id: personId,
-    payment_intent: intent,
-    metadata: meta,
-  });
+  const completed = await deliverThin(
+    s,
+    "v1.checkout.session.completed",
+    {
+      id: `cs_test_${intent}`,
+      object: "checkout.session",
+      mode: "payment",
+      status: "complete",
+      payment_status: "paid",
+      amount_total: 1000,
+      currency: "usd",
+      customer: "cus_fixture",
+      client_reference_id: personId,
+      payment_intent: intent,
+      metadata: meta,
+    },
+    WEBHOOK_SECRET,
+  );
   assert.equal(completed["applied"], "applied");
-  const succeeded = await deliver(s, "payment_intent.succeeded", {
-    id: intent,
-    object: "payment_intent",
-    amount: 1000,
-    amount_received: 1000,
-    currency: "usd",
-    status: "succeeded",
-    customer: "cus_fixture",
-    payment_method: "pm_fixture",
-    setup_future_usage: "off_session",
-    metadata: meta,
-  });
+  const succeeded = await deliverThin(
+    s,
+    "v1.payment_intent.succeeded",
+    {
+      id: intent,
+      object: "payment_intent",
+      amount: 1000,
+      amount_received: 1000,
+      currency: "usd",
+      status: "succeeded",
+      customer: "cus_fixture",
+      metadata: meta,
+    },
+    WEBHOOK_SECRET,
+  );
   assert.equal(succeeded["applied"], "applied");
 }

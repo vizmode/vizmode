@@ -2,12 +2,14 @@
  * The few calls this service makes to Stripe's API, by plain `fetch`
  * with form-encoded bodies, as Stripe's API takes them, and no Stripe
  * library. Card details never pass through here: Checkout is Stripe's
- * own page, which saves the card with Stripe, and an auto top-up names
- * the saved card only by its id.
+ * own page, and nothing is ever charged without the person there.
  *
- * Nothing is made in Stripe ahead of time: no product, no price. Each
- * Checkout Session states its pack's amount and name itself
- * (`price_data`), and each top-up its amount.
+ * Every pack is sold under Stripe's Managed Payments: Stripe, through
+ * Link, is the merchant of record, and calculates, collects and remits
+ * the sales tax and VAT (notebooks/costs.md, 2026-12-12). Nothing is
+ * made in Stripe ahead of time: no product, no price. Each Checkout
+ * Session states its pack's amount, name and tax code itself
+ * (`price_data`).
  *
  * The secret key is read only by this Worker, from its secret
  * STRIPE_SECRET_KEY, and sent only to api.stripe.com.
@@ -23,9 +25,9 @@ const API = "https://api.stripe.com";
 /** Stripe's refusal, with its HTTP status and its error code. */
 export class StripeError extends Error {
   readonly status: number;
-  /** `card_declined`, `authentication_required`, `resource_missing`, …. */
+  /** `resource_missing`, `charge_already_refunded`, …. */
   readonly code: string | null;
-  /** For a card error, Stripe's type of it: `card_error`. */
+  /** Stripe's type of it: `invalid_request_error`, `idempotency_error`, …. */
   readonly type: string | null;
 
   constructor(
@@ -41,9 +43,13 @@ export class StripeError extends Error {
     this.type = type;
   }
 
-  /** Whether the card was refused, as opposed to Stripe or the network failing. */
-  get declined(): boolean {
-    return this.type === "card_error" || this.status === 402;
+  /**
+   * Whether Stripe refused the request itself, for good (a 4xx other
+   * than a rate limit), as opposed to Stripe or the network failing,
+   * which a retry may mend.
+   */
+  get refused(): boolean {
+    return this.status >= 400 && this.status < 500 && this.status !== 429;
   }
 }
 
@@ -52,6 +58,13 @@ export interface CustomerParams {
   readonly personId: string;
   readonly email: string;
   readonly name: string | null;
+  /**
+   * The request's idempotency key: random, made for this attempt and
+   * kept in the person's ledger until a customer is linked, so a retry
+   * of a lost answer is the same customer; never a personal identifier
+   * (Stripe's API reference, "Idempotent requests").
+   */
+  readonly idempotencyKey: string;
 }
 
 /** What a pack's Checkout Session sends. */
@@ -82,47 +95,84 @@ export interface CheckoutDiscount {
 /** Where a Checkout Session stands, as Stripe says it. */
 export type CheckoutStatus = "open" | "complete" | "expired";
 
-/** What an auto top-up's charge of the saved card sends. */
-export interface TopUpParams {
-  readonly personId: string;
-  readonly customer: string;
-  readonly paymentMethod: string;
-  readonly pack: Pack;
-  readonly chars: number;
-  /** The top-up's number, the charge's idempotency key with the person. */
-  readonly attempt: number;
+/**
+ * A refund this service asks for: of what is left unspent of a payment
+ * an early fraud warning named (billing-ops.ts). The key is random and
+ * kept in the person's ledger, so a retry is the same refund.
+ */
+export interface RefundParams {
+  readonly intent: string;
+  readonly cents: number;
+  readonly idempotencyKey: string;
 }
 
-/** A PaymentIntent, as far as this service reads one back. */
-export interface PaymentIntent {
+/** A thin event, as Stripe's API answers it when read back. */
+export interface ThinEvent {
   readonly id: string;
-  /** `succeeded`, `processing`, `requires_action`, …. */
-  readonly status: string;
+  /** `v1.checkout.session.completed`, …. */
+  readonly type: string;
+  /** When Stripe made it, in seconds. */
+  readonly created: number;
+  /** The id of the object it is about, which is read next. */
+  readonly related: string;
 }
+
+/**
+ * The objects a handled event is about, named as the event's type names
+ * them (`v1.charge.dispute.closed` is about a `charge.dispute`): where
+ * the API serves each, and what its `object` field says.
+ */
+export const OBJECTS = {
+  "checkout.session": {
+    path: "/v1/checkout/sessions/",
+    object: "checkout.session",
+  },
+  payment_intent: { path: "/v1/payment_intents/", object: "payment_intent" },
+  charge: { path: "/v1/charges/", object: "charge" },
+  "charge.dispute": { path: "/v1/disputes/", object: "dispute" },
+  "radar.early_fraud_warning": {
+    path: "/v1/radar/early_fraud_warnings/",
+    object: "radar.early_fraud_warning",
+  },
+} as const;
+
+export type ObjectKind = keyof typeof OBJECTS;
 
 export interface StripeApi {
   /**
    * A customer for the person, its metadata naming them, so the link
-   * runs both ways. Made at most once per person, whatever retries:
-   * the request's idempotency key is the person's.
+   * runs both ways. A retry under the same key, within Stripe's 24
+   * hours, is the same customer.
    */
   createCustomer(params: CustomerParams): Promise<{ readonly id: string }>;
   /**
-   * A Stripe-hosted Checkout page paying once for a pack, which saves
-   * the card for later charges the person isn't there for (auto top-up).
+   * A Stripe-hosted Checkout page paying once for a pack, under Managed
+   * Payments: Stripe, through Link, sells it as merchant of record, and
+   * the payment methods offered are Stripe's to choose.
    */
   createCheckout(
     params: CheckoutParams,
   ): Promise<{ readonly id: string; readonly url: string }>;
   /**
-   * Charges the saved card for a pack, off session, confirmed at once.
-   * A card refused, or a bank asking the person to confirm, is a
-   * StripeError that is `declined`. Sent again with the same attempt,
-   * it is the same charge (an idempotency key), never a second.
+   * A thin event read back by its id (`GET /v2/core/events/:id`), so
+   * what is acted on is what Stripe's own API says, and not only what
+   * was posted.
    */
-  chargeSaved(params: TopUpParams): Promise<PaymentIntent>;
-  /** The metadata a PaymentIntent carries, to learn whose a refund is. */
+  event(id: string): Promise<ThinEvent>;
+  /** An object a thin event is about, in its latest state. */
+  object(
+    kind: ObjectKind,
+    id: string,
+  ): Promise<Readonly<Record<string, unknown>>>;
+  /** The metadata a PaymentIntent carries, to learn whose a charge is. */
   paymentIntentMetadata(id: string): Promise<Readonly<Record<string, string>>>;
+  /** Refunds part of a payment, once per key. */
+  createRefund(params: RefundParams): Promise<{ readonly id: string }>;
+  /**
+   * The refund this service asked for under `key`, if Stripe made one:
+   * for a retry after Stripe may have forgotten the key (24 hours).
+   */
+  findRefund(intent: string, key: string): Promise<string | null>;
   /** Whether a Checkout Session is open, complete or expired. */
   checkoutStatus(id: string): Promise<CheckoutStatus>;
   /**
@@ -131,12 +181,20 @@ export interface StripeApi {
    */
   expireCheckout(id: string): Promise<void>;
   /**
-   * Deletes the customer, which also detaches their saved cards
-   * (Stripe's API reference, "Delete a customer"). A customer already
-   * gone is no error.
+   * Deletes the customer (Stripe's API reference, "Delete a
+   * customer"). A customer already gone is no error.
    */
   deleteCustomer(customer: string): Promise<void>;
 }
+
+/**
+ * The product tax code each pack is sold under: "Artificial
+ * Intelligence as a Service (AIaaS) - Cloud Based - Personal Use", one
+ * of the codes Managed Payments accepts (docs.stripe.com/payments/
+ * managed-payments/eligibility): narration a model voices on our
+ * servers, bought by a person for their own stories.
+ */
+export const TAX_CODE = "txcd_10105001";
 
 /** "75 minutes of narration". */
 export function packName(pack: Pack): string {
@@ -210,21 +268,23 @@ export function stripeApi(
     }
     return url;
   };
+  /** An id as a path segment: Stripe's ids are letters, digits and `_`. */
+  const segment = (id: string): string => {
+    if (!/^[A-Za-z0-9_]{1,255}$/.test(id)) {
+      throw new StripeError(400, "not a Stripe id", null);
+    }
+    return id;
+  };
   /** What a pack's payment carries, so its events say whose and what. */
   const metadata = (
     prefix: string,
     p: { personId: string; pack: Pack; chars: number },
-    kind: "checkout" | "auto",
-    attempt?: number,
     promo?: string,
   ): Record<string, string> => ({
     [`${prefix}[personId]`]: p.personId,
     [`${prefix}[pack]`]: p.pack.id,
     [`${prefix}[chars]`]: String(p.chars),
-    [`${prefix}[kind]`]: kind,
-    ...(attempt === undefined
-      ? {}
-      : { [`${prefix}[attempt]`]: String(attempt) }),
+    [`${prefix}[kind]`]: "checkout",
     // A promo code's use, never the code itself.
     ...(promo === undefined ? {} : { [`${prefix}[promo]`]: promo }),
   });
@@ -238,7 +298,7 @@ export function stripeApi(
           ...(p.name === null ? {} : { name: p.name }),
           "metadata[personId]": p.personId,
         },
-        `vizmode-customer-${p.personId}`,
+        p.idempotencyKey,
       );
       return { id: idOf(made, "customer") };
     },
@@ -247,32 +307,30 @@ export function stripeApi(
       const promo = d === null ? undefined : d.useId;
       const made = await call("POST", "/v1/checkout/sessions", {
         mode: "payment",
-        // Cards alone, Apple Pay and Google Pay among them: what auto
-        // top-up charges later is then a card, answered at once, never
-        // a bank debit left processing for days.
-        "payment_method_types[0]": "card",
+        // Stripe, through Link, as merchant of record: it collects the
+        // billing address, and the tax, and chooses the payment methods
+        // (cards, Apple Pay, Google Pay, Link, and local ones), so no
+        // payment_method_types, allowed_payment_method_types,
+        // automatic_tax, customer_update or custom_text[submit] here
+        // (docs.stripe.com/payments/managed-payments/update-checkout).
+        "managed_payments[enabled]": "true",
         customer: p.customer,
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": "usd",
         "line_items[0][price_data][unit_amount]": String(
           d === null ? p.pack.cents : d.cents,
         ),
+        // The price before tax: what is added where tax is due is
+        // Checkout's to show (notebooks/costs.md, 2026-12-12).
+        "line_items[0][price_data][tax_behavior]": "exclusive",
         "line_items[0][price_data][product_data][name]": packName(p.pack),
+        "line_items[0][price_data][product_data][tax_code]": TAX_CODE,
         "line_items[0][price_data][product_data][description]":
           d === null
             ? "VizMode voice minutes. They never expire."
             : `VizMode voice minutes. They never expire. ${d.off} off with your code.`,
-        // The card is kept with Stripe for auto top-up, which the
-        // person may turn on; Checkout says so beside the card.
-        "payment_intent_data[setup_future_usage]": "off_session",
-        ...metadata(
-          "payment_intent_data[metadata]",
-          p,
-          "checkout",
-          undefined,
-          promo,
-        ),
-        ...metadata("metadata", p, "checkout", undefined, promo),
+        ...metadata("payment_intent_data[metadata]", p, promo),
+        ...metadata("metadata", p, promo),
         client_reference_id: p.personId,
         success_url: p.successUrl,
         cancel_url: p.cancelUrl,
@@ -287,34 +345,36 @@ export function stripeApi(
         url: urlOf(made, "checkout session"),
       };
     },
-    async chargeSaved(p) {
-      const made = await call(
-        "POST",
-        "/v1/payment_intents",
-        {
-          amount: String(p.pack.cents),
-          currency: "usd",
-          customer: p.customer,
-          payment_method: p.paymentMethod,
-          off_session: "true",
-          confirm: "true",
-          description: `VizMode: ${packName(p.pack)} (auto top-up)`,
-          ...metadata("metadata", p, "auto", p.attempt),
-        },
-        `vizmode-topup-${p.personId}-${p.attempt}`,
-      );
-      const status = made["status"];
+    async event(id) {
+      const got = await call("GET", `/v2/core/events/${segment(id)}`, {});
+      const type = got["type"];
+      const created = Date.parse(String(got["created"]));
+      const related = (got["related_object"] ?? {}) as Record<string, unknown>;
+      const relatedId = related["id"];
+      if (
+        typeof type !== "string" ||
+        !Number.isFinite(created) ||
+        typeof relatedId !== "string"
+      ) {
+        throw new StripeError(502, "Stripe's event is not one", null);
+      }
       return {
-        id: idOf(made, "payment intent"),
-        status: typeof status === "string" ? status : "unknown",
+        id: idOf(got, "event"),
+        type,
+        created: Math.floor(created / 1000),
+        related: relatedId,
       };
     },
+    async object(kind, id) {
+      const { path, object } = OBJECTS[kind];
+      const got = await call("GET", `${path}${segment(id)}`, {});
+      if (got["object"] !== object || got["id"] !== id) {
+        throw new StripeError(502, `Stripe's ${object} is not one`, null);
+      }
+      return got;
+    },
     async paymentIntentMetadata(id) {
-      const got = await call(
-        "GET",
-        `/v1/payment_intents/${encodeURIComponent(id)}`,
-        {},
-      );
+      const got = await call("GET", `/v1/payment_intents/${segment(id)}`, {});
       const out: Record<string, string> = {};
       const m = got["metadata"];
       if (typeof m === "object" && m !== null) {
@@ -326,12 +386,39 @@ export function stripeApi(
       }
       return out;
     },
-    async checkoutStatus(id) {
+    async createRefund(p) {
+      const made = await call(
+        "POST",
+        "/v1/refunds",
+        {
+          payment_intent: p.intent,
+          amount: String(p.cents),
+          reason: "fraudulent",
+          // The key again, so a retry Stripe no longer remembers can
+          // find the refund it made (findRefund).
+          "metadata[vizmodeRefund]": p.idempotencyKey,
+        },
+        p.idempotencyKey,
+      );
+      return { id: idOf(made, "refund") };
+    },
+    async findRefund(intent, key) {
       const got = await call(
         "GET",
-        `/v1/checkout/sessions/${encodeURIComponent(id)}`,
+        `/v1/refunds?payment_intent=${segment(intent)}&limit=100`,
         {},
       );
+      const data = Array.isArray(got["data"]) ? got["data"] : [];
+      for (const r of data as Record<string, unknown>[]) {
+        const m = (r["metadata"] ?? {}) as Record<string, unknown>;
+        if (m["vizmodeRefund"] === key && typeof r["id"] === "string") {
+          return r["id"];
+        }
+      }
+      return null;
+    },
+    async checkoutStatus(id) {
+      const got = await call("GET", `/v1/checkout/sessions/${segment(id)}`, {});
       const status = got["status"];
       if (status !== "open" && status !== "complete" && status !== "expired") {
         throw new StripeError(
@@ -343,19 +430,11 @@ export function stripeApi(
       return status;
     },
     async expireCheckout(id) {
-      await call(
-        "POST",
-        `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`,
-        {},
-      );
+      await call("POST", `/v1/checkout/sessions/${segment(id)}/expire`, {});
     },
     async deleteCustomer(customer) {
       try {
-        await call(
-          "DELETE",
-          `/v1/customers/${encodeURIComponent(customer)}`,
-          {},
-        );
+        await call("DELETE", `/v1/customers/${segment(customer)}`, {});
       } catch (err) {
         if (
           err instanceof StripeError &&

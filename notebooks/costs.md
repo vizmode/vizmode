@@ -603,3 +603,144 @@ The account menu carried "Narrate new beats" as a switch line, beside Voice minu
 ### Left open
 
 - **The changelog** has an entry, "Narration when you choose", pictured from a local window with a meter standing in for the hosted one.
+
+## Billing under Managed Payments (2026-12-12)
+
+By an agent, for #182: billing made ready to turn on, all but what needs the owner's Stripe keys. Billing is still off everywhere. No Stripe account or object was made and no request reached Stripe's API; the tests fake it. Every Stripe page below was read on 2026-12-12, as Markdown from `docs.stripe.com/<page>.md`. **Verified** means the quoted page says it, or our code or tests show it; **inferred** means my reading.
+
+### Decided before this work
+
+- **Managed Payments** (Stripe as merchant of record, for tax), decided 2026-12-08 by the owner and the coordinator.
+- **No auto top-up:** Managed Payments doesn't support "advanced integrations with the Payment Intents API", so the off-session charge auto top-up made can't run under it. The low-balance reminders take its place.
+
+### What the docs say, and what follows
+
+**Enabling it** (verified, [Build a Checkout integration](https://docs.stripe.com/payments/managed-payments/set-up)): "To enable Managed Payments, set `managed_payments[enabled]` to `true`." It needs "an API version of `2025-03-31.basil` or later"; ours is `2026-11-18.endive`. The one-time example is `mode=payment` with `managed_payments[enabled]=true`.
+
+**The tax code** (verified, [eligibility](https://docs.stripe.com/payments/managed-payments/eligibility)): "You must assign an eligible tax code ... for each product sold with Managed Payments." `txcd_10105001` is in the eligible table: "Artificial Intelligence as a Service (AIaaS) - Cloud Based - Personal Use ... Access to artificial intelligence tools (such as LLMs, image generators, or chatbots) hosted entirely on the provider's servers and accessed via a web browser or mobile app." Narration a model voices on our servers, bought by a person for their own stories, fits it (inferred).
+- **Inline prices** (verified, [Update your Checkout integration](https://docs.stripe.com/payments/managed-payments/update-checkout)): "If you create your products inline when creating your Checkout Session, include `tax_code` in the `product_data` object", with a one-time example using `line_items[0][price_data][product_data][tax_code]`. So we still make nothing in Stripe ahead of time.
+
+**Payment methods, and Link** (verified, [Update your Checkout integration](https://docs.stripe.com/payments/managed-payments/update-checkout), "Remove unsupported parameters", one-time payments):
+- **What it removes:** `excluded_payment_method_types`, `adaptive_pricing`, `payment_method_configuration` and `payment_method_types`, because "Managed Payments controls the payment methods available in the Checkout Session using dynamic payment methods to display the most relevant payment methods to your customer."
+- **`allowed_payment_method_types`:** the review's fix for gap 1. It isn't in that table, but it is a filter on those same dynamic methods ([Checkout Session create](https://docs.stripe.com/api/checkout/sessions/create): "this acts as a filter on the dynamically computed set of eligible payment methods"). So we send none of the four, and not it either (inferred).
+- **What customers can pay with** (verified, [How Managed Payments works](https://docs.stripe.com/payments/managed-payments/how-it-works)): "customers can pay with cards, Apple Pay, Google Pay, or Link, and select local payment methods"; "Managed Payments checkout pages use Link for the transaction".
+- **Link:** it isn't lost, as the review feared for `allowed_payment_method_types=card`. It is both a way to pay and the seller ("The customer sees Link as the merchant of record").
+- **Gap 1 is closed:** no payment method parameter is sent, so the `400` the review found at our pinned version can't happen (verified by the client test that lists every parameter sent).
+
+**Also removed under it** (verified, same table): `automatic_tax`, `tax_id_collection`, `customer_update[name]` and `[address]`, shipping, Connect fields, `custom_text[submit][message]` ("Managed Payments doesn't support custom text alongside the payment confirmation button"), `invoice_creation`, `payment_intent_data.statement_descriptor`, `statement_descriptor_suffix` and `receipt_email`. We sent none of them. The client test asserts that none is sent, nor `setup_future_usage`.
+
+**What it allows, which we keep** (verified unless marked):
+- **`customer`:** "If you provide the ID of an existing ... customer when you create the Checkout Session, that object is updated with any changes to the customer's name or billing address."
+- **`metadata` and `payment_intent_data[metadata]`:** not in the unsupported table, and our events need them (inferred to be allowed).
+- **`expires_at` and `client_reference_id`:** likewise (inferred).
+
+**Tax on top, or included** (verified, set-up page, "Configure the tax behavior of your prices"): "Managed Payments uses the tax behavior specified on your price. If you don't specify the price's tax behavior, Managed Payments adds tax on top of the price you set, by default." We set `price_data[tax_behavior]=exclusive` on every session, so the code says what the Dashboard's default would otherwise decide. Why exclusive:
+- **The margin:** the packs sit 10 to 30% above break-even (2026-12-08). VAT of around 20% taken out of an inclusive price would put the $5 pack below cost in Europe.
+- **The page says so:** the Account page's "Buy minutes" hint now reads "Paid once through Stripe, which adds sales tax or VAT where it applies."
+- **To revisit:** EU law expects consumer prices shown with VAT included. Under Managed Payments, Checkout shows the full price before payment. Whether our Account page's "$10" must already include VAT is for the lawyer (inferred). Changing it is one parameter.
+
+**Currency** (verified, [Adaptive Pricing](https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing?payment-ui=stripe-hosted)): Adaptive Pricing "is always enabled for Managed Payments".
+- **Amounts stay in dollars:** "The Checkout Session and the underlying PaymentIntent objects reflect what your customer paid in your integration currency and amount."
+- **Refunds:** "You can issue a refund in your integration currency".
+- **What the ledger keeps:** the amount charged, tax included, in US cents (`amount_total`, `amount_received`). Refunds include tax ("the refund includes any sales tax the customer paid", how it works), so a refund's share of that is the pack's share, as `takeBack` computes it.
+
+**Receipts, disputes, refunds and deletion** (verified, how it works):
+- **Receipts:** "Stripe always sends receipts, invoices, and any refund or credit note notifications directly to the customer after payment ... These emails are sent from Link. Your receipt settings in the Dashboard don't affect these emails." Gap 6's Dashboard steps no longer apply; the business details' support email does (README, Billing, step 2).
+- **Refunds:** "Stripe can issue refunds within 60 days of the original transaction in certain cases," approved automatically by default. Such a refund reaches us as `v1.charge.refunded`, which takes back what is left.
+- **Disputes:** "Stripe handles disputes for you", "If we determine that you're unlikely to win a dispute, we might accept it instead of countering it."
+- **Customer deletion:** a customer may ask Stripe to delete their data, which "Deletes their data from any data objects ... This includes the ... Customer, PaymentMethod, Invoice, PaymentIntent ... and Charge objects." Then a later refund or dispute event couldn't be traced to the person through the PaymentIntent's metadata, and their minutes would not be taken back (inferred; rare, and in the customer's favor).
+
+**Withdrawal rights** (gap 5; verified, eligibility, "Ongoing eligibility"): "Consumer protection compliance: Stripe applies applicable consumer protection requirements, such as regional cooling off periods where required." The sale's contract is Link's, and its "checkout page footer displays standardized payment terms" (how it works).
+- **No consent at Checkout:** so we add no `consent_collection` withdrawal consent of our own. It would ask the buyer to waive, on our behalf, a right the seller of record administers. Whether a custom ToS consent checkbox is allowed under Managed Payments isn't documented either (inferred; for the lawyer).
+- **Our part:** any refund, Link's within the cooling-off period included, takes back the minutes left unspent. The terms now say "Link applies any right to cancel a purchase that the law gives you where you live."
+
+### What changed, gap by gap
+
+1. **`payment_method_types` (the blocker): gone.** Checkout sends `managed_payments[enabled]=true` and no payment-method parameter (`src/billing/stripe.ts`).
+2. **Tax:** Managed Payments, `tax_code=txcd_10105001`, `tax_behavior=exclusive`. Payments are counted tax included.
+3. **Consent to save a card for off-session charges:** moot, since nothing is saved now. `setup_future_usage` is gone.
+   - **Terms:** the terms' "Paid plans" ("VizMode is free for now") is now "Voice minutes": free minutes each month, packs paid once, Link as seller, prices before tax, receipts from Link, cancellation rights per Link, and minutes taken back on a refund or chargeback. It is true before billing goes on as after ("When we offer more minutes to buy").
+   - **Privacy:** its Stripe paragraph names Link as seller, and the billing address Stripe receives. Its deletion paragraph no longer mentions auto top-ups or a saved card.
+   - **The delete dialog:** it says "your customer record at Stripe if you bought any" instead of "any card saved with Stripe".
+   - **For the lawyer:** both pages are dated December 12, 2026.
+4. **Credential-on-file indicator:** moot; nothing is charged off session.
+5. **Withdrawal rights:** Link's to apply (above). No Checkout consent added, for the reasons above.
+6. **Receipts:** Link's (above). The README's steps now set the support email, and the terms and privacy URLs in Checkout settings.
+7. **Webhooks** (`src/billing/billing-routes.ts`, `billing.ts`, `billing-ops.ts`):
+   - **Thin events.** The route takes a notification's id and type only ([Migrate to thin events](https://docs.stripe.com/webhooks/migrate-snapshot-to-thin-events): the notification's "`id` identifies the event. `type` tells your application what happened"). For a type acted on, it reads the event back with `GET /v2/core/events/:id` (verified, [Retrieve an Event](https://docs.stripe.com/api/v2/core/events/retrieve), with `Stripe-Version: 2026-11-18.endive` in its example) and refuses one whose type isn't the one notified. Then it reads the object at our own path for that type (`OBJECTS` in `stripe.ts`), in its latest state: "Retrieve the resource at `related_object.url` ... The resource's latest state, not its state at event time."
+     - **The types** (verified in the [thin event catalog](https://docs.stripe.com/api/v2/core/events/event-types)): `v1.checkout.session.completed`, `.expired`, `.async_payment_failed`, `v1.payment_intent.succeeded`, `v1.charge.refunded`, `v1.charge.dispute.created`, `.closed`, and `v1.radar.early_fraud_warning.created`.
+     - **Dropped:** `payment_intent.payment_failed`, which only auto top-up used.
+     - **Latest state, in our favor:** a dispute's opening read after it closed in our favor takes nothing, whatever order the events come in.
+   - **`v1.radar.early_fraud_warning.created`.** The share of the payment whose minutes are left unspent is refunded through `POST /v1/refunds`. Those minutes are taken back first, so none can be spent while Stripe answers. A warning that is no longer `actionable` ("not received a dispute and has not been fully refunded", [EFW object](https://docs.stripe.com/api/radar/early_fraud_warnings/object)) is ignored. [How disputes work](https://docs.stripe.com/disputes/how-disputes-work): "A significant number of Visa and Mastercard early fraud warnings become fraud disputes if you don't refund the payment."
+     - **Refused or failing:** a refusal from Stripe (already refunded or disputed) ends the plan, and that refund's or dispute's own event settles the rest. A failure answers 500 for a retry.
+     - **Not yet credited:** a warning on a payment not credited yet also answers 500, to come again.
+   - **`v1.charge.dispute.closed`.** The [Dispute object](https://docs.stripe.com/api/disputes/object) lists the statuses. With `won`, `warning_closed` ("An inquiry closed without becoming a formal dispute") or `prevented`, what the chargeback took is given back, once, as a ledger entry of kind `restore`, shown as "Restored". `lost` keeps it. A chargeback still waiting for its payment to be credited is dropped instead.
+   - **IP allowlist.** [Webhooks](https://docs.stripe.com/webhooks): "IP allowlisting: Stripe sends webhook events from a set list of IP addresses. Configure your server or firewall to only accept webhook requests from these addresses."
+     - **The list:** the fifteen at [docs.stripe.com/ips](https://docs.stripe.com/ips), "Webhook notifications", are `STRIPE_WEBHOOK_IPS`. Any other address gets 403 when the issuer isn't loopback http. Stripe gives "seven days' notice through that mailing list before making changes" (README step 3).
+     - **The rate limit:** the per-address limit (`WEBHOOK_LIMIT`, 300 a minute) is gone from the route, the Env and both configs.
+     - **The body cap:** down from 512 to 64 KB, since thin notifications are small.
+   - **Landing-page fulfillment** (the review's minor item): not added. The Account page already reads the minutes again after `?billing=done` until the webhook's purchase appears, and with thin events Checkout's redirect no longer waits on our answer to an event it carries in full (inferred).
+8. **Idempotency.** [Idempotent requests](https://docs.stripe.com/api/idempotent_requests): "we suggest using V4 UUIDs ... Avoid using sensitive data (for example, email addresses or personal identifiers) as idempotency keys"; "Stripe automatically removes keys after they're at least 24 hours old. If you reuse a key after Stripe removes it, Stripe treats the request as new."
+   - **Customers:** made under a random UUID kept on the account (`CreditAccount.customerKey`, `customerKeyAt`), reused within the hour, dropped when a customer is linked, when Stripe refuses it (`idempotency_error`, as when the email changed), and when billing is forgotten. An account deleted and made again (the same sign-in, so the same person id) asks under a new key and never gets back the deleted customer. After the hour a lost answer could leave one unused customer, with no card and no payment.
+   - **Refunds:** each early fraud warning's refund is planned once in `FraudRefund`, under a random UUID that is also in the refund's metadata. A retry older than 20 hours first lists the payment's refunds for that key (`findRefund`) rather than trusting Stripe to remember it.
+   - **Top-ups:** the review's double-charge case is gone with auto top-up.
+9. **Keys.** In production (an https issuer) only a restricted key turns billing on. An `sk_` key leaves it off, and the log says why once (`billingOf`). The deploy plan's "Billing:" line says a restricted key is needed, since a deploy can't read a secret's value. The README lists the key's permissions and says to rotate it and the signing secret periodically ([keys best practices](https://docs.stripe.com/keys-best-practices): "Rotate secret API keys periodically").
+
+### Auto top-up, removed
+
+- **vizmode-auth:**
+  - **The code:** `chargeSaved` and `TopUpParams`; `topUp`, `topUpDue`, `settle`, `setAutoTopUp`, `saveCard`, `defaultPack` and `TOPUP_PENDING_MS`; the `auto` purchase kind and its `attempt`; `payment_intent.payment_failed`; `setup_future_usage` on Checkout; the `Notice` type; `TopUpSetting` and `CreditsOutcome`; `AuthRpc.setAutoTopUp`; the top-ups started from `admitWork` and `reportUsage`.
+  - **The pricing:** `topUpBelowMinutes` and `defaultCeilingCents` with their vars, `VIZMODE_TOPUP_BELOW_MINUTES` and `VIZMODE_TOPUP_CEILING_CENTS`; and `MAX_CEILING_CENTS`.
+  - **The schema:** migration `credits/0006-managed-payments.sql` drops `CreditAccount`'s `paymentMethod`, `autoTopUp`, `autoPack`, `autoCeilingCents`, `topUpAttempt`, `topUpStartedAt`, `topUpProcessing`, `notice` and `noticeAt`, and `CreditEntry.auto`. Billing never ran in production, so they hold nothing. The drops run on Durable Object SQLite in the workerd tests.
+- **vizmode-mcp:** `SiteRpc.setAutoTopUp`; the deploy checks on the two vars; `review minutes`' "auto top-up" clause.
+- **The site:**
+  - **The contract:** `autoTopUp`, `notice`, `CreditsNotice`, `TopUpSetting`, `CreditsOutcome` and `setAutoTopUp`, and the history kind `auto` and its words "Auto top-up".
+  - **The page:** the `autotopup` action, `ceilingCents`, and `.minutes-topup`'s styles.
+  - **The stand-in** auto top-up.
+  - **The copy:** in the terms, the privacy page and the delete dialog.
+- **The tests:** credits.test.ts's two top-up suites (16 tests), billing.test.ts's top-up client and failure tests, the workerd suite's top-up steps, and site-security's ceiling checks. In their place, tests that nothing is left:
+  - the client has no off-session charge;
+  - the view has no `autoTopUp` or `notice`;
+  - the site's `setAutoTopUp` route is gone;
+  - the `autotopup` form action is refused;
+  - an old `kind: "auto"` payment is not this service's;
+  - the migration drops the columns and keeps the minutes.
+- **The docs:** PLAN.md, the auth, mcp and site READMEs.
+
+The low-balance notices (`Minutes.state` `low` and `out`, the account badge, the menu's row, Account's lines, the model's readout) are untouched.
+
+### Tests
+
+The fake Stripe (`auth/test/stripe.ts`) and the workerd suites now speak thin events: signed notifications, and the event and object read back from the fake API.
+- **Fixtures known before the stack starts:** static fixtures name the payer by the person id the stand-in derives from their email (`mcp/test/stripe-fixtures.ts`).
+- **Fixtures known only once it runs** (a promo code's random use id in a session's metadata): a test adds them through vizmode-auth's `POST /test/fixtures`. That path exists only under the tests' network guard with a loopback issuer, and production's routes never send it to the Worker.
+
+**Run** (none against Stripe, ElevenLabs or Anthropic):
+
+| Suite | Result |
+|---|---|
+| vizmode-auth, all of it | 320 of 320, billing.test.ts's 61 among them |
+| vizmode-mcp's `billing`, `promo`, `account` and `production` tests, in workerd | 60 of 60 |
+| the site's tests | 206 of 206 |
+| `pnpm check`, `pnpm lint` | clean |
+
+- **Not run here:** the full suite and the e2e suites, the coordinator's gate. The e2e helpers (`minutes-stack.ts`'s `paid`, `site-security.e2e.ts`) were moved to thin events and typecheck. The Account page was pictured through the same stack in Chromium, light and dark, desktop and phone: the new hint, and a history with "Restored". "Returned after a dispute", tried first, wrapped on a phone.
+
+### The one step left, which needs the owner's Stripe keys
+
+In a Stripe sandbox, with Managed Payments activated there and a restricted test key with the README's permissions:
+1. **Listen:** run `stripe listen --forward-thin-to localhost:8788/stripe/webhook --thin-events "*"`, and put its secret and the key in `packages/auth/.dev.vars`.
+2. **Buy:** in `pnpm dev`, buy the 70-minute pack on the real Checkout page, with `4242 4242 4242 4242` and an address abroad. Check that tax is added on top, that Link is the seller, and that the minutes arrive.
+3. **Refund:** refund it from the Dashboard, and check the minutes are taken back.
+4. **Discount:** repeat with a discount code.
+
+That one run checks what no test here can. It is the only check of everything below marked unverified.
+
+### Not verified
+
+- **Thin notifications are signed** with the same `Stripe-Signature` scheme as snapshot events (inferred: the docs describe one scheme for all webhook endpoints).
+- **Under Managed Payments, Stripe accepts:** `price_data[tax_behavior]`, `payment_intent_data[metadata]` and `expires_at` (none is in the unsupported list).
+- **The restricted key's permissions:** their exact names, and whether reading v2 events needs one of its own.
+- **Events under Managed Payments:** whether early fraud warnings and dispute events are sent for its transactions, since Stripe handles fraud and disputes itself. Our handlers are harmless if they never come.
+- **The thin event's `related_object.type` strings** for v1 objects. We don't rely on them: the object's path comes from the event's type, and its own `object` field is checked.
+- **Pricing:** Managed Payments' fee (3.5% on top of processing, per the 2026-12-08 review) is still not in `model.py`. On the $10 pack that is 35¢ more, about 9.4% in all with Stripe's processing; on the $5 pack, about 12.4%.

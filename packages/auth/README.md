@@ -71,13 +71,13 @@ An account auto-connect made is a work account (`src/person/person.ts`'s `isWork
 - **The way in.** The member's in-chat view asks vizmode-mcp's app-only `scene_view_site_link`, which asks `AuthRpc.siteLink`. The person's object makes a code (`src/session/`'s `SiteLink`, migration `session 0002`): once, for 5 minutes, at most 30 an hour, and only while an assertion vouched for them within an access token's hour. The link opens `GET /signin/claude?code=…`, a card that spends nothing and names the account (`src/signin/signin-work.ts`); only its Continue, a same-origin `POST`, spends the code and sets `__Host-vizmode-session`. A second use ends the session the first opened. A browser already in the same work account goes straight on.
 - **The session.** It ends 8 hours after the assertion behind the link, never later, and is renewed only by a new link. `signedIn` treats it as signed out, so `/authorize`, sign-in's chooser and the viewer handoff never act on it, and the person's object refuses a handoff for a work account. Signing in with a provider ends whatever session the browser held.
 - **What the site learns.** `siteVisitor` adds `account` (`personal` or `work`), `sessionEndsAt`, and `organization`, a registered issuer's name.
-- **No minutes to buy.** `buyMinutes` and `setAutoTopUp` refuse a work account, and the out-of-minutes line never offers it.
+- **No minutes to buy.** `buyMinutes` refuses a work account, and the out-of-minutes line never offers it.
 - **Retention.** Each assertion sets the person's alarm to 180 days on; when it fires, it asks vizmode-mcp's `MemberRpc.expire` (the `MEMBERS` binding), which deletes the stories and then, through `closeMemberAccount`, the sign-in. A member can also delete their account on the site's Account page, which forgets the directory's entry too. `review member retention --yes` sets the alarm of accounts made before retention, once, after deploying it.
 - **The maintainer's tools** (migration `issuer 0002`, `Standing`): `review issuer block|unblock <url> --yes` refuses the issuer's assertions (`access_denied`) and links and ends its members' sessions; `review issuer prove <url> --contact "…" --yes` gives an admin a code to enter as the Tenant ID, which the issuer's next assertion proves; `review issuer show` and `review issuer members` (each account's email, when made and last used, stories and shared links) follow. `review member find <email>` and `review member delete <person> --yes` delete one account at the member's or the organization's request.
 
 ## Usage, minutes and billing
 
-Each person's `PersonDomain` also keeps what they use of VizMode's costly work, their voice minutes, and what Stripe said of their payments. There is no subscription: free minutes each month, packs bought once, and an opt-in auto top-up (PLAN.md, "Paying for voices"). Stripe is the source of truth for payments; the person's object is the source of truth for their minutes.
+Each person's `PersonDomain` also keeps what they use of VizMode's costly work, their voice minutes, and what Stripe said of their payments. There is no subscription: free minutes each month, and packs bought once, never without the person there (PLAN.md, "Paying for voices"). Stripe is the source of truth for payments; the person's object is the source of truth for their minutes.
 
 **Usage** (`src/usage/`), per person, per calendar month (UTC), in the object's own SQLite (`UsageMonth`):
 
@@ -92,23 +92,25 @@ Videos are made in the person's own browser and cost the service nothing, so the
 
 **Limits on costly work** (`src/usage/usage-limit.ts`) are token buckets per person and kind, checked in the same admission. Each per hour:
 
-| Work                              | Burst, and per hour |
-| --------------------------------- | ------------------- |
-| Voice                             | 60,000 characters   |
-| New stories                       | 30                  |
-| Pages exported afresh             | 30                  |
-| Publications                      | 30                  |
-| Checkouts and auto top-up changes | 10                  |
-| Pictures from outside VizMode     | 600                 |
+| Work                          | Burst, and per hour |
+| ----------------------------- | ------------------- |
+| Voice                         | 60,000 characters   |
+| New stories                   | 30                  |
+| Pages exported afresh         | 30                  |
+| Publications                  | 30                  |
+| Checkouts                     | 10                  |
+| Pictures from outside VizMode | 600                 |
 
 **Voice minutes** (`src/credits/`) are a ledger: every change to a person's minutes is an entry appended to `CreditEntry`, never one edited, and what is left is their sum, so it is exact by construction. Minutes are what a person reads; underneath they are characters actually voiced, re-voicing included, at 860 a minute (`CHARS_PER_MINUTE`, the measured ~14.35 a second).
 
 - **Free minutes** are granted for a calendar month (UTC) the first time the month is touched, as one `grant` entry. They refill each month and don't accumulate: last month's leftover is simply not this month's.
 - **Spends** take this month's free minutes first, then bought ones, as one `spend` entry per pot and month for each usage report. Voice a story spoke past what was admitted (a report after its hold expired) is recorded against the free minutes, so bought minutes never go below none and nothing voiced goes unrecorded.
-- **Purchases** are credited once per Stripe PaymentIntent (a unique index), whichever says first that it was paid: Checkout's completion, the PaymentIntent's success, or an auto top-up's own answer. Bought minutes never expire.
+- **Purchases** are credited once per Stripe PaymentIntent (a unique index), whichever says first that it was paid: Checkout's completion or the PaymentIntent's success. What was charged is kept tax included, since refunds and chargebacks are of that. Bought minutes never expire.
 - **Refunds** take back the refunded share of a purchase's minutes, once per amount (Stripe says what was refunded in all), and never more than is left: minutes already spent aren't owed back.
-- **Auto top-up** (`CreditAccount`) is off until the person turns it on, which needs a card saved by a purchase. When fewer than `VIZMODE_TOPUP_BELOW_MINUTES` are left (free and bought, less what is being voiced), or a beat asks for more than is left, the object charges the same pack to the saved card, off session (`chargeSaved`), and credits it from Stripe's answer. It never goes past the person's monthly ceiling (whole dollars, from the pack's price to $500; `VIZMODE_TOPUP_CEILING_CENTS` until they set one), and says so once a month when it holds back. One top-up runs at a time: the account marks it under way while the charge waits. Each has a number, the charge's idempotency key, so a charge whose answer was lost is tried again as the same charge, never a second. A card declined, or a bank asking for the person who isn't there (SCA, `authentication_required`), turns auto top-up off and leaves a notice on their account; so does a pack no longer offered.
-- **Pricing is configuration** (`src/credits/credits.ts`, `pricingOf`): `VIZMODE_FREE_MINUTES` (10), `VIZMODE_PACKS` as `minutes:cents` (`35:500,75:1000,160:2000`), `VIZMODE_TOPUP_BELOW_MINUTES` (5) and `VIZMODE_TOPUP_CEILING_CENTS` (2000), each falling back alone to the credits model's numbers (`notebooks/costs.md`). The deploy checks refuse a pack under $5, where Stripe's fixed fee takes too much.
+- **Chargebacks** take back the disputed share as a refund does; one that closes with the money VizMode's again (won, an inquiry closed, or prevented) gives back what it took, once (an entry of kind `restore`, "Restored" in the history).
+- **Early fraud warnings** refund, at once, the share of the payment whose minutes are left unspent, and take those minutes back before Stripe is asked, so none can be spent meanwhile. The refund is planned once (`FraudRefund`), under a random idempotency key kept there; a retry later than Stripe keeps keys for (24 hours) first looks for the refund by the key in its metadata. Refunding a small charge an issuer warned of is cheaper than the dispute it would become (Stripe's "How disputes work").
+- **Nothing is bought without the person there.** There is no auto top-up: Stripe's Managed Payments, which sells every pack, takes no charge off session. When minutes run low, every surface that shows them says so (the account badge, the menu's row, Account, the model's readout), and the person buys a pack if they choose.
+- **Pricing is configuration** (`src/credits/credits.ts`, `pricingOf`): `VIZMODE_FREE_MINUTES` (10) and `VIZMODE_PACKS` as `minutes:cents` (`30:500,70:1000,150:2000`), each falling back alone to the credits model's numbers (`notebooks/costs.md`). Packs are priced before tax: Checkout adds sales tax or VAT where it applies. The deploy checks refuse a pack under $5, where Stripe's fixed fee takes too much.
 - **Out of minutes, nothing breaks.** New lines play with captions, narration already made plays as before, and the readout tells the model why in one line, with where the user can buy minutes. The texts are in vizmode-mcp's `src/usage/usage-text.ts`.
 - **Plans, carried over.** The plan aspect's rows became minutes once, on each object's next wake (`migrations/credits/0001-initial.sql`): the Stripe customer carried over, a paid plan the maintainer granted became 150,000 characters of bought minutes, and the `Plan` table was dropped (`migrations/plan/0002-into-credits.sql`). Usage history (`UsageMonth`) is untouched.
 - **The maintainer** reads a person's minutes with `pnpm --filter @vizmode/mcp review minutes <person>` and gives minutes, which never expire, with `--grant <minutes> --yes`.
@@ -121,16 +123,18 @@ Videos are made in the person's own browser and cost the service nothing, so the
 
 **Billing** (`src/billing/`) is Stripe, off until its two keys exist. Nothing is made in Stripe ahead of time: no product, no price.
 
-- **Buying** is a Stripe-hosted Checkout Session in payment mode, priced by the session itself (`price_data`: the pack's cents and "75 minutes of narration"). It takes cards alone (Apple Pay and Google Pay among them), so what auto top-up charges later is answered at once, never a bank debit left processing. Card details never reach VizMode.
-  - The person's Stripe customer is made at their first purchase, with their verified email, and with their id in the customer's metadata, under an idempotency key. It is kept on their account, so the link runs both ways.
-  - The session sets `setup_future_usage=off_session`, so Stripe keeps the card for auto top-up, and names the person, the pack, its characters and `kind` in its own and its PaymentIntent's metadata, which is how each later event finds them.
+- **Buying** is a Stripe-hosted Checkout Session in payment mode, under **Managed Payments** (`managed_payments[enabled]=true`): Stripe, through Link, is the merchant of record, so it calculates, collects and remits sales tax and VAT, handles fraud screening and disputes, and sends the receipts. The session prices the pack itself (`price_data`: the pack's cents, "70 minutes of narration", the tax code `txcd_10105001`, AI as a service for personal use, and `tax_behavior=exclusive`, so tax is added on top). Managed Payments chooses the payment methods (cards, Apple Pay, Google Pay, Link and local ones), so the session names none. Card details never reach VizMode. notebooks/costs.md, "Billing under Managed Payments", has the docs each parameter follows.
+  - The person's Stripe customer is made at their first purchase, with their verified email, and with their id in the customer's metadata, under an idempotency key that is random, kept on their account until the customer is linked, and made anew after an hour or once billing is forgotten: never the person's id, so an account deleted and made again never gets back the customer deleted with it. The customer is kept on their account, so the link runs both ways.
+  - The session names the person, the pack, its characters and `kind` in its own and its PaymentIntent's metadata, which is how each later event finds them. Nothing is saved for a later charge.
 - **The webhook,** `POST /stripe/webhook` on the issuer, exists only while billing is on.
-  - **Verification.** It checks `Stripe-Signature` as Stripe documents the scheme: HMAC-SHA256 of `t.body` with the endpoint's secret, compared in constant time by WebCrypto's verify, any `v1` matching, other schemes ignored, and a five-minute tolerance.
-  - **Applying.** A verified event goes to the person its object names, where it is applied once by its id (`StripeEvent`). A charge carries none of its PaymentIntent's metadata, so a refund's person is read from the PaymentIntent.
-  - **Events acted on:** `checkout.session.completed` (credits a paid Checkout), `payment_intent.succeeded` (credits, and saves the card), `payment_intent.payment_failed` (an auto top-up's turns auto top-up off; a Checkout's is the person's to retry on Stripe's page), `charge.refunded`, `charge.dispute.created` (a chargeback takes back what is left of its payment, as a refund does, and stops auto top-up, forgetting the card), and `checkout.session.expired` and `checkout.session.async_payment_failed` (a discounted Checkout ended unpaid: its promo code's use is given back). A refund or chargeback told before its payment is credited is kept, and taken once the payment is. Payments this service didn't start are ignored.
+  - **Who may post.** In production only Stripe's webhook addresses (`STRIPE_WEBHOOK_IPS`, from docs.stripe.com/ips), as Stripe asks beside the signature; anything else is refused with 403. Locally, where `stripe listen` forwards, any address.
+  - **Verification.** It checks `Stripe-Signature` as Stripe documents the scheme: HMAC-SHA256 of `t.body` with the destination's secret, compared in constant time by WebCrypto's verify, any `v1` matching, other schemes ignored, and a five-minute tolerance.
+  - **Thin events.** A notification is an event's id and type, and nothing in it is trusted further. For a type acted on, the event is read back from Stripe's API (`GET /v2/core/events/:id`), its type must be the one notified, and then the object it is about is read, in its latest state; that object is what is summarized. Other types are acknowledged unread.
+  - **Applying.** The summary goes to the person the object names, where it is applied once by the event's id (`StripeEvent`). A charge, a dispute or a warning carries none of its PaymentIntent's metadata, so its person is read from the PaymentIntent.
+  - **Events acted on** (thin, `v1.`): `checkout.session.completed` (credits a paid Checkout), `payment_intent.succeeded` (credits a payment that settled later), `charge.refunded`, `charge.dispute.created` (a chargeback takes back what is left of its payment, as a refund does, unless it already closed in VizMode's favor), `charge.dispute.closed` (won, an inquiry closed, or prevented: what it took is given back), `radar.early_fraud_warning.created` (what is left unspent is refunded; one no longer actionable is ignored), and `checkout.session.expired` and `checkout.session.async_payment_failed` (a discounted Checkout ended unpaid: its promo code's use is given back). A refund or chargeback told before its payment is credited is kept, and taken once the payment is. Payments this service didn't start are ignored.
   - **Who it can touch.** An event for someone who never signed in, or naming another customer than the person's, changes nothing.
-- **Deleting an account** must first call `AuthRpc.forgetBilling` (or the site's `SiteRpc.forgetBilling`). It deletes the person's Stripe customer, which detaches the saved card, then forgets the link and the events. It throws, changing nothing, if the person has a customer and Stripe can't be asked, so no account is deleted with a card still chargeable.
-- **The site's calls** are on vizmode-mcp's `SiteRpc`: `credits`, `buyMinutes` (with a discount code, if one is applied), `setAutoTopUp`, `forgetBilling` and `redeemCode`, typed in `@vizmode/site/billing`. Checkout returns to `/account#minutes` on the site.
+- **Deleting an account** must first call `AuthRpc.forgetBilling` (or the site's `SiteRpc.forgetBilling`). It deletes the person's Stripe customer, then forgets the link, its key and the events. It throws, changing nothing, if the person has a customer and Stripe can't be asked, so no account is deleted with its customer still at Stripe.
+- **The site's calls** are on vizmode-mcp's `SiteRpc`: `credits`, `buyMinutes` (with a discount code, if one is applied), `setNarrateNew`, `forgetBilling` and `redeemCode`, typed in `@vizmode/site/billing`. Checkout returns to `/account#minutes` on the site.
 - **Only Stripe's verified payments, the maintainer, and codes the maintainer made add minutes.** No client call does, and every usage count is the person's own, from the Worker that did the work, never from a request.
 
 ## The pages
@@ -236,22 +240,33 @@ Production's two keys are new ones, not those in `.dev.vars`. Before the first d
 
 ### Billing
 
-Billing is off until two secrets exist: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Until then nobody is offered minutes to buy, the webhook route answers 404, and everyone has their free minutes and any the maintainer gave. Neither secret is in `secrets.required`, so a deploy without them succeeds; the deploy script says on its plan whether billing will be on. Nothing needs making in Stripe first: each Checkout Session prices its pack itself. Start in test mode, with test keys, and switch both to live ones together.
+Billing is off until two secrets exist: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Until then nobody is offered minutes to buy, the webhook route answers 404, and everyone has their free minutes and any the maintainer gave. Neither secret is in `secrets.required`, so a deploy without them succeeds; the deploy script says on its plan whether billing will be on. Nothing needs making in Stripe's product catalog: each Checkout Session prices its pack itself. Start in a sandbox, with test keys, and switch both to live ones together.
 
-1. **The prices** are vars, set before billing goes on: `VIZMODE_FREE_MINUTES`, `VIZMODE_PACKS`, `VIZMODE_TOPUP_BELOW_MINUTES` and `VIZMODE_TOPUP_CEILING_CENTS` in `wrangler.jsonc`'s `env.production.vars`. Production's free minutes are an interim 1,200 until billing is live; set them to the model's 10 then.
-2. **The webhook endpoint:**
-   - **Where:** in Stripe's dashboard (Workbench, Webhooks), a destination for your account's events at `https://vizmode.ai/stripe/webhook`.
-   - **Payload:** snapshot events, at API version `2026-11-18.endive`, the version `src/billing/stripe.ts` pins.
-   - **Events:** only `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_failed`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded` and `charge.dispute.created`.
+1. **The prices** are vars, set before billing goes on: `VIZMODE_FREE_MINUTES` and `VIZMODE_PACKS` in `wrangler.jsonc`'s `env.production.vars`. Production's free minutes are an interim 1,200 until billing is live; set them to the model's 10 then.
+2. **Managed Payments,** which every Checkout asks for, in Stripe's dashboard:
+   - **Activate it** in Settings, Managed Payments. Stripe checks the account's eligibility there; packs are sold under `txcd_10105001`, one of its eligible tax codes.
+   - **The support email** in Settings, Business details must be the one to reach the maintainer: Stripe, as the seller, sends customers' escalations there, and may refund a request left unanswered for 48 hours.
+   - **Terms and privacy:** in Settings, Checkout, add `https://vizmode.ai/terms` and `https://vizmode.ai/privacy`; the page's footer shows them beside Link's standard payment terms.
+   - **Refunds Stripe approves on its own** (Settings, Managed Payments) are on by default; leave them on. A refund it makes reaches the webhook as any refund does, and takes back what is left of the pack.
+   - **Receipts** are Link's to send under Managed Payments, whatever the Customer emails settings say; nothing to turn on.
+3. **The event destination:**
+   - **Where:** in Stripe's dashboard (Developers, Webhooks, Add destination), your account's events, to the webhook endpoint `https://vizmode.ai/stripe/webhook`.
+   - **Payload style:** **Thin**. Thin payloads don't change with the API version; what the Worker reads back is at the version `src/billing/stripe.ts` pins.
+   - **Events:** only `v1.checkout.session.completed`, `v1.checkout.session.expired`, `v1.checkout.session.async_payment_failed`, `v1.payment_intent.succeeded`, `v1.charge.refunded`, `v1.charge.dispute.created`, `v1.charge.dispute.closed` and `v1.radar.early_fraud_warning.created` (`HANDLED_EVENTS` in `src/billing/billing.ts`).
    - **Its signing secret** (`whsec_…`) is `STRIPE_WEBHOOK_SECRET`.
-3. **The secret key:** a restricted key (`rk_…`) is enough and safer than the full secret key. Give it write access to Customers, Checkout Sessions and PaymentIntents, and read access to PaymentIntents and Checkout Sessions (a discount code reads, and expires, a person's earlier Checkout). It is `STRIPE_SECRET_KEY`.
-4. **Keep both secrets** in `<private folder>`, beside the others and outside the repo, as `stripe-secret-key` and `stripe-webhook-secret`. Set them here:
+   - **Stripe's webhook addresses** are the only ones the route takes (`STRIPE_WEBHOOK_IPS` in `src/billing/billing-routes.ts`). Stripe announces a change seven days ahead on its API announce list (groups.google.com/a/lists.stripe.com/g/api-announce): subscribe the maintainer's address, and update the list when it says.
+4. **The secret key,** `STRIPE_SECRET_KEY`: a restricted key (`rk_…`). Production takes no other: with a full secret key (`sk_…`) billing stays off, and the Worker's log says why. Give it:
+   - **Write:** Customers, Checkout Sessions, and Refunds (an early fraud warning refunds what is left unspent).
+   - **Read:** PaymentIntents, Charges, Disputes, and Radar's early fraud warnings, each the object a thin event is about, which grants reading those events too; Checkout Sessions (a discount code reads, and expires, a person's earlier Checkout); and Events, where the key's editor lists it.
+   - **Rotate it,** and the destination's signing secret, once a year, or at once if either may have leaked (Stripe's "Best practices for managing secret API keys").
+5. **Keep both secrets** in `<private folder>`, beside the others and outside the repo, as `stripe-secret-key` and `stripe-webhook-secret`. Set them here:
 
 ```sh
 pnpm exec wrangler secret put STRIPE_SECRET_KEY --env production      # from stripe-secret-key
 pnpm exec wrangler secret put STRIPE_WEBHOOK_SECRET --env production  # from stripe-webhook-secret
 ```
 
-5. **Deploy** with `pnpm --filter @vizmode/mcp deploy:production`. Its plan's "Billing:" line should say on.
+6. **Deploy** with `pnpm --filter @vizmode/mcp deploy:production`. Its plan's "Billing:" line should say on.
+7. **Before live keys,** buy one pack end to end in the sandbox, as notebooks/costs.md's "Billing under Managed Payments" lists: the one check the tests can't make, since they fake Stripe's API.
 
-**Trying it locally** in test mode: put a test key and the secret `stripe listen --forward-to localhost:8788/stripe/webhook` prints in `.dev.vars`, and run `pnpm dev`. The tests need none of this: they sign fixture events with a test secret and fake Stripe's API (`test/billing.test.ts`, `test/credits.test.ts`, `test/usage.test.ts`, and vizmode-mcp's `test/billing.test.ts` and `e2e/credits.e2e.ts`).
+**Trying it locally** in a sandbox: put a test key and the secret `stripe listen --forward-thin-to localhost:8788/stripe/webhook --thin-events "*"` prints in `.dev.vars`, and run `pnpm dev`. The tests need none of this: they sign thin notifications with a test secret and fake Stripe's API, events and objects alike (`test/billing.test.ts`, `test/credits.test.ts`, `test/usage.test.ts`, and vizmode-mcp's `test/billing.test.ts`, `test/promo.test.ts` and `e2e/credits.e2e.ts`).

@@ -14,10 +14,8 @@ import type {
   BillingLink,
   BillingService,
   CodeOutcome,
-  CreditsOutcome,
   CreditsView,
   HistoryItem,
-  TopUpSetting,
 } from "./contract/billing.ts";
 import type { Env } from "./env.ts";
 import { guarded } from "./stories.ts";
@@ -25,7 +23,6 @@ import { guarded } from "./stories.ts";
 const METHODS = [
   "credits",
   "buyMinutes",
-  "setAutoTopUp",
   "setNarrateNew",
   "forgetBilling",
   "redeemCode",
@@ -43,15 +40,13 @@ function nextMonth(now: Date): string {
 
 /**
  * Minutes as the fixtures keep them: buying open (Stripe isn't, so a
- * pack's button says so), six of ten free minutes used, twenty-five bought
- * minutes left of a 30-minute pack, a card saved and auto top-up off,
- * which turns on and changes here for the session's life, as "Narrate
- * new beats" does. Two promo
- * codes, for development only: WELCOME gives 30 minutes once, and
- * SPRING takes 20% off a pack.
+ * pack's button says so), six of ten free minutes used, and twenty-five
+ * bought minutes left of a 30-minute pack. "Narrate new beats" turns
+ * off and on here for the session's life. Two promo codes, for
+ * development only: WELCOME gives 30 minutes once, and SPRING takes 20%
+ * off a pack.
  */
 class FixtureBilling implements BillingService {
-  #auto = { on: false, pack: "70", ceilingCents: 2000 };
   #narrateNew = true;
   #welcomed: HistoryItem | null = null;
 
@@ -77,13 +72,6 @@ class FixtureBilling implements BillingService {
         { id: "70", minutes: 70, cents: 1000 },
         { id: "150", minutes: 150, cents: 2000 },
       ],
-      autoTopUp: {
-        ...this.#auto,
-        spentCents: 0,
-        cardSaved: true,
-        belowMinutes: 5,
-      },
-      notice: null,
       history: [
         ...(this.#welcomed === null ? [] : [this.#welcomed]),
         {
@@ -112,21 +100,6 @@ class FixtureBilling implements BillingService {
       ok: false,
       reason: "Stripe isn't connected in development.",
     });
-  }
-
-  async setAutoTopUp(
-    _personId: string,
-    setting: TopUpSetting,
-  ): Promise<CreditsOutcome> {
-    if (!Number.isInteger(setting.ceilingCents) || setting.ceilingCents < 100) {
-      return { ok: false, reason: "Set a monthly limit in whole dollars." };
-    }
-    this.#auto = {
-      on: setting.on,
-      pack: setting.pack,
-      ceilingCents: setting.ceilingCents,
-    };
-    return { ok: true, credits: await this.credits() };
   }
 
   setNarrateNew(_personId: string, on: boolean): Promise<CreditsView> {
