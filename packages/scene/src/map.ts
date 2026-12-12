@@ -12,10 +12,18 @@
  *
  * The coastlines, lakes and rivers are Natural Earth's 1:50m, public
  * domain, simplified to 0.05 degrees (src/earth.ts): detailed enough
- * for a country, coarse for a city. Two projections cover what
+ * for a country, coarse for a city. Three projections cover what
  * explainers draw: equirectangular, true to scale at the map's middle
- * latitude, for a region, and Mercator, which keeps shapes, for a
- * continent or the world.
+ * latitude, for a region; Mercator, which keeps shapes, for a continent
+ * or the world; and the globe, the sphere seen from afar
+ * (orthographic), whose center a param turns.
+ *
+ * A territory may be turned about a pole on the sphere, as a plate
+ * moves: each point is rotated before it is projected, so the motion is
+ * true in every projection. On a flat map, a territory that comes to
+ * cross the map's edge at 180° from its middle is drawn on both sides,
+ * and one that comes to hold a pole is closed along the map's top or
+ * bottom; on the globe it is cut at the limb like the coasts.
  */
 
 import type { RenderContext } from "./component.ts";
@@ -29,6 +37,21 @@ import { overlapArea } from "./geometry.ts";
 import * as P from "./path.ts";
 import type { Rect } from "./plotting.ts";
 import { centroid, clipPolyline } from "./plotting.ts";
+import type { Point3 } from "./sphere.ts";
+import {
+  RAD,
+  aroundSmaller,
+  clipLineToDisc,
+  clipToDisc,
+  fromUnit,
+  ringArea,
+  rotationAbout,
+  simplify,
+  sphericalMiddle,
+  toUnit,
+  unviewFrom,
+  viewFrom,
+} from "./sphere.ts";
 import { suggest } from "./suggest.ts";
 
 // ----- The bundled world ----------------------------------------------------
@@ -222,6 +245,26 @@ const territorySchema = z.object({
   label: z.string().optional(),
   /** Where the label and the anchor go; else the middle of the outline. */
   labelAt: lonLat.optional(),
+  /**
+   * The territory turned on the sphere about the axis through a pole, by
+   * degrees counterclockwise seen from above the pole, as a plate moves.
+   */
+  rotate: z
+    .object(
+      {
+        pole: z.tuple([z.number(), z.number()], {
+          error: `"pole" is the [lon, lat] the territory turns about, such as [30, 0]`,
+        }),
+        angle: z.number({
+          error: `"angle" is degrees, counterclockwise seen from above the pole, such as 30, or {"$": "t"} to follow a param`,
+        }),
+      },
+      {
+        error: `a territory's "rotate" is {"pole": [lon, lat], "angle": degrees}: it turns on the globe about the axis through that pole`,
+      },
+    )
+    .strict()
+    .optional(),
 });
 
 const lineSchema = z.object({
@@ -250,13 +293,20 @@ const WORLD: readonly [number, number, number, number] = [-180, -58, 180, 84];
 const mapProps = z.object({
   /** The region shown, [west, south, east, north] in degrees. */
   view: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
-  /** The map's middle, [lon, lat], with "scale"; instead of "view". */
+  /**
+   * The map's middle, [lon, lat], with "scale"; instead of "view". On a
+   * globe, the point facing you, and "scale" may be left out.
+   */
   center: lonLat.optional(),
   /** How long a degree of latitude is at the center, in scene units. */
   scale: z.number().positive().optional(),
   width: z.number().positive().default(8),
   height: z.number().positive().optional(),
-  projection: z.enum(["equirect", "mercator"]).default("equirect"),
+  projection: z
+    .enum(["equirect", "mercator", "globe"], {
+      error: `"projection" is "equirect" (the default), "mercator", or "globe", the sphere seen from afar with "center" facing you`,
+    })
+    .default("equirect"),
   /** The land's fill, or false for none. */
   land: z.union([z.boolean(), z.string()]).default(true),
   coast: z.union([z.boolean(), z.string()]).default(true),
@@ -275,6 +325,13 @@ const mapProps = z.object({
 
 type MapProps = z.infer<typeof mapProps>;
 
+/** A globe: the sphere's radius, and how it is turned to face you. */
+interface Globe {
+  readonly r: number;
+  /** Each lon/lat to the unit sphere, z toward you. */
+  readonly view: (lon: number, lat: number) => Point3;
+}
+
 /** How the map frames the world: its projection, and its size. */
 interface Frame {
   readonly proj: Projector;
@@ -284,9 +341,14 @@ interface Frame {
   readonly rect: Rect;
   /** Each lon/lat to the map's units, near the center's longitude. */
   at(lon: number, lat: number): Vec;
+  /** Set on a globe, whose far side is hidden. */
+  readonly globe?: Globe;
 }
 
 function frameOf(p: MapProps): Frame {
+  if (p.projection === "globe") {
+    return globeFrame(p);
+  }
   if (p.center !== undefined && p.view !== undefined) {
     throw new RenderError(
       'give "view": [west, south, east, north] or "center" with "scale", not both',
@@ -355,6 +417,115 @@ function frameOf(p: MapProps): Frame {
 }
 
 /**
+ * A globe's frame: the sphere turned so "center" faces you, its radius
+ * set by "scale" (a degree of latitude's length at the center, as on a
+ * flat map), or fitted: the whole globe filling the smaller of "width"
+ * and "height", or, for a "view", the globe turned to the region's
+ * middle and grown until the region fills the frame.
+ */
+function globeFrame(p: MapProps): Frame {
+  if (p.center !== undefined && p.view !== undefined) {
+    throw new RenderError(
+      'give a globe "view": [west, south, east, north] or "center": [lon, lat], the point facing you, not both',
+      "center",
+    );
+  }
+  if (p.view !== undefined && p.scale !== undefined) {
+    throw new RenderError(
+      '"scale" goes with "center"; a "view" is scaled to fit "width" and "height"',
+      "scale",
+    );
+  }
+  if (p.center !== undefined && Math.abs(p.center[1]) > 90) {
+    throw new RenderError(
+      `"center" is [lon, lat], the point facing you, and its latitude ${p.center[1]} is past a pole; latitudes run from -90 to 90`,
+      "center",
+    );
+  }
+  let center: Vec;
+  let r: number;
+  let height: number;
+  if (p.view !== undefined) {
+    const [w, s, e0, n] = p.view;
+    if (!(n > s) || s < -90 || n > 90) {
+      throw new RenderError(
+        `"view" is [west, south, east, north], with south below north, each from -90 to 90; [${p.view.join(", ")}] is not`,
+        "view",
+      );
+    }
+    const e = e0 > w ? e0 : e0 + 360;
+    center = [nearLon((w + e) / 2, 0), (s + n) / 2];
+    const view = viewFrom(center[0], center[1]);
+    // The region's edge, seen from its middle, sets the size; a region
+    // reaching round past the limb fills the frame with the whole globe.
+    let x = 0;
+    let y = 0;
+    for (let i = 0; i <= 32; i++) {
+      const f = i / 32;
+      const edge: Vec[] = [
+        [w + (e - w) * f, s],
+        [w + (e - w) * f, n],
+        [w, s + (n - s) * f],
+        [e, s + (n - s) * f],
+      ];
+      for (const [lon, lat] of edge) {
+        const q = view(lon, lat);
+        x = Math.max(x, q[2] < 0 ? 1 : Math.abs(q[0]));
+        y = Math.max(y, q[2] < 0 ? 1 : Math.abs(q[1]));
+      }
+    }
+    x = Math.max(x, 1e-3);
+    y = Math.max(y, 1e-3);
+    r =
+      p.height === undefined
+        ? p.width / (2 * x)
+        : Math.min(p.width / (2 * x), p.height / (2 * y));
+    height = p.height ?? 2 * y * r;
+  } else {
+    center = p.center ?? [0, 0];
+    r =
+      p.scale === undefined
+        ? Math.min(p.width, p.height ?? p.width) / 2
+        : p.scale / RAD;
+    height = p.height ?? p.width;
+  }
+  const view = viewFrom(center[0], center[1]);
+  const project = (lon: number, lat: number): Vec => {
+    const q = view(lon, lat);
+    return [q[0] * r, q[1] * r];
+  };
+  const w2 = p.width / 2;
+  const h2 = height / 2;
+  return {
+    proj: { center, scale: r * RAD, project },
+    width: p.width,
+    height,
+    rect: { u0: -w2, u1: w2, v0: -h2, v1: h2 },
+    at: project,
+    globe: { r, view },
+  };
+}
+
+/**
+ * Where a point of the world is pointed at on the map: where the map
+ * draws it, or on a globe, for a point on the far side, the edge of the
+ * globe in its direction, so what points at it stops at the globe's
+ * outline instead of crossing the near side.
+ */
+function seenAt(lon: number, lat: number, frame: Frame): Vec {
+  const g = frame.globe;
+  if (g === undefined) {
+    return frame.at(lon, lat);
+  }
+  const [x, y, z] = g.view(lon, lat);
+  if (z > 0) {
+    return [x * g.r, y * g.r];
+  }
+  const d = Math.hypot(x, y);
+  return d < 1e-9 ? [0, g.r] : [(x / d) * g.r, (y / d) * g.r];
+}
+
+/**
  * How a Map with these props sets the world in its frame, for a
  * component that draws over one, placed with {"origin": "map"} so the
  * two share their 0,0, the map's middle:
@@ -372,10 +543,18 @@ function frameOf(p: MapProps): Frame {
  * the same x, and y the Mercator northing, ln tan(45° + lat/2), from the
  * middle's, in the same units. A "view" sets the middle and the scale
  * that fit its region to "width" (and "height").
+ *
+ * Globe: the orthographic view of a sphere of radius r turned so its
+ * center faces you; x is r cos(lat) sin(lon - lon0) and y r (cos(lat0)
+ * sin(lat) - sin(lat0) cos(lat) cos(lon - lon0)). A point on the far
+ * side projects where it would show through the globe, and facing(lon,
+ * lat) says whether it is on the near side; unproject reads the near
+ * side, a point off the globe taken to its edge.
  */
 export function mapProjection(props: unknown): {
   project(lon: number, lat: number): Vec;
   unproject(x: number, y: number): Vec;
+  facing(lon: number, lat: number): boolean;
   readonly width: number;
   readonly height: number;
 } {
@@ -386,6 +565,18 @@ export function mapProjection(props: unknown): {
     );
   }
   const frame = frameOf(parsed.data);
+  const g = frame.globe;
+  if (g !== undefined) {
+    const [lon0, lat0] = frame.proj.center;
+    const unview = unviewFrom(lon0, lat0);
+    return {
+      width: frame.width,
+      height: frame.height,
+      project: (lon, lat) => frame.at(lon, lat),
+      unproject: (x, y) => unview(x / g.r, y / g.r),
+      facing: (lon, lat) => g.view(lon, lat)[2] > 0,
+    };
+  }
   const [lon0, lat0] = frame.proj.center;
   const scale = frame.proj.scale;
   const kx = scale * Math.cos((lat0 * Math.PI) / 180);
@@ -400,6 +591,7 @@ export function mapProjection(props: unknown): {
       nearLon(lon0 + x / kx, 0),
       mercator ? mercatorLat(y / ky + y0) : lat0 + y / scale,
     ],
+    facing: () => true,
   };
 }
 
@@ -466,15 +658,280 @@ function outlines(points: MapProps["territories"][string]["points"]): Vec[][] {
   return typeof first[0] === "number" ? [points as Vec[]] : (points as Vec[][]);
 }
 
-/** Where a territory's label and anchor go, in the map's units. */
-function labelPoint(t: MapProps["territories"][string], frame: Frame): Vec {
-  if (t.labelAt !== undefined) {
-    return frame.at(t.labelAt[0], t.labelAt[1]);
+type Territory = MapProps["territories"][string];
+
+/** A territory as the map draws it, in the map's units. */
+interface Drawn {
+  /** Its fill's rings, cut to the frame. */
+  readonly fills: Vec[][];
+  /** Its edge's runs, cut to the frame, none along the frame or limb. */
+  readonly edges: Vec[][];
+  /**
+   * Its shapes before the frame cuts them: each outline, or each copy of
+   * one drawn on both sides of a flat map's edge (each to its side), or
+   * what of it the globe's near side shows.
+   */
+  readonly pieces: Vec[][];
+  /** Where its label and anchor go. */
+  readonly at: Vec;
+  /** Whether any of it shows: on a globe, all of it may lie behind. */
+  readonly seen: boolean;
+}
+
+/**
+ * A territory's point turned with it, when it is rotated: each [lon,
+ * lat] turned about the pole on the sphere.
+ */
+function turnOf(t: Territory, name: string): (pt: Vec) => Vec {
+  if (t.rotate === undefined) {
+    return (pt) => pt;
   }
-  const best = outlines(t.points)
-    .map((o) => centroid(o.map(([lon, lat]) => frame.at(lon, lat))))
-    .reduce((a, b) => (Math.abs(b.area) > Math.abs(a.area) ? b : a));
-  return best.at;
+  const { pole, angle } = t.rotate;
+  if (Math.abs(pole[1]) > 90) {
+    throw new RenderError(
+      `territory "${name}" turns about the pole [${pole.join(", ")}], whose latitude is past 90; a pole is [lon, lat], latitude from -90 to 90`,
+      `territories.${name}.rotate.pole`,
+    );
+  }
+  if (!Number.isFinite(angle)) {
+    throw new RenderError(
+      `territory "${name}" turns by an angle of ${angle}; give degrees, counterclockwise seen from above the pole`,
+      `territories.${name}.rotate.angle`,
+    );
+  }
+  const turn = rotationAbout(pole, angle);
+  return ([lon, lat]) => fromUnit(turn(toUnit(lon, lat)));
+}
+
+/**
+ * An outline's points a degree or less apart, each edge straight in
+ * longitude and latitude, the short way round, as a flat map draws it:
+ * so the shape keeps its edges when the globe draws it or a rotation
+ * carries it.
+ */
+function densify(ring: readonly Vec[], closed: boolean): Vec[] {
+  const out: Vec[] = [];
+  const n = ring.length;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i]!;
+    out.push(a);
+    if (!closed && i === n - 1) {
+      break;
+    }
+    const b = ring[(i + 1) % n]!;
+    const dl = nearLon(b[0] - a[0], 0);
+    const steps = Math.ceil(Math.max(Math.abs(dl), Math.abs(b[1] - a[1])));
+    for (let k = 1; k < steps; k++) {
+      const f = k / steps;
+      out.push([a[0] + dl * f, a[1] + (b[1] - a[1]) * f]);
+    }
+  }
+  return out;
+}
+
+/** A territory's outlines in [lon, lat], as drawn: densified and turned. */
+function drawnOutlines(t: Territory, name: string, frame: Frame): Vec[][] {
+  if (t.rotate === undefined && frame.globe === undefined) {
+    return outlines(t.points);
+  }
+  const turn = turnOf(t, name);
+  return outlines(t.points).map((o) => densify(o, true).map(turn));
+}
+
+/** A territory as the map draws it, flat or on the globe. */
+function drawTerritory(t: Territory, name: string, frame: Frame): Drawn {
+  const rings = drawnOutlines(t, name, frame);
+  const label =
+    t.labelAt === undefined ? undefined : turnOf(t, name)(t.labelAt);
+  return frame.globe === undefined
+    ? flatTerritory(rings, label, frame)
+    : globeTerritory(rings, label, frame, frame.globe);
+}
+
+/** Every territory as the map draws it, by name. */
+function drawTerritories(p: MapProps, frame: Frame): Record<string, Drawn> {
+  return Object.fromEntries(
+    Object.entries(p.territories).map(([name, t]) => [
+      name,
+      drawTerritory(t, name, frame),
+    ]),
+  );
+}
+
+/** The middle of the largest of some shapes, by area. */
+function middleOf(pieces: readonly Vec[][]): Vec {
+  return pieces
+    .map((o) => centroid(o))
+    .reduce((a, b) => (Math.abs(b.area) > Math.abs(a.area) ? b : a)).at;
+}
+
+/**
+ * A territory on a flat map. Its longitudes are carried on from point
+ * to point, the short way, so an outline across the map's edge (180°
+ * from its middle) stays whole, and is drawn again a turn over on the
+ * other side. An outline whose longitudes come round a whole turn holds
+ * a pole, and is closed along the map's top or bottom; three turns of it
+ * are drawn, so the band reaches across the map wherever it is turned.
+ */
+function flatTerritory(
+  rings: readonly Vec[][],
+  label: Vec | undefined,
+  frame: Frame,
+): Drawn {
+  const lon0 = frame.proj.center[0];
+  const fills: Vec[][] = [];
+  const edges: Vec[][] = [];
+  const pieces: Vec[][] = [];
+  const kx = frame.proj.project(lon0 + 1, frame.proj.center[1])[0];
+  // The world once round, from the map's middle: where a copy's label goes.
+  const once: Rect = { u0: -180 * kx, u1: 180 * kx, v0: -1e9, v1: 1e9 };
+  for (const ring of rings) {
+    // Whole turns taken from each longitude, so it lies a short way on
+    // from the one before: the outline's longitudes, unbroken.
+    const turns: number[] = [];
+    let prev = ring[0]![0];
+    for (const [lon] of ring) {
+      const k = Math.round((lon - prev) / 360);
+      turns.push(k);
+      prev = lon - 360 * k;
+    }
+    const first = ring[0]![0];
+    const around = Math.round((first - prev) / 360);
+    const lons = ring.map(([lon], i) => lon - 360 * turns[i]!);
+    if (around === 0) {
+      const lo = Math.min(...lons);
+      const hi = Math.max(...lons);
+      const mid = (lo + hi) / 2;
+      // Moved by whole turns to lie nearest the map's middle.
+      const m = Math.round((mid - lon0) / 360);
+      const copies = [m];
+      if (hi - 360 * m > lon0 + 180) {
+        copies.push(m + 1);
+      }
+      if (lo - 360 * m < lon0 - 180) {
+        copies.push(m - 1);
+      }
+      for (const c of copies) {
+        const pts = ring.map(([lon, lat], i): Vec =>
+          frame.proj.project(lon - 360 * (turns[i]! + c), lat),
+        );
+        fills.push(clipPolygon(pts, frame.rect));
+        edges.push(...clipPolyline([...pts, pts[0]!], frame.rect));
+        pieces.push(copies.length === 1 ? pts : clipPolygon(pts, once));
+      }
+      continue;
+    }
+    // It holds the pole on the side where most of it lies, whichever way
+    // it is wound: an outline round Antarctica holds the south.
+    const north = ring.reduce((s, [, lat]) => s + Math.sin(lat * RAD), 0) > 0;
+    const pole = north ? 90 : -90;
+    // Once round is `-step` degrees of longitude; the turn before, this
+    // one and the next, end to end.
+    const step = 360 * around;
+    const chain: Vec[] = [];
+    for (const j of [-1, 0, 1]) {
+      ring.forEach(([, lat], i) => chain.push([lons[i]! - step * j, lat]));
+    }
+    const lo = Math.min(chain[0]![0], chain.at(-1)![0]);
+    const hi = Math.max(chain[0]![0], chain.at(-1)![0]);
+    const m = Math.round(((lo + hi) / 2 - lon0) / 360);
+    const pts = chain.map(([lon, lat]) =>
+      frame.proj.project(lon - 360 * m, lat),
+    );
+    const closed = [
+      ...pts,
+      frame.proj.project(chain.at(-1)![0] - 360 * m, pole),
+      frame.proj.project(chain[0]![0] - 360 * m, pole),
+    ];
+    fills.push(clipPolygon(closed, frame.rect));
+    edges.push(...clipPolyline(pts, frame.rect));
+    pieces.push(clipPolygon(closed, once));
+  }
+  const kept = pieces.filter((piece) => piece.length >= 3);
+  return {
+    fills,
+    edges,
+    pieces: kept,
+    at:
+      label !== undefined
+        ? frame.at(label[0], label[1])
+        : kept.length > 0
+          ? middleOf(kept)
+          : frame.at(...sphericalMiddle(rings[0]!)),
+    seen: true,
+  };
+}
+
+/** Rings on the unit disc in the map's units, cut to the frame. */
+function discLoops(loops: readonly Vec[][], frame: Frame, r: number): Vec[][] {
+  const fits = fitsFrame(frame, r);
+  return loops.map((loop) => {
+    const pts = loop.map(([x, y]): Vec => [x * r, y * r]);
+    return fits ? pts : clipPolygon(pts, frame.rect);
+  });
+}
+
+/** Runs on the unit disc in the map's units, cut to the frame. */
+function discRuns(runs: readonly Vec[][], frame: Frame, r: number): Vec[][] {
+  const fits = fitsFrame(frame, r);
+  return runs.flatMap((run) => {
+    const pts = run.map(([x, y]): Vec => [x * r, y * r]);
+    return fits ? [pts] : clipPolyline(pts, frame.rect);
+  });
+}
+
+/** Whether the whole globe lies inside the frame. */
+function fitsFrame(frame: Frame, r: number): boolean {
+  const f = frame.rect;
+  return r <= Math.min(f.u1, -f.u0, f.v1, -f.v0) + 1e-9;
+}
+
+/** A line of [lon, lat] seen on the globe: its runs on the near side. */
+function globeRuns(pts: readonly Vec[], frame: Frame, g: Globe): Vec[][] {
+  return discRuns(
+    clipLineToDisc(pts.map(([lon, lat]) => g.view(lon, lat))),
+    frame,
+    g.r,
+  );
+}
+
+/**
+ * A territory on the globe: each outline wound round the land it holds
+ * and cut at the limb, closed along it, as the coasts are.
+ */
+function globeTerritory(
+  rings: readonly Vec[][],
+  label: Vec | undefined,
+  frame: Frame,
+  g: Globe,
+): Drawn {
+  const pieces: Vec[][] = [];
+  const edges: Vec[][] = [];
+  for (const ring of rings) {
+    const flat = aroundSmaller(Float64Array.from(ring.flat()));
+    pieces.push(
+      ...clipToDisc([flat], g.view)
+        .filter((loop) => loop.length >= 3)
+        .map((loop) => loop.map(([x, y]): Vec => [x * g.r, y * g.r])),
+    );
+    edges.push(...globeRuns([...ring, ring[0]!], frame, g));
+  }
+  const fills = fitsFrame(frame, g.r)
+    ? pieces
+    : pieces.map((piece) => clipPolygon(piece, frame.rect));
+  const seen = fills.some((f) => f.length >= 3);
+  return {
+    fills,
+    edges,
+    pieces,
+    at:
+      label !== undefined
+        ? seenAt(label[0], label[1], frame)
+        : seen
+          ? middleOf(pieces)
+          : seenAt(...sphericalMiddle(rings[0]!), frame),
+    seen,
+  };
 }
 
 /** A key for a name: what parts a key path, "." and "/", left out. */
@@ -484,10 +941,13 @@ function keyOf(name: string): string {
 
 export const MapC = component({
   describe:
-    'A map: coastlines, lakes and rivers of the world (Natural Earth 1:50m), with territories, lines and places in [lon, lat]. "view": [west, south, east, north] frames a region, fitted to "width" (and "height"); a west greater than its east crosses 180°, centering the Pacific. Or "center": [lon, lat] with "scale", a degree of latitude in scene units. "projection": "equirect" (default) or "mercator". territories (by name) are keyed polygons, {"points": [[lon, lat], …], "color"?, "label"?}, and "colors": {"aedui": "gold"} recolors them by name; "map.aedui" is a part, for focus, pulse and Connectors. lines (by name) are routes and borders, {"points", "color"?, "width"?, "dash"?, "smooth"?, "geodesic"?, "drawn"?}: a point is [lon, lat] or a place\'s name; "geodesic": true takes each leg along a great circle; "drawn" (0 to 1) shows that share from its start, {"$": "s"} drawing it on. A node rides a line: "place": {"along": "map.march", "param": "s"}. places (by name) are anchors, {"alesia": [4.5, 47.54]}, named with Dots at "map.alesia". A set changes these by name: {"lines": {"add": {"raid": {…}}, "drop": ["march"]}}. "rivers": true or a list of names; "grid": 10 draws meridians and parallels; "land", "coast" and "sea" take false or a color. Its box is its frame, and all is clipped to it.',
+    'A map: coastlines, lakes and rivers of the world (Natural Earth 1:50m), with territories, lines and places in [lon, lat]. "view": [west, south, east, north] frames a region, fitted to "width" (and "height"); a west greater than its east crosses 180°, centering the Pacific. Or "center": [lon, lat] with "scale", a degree of latitude in scene units. "projection": "equirect" (default), "mercator" or "globe": the sphere seen from afar, "center" facing you ({"$": "lon"} turns it), filling "width" unless "scale" or a "view" zooms in; what lies behind is hidden, and a place or territory behind is anchored on the globe\'s edge, the way it lies. territories (by name) are keyed polygons, {"points": [[lon, lat], …], "color"?, "label"?, "rotate"?}, and "colors": {"aedui": "gold"} recolors them by name; "map.aedui" is a part, for focus, pulse and Connectors, and an anchor at its middle. "rotate": {"pole": [lon, lat], "angle": {"$": "a"}} turns one on the sphere about that pole, counterclockwise seen from above it, as a plate moves: its anchor and label follow it, and a flat map draws it across 180° on both sides, or closed along its edge round a pole. lines (by name) are routes and borders, {"points", "color"?, "width"?, "dash"?, "smooth"?, "geodesic"?, "drawn"?}: a point is [lon, lat] or a place\'s name; "geodesic": true takes each leg along a great circle; "drawn" (0 to 1) shows that share from its start, {"$": "s"} drawing it on. A node rides a line: "place": {"along": "map.march", "param": "s"}. places (by name) are anchors, {"alesia": [4.5, 47.54]}, named with Dots at "map.alesia". A set changes these by name: {"lines": {"add": {"raid": {…}}, "drop": ["march"]}}. "rivers": true or a list of names; "grid": 10 draws meridians and parallels; "land", "coast" and "sea" take false or a color. Its box is its frame, and all is clipped to it.',
   props: mapProps,
   render: (p, ctx) => {
     const frame = frameOf(p);
+    if (frame.globe !== undefined) {
+      return drawGlobe(p, frame, frame.globe, ctx);
+    }
     const r = frame.rect;
     const w = theWorld();
     const out: Element[] = [];
@@ -515,7 +975,8 @@ export const MapC = component({
         path(rings(filled), { key: "land", fill: landFill, stroke: null }),
       );
     }
-    out.push(territories(p, frame, ctx));
+    const drawn = drawTerritories(p, frame);
+    out.push(territories(p, drawn, ctx));
     if (p.lakes) {
       const lakes = w.lakes
         .filter((l) => mayShow(l, frame))
@@ -546,37 +1007,41 @@ export const MapC = component({
         path(strokes(lines), { key: "coast", color: coast, width: 0.025 }),
       );
     }
-    out.push(territoryEdges(p, frame));
+    out.push(territoryEdges(p, drawn));
     out.push(...routes(p, frame, ctx));
-    out.push(territoryLabels(p, frame, landFill ?? sea ?? "background", ctx));
+    out.push(
+      territoryLabels(p, drawn, frame, landFill ?? sea ?? "background", ctx),
+    );
     placesOutside(p, frame, ctx);
     return out;
   },
   parts: (p) => {
     const frame = frameOf(p);
+    const r = frame.rect;
     const out: Record<string, [number, number, number, number]> = {};
-    for (const [name, t] of Object.entries(p.territories)) {
-      const pts = outlines(t.points).flatMap((o) =>
-        o.map(([lon, lat]) => frame.at(lon, lat)),
-      );
-      const r = frame.rect;
-      out[keyOf(name)] = [
-        Math.max(r.u0, Math.min(...pts.map((q) => q[0]))),
-        Math.max(r.v0, Math.min(...pts.map((q) => q[1]))),
-        Math.min(r.u1, Math.max(...pts.map((q) => q[0]))),
-        Math.min(r.v1, Math.max(...pts.map((q) => q[1]))),
-      ];
+    for (const [name, d] of Object.entries(drawTerritories(p, frame))) {
+      // Flat, each shape whole, held to the frame; on a globe, what shows.
+      const pts = (frame.globe === undefined ? d.pieces : d.fills).flat();
+      out[keyOf(name)] =
+        pts.length === 0
+          ? [d.at[0], d.at[1], d.at[0], d.at[1]]
+          : [
+              Math.max(r.u0, Math.min(...pts.map((q) => q[0]))),
+              Math.max(r.v0, Math.min(...pts.map((q) => q[1]))),
+              Math.min(r.u1, Math.max(...pts.map((q) => q[0]))),
+              Math.min(r.v1, Math.max(...pts.map((q) => q[1]))),
+            ];
     }
     return out;
   },
   anchors: (p) => {
     const frame = frameOf(p);
     const out: Record<string, Vec> = {};
-    for (const [name, t] of Object.entries(p.territories)) {
-      out[keyOf(name)] = labelPoint(t, frame);
+    for (const [name, d] of Object.entries(drawTerritories(p, frame))) {
+      out[keyOf(name)] = d.at;
     }
     for (const [name, [lon, lat]] of Object.entries(p.places)) {
-      out[keyOf(name)] = frame.at(lon, lat);
+      out[keyOf(name)] = seenAt(lon, lat, frame);
     }
     return out;
   },
@@ -585,6 +1050,214 @@ export const MapC = component({
     return [r.u0, r.v0, r.u1, r.v1];
   },
 });
+
+// ----- The globe ------------------------------------------------------------
+
+/** The world for a globe: its rings wound for clipping, and simplified. */
+interface GlobeWorld {
+  /** Each polygon's rings, its outline counterclockwise, holes clockwise. */
+  readonly land: readonly (readonly Float64Array[])[];
+  readonly lakes: readonly Float64Array[];
+  readonly rivers: World["rivers"];
+}
+
+const globeWorlds = new Map<number, GlobeWorld>();
+
+/**
+ * The coasts' detail on a globe, in degrees times its radius in scene
+ * units: a globe 7 units across is drawn to 0.2 degrees, a quarter of
+ * its frame's pixel at full screen. A globe is drawn again every frame
+ * it turns, so it is drawn from as few points as look the same.
+ */
+const GLOBE_DETAIL = 1.4;
+
+/**
+ * The world simplified for a globe of radius r, in steps of detail, so a
+ * globe that turns is drawn from the same outlines every frame.
+ */
+function globeWorld(r: number): GlobeWorld {
+  const want = GLOBE_DETAIL / r;
+  const tolerance = [0.8, 0.4, 0.2].find((t) => t <= want + 1e-9) ?? 0.1;
+  const kept = globeWorlds.get(tolerance);
+  if (kept !== undefined) {
+    return kept;
+  }
+  const w = theWorld();
+  // Land and lakes smaller than a few times the detail kept are dropped.
+  const least = (3 * tolerance) ** 2;
+  const thin = (pts: Float64Array): Float64Array | undefined => {
+    const out = simplify(pts, tolerance);
+    return out.length >= 8 && ringArea(out) >= least ? out : undefined;
+  };
+  const land: Float64Array[][] = [];
+  for (const poly of w.land) {
+    const outline = thin(poly[0]!.pts);
+    if (outline === undefined) {
+      continue;
+    }
+    const holes = poly
+      .slice(1)
+      .map((l) => thin(l.pts))
+      .filter((h) => h !== undefined)
+      .map((h) => reversed(aroundSmaller(h)));
+    land.push([aroundSmaller(outline), ...holes]);
+  }
+  const world: GlobeWorld = {
+    land,
+    lakes: w.lakes
+      .map((l) => thin(l.pts))
+      .filter((l) => l !== undefined)
+      .map(aroundSmaller),
+    rivers: w.rivers.map((river) => ({
+      ...river,
+      line: { ...river.line, pts: simplify(river.line.pts, tolerance) },
+    })),
+  };
+  globeWorlds.set(tolerance, world);
+  return world;
+}
+
+/** A ring of [lon, lat] pairs run the other way. */
+function reversed(ring: Float64Array): Float64Array {
+  const n = ring.length / 2;
+  const out = new Float64Array(ring.length);
+  for (let i = 0; i < n; i++) {
+    out[2 * i] = ring[2 * (n - 1 - i)]!;
+    out[2 * i + 1] = ring[2 * (n - 1 - i) + 1]!;
+  }
+  return out;
+}
+
+/** A world line of [lon, lat] pairs seen on the globe, cut at the limb. */
+function globeLine(
+  pts: Float64Array,
+  closed: boolean,
+  frame: Frame,
+  g: Globe,
+): Vec[][] {
+  const seen: Point3[] = [];
+  for (let i = 0; i < pts.length; i += 2) {
+    seen.push(g.view(pts[i]!, pts[i + 1]!));
+  }
+  if (closed && seen.length > 0) {
+    seen.push(seen[0]!);
+  }
+  return discRuns(clipLineToDisc(seen), frame, g.r);
+}
+
+/**
+ * A globe: the sea a disc, the near side of everything on it, what lies
+ * behind hidden. The same pieces as a flat map, under the same keys.
+ */
+function drawGlobe(
+  p: MapProps,
+  frame: Frame,
+  g: Globe,
+  ctx: RenderContext,
+): Element[] {
+  const w = globeWorld(g.r);
+  const out: Element[] = [];
+  const sea = paint(p.sea, SEA_COLOR);
+  const landFill = paint(p.land, LAND_COLOR);
+  const coast = paint(p.coast, COAST_COLOR);
+  const fits = fitsFrame(frame, g.r);
+  const limb: Vec[] = [];
+  for (let i = 0; i < 180; i++) {
+    const a = (2 * Math.PI * i) / 180;
+    limb.push([g.r * Math.cos(a), g.r * Math.sin(a)]);
+  }
+  if (sea !== null) {
+    out.push(
+      path(
+        fits ? P.circle(0, 0, g.r) : rings([clipPolygon(limb, frame.rect)]),
+        { key: "sea", fill: sea, stroke: null },
+      ),
+    );
+  }
+  if (p.grid !== undefined) {
+    out.push(globeGraticule(p.grid, frame, g));
+  }
+  // A whole globe in its frame strokes its land's outline with the fill,
+  // since a coast cut at the limb is closed along the limb, which the
+  // coast draws anyway: half the numbers, for a globe drawn every frame.
+  const stroked = fits && landFill !== null && coast !== null;
+  if (landFill !== null) {
+    const filled = w.land.flatMap((poly) =>
+      discLoops(clipToDisc(poly, g.view), frame, g.r),
+    );
+    out.push(
+      path(rings(filled), {
+        key: "land",
+        fill: landFill,
+        ...(stroked ? { color: coast, width: 0.025 } : { stroke: null }),
+      }),
+    );
+  }
+  const drawn = drawTerritories(p, frame);
+  out.push(territories(p, drawn, ctx));
+  if (p.lakes) {
+    const lakes = w.lakes.flatMap((l) =>
+      discLoops(clipToDisc([l], g.view), frame, g.r),
+    );
+    out.push(
+      path(rings(lakes), {
+        key: "lakes",
+        fill: sea ?? SEA_COLOR,
+        ...(coast === null ? { stroke: null } : { color: coast, width: 0.015 }),
+      }),
+    );
+  }
+  if (p.rivers !== false) {
+    out.push(rivers(p.rivers, frame, ctx));
+  }
+  if (coast !== null) {
+    // The globe's own edge, and the land's outline cut at the limb where
+    // the land's fill does not draw it.
+    const lines = stroked
+      ? []
+      : w.land.flatMap((poly) =>
+          poly.flatMap((ring) => globeLine(ring, true, frame, g)),
+        );
+    out.push(
+      path(
+        fits
+          ? [...strokes(lines), ...P.circle(0, 0, g.r)]
+          : strokes([
+              ...lines,
+              ...clipPolyline([...limb, limb[0]!], frame.rect),
+            ]),
+        { key: "coast", color: coast, width: 0.025 },
+      ),
+    );
+  }
+  out.push(territoryEdges(p, drawn));
+  out.push(...routes(p, frame, ctx));
+  out.push(
+    territoryLabels(p, drawn, frame, landFill ?? sea ?? "background", ctx),
+  );
+  placesOutside(p, frame, ctx);
+  return out;
+}
+
+/**
+ * Meridians and parallels every `step` degrees on the globe, traced two
+ * degrees apart and cut at the limb; the meridians meet at the poles.
+ */
+function globeGraticule(step: number, frame: Frame, g: Globe): PathElement {
+  const lines: Vec[][] = [];
+  const trace = (pts: Vec[]) => lines.push(...globeRuns(pts, frame, g));
+  for (let lon = -180, i = 0; lon < 180 && i < 400; lon += step, i++) {
+    trace(Array.from({ length: 91 }, (_, k): Vec => [lon, 2 * k - 90]));
+  }
+  for (
+    let lat = Math.ceil(-90 / step + 1e-9) * step, i = 0;
+    lat < 90 && i < 400;
+    lat += step, i++
+  ) {
+    trace(Array.from({ length: 181 }, (_, k): Vec => [2 * k - 180, lat]));
+  }
+  return path(strokes(lines), { key: "grid", color: GRID_COLOR, width: 0.012 });
+}
 
 /** Lines of longitude and latitude, every `step` degrees, in the frame. */
 function graticule(step: number, frame: Frame): PathElement {
@@ -641,7 +1314,11 @@ const RESERVED = [
  * Each territory's fill, under the coast, in a group keyed by its name,
  * as its edge and label are in theirs: "map.aedui" names all three.
  */
-function territories(p: MapProps, frame: Frame, ctx: RenderContext): Element {
+function territories(
+  p: MapProps,
+  drawn: Readonly<Record<string, Drawn>>,
+  ctx: RenderContext,
+): Element {
   const names = Object.keys(p.territories);
   for (const [prop, list] of [
     ["territories", names],
@@ -676,14 +1353,8 @@ function territories(p: MapProps, frame: Frame, ctx: RenderContext): Element {
   return group(
     { key: "territories" },
     Object.entries(p.territories).map(([name, t]) => {
-      const filled = outlines(t.points).map((o) =>
-        clipPolygon(
-          o.map(([lon, lat]) => frame.at(lon, lat)),
-          frame.rect,
-        ),
-      );
       return group({ key: keyOf(name) }, [
-        path(rings(filled), {
+        path(rings(drawn[name]!.fills), {
           key: "fill",
           fill: p.colors[name] ?? t.color,
           stroke: null,
@@ -695,16 +1366,15 @@ function territories(p: MapProps, frame: Frame, ctx: RenderContext): Element {
 }
 
 /** Each territory's edge, over the coast, in its color. */
-function territoryEdges(p: MapProps, frame: Frame): Element {
+function territoryEdges(
+  p: MapProps,
+  drawn: Readonly<Record<string, Drawn>>,
+): Element {
   return group(
     { key: "edges" },
     Object.entries(p.territories).map(([name, t]) => {
-      const edges = outlines(t.points).flatMap((o) => {
-        const pts = o.map(([lon, lat]) => frame.at(lon, lat));
-        return clipPolyline([...pts, pts[0]!], frame.rect);
-      });
       return group({ key: keyOf(name) }, [
-        path(strokes(edges), {
+        path(strokes(drawn[name]!.edges), {
           key: "edge",
           color: p.colors[name] ?? t.color,
           width: 0.025,
@@ -720,6 +1390,7 @@ function territoryEdges(p: MapProps, frame: Frame): Element {
  */
 function territoryLabels(
   p: MapProps,
+  drawn: Readonly<Record<string, Drawn>>,
   frame: Frame,
   halo: string,
   ctx: RenderContext,
@@ -735,7 +1406,11 @@ function territoryLabels(
   } as const;
   // The places' dots, which Dots draws over the map: a name left on
   // one would hide the town it marks.
-  const dots: Box[] = Object.values(p.places).map(([lon, lat]) => {
+  const seen = Object.values(p.places).filter(
+    ([lon, lat]) =>
+      frame.globe === undefined || frame.globe.view(lon, lat)[2] > 0,
+  );
+  const dots: Box[] = seen.map(([lon, lat]) => {
     const [x, y] = frame.at(lon, lat);
     return {
       x0: x - DOT_ROOM,
@@ -747,14 +1422,16 @@ function territoryLabels(
   const placed: Box[] = [];
   const out: Element[] = [];
   for (const [name, t] of Object.entries(p.territories)) {
-    if (t.label === undefined) {
+    const d = drawn[name]!;
+    // A territory wholly behind the globe has its name hidden with it.
+    if (t.label === undefined || !d.seen) {
       continue;
     }
     const own = ctx.measure(text(t.label, style));
     const at =
-      t.labelAt !== undefined
-        ? labelPoint(t, frame)
-        : clearSpot(t, own, labelPoint(t, frame), frame, placed, dots);
+      t.labelAt !== undefined || d.pieces.length === 0
+        ? d.at
+        : clearSpot(d, own, frame, placed, dots);
     placed.push(shifted(own, at));
     out.push(
       group({ key: keyOf(name) }, [
@@ -782,18 +1459,16 @@ function shifted(b: Box, [x, y]: Vec): Box {
  * of a history, and their names would otherwise run together.
  */
 function clearSpot(
-  t: MapProps["territories"][string],
+  d: Drawn,
   own: Box,
-  middle: Vec,
   frame: Frame,
   placed: readonly Box[],
   dots: readonly Box[],
 ): Vec {
+  const middle = d.at;
   const w = own.x1 - own.x0;
   const h = own.y1 - own.y0;
-  const outline = outlines(t.points)
-    .map((o) => o.map(([lon, lat]) => frame.at(lon, lat)))
-    .reduce((a, b) => (b.length > a.length ? b : a));
+  const outline = d.pieces.reduce((a, b) => (b.length > a.length ? b : a));
   const r = frame.rect;
   let best: { at: Vec; cost: number } | undefined;
   for (const dy of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
@@ -853,11 +1528,17 @@ const COURSES = "~courses";
 function routes(p: MapProps, frame: Frame, ctx: RenderContext): Element[] {
   const shown: Element[] = [];
   const courses: Element[] = [];
+  const g = frame.globe;
   for (const [name, l] of Object.entries(p.lines)) {
-    const pts = projectRoute(name, l, p, frame);
-    const runs = clipPolyline(pts, frame.rect);
-    const whole = runs.flatMap((run) =>
-      l.smooth ? P.smooth(run) : P.polyline(run),
+    const draw = (runs: Vec[][]): P.Path =>
+      runs.flatMap((run) => (l.smooth ? P.smooth(run) : P.polyline(run)));
+    // On a globe, a line is cut where it passes behind, and drawn on by
+    // its length over the sphere, behind or not.
+    const course = g === undefined ? undefined : routeCourse(name, l, p);
+    const whole = draw(
+      course === undefined
+        ? clipPolyline(projectRoute(name, l, p, frame), frame.rect)
+        : globeRuns(course, frame, g!),
     );
     const key = keyOf(name);
     const style = {
@@ -881,7 +1562,12 @@ function routes(p: MapProps, frame: Frame, ctx: RenderContext): Element[] {
     shown.push(
       f <= 0
         ? path(whole, { key, ...style, opacity: 0 })
-        : path(P.trimPath(whole, f), { key, ...style }),
+        : path(
+            course === undefined
+              ? P.trimPath(whole, f)
+              : draw(globeRuns(trimCourse(course, f), frame, g!)),
+            { key, ...style },
+          ),
     );
     courses.push({
       ...path(whole, { key, ...style, opacity: 0 }),
@@ -907,8 +1593,72 @@ function projectRoute(
   p: MapProps,
   frame: Frame,
 ): Vec[] {
+  const lonlats = routePoints(name, l, p);
+  if (!l.geodesic) {
+    return lonlats.map(([lon, lat]) => frame.at(lon, lat));
+  }
+  const course = geodesicCourse(name, lonlats);
+  // Moved as a whole, by the turns that bring its middle nearest the
+  // map's center, as the world's lines are.
+  const lons = course.map(([lon]) => lon);
+  const mid = (Math.min(...lons) + Math.max(...lons)) / 2;
+  const shift = nearLon(mid, frame.proj.center[0]) - mid;
+  return course.map(([lon, lat]) => frame.proj.project(lon + shift, lat));
+}
+
+/**
+ * A line's course on the globe, in [lon, lat] a degree or less apart:
+ * along great circles when geodesic, else straight in longitude and
+ * latitude, as a flat map draws it.
+ */
+function routeCourse(
+  name: string,
+  l: MapProps["lines"][string],
+  p: MapProps,
+): Vec[] {
+  const lonlats = routePoints(name, l, p);
+  return l.geodesic ? geodesicCourse(name, lonlats) : densify(lonlats, false);
+}
+
+/** The first share of a course, by its length over the sphere. */
+function trimCourse(course: readonly Vec[], f: number): Vec[] {
+  const pts = course.map(([lon, lat]) => toUnit(lon, lat));
+  const legs = pts.slice(1).map((q, i) => {
+    const a = pts[i]!;
+    const dot = a[0] * q[0] + a[1] * q[1] + a[2] * q[2];
+    return Math.acos(Math.max(-1, Math.min(1, dot)));
+  });
+  let left = f * legs.reduce((s, x) => s + x, 0);
+  const out: Vec[] = [course[0]!];
+  for (const [i, leg] of legs.entries()) {
+    if (left >= leg) {
+      out.push(course[i + 1]!);
+      left -= leg;
+      continue;
+    }
+    const t = leg > 0 ? left / leg : 0;
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    out.push(
+      fromUnit([
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+      ]),
+    );
+    break;
+  }
+  return out;
+}
+
+/** A line's points in [lon, lat], each place named by its own. */
+function routePoints(
+  name: string,
+  l: MapProps["lines"][string],
+  p: MapProps,
+): Vec[] {
   const places = Object.keys(p.places);
-  const lonlats = l.points.map((pt, i): Vec => {
+  return l.points.map((pt, i): Vec => {
     if (typeof pt !== "string") {
       return pt;
     }
@@ -921,9 +1671,10 @@ function projectRoute(
     }
     return at;
   });
-  if (!l.geodesic) {
-    return lonlats.map(([lon, lat]) => frame.at(lon, lat));
-  }
+}
+
+/** Great circles through a line's points, its longitudes unbroken. */
+function geodesicCourse(name: string, lonlats: readonly Vec[]): Vec[] {
   const course: Vec[] = [lonlats[0]!];
   for (let i = 1; i < lonlats.length; i++) {
     const leg = greatCircle(lonlats[i - 1]!, lonlats[i]!);
@@ -939,12 +1690,7 @@ function projectRoute(
       course.push([prev + nearLon(lon - prev, 0), lat]);
     }
   }
-  // Moved as a whole, by the turns that bring its middle nearest the
-  // map's center, as the world's lines are.
-  const lons = course.map(([lon]) => lon);
-  const mid = (Math.min(...lons) + Math.max(...lons)) / 2;
-  const shift = nearLon(mid, frame.proj.center[0]) - mid;
-  return course.map(([lon, lat]) => frame.proj.project(lon + shift, lat));
+  return course;
 }
 
 /**
@@ -997,10 +1743,13 @@ function rivers(
   frame: Frame,
   ctx: RenderContext,
 ): Element {
-  const all = theWorld().rivers;
+  const g = frame.globe;
+  const all = g === undefined ? theWorld().rivers : globeWorld(g.r).rivers;
   const span =
-    frame.width /
-    frame.proj.project(frame.proj.center[0] + 1, frame.proj.center[1])[0];
+    g === undefined
+      ? frame.width /
+        frame.proj.project(frame.proj.center[0] + 1, frame.proj.center[1])[0]
+      : Math.min(180, frame.width / frame.proj.scale);
   let chosen: typeof all;
   if (which === true) {
     const rank = riverRank(span);
@@ -1028,11 +1777,14 @@ function rivers(
   }
   const byName = new Map<string, Vec[][]>();
   for (const river of chosen) {
-    if (!mayShow(river.line, frame)) {
+    if (g === undefined && !mayShow(river.line, frame)) {
       continue;
     }
     const key = keyOf(river.names[0]!);
-    const runs = clipPolyline(projectLine(river.line, frame), frame.rect);
+    const runs =
+      g === undefined
+        ? clipPolyline(projectLine(river.line, frame), frame.rect)
+        : globeLine(river.line.pts, false, frame, g);
     byName.set(key, [...(byName.get(key) ?? []), ...runs]);
   }
   return group(
@@ -1048,6 +1800,11 @@ function placesOutside(p: MapProps, frame: Frame, ctx: RenderContext): void {
   const r = frame.rect;
   const outside = Object.entries(p.places)
     .filter(([, [lon, lat]]) => {
+      // On a globe, a place behind is hidden, not off the map: a globe
+      // that turns takes places round behind it.
+      if (frame.globe !== undefined && frame.globe.view(lon, lat)[2] <= 0) {
+        return false;
+      }
       const [x, y] = frame.at(lon, lat);
       return x < r.u0 || x > r.u1 || y < r.v0 || y > r.v1;
     })
