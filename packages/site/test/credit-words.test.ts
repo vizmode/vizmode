@@ -33,7 +33,6 @@ import {
   minutesLost,
   money,
   narrateNewHint,
-  narrateNewMenuHint,
   offersBuying,
   outOfMinutes,
   outWords,
@@ -241,8 +240,6 @@ void suite("low, bought, and the account menu", () => {
       narrateNewHint(false),
       "New beats show captions and use no minutes. Narrate a story from its captions button.",
     );
-    assert.equal(narrateNewMenuHint(true), "Uses voice minutes");
-    assert.equal(narrateNewMenuHint(false), "New beats show captions");
   });
 
   void test("the menu's reminder only while low or out", () => {
