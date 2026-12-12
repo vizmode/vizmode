@@ -6,6 +6,12 @@
  * request reaches ElevenLabs. Also the round trip a slot adds to a
  * line's speech, timed, which notebooks/hosting.md records.
  *
+ * Slots live their full minute here, as in production, so nothing the
+ * tests hold is taken back while a loaded computer is slow to return
+ * it. When a pause ends and when a slot is taken back, each to the
+ * millisecond, are gate.test.ts's, on a clock it moves; here they are
+ * asserted against the gate's own state.
+ *
  * Needs `pnpm build` (the viewer, then this package's isolates).
  */
 
@@ -15,9 +21,6 @@ import type { TestHarness } from "wrangler";
 import { createTestHarness } from "wrangler";
 import type { Grant, Status } from "../src/gate/gate.ts";
 import { built, mcpConfig } from "./stack.ts";
-
-/** How long a slot may be held here: long enough for a line, short for a test. */
-const SLOT_MS = 400;
 
 let server: TestHarness;
 
@@ -51,7 +54,6 @@ void suite(
               VIZMODE_NO_NETWORK: "1",
               VIZMODE_TTS: "off",
               VIZMODE_VOICE_CONCURRENCY: "10",
-              VIZMODE_TEST_SLOT_MS: String(SLOT_MS),
             },
             secrets: { ELEVENLABS_API_KEY: "", ANTHROPIC_API_KEY: "" },
           },
@@ -121,60 +123,31 @@ void suite(
       assert.deepEqual(order, ["retried", "late", "late, after"]);
     });
 
-    void test("backs off after a 429, for its Retry-After or a doubling pause, and lets the request ask again", async () => {
+    void test("backs off after a 429 for its Retry-After, and lets the request ask again", async () => {
+      // How long each pause lasts, and that an answer resets it, are
+      // gate.test.ts's. Here: the pause the gate holds, and a request
+      // waiting it out, woken by the gate's own timer.
       const name = "backoff";
       const a = await acquire(name);
+      const sent = Date.now();
       await release(name, a.slot!, { refused: true, retryAfter: 1 });
-      assert.ok((await status(name)).pausedUntil > 0);
-      const t0 = Date.now();
+      const { pausedUntil } = await status(name);
+      // Paused from when the refusal reached the gate, after it was sent.
+      assert.ok(
+        pausedUntil >= sent + 1000,
+        `paused until ${pausedUntil - sent} ms after the refusal was sent`,
+      );
       const b = await acquire(name);
-      const waited = Date.now() - t0;
       assert.ok(b.slot !== null);
-      assert.ok(waited >= 900, `waited ${waited} ms for the Retry-After`);
-      // Refused again with no Retry-After: the pause doubles each time.
-      await release(name, b.slot, { refused: true });
-      const t1 = Date.now();
-      const c = await acquire(name);
-      const first = Date.now() - t1;
-      await release(name, c.slot!, { refused: true });
-      const t2 = Date.now();
-      const d = await acquire(name);
-      const second = Date.now() - t2;
-      assert.ok(first >= 400 && first < 2_000, `first pause ${first} ms`);
+      const granted = Date.now();
       assert.ok(
-        second >= first + 400,
-        `second pause ${second} ms, after ${first}`,
+        granted >= pausedUntil,
+        `granted ${pausedUntil - granted} ms before the pause ended`,
       );
-      // A request answered resets the pause.
-      await release(name, d.slot!, { refused: false });
-      const t3 = Date.now();
-      const e = await acquire(name);
-      assert.ok(Date.now() - t3 < 300, "no pause after an answer");
-      await release(name, e.slot!, { refused: false });
-    });
-
-    void test("takes back a slot not returned in time, so a crashed story holds none", async () => {
-      const name = "expiry";
-      const held = await acquire(name);
-      await release(name, held.slot!, {
-        refused: false,
-        concurrency: { current: 1, maximum: 1 },
-      });
-      const lost = await acquire(name);
-      assert.ok(lost.slot !== null);
-      // Never returned: the next waits until the gate takes it back.
-      const t0 = Date.now();
-      const next = await acquire(name);
-      const waited = Date.now() - t0;
-      assert.ok(next.slot !== null);
-      assert.ok(
-        waited >= SLOT_MS - 100 && waited < SLOT_MS + 2_000,
-        `waited ${waited} ms`,
-      );
-      // Returned late, the lost slot changes nothing.
-      await release(name, lost.slot, { refused: false });
-      assert.equal((await status(name)).held, 1);
-      await release(name, next.slot, { refused: false });
+      await release(name, b.slot, { refused: false });
+      const after = await status(name);
+      assert.equal(after.pausedUntil, 0);
+      assert.equal(after.held, 0);
     });
 
     void test("many stories speaking at once never have more open than the account allows, and every line is spoken", async () => {

@@ -129,12 +129,6 @@ export interface Env {
    */
   readonly VIZMODE_VOICE_CONCURRENCY?: string;
   /**
-   * Set only by the tests, and taken only with VIZMODE_NO_NETWORK: how
-   * long, in ms, the gate lets a slot be held before taking it back, a
-   * minute otherwise (gate/gate.ts's SLOT_MS).
-   */
-  readonly VIZMODE_TEST_SLOT_MS?: string;
-  /**
    * Set only by the tests: any fetch to the network fails, and says so
    * in the log, so that a test that would reach it fails (net.ts).
    */
