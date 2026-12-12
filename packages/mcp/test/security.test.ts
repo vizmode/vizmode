@@ -210,10 +210,10 @@ void suite(
       )?.[1];
       assert.ok(page !== undefined, JSON.stringify(sharing.structured));
       assert.equal(sharing.text, "not shared");
-      const made = await call(ada.client, "scene_series_change", {
+      // A story joins a series by its own "story" field, sent alone.
+      const made = await call(ada.client, "scene_beat", {
         session: ada.story,
-        series: "Ada's private course",
-        add: true,
+        story: { series: "Ada's private course" },
       });
       assert.equal(made.isError, false, made.text);
       const listed = await call(ada.client, "scene_series", {
@@ -278,6 +278,14 @@ void suite(
           `${name} ${JSON.stringify(args)}`,
         );
       }
+      // Bob naming her series' exact title joins nothing of hers: it makes
+      // a series of his own by that title, and hers is untouched.
+      const joined = await call(bob.client, "scene_beat", {
+        session: bob.story,
+        story: { series: "Ada's private course" },
+      });
+      assert.equal(joined.isError, false, joined.text);
+      assert.doesNotMatch(joined.text, new RegExp(series));
       // Ada's story and series are as she left them.
       const after = await call(ada.client, "scene_series", {
         session: ada.story,
