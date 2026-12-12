@@ -38,6 +38,21 @@ export const FRAME: Box = {
 
 export const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
 
+/**
+ * A number rounded to a millionth, before anything that jumps on it:
+ * rounding to a coarser step, flooring, or comparing for which of two
+ * draws first. V8 computes Math.sin, cos, atan2, pow, exp and log to
+ * different last bits on arm64 and x86-64 (#168, notebooks/ci.md), so
+ * a number that exact arithmetic puts on a step's edge, or on a tie,
+ * would land on one side on a Mac and on the other in production.
+ * Settled, it lands on the same side everywhere. The edges of a
+ * millionth's own step lie halfway between millionths, where no value
+ * a drawing lands on exactly (0, 0.5, 1/8, an integer) does.
+ */
+export function settle(v: number): number {
+  return Math.round(v * 1e6) / 1e6;
+}
+
 export const EMPTY_BOX: Box = {
   x0: Infinity,
   y0: Infinity,

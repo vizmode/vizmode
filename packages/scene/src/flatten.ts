@@ -43,6 +43,7 @@ import {
   overlapArea,
   placeMatrix,
   scale,
+  settle,
   transformBox,
   translate,
   union,
@@ -282,11 +283,12 @@ export function flatten(
     }
     // Keys come from the order returned; depth changes only the drawing
     // order: farthest first, ties and undepthed elements as returned.
+    // Depths are settled first, so two that exact arithmetic makes
+    // equal tie on every machine (#168).
     if (keyed.some((k) => typeof k.el.depth === "number")) {
-      keyed.sort(
-        (a, b) =>
-          (b.el.depth ?? -Infinity) - (a.el.depth ?? -Infinity) || a.i - b.i,
-      );
+      const rank = (el: Element) =>
+        typeof el.depth === "number" ? settle(el.depth) : -Infinity;
+      keyed.sort((a, b) => rank(b.el) - rank(a.el) || a.i - b.i);
     }
     for (const { el, key } of keyed) {
       walk(el, `${prefix}/${key}`, m, style, depth);

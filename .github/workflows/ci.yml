@@ -4,10 +4,10 @@
 # packages/mcp/scripts/deploy.ts waits for before it deploys a commit.
 #
 # Its jobs run side by side: the build, type checks and lint in one, the
-# dry run in another, and the unit tests in six shares, split by how
-# long each file takes (packages/mcp/scripts/test-shard.ts). The last
-# job, CI, passes only if every other one did. notebooks/ci.md has the
-# measurements.
+# dry run in another, the unit tests in six shares, split by how long
+# each file takes (packages/mcp/scripts/test-shard.ts), and the drawing
+# engine's tests again on x86-64. The last job, CI, passes only if
+# every other one did. notebooks/ci.md has the measurements.
 #
 # No secrets: nothing here can reach ElevenLabs, Anthropic or Cloudflare
 # with a key. The browser tests run in e2e.yml, on main and nightly.
@@ -38,8 +38,9 @@ jobs:
     # A branch of this repository is checked on push already, so its pull
     # request runs only for a fork's.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
-    # Arm, as the Macs the drawing tests' golden hashes were made on are:
-    # on x86 a few of them differ in the last bits of a float.
+    # Arm Linux, chosen when the drawing goldens matched only on Arm. They
+    # match on x86-64 too since #168, and the drawings job below holds
+    # the drawing engine to that, on x86-64 as production runs it.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     # Every action is pinned to a commit, its tag in the comment beside
@@ -141,11 +142,27 @@ jobs:
       # checkout's own builds (#212, scripts/checkout-builds.ts).
       - run: pnpm --filter @vizmode/mcp deploy:production --dry-run
 
+  # The drawing engine's tests on x86-64, where production's workerd
+  # runs: V8 computes Math.sin, cos, pow and their kin to other last
+  # bits there than on Arm (#168). A drawing, its golden digest and the
+  # order its parts are layered in must come out the same on both.
+  drawings:
+    name: Drawings on x86-64
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - run: pnpm test:file 'packages/scene/test/**/*.test.ts'
+
   # One status for the whole lane: passed only if every job above
   # passed. A share that failed, was cancelled or never ran fails it.
   ci:
     name: CI
-    needs: [check, test, dry-run]
+    needs: [check, test, drawings, dry-run]
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
@@ -153,5 +170,5 @@ jobs:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "check, test shares and dry run: $RESULTS"
+          echo "check, test shares, drawings and dry run: $RESULTS"
           for r in $RESULTS; do [ "$r" = success ] || exit 1; done

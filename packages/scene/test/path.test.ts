@@ -65,6 +65,27 @@ void suite("paths", () => {
     original[0]!.pts.forEach((v, i) => near(again[0]!.pts[i]!, v, 1e-6));
   });
 
+  void test("writes a point a float's last bit either side of a rounding edge the same", () => {
+    // 829.285 and 1/8 sit on the edge between two hundredths. Computed
+    // through a sine, either can come out a bit below or above it, as
+    // V8's do on arm64 and x86-64 (#168): both sides write alike.
+    const below = (v: number) => v - Math.abs(v) * Number.EPSILON;
+    const above = (v: number) => v + Math.abs(v) * Number.EPSILON;
+    for (const v of [829.285, 0.125, -0.125]) {
+      const at = (x: number) =>
+        toSvgPath(
+          polyline([
+            [x, 0],
+            [1, 0],
+          ]),
+          2,
+        );
+      assert.notEqual(below(v), above(v));
+      assert.equal(at(below(v)), at(v), `${v}`);
+      assert.equal(at(above(v)), at(v), `${v}`);
+    }
+  });
+
   void test("trims a path by arc length", () => {
     const line = polyline([
       [0, 0],
