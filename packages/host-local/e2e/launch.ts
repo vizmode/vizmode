@@ -7,6 +7,10 @@
  * coming back as each test starts. So no channel and no executable
  * can be named here.
  *
+ * The one exception is real Safari, driven through safaridriver in an
+ * automation window of its own (safari.ts), and only when
+ * `VIZMODE_E2E_SAFARI` asks for it (safari.e2e.ts).
+ *
  * Every browser launched here is closed when its process ends, however
  * it ends. Tests close their browsers in `finally`; a process that
  * exits with one still open kills it on exit, and a process killed

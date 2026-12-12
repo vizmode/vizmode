@@ -546,3 +546,47 @@ GitHub's bypass link was not used. It overrides a security control on the owner'
 - **The convention:** CLAUDE.md now says fake credentials are never written in a real one's shape.
 - **The manual agent's branch:** it had merged the old main, so it was rebuilt from the rewritten one as a fresh diff (`manual-search`). Its ancestry was checked to be free of `20d9a863` before merging.
 - **The leftovers:** the backup branch and filter-branch's saved refs, which held the old commit, were deleted once main was pushed.
+
+## 2026-12-12: the real-Safari lane (#169, branch `worktree-agent-ad560e93d7fcc6989`)
+
+The owner ran `sudo safaridriver --enable` on this Mac, so real Safari could be driven here: Safari 26.4 on macOS 26.4.1, and Safari 26.5 in an iPad Pro 11-inch (M5) simulator on iOS 26.5 (Xcode 26.6).
+
+**The client** (`packages/host-local/e2e/safari.ts`): W3C WebDriver over plain `fetch`, no dependency.
+- `startDriver` runs `safaridriver -p <a free port>` and waits for `/status` to say ready.
+- `Session`: create, navigate, execute, find, click, actions (a touch `tap` and `swipe`), screenshot, window rect, minimize, delete, and `until` (polls a script until it returns something).
+- `withSafari(target, use)` always deletes the session, stops safaridriver and shuts down a simulator it booted, in a `finally`. If the process ends first, an exit and signal hook kills the driver's pid and shuts the simulator down. Only pids it started are signalled; a simulator already booted is used as it is and left booted.
+- For an iPad it boots the simulator and waits out `bootstatus -b`, up to 3 attempts with a shutdown between (the boot is retried, never a test), writes Web Inspector's `RemoteAutomationEnabled` and `IsEnabled`, and runs `simctl openurl` on the story's own address, allowed to fail. Then a session by `safari:deviceUDID`.
+- `node packages/host-local/e2e/safari.ts boot` boots the iPad for CI and prints its id for `VIZMODE_E2E_SIM_UDID`.
+- `launch.ts`'s rule, that tests never launch an installed browser, now names this as its one exception.
+
+**The tests** (`packages/host-local/e2e/safari.e2e.ts`), skipped unless `VIZMODE_E2E_SAFARI` names `desktop`, `ipad`, or both, so the gate's run of every e2e file never opens Safari. The story has two turns and three lines, the first citing 14 long sources, and closes on its sources card. It is committed in a temporary home with a fake voice (a quiet 220 Hz tone, no ElevenLabs), exported by `vizmode export html` as a child process with the keys stripped and the network guard preloaded, and served on 127.0.0.1. A probe script runs ahead of the page's own: it records every AudioContext and its states, every source started, and the loudest sample from each context, through an analyser tapped on whatever connects to the destination.
+- *On this Mac, Play starts it…*: no narration before Play; after Play, each line's caption shows and its voice is heard (the analyser's peak over 0.001, about 0.012 measured); Replay at the end, the scrubber at `0:11 / 0:11`, the sources card, three lines started, no page errors, nothing fetched from another origin.
+- *On this Mac, its narration comes back… (#28)*:
+  - while it plays, Safari holds a WebContent "WebKit Media Playback" claim (`pmset -g assertions`) that wasn't there before Play;
+  - 5 s after the end the page suspends its context (measured 5.0–5.1 s), and Safari lets go of the claim;
+  - after about 40 s idle, Replay, pressed with no gesture, wakes the same context, and the voice is heard;
+  - minimized for 62 s, the page is hidden past `HIDDEN_TOO_LONG`; shown again, the next real click replaces the context (the old one is closed) and the new one's voice is heard.
+- *On an iPad simulator…*: iPadOS Safari's autoplay policy (no narration and no context running before a gesture); the card at the story's end (reached by the scrubber's End) is in pages (2 at 834×1124), every page whole, every source once, turned by Next to the end and back by Previous. Then WebDriver's tap on Next and on Previous, and a swipe left and right on the list, are performed and what the page heard is recorded (`safari-ipad-gestures.json`), not asserted.
+
+**The open question: does a WebDriver touch swipe page the card as a finger does? No.** On iOS 26.5's simulator, in every run:
+- a touch action reaches the page as `pointerdown` and `touchstart` at the right point, and `pointermove` and `touchend` at the right points, but **every `pointerup` reports (0, 0)**. The card's swipe reads the lift from `pointerup` (`Chrome.tsx`), so a 160 px swipe either way measured dx ≈ −417, dy ≈ −527 and turned nothing;
+- a tap became a click at most once a session, and in most sessions never: `pointerdown`, `touchstart`, `pointerup` (0, 0), `touchend`, and no `mousedown` or `click`. So Next and Previous didn't turn by a WebDriver tap;
+- WebDriver's element click on iOS sent only `pointerdown` and `touchstart`, with no lift; pointer type `mouse` sent the same touches;
+- no tap counted as a gesture for sound: Play pressed from within the tap's own `touchend` left the context suspended and nothing sounded.
+
+So these are touches dispatched into the page, not UIKit touches, and they can't stand in for a finger. A finger's tap and swipe on the card stay a manual check on an iPad (or the simulator's window), as the notebooks' earlier "real UIKit touches" were. **Not known:** whether WebKit also gives a real finger's `pointerup` (0, 0). If it did, the card's swipe would never turn on an iPad; tracking the last `pointermove` instead of the lift would be robust either way. Worth one look on the owner's iPad.
+
+**Why the iPad test doesn't play the story:** with no gesture the context stays suspended, and muted the story still doesn't advance, since the picture's clock is the context's: muted Play pressed by script showed Pause at `0:00` for 30 s. With a real tap that is no issue for a person; it is why the test goes to the end by the scrubber.
+
+**On a Mac in use, Safari's clicks don't arrive.** While another app is in front, WebDriver answers a click Safari never delivered: the page hears no event, and `document.hasFocus()` is false. Neither switching to the window nor minimizing and restoring it brought Safari back (macOS lets no app take the front from the one in use). So the desktop tests click for real only where a gesture is what they test (Play, and the click that replaces the context), press other buttons from the page's script, and send an undelivered click twice more before failing with that explanation. The runner has no one in front of it.
+
+**What stays manual (#28):**
+- another app taking the audio output (a call, or another player that takes the device exclusively), then Play: automation can't take macOS's audio output from Safari;
+- the Mac sleeping and waking;
+- the original incident (no narration after a long idle; a reload didn't help, a new window did), never reproduced;
+- a real iPad's silent switch.
+
+**The CI jobs** (`.github/workflows/nightly.yml`), nightly and by hand only, never on a push, with no secret and the keys set empty:
+- *Real Safari (macOS)*: `needs: e2e` with `if: !cancelled()`, so the browser lane's 3 macOS jobs finish first and the free plan's 5 concurrent macOS jobs aren't all taken at once; install, the viewer's build only, `sudo safaridriver --enable`, the tests (step limit 8 min, job 20 min); screenshots uploaded on failure.
+- *Real Safari (iPad simulator)*: the same, then `node packages/host-local/e2e/safari.ts boot` (step limit 20 min; 3 boot attempts inside it), then the tests (12 min; job 40 min).
+- Not run on GitHub yet: this branch isn't pushed. Unknown there: whether the runner's Safari 27 sounds through the VM's audio device (the analyser and `pmset` checks need a context that runs), and whether its iOS simulator behaves as this one.
