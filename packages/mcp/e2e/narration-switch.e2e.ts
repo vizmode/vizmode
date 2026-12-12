@@ -1,21 +1,23 @@
 /**
  * "Narrate new beats", the person's switch for what new beats spend
  * (notebooks/costs.md), through the whole local stack: vizmode-auth
- * keeps it with the account, and the site shows it in the account menu
- * and on the Account page, in Chromium and WebKit, at a desktop's width
- * and a phone's, light and dark.
+ * keeps it with the account, and the site shows it on the Account page
+ * alone, a setting changed rarely, never in the account menu, which is
+ * for going places. In Chromium and WebKit, at a desktop's width and a
+ * phone's, light and dark.
  *
- * - On by default, in both places.
- * - Turned off in the menu, the menu stays open and its switch says
- *   off once the service has taken it; the Account page, already open
- *   behind it, follows at once, and so does vizmode-auth.
- * - Turned on again on the Account page, the menu follows.
+ * - The menu holds no switch: the handle, Voice minutes while low,
+ *   then My stories and Account, then Sign out, with a separator
+ *   between each group.
+ * - On by default; turned off on the Account page, vizmode-auth keeps
+ *   it, and a new page says off; turned on again, the same.
  * - Without script, the Account page's switch is a form's button that
  *   posts the change and comes back to the minutes.
  *
  * axe finds nothing in any of it. Needs `pnpm build`. VIZMODE_SHOTS=
- * <dir> keeps a picture of each state, the menu open and the Account
- * page's minutes, named `switch-{menu,account}-{on,off}-{scheme}-
+ * <dir> keeps a picture of each state, the menu open (low, and once
+ * minutes are granted) and the Account page's minutes, named
+ * `switch-{menu-low,menu,account-on,account-off}-{scheme}-
  * {desktop,phone}.png` from Chromium.
  */
 
@@ -28,6 +30,7 @@ import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { press } from "../../host-local/e2e/press.ts";
 import { audit } from "../test/axe.ts";
 import { AUTH, MCP, person, refused } from "../test/stack.ts";
+import { LOW_VOICE_MINUTES } from "../src/usage/usage-text.ts";
 import type { Running, Setting } from "./minutes-stack.ts";
 import {
   REVIEW_TOKEN,
@@ -47,8 +50,31 @@ const ON_HINT =
 const OFF_HINT =
   "New beats show captions and use no minutes. Narrate a story from its captions button.";
 
+/**
+ * The open menu's lines in order: its label as `label`, a separator as
+ * `|`, and each line by its words, less its hint.
+ */
+async function outline(menu: Locator): Promise<string[]> {
+  return menu.evaluate((m) =>
+    [...m.children].map((c) =>
+      c.classList.contains("vm-menu-separator")
+        ? "|"
+        : c.classList.contains("vm-menu-label")
+          ? "label"
+          : (c.querySelector(".vm-menu-text > span")?.textContent ?? "?"),
+    ),
+  );
+}
+
+/** That the menu holds no setting: no switch, no checkbox, no words of one. */
+async function noSwitch(menu: Locator, what: string): Promise<void> {
+  assert.equal(await menu.getByRole("menuitemcheckbox").count(), 0, what);
+  assert.equal(await menu.getByRole("switch").count(), 0, what);
+  assert.equal(await menu.getByText(/Narrate new beats/).count(), 0, what);
+}
+
 void suite(
-  '"Narrate new beats" in the account menu and on the Account page',
+  '"Narrate new beats" on the Account page, never in the account menu',
   { skip: !siteBuilt && "run pnpm build first" },
   () => {
     let r: Running;
@@ -127,7 +153,8 @@ void suite(
     }
 
     before(async () => {
-      r = await running(15);
+      // Low from the start, so the menu's Voice minutes line shows.
+      r = await running(LOW_VOICE_MINUTES);
       browsers = [
         { name: "chromium", b: await launchChromium({ scale: 2 }) },
         { name: "webkit", b: await launchWebkit() },
@@ -145,7 +172,53 @@ void suite(
       await r?.harness.close();
     });
 
-    void test("on by default; off from the menu, which the page follows; on again from the page, which the menu follows", async () => {
+    void test("the menu, low on minutes, holds Voice minutes and no switch", async () => {
+      for (const b of browsers) {
+        for (const setting of SETTINGS) {
+          const what = `${setting.name}, ${b.name}`;
+          const context = await contextFor(b.b, setting, cookies);
+          try {
+            const page = await context.newPage();
+            await account(page, r.site);
+            const menu = await openMenu(page);
+            await menu
+              .getByRole("menuitem", { name: /Voice minutes/ })
+              .waitFor();
+            assert.deepEqual(
+              await outline(menu),
+              [
+                "label",
+                "Voice minutes",
+                "|",
+                "My stories",
+                "Account",
+                "|",
+                "Sign out",
+              ],
+              what,
+            );
+            await noSwitch(menu, what);
+            await clean(page, `menu, low, ${what}`);
+            await snap(page, b, setting, "menu-low");
+            await page.keyboard.press("Escape");
+          } finally {
+            await context.close();
+          }
+        }
+      }
+    });
+
+    void test("on by default and turned off and on again on the Account page; the menu never holds it", async () => {
+      // Minutes granted, so the menu is as most people see it.
+      const granted = await r.s.fetch(`${MCP}/review/minutes/${samId}`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${REVIEW_TOKEN}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ grant: 60, note: "the e2e's minutes" }),
+      });
+      assert.equal(granted.status, 200, await granted.text());
       assert.equal(await kept(), true);
       for (const b of browsers) {
         for (const setting of SETTINGS) {
@@ -162,6 +235,20 @@ void suite(
             });
             assert.equal(await onPage.getAttribute("aria-checked"), "true");
             await row.getByText(ON_HINT).waitFor();
+
+            // The menu: where to go, and no switch.
+            const menu = await openMenu(page);
+            assert.deepEqual(
+              await outline(menu),
+              ["label", "My stories", "Account", "|", "Sign out"],
+              what,
+            );
+            await noSwitch(menu, what);
+            await clean(page, `menu, ${what}`);
+            await snap(page, b, setting, "menu");
+            await page.keyboard.press("Escape");
+            await menu.waitFor({ state: "hidden" });
+
             await onPage.scrollIntoViewIfNeeded();
             await clean(page, `account, on, ${what}`);
             await snap(
@@ -172,34 +259,16 @@ void suite(
               page.locator("#minutes"),
             );
 
-            // The menu: on, and turned off there.
-            const menu = await openMenu(page);
-            const inMenu = menu.getByRole("menuitemcheckbox", {
-              name: /Narrate new beats/,
-            });
-            assert.equal(await inMenu.getAttribute("aria-checked"), "true");
-            await inMenu.getByText("Uses voice minutes").waitFor();
-            await clean(page, `menu, on, ${what}`);
-            await snap(page, b, setting, "menu-on");
-            await push(inMenu);
+            // Off on the page, once the service has taken it.
+            await push(onPage);
             await page.waitForFunction(
               () =>
                 document
-                  .querySelector('[role="menuitemcheckbox"]')
+                  .querySelector('[data-setting="narrate"] [role="switch"]')
                   ?.getAttribute("aria-checked") === "false",
             );
-            // The menu stays open, saying what off means.
-            await menu.waitFor();
-            await inMenu.getByText("New beats show captions").waitFor();
-            assert.equal(await kept(), false);
-            await clean(page, `menu, off, ${what}`);
-            await snap(page, b, setting, "menu-off");
-            await page.keyboard.press("Escape");
-            await menu.waitFor({ state: "hidden" });
-
-            // The page behind it followed at once.
-            assert.equal(await onPage.getAttribute("aria-checked"), "false");
             await row.getByText(OFF_HINT).waitFor();
+            assert.equal(await kept(), false);
             await clean(page, `account, off, ${what}`);
             await snap(
               page,
@@ -209,11 +278,16 @@ void suite(
               page.locator("#minutes"),
             );
 
-            // Kept: a new page says off.
+            // Kept: a new page says off, and its menu still holds no switch.
             await account(page, r.site);
             assert.equal(await onPage.getAttribute("aria-checked"), "false");
+            const again = await openMenu(page);
+            await noSwitch(again, `${what}, off`);
+            await page.keyboard.press("Escape");
+            await again.waitFor({ state: "hidden" });
 
-            // On again from the page; the menu follows.
+            // On again, from where the menu's opening scrolled.
+            await onPage.scrollIntoViewIfNeeded();
             await push(onPage);
             await page.waitForFunction(
               () =>
@@ -223,14 +297,6 @@ void suite(
             );
             await row.getByText(ON_HINT).waitFor();
             assert.equal(await kept(), true);
-            const again = await openMenu(page);
-            assert.equal(
-              await again
-                .getByRole("menuitemcheckbox", { name: /Narrate new beats/ })
-                .getAttribute("aria-checked"),
-              "true",
-            );
-            await page.keyboard.press("Escape");
             assert.deepEqual(errors, [], what);
           } finally {
             await context.close();
