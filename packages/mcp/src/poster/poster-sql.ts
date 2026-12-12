@@ -2,6 +2,7 @@
 
 import migration0001 from "../../migrations/poster/0001-initial.sql";
 import migration0002 from "../../migrations/poster/0002-light.sql";
+import migration0003 from "../../migrations/poster/0003-due.sql";
 import type * as Story from "../story/story.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first } from "../util/sql.ts";
@@ -10,6 +11,7 @@ import type * as Poster from "./poster.ts";
 const posterMigrations: readonly Migration[] = [
   { aspect: "poster", version: 1, name: "initial", sql: migration0001 },
   { aspect: "poster", version: 2, name: "light", sql: migration0002 },
+  { aspect: "poster", version: 3, name: "due", sql: migration0003 },
 ];
 
 const COLUMNS = "storyId, stamp, beat, at, bytes, drawn, stale";
@@ -17,17 +19,21 @@ const COLUMNS = "storyId, stamp, beat, at, bytes, drawn, stale";
 function selectPoster(sql: SqlStorage, ref: Story.Ref): Poster.Val | undefined {
   return first<Poster.Val>(
     sql,
-    "SELECT " + COLUMNS + " FROM Poster WHERE storyId = ?",
+    "SELECT " + COLUMNS + ", due FROM Poster WHERE storyId = ?",
     ref.storyId,
   );
 }
 
-/** Counts a change that may have changed the poster. */
-function markStale(sql: SqlStorage, ref: Story.Ref): void {
+/**
+ * Counts a change that may have changed the poster, and puts off its
+ * drawing until `due`.
+ */
+function markStale(sql: SqlStorage, ref: Story.Ref, due: number): void {
   sql.exec(
-    "INSERT INTO Poster (storyId, stale) VALUES (?, 1) " +
-      "ON CONFLICT (storyId) DO UPDATE SET stale = stale + 1",
+    "INSERT INTO Poster (storyId, stale, due) VALUES (?, 1, ?) " +
+      "ON CONFLICT (storyId) DO UPDATE SET stale = stale + 1, due = excluded.due",
     ref.storyId,
+    due,
   );
 }
 
@@ -38,7 +44,7 @@ function markStale(sql: SqlStorage, ref: Story.Ref): void {
  */
 function savePoster(
   sql: SqlStorage,
-  poster: Omit<Poster.Val, "stale">,
+  poster: Omit<Poster.Val, "stale" | "due">,
   seen: number,
 ): Poster.Val {
   sql.exec(

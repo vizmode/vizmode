@@ -53,6 +53,7 @@ import * as SharedOps from "../shared/shared-ops.ts";
 import * as SharedSql from "../shared/shared-sql.ts";
 import * as VerdictR2 from "../verdict/verdict-r2.ts";
 import { studio } from "../studio/studio-client.ts";
+import { alarmBy } from "../util/alarm.ts";
 import { HttpError, toHttpErrorResponse } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
@@ -452,7 +453,7 @@ export class StoryDomain extends DurableObject<Env> {
     ) {
       return;
     }
-    await this.#alarmBy(now);
+    await alarmBy(this.ctx.storage, now);
   }
 
   /**
@@ -468,7 +469,7 @@ export class StoryDomain extends DurableObject<Env> {
     await this.#prepareDue(context);
     const next = FreezeOps.nextDue({ context });
     if (next !== null) {
-      await this.#alarmBy(next);
+      await alarmBy(this.ctx.storage, next);
     }
   }
 
@@ -483,7 +484,7 @@ export class StoryDomain extends DurableObject<Env> {
     const now = Date.now();
     await SharedOps.setShared({ context }, shared, now);
     if (shared) {
-      await this.#alarmBy(now);
+      await alarmBy(this.ctx.storage, now);
     }
   }
 
@@ -735,7 +736,9 @@ export class StoryDomain extends DurableObject<Env> {
     await this.#prepareDue(context);
     await this.#voiceDue(context);
     try {
-      await this.#drawPoster();
+      if (PosterOps.isDue({ context }, Date.now())) {
+        await this.#drawPoster();
+      }
     } catch (error) {
       // Not thrown on: the alarm would retry a picture that fails the
       // same way. The next change, or a page asking, tries again.
@@ -752,9 +755,10 @@ export class StoryDomain extends DurableObject<Env> {
       FreezeOps.nextDue({ context }),
       NarrationOps.nextDue({ context }),
       SharedOps.nextDue({ context }),
+      PosterOps.nextDue({ context }, Date.now()),
     ].filter((at) => at !== null);
     if (next.length > 0 && !context.deleted) {
-      await this.#alarmBy(Math.min(...next));
+      await alarmBy(this.ctx.storage, Math.min(...next));
     }
   }
 
@@ -776,14 +780,6 @@ export class StoryDomain extends DurableObject<Env> {
       console.error(error);
     } finally {
       NarrationOps.settle({ context });
-    }
-  }
-
-  /** Sets the alarm for `at`, unless one is set sooner already. */
-  async #alarmBy(at: number): Promise<void> {
-    const set = await this.ctx.storage.getAlarm();
-    if (set === null || set > at) {
-      await this.ctx.storage.setAlarm(at);
     }
   }
 

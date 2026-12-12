@@ -11,6 +11,7 @@ import * as CensusOps from "../census/census-ops.ts";
 import * as CensusSql from "../census/census-sql.ts";
 import type { Env } from "../cloudflare.ts";
 import { publicDomain } from "../public/public-client.ts";
+import { alarmBy } from "../util/alarm.ts";
 import { HttpError } from "../util/http.ts";
 import { applyAspectMigrations } from "../util/migrations.ts";
 import { guardNetwork } from "../util/net.ts";
@@ -142,7 +143,7 @@ export class StudioDomain extends DurableObject<Env> {
   async closeLater(personId: string): Promise<void> {
     const closing: Closing = { personId, attempts: 0 };
     await this.ctx.storage.put(CLOSING, closing);
-    await this.ctx.storage.setAlarm(Date.now() + closeRetryMs(this.env, 0));
+    await alarmBy(this.ctx.storage, Date.now() + closeRetryMs(this.env, 0));
   }
 
   /** Deletes one of the person's explainers; false if there is none. */
@@ -433,10 +434,7 @@ export class StudioDomain extends DurableObject<Env> {
         next = Date.now() + QueueOps.DRAIN_RETRY_MS;
       }
       if (next !== null) {
-        const set = await this.ctx.storage.getAlarm();
-        if (set === null || set > next) {
-          await this.ctx.storage.setAlarm(next);
-        }
+        await alarmBy(this.ctx.storage, next);
       }
     });
   }
@@ -479,7 +477,8 @@ export class StudioDomain extends DurableObject<Env> {
     console.error("vizmode studio: an account's last sweep will run again");
     const next: Closing = { ...closing, attempts: closing.attempts + 1 };
     await this.ctx.storage.put(CLOSING, next);
-    await this.ctx.storage.setAlarm(
+    await alarmBy(
+      this.ctx.storage,
       Date.now() + closeRetryMs(this.env, next.attempts),
     );
   }

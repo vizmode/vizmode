@@ -11,6 +11,7 @@
 
 import { voiceRetryDelay } from "@vizmode/core/hosted";
 import type * as Story from "../story/story.ts";
+import { alarmBy } from "../util/alarm.ts";
 import * as NarrationSql from "./narration-sql.ts";
 
 interface NarrationContextAccess {
@@ -50,10 +51,7 @@ export async function later(
     since,
     due,
   });
-  const set = await context.storage.getAlarm();
-  if (set === null || set > due) {
-    await context.storage.setAlarm(due);
-  }
+  await alarmBy(context.storage, due);
   return due;
 }
 

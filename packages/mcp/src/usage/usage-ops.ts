@@ -30,6 +30,7 @@ import type {
 } from "@vizmode/core/hosted";
 import * as NarrationOps from "../narration/narration-ops.ts";
 import type * as Story from "../story/story.ts";
+import { alarmBy } from "../util/alarm.ts";
 import * as UsageSql from "./usage-sql.ts";
 import { accountUrl, voiceNote } from "./usage-text.ts";
 
@@ -170,9 +171,7 @@ export function flushSoon(access: UsageContextAccess): void {
     if (context.deleted) {
       return;
     }
-    if ((await context.storage.getAlarm()) === null) {
-      await context.storage.setAlarm(Date.now() + RETRY_MS);
-    }
+    await alarmBy(context.storage, Date.now() + RETRY_MS);
   });
 }
 

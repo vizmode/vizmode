@@ -2185,3 +2185,24 @@ The Worker tells the story it found by a header (`x-vizmode-opened`), which it a
 - The audit of every other path for the same leak is in `security.md`, under the same date.
 - `mcp/test/worker.test.ts` and `clients.test.ts` follow: Eve's scene_open of Ada's name equals her answer for a name of nothing and holds nothing of Ada's, and a reopened story says its title.
 - **The run** (local; nothing pushed or deployed): `pnpm build`, `check` and `lint` exit 0. One full `pnpm test` ran before the coordinator asked agents to stop full runs: 3,633 tests, 3,624 pass, 1 skipped and 8 fail. Seven of those failures were tests that still held the old wording (clients.test.ts's six cases and worker.test.ts's one), now updated: 39 of 39 alone. The eighth was host-local's engine-sandbox "stuck in native work" under load, and passed alone, 5 of 5. The touched and new files: 45 of 45. The hosted e2e for the paths changed, `site-security.e2e.ts` (the docs page and the private-story audit) and `interface.e2e.ts`, pass 24 of 24.
+
+## One alarm, earliest wins: a view counted mid-alarm was put off to the day's end (2026-12-11, session `03a8833d`)
+
+The Circuit gate failed one test of 3,667: `votes.test.ts`'s "a view counts once per browser a day" waited 15 s for two views and saw one. Alone the file passed, 10 of 10. The rank tick there is 300 ms, so 15 s is not load alone.
+
+**The mechanism.** `PublicDomain.alarm` works out its next time in one transaction (views to count, the day's end for the digests, the next snapshot to delete), then awaits the reviews' sweep, the preparing check and the read model's mirror. Those awaits let requests in. A view recorded then calls `alarmBy`, and inside a running handler `getAlarm()` is null until something sets one (developers.cloudflare.com/durable-objects/api/alarms), so it sets the alarm a tick out. The handler then ended with a bare `setAlarm` at the time it had worked out before the view, up to 30 minutes out for the next snapshot deletion or midnight for the digests, and set it over the view's. That view stayed uncounted until something else woke the object. The same overwrite applied to every `alarmBy(now)` a mirror asks for while the alarm runs. Under the full suite's load the window is wide enough to hit.
+
+**The fix: one helper, every path.** `packages/mcp/src/util/alarm.ts`'s `alarmBy(storage, at)` sets the alarm unless it is set sooner. Five hand-made copies of that check and seven bare `setAlarm` calls now all go through it:
+- the public object's handler end (the bug);
+- the studio's sweep, which an end-of-alarm drain had been covering;
+- its close retries;
+- the asset and usage retries, which set one only if none was set, so a story's usage retry waited behind a narration retry hours out;
+- narration.
+
+The poster was the one concern that meant to push the alarm later. It debounces 2 s after each change so a reply's beats draw once, and its bare `setAlarm` pushed the story's whole alarm, narration retries and due snapshots included, for as long as changes came. It now keeps its own time, `Poster.due` (migration `poster/0003-due.sql`), and asks for it with `alarmBy`. The handler draws only once `PosterOps.isDue` holds and counts `PosterOps.nextDue` among the next times. A failed drawing asks for no time again, as before: the next change, or a page asking, draws it.
+
+**The test.** `view-alarm.test.ts` holds the public alarm 2 s once it has worked out its time (test fault `public-alarm-ms`) and records a second view while it is held. That view must be counted within 8 s.
+
+Against the handler's old bare `setAlarm`, put back for one run, the test failed: "waited 8000 ms for 2 views; 1". Against the fix it passes. The poster's half has no test of its own: posters are mostly drawn on demand, and nothing outside the object observes its alarm time. The suites that draw posters and retry narration ran on it (below).
+
+On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`, `posters`, `worker`, `narration-retry`, `exports`, `account` (the close retries), `studio-pages` (the sweep), `series-queue`, `series-queue-review` and `census`. Check and lint pass.
