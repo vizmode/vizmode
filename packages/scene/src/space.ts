@@ -14,6 +14,7 @@
  * the faces themselves.
  */
 
+import { settle } from "./geometry.ts";
 import type { Mark } from "./mark.ts";
 import type { SceneNode } from "./scene.ts";
 
@@ -50,8 +51,10 @@ export function inDrawOrder(
 /**
  * Merges lists of marks by depth, farthest first, keeping each list's
  * own order: each step takes, of the marks next in their lists, the
- * farthest, the earlier list on a tie. Marks with no depth, such as
- * labels, come after all the rest, in the order of their lists.
+ * farthest, the earlier list on a tie: depths are settled first, so
+ * two that exact arithmetic makes equal tie on every machine (#168).
+ * Marks with no depth, such as labels, come after all the rest, in the
+ * order of their lists.
  */
 export function mergeByDepth(lists: readonly (readonly Mark[])[]): Mark[] {
   const deep = lists.map((l) => l.filter((m) => m.depth !== undefined));
@@ -63,9 +66,9 @@ export function mergeByDepth(lists: readonly (readonly Mark[])[]): Mark[] {
     let far = -Infinity;
     for (let k = 0; k < deep.length; k++) {
       const m = deep[k]![heads[k]!];
-      if (m !== undefined && (best < 0 || m.depth! > far)) {
+      if (m !== undefined && (best < 0 || settle(m.depth!) > far)) {
         best = k;
-        far = m.depth!;
+        far = settle(m.depth!);
       }
     }
     if (best < 0) {

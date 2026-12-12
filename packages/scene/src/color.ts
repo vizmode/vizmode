@@ -3,6 +3,7 @@
  * interpolation in a perceptual space.
  */
 
+import { settle } from "./geometry.ts";
 import { suggest } from "./suggest.ts";
 
 /** Gamma-encoded sRGB components in [0, 1], then alpha. */
@@ -193,11 +194,12 @@ export function withAlpha(c: RGBA, alpha: number): RGBA {
 
 /** Writes a color as `#rrggbb`, or `rgba()` when it is translucent. */
 export function formatColor(c: RGBA): string {
-  const to = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+  const to = (v: number) =>
+    Math.round(settle(Math.max(0, Math.min(1, v))) * 255);
   if (c[3] >= 0.999) {
     return `#${[c[0], c[1], c[2]].map((v) => to(v).toString(16).padStart(2, "0")).join("")}`;
   }
-  return `rgba(${to(c[0])},${to(c[1])},${to(c[2])},${Math.round(c[3] * 1000) / 1000})`;
+  return `rgba(${to(c[0])},${to(c[1])},${to(c[2])},${Math.round(settle(c[3]) * 1000) / 1000})`;
 }
 
 /**

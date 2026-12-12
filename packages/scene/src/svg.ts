@@ -15,6 +15,7 @@ import {
   multiply,
   rotate,
   scale,
+  settle,
   transformBox,
   translate,
   union,
@@ -211,7 +212,7 @@ function imageToSvg(mark: Mark, screen: Matrix, href: string): string {
   if (!m.every(Number.isFinite)) {
     return "";
   }
-  const t = m.map((v) => Math.round(v * 1e4) / 1e4).join(" ");
+  const t = m.map((v) => Math.round(settle(v) * 1e4) / 1e4).join(" ");
   const opacity =
     mark.opacity < 1 ? ` opacity="${round(Math.max(0, mark.opacity))}"` : "";
   return `<g${opacity}><image href="${href}" x="0" y="0" width="1" height="1" preserveAspectRatio="none"${cellsAttr(mark)} transform="matrix(${t})"/></g>`;
@@ -261,7 +262,7 @@ class SvgClips {
       if (!this.#ids.has(">frame")) {
         this.#ids.set(">frame", outer);
         const { x0, y0, x1, y1 } = this.#frame;
-        const d = [x0, y0, x1 - x0, y1 - y0].map((n) => +n.toFixed(3));
+        const d = [x0, y0, x1 - x0, y1 - y0].map((n) => +settle(n).toFixed(3));
         this.defs.push(
           `<clipPath id="${outer}" clipPathUnits="userSpaceOnUse"><rect x="${d[0]}" y="${d[1]}" width="${d[2]}" height="${d[3]}"/></clipPath>`,
         );
@@ -307,7 +308,7 @@ export function frameToSvg(
     options.region === undefined
       ? height
       : Math.max(1, Math.round((width * vh) / vw));
-  const fit = (n: number) => +n.toFixed(3);
+  const fit = (n: number) => +settle(n).toFixed(3);
   const nested = options.nested;
   // A nested picture is its frame scaled to its width and placed.
   const scale = width / vw;
@@ -533,5 +534,5 @@ function safeGroups(
 }
 
 function round(v: number): number {
-  return Math.round(v * 100) / 100;
+  return Math.round(settle(v) * 100) / 100;
 }

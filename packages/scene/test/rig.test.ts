@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { suite, test } from "node:test";
+import { drawingDigest } from "./drawing-digest.ts";
 import { testShaper } from "./fixtures.ts";
 import { ALIASES } from "../src/aliases.ts";
 import { offered } from "../src/component.ts";
@@ -636,15 +636,16 @@ void suite("the dressed plans pose as Rig does", () => {
 
 /**
  * Person, Quadruped and Avian, hashed as the code before they stood on
- * the shared skeleton drew them, every number rounded to 1e-8: the
- * skeleton sums the same angles in another order, so the last digits
- * of a float may differ, and nothing drawn may. Hashed again when
- * figures went flat (2026-12-07), which changed their paint and not
- * one point of their geometry, and when whiskers, wing bars and a
- * tail's strands took a pen's weight.
+ * the shared skeleton drew them, through drawingDigest: the skeleton
+ * sums the same angles in another order, so the last digits of a float
+ * may differ, and nothing drawn may. Hashed again when figures went
+ * flat (2026-12-07), which changed their paint and not one point of
+ * their geometry, when whiskers, wing bars and a tail's strands took a
+ * pen's weight, and when digests rounded to a millionth, not 1e-8, so
+ * as to be the same on x86-64 (#168).
  */
 const BEFORE: [string, Record<string, unknown>, string][] = [
-  ["Person", { pose: "stand", facing: "front" }, "df362770b9da66fb"],
+  ["Person", { pose: "stand", facing: "front" }, "ee9b14f86b30153e"],
   [
     "Person",
     {
@@ -653,7 +654,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       label: "Sam",
       hair: "long",
     },
-    "38e1ca8df647e29e",
+    "00dba60ddc5cfe3c",
   ],
   [
     "Person",
@@ -664,9 +665,9 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       hair: "bun",
       mood: "crying",
     },
-    "733f627ef6af1b5e",
+    "aaa4c256b72f9671",
   ],
-  ["Quadruped", { pose: "stand" }, "c015096fd24a8d3e"],
+  ["Quadruped", { pose: "stand" }, "8711e34d421ea4fd"],
   [
     "Quadruped",
     {
@@ -686,9 +687,9 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       },
       pose: "run",
     },
-    "5b96c922252dd612",
+    "1cae3b1cd0857051",
   ],
-  ["Avian", { pose: "fly" }, "65d69eeb1013239a"],
+  ["Avian", { pose: "fly" }, "963d69fad7a76d54"],
   [
     "Avian",
     {
@@ -703,7 +704,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       proportions: { length: 1.3, girth: 1.35, head: 1.6 },
       pose: "perch",
     },
-    "46701ff2c1f7351f",
+    "f63e79d64fef0125",
   ],
 ];
 
@@ -725,12 +726,6 @@ void suite("the dressed plans, rebuilt", () => {
       "shoulderR",
       "saddle",
     ]);
-    const round = (k: string, v: unknown): unknown =>
-      added.has(k)
-        ? undefined
-        : typeof v === "number"
-          ? Math.round(v * 1e8) / 1e8
-          : v;
     for (const [name, props, hash] of BEFORE) {
       const c = STANDARD_COMPONENTS.get(name)!;
       const p = c.props.parse(props);
@@ -740,10 +735,7 @@ void suite("the dressed plans, rebuilt", () => {
         c.bounds?.(p, ctx) ?? null,
       ];
       assert.equal(
-        createHash("sha256")
-          .update(JSON.stringify(drawn, round))
-          .digest("hex")
-          .slice(0, 16),
+        drawingDigest(drawn, added),
         hash,
         `${name} ${JSON.stringify(props)}`,
       );
