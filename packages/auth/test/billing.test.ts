@@ -49,8 +49,8 @@ const { billingOf, notificationOf, objectOf, summarize, HANDLED_EVENTS } =
   await import("../src/billing/billing.ts");
 const BillingOps = await import("../src/billing/billing-ops.ts");
 const BillingSql = await import("../src/billing/billing-sql.ts");
-const { fromStripe, STRIPE_WEBHOOK_IPS } =
-  await import("../src/billing/billing-routes.ts");
+const { fromStripe } = await import("../src/billing/billing-routes.ts");
+const { STRIPE_WEBHOOK_IPS } = await import("../src/billing/stripe-ips.ts");
 const CreditsSql = await import("../src/credits/credits-sql.ts");
 const CreditsOps = await import("../src/credits/credits-ops.ts");
 const { DEFAULT_PRICING } = await import("../src/credits/credits.ts");

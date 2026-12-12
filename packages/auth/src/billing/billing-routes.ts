@@ -33,35 +33,12 @@ import { billingOf, notificationOf, objectOf, summarize } from "./billing.ts";
 import type { StripeApi } from "./stripe.ts";
 import { stripeApi } from "./stripe.ts";
 import { checkStripeSignature } from "./stripe-signature.ts";
+import { STRIPE_WEBHOOK_IPS } from "./stripe-ips.ts";
 
 export const WEBHOOK_PATH = "/stripe/webhook";
 
 /** Stripe's events are small, and thin ones smaller; anything far larger is not one. */
 const MAX_BODY_BYTES = 64 * 1024;
-
-/**
- * The addresses Stripe sends webhooks from, as docs.stripe.com/ips
- * lists them ("Webhook notifications", read 2026-12-12; also
- * stripe.com/files/ips/ips_webhooks.json). Stripe gives seven days'
- * notice of a change on its API announce list (README.md, "Billing").
- */
-export const STRIPE_WEBHOOK_IPS: readonly string[] = [
-  "3.18.12.63",
-  "3.130.192.231",
-  "13.235.14.237",
-  "13.235.122.149",
-  "18.211.135.69",
-  "35.154.171.200",
-  "52.15.183.38",
-  "54.88.130.119",
-  "54.88.130.237",
-  "54.187.174.169",
-  "54.187.205.235",
-  "54.187.216.72",
-  "35.157.207.129",
-  "3.69.109.8",
-  "3.120.168.93",
-];
 
 /**
  * Whether a request may be Stripe's: from one of its webhook addresses,
