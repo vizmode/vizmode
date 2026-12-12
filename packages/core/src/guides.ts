@@ -711,6 +711,7 @@ The keys of "colors" are those \cssId keys, never symbols: {"c": "red"} colors \
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 TeX reads ' as a prime, raised over what follows: "&'_{a}" sets a Rust lifetime as & with a prime over a subscript. For an apostrophe as written, use \text{'} ("\\&\\text{'}a"; \mathrm{'} is still a prime), or show code notation as Text with "font": "mono", or in a Code node.
 Change a formula with set and keyed terms move into their new places; keep keys stable across the steps of a derivation.
+A formula that shows a param's value builds its TeX in an expression, backslashes doubled as anywhere in JSON, and is set again as the param moves: {"tex": {"$": "'\\frac{f_2}{f_1} = ' + fixed(ratio, 3)"}}.
 
 BRACES UNDER TERMS
 A Brace spans a keyed term with a curly brace and sets its label beyond the tip, as a lecture marks a term on the board:
@@ -1083,7 +1084,7 @@ CAMERA
 A close-up crops what lies around its subject, and the check names what it crops in one line rather than warning of each. It still warns when the crop cuts through words, and when a node or part the camera focuses on runs past the edge.
 
 SCENES
-"scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout, Group or Bundle carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
+"scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout, Group or Bundle carries what it holds. A carried node comes in where it stood: to place it anew, as below the new title, set it in a step before the first line, which plays as the scene opens. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
 "carry" also brings back a node from a scene before the one being left, as that scene ended, fading in with the cut; it keeps its id, so what you then do to it moves and morphs it. The readout lists the earlier scenes' nodes. Two scenes after the hourglass, the abstract's sentences fly into its bands:
   "scene": {"name": "miniature", "carry": ["s1", "s2", "hourglass"]}   ← s1 and s2 on screen now, the hourglass from two scenes back
   {"set": "s1", "place": {"inside": "hourglass.top"}, "at": "question"}
