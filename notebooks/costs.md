@@ -596,6 +596,10 @@ Merged with branch `voices-groundwork` (`84765db6`): each story has a voice, and
 - **axe** finds nothing in any state: the page and the player's frame, Claude's view, the local window, the popover and the phone sheet, in Chromium and WebKit, desktop and phone, light and dark.
 - **Pictures** of every state, looked at one by one, in the session's scratchpad: `player-*` (the site), `chat-*` (Claude's view), `local-*` (the local window), `switch-*` (the menu and Account).
 
+### The switch on Account alone
+
+The account menu carried "Narrate new beats" as a switch line, beside Voice minutes. The user took it out: a setting changed rarely belongs on the Account page, and the menu is for going places. The switch is now the Account page's row alone, working as before (a form that posts, so it works before script). With it went the design system's `MenuSwitch`, built only for that line, and the `NARRATE_CHANGED` event that kept the two in step. The menu is the handle, Voice minutes while low or out, My stories, Account and Sign out.
+
 ### Left open
 
 - **The changelog** has an entry, "Narration when you choose", pictured from a local window with a meter standing in for the hosted one.
