@@ -9,6 +9,7 @@ import migration0006 from "../../migrations/studio/0006-credit.sql";
 import migration0007 from "../../migrations/studio/0007-listed.sql";
 import migration0008 from "../../migrations/studio/0008-credit-checked.sql";
 import migration0009 from "../../migrations/studio/0009-narration.sql";
+import type { StoryListing } from "@vizmode/core/hosted";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import * as Studio from "./studio.ts";
@@ -224,6 +225,33 @@ function selectLatestShown(
     ref.studioId,
   );
   return row === undefined ? undefined : Studio.fromExplainerRow(row);
+}
+
+/**
+ * The stories the person's list shows (listedAt), as scene_open finds
+ * among them: name, title, description, opening and when each last
+ * changed, the latest first. Read along ExplainerListed's studioId.
+ */
+function selectOpenable(sql: SqlStorage, ref: Studio.Ref): StoryListing[] {
+  return rows<{
+    storyId: string;
+    title: string | null;
+    description: string | null;
+    opening: string | null;
+    updatedAt: number;
+  }>(
+    sql,
+    "SELECT storyId, title, description, opening, updatedAt FROM Explainer " +
+      "WHERE studioId = ? AND listedAt IS NOT NULL " +
+      "ORDER BY updatedAt DESC, storyId DESC",
+    ref.studioId,
+  ).map((r) => ({
+    id: r.storyId,
+    title: r.title,
+    description: r.description,
+    opening: r.opening,
+    changedAt: r.updatedAt,
+  }));
 }
 
 function insertExplainer(
@@ -474,6 +502,7 @@ export {
   selectNewest,
   selectListedPage,
   selectLatestShown,
+  selectOpenable,
   countShown,
   countByDay,
   insertExplainer,

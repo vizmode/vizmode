@@ -5,7 +5,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { Serial, sync, untold } from "@vizmode/auth/census";
-import type { ViewerPrefs } from "@vizmode/core/hosted";
+import type { StoryFind, ViewerPrefs } from "@vizmode/core/hosted";
 import * as AccountOps from "../account/account-ops.ts";
 import * as CensusOps from "../census/census-ops.ts";
 import * as CensusSql from "../census/census-sql.ts";
@@ -182,6 +182,11 @@ export class StudioDomain extends DurableObject<Env> {
     ask: ConversationAsk & { readonly storyId: string },
   ): Promise<boolean> {
     return StudioOps.switchTo({ context: required(this) }, ask);
+  }
+
+  /** The person's stories scene_open's words name; changes nothing. */
+  findStories(text: string): StoryFind {
+    return StudioOps.findStories({ context: required(this) }, text);
   }
 
   async noteExplainer(note: Studio.ExplainerNote): Promise<void> {
