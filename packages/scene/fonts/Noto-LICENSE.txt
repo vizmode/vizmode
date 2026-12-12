@@ -1,9 +1,19 @@
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/)
 
 The Noto*-Regular.ttf files here are the unhinted fonts as published at
-https://github.com/notofonts/notofonts.github.io, unchanged. Each names
-its own copyright holders. Noto Sans CJK has a license file of its own
-(NotoSansCJK-LICENSE.txt).
+https://github.com/notofonts/notofonts.github.io, unchanged but for
+three. Each names its own copyright holders. Noto Sans CJK has a license
+file of its own (NotoSansCJK-LICENSE.txt).
+
+NotoSansSymbols2-Regular.ttf, NotoSansSymbols-Regular.ttf and
+NotoSansMath-Regular.ttf are cut with HarfBuzz (hb-subset --no-hinting
+--no-layout-closure) to the symbols VizMode draws from them: the
+characters of the Arrows, Miscellaneous Technical, Geometric Shapes,
+Miscellaneous Symbols, Dingbats and Supplemental Arrows-A and -B blocks
+that Inter, New Computer Modern and JetBrains Mono lack. VizMode's
+packages/scene/scripts/cut-symbols.ts cuts them, and its
+src/symbol-ranges.ts lists what each keeps. They keep the fonts' own
+names.
 
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.

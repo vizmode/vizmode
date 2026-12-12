@@ -292,6 +292,9 @@ interface Placed {
   readonly kind: Kind;
 }
 
+/** A line of code's height, of the text's size. */
+const ROW = 1.55;
+
 const GRAPHEMES = new Intl.Segmenter();
 
 /**
@@ -567,6 +570,8 @@ export const Code = component({
         text: t.text,
         font: "mono",
         size: p.size,
+        // Its row, so a piece that joins across lines (⎿ ⎜) spans it.
+        leading: ROW,
         color: COLORS[t.kind],
         at: [t.col * g.cw, -t.line * g.lh],
         align: "left",
@@ -813,7 +818,7 @@ function geometry(
     size: p.size,
   });
   const cw = (ten.x1 - ten.x0) / 10;
-  const lh = p.size * 1.55;
+  const lh = p.size * ROW;
   return {
     placed,
     every,

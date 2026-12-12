@@ -19,6 +19,7 @@ import type { ScriptFonts } from "@vizmode/scene/font-files";
 import {
   FONT_RANGES,
   scriptFaceDraws,
+  scriptFontsFor,
   scriptsIn,
 } from "@vizmode/scene/font-files";
 import { runnable } from "./data.ts";
@@ -176,10 +177,14 @@ export async function storyBundle(session: Session): Promise<StoryBundle> {
 
 /**
  * Characters a page may draw whatever the story says: every character
- * any player draws (scene's FONT_RANGES). A component may make any of
- * them as it runs, as a number's sign, an arrow it picks, or a symbol
- * it builds from a code point, which no reading of the story's text
- * finds; so a page carries them all, as every player does (#144).
+ * any player draws from the faces it always carries (scene's
+ * FONT_RANGES). A component may make any of them as it runs, as a
+ * number's sign, an arrow it picks, or a symbol it builds from a code
+ * point, which no reading of the story's text finds; so a page carries
+ * them all, as every player does (#144). The symbols those faces lack,
+ * which a player loads only for a story that writes them (#161), are
+ * not among them: a page carries those as it carries a script's
+ * letters, only where the story writes them.
  */
 const ALWAYS = FONT_RANGES;
 
@@ -201,7 +206,9 @@ export function storyText(bundle: StoryBundle): string {
   };
   for (const [from, to] of ALWAYS) {
     for (let cp = from; cp <= to; cp++) {
-      chars.add(String.fromCodePoint(cp));
+      if (scriptFontsFor(cp) === null) {
+        chars.add(String.fromCodePoint(cp));
+      }
     }
   }
   add(bundle.title ?? UNTITLED);

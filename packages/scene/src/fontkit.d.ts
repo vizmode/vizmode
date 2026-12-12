@@ -20,6 +20,13 @@ declare module "fontkit" {
     readonly codePoints: readonly number[];
     readonly path: GlyphPath;
     readonly advanceWidth: number;
+    /** Its ink's bounds, in font units. */
+    readonly bbox: {
+      readonly minX: number;
+      readonly minY: number;
+      readonly maxX: number;
+      readonly maxY: number;
+    };
   }
 
   export interface GlyphPosition {
