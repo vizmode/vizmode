@@ -31,7 +31,21 @@ function host(delay: (n: number) => number, fail = (_n: number) => false) {
   return { app, arrived };
 }
 
-const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Waits until `n` calls have arrived, however long a loaded computer
+ * takes, failing only past a deadline no answer should need; then a
+ * moment more, so one that should not come has had its chance.
+ */
+async function arrivedAll(
+  arrived: readonly string[],
+  n: number,
+): Promise<void> {
+  const end = Date.now() + 10_000;
+  while (arrived.length < n && Date.now() < end) {
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  await new Promise((r) => setTimeout(r, 20));
+}
 
 void suite("the in-chat view's events", () => {
   void test("arrive in the order sent, though the first call is the slowest", async () => {
@@ -42,7 +56,7 @@ void suite("the in-chat view's events", () => {
     source.send({ kind: "ended", beat: "b1" });
     source.send({ kind: "play", beat: "b2" });
     source.send({ kind: "ended", beat: "b2" });
-    await settle(150);
+    await arrivedAll(arrived, 3);
     assert.deepEqual(arrived, ["ended b1", "play b2", "ended b2"]);
   });
 
@@ -141,7 +155,7 @@ void suite("the in-chat view's events", () => {
     const source = new McpSource(app, "s1");
     source.send({ kind: "ended", beat: "b1" });
     source.send({ kind: "play", beat: "b2" });
-    await settle(60);
+    await arrivedAll(arrived, 2);
     assert.deepEqual(arrived, ["ended b1", "play b2"]);
   });
 
