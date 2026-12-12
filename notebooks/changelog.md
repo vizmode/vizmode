@@ -237,3 +237,9 @@ One entry for #180, dated by its deploy (`7f29ef6d`, done at 07:17:57). #178 (pa
 One entry for #199, deployed in the batch of 13:11:09 (`cb677658`). The sandbox endpoint, data for components (#200), the voice groundwork and the signal-hang fix in the same batch are left out: none changes what someone watching a story sees.
 
 **How the picture was made:** #199's agent drew the double slit with the final "diverging" map, whose zero is clear, in both themes (scratchpad `i199/both`). The user judged the first, dark-centered map: good on dark, a black slab on light; then proposed the clear zero. The pair shows the same pixels over each page.
+
+## Narration when you choose (2026-12-11)
+
+**How the picture was made:** not by the hosted e2e but by a script of its own (scratchpad `changelog-shot.ts`): a local window on a real server in a scratch home, voiced by the e2e's fake voice behind a meter that runs out after the first line, so the beat's last two lines keep captions; then the minutes put back to 38 and the captions popover opened. An 800×450 window at 2x, dark then light.
+
+**Retaken the same day:** the first dark picture was taken at 0:00, while the scene was still writing its labels in, so "copy", "ribosome" and "acids" were half drawn. The light picture, taken second, already showed the story's end. The script now takes the player to the end with the scrubber's End and waits for its button to say Replay before it opens the popover; the dark picture is retaken that way, and the light one comes out byte for byte the same. The narration e2e's "narrate" state does the same before its picture (`atEnd`), so its shots never catch the scene mid-draw either.
