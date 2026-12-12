@@ -1,0 +1,65 @@
+{
+  "about": "The manual eval's prompts (scripts/manual-eval.ts): explain-this requests across kinds of visual, each the first message of a conversation with VizMode connected. The eval measures the first beat a model writes from the manual: whether it passes clean on its first try, and what the model read to get there.",
+  "cases": [
+    {
+      "id": "dns",
+      "kind": "diagram",
+      "prompt": "What actually happens when I type a web address into my browser, before the page loads? Show me."
+    },
+    {
+      "id": "derivative",
+      "kind": "math",
+      "prompt": "Why is the derivative of sin x equal to cos x? I'd like to see it, not just the formula."
+    },
+    {
+      "id": "binary-search",
+      "kind": "code",
+      "prompt": "Walk me through how binary search works, with the code."
+    },
+    {
+      "id": "bill",
+      "kind": "process",
+      "prompt": "How does a bill become a law in the United States?"
+    },
+    {
+      "id": "printing-press",
+      "kind": "history",
+      "prompt": "How did the printing press spread across Europe after Gutenberg?"
+    },
+    {
+      "id": "spinning-top",
+      "kind": "physics",
+      "prompt": "Why doesn't a spinning top fall over?"
+    },
+    {
+      "id": "neuron",
+      "kind": "biology",
+      "prompt": "How does a neuron send a signal to the next one?"
+    },
+    {
+      "id": "salt",
+      "kind": "chemistry",
+      "prompt": "Why does salt dissolve in water but oil doesn't?"
+    },
+    {
+      "id": "differential",
+      "kind": "mechanism",
+      "prompt": "How does a car's differential let the wheels turn at different speeds?"
+    },
+    {
+      "id": "compound-interest",
+      "kind": "data",
+      "prompt": "Explain compound interest and why it grows so fast over decades."
+    },
+    {
+      "id": "moon-phases",
+      "kind": "astronomy",
+      "prompt": "Why does the moon have phases?"
+    },
+    {
+      "id": "chords",
+      "kind": "sound",
+      "prompt": "Why do major chords sound happy and minor chords sound sad?"
+    }
+  ]
+}

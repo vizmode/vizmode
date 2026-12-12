@@ -166,6 +166,7 @@ import {
 import type { SeriesDone, SeriesPlan, SeriesWeighed } from "./series.ts";
 import { applySeries, planSeries, seriesAsk, seriesLine } from "./series.ts";
 import { base64 } from "./story.ts";
+import { tolerated } from "./tolerate.ts";
 import { storyTimeline } from "./timeline.ts";
 
 /** One narration line of a committed beat, and its audio once spoken. */
@@ -1447,7 +1448,7 @@ export class Session {
   async #submitInTurn(given: unknown): Promise<SubmitResult> {
     const before = JSON.stringify(this.#carried);
     this.#landed = undefined;
-    const took = await this.#takeData(given);
+    const took = await this.#takeData(tolerated(given));
     if ("errors" in took) {
       this.#lastRejected = true;
       return rejected(took.errors);
@@ -1605,7 +1606,7 @@ export class Session {
     given: unknown,
     options: PictureOptions,
   ): Promise<DraftResult> {
-    const took = await this.#takeData(given);
+    const took = await this.#takeData(tolerated(given));
     if ("errors" in took) {
       return rejected(took.errors);
     }
@@ -1624,7 +1625,9 @@ export class Session {
     let was: Draft | undefined;
     let edits = 0;
     let body: Record<string, unknown> = sent;
-    if (typeof draft === "string") {
+    // "true" written as a string means true: no draft is named so, and
+    // models write it so often (notebooks/authoring.md, 2026-12-12).
+    if (typeof draft === "string" && draft !== "true") {
       const found = this.#draftNamed(draft, "draft");
       if ("errors" in found) {
         return rejected(found.errors);
@@ -1657,7 +1660,7 @@ export class Session {
         body = revised.input;
         edits = revised.edits;
       }
-    } else if (draft !== true) {
+    } else if (draft !== true && draft !== "true") {
       return rejected([
         `draft: true keeps this beat as a new draft, which the user does not see; a draft's id, such as "d3f9a2b", revises that draft. To commit a beat at once, leave "draft" out`,
       ]);
@@ -2852,14 +2855,18 @@ export class Session {
       this.#jobLibraries(fresh),
     );
     errors.push(...checked.errors);
-    errors.push(
-      ...this.#checkPoster(
-        posterOf(body),
-        own,
-        folded,
-        o.ids ?? this.record.beats.map((b) => b.id),
-      ),
-    );
+    // A poster naming a beat still to come is taken at its word: until a
+    // beat by that name is committed, the latest beat's end stands in, as
+    // it does for a poster whose beat was removed (poster()).
+    const poster = posterOf(body);
+    const ids = o.ids ?? this.record.beats.map((b) => b.id);
+    const ahead =
+      poster?.beat !== undefined &&
+      poster.beat !== own &&
+      !ids.includes(poster.beat);
+    if (!ahead) {
+      errors.push(...this.#checkPoster(poster, own, folded, ids));
+    }
     errors.push(
       ...unknownSources(
         beat.script,
@@ -2890,7 +2897,14 @@ export class Session {
       taken: carried,
       dropped,
       warnings: [...checked.warnings],
-      notes: early === undefined ? [] : early.notes,
+      notes: [
+        ...(early === undefined ? [] : early.notes),
+        ...(ahead
+          ? [
+              `story.poster: there is no beat "${poster.beat}" yet, so the latest beat's end stands in until a beat by that name is committed`,
+            ]
+          : []),
+      ],
       standard: checked.standard,
     };
     if (o.later === false) {

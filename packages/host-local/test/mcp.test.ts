@@ -222,6 +222,24 @@ void suite("vizmode serve over MCP", () => {
         manual,
         /COMPONENTS[\s\S]*Box\([\s\S]*^math:\n(?: {2}.*\n)* {2}Plot\(f\?: /m,
       );
+      // Search finds a component's every prop by its name, and the
+      // sections that answer a few words; a topic with it is refused.
+      const plot = textOf(
+        await client.callTool({
+          name: "scene_guide",
+          arguments: { search: "Plot" },
+        }),
+      );
+      assert.match(
+        plot,
+        /^SEARCH "Plot": [^\n]*\n\n\[math › Plot\]\nPlot\(f\?: /,
+      );
+      const both = await client.callTool({
+        name: "scene_guide",
+        arguments: { topic: "math", search: "Plot" },
+      });
+      assert.equal(both.isError, true);
+      assert.match(textOf(both), /^give "topic" or "search", not both/);
       // A guide in parts answers its topic with its contents, small,
       // and a part by its name, each as one plain text, within the
       // budget, so no client files it away as escaped JSON.

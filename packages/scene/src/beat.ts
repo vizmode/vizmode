@@ -3288,6 +3288,12 @@ function findAmong(
     text = text.slice(0, hash);
   }
   const target = text.toLowerCase();
+  // A phrase the line says, word for word, is anchored at its first
+  // word: "interest on interest" is the "interest" that begins it.
+  const phrase = phraseAt(target, occurrence, lines);
+  if (phrase !== undefined) {
+    return phrase;
+  }
   let seen = 0;
   for (const line of lines) {
     for (let i = 0; i < line.words.length; i++) {
@@ -3360,11 +3366,42 @@ function findAmong(
   const words = [...new Set(lines.flatMap((l) => l.words.map((w) => w.text)))];
   const hint = suggest(target, words);
   const one = /\s/.test(text.trim())
-    ? " An anchor is one word; name the first word of the phrase."
+    ? " An anchor is one word, or a phrase its line says word for word; name the first word of the phrase."
     : "";
   throw new BeatError(
     `"${text}" is not a word of ${where}${hint}.${one} Its words: ${words.join(", ")}`,
   );
+}
+
+/**
+ * The `occurrence`th place where some lines say a phrase of several
+ * words, in order with nothing between, as its first word; undefined
+ * for a single word, or a phrase they never say so.
+ */
+function phraseAt(
+  target: string,
+  occurrence: number,
+  lines: readonly Line[],
+): { line: Line; word: number } | undefined {
+  const parts = target
+    .split(/\s+/)
+    .map((p) => p.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""))
+    .filter((p) => p !== "");
+  if (parts.length < 2) {
+    return undefined;
+  }
+  let seen = 0;
+  for (const line of lines) {
+    for (let i = 0; i + parts.length <= line.words.length; i++) {
+      if (
+        parts.every((p, j) => line.words[i + j]!.text === p) &&
+        ++seen === occurrence
+      ) {
+        return { line, word: i };
+      }
+    }
+  }
+  return undefined;
 }
 
 /**

@@ -66,10 +66,10 @@ void suite("key props", () => {
     assert.match(line("Math")!, /colors\?: \{…\} \(by \\cssId key\)/);
   });
 
-  void test("the manual sends a first use to scene_library for every prop", () => {
+  void test("the manual sends a first use to search for every prop, as models use what the manual names (notebooks/authoring.md, 2026-12-12)", () => {
     assert.match(
       manual(STANDARD_COMPONENTS),
-      /Not all: before a component's first use, scene_library \{"names": \["Callouts", "Dial"\]\} gives every prop of each\./,
+      /Not all: before a component's first use, scene_guide \{"search": "Callouts"\} gives every prop and its guide\./,
     );
   });
 });

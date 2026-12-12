@@ -146,6 +146,10 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
   for (const t of topic.enum) {
     await call("scene_guide", { topic: t });
   }
+  // Search reads the same manual, guides and components everywhere.
+  for (const q of ["Callouts", "Map", "pronounce", "label the parts"]) {
+    await call("scene_guide", { search: q });
+  }
   await call("scene_get");
   await call("scene_beat", { ...BAD, draft: true });
   await call("scene_beat", BAD);
@@ -520,6 +524,9 @@ void suite(
       assert.match(manual, /DRAW THE THING/);
       assert.match(manual, /^3d:\n(?: {2}.*\n)* {2}Mesh\(points\?: /m);
       assert.match(manual, /^ {2}components: drawing the thing/m);
+      // Search gives a component's every prop, from its manifest.
+      const map = hosted.calls.find(([what]) => what.includes('"Map"'));
+      assert.match(map?.[1] ?? "", /\n\[diagrams\/maps › Map\]\nMap\(/);
       assert.match(manual, /^EXAMPLE$/m);
     });
   },

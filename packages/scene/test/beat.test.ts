@@ -67,6 +67,36 @@ void suite("beats", () => {
     ]);
   });
 
+  void test("a phrase its line says word for word anchors at its first word (notebooks/authoring.md, 2026-12-12)", () => {
+    const f = foldBeat(EMPTY_SCENE, {
+      script: [
+        { say: "Here are two chords: C major, then interest on interest." },
+        { add: { id: "a", use: "Dot" }, at: "C major" },
+        { add: { id: "b", use: "Dot" }, at: "interest on interest" },
+      ],
+    });
+    assert.deepEqual(f.issues, []);
+    const at = (ref: string) => {
+      const found = findBeatWord(ref, f.lines);
+      return `${found.line.id}/${found.word}`;
+    };
+    assert.equal(at("C major"), "l1/4");
+    assert.equal(at("interest on interest"), "l1/7");
+    assert.equal(at("l1:on interest"), "l1/8");
+    // One the line does not say, word for word, is still refused.
+    assert.deepEqual(
+      messages({
+        script: [
+          { say: "Here are two chords." },
+          { add: { id: "a", use: "Dot" }, at: "C major" },
+        ],
+      }),
+      [
+        'step 2 (add "a"): "C major" is not a word of line l1. An anchor is one word, or a phrase its line says word for word; name the first word of the phrase. Its words: here, are, two, chords',
+      ],
+    );
+  });
+
   void test("finds a word anywhere in a beat's narration", () => {
     const { lines } = foldBeat(EMPTY_SCENE, {
       script: [{ say: "A spiral forms." }, { say: "The spiral widens." }],

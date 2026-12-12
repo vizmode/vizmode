@@ -28,6 +28,7 @@ import {
   BEAT_PRIMER,
   BEAT_PRIMER_UNVOICED,
   CARRY_PRIMER,
+  SEARCH_PRIMER,
   TOPIC_PRIMER,
   TRUST_PRIMER,
   manual,
@@ -60,6 +61,7 @@ import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
 import { GUIDE_PAGES, guidePage, guidePageFor, localGuide } from "./guides.ts";
+import { SEARCH_MAX, searchGuides } from "./search.ts";
 import { unvoicedText } from "./unvoiced.ts";
 import { MAX_ARGUMENTS, MAX_PICTURE_ARGUMENTS } from "./arguments.ts";
 import { MAX_IMAGE_BYTES, PICTURE_TOOL, pictureReach } from "./images.ts";
@@ -1642,6 +1644,16 @@ export function registerTools(
           .enum(GUIDE_PAGES as [string, ...string[]])
           .optional()
           .describe(TOPIC_PRIMER),
+        search: z
+          .string()
+          .trim()
+          .min(1, "search for a few words, or a component's name")
+          .max(
+            SEARCH_MAX,
+            `a search is at most ${SEARCH_MAX} characters: a few words for what you need`,
+          )
+          .optional()
+          .describe(SEARCH_PRIMER),
       }),
       annotations: {
         title: "Read the manual and guides",
@@ -1649,15 +1661,32 @@ export function registerTools(
         openWorldHint: false,
       },
     },
-    ({ topic }) => {
+    ({ topic, search }) => {
       const s = sessions.current;
-      s.host.log?.(`guide ${s.record.id}: ${topic ?? "manual"}`);
+      if (topic !== undefined && search !== undefined) {
+        return {
+          isError: true,
+          content: [
+            text(
+              `give "topic" or "search", not both: {"topic": "${topic}"} reads that page whole, and {"search": "${search}"} finds the sections that answer it across the manual and every guide`,
+            ),
+          ],
+        };
+      }
+      s.host.log?.(
+        `guide ${s.record.id}: ${search === undefined ? (topic ?? "manual") : `search "${search}"`}`,
+      );
       // The manual is the same for every session: the standard
-      // components, version 0, and no session's own.
+      // components, version 0, and no session's own; search reads it
+      // and the same components.
+      const theManual = (): string =>
+        manual(s.library(0), options.feedbackReach ?? "computer");
       const page = localGuide(
-        topic === undefined
-          ? manual(s.library(0), options.feedbackReach ?? "computer")
-          : guidePage(topic, s.library()),
+        search !== undefined
+          ? searchGuides(search, theManual(), s.library(0))
+          : topic === undefined
+            ? theManual()
+            : guidePage(topic, s.library()),
         pictureReach(s.host),
       );
       return { content: [text(unvoiced ? unvoicedText(page) : page)] };

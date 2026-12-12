@@ -13,6 +13,17 @@ import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, circle, group, rect, text } from "../src/std.ts";
 import { labelSides } from "../src/callouts.ts";
+
+void suite("Callouts described", () => {
+  void test("a label to several parts or a point is told it needs a key where it is described (notebooks/authoring.md, 2026-12-12)", () => {
+    const describe = STANDARD_COMPONENTS.get("Callouts")!.describe ?? "";
+    const key = describe.indexOf(
+      'a label to several parts or to a point needs a "key" of its own',
+    );
+    assert.ok(key > 0, describe);
+    assert.ok(key < describe.indexOf('["wall.a", "wall.b"]'));
+  });
+});
 import { Player } from "../src/player.ts";
 
 const shaper = await testShaper();

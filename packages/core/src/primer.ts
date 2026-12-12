@@ -116,7 +116,7 @@ TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 
 COMPONENTS
 {{SIGNATURES}}
-More, under the guide page that teaches each, with the props a first use needs ("=" a default, "?" optional). Not all: before a component's first use, scene_library {"names": ["Callouts", "Dial"]} gives every prop of each.
+More, under the guide page that teaches each, with the props a first use needs ("=" a default, "?" optional). Not all: before a component's first use, scene_guide {"search": "Callouts"} gives every prop and its guide.
 {{INDEX}}
 Your own components draw everything else: guide "components".
 
@@ -241,15 +241,19 @@ export const BEAT_PRIMER_UNVOICED =
  * tool gives and when it is needed.
  */
 export const GUIDE_PRIMER =
-  'Returns the manual and its guides, how to write a VizMode scene: what a first beat in a conversation is written from. scene_guide with no topic returns the manual, which says how to draw what is being explained as a live, narrated, animated scene, and gives the beat format, every component and the guides. A topic returns one guide, for a kind of visual not used yet in the conversation: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
+  'Returns the manual and its guides, how to write a VizMode scene: what a first beat in a conversation is written from. scene_guide with no topic returns the manual, which says how to draw what is being explained as a live, narrated, animated scene, and gives the beat format, every component and the guides. A topic returns one guide, for a kind of visual not used yet in the conversation: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls. "search" returns the sections of the manual and the guides that best answer a few words, and a component\'s every prop by its name.';
 
 /** GUIDE_PRIMER where the host voices nothing. */
 export const GUIDE_PRIMER_UNVOICED =
-  'Returns the manual and its guides, how to write a VizMode scene: what a first beat in a conversation is written from. scene_guide with no topic returns the manual, which says how to draw what is being explained as a live, animated scene with captions, and gives the beat format, every component and the guides. A topic returns one guide, for a kind of visual not used yet in the conversation: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls.';
+  'Returns the manual and its guides, how to write a VizMode scene: what a first beat in a conversation is written from. scene_guide with no topic returns the manual, which says how to draw what is being explained as a live, animated scene with captions, and gives the beat format, every component and the guides. A topic returns one guide, for a kind of visual not used yet in the conversation: "components" to draw, as a component of your own, what no standard component draws; the others for motion, 3D, layouts, plots and formulas, figures, effects, sound and more, each with the full props, the patterns that work, worked examples and the pitfalls. "search" returns the sections of the manual and the guides that best answer a few words, and a component\'s every prop by its name.';
 
 /** What scene_guide's topic says. */
 export const TOPIC_PRIMER =
-  'Leave it out for the manual, which lists the guides; or a guide\'s topic; or one part of a guide in parts, such as "diagrams/sequence".';
+  'Leave it out for the manual, which lists the guides; or a guide\'s topic; or one part of a guide in parts, such as "diagrams/sequence". Not with "search".';
+
+/** What scene_guide's search says. */
+export const SEARCH_PRIMER =
+  'A few words for what you need, such as "labels on the parts of a drawing", or a component\'s name, "Dial": the sections of the manual and the guides that answer it best, whole, each headed with the page it is on; a name gives that component\'s every prop and the section that teaches it. Not with "topic".';
 
 export const SHOW_PRIMER =
   "Shows the VizMode scene in this reply: opens one view in the conversation, which plays every beat committed in this reply, in order, as each commits. It is for a reply that will commit beats (new ones or replacements): one call, before the reply's first scene_beat, opens the view all of them play in, and a second call in the same reply would start another view, splitting them. A reply that commits no beats has no use for it. The view waits quietly until the first beat arrives, so it can open before the beat is planned. A view shows the story open when it was called, so scene_open or scene_new, when the reply needs one, comes before it. Where it takes a \"session\", with the story's it continues that story, and without one it can start a new story: the first reply's call starts one, and later replies pass its session.";
