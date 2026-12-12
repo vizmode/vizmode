@@ -130,6 +130,12 @@ interface Symbol {
   readonly terminals: readonly LocalTerminal[];
   /** Its body, which wires keep off, with every terminal on its edge. */
   readonly box: readonly [number, number, number, number];
+  /**
+   * How far its light reaches from its middle at full glow, for a part
+   * that gives light: its label stands clear of it, lit or not, so the
+   * label neither sits in the glow nor moves as the part lights.
+   */
+  readonly light?: number;
 }
 
 const TWO: readonly LocalTerminal[] = [
@@ -163,7 +169,13 @@ const SYMBOLS: Readonly<Record<Kind, Symbol>> = {
     box: [-0.5, -0.24, 0.5, 0.24],
   },
   inductor: { natural: "right", terminals: TWO, box: [-0.5, -0.1, 0.5, 0.1] },
-  lamp: { natural: "right", terminals: TWO, box: [-0.5, -0.22, 0.5, 0.22] },
+  lamp: {
+    natural: "right",
+    terminals: TWO,
+    box: [-0.5, -0.22, 0.5, 0.22],
+    // The glow's ring at full glow (drawSymbol's lamp): 2.2 times the bulb.
+    light: 0.22 * 2.2,
+  },
   switch: { natural: "right", terminals: TWO, box: [-0.5, -0.12, 0.5, 0.27] },
   diode: {
     natural: "right",
@@ -180,6 +192,8 @@ const SYMBOLS: Readonly<Record<Kind, Symbol>> = {
       { name: "b", at: [0.5, 0], out: [1, 0], means: "cathode" },
     ],
     box: [-0.5, -0.16, 0.5, 0.36],
+    // The triangle, and the glow its light spreads round it.
+    light: 0.15 + 0.2,
   },
   meter: { natural: "right", terminals: TWO, box: [-0.5, -0.25, 0.5, 0.25] },
   npn: {
@@ -1472,6 +1486,24 @@ function labelSide(part: Placed, g: Layout): Side {
 
 const LABEL_GAP = 0.12;
 
+/**
+ * What a part's label stands clear of: its body, and for a part that
+ * gives light, the light at full glow (Symbol's light).
+ */
+function labelClear(part: Placed): Box {
+  const reach = part.symbol.light;
+  if (reach === undefined) {
+    return part.body;
+  }
+  const [mx, my] = apply(part.grid, 0, 0);
+  return union(part.body, {
+    x0: mx - reach,
+    y0: my - reach,
+    x1: mx + reach,
+    y1: my + reach,
+  });
+}
+
 function labelOf(
   part: Placed,
   g: Layout,
@@ -1483,7 +1515,7 @@ function labelOf(
   }
   const u = p.unit;
   const side = labelSide(part, g);
-  const b = part.body;
+  const b = labelClear(part);
   const single1 = part.p.kind === "terminal";
   const pad = single1 ? 0.1 : 0;
   const x0 = (b.x0 - pad) * u;
