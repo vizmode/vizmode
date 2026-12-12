@@ -30,7 +30,7 @@ export const PLAYER_PATH: string =
 
 /** A turn's id, as a fragment may carry it: never more of an address. */
 function turnOf(name: string, turn: string | null | undefined): string {
-  return typeof turn === "string" && /^b\d+$/.test(turn)
+  return typeof turn === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(turn)
     ? `&${name}=${turn}`
     : "";
 }

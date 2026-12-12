@@ -37,8 +37,10 @@ const WRITES: Hints = {
  */
 export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
   // Read-only, since what it writes, drafts included, is the user's
-  // explanation; open-world, since it fetches the pictures a beat gives
-  // by https address.
+  // explanation, and nothing it changes is lost: a beat it replaces or
+  // removes is kept with the change, audio and all, and {"undo": true}
+  // brings it back; open-world, since it fetches the pictures a beat
+  // gives by https address.
   scene_beat: { ...READS, openWorldHint: true },
   scene_get: READS,
   scene_frame: READS,
@@ -54,8 +56,6 @@ export const TOOL_HINTS: Readonly<Record<string, Hints>> = {
   scene_picture: READS,
   scene_feedback: WRITES,
   scene_export: { ...READS, idempotentHint: true },
-  scene_remove_beat: { ...WRITES, destructiveHint: true },
-  scene_reset: { ...WRITES, destructiveHint: true },
   // The view's own tools, which the model is never shown.
   scene_view_state: READS,
   scene_view_asset: READS,

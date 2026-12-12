@@ -193,12 +193,12 @@ void suite("a story's data", () => {
     const [b1, b2] = s.record.beats.map((b) => b.library);
     assert.ok(json(b1!).includes(JSON.stringify(JSON.stringify(ISLANDS))));
     assert.ok(json(b2!).includes(JSON.stringify(JSON.stringify(GROWN))));
-    // The readout says b1 is older, and "from": "start" brings it on.
+    // The readout says b1 is older, and a bare replace of b1 brings it on.
     assert.match(
       await s.snapshot(),
       /versions: data:coasts is older in b1 than the current one \(b2\)/,
     );
-    ok(await s.submit({ from: "start" }));
+    ok(await s.submit({ replace: "b1" }));
     assert.deepEqual(keys(s), [now, now]);
   });
 

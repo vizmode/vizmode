@@ -139,22 +139,17 @@ void suite("edits by step", () => {
     assert.deepEqual(scriptOf(s), BILL.script);
   });
 
-  void test("a misspelled word in a draft's at is a note, not a refusal: the edits beside it are kept", async () => {
+  void test("a draft's picture never refuses its edits: a region outside the frame is a note, and scene_frame draws its words", async () => {
     const s = await session();
     const id = drafted(await s.draft({ ...BILL, draft: true }));
     const r = await s.draft({
       draft: id,
       edits: [{ step: 4, old: "2", new: "3" }],
-      at: ["voetd", "read"],
     });
     assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
     assert.equal(r.draft?.edits, 1);
-    assert.deepEqual(r.moments, ['"read"', "its end"]);
     assert.deepEqual(r.warnings, [], "nothing counts against its commit");
-    assert.match(
-      (r.notes ?? []).join("\n"),
-      /^at: .*"voetd".*; so the picture leaves "voetd" out$/m,
-    );
+    await assert.rejects(s.frame({ beat: id, at: ["voetd", "read"] }), /voetd/);
     // A region outside the frame is a note too, the whole frame drawn.
     const wide = await s.draft({ draft: id }, { region: [0, 0, 9, 1] });
     assert.ok(wide.ok, wide.ok ? "" : wide.errors.join("\n"));
@@ -186,7 +181,7 @@ void suite("edits by step", () => {
 });
 
 void suite("edits by step, over MCP", () => {
-  void test("the tool carries step and remove to the session, and a draft's bad region warns", async () => {
+  void test("the tool carries step and remove to the session, and a picture's key beside a draft points to scene_frame", async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [cli, "serve", "--no-open", "-s", "step-edits", "--port", "0"],
@@ -218,12 +213,20 @@ void suite("edits by step, over MCP", () => {
         ],
         region: [0, 0, 9, 1],
       });
-      assert.equal(revised.isError, false, revised.text);
+      assert.equal(revised.isError, true);
       assert.match(
         revised.text,
-        /^note: region: .*, so the picture shows the whole frame$/m,
+        /^error: region: scene_frame draws a draft at words, values or parts/m,
       );
-      assert.match(revised.text, /^ok: draft /);
+      const fixed = await call({
+        draft: id,
+        edits: [
+          { step: 3, remove: true },
+          { step: 5, old: '"read"', new: '"voted"' },
+        ],
+      });
+      assert.equal(fixed.isError, false, fixed.text);
+      assert.match(fixed.text, /^ok: draft /);
       const committed = await call({ commit: id });
       assert.equal(committed.isError, false, committed.text);
       const beat = await client.callTool({

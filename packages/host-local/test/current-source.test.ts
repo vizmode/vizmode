@@ -172,7 +172,7 @@ for (const inProcess of [false, true]) {
       );
       assert.match(
         b3.snapshot,
-        /\nversions: Pipeline is older in b1–b2 than the current one \(b3\); each beat draws as it was committed, and \{"from": "start"\} alone brings every beat to the current ones\n/,
+        /\nversions: Pipeline is older in b1–b2 than the current one \(b3\); each beat draws as it was committed, and \{"replace": "<beat>"\} alone brings that beat and the ones after it to the current ones\n/,
       );
       ok(await s.submit({ script: [{ say: "Last." }] }));
       // A fix from b2 on, with no change to b2's script: b3's copy
