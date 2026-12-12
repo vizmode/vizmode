@@ -184,6 +184,12 @@ const DIAGRAM_PARTS: readonly Part[] = [
     components: ["Circuit"],
   },
   {
+    name: "molecules",
+    when: "molecules in 3D, ball and stick: their shape from the central atom's ligands and lone pairs (VSEPR), lone pairs as lobes, bond angles with their values, partial charges and dipoles, turning it",
+    sections: ["MOLECULES"],
+    components: ["Molecule"],
+  },
+  {
     name: "labels",
     when: "naming parts of a node, labeling a drawing's parts with leaders, labeled points, notes beside a figure, text over lines, measurements",
     sections: [
@@ -284,7 +290,7 @@ const FIGURE_PARTS: readonly Part[] = [
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, who sends what to whom in order (sequence diagrams), labels against bars, modules with ports, circuits, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, who sends what to whom in order (sequence diagrams), labels against bars, modules with ports, circuits, molecules, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -303,6 +309,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Table",
       "Sequence",
       "Circuit",
+      "Molecule",
       "Connector",
       "Callouts",
       "Dots",
@@ -410,6 +417,20 @@ Current is "currents": each a loop through the parts in the order the current pa
   "currents": [{"through": ["B1", "S1", "L1"], "charge": {"$": "q"}}]
 A Toggle on "on" then throws the switch, lights the lamp and sets the charges going (guide: interaction). They run along wires and leads and slip into each part's body, a resistor's zigzag or a lamp's circle, coming out the other side in step; across an open switch they show nowhere. "carriers": "electrons" moves them the other way and colors them apart. A ground and a supply are joined off the drawing, so ["VCC", "RC", "Q1", "GND"] closes with no wire back; a transistor is left by whichever terminal leads on. Two currents may share a wire, the base's and the collector's. Charging that rushes and then stops: "charge": {"$": "4 * (1 - exp(-t / 1.2))"} on the current, and the capacitor's own "charge" (0 to 1) shows on its plates.
 Parts are keyed by name ("c.S1"), wires wire1, wire2, … in their order, and currents current1, … or their "name": {"focus": "c.R2"}, {"pulse": "c.L1"}, {"flow": ["c.wire1", "c.wire2"]} along wires, {"flow": "c.current1"} once round a loop. Terminals are anchors, "c.R1.b" for a Connector and @c.R1.b in an expression. A terminal a part does not have is refused with the ones it has.
+
+MOLECULES
+A molecule's shape is a Molecule, not circles and lines: give its central atom, its ligands and its lone pairs, and VSEPR gives the shape in 3D, each lone pair a lobe where it points.
+  "params": {"yaw": {"value": 0}, "pitch": {"value": 15, "min": -80, "max": 80}, "a": {"value": 109.5}}
+  {"add": {"id": "m", "use": "Molecule", "props": {"center": "O", "ligands": ["H", "H"], "lonePairs": 2, "angle": {"$": "a"},
+    "angles": [{"between": ["H1", "O", "H2"]}], "yaw": {"$": "yaw"}, "pitch": {"$": "pitch"}}, "orbit": {"yaw": "yaw", "pitch": "pitch"}}}
+  {"animate": "a", "to": 104.5, "at": "squeeze"}
+Ligands and lone pairs together, 2 to 6, set the electron geometry: linear, trigonal planar, tetrahedral, trigonal bipyramidal, octahedral. Lone pairs take their places first, so 3 ligands and 1 pair stand as a trigonal pyramid, 2 and 2 bent, 4 and 1 a see-saw, 3 and 2 T-shaped, 5 and 1 a square pyramid, 4 and 2 square planar, each turned so yaw 0, pitch 15 shows it as it is usually drawn. "angle" sets a real bond angle where lone pairs bend the bonds: bent and pyramidal, between bonds; see-saw, between the equatorial ones; T-shaped, each axial bond from the stem; square pyramidal, apex to base. Where VSEPR fixes the angles, it is refused. An arc's readout follows it live.
+A ligand is "Cl", or {"element": "O", "order": 2} for a double bond (3 triple, 1.5 aromatic), named H1, H2, Cl1, … by element and order unless given a "name". In a trigonal bipyramid the most electronegative singly bonded ligands go axial.
+What VSEPR does not cover, a chain or a ring, is "atoms" at positions in ångströms (x right, y up, z toward the viewer), with "bonds"; an atom's "lonePairs" go as far from its bonds and each other as they can:
+  "atoms": [{"name": "C", "element": "C", "at": [0, 0, 0]}, {"name": "O", "element": "O", "at": [1.43, 0, 0], "lonePairs": 2}, …], "bonds": [{"a": "C", "b": "O"}, …]
+It turns about its central atom, or the middle of the atoms given, and is drawn about 4.4 units across; "scale" (scene units per ångström) fixes its size instead, as molecules compared side by side need.
+"charges": true marks δ+ and δ− by electronegativity (C–H counts as nonpolar), or {"O": "δ−"} by name; "dipoles": true draws each polar bond's dipole beside it, a crossed arrow toward δ−, and "dipole": true the net one beside the molecule, none where they cancel. "polyhedron" (0 to 1, a param) outlines the electron geometry, lone pairs' corners too. "angles": [{"between": ["H1", "O", "H2"]}] arcs between two bonds at the middle atom, with its value in degrees, fading as the user turns its plane edge on: pick two bonds that face the viewer. "labels": "name" letters each ball with its name, "none" with nothing; "balls": 3.5 fills space.
+Atoms are keyed by name, bonds bond1, … in order, lone pairs pair1, …, angles angle1, …, and "dipole", "dipoles", "charges", "polyhedron": {"focus": "m.pair1"}, {"pulse": "m.H1"}, Callouts to "m.pair2". Atoms' centers and lone pairs are anchors, @m.O. Its colors are its elements' own in both themes, each ball ringed in ink.
 
 GROWING A LAYOUT
 "into" adds nodes to the end of a Row, Column, Grid, Group or Graph, or of a level of a Tiers ("into": "levels.low"), in the step that adds them; they arrive in their places while the rest make room. For a Graph, "edges" adds edges with them:
@@ -896,7 +917,7 @@ scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1", "clicke
       "Helix",
     ],
     body: String.raw`STANDARD 3D FIRST
-Most 3D needs no component of your own. Use these before writing one: Surface for z = f(x, y), Points for anything made of points (rings, spirals, spheres, clouds, a path of steps), Axes3D to show which way is which, Mesh for solids and sheets, Strands for lines that cross over and under, Helix for strands wound round one axis. Write your own only for what they cannot draw, such as vector fields, or to compute a Mesh's faces (below).
+Most 3D needs no component of your own. Use these before writing one: Surface for z = f(x, y), Points for anything made of points (rings, spirals, spheres, clouds, a path of steps), Axes3D to show which way is which, Mesh for solids and sheets, Strands for lines that cross over and under, Helix for strands wound round one axis, Molecule for atoms bonded in 3D (guide: diagrams/molecules). Write your own only for what they cannot draw, such as vector fields, or to compute a Mesh's faces (below).
   {"add": {"id": "surf", "use": "Surface", "props": {"f": "amp * sin(x) * cos(y)", "x": [-3, 3], "y": [-3, 3], "grid": 32, "colormap": "diverging", "scale": 0.8}}}
   {"add": {"id": "ring", "use": "Points", "props": {"n": 24, "x": "cos(2 * PI * i / n) * (1 + h)", "y": "sin(2 * PI * i / n) * (1 - h)", "z": "0"}}}
   {"add": {"id": "axes", "use": "Axes3D", "props": {"length": [3.5, 3.5, 1.5], "labels": ["x", "y", "\\theta"]}}}
