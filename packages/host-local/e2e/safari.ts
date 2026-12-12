@@ -587,12 +587,24 @@ async function prepareSimulator(
       "true",
     ]);
   }
-  try {
-    await run("xcrun", ["simctl", "openurl", udid, url], { timeout: 90_000 });
-  } catch (e) {
-    log(
-      `openurl failed, which a settling device may do: ${(e as Error).message.split("\n")[0]}`,
-    );
+  // safaridriver finds a simulator's Safari only once it runs: with none,
+  // its session times out "waiting for its RWIApplication" (seen
+  // 2026-12-12, after openurl failed on a fresh boot). So openurl is
+  // tried until Safari runs, up to 3 times, a failure being no failure.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await run("xcrun", ["simctl", "openurl", udid, url], {
+        timeout: 90_000,
+      });
+    } catch (e) {
+      log(
+        `openurl attempt ${attempt} failed, which a settling device may do: ${(e as Error).message.split("\n")[0]}`,
+      );
+    }
+    if (await safariRuns(udid, 20_000)) {
+      break;
+    }
+    log(`Safari isn't running on ${udid} after openurl attempt ${attempt}`);
   }
   return {
     booted,
@@ -604,6 +616,29 @@ async function prepareSimulator(
       await run("xcrun", ["simctl", "shutdown", udid], { timeout: 60_000 });
     },
   };
+}
+
+/** Whether the simulator's Safari is running, within `timeout` ms. */
+async function safariRuns(udid: string, timeout: number): Promise<boolean> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    try {
+      const { stdout } = await run(
+        "xcrun",
+        ["simctl", "spawn", udid, "launchctl", "list"],
+        { timeout: 30_000 },
+      );
+      if (stdout.includes("com.apple.mobilesafari")) {
+        return true;
+      }
+    } catch {
+      // Not answering yet.
+    }
+    if (Date.now() > deadline) {
+      return false;
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
 }
 
 /**

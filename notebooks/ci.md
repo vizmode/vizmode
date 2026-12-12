@@ -555,7 +555,8 @@ The owner ran `sudo safaridriver --enable` on this Mac, so real Safari could be 
 - `startDriver` runs `safaridriver -p <a free port>` and waits for `/status` to say ready.
 - `Session`: create, navigate, execute, find, click, actions (a touch `tap` and `swipe`), screenshot, window rect, minimize, delete, and `until` (polls a script until it returns something).
 - `withSafari(target, use)` always deletes the session, stops safaridriver and shuts down a simulator it booted, in a `finally`. If the process ends first, an exit and signal hook kills the driver's pid and shuts the simulator down. Only pids it started are signalled; a simulator already booted is used as it is and left booted.
-- For an iPad it boots the simulator and waits out `bootstatus -b`, up to 3 attempts with a shutdown between (the boot is retried, never a test), writes Web Inspector's `RemoteAutomationEnabled` and `IsEnabled`, and runs `simctl openurl` on the story's own address, allowed to fail. Then a session by `safari:deviceUDID`.
+- For an iPad it boots the simulator and waits out `bootstatus -b`, up to 3 attempts with a shutdown between (the boot is retried, never a test), writes Web Inspector's `RemoteAutomationEnabled` and `IsEnabled`, and runs `simctl openurl` on the story's own address until Safari's process runs (`launchctl list` in the simulator), up to 3 times, a failed openurl being no failure. Then a session by `safari:deviceUDID`, in 2–10 s here.
+- Why it waits for Safari: once here `openurl` failed on a fresh boot, Safari never started, and the session timed out after about 60 s "waiting for its RWIApplication", the failure #169 saw on the runner. The issue's recipe slept 30 s instead.
 - `node packages/host-local/e2e/safari.ts boot` boots the iPad for CI and prints its id for `VIZMODE_E2E_SIM_UDID`.
 - `launch.ts`'s rule, that tests never launch an installed browser, now names this as its one exception.
 
@@ -570,7 +571,7 @@ The owner ran `sudo safaridriver --enable` on this Mac, so real Safari could be 
 
 **The open question: does a WebDriver touch swipe page the card as a finger does? No.** On iOS 26.5's simulator, in every run:
 - a touch action reaches the page as `pointerdown` and `touchstart` at the right point, and `pointermove` and `touchend` at the right points, but **every `pointerup` reports (0, 0)**. The card's swipe reads the lift from `pointerup` (`Chrome.tsx`), so a 160 px swipe either way measured dx ≈ −417, dy ≈ −527 and turned nothing;
-- a tap became a click at most once a session, and in most sessions never: `pointerdown`, `touchstart`, `pointerup` (0, 0), `touchend`, and no `mousedown` or `click`. So Next and Previous didn't turn by a WebDriver tap;
+- a tap became a click only now and then: 4 of the 12 taps on Next or Previous in 6 runs, with no pattern seen. The rest were `pointerdown`, `touchstart`, `pointerup` (0, 0), `touchend`, and no `mousedown` or `click`, so the card didn't turn;
 - WebDriver's element click on iOS sent only `pointerdown` and `touchstart`, with no lift; pointer type `mouse` sent the same touches;
 - no tap counted as a gesture for sound: Play pressed from within the tap's own `touchend` left the context suspended and nothing sounded.
 
@@ -585,6 +586,10 @@ So these are touches dispatched into the page, not UIKit touches, and they can't
 - the Mac sleeping and waking;
 - the original incident (no narration after a long idle; a reload didn't help, a new window did), never reproduced;
 - a real iPad's silent switch.
+
+**Local runs** (this Mac; each test file run as `pnpm test:file` under with-temp.ts; screenshots and `run.log` in the session scratchpad):
+- Desktop, on the committed code: 3 runs, 3 of 6 tests passed, one run whole (171 s; the #28 test takes about 125 s, the first about 15 s). Every failure was a click Safari never delivered, with `document.hasFocus()` false: the session's first Play twice, and once the real click after the minute hidden. Over the day's 15 desktop runs after the tests' own first mistakes were fixed, every failure was that, or, before the check was written, its symptom (a press and nothing after it); no assertion about the story failed. The first test passed in 11 of the 15, the #28 test, with its 30 s idle and its minute hidden for another app to take the front, in 3, those 3 runs passing whole.
+- iPad: 2 runs before the commit passed; of 2 on the committed code, one passed and one failed as above, `openurl` having failed; the 2 after the wait for Safari passed. 75–149 s each, the boot included (10–16 s here, the device long since migrated). The simulator was shut down after every run, passed or failed, and no safaridriver was left running.
 
 **The CI jobs** (`.github/workflows/nightly.yml`), nightly and by hand only, never on a push, with no secret and the keys set empty:
 - *Real Safari (macOS)*: `needs: e2e` with `if: !cancelled()`, so the browser lane's 3 macOS jobs finish first and the free plan's 5 concurrent macOS jobs aren't all taken at once; install, the viewer's build only, `sudo safaridriver --enable`, the tests (step limit 8 min, job 20 min); screenshots uploaded on failure.
