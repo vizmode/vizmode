@@ -296,10 +296,6 @@ void suite("forking a shared story on this computer", () => {
     });
     assert.equal(added.isError, false, added.text);
     assert.match(added.text, /committed b3/);
-    // Started over, nothing of the original is left to credit.
-    await call("scene_reset");
-    assert.equal((await recordOf(id)).forkedFrom, undefined);
-    assert.doesNotMatch((await call("scene_get")).text, /forked from/);
   });
 
   void test("a story of standard components alone copies without asking", async () => {

@@ -41,23 +41,30 @@ const BEAT = {
   ],
 };
 
-void suite("Drafting a beat at chosen words", () => {
-  void test("draws the beat as each word begins, then its end, and commits nothing", async () => {
+/** A draft that passed, and its id. */
+async function drafted(s: Session, beat: object): Promise<string> {
+  const r = await s.draft({ ...beat, draft: true });
+  assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+  const id = r.draft?.id;
+  assert.ok(id !== undefined);
+  return id;
+}
+
+void suite("Drawing a beat or a draft at chosen words", () => {
+  void test("scene_frame draws a draft as each word begins, then its end, and commits nothing", async () => {
     const s = await session();
-    const r = await s.draft({
-      ...BEAT,
-      draft: true,
-      at: ["stretch", "l2:closes"],
-    });
-    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-    assert.deepEqual(r.moments, ['"stretch"', '"l2:closes"', "its end"]);
+    const id = await drafted(s, BEAT);
+    const r = await s.frame({ beat: id, at: ["stretch", "l2:closes"] });
+    assert.match(
+      r.label,
+      /^draft d[0-9a-f]{6}: b1 as each of "stretch", "l2:closes" begins, then its end/,
+    );
+    assert.equal(r.labels?.length, 3);
     assert.ok(r.png.length > 1000);
     assert.equal(s.record.beats.length, 0);
-    assert.match(r.draft?.id ?? "", /^d[0-9a-f]{6}$/);
-    // One word is a list of one.
-    const one = await s.draft({ ...BEAT, draft: true, at: "stretch" });
-    assert.ok(one.ok);
-    assert.deepEqual(one.moments, ['"stretch"', "its end"]);
+    // One word is one picture, as of a committed beat.
+    const one = await s.frame({ beat: id, at: "stretch" });
+    assert.match(one.label, /^draft d[0-9a-f]{6}: b1 at "stretch" \(/);
   });
 
   void test("labels each picture with the line and word asked for, on lines with no audio, whatever the story's audience", async () => {
@@ -86,8 +93,8 @@ void suite("Drafting a beat at chosen words", () => {
         );
       }
       const asked = ["l4:drops", "l4:tail", "l2:entry", "l5:wins"];
-      const r = await s.draft({ ...beat, draft: true, at: asked });
-      assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+      const id = await drafted(s, beat);
+      const r = await s.frame({ beat: id, at: asked });
       assert.deepEqual(
         r.labels?.slice(0, asked.length).map((l) => l.split(" · ").slice(1)),
         [
@@ -101,7 +108,7 @@ void suite("Drafting a beat at chosen words", () => {
     }
   });
 
-  void test("draws each word where scene_frame's at and scene_film's from and to find it once committed, in a replacement after setup steps too", async () => {
+  void test("draws a draft's word where scene_frame's at and scene_film's from and to find it once committed, in a replacement after setup steps too", async () => {
     const lines = [
       "A leader takes every write and appends it to its log.",
       "Followers copy that log, entry by entry, in the same order.",
@@ -138,13 +145,8 @@ void suite("Drafting a beat at chosen words", () => {
       // b2 is committed once, then drafted again in its own place.
       assert.ok((await s.submit({ script: [{ say: "Hold." }] })).ok);
       assert.ok((await s.submit({ script: [{ say: "Then." }] })).ok);
-      const r = await s.draft({
-        ...beat,
-        draft: true,
-        replace: "b2",
-        at: asked,
-      });
-      assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
+      const id = await drafted(s, { ...beat, replace: "b2" });
+      const r = await s.frame({ beat: id, at: asked });
       const checked = r.labels!.slice(0, asked.length).map((l) => {
         const [t, line, word] = l.split(" · ");
         return { t: t!.replace(/ s$/, ""), line, word };
@@ -177,62 +179,42 @@ void suite("Drafting a beat at chosen words", () => {
     }
   });
 
-  void test("a word the narration lacks is a note naming it, and the sheet draws the rest", async () => {
+  void test("a word the narration lacks is refused naming it, as of a committed beat, and the draft is kept", async () => {
     const s = await session();
-    const r = await s.draft({
-      ...BEAT,
-      draft: true,
-      at: ["stretched", "closes"],
-    });
-    assert.ok(r.ok, r.ok ? "" : r.errors.join("\n"));
-    assert.deepEqual(r.moments, ['"closes"', "its end"]);
-    assert.match(
-      (r.notes ?? []).join("\n"),
-      /^at: .*"stretched".*; so the picture leaves "stretched" out$/m,
+    const id = await drafted(s, BEAT);
+    await assert.rejects(
+      s.frame({ beat: id, at: ["stretched", "closes"] }),
+      /stretched/,
     );
-    // With no word it can draw, the picture is the beat's end.
-    const none = await s.draft({ ...BEAT, draft: true, at: "stretched" });
-    assert.ok(none.ok);
-    assert.equal(none.moments, undefined);
-    assert.ok(none.png.length > 1000);
+    assert.ok((await s.frame({ beat: id, at: ["closes"] })).png.length > 1000);
   });
 
-  void test("at with sweep, or an at that is no word, is a note saying what it takes", async () => {
+  void test('several words with sweep, or none, are refused saying what it takes; a commit has no "at"', async () => {
     const s = await session();
-    const both = await s.draft({
-      ...BEAT,
-      draft: true,
-      at: "part",
-      sweep: { o: [0, 1] },
-    });
-    assert.ok(both.ok);
-    assert.deepEqual(both.moments, ['"part"', "its end"]);
-    assert.equal(both.sweep, undefined);
-    assert.match(
-      (both.notes ?? []).join("\n"),
-      /"at" and "sweep" each choose what the draft's picture draws, so it is drawn at the words and not swept; give one of them/,
+    const id = await drafted(s, BEAT);
+    await assert.rejects(
+      s.frame({ beat: id, at: ["part", "closes"], sweep: { o: [0, 1] } }),
+      /without "step" or "sweep"/,
     );
-    const bad = await s.draft({ ...BEAT, draft: true, at: [3] });
-    assert.ok(bad.ok);
-    assert.match(
-      (bad.notes ?? []).join("\n"),
-      /^at: a word of the beat's narration, as a step's "at" names it.*; got \[3\], so the picture is the beat's end alone$/m,
+    await assert.rejects(
+      s.frame({ beat: id, at: [] }),
+      /a list of 1 to 11 words/,
     );
     // A commit draws no picture, so it takes no "at" or "parts".
     const committed = await s.submit({ ...BEAT, at: "part" });
     assert.match(
       committed.ok ? "" : committed.errors.join("\n"),
-      /^at: draws a draft's picture, and a commit draws none/,
+      /unknown key "at".*"at" goes to scene_frame/,
     );
     assert.equal(s.record.beats.length, 0);
   });
 });
 
 void suite("Listing the parts a node draws", () => {
-  void test("a draft lists every keyed element of the nodes asked for, where the beat ends", async () => {
+  void test("a frame of a draft lists every keyed element of the nodes asked for, where the beat ends", async () => {
     const s = await session();
-    const r = await s.draft({ ...BEAT, draft: true, parts: "helix" });
-    assert.ok(r.ok);
+    const id = await drafted(s, BEAT);
+    const r = await s.frame({ beat: id, parts: ["helix"] });
     assert.match(r.parts ?? "", /^"helix" \(Helix\): its keyed elements/);
     assert.match(r.parts ?? "", /\n {2}r0 {2}at /);
     assert.match(r.parts ?? "", /\n {4}r0a {2}at /);

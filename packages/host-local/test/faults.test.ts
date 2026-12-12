@@ -16,7 +16,6 @@ import { McpServer } from "@modelcontextprotocol/server";
 import type { Host, SessionRecord, Sessions } from "@vizmode/core";
 import {
   DESCRIPTION_BUDGET,
-  RESET_FAILED,
   STACK_FRAME,
   Session,
   escaped,
@@ -207,7 +206,7 @@ void suite("a fault before a commit is said in words (#149)", () => {
     fails.when = () => true;
     const removed = await s.remove("b1");
     assert.ok(!removed.ok && removed.fault === true);
-    assert.deepEqual(removed.errors, [failedBefore("remove", true, "b1")]);
+    assert.deepEqual(removed.errors, [failedBefore("submit", true)]);
   });
 
   void test("every sentence is plain, and within the budget", () => {
@@ -217,7 +216,6 @@ void suite("a fault before a commit is said in words (#149)", () => {
       failedBefore("draft", false),
       failedBefore("remove", false, "b3"),
       failedBefore("remove", true, "b3"),
-      RESET_FAILED,
       escaped("scene_frame"),
       toModel(crash(), "drawing the frame", undefined),
     ];
@@ -428,7 +426,7 @@ void suite(
       assert.equal(s.record.named, undefined);
     });
 
-    void test("scene_beat and scene_reset say a save that failed in words", async () => {
+    void test("scene_beat says a save that failed in words, for a beat and for a removal", async () => {
       const { s, fails } = await failing();
       const server = new McpServer({ name: "vizmode", version: "0" });
       const sessions: Sessions = {
@@ -455,8 +453,8 @@ void suite(
       fails.when = () => false;
       assert.equal((await call("scene_beat", BEAT)).r.isError, undefined);
       fails.when = () => true;
-      const reset = await call("scene_reset");
-      assert.equal(reset.text, RESET_FAILED);
+      const removal = await call("scene_beat", { remove: "b1" });
+      assert.equal(removal.text, failedBefore("submit", true));
       assert.equal(s.record.beats.length, 1);
       await client.close();
     });

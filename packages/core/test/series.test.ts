@@ -232,26 +232,22 @@ void suite("story.series", () => {
     );
   });
 
-  void test("scene_series_change reorders only as a whole and adds the story at the end", async () => {
+  void test("scene_series_change reorders only as a whole", async () => {
     const k = memory({
       title: "Course",
       stories: [
         { session: "a", placedBy: "model" },
         { session: "b", placedBy: "model" },
+        { session: "c", placedBy: "model" },
       ],
     });
     const story = { id: "c", beats: 2, title: "Part c" };
-    const added = await seriesChange(k, story, {
+    const ordered = await seriesChange(k, story, {
       series: "Course",
-      add: true,
       order: ["c", "a", "b"],
     });
-    assert.equal(added.error, undefined, added.text);
-    assert.match(
-      added.text,
-      /^ok: This story joined "Course" at its end\. Put its stories in the order given\.$/m,
-    );
-    assert.match(added.text, /^1\. "Part c" · session c ← this story$/m);
+    assert.equal(ordered.error, undefined, ordered.text);
+    assert.match(ordered.text, /^ok: Put its stories in the order given\.$/m);
     const wrong = await seriesChange(k, story, {
       series: "Course",
       order: ["c", "a"],
@@ -285,7 +281,7 @@ void suite("story.series", () => {
     assert.equal(none.error, true);
     assert.match(
       none.text,
-      /^error: series: the user has no series called "Waves"; scene_series with nothing lists theirs, and scene_series_change with "add": true and a new title makes one with this story$/,
+      /^error: series: the user has no series called "Waves"; scene_series with nothing lists theirs, and scene_beat's \{"story": \{"series": "a new title"\}\} makes one with this story$/,
     );
     assert.equal(JSON.stringify(k.kept), before);
     for (const ask of [{}, { series: "Course" }]) {

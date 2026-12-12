@@ -1090,8 +1090,8 @@ export default component({
         async () => (await plays("b2")).length > 0,
       );
       const removed = await client.callTool({
-        name: "scene_remove_beat",
-        arguments: { beat: "b2" },
+        name: "scene_beat",
+        arguments: { remove: "b2" },
       });
       assert.equal(
         removed.isError ?? false,
@@ -1106,6 +1106,65 @@ export default component({
       assert.equal((await chapters()).length, 1);
       await page.waitForTimeout(300);
       assert.equal(await drawing(), fixed, "back at the end of b1");
+
+      // An opening put in front, and a turn moved: the window takes the
+      // story's order whole, and undo puts it back.
+      const opened = await client.callTool({
+        name: "scene_beat",
+        arguments: {
+          beats: [
+            {
+              id: "opening",
+              before: "b1",
+              script: [{ say: "Before anything, an opening." }],
+            },
+            {
+              id: "closing",
+              script: [{ say: "And a closing word." }],
+            },
+          ],
+        },
+      });
+      assert.equal(
+        opened.isError ?? false,
+        false,
+        JSON.stringify(opened.content),
+      );
+      await until("the window never took the new order", async () => {
+        const items = await chapters();
+        return (
+          items.length === 3 &&
+          /Before anything/.test(items[0]!) &&
+          /The fixed version/.test(items[1]!) &&
+          /closing word/.test(items[2]!)
+        );
+      });
+      const moved = await client.callTool({
+        name: "scene_beat",
+        arguments: { move: "closing", before: "opening" },
+      });
+      assert.equal(
+        moved.isError ?? false,
+        false,
+        JSON.stringify(moved.content),
+      );
+      await until("the window never took the move", async () => {
+        const items = await chapters();
+        return items.length === 3 && /closing word/.test(items[0]!);
+      });
+      const undone = await client.callTool({
+        name: "scene_beat",
+        arguments: { undo: true },
+      });
+      assert.equal(
+        undone.isError ?? false,
+        false,
+        JSON.stringify(undone.content),
+      );
+      await until("the window never took the undo", async () => {
+        const items = await chapters();
+        return items.length === 3 && /Before anything/.test(items[0]!);
+      });
       assert.deepEqual(errors, []);
       await page.screenshot({
         path: path.join(process.env.VIZMODE_E2E_OUT ?? home, "edit.png"),
@@ -2380,8 +2439,8 @@ export default component({
       );
 
       const removed = await live.client.callTool({
-        name: "scene_remove_beat",
-        arguments: { beat: "b2" },
+        name: "scene_beat",
+        arguments: { remove: "b2" },
       });
       assert.equal(removed.isError ?? false, false);
       await page.waitForFunction(

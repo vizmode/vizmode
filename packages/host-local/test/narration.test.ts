@@ -285,6 +285,54 @@ void suite("narration on request", () => {
     assert.equal(s.voice().missing, 0);
   });
 
+  void test("an inserted beat is a new beat, voiced by the switch as one appended is; a move or an undo voices nothing", async () => {
+    const tts = new Recorder();
+    const ledger = new Ledger(10_000);
+    const { s } = await open(tts, ledger);
+    for (const [id, say] of [
+      ["one", "First."],
+      ["two", "Second."],
+    ] as const) {
+      assert.ok((await s.submit({ id, script: [{ say }] })).ok);
+      await s.speech(id);
+    }
+    assert.deepEqual(tts.spoken, ["First.", "Second."]);
+    // On: an opening inserted before one is voiced at its commit.
+    assert.ok(
+      (
+        await s.submit({
+          id: "intro",
+          before: "one",
+          script: [{ say: "Opening." }],
+        })
+      ).ok,
+    );
+    await s.speech("intro");
+    assert.deepEqual(tts.spoken.slice(2), ["Opening."]);
+    // A move and an undo bring back or reorder what has its voice.
+    assert.ok((await s.submit({ move: "two", before: "one" })).ok);
+    assert.ok((await s.submit({ undo: true })).ok);
+    await settle();
+    assert.equal(tts.spoken.length, 3);
+    // Off: an inserted beat is captions only, as a new one is.
+    ledger.narrateNew = false;
+    assert.ok(
+      (
+        await s.submit({
+          id: "aside",
+          before: "two",
+          script: [{ say: "An aside." }],
+        })
+      ).ok,
+    );
+    await s.speech("aside");
+    assert.equal(tts.spoken.length, 3);
+    assert.equal(
+      s.record.beats.find((b) => b.id === "aside")!.lines[0]!.audio,
+      undefined,
+    );
+  });
+
   void test("the sandbox never voices: its lines keep that, and a request there voices nothing", async () => {
     const { s, told } = await open(null, undefined, { sandbox: true });
     await s.submit(BEAT);
