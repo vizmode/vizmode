@@ -17,7 +17,7 @@
 import type { RGBA } from "./color.ts";
 import { formatColor, onLight } from "./color.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
-import { isEmpty, multiply } from "./geometry.ts";
+import { isEmpty, multiply, settle } from "./geometry.ts";
 import type { Mark, MarkGradient, Stop } from "./mark.ts";
 import { meanColor, stopColor } from "./mark.ts";
 import type { Path } from "./path.ts";
@@ -231,10 +231,11 @@ export function effectToSvg(
     // Outward to a hundredth: resvg rounds a region out to whole pixels,
     // so where a unit is a pixel this draws as whole units did, and a
     // region of the frame enlarged, a unit many pixels, keeps its limits.
-    x0 = Math.floor(x0 * 100) / 100;
-    y0 = Math.floor(y0 * 100) / 100;
-    x1 = Math.ceil(x1 * 100) / 100;
-    y1 = Math.ceil(y1 * 100) / 100;
+    // Settled first, so a bound on a hundredth stays on it (#168).
+    x0 = Math.floor(settle(x0 * 100)) / 100;
+    y0 = Math.floor(settle(y0 * 100)) / 100;
+    x1 = Math.ceil(settle(x1 * 100)) / 100;
+    y1 = Math.ceil(settle(y1 * 100)) / 100;
     defs.push(
       `<filter id="${filter}" filterUnits="userSpaceOnUse" x="${x0}" y="${y0}" width="${round(x1 - x0)}" height="${round(y1 - y0)}">${filterBody(blur, glow, gainFor(glow, stroked && mark.fill === null ? sw : thickness(bounds) + sw))}</filter>`,
     );
@@ -326,19 +327,19 @@ function paint(
   const k = alphaScale(flat, gradient.stops);
   const g = name();
   const t = multiply(m, gradient.matrix);
-  const transform = `gradientTransform="matrix(${t.map(round6).join(" ")})"`;
+  const transform = `gradientTransform="matrix(${t.map(settle).join(" ")})"`;
   const stops = stopsSvg(gradient.stops, k, look);
   if (gradient.kind === "linear") {
     const [x1, y1] = gradient.from;
     const [x2, y2] = gradient.to;
     defs.push(
-      `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" ${transform} x1="${round6(x1)}" y1="${round6(y1)}" x2="${round6(x2)}" y2="${round6(y2)}">${stops}</linearGradient>`,
+      `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" ${transform} x1="${settle(x1)}" y1="${settle(y1)}" x2="${settle(x2)}" y2="${settle(y2)}">${stops}</linearGradient>`,
     );
   } else {
     const [cx, cy] = gradient.center;
     const [fx, fy] = gradient.focus;
     defs.push(
-      `<radialGradient id="${g}" gradientUnits="userSpaceOnUse" ${transform} cx="${round6(cx)}" cy="${round6(cy)}" r="${round6(gradient.radius)}" fx="${round6(fx)}" fy="${round6(fy)}">${stops}</radialGradient>`,
+      `<radialGradient id="${g}" gradientUnits="userSpaceOnUse" ${transform} cx="${settle(cx)}" cy="${settle(cy)}" r="${settle(gradient.radius)}" fx="${settle(fx)}" fy="${settle(fy)}">${stops}</radialGradient>`,
     );
   }
   return `url(#${g})`;
@@ -354,7 +355,7 @@ function stopsSvg(stops: readonly Stop[], k: number, look: Look): string {
   return stops
     .map((s) => {
       const a = Math.max(0, Math.min(1, s.color[3] * k));
-      return `<stop offset="${round6(s.offset)}" stop-color="${opaque(look.color(s.color))}"${a < 1 ? ` stop-opacity="${round(a)}"` : ""}/>`;
+      return `<stop offset="${settle(s.offset)}" stop-color="${opaque(look.color(s.color))}"${a < 1 ? ` stop-opacity="${round(a)}"` : ""}/>`;
     })
     .join("");
 }
@@ -430,8 +431,8 @@ function alongStroke(
     1,
     Math.min(
       MAX_PIECES,
-      Math.floor(total),
-      Math.max(MIN_PIECES, Math.round(total / PIECE)),
+      Math.floor(settle(total)),
+      Math.max(MIN_PIECES, Math.round(settle(total / PIECE))),
     ),
   );
   const join = `stroke-linejoin="${mark.join}"`;
@@ -504,10 +505,11 @@ function alongStroke(
   const b = pathBounds(path);
   const pad = sw / 2 + 4;
   const mask = name();
-  const x = Math.floor(b.x0 - pad);
-  const y = Math.floor(b.y0 - pad);
+  // Whole units, outward, settled first as a filter's region is.
+  const x = Math.floor(settle(b.x0 - pad));
+  const y = Math.floor(settle(b.y0 - pad));
   defs.push(
-    `<mask id="${mask}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${Math.ceil(b.x1 + pad) - x}" height="${Math.ceil(b.y1 + pad) - y}">${grays.join("")}</mask>`,
+    `<mask id="${mask}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${Math.ceil(settle(b.x1 + pad)) - x}" height="${Math.ceil(settle(b.y1 + pad)) - y}">${grays.join("")}</mask>`,
   );
   // WebKit masks the pieces of a masked group one by one, so their
   // overlaps would show twice as opaque, a stripe at every join, unless
@@ -722,9 +724,5 @@ function unit(x: number, y: number): Vec {
 }
 
 function round(v: number): number {
-  return Math.round(v * 100) / 100;
-}
-
-function round6(v: number): number {
-  return Math.round(v * 1e6) / 1e6;
+  return Math.round(settle(v) * 100) / 100;
 }

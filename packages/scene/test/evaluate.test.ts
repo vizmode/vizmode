@@ -1852,6 +1852,32 @@ void suite("evaluateScene", () => {
     );
   });
 
+  void test("depths equal but for a float's last bit draw as returned, on every machine", () => {
+    // 0.1 + 0.2 is a bit above 0.3. Which of such a pair a machine
+    // makes larger turns on its Math.sin (#168), so depth ties to a
+    // millionth, and the order returned decides.
+    const lib = new Map(STANDARD_COMPONENTS);
+    lib.set(
+      "Pair",
+      component({
+        props: z.object({ flip: z.boolean() }),
+        render: (p) => {
+          const pair = [
+            circle(0.5, { key: "a", depth: 0.3, fill: "red" }),
+            circle(0.5, { key: "b", depth: 0.1 + 0.2, fill: "blue" }),
+          ];
+          return p.flip ? pair.reverse() : pair;
+        },
+      }),
+    );
+    const order = (flip: boolean) =>
+      run(scene([{ id: "s", use: "Pair", props: { flip } }]), lib).marks.map(
+        (m) => m.key,
+      );
+    assert.deepEqual(order(false), ["s/a", "s/b"]);
+    assert.deepEqual(order(true), ["s/b", "s/a"]);
+  });
+
   void test("camera3d projects with perspective: nearer is larger, and turns with yaw", () => {
     const cam = camera3d({ yaw: 0, pitch: 0, dist: 10 });
     const close = cam.project([1, -2, 0]);
