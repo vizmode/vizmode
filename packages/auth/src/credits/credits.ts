@@ -11,7 +11,8 @@
  * are characters actually voiced, re-voicing included, exactly as
  * ElevenLabs bills them, at CHARS_PER_MINUTE characters a minute.
  *
- * Every change is an entry appended to the ledger, never one edited: a
+ * Every change is an entry appended to the ledger, never one edited,
+ * each linked to the one before by its hash (credits-chain.ts): a
  * month's free grant, a purchase, a spend, a refund, the maintainer's
  * grant of minutes, or minutes a promo code gave (redemption/), which
  * never expire unless the code says they do. What is left is the sum of the
@@ -173,6 +174,13 @@ interface EntryVal {
   readonly lot: string | null;
   /** For promo minutes that expire: when, in ms. */
   readonly expiresAt: number | null;
+  /**
+   * The hash of the entry before it, and its own (credits-chain.ts);
+   * null only on an entry from before the chain, until the migration
+   * that seals them has run.
+   */
+  readonly prevHash: string | null;
+  readonly hash: string | null;
 }
 
 /** Minutes a code gave that expire, as much as is left of them. */

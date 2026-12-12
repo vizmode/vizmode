@@ -19,6 +19,7 @@ import { after, before, suite, test } from "node:test";
 import { CHARS_PER_MINUTE } from "@vizmode/auth/usage";
 import type { BillingLink, CreditsView } from "@vizmode/site/billing";
 import { runReview } from "../scripts/review.ts";
+import type * as Audit from "@vizmode/auth/audit";
 import type { Stack } from "./stack.ts";
 import {
   AUTH,
@@ -494,7 +495,7 @@ void suite(
     before(async () => {
       s = await stack({
         speechKey: "a-key-the-network-guard-never-lets-out",
-        mcpVars: { VIZMODE_TTS: "" },
+        mcpVars: { VIZMODE_TTS: "", VIZMODE_REVIEW_TOKEN: TOKEN },
         authVars: {
           VIZMODE_FREE_MINUTES: "0",
           // Secrets, given as vars here: the same strings to the Worker.
@@ -730,6 +731,27 @@ void suite(
         customer: true,
       });
       assert.equal((await credits()).bought, PACK_CHARS);
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("the audit log holds every entry the ledgers wrote, chained, and verifies", async () => {
+      const r = await s.fetch(`${MCP}/review/audit`, {
+        headers: { authorization: `Bearer ${TOKEN}` },
+      });
+      assert.equal(r.status, 200);
+      const report = (await r.json()) as Audit.Report;
+      // Ada's three purchases, her refund, chargeback, restoral and
+      // fraud refund, each told to the directory as it was written.
+      assert.ok(report.log.rows >= 7, `${report.log.rows} rows`);
+      assert.deepEqual(report.log.broken, []);
+      assert.equal(report.bucket, false);
+      // Hers is open; any of Bob's closed with his account.
+      assert.equal(report.open.length, 1);
+      assert.equal(report.log.ledgers, report.open.length + report.log.closed);
+      assert.deepEqual(
+        report.discrepancies.filter((d) => d.source === "chain"),
+        [],
+      );
       assert.deepEqual(refused(s.server), []);
     });
   },

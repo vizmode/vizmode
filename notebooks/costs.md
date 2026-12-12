@@ -744,3 +744,108 @@ That one run checks what no test here can. It is the only check of everything be
 - **Events under Managed Payments:** whether early fraud warnings and dispute events are sent for its transactions, since Stripe handles fraud and disputes itself. Our handlers are harmless if they never come.
 - **The thin event's `related_object.type` strings** for v1 objects. We don't rely on them: the object's path comes from the event's type, and its own `object` field is checked.
 - **Pricing:** Managed Payments' fee (3.5% on top of processing, per the 2026-12-08 review) is still not in `model.py`. On the $10 pack that is 35¢ more, about 9.4% in all with Stripe's processing; on the $5 pack, about 12.4%.
+
+## A tamper-evident audit trail for billing (2026-12-12)
+
+By an agent, for #183: the owner asked (2026-12-08) for tamper-proof, immutable audit logs of billing actions. Billing is still off everywhere. No Cloudflare resource was made, and no request reached Stripe's or ElevenLabs' APIs; the tests fake both. Every page cited was read on 2026-12-12. **Verified** means the page says it, or our code or tests show it; **inferred** means my reading.
+
+### Decided before this work
+
+By the coordinator, from the issue: hash-chain the credit ledger; anchor the chain's head daily in a write-once R2 bucket, built but not made (the bucket is the owner's call); reconcile daily against Stripe and ElevenLabs, recording discrepancies and acting on none; `review audit` to verify and show it all.
+
+### What is chained, and how
+
+- **Every ledger entry** (`CreditEntry`): free grants, purchases, spends, refunds (a chargeback's take and an early fraud warning's included), restorals, the maintainer's grants and promo minutes. That is every change to anyone's minutes or money; there are no other kinds.
+- **The hash** (`src/credits/credits-chain.ts`): SHA-256 of a canonical encoding, a JSON array in fixed order of the encoding's version, the ledger's pseudonym, `seq`, `at`, `kind`, `pot`, `month`, `chars`, `cents`, `paymentIntent`, `note`, `lot`, `expiresAt` and `prevHash`. Integers, strings and nulls only, which JSON writes one way. The first entry links to 64 zeros.
+- **Appended in the same synchronous run** as whatever decided it (`CreditsSql.insertEntry` numbers the entry after the last and links it). WebCrypto's digest is asynchronous, and the ledger's operations never wait (credits-ops.ts's rule, so what they read is what they write against, and two appends can't both link to one entry). So SHA-256 is computed synchronously by `src/util/sha256.ts`, checked against Node's on every length from 0 to 260 bytes and on random text. A dependency (`@noble/hashes`) would have served too; 80 lines checked exhaustively against Node was the smaller surface for a Worker with one dependency.
+- **The pseudonym** (`ledgerOf`): SHA-256 of the person's id and the time of the ledger's first entry. It names no one outside their object, so the directory's copy and the anchor hold nothing personal. Its time makes an account deleted and made again under the same sign-in (the same person id) a new ledger whose chain begins again, not a closed ledger written to again.
+- **What a broken chain says** (verified by test/audit.test.ts):
+  - an entry changed is caught at itself ("changed");
+  - changed and hashed again, at the next ("it links to another entry than #3");
+  - deleted, at the next, naming the gap;
+  - reordered, at the first moved;
+  - the first entry removed, everywhere (the pseudonym changes);
+  - the last entries removed leave a shorter chain that verifies alone, and is caught against the directory's copy.
+
+### The migration
+
+`credits/0007-chain.sql` adds `prevHash` and `hash`. Then its step in code, `CreditsSql.sealChain`, hashes every entry already there in order, as if each had been appended so. It runs in the same synchronous run as the SQL and before the migration is recorded (`Migration.then`, new in `util/migrations.ts`), so the two commit together, once. The seal attests entries from then on, not before: what an entry said until it was sealed is whatever it said then. Production's ledgers hold free grants and the maintainer's grants, since billing never ran.
+
+### The directory's log
+
+Each PersonDomain tells the DirectoryDomain every entry the log doesn't hold yet (`AuditTold`, `AuditOps.tellLedger`), after each change that moves minutes or money: usage reported, a Stripe event applied, an early fraud warning, a code redeemed, a grant. A month's free grant, written when the minutes are first read, is told with the next of those. Telling never stops the change; a telling that fails is told with the next. Deleting an account tells the rest and then closes the ledger.
+
+- **The log** (`AuditLog`, `src/audit/`): every entry told, whole, under its pseudonym, in the order told, each row linked to the one before by its own hash (the row's place, the row before, the event, the ledger, the entry's number and hash, and when it was told).
+- **Checked as it comes:** an entry that doesn't hash to its hash, or doesn't link to the last one logged of its ledger, is logged as told and recorded as a discrepancy. One told again with another hash is not logged again, and is recorded.
+- **So a ledger rewritten whole,** every hash made again to match, verifies alone and disagrees with the log at the last entry the log holds of it (tested). Rewriting the log too breaks the log's own chain or, rehashed whole, disagrees with an anchor (tested).
+- **Retention, for the lawyer:** the log keeps a deleted account's money entries under a pseudonym nothing else links to a person once the account is gone. Keeping transaction records is usually what tax law asks; whether a pseudonymous ledger kept after erasure is right under the GDPR is the lawyer's question, not a hold.
+
+### The anchor, and the owner's step
+
+Once a day the log's head is written to `anchors/<day>.json` in an R2 bucket under a bucket lock (`AuditOps.anchor`): its row count and the last row's hash, with how many ledgers and entries it holds. It is a count and a hash, naming no one. The write is `If-None-Match: *`, so a second run the same day leaves the first; a locked object refuses it in any case. `review audit` reads every anchor back and checks that the row it names still has the hash it names.
+
+What R2's [bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/) page says (verified):
+- **What they do:** they "prevent the deletion and overwriting of objects in an R2 bucket for a specified period — or indefinitely"; "Once a rule update succeeds, changes to protected objects are blocked from that point on. This includes overwrites, deletes ...".
+- **How a refusal looks:** "A single-object S3 API request blocked by a bucket lock rule fails with HTTP `409` and the `ObjectLockedByBucketPolicy` error code ... The lock check runs before conditions on the object being written, such as `If-None-Match`". That is why the anchor looks again before calling a refused write a failure.
+- **What they don't do:** the page documents removing a rule (`wrangler r2 bucket lock remove`, or the dashboard). **A lock binds the Worker, which has no way to change rules, not the account's admins.** To hold against them too, the anchor hashes `review audit` prints would have to be kept somewhere else as well.
+
+**What the owner makes** (packages/auth/README.md, "Billing", step 8):
+- **The bucket:** `vizmode-audit-anchors`, default location.
+- **One lock rule:** named `anchors-ten-years`, prefix `anchors/`, age-based retention of **3,650 days** (`--retention-days 3650`).
+- **Why ten years:** an anchor is worth what the records it attests are worth, for as long as they must be kept. Accounting records are kept up to ten years in the strictest places we sell to (inferred: Germany's §147 AO and §257 HGB keep books ten years; the US IRS asks three to seven). An anchor names no one, so keeping it that long keeps nothing personal, and a year's anchors are 365 objects of about 250 bytes.
+- **Why age-based, not indefinite:** an indefinite rule never lets the anchors go; ten years is a decision that ends. An admin can remove either, so neither is stronger against one.
+- **Why the binding is commented out** in `wrangler.jsonc`, at the top level and in `env.production`: a deploy makes any bucket a binding names that the account lacks (vizmode-mcp's wrangler.jsonc says so of `vizmode-media`), and that one would have no lock. Uncomment both once the bucket and its rule exist (the deploy's checks compare the two lists), deploy, and run `review audit run --yes` for the first anchor.
+
+### Reconciliation
+
+The daily run (vizmode-mcp's `scheduled`, cron `17 3 * * *`, production only; or `review audit run --yes`) reconciles the day two days back, so the span compared around it is wholly past.
+
+**Stripe** (`AuditOps.reconcileWithStripe`, `audit-reconcile.ts`):
+- **Which API:** Managed Payments' transactions are the account's own, listed with the rest. [How Managed Payments works](https://docs.stripe.com/payments/managed-payments/how-it-works), "Reports" (verified): "View your Managed Payments transactions in the Dashboard alongside your other transactions, and filter them by transaction type. Access detailed records in the Dashboard or with the API." Its reports' `fee` "includes both Stripe fees and withheld tax"; the amount is gross, tax included, as the ledger counts it.
+- **The call:** [List all balance transactions](https://docs.stripe.com/api/balance_transactions/list) (verified): `GET /v1/balance_transactions` with `created` as an interval, at most 100 a page, newest first, `starting_after` for the next. `expand[]=data.source` gives each its charge, refund or dispute, and so its `payment_intent`.
+- **What counts:** by [reporting category](https://docs.stripe.com/reports/reporting-categories) (verified): `charge` (types `charge` and `payment`), `refund` (`refund` and `payment_refund`), `refund_failure`, `dispute`, `dispute_reversal`. Fees and the rest move no minutes.
+- **Matching:** every PaymentIntent touched on the day by either side is compared over the day and one either side, since a payment late on one day may be credited on the next: what was paid, refunded, and taken by a chargeback less what one won gave back. Each difference is a discrepancy naming the PaymentIntent; a run repeated records nothing twice.
+- **With billing off:** skipped, and said.
+- **The key:** reading balance transactions needs the restricted key's Balance read (README step 4, added). The permission's exact name is unverified, as the others' were.
+
+**ElevenLabs** (vizmode-mcp's `src/audit/audit-daily.ts`, which holds the key; `reconcileVoice` in vizmode-auth):
+- **The endpoint:** `GET /v1/usage/character-stats` with `metric=tts_characters`, `include_workspace_metrics=true`, `breakdown_type=none`, `aggregation_interval=day`, the window in ms from 00:00:00 to 23:59:59 ([reference](https://elevenlabs.io/docs/api-reference/legacy/usage/get), verified, including "To include the last day of the window, the timestamp should be at 23:59:59 of that day").
+- **It is deprecated** (verified, same page): "For self-serve workspaces, use /v1/workspace/analytics/query/usage-by-product-over-time instead". That one ([reference](https://elevenlabs.io/docs/api-reference/analytics/workspace/usage)) "Returns credit usage broken down by product type", in `columns` and `rows` whose names it doesn't document. Credits are deducted "at a plan-specific rate" (2026-12-08, above), and the ledger counts characters, so the deprecated endpoint is the one that answers what we can compare. If it stops answering, the run records "failed" with ElevenLabs' status, never a discrepancy; moving to the new one is then a change to that one function.
+- **The comparison:** characters billed that day against the ledger's spends written that day. They agree within 2% or 2,000 characters, whichever is more (`VOICE_TOLERANCE`): some voice is never a person's to spend (the curated studio's imports), and a spend is written when its story reports it, which can fall on the next day.
+
+### `review audit`
+
+`pnpm --filter @vizmode/mcp review audit [--log-only] [--json]`, and `review audit run --yes`, which makes the daily run now:
+- **The log,** verified row by row: each row in place, linked, and hashing to its hash; each entry hashing to its own and linked to its ledger's last; nothing after a close.
+- **Every person's own chain** against it, visited through Cloudflare's API as the census's backfill is (production only; `--log-only` skips it): breaks, disagreements with the log, entries not yet told, and ledgers the log holds open that no object holds.
+- **Every anchor** in the bucket, checked against the log, the latest shown; the latest daily runs; the discrepancies, the newest first.
+- **The exit:** 1 when anything fails to verify. Discrepancies are listed for the maintainer to judge and don't change it.
+
+### Tests
+
+None calls Stripe, ElevenLabs or Anthropic.
+
+| Suite | Result |
+|---|---|
+| vizmode-auth, all of it | 358 of 358, `test/audit.test.ts`'s 38 among them |
+| vizmode-mcp's `audit` (9) and `billing` (17, one new: the log of a whole billing run verifies, in workerd) tests | pass |
+| vizmode-mcp's `production`, `promo`, `account`, `census-counts`, `deletion` and `credit` tests | pass |
+| `pnpm check`, `pnpm lint` | clean |
+
+- **vizmode-auth's `test/audit.test.ts`:**
+  - SHA-256 against Node;
+  - the chain: append and verify, an entry changed, changed and rehashed, deleted, reordered, the first removed, a ledger made again;
+  - the migration: sealed as if appended, continued, run once, an empty ledger;
+  - the log: told once, forged entries recorded, a told entry changed, rows changed or removed, a close;
+  - a person's chain against the log: agrees, rewritten whole, last entries removed;
+  - the anchor, in a fake bucket that refuses overwrites both ways a lock can (null under `If-None-Match`, or a thrown 409): unbound, written, written again, a failed write, and anchors checked against a log rewritten or cut short;
+  - reconciliation with fixtures for both sides, and the daily run and report.
+- **vizmode-mcp's `test/audit.test.ts`:** the ElevenLabs request and its answers, from recorded bodies; the daily run; the CLI's output.
+
+### Not verified
+
+- **ElevenLabs:** that `metric=tts_characters` with `include_workspace_metrics=true` counts what the account is billed (characters, not credits); whether the time axis is in seconds or ms (both are read); whether production's key may read usage, if it is a key restricted to speech.
+- **Stripe:** the restricted key's permission for balance transactions, by name; that `expand[]=data.source` gives `payment_intent` on Managed Payments' `payment` transactions as on cards'; that Managed Payments' balance transactions are in USD, as its PaymentIntents are (one that isn't is recorded as a discrepancy).
+- **R2:** whether a Worker binding's `put` under a lock throws or answers null; the docs describe the S3 API, and the fake covers both.
+- **Production:** none of it has run there. The first deploy migrates each person's ledger as it wakes, sealing a handful of entries each. The log fills as people next spend, buy or are granted minutes, so until then `review audit` lists people's entries not yet told.
+- **A flake, not this change's:** vizmode-mcp's `census.test.ts` failed once ("a draft never shown leaves the counts") while `pnpm check` ran alongside it, and passed run again alone; it counts stories, not ledgers.

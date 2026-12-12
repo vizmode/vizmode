@@ -12,6 +12,13 @@ export interface Migration {
   readonly version: number;
   readonly name: string;
   readonly sql: string;
+  /**
+   * A step SQL alone cannot take, run right after the migration's SQL
+   * and before it is recorded as applied, in the same synchronous run,
+   * so the two commit together: a backfill that computes, as sealing
+   * the ledger's hash chain does (credits/credits-sql.ts).
+   */
+  readonly then?: (sql: SqlStorage) => void;
 }
 
 export function applyAspectMigrations(
@@ -34,6 +41,7 @@ export function applyAspectMigrations(
       continue;
     }
     sql.exec(m.sql);
+    m.then?.(sql);
     sql.exec(
       "INSERT INTO AspectMigration (aspect, version, name, appliedAt) " +
         "VALUES (?, ?, ?, ?)",

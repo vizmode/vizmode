@@ -10,6 +10,9 @@
  */
 
 import { DurableObject } from "cloudflare:workers";
+import type * as Audit from "../audit/audit.ts";
+import * as AuditOps from "../audit/audit-ops.ts";
+import * as AuditSql from "../audit/audit-sql.ts";
 import type { StripeEventSummary } from "../billing/billing.ts";
 import { billingOf } from "../billing/billing.ts";
 import * as BillingOps from "../billing/billing-ops.ts";
@@ -284,6 +287,7 @@ export class PersonDomain extends DurableObject<Env> {
     }
     await this.#forgetPromos(personId);
     await this.#tellCensus(true);
+    await this.#tellAudit(true);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.context = undefined;
@@ -330,6 +334,7 @@ export class PersonDomain extends DurableObject<Env> {
     }
     await this.#forgetPromos(context.entity.personId);
     await this.#tellCensus(true);
+    await this.#tellAudit(true);
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.context = undefined;
@@ -453,7 +458,59 @@ export class PersonDomain extends DurableObject<Env> {
       Date.now(),
     );
     await this.#tellCensus();
+    await this.#tellAudit();
     return applied;
+  }
+
+  // ---- The billing audit (audit/): the ledger told, by its pseudonym. ----
+
+  /** One telling at a time, since each reads what the last told. */
+  readonly #audit = new Serial();
+
+  /**
+   * Tells the directory's audit log every entry of the ledger it
+   * doesn't hold yet (audit.ts), in batches; with `closing`, as the
+   * account is deleted, then that the ledger ends. Never stops the
+   * change that wrote them: a telling that fails is told with the next
+   * one, and `review audit` counts what is untold.
+   */
+  async #tellAudit(closing = false): Promise<void> {
+    try {
+      await this.#audit.run(async () => {
+        const sql = this.ctx.storage.sql;
+        applyAspectMigrations(sql, migrations());
+        const log = directory(this.env);
+        await AuditOps.tellLedger(sql, (ledger, entries) =>
+          log.auditRecord(ledger, entries),
+        );
+        const ledger = CreditsSql.selectLedger(sql);
+        if (closing && ledger !== undefined) {
+          await log.auditClose(ledger);
+        }
+      });
+    } catch (err) {
+      console.error("vizmode-auth: the audit log was not told", err);
+    }
+  }
+
+  /**
+   * `review audit`'s visit: this object's own chain verified, and set
+   * against the last entry the log holds of it; null for an object that
+   * holds no ledger and of which the log holds nothing. Only reads.
+   */
+  async auditCheck(): Promise<Audit.PersonChecked | null> {
+    const sql = this.ctx.storage.sql;
+    if (initPersonDomain(this) === undefined && !CreditsSql.hasEntries(sql)) {
+      return null;
+    }
+    applyAspectMigrations(sql, migrations());
+    const ledger =
+      CreditsSql.selectLedger(sql) ?? AuditSql.selectTold(sql)?.ledger;
+    const logged =
+      ledger === undefined
+        ? null
+        : await directory(this.env).auditLedgerHead(ledger);
+    return AuditOps.checkPerson(sql, logged);
   }
 
   // ---- The census (census/): bare totals, never whose. ----
@@ -611,12 +668,14 @@ export class PersonDomain extends DurableObject<Env> {
     if (initPersonDomain(this) === undefined) {
       return refusal("signin");
     }
-    return RedemptionOps.redeem(
+    const redeemed = await RedemptionOps.redeem(
       { context: this.#billing(personId) },
       promoPort(this.env),
       { code, attempt },
       () => Date.now(),
     );
+    await this.#tellAudit();
+    return redeemed;
   }
 
   /**
@@ -668,19 +727,22 @@ export class PersonDomain extends DurableObject<Env> {
       if (config === null) {
         return "ignored";
       }
-      return BillingOps.earlyFraudWarning(
+      const warned = await BillingOps.earlyFraudWarning(
         { context },
         stripeApi(config.secretKey),
         event,
         () => crypto.randomUUID(),
         () => Date.now(),
       );
+      await this.#tellAudit();
+      return warned;
     }
     const applied = BillingOps.applyEvent({ context }, event, Date.now());
     const useId = event.ended?.promo ?? event.payment?.promo ?? null;
     if (useId !== null) {
       await RedemptionOps.tell({ context }, promoPort(this.env), useId);
     }
+    await this.#tellAudit();
     return applied;
   }
 
@@ -698,17 +760,18 @@ export class PersonDomain extends DurableObject<Env> {
   }
 
   /** The maintainer's grant of minutes, which never expire. */
-  grantMinutes(
+  async grantMinutes(
     personId: string,
     minutes: number,
     note: string | null,
-  ): Credits.View {
+  ): Promise<Credits.View> {
     CreditsOps.grant(
       { context: this.#usage(personId) },
       minutes,
       note,
       Date.now(),
     );
+    await this.#tellAudit();
     return this.creditsOf(personId);
   }
 
@@ -771,6 +834,7 @@ function migrations() {
     ...BillingSql.migrations,
     ...RedemptionSql.migrations,
     ...CensusSql.sentMigrations,
+    ...AuditSql.toldMigrations,
   ];
 }
 

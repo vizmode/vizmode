@@ -257,7 +257,7 @@ Billing is off until two secrets exist: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_
    - **Stripe's webhook addresses** are the only ones the route takes (`STRIPE_WEBHOOK_IPS` in `src/billing/billing-routes.ts`). Stripe announces a change seven days ahead on its API announce list (groups.google.com/a/lists.stripe.com/g/api-announce): subscribe the maintainer's address, and update the list when it says.
 4. **The secret key,** `STRIPE_SECRET_KEY`: a restricted key (`rk_…`). Production takes no other: with a full secret key (`sk_…`) billing stays off, and the Worker's log says why. Give it:
    - **Write:** Customers, Checkout Sessions, and Refunds (an early fraud warning refunds what is left unspent).
-   - **Read:** PaymentIntents, Charges, Disputes, and Radar's early fraud warnings, each the object a thin event is about, which grants reading those events too; Checkout Sessions (a discount code reads, and expires, a person's earlier Checkout); and Events, where the key's editor lists it.
+   - **Read:** PaymentIntents, Charges, Disputes, and Radar's early fraud warnings, each the object a thin event is about, which grants reading those events too; Checkout Sessions (a discount code reads, and expires, a person's earlier Checkout); and Events, where the key's editor lists it; and Balance, whose transactions the billing audit reconciles the ledger with every day (below).
    - **Rotate it,** and the destination's signing secret, once a year, or at once if either may have leaked (Stripe's "Best practices for managing secret API keys").
 5. **Keep both secrets** in `<private folder>`, beside the others and outside the repo, as `stripe-secret-key` and `stripe-webhook-secret`. Set them here:
 
@@ -268,5 +268,17 @@ pnpm exec wrangler secret put STRIPE_WEBHOOK_SECRET --env production  # from str
 
 6. **Deploy** with `pnpm --filter @vizmode/mcp deploy:production`. Its plan's "Billing:" line should say on.
 7. **Before live keys,** buy one pack end to end in the sandbox, as notebooks/costs.md's "Billing under Managed Payments" lists: the one check the tests can't make, since they fake Stripe's API.
+8. **The audit's bucket,** before real money flows. The billing audit (`src/audit/audit.ts`, #183) keeps every ledger entry in a hash-chained log and writes the log's head once a day to an R2 bucket under a bucket lock, where it can be neither overwritten nor deleted. Until the bucket is bound the audit runs without it and says so (`review audit`: "the AUDIT_ANCHORS bucket is not bound"). Make it, with a lock on `anchors/` for ten years (3,650 days), and check the rule:
+
+```sh
+pnpm exec wrangler r2 bucket create vizmode-audit-anchors
+pnpm exec wrangler r2 bucket lock add vizmode-audit-anchors --name anchors-ten-years --prefix anchors/ --retention-days 3650
+pnpm exec wrangler r2 bucket lock list vizmode-audit-anchors
+```
+
+- **Why ten years,** and why the owner's call: notebooks/costs.md, "A tamper-evident audit trail for billing". An anchor is a count and a hash, naming no one, so keeping it that long keeps nothing personal; and once written, nothing in the Worker can take it back.
+- **Then bind it:** uncomment `AUDIT_ANCHORS` in `wrangler.jsonc`, at the top level and in `env.production` (the deploy checks that both list the same bindings), and deploy. Never before the bucket exists: a deploy makes any bucket a binding names that the account lacks, and that one would have no lock.
+- **Then write the first anchor** and look: `pnpm --filter @vizmode/mcp review audit run --yes`, then `review audit`. The schedule writes one every day at 03:17 UTC after that (vizmode-mcp's `triggers.crons`).
+- **The lock binds the Worker, not the account:** anyone with R2 admin rights on the account can remove a lock rule (R2's bucket locks). To hold against that too, keep `review audit`'s anchor hashes somewhere else as well.
 
 **Trying it locally** in a sandbox: put a test key and the secret `stripe listen --forward-thin-to localhost:8788/stripe/webhook --thin-events "*"` prints in `.dev.vars`, and run `pnpm dev`. The tests need none of this: they sign thin notifications with a test secret and fake Stripe's API, events and objects alike (`test/billing.test.ts`, `test/credits.test.ts`, `test/usage.test.ts`, and vizmode-mcp's `test/billing.test.ts`, `test/promo.test.ts` and `e2e/credits.e2e.ts`).

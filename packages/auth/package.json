@@ -9,6 +9,7 @@
     "./service": "./src/service.ts",
     "./usage": "./src/usage/usage.ts",
     "./census": "./src/census/census.ts",
+    "./audit": "./src/audit/audit.ts",
     "./pricing": "./src/credits/credits.ts"
   },
   "scripts": {

@@ -65,6 +65,10 @@
  *       the census: bare totals of accounts, stories, series, usage and
  *       the queues, its backfill, and a count of people active lately
  *       (review-stats.ts), limited even for the maintainer
+ *   GET  /review/audit, POST /review/audit/people, POST /review/audit/run
+ *       the billing audit: the log verified, the anchors checked, the
+ *       discrepancies found, each person's chain against the log, and
+ *       the daily run on demand (review-audit.ts)
  *   GET  /review/feedback?state=new[&cursor=&limit=]
  *       one page of a state's feedback reports (new, acknowledged or
  *       escalated), oldest filed first, each with its content:
@@ -124,6 +128,7 @@ import { POSTERS_PATH, postersRoute } from "./review-posters.ts";
 import { PROMO_PATH, promoRoute } from "./review-promo.ts";
 import { SERIES_PATH, decideSeries, seriesRoute } from "./review-series.ts";
 import { STATS_PATH, statsRoute } from "./review-stats.ts";
+import { AUDIT_PATH, auditRoute } from "./review-audit.ts";
 import { authorized } from "./review-token.ts";
 import type { Upload } from "./review-upload.ts";
 import { MAX_UPLOAD_BYTES, UploadError, readUpload } from "./review-upload.ts";
@@ -685,6 +690,12 @@ export async function serve(env: Env, request: Request): Promise<Response> {
     url.pathname.startsWith(`${READS_PATH}/`)
   ) {
     return readsRoute(env, request, url.pathname);
+  }
+  if (
+    url.pathname === AUDIT_PATH ||
+    url.pathname.startsWith(`${AUDIT_PATH}/`)
+  ) {
+    return auditRoute(env, request, url);
   }
   if (
     url.pathname === STATS_PATH ||

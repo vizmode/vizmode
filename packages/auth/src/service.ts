@@ -17,6 +17,8 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { handleAuthorize } from "./authorize/authorize-routes.ts";
 import type { GrantProps } from "./authorize/authorize-routes.ts";
+import type * as Audit from "./audit/audit.ts";
+import * as AuditOps from "./audit/audit-ops.ts";
 import type { BillingLink } from "./billing/billing-ops.ts";
 import type { Activity, PeopleCensus, Visited } from "./census/census.ts";
 import * as CensusOps from "./census/census-ops.ts";
@@ -703,6 +705,40 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
         err instanceof Error ? err.message : String(err),
       );
     }
+  }
+
+  /**
+   * The billing audit (audit/audit.ts), through vizmode-mcp's review
+   * routes, which only the maintainer's token opens: the log verified,
+   * the anchors checked, and what reconciliation found.
+   */
+  async audit(): Promise<Audit.Report> {
+    this.#caller("vizmode-mcp");
+    return directory(this.env).auditReport();
+  }
+
+  /** One batch of `review audit`'s visit to people's objects, by their ids. */
+  async auditPeople(objects: string[]): Promise<Audit.Visited> {
+    this.#caller("vizmode-mcp");
+    try {
+      return await AuditOps.visitPeople(this.env, objects);
+    } catch (err) {
+      throw new HttpError(
+        400,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
+
+  /**
+   * The audit's daily run, from vizmode-mcp's schedule (or `review audit
+   * run`): today's anchor, and the day two days back reconciled with
+   * Stripe and with what ElevenLabs billed, which vizmode-mcp, holding
+   * the ElevenLabs key, reads and passes here.
+   */
+  async auditDaily(voice: Audit.VoiceBilled | null): Promise<Audit.Run[]> {
+    this.#caller("vizmode-mcp");
+    return directory(this.env).auditDaily(voice);
   }
 
   /**

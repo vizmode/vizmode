@@ -185,7 +185,43 @@ export interface StripeApi {
    * customer"). A customer already gone is no error.
    */
   deleteCustomer(customer: string): Promise<void>;
+  /**
+   * The balance transactions made in a span of time, from `from` up to
+   * `to` (ms), each with the PaymentIntent its source is of: what money
+   * moved, for the audit's reconciliation (audit/audit-reconcile.ts).
+   * Only reads.
+   */
+  balanceTransactions(from: number, to: number): Promise<Move[]>;
 }
+
+/**
+ * Money that moved in the Stripe account, as a balance transaction
+ * says it. Managed Payments' transactions are listed with the rest:
+ * "View your Managed Payments transactions in the Dashboard alongside
+ * your other transactions ... Access detailed records in the Dashboard
+ * or with the API" (docs.stripe.com/payments/managed-payments/
+ * how-it-works, "Reports").
+ */
+export interface Move {
+  /** `txn_…`. */
+  readonly id: string;
+  /**
+   * Its reporting category: `charge` (a payment, card or other),
+   * `refund`, `refund_failure`, `dispute`, `dispute_reversal`, `fee`,
+   * … (docs.stripe.com/reports/reporting-categories).
+   */
+  readonly category: string;
+  /** Signed, in the smallest unit of `currency`: a refund is negative. */
+  readonly amount: number;
+  readonly currency: string;
+  /** When, in ms. */
+  readonly created: number;
+  /** The PaymentIntent its charge, refund or dispute is of, if any. */
+  readonly paymentIntent: string | null;
+}
+
+/** The most pages of balance transactions one reconciliation reads. */
+const MOVE_PAGES = 100;
 
 /**
  * The product tax code each pack is sold under: "Artificial
@@ -445,5 +481,77 @@ export function stripeApi(
         throw err;
       }
     },
+    async balanceTransactions(from, to) {
+      // docs.stripe.com/api/balance_transactions/list: `created` as an
+      // interval, at most 100 a page, newest first, `starting_after`
+      // for the next page; each source expanded, for its PaymentIntent.
+      const moves: Move[] = [];
+      let after: string | null = null;
+      for (let page = 0; page < MOVE_PAGES; page++) {
+        const query = new URLSearchParams({
+          "created[gte]": String(Math.floor(from / 1000)),
+          "created[lt]": String(Math.floor(to / 1000)),
+          limit: "100",
+          "expand[]": "data.source",
+        });
+        if (after !== null) {
+          query.set("starting_after", after);
+        }
+        const got = await call(
+          "GET",
+          `/v1/balance_transactions?${query.toString()}`,
+          {},
+        );
+        const data = Array.isArray(got["data"])
+          ? (got["data"] as Record<string, unknown>[])
+          : [];
+        for (const t of data) {
+          moves.push(moveOf(t));
+        }
+        if (got["has_more"] !== true || data.length === 0) {
+          return moves;
+        }
+        after = moves[moves.length - 1]!.id;
+      }
+      throw new StripeError(
+        502,
+        `more than ${MOVE_PAGES * 100} balance transactions in one span`,
+        null,
+      );
+    },
+  };
+}
+
+/** A balance transaction as a Move; one that is not one is refused. */
+function moveOf(t: Record<string, unknown>): Move {
+  const { id, reporting_category, amount, currency, created } = t;
+  if (
+    typeof id !== "string" ||
+    typeof reporting_category !== "string" ||
+    !Number.isSafeInteger(amount) ||
+    typeof currency !== "string" ||
+    !Number.isSafeInteger(created)
+  ) {
+    throw new StripeError(502, "Stripe's balance transaction is not one", null);
+  }
+  const source = t["source"];
+  const intent =
+    typeof source === "object" && source !== null
+      ? (source as Record<string, unknown>)["payment_intent"]
+      : null;
+  return {
+    id,
+    category: reporting_category,
+    amount: amount as number,
+    currency,
+    created: (created as number) * 1000,
+    paymentIntent:
+      typeof intent === "string"
+        ? intent
+        : typeof intent === "object" &&
+            intent !== null &&
+            typeof (intent as Record<string, unknown>)["id"] === "string"
+          ? ((intent as Record<string, unknown>)["id"] as string)
+          : null,
   };
 }

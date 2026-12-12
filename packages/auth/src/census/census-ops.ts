@@ -59,7 +59,7 @@ export const VISIT_BATCH = 100;
 const OBJECT_ID = /^[0-9a-f]{64}$/;
 
 /** The objects a call names, checked: at most VISIT_BATCH ids. */
-function objectsOf(objects: unknown): string[] {
+export function objectsOf(objects: unknown): string[] {
   if (
     !Array.isArray(objects) ||
     objects.length > VISIT_BATCH ||
