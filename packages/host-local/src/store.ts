@@ -88,7 +88,7 @@ export async function forgetSession(
 /** The last pending event append, by session directory. */
 const APPENDS = new Map<string, Promise<void>>();
 
-/** The last pending save of the record, by session directory. */
+/** The last pending save, by session directory, or by file for the viewer's prefs. */
 const SAVES = new Map<string, Promise<void>>();
 
 export class FileStore implements SessionStore {
@@ -300,12 +300,26 @@ export class FilePrefs implements PrefsStore {
     }
   }
 
-  async save(prefs: ViewerPrefs): Promise<void> {
-    await fs.mkdir(path.dirname(this.#file), { recursive: true });
-    // Written whole then renamed, so another process never reads half.
-    const tmp = `${this.#file}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(prefs));
-    await fs.rename(tmp, this.#file);
+  /**
+   * Written whole then renamed, so another process never reads half; and
+   * in turn with this process's other saves of it, as a session's record
+   * is (SessionStore.save): two at once shared the temporary file, and
+   * one's rename took the other's away (ENOENT), as two views changing
+   * captions together did in the narration e2e.
+   */
+  save(prefs: ViewerPrefs): Promise<void> {
+    const write = async () => {
+      await fs.mkdir(path.dirname(this.#file), { recursive: true });
+      const tmp = `${this.#file}.${process.pid}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(prefs));
+      await fs.rename(tmp, this.#file);
+    };
+    const next = (SAVES.get(this.#file) ?? Promise.resolve()).then(
+      write,
+      write,
+    );
+    SAVES.set(this.#file, next);
+    return next;
   }
 }
 
