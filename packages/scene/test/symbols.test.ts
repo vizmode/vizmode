@@ -343,6 +343,22 @@ void suite("shaping symbols", () => {
     }
   });
 
+  void test("along a line, a run of blocks or box strokes joins with no seam: each reaches a hair past its cell (#218)", async () => {
+    const shaper = await shaperReading();
+    for (const run of ["████", "────", "════", "▀▀▀▀", "⎯⎯⎯⎯"]) {
+      const inks = shaper.text(run, MONO).glyphs.map(ink);
+      for (let i = 1; i < inks.length; i++) {
+        const overlap = inks[i - 1]!.x1 - inks[i]!.x0;
+        // Overlapping, never meeting edge to edge, by at most a hair of
+        // the 1-unit em.
+        assert.ok(overlap > 1e-6 && overlap <= 0.05, `${run}: ${overlap}`);
+      }
+    }
+    // A letter's cell is untouched.
+    const letters = shaper.text("ab", MONO).glyphs.map((g) => g.cell!);
+    assert.ok(Math.abs(letters[0]![1] - letters[1]![0]) < 1e-9);
+  });
+
   void test("in Code, joining pieces stacked on lines raise no overlap", async () => {
     const shaper = await shaperReading();
     const frame = evaluateScene(

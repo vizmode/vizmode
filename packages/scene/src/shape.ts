@@ -108,6 +108,18 @@ const JOINS_ACROSS: readonly CodeRange[] = [
 const JOINS_ALONG: readonly CodeRange[] = [[0x23af, 0x23af]];
 
 /**
+ * In monospaced text, the pieces whose strokes run to both sides of
+ * their cell, so neighbors on a line join: ⎯, box drawing's strokes
+ * and the blocks. Each reaches JOIN_OVERLAP of its cell past each side,
+ * as a piece joining across lines reaches past its row, so a run of ─
+ * or █ shows no seam where its cells meet (#218).
+ */
+const SPANS_ITS_CELL: readonly CodeRange[] = [
+  [0x23af, 0x23af],
+  [0x2500, 0x259f],
+];
+
+/**
  * How far a piece that joins across lines reaches past its row, of the
  * row, above and below, so stacked pieces overlap rather than meet at a
  * seam the antialiasing shows.
@@ -745,6 +757,26 @@ export class Shaper {
             const dy = fit.middle * (1 - s);
             fx = (x) => s * x + dx;
             fy = (y) => s * y + dy;
+          }
+        }
+        if (
+          o.font === "mono" &&
+          cp !== undefined &&
+          inRanges(SPANS_ITS_CELL, cp)
+        ) {
+          // A hair past each side of its cell, about the cell's middle,
+          // where its ink runs to the cell's edge and stops there, as █'s
+          // does; a stroke the face already draws past it (─) and one
+          // that never reaches it (│) are left as drawn.
+          const cell = fit === undefined ? glyph.advanceWidth : fit.cell;
+          const c =
+            fit === undefined ? pos.xOffset + glyph.advanceWidth / 2 : cell / 2;
+          const inCell = fx;
+          const reach = Math.max(c - inCell(minX), inCell(maxX) - c);
+          const wanted = (cell / 2) * (1 + 2 * JOIN_OVERLAP);
+          if (reach >= (cell / 2) * (1 - 2 * JOIN_OVERLAP) && reach < wanted) {
+            const s = wanted / reach;
+            fx = (x) => c + s * (inCell(x) - c);
           }
         }
         if (across) {
