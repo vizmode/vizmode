@@ -18,10 +18,14 @@
  *   made in the Worker (testWeb), within N ms;
  * - `public-alarm-ms:N`: the PublicDomain's alarm waits N ms once it has
  *   worked out when it runs next, so a request comes in while it runs.
+ * - `voice-hold`: each line waits to be said while the media bucket holds
+ *   VOICE_HOLD_KEY, so a test keeps a story being narrated for as long
+ *   as its checks take, whatever the load, and then lets it go.
  */
 
 import type { Speech, TTSProvider } from "@vizmode/core/hosted";
 import type { Env } from "../cloudflare.ts";
+import { VOICE_HOLD_KEY } from "./voice-hold.ts";
 
 type Guarded = Pick<Env, "VIZMODE_NO_NETWORK" | "VIZMODE_TEST_FAULTS">;
 
@@ -71,6 +75,18 @@ export function slowTestVoice(ms: number): TTSProvider {
     speak: async (text, context) => {
       await new Promise((r) => setTimeout(r, ms));
       return testVoice.speak(text, context);
+    },
+  };
+}
+
+/** `voice`, each line waiting to be said while VOICE_HOLD_KEY is there. */
+export function heldVoice(voice: TTSProvider, media: R2Bucket): TTSProvider {
+  return {
+    speak: async (text, context) => {
+      while ((await media.head(VOICE_HOLD_KEY)) !== null) {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return voice.speak(text, context);
     },
   };
 }

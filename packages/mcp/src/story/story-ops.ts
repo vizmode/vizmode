@@ -193,7 +193,7 @@ function prefsOf(context: Story.Context): PrefsStore {
  */
 let speechQueue: SpeechQueue | undefined;
 function ttsOf(env: Env): TTSProvider | null {
-  const voice: TTSProvider | null =
+  const said: TTSProvider | null =
     TestFaults.testFault(env, "test-voice") !== undefined
       ? TestFaults.testCount(env, "voice-ms") === undefined
         ? TestFaults.testVoice
@@ -209,6 +209,10 @@ function ttsOf(env: Env): TTSProvider | null {
             // left.
             echo: false,
           });
+  const voice =
+    said !== null && TestFaults.testFault(env, "voice-hold") !== undefined
+      ? TestFaults.heldVoice(said, env.media)
+      : said;
   if (voice === null) {
     return null;
   }
