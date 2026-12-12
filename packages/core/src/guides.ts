@@ -626,6 +626,13 @@ Scale lays stages along one bar, each as long as the values it spans, with a mar
   {"animate": "cook", "to": 6.4, "at": "set", "over": "line"}
 A tracker that lights each stage once reached (seed, root, shoot, leaf) is the same with "lit": "reached". A stage too narrow for its label, an hour among a day, has its label moved down a row on a leader, so give every stage its label. Give each stage a "color" for a ramp, such as yellow to red; "numbers": true writes the edge values, with "unit".
 
+ERAS ON A CONTINUOUS VALUE
+Geologic periods, dynasties and epochs are a Scale too. It runs the way its values do: "from": 541 with each "to" smaller puts 541 million years ago at the left and today at the right; years run up. A stage's own "from" leaves a gap before it. "row": 1 sets a stage on a bar over row 0, eras over periods, and the stage under the marker lights in every row. With rows, each label stands inside its band when it fits; row 0's others hang below on leaders, and a row above has no such room, so put the finer stages in row 0. "readout": true writes the marker's value with "unit" over its pointer, "year" as 1046 BCE. Drive "value" with a param and everything follows it:
+  {"params": {"t": {"value": 541, "min": 0, "max": 541}}}
+  {"add": {"id": "geo", "use": "Scale", "props": {"from": 541, "stages": [{"label": "Cambrian", "to": 485}, {"label": "Ordovician", "to": 444}, …, {"label": "Quaternary", "to": 0}, {"label": "Paleozoic", "to": 252, "row": 1}, {"label": "Mesozoic", "to": 66, "row": 1}, {"label": "Cenozoic", "to": 0, "row": 1}], "value": {"$": "t"}, "readout": true, "unit": " Ma", "width": 14}}}
+  {"animate": "t", "to": 0, "at": "Cambrian", "over": "line", "ease": "linear"}
+"geo.s3", or a stage's "name", is a part for focus, pulse and Callouts; "geo.marker" is the marker.
+
 A HISTORY, ONE DATE AT A TIME
 Timeline puts dated events on an axis to scale, labels alternating above and below. With "current", the events up to it show, earlier ones dimmed, and one set a beat advances it:
   {"add": {"id": "history", "use": "Timeline", "props": {"events": [{"date": -1500, "label": "water clocks"}, {"date": 1283, "label": "tower clocks"}, {"date": 1656, "label": "pendulum clocks"}, {"date": 1927, "label": "quartz"}], "breaks": [[-1350, 1150]], "current": 1}}}
