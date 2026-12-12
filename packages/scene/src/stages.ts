@@ -70,7 +70,7 @@ function tint(color: string, strength: number): string {
 }
 
 /** The light tone of a palette hue, for text in that hue. */
-function light(color: string): string {
+export function light(color: string): string {
   return PALETTE[`${color}-light`] === undefined ? color : `${color}-light`;
 }
 
@@ -307,6 +307,11 @@ interface ChecklistLayout {
   readonly rows: readonly ChecklistRow[];
   readonly width: number;
   readonly height: number;
+  /**
+   * The narrowest the steps can be, wrapped at every space they have:
+   * no step's text wraps narrower than its longest word.
+   */
+  readonly least: number;
   /** The radius of a step's number badge. */
   readonly r: number;
   readonly numberSize: number;
@@ -316,6 +321,45 @@ interface ChecklistLayout {
 }
 
 const CHECKLIST_RESERVED = ["highlight"];
+
+function stepText(step: ChecklistProps["steps"][number]): string {
+  return typeof step === "string" ? step : step.text;
+}
+
+/** How wide a step's longest word is set: its text wraps no narrower. */
+function longestWord(text: string, size: number, ctx: RenderContext): number {
+  return Math.max(
+    0,
+    ...text
+      .split(/\s+/)
+      .filter((w) => w !== "")
+      .map((w) => boxWidth(ctx.measure(label(w, { size })))),
+  );
+}
+
+/**
+ * Cells sharing `room` equally, except that none is narrower than its
+ * floor: a cell that needs more takes it, and the others share what is
+ * left equally. Where the floors alone need more than the room, each
+ * cell is its floor.
+ */
+function shareCells(room: number, floors: readonly number[]): number[] {
+  const wide = new Set<number>();
+  for (;;) {
+    const spent = [...wide].reduce((s, i) => s + floors[i]!, 0);
+    const free = floors.length - wide.size;
+    const even = free === 0 ? 0 : (room - spent) / free;
+    const more = floors
+      .map((_, i) => i)
+      .filter((i) => !wide.has(i) && floors[i]! > even + 1e-9);
+    if (more.length === 0) {
+      return floors.map((f, i) => (wide.has(i) ? f : even));
+    }
+    for (const i of more) {
+      wide.add(i);
+    }
+  }
+}
 
 /**
  * The rows, top to bottom: a badge for the step's number in a column
@@ -344,12 +388,20 @@ function checklistLayout(
     return rundownLayout(p, ctx, names, r, numberSize);
   }
   const indent = 2 * r + p.size * 0.6;
+  const least =
+    indent +
+    Math.max(...p.steps.map((s) => longestWord(stepText(s), p.size, ctx)));
+  // A width narrower than the longest word would leave it hanging past
+  // the rows' edge: the rows widen to hold it.
+  const given = p.width === undefined ? undefined : Math.max(p.width, least);
   const maxWidth =
-    p.width === undefined ? undefined : Math.max(p.size * 2, p.width - indent);
+    given === undefined
+      ? undefined
+      : Math.max(p.size * 2, given - indent) + 1e-6;
   const line = boxHeight(ctx.measure(label("1", { size: p.size })));
   const mid = Math.max(r, line / 2);
   const texts = p.steps.map((step) => {
-    const el = label(typeof step === "string" ? step : step.text, {
+    const el = label(stepText(step), {
       key: "text",
       size: p.size,
       align: "left",
@@ -358,7 +410,7 @@ function checklistLayout(
     return { el, box: ctx.measure(el) };
   });
   const width =
-    p.width ?? indent + Math.max(...texts.map((t) => boxWidth(t.box)));
+    given ?? indent + Math.max(...texts.map((t) => boxWidth(t.box)));
   let top = 0;
   const placed = texts.map(({ el, box }, i) => {
     const down = mid - line / 2;
@@ -388,6 +440,7 @@ function checklistLayout(
     })),
     width,
     height,
+    least,
     r,
     numberSize,
     padX: p.size * 0.45,
@@ -400,7 +453,9 @@ function checklistLayout(
  * badge with its text beside it, the badges level, and the gap between
  * the highlight's reach at one step and at the next, so the highlight
  * never touches a neighbor. With a width, the steps share it equally,
- * their texts wrapping to fit, so the strip reads as even cells.
+ * their texts wrapping to fit, so the strip reads as even cells; a step
+ * whose longest word needs more takes it, and the others narrow to pay
+ * for it, so no text runs past its cell.
  */
 function rundownLayout(
   p: ChecklistProps,
@@ -414,25 +469,29 @@ function rundownLayout(
   const padX = p.size * 0.45;
   const padY = p.size * 0.3;
   const spacing = p.gap + 2 * padX;
-  const cell =
+  const floors = p.steps.map(
+    (s) => indent + longestWord(stepText(s), p.size, ctx),
+  );
+  const least = floors.reduce((s, w) => s + w, 0) + (n - 1) * spacing;
+  const cells =
     p.width === undefined
       ? undefined
-      : Math.max(indent + p.size * 2, (p.width - (n - 1) * spacing) / n);
-  const maxWidth =
-    cell === undefined ? undefined : Math.max(p.size * 2, cell - indent);
+      : shareCells(p.width - (n - 1) * spacing, floors);
   const line = boxHeight(ctx.measure(label("1", { size: p.size })));
   const mid = Math.max(r, line / 2);
   const down = mid - line / 2;
-  const texts = p.steps.map((step) => {
-    const el = label(typeof step === "string" ? step : step.text, {
+  const texts = p.steps.map((step, i) => {
+    const el = label(stepText(step), {
       key: "text",
       size: p.size,
       align: "left",
-      ...(maxWidth === undefined ? {} : { maxWidth }),
+      ...(cells === undefined ? {} : { maxWidth: cells[i]! - indent + 1e-6 }),
     });
     return { el, box: ctx.measure(el) };
   });
-  const widths = texts.map(({ box }) => cell ?? indent + boxWidth(box));
+  const widths = texts.map(
+    ({ box }, i) => cells?.[i] ?? indent + boxWidth(box),
+  );
   const heights = texts.map(({ box }) =>
     Math.max(2 * r, down + boxHeight(box)),
   );
@@ -457,12 +516,12 @@ function rundownLayout(
     left += w + spacing;
     return row;
   });
-  return { rows, width, height, r, numberSize, padX, padY };
+  return { rows, width, height, least, r, numberSize, padX, padY };
 }
 
 export const Checklist = component({
   describe:
-    'Numbered steps, as in a how-to, with the step under way highlighted and a check on each step done, all set by one number. "current" is the step under way (1 is the first, 0 before any, one past the last when all are done). Set "current" to move on: the highlight slides to the next row while the check draws in. The numbers sit in badges of one width, so they line up. Each step is a part, s1, s2, … (or its "name"), so "list.s3" can be focused, pulsed or connected to; a step may be "text" or {"text", "name"}. "width" wraps long steps. "direction": "row" runs the steps across in one strip, as a rundown or an agenda does, the highlight sliding along it; with a "width", they share it in equal cells.',
+    'Numbered steps, as in a how-to, with the step under way highlighted and a check on each step done, all set by one number. "current" is the step under way (1 is the first, 0 before any, one past the last when all are done). Set "current" to move on: the highlight slides to the next row while the check draws in. The numbers sit in badges of one width, so they line up. Each step is a part, s1, s2, … (or its "name"), so "list.s3" can be focused, pulsed or connected to; a step may be "text" or {"text", "name"}. "width" wraps long steps. "direction": "row" runs the steps across in one strip, as a rundown or an agenda does, the highlight sliding along it; with a "width", they share it in equal cells, a cell widening where its longest word needs it.',
   props: checklistProps,
   arrivals: (props) => arrivalNames(props, "steps", "s"),
   render: (p, ctx) => {
@@ -482,12 +541,30 @@ export const Checklist = component({
         "steps",
       );
     }
-    if (g.width + 2 * g.padX > ROOM_WIDTH) {
+    const wide = g.width + 2 * g.padX;
+    if (wide > ROOM_WIDTH) {
+      // Wrapping helps only down to the longest words; past them, only
+      // a smaller size does. Everything across but the gaps grows with
+      // the size.
+      const gaps = p.direction === "row" ? (n - 1) * p.gap : 0;
+      const words = g.least + 2 * g.padX;
+      const size =
+        Math.floor(
+          p.size * ((ROOM_WIDTH - 0.1 - gaps) / (words - gaps)) * 100,
+        ) / 100;
+      const across = (s: number) => round(ROOM_WIDTH - 2 * s * 0.45 - 0.1);
       ctx.warn(
-        p.direction === "row"
-          ? `its ${n} steps run ${round(g.width + 2 * g.padX)} wide, more than the frame's ${round(ROOM_WIDTH)}; give "width": ${round(ROOM_WIDTH - 2 * g.padX - 0.1)} to share it out and wrap the steps, shorten them, or give a smaller "size"`
-          : `it is ${round(g.width + 2 * g.padX)} wide, more than the frame's ${round(ROOM_WIDTH)}; give a "width" to wrap the longest steps`,
-        "steps",
+        words > ROOM_WIDTH - 0.1
+          ? `its ${n} steps ${wide - words < 0.01 ? `need ${round(wide)} across, more than the frame's ${round(ROOM_WIDTH)}, even wrapped at every space` : `run ${round(wide)} wide, more than the frame's ${round(ROOM_WIDTH)}, and wrapped at every space they still need ${round(words)}`}, as their longest words do not wrap; give "size": ${size} with "width": ${across(size)}, shorten the steps${p.direction === "row" ? ', or run them down in a column ("direction": "column")' : ""}`
+          : p.direction === "row"
+            ? `its ${n} steps run ${round(wide)} wide, more than the frame's ${round(ROOM_WIDTH)}; give "width": ${across(p.size)} to share it out and wrap the steps, shorten them, or give a smaller "size"`
+            : `it is ${round(wide)} wide, more than the frame's ${round(ROOM_WIDTH)}; give a "width" to wrap the longest steps`,
+        p.width === undefined ? "steps" : "width",
+      );
+    } else if (p.width !== undefined && g.least > p.width + 1e-6) {
+      ctx.warn(
+        `"width" is ${round(p.width)}, but its steps' longest words, which do not wrap, need ${round(Math.ceil(g.least * 100) / 100)}, so it is drawn that wide; give "width": ${round(Math.ceil(g.least * 100) / 100)} or more, shorten the steps, or give a smaller "size"`,
+        "width",
       );
     }
     const accent = p.color;
@@ -586,6 +663,13 @@ const stageSchema = z.union([
     label: z.string(),
     /** The value where this stage ends; one past the last stage's end by default. */
     to: z.number().optional(),
+    /**
+     * The value where it starts, leaving a gap after the stage before it
+     * in its row; where that one ends by default.
+     */
+    from: z.number().optional(),
+    /** Its row: 0, the bar the marker stands on, and 1, 2, … above it. */
+    row: z.number().int().min(0).max(4).optional(),
     color: colorSchema.optional(),
     name: nameSchema.optional(),
   }),
@@ -594,12 +678,17 @@ const stageSchema = z.union([
 const scaleProps = z.object({
   stages: z.array(stageSchema).min(1),
   value: z.number().optional(),
-  from: z.number().default(0),
+  /** Where the scale starts; the first stage's own "from", or 0. */
+  from: z.number().optional(),
   lit: z.enum(["current", "reached"]).default("current"),
   label: z.string().optional(),
+  /** The marker's value written by it: true, or "year" for BCE and CE. */
+  readout: z.union([z.boolean(), z.literal("year")]).default(false),
   width: z.number().positive().default(9),
-  thickness: z.number().positive().default(0.34),
-  size: z.number().positive().default(0.3),
+  /** The bar's thickness: 0.34, or 0.5 with rows, which hold their labels. */
+  thickness: z.number().positive().optional(),
+  /** The labels' size: 0.3, or 0.26 with rows, inside their bands. */
+  size: z.number().positive().optional(),
   color: colorSchema.default("teal"),
   marker: colorSchema.default("ink"),
   numbers: z.boolean().default(false),
@@ -617,134 +706,297 @@ const POINTER_GAP = 0.05;
 /** Room kept between two stage labels side by side. */
 const LABEL_APART = 0.16;
 
+/** Between one row of stages and the next above it. */
+const ROW_GAP = 0.06;
+
+/** Room kept each side of a label inside its stage's band. */
+const INSIDE_PAD = 0.08;
+
+/** A stage where it falls on the scale, in the scale's values. */
+interface Placed {
+  readonly label: string;
+  readonly row: number;
+  readonly start: number;
+  readonly end: number;
+  readonly color: string;
+}
+
+/**
+ * The stages along the scale: each from where the stage before it in
+ * its row ends, or its own "from", to its "to". The scale runs the way
+ * its values do: down from "from" when the first "to" given is below
+ * where its stage starts, as millions of years ago run to today, and up
+ * otherwise. `start` is its value at the left end and `end` at the right.
+ */
+function scaleAxis(p: ScaleProps): {
+  stages: Placed[];
+  start: number;
+  end: number;
+  dir: 1 | -1;
+  rows: number;
+} {
+  const objects = p.stages.map((stage) =>
+    typeof stage === "string" ? { label: stage } : stage,
+  );
+  const start = p.from ?? objects[0]!.from ?? 0;
+  const first = objects.find((s) => s.to !== undefined);
+  const dir: 1 | -1 =
+    first !== undefined && first.to! < (first.from ?? start) ? -1 : 1;
+  const last = new Map<number, { end: number; label: string }>();
+  const stages = objects.map((s, i): Placed => {
+    const row = s.row ?? 0;
+    const prev = last.get(row);
+    const after = prev?.end ?? start;
+    const from = s.from ?? after;
+    if (s.from !== undefined && dir * (from - after) < -1e-9) {
+      throw new RenderError(
+        prev === undefined
+          ? `stage "${s.label}" starts at ${formatNumber(from)}, before the scale's start, "from": ${formatNumber(start)}; give the scale "from": ${formatNumber(from)}, or start the stage later`
+          : `stage "${s.label}" starts at ${formatNumber(from)}, inside "${prev.label}", which runs to ${formatNumber(prev.end)} in the same row; start it where that one ends or later, or give it another "row"`,
+        `stages[${i}].from`,
+      );
+    }
+    const end = s.to ?? from + dir;
+    if (!(dir * (end - from) > 0)) {
+      const before =
+        s.from !== undefined
+          ? `its own "from", ${formatNumber(from)}`
+          : prev === undefined
+            ? `the scale's start, "from": ${formatNumber(start)}`
+            : `where "${prev.label}" ends, ${formatNumber(prev.end)}`;
+      const order =
+        dir > 0
+          ? 'each "to" larger than the one before'
+          : `each "to" smaller than the one before, since the scale runs down from ${formatNumber(start)}`;
+      throw new RenderError(
+        `stage "${s.label}" ends at ${formatNumber(end)}, which is not past ${before}; list the stages in order, ${order}`,
+        `stages[${i}].to`,
+      );
+    }
+    last.set(row, { end, label: s.label });
+    return {
+      label: s.label,
+      row,
+      start: from,
+      end,
+      color: s.color ?? p.color,
+    };
+  });
+  const ends = stages.map((s) => s.end);
+  const rows = Math.max(...stages.map((s) => s.row)) + 1;
+  for (let r = 0; r < rows; r++) {
+    if (!stages.some((s) => s.row === r)) {
+      const i = stages.findIndex((s) => s.row > r);
+      throw new RenderError(
+        `stage "${stages[i]!.label}" is in row ${stages[i]!.row}, but no stage is in row ${r}; number the rows from 0, the bar the marker stands on, with none left empty`,
+        `stages[${i}].row`,
+      );
+    }
+  }
+  return {
+    stages,
+    start,
+    end: dir > 0 ? Math.max(...ends) : Math.min(...ends),
+    dir,
+    rows,
+  };
+}
+
 interface ScaleLayout {
   readonly names: readonly string[];
-  readonly labels: readonly string[];
-  readonly colors: readonly string[];
-  /** Each stage's edges, in the scale's values, from its start to its end. */
-  readonly edges: readonly number[];
-  /** The same edges across the drawing. */
-  readonly xs: readonly number[];
+  readonly stages: readonly Placed[];
+  /** The scale's values at its left and right ends. */
+  readonly start: number;
+  readonly end: number;
+  /** Each stage's ends across the drawing. */
+  readonly x0s: readonly number[];
+  readonly x1s: readonly number[];
   readonly x: (v: number) => number;
+  /** The middle of each row of bands, from row 0 up. */
+  readonly rowY: (row: number) => number;
+  readonly thickness: number;
+  /** The labels' size. */
+  readonly size: number;
+  /** The top of the highest row's bands. */
+  readonly top: number;
+  /** Whether stages sit in rows, their labels inside their bands. */
+  readonly rowed: boolean;
   readonly texts: readonly TextElement[];
   /**
    * For each label moved out from under a stage too narrow to hold it,
    * the leader that runs to it from its stage; none for the others.
    */
   readonly leaders: readonly (readonly Vec[] | undefined)[];
+  /** The labels in rows above the first that their stages cannot hold. */
+  readonly hidden: readonly number[];
+  /** The labels that stand inside their bands. */
+  readonly inside: readonly number[];
+  /** Whether the bands are too thin to hold a label at all. */
+  readonly thin: boolean;
   /** How wide the moved labels' row is, when wider than the scale. */
   readonly overflow?: number;
   readonly numbers: readonly TextElement[];
   readonly markerLabel: TextElement | null;
+  /** How tall the marker's readout of its value stands. */
+  readonly readoutHeight: number;
   readonly bounds: Box;
 }
 
 /**
  * The stages laid along the bar, each as wide as the values it spans,
  * so a reading lands where it belongs however uneven the stages; their
- * labels under them, and the numbers at their edges between the two.
+ * labels under them, or inside them when the stages sit in rows, and
+ * the numbers at their edges below the bar.
  */
 function scaleLayout(p: ScaleProps, ctx: RenderContext): ScaleLayout {
-  const names = namesOf(p.stages, "s", "stages", SCALE_RESERVED);
-  const edges = [p.from];
-  p.stages.forEach((stage, i) => {
-    const last = edges[edges.length - 1]!;
-    const to = typeof stage === "string" ? undefined : stage.to;
-    const end = to ?? last + 1;
-    if (!(end > last)) {
-      const before =
-        i === 0
-          ? `the scale's start, "from": ${formatNumber(p.from)}`
-          : `where "${labelOf(p.stages[i - 1]!)}" ends, ${formatNumber(last)}`;
-      throw new RenderError(
-        `stage "${labelOf(stage)}" ends at ${formatNumber(end)}, which is not past ${before}; list the stages in order, each "to" larger than the one before`,
-        `stages[${i}].to`,
-      );
-    }
-    edges.push(end);
-  });
-  const lo = edges[0]!;
-  const hi = edges[edges.length - 1]!;
+  const axis = scaleAxis(p);
+  const names = namesOf(
+    p.stages,
+    "s",
+    "stages",
+    axis.rows > 1 ? [...SCALE_RESERVED, "labels"] : SCALE_RESERVED,
+  );
+  const { stages } = axis;
+  const lo = axis.start;
+  const hi = axis.end;
+  const rowed = axis.rows > 1;
+  const thickness = p.thickness ?? (rowed ? 0.5 : 0.34);
+  const size = p.size ?? (rowed ? 0.26 : 0.3);
   const x = (v: number) => -p.width / 2 + ((v - lo) / (hi - lo)) * p.width;
-  const xs = edges.map(x);
-  const half = p.thickness / 2;
+  const x0s = stages.map((s) => x(s.start));
+  const x1s = stages.map((s) => x(s.end));
+  const half = thickness / 2;
+  const rowY = (row: number) => row * (thickness + ROW_GAP);
+  const top = rowY(axis.rows - 1) + half;
   let below = -half - 0.12;
-  const numbers: TextElement[] = [];
+  let numbers: TextElement[] = [];
   if (p.numbers) {
-    const size = p.size * 0.82;
-    edges.forEach((v, i) => {
-      numbers.push(
-        topAt(
-          label(`${formatNumber(v)}${p.unit}`, {
-            key: `n${i}`,
-            size,
-            align: "center",
-          }),
-          xs[i]!,
-          below,
-          ctx,
-        ),
-      );
+    const small = size * 0.82;
+    const edges: number[] = [];
+    for (const v of stages.flatMap((s) => [s.start, s.end])) {
+      if (!edges.includes(v)) {
+        edges.push(v);
+      }
+    }
+    edges.sort((a, b) => axis.dir * (a - b));
+    // Each edge's value under it, but for one that would meet the one
+    // kept before it: the scale's two ends are kept over the rest.
+    const placed = edges.map((v, i) =>
+      topAt(
+        label(`${formatNumber(v)}${p.unit}`, {
+          key: `n${i}`,
+          size: small,
+          align: "center",
+        }),
+        x(v),
+        below,
+        ctx,
+      ),
+    );
+    const span = placed.map((el) => {
+      const b = ctx.measure(el);
+      return [b.x0, b.x1] as const;
     });
-    below -= boxHeight(ctx.measure(label("0", { size }))) + 0.04;
+    const kept: number[] = [];
+    placed.forEach((_, i) => {
+      while (kept.length > 0) {
+        const j = kept[kept.length - 1]!;
+        if (span[i]![0] >= span[j]![1] + 0.08) {
+          break;
+        }
+        if (i < placed.length - 1 || j === 0) {
+          return;
+        }
+        kept.pop();
+      }
+      kept.push(i);
+    });
+    numbers.push(...kept.map((i) => placed[i]!));
+    below -= boxHeight(ctx.measure(label("0", { size: small }))) + 0.04;
   }
-  const mids = p.stages.map((_, i) => (xs[i]! + xs[i + 1]!) / 2);
-  let texts = p.stages.map((stage, i) =>
+  const mids = stages.map((_, i) => (x0s[i]! + x1s[i]!) / 2);
+  let texts = stages.map((stage, i) =>
     topAt(
-      label(labelOf(stage), { key: "label", size: p.size, align: "center" }),
+      label(stage.label, { key: "label", size, align: "center" }),
       mids[i]!,
       below,
       ctx,
     ),
   );
-  // A label that would run into its neighbor's, its stage too narrow
-  // to hold it, moves down a row, clear of the labels that stay, spread
-  // along that row in the stages' order, and a leader runs to it from
-  // its stage. So a stage only a hair wide still says what it is. Of two
-  // labels that meet, the one that overhangs its stage more moves; one
-  // that only reaches a little past its stage, or past the scale's end,
-  // into room no other label wants, stays. A stage left unlabeled on
-  // purpose, with "", takes no room and gets no leader to nothing. A
-  // label that stays clears the leaders dropping past it from the row.
   const widths = texts.map((t) => boxWidth(ctx.measure(t)));
-  const overhang = (i: number) => widths[i]! - (xs[i + 1]! - xs[i]!);
-  const labeled = p.stages.flatMap((stage, i) =>
-    labelOf(stage).trim() === "" ? [] : [i],
+  const labeled = stages.flatMap((stage, i) =>
+    stage.label.trim() === "" ? [] : [i],
   );
-  let staying = labeled;
-  for (;;) {
-    const k = staying.findIndex(
-      (i, n) =>
-        n + 1 < staying.length &&
-        mids[i]! + widths[i]! / 2 + LABEL_APART >
-          mids[staying[n + 1]!]! - widths[staying[n + 1]!]! / 2,
+  let narrow: number[];
+  const hidden: number[] = [];
+  const inside: number[] = [];
+  let thin = false;
+  if (rowed) {
+    // In rows, a label stands inside its stage's band when it fits. One
+    // in row 0 that does not is set below the bar on a leader, as a
+    // single bar's labels are; one in a row above has no room clear of
+    // the bands, and is left out, with a warning.
+    const tall = boxHeight(ctx.measure(texts[0]));
+    const fits = (i: number) =>
+      widths[i]! + 2 * INSIDE_PAD <= x1s[i]! - x0s[i]! &&
+      tall <= thickness - 0.06;
+    thin = tall > thickness - 0.06;
+    texts = texts.map((t, i) =>
+      fits(i) ? topAt(t, mids[i]!, rowY(stages[i]!.row) + tall / 2, ctx) : t,
     );
-    const moved = labeled.filter((i) => !staying.includes(i));
-    const crossed = staying.find((i) =>
-      moved.some(
-        (j) => Math.abs(mids[j]! - mids[i]!) < widths[i]! / 2 + LABEL_APART / 2,
-      ),
-    );
-    if (k < 0 && crossed === undefined) {
-      break;
+    inside.push(...labeled.filter(fits));
+    narrow = labeled.filter((i) => !fits(i) && stages[i]!.row === 0);
+    hidden.push(...labeled.filter((i) => !fits(i) && stages[i]!.row > 0));
+  } else {
+    // A label that would run into its neighbor's, its stage too narrow
+    // to hold it, moves down a row, clear of the labels that stay, spread
+    // along that row in the stages' order, and a leader runs to it from
+    // its stage. So a stage only a hair wide still says what it is. Of
+    // two labels that meet, the one that overhangs its stage more moves;
+    // one that only reaches a little past its stage, or past the scale's
+    // end, into room no other label wants, stays. A stage left unlabeled
+    // on purpose, with "", takes no room and gets no leader to nothing. A
+    // label that stays clears the leaders dropping past it from the row.
+    const overhang = (i: number) => widths[i]! - (x1s[i]! - x0s[i]!);
+    let staying = labeled;
+    for (;;) {
+      const k = staying.findIndex(
+        (i, n) =>
+          n + 1 < staying.length &&
+          mids[i]! + widths[i]! / 2 + LABEL_APART >
+            mids[staying[n + 1]!]! - widths[staying[n + 1]!]! / 2,
+      );
+      const moved = labeled.filter((i) => !staying.includes(i));
+      const crossed = staying.find((i) =>
+        moved.some(
+          (j) =>
+            Math.abs(mids[j]! - mids[i]!) < widths[i]! / 2 + LABEL_APART / 2,
+        ),
+      );
+      if (k < 0 && crossed === undefined) {
+        break;
+      }
+      const [a, b] =
+        k < 0 ? [crossed!, crossed!] : [staying[k]!, staying[k + 1]!];
+      const moves = overhang(b) > overhang(a) ? b : a;
+      staying = staying.filter((i) => i !== moves);
     }
-    const [a, b] =
-      k < 0 ? [crossed!, crossed!] : [staying[k]!, staying[k + 1]!];
-    const moves = overhang(b) > overhang(a) ? b : a;
-    staying = staying.filter((i) => i !== moves);
+    narrow = labeled.filter((i) => !staying.includes(i));
   }
-  const narrow = p.stages.flatMap((stage, i) =>
-    labelOf(stage).trim() !== "" && !staying.includes(i) ? [i] : [],
-  );
-  const leaders: (Vec[] | undefined)[] = p.stages.map(() => undefined);
+  const leaders: (Vec[] | undefined)[] = stages.map(() => undefined);
   const across =
     narrow.reduce((sum, i) => sum + widths[i]!, 0) +
     LABEL_APART * Math.max(0, narrow.length - 1);
   if (narrow.length > 0) {
     const tall = boxHeight(ctx.measure(texts[0]));
     // With every label moved there is no row of them to clear.
-    const row =
-      narrow.length === p.stages.length ? below - 0.25 : below - tall - 0.3;
+    // Under rows, the labels hang further down, so the leaders fanning
+    // out to them from neighboring stages slope apart.
+    const row = rowed
+      ? below - 0.45
+      : narrow.length === stages.length
+        ? below - 0.25
+        : below - tall - 0.3;
     const centers = spreadRow(
       narrow.map((i) => mids[i]!),
       narrow.map((i) => widths[i]!),
@@ -759,21 +1011,33 @@ function scaleLayout(p: ScaleProps, ctx: RenderContext): ScaleLayout {
     narrow.forEach((i, k) => {
       const from: Vec = [mids[i]!, -half - 0.04];
       const to: Vec = [centers[k]!, row + 0.05];
-      const knee: Vec = [mids[i]!, Math.max(to[1] + 0.1, below - tall)];
+      const knee: Vec = [
+        mids[i]!,
+        rowed
+          ? p.numbers
+            ? below
+            : from[1] - 0.08
+          : Math.max(to[1] + 0.1, below - tall),
+      ];
       leaders[i] =
         Math.abs(to[0] - from[0]) < 0.02 || knee[1] >= from[1]
           ? [from, to]
           : [from, knee, to];
     });
   }
-  const colors = p.stages.map((stage) =>
-    typeof stage === "string" ? p.color : (stage.color ?? p.color),
-  );
+  // A number a leader drops through is left out, rather than struck.
+  numbers = numbers.filter((el) => {
+    const b = ctx.measure(el);
+    return !leaders.some(
+      (l) =>
+        l !== undefined && l[0]![0] >= b.x0 - 0.04 && l[0]![0] <= b.x1 + 0.04,
+    );
+  });
   let markerLabel: TextElement | null = null;
   if (p.value !== undefined && p.label !== undefined) {
     const el = label(p.label, {
       key: "label",
-      size: p.size,
+      size,
       weight: "semibold",
       align: "center",
       valign: "bottom",
@@ -781,48 +1045,63 @@ function scaleLayout(p: ScaleProps, ctx: RenderContext): ScaleLayout {
     });
     markerLabel = el;
   }
+  const readoutHeight =
+    p.value !== undefined && p.readout !== false
+      ? boxHeight(ctx.measure(label("0", { size: size * 0.9 })))
+      : 0;
   let bounds: Box = {
     x0: -p.width / 2,
     y0: -half,
     x1: p.width / 2,
-    y1: half,
+    y1: top,
   };
   // A placed element's measure is where it stands.
   for (const el of [...texts, ...numbers]) {
     bounds = union(bounds, ctx.measure(el));
   }
   for (const l of leaders) {
-    for (const [x, y] of l ?? []) {
-      bounds = union(bounds, { x0: x, y0: y, x1: x, y1: y });
+    for (const [lx, ly] of l ?? []) {
+      bounds = union(bounds, { x0: lx, y0: ly, x1: lx, y1: ly });
     }
   }
   if (p.value !== undefined) {
     // Room for the pointer and its label wherever the marker goes, so
     // the box holds still as it moves.
-    const top =
-      half +
+    const room =
+      top +
       POINTER_GAP +
       POINTER +
-      (markerLabel === null ? 0 : 0.08 + boxHeight(ctx.measure(markerLabel)));
+      (markerLabel === null ? 0 : 0.08 + boxHeight(ctx.measure(markerLabel))) +
+      (readoutHeight === 0 ? 0 : 0.08 + readoutHeight);
     bounds = union(bounds, {
       x0: bounds.x0,
       y0: bounds.y0,
       x1: bounds.x1,
-      y1: top,
+      y1: room,
     });
   }
   return {
     names,
-    labels: p.stages.map(labelOf),
-    colors,
-    edges,
-    xs,
+    stages,
+    start: lo,
+    end: hi,
+    x0s,
+    x1s,
     x,
+    rowY,
+    thickness,
+    size,
+    top,
+    rowed,
     texts,
     leaders,
+    hidden,
+    inside,
+    thin,
     ...(across > p.width + 1e-9 ? { overflow: across } : {}),
     numbers,
     markerLabel,
+    readoutHeight,
     bounds,
   };
 }
@@ -892,29 +1171,45 @@ function spreadRow(
   return out;
 }
 
-function labelOf(stage: z.infer<typeof stageSchema>): string {
-  return typeof stage === "string" ? stage : stage.label;
+/**
+ * The marker's value as its readout writes it: to the digits the
+ * scale's length warrants, fixed, so the figures hold still as it runs,
+ * with the unit; or, as a "year", 1046 BCE and 618 CE.
+ */
+function readoutText(p: ScaleProps, v: number, lo: number, hi: number): string {
+  const range = Math.abs(hi - lo);
+  const digits =
+    range > 0 ? Math.min(3, Math.max(0, 2 - Math.floor(Math.log10(range)))) : 0;
+  if (p.readout === "year") {
+    const y = Math.round(v);
+    const era = Math.min(lo, hi) < 0;
+    return y < 0 ? `${-y} BCE${p.unit}` : `${y}${era ? " CE" : ""}${p.unit}`;
+  }
+  const text = v.toFixed(digits);
+  return `${/^-0(\.0*)?$/.test(text) ? text.slice(1) : text}${p.unit}`;
 }
 
 export const Scale = component({
   describe:
-    'Stages along one bar, such as runny → glossy → just set → dry, with a marker that rides along them at "value", lighting the stage it is in. A stage is a label or {"label", "to"?, "color"?, "name"?}: "to" is the value where it ends, so stages of uneven length take uneven widths (each spans 1 by default, from "from"), and "value" may read a param to move the marker. "lit": "reached" lights every stage the value has reached, as a tracker does: seed, root, shoot, leaf. "label" names the marker; "numbers": true writes the values at the edges, with "unit". Each stage is a part, s1, s2, … (or its "name"); the marker is the anchor @node.marker.',
+    'Stages along one bar, such as runny → glossy → just set → dry, with a marker that rides along them at "value", lighting the stage it is in. A stage is a label or {"label", "to"?, "from"?, "row"?, "color"?, "name"?}: "to" is the value where it ends, so stages of uneven length take uneven widths (each spans 1 by default, from "from"), and "value" may read a param to move the marker. The scale runs the way its values do: from 541 down to 0 when the first "to" is below "from", as millions of years ago run to today. A stage\'s own "from" leaves a gap before it; "row": 1 sets it on a bar above row 0, as eras over periods, labels inside their bands. "lit": "reached" lights every stage the value has reached, as a tracker does: seed, root, shoot, leaf. "label" names the marker, "readout": true writes its value ("year" for BCE and CE); "numbers": true writes the values at the edges, with "unit". Each stage is a part, s1, s2, … (or its "name"); "marker" is the marker, its anchor @node.marker.',
   props: scaleProps,
   render: (p, ctx) => {
     const g = scaleLayout(p, ctx);
-    const n = g.names.length;
-    const half = p.thickness / 2;
-    const lo = g.edges[0]!;
-    const hi = g.edges[n]!;
+    const half = g.thickness / 2;
+    const lo = g.start;
+    const hi = g.end;
+    const least = Math.min(lo, hi);
+    const most = Math.max(lo, hi);
     let mx: number | undefined;
     if (p.value !== undefined) {
-      if (p.value < lo - 1e-9 || p.value > hi + 1e-9) {
+      if (p.value < least - 1e-9 || p.value > most + 1e-9) {
+        const before = (p.value - lo) * (hi - lo) < 0;
         ctx.warn(
-          `"value" is ${formatNumber(p.value)}, outside the scale's ${formatNumber(lo)} to ${formatNumber(hi)}, so the marker stops at its ${p.value < lo ? "start" : "end"}; widen the stages, or keep the value within them`,
+          `"value" is ${formatNumber(p.value)}, outside the scale's ${formatNumber(lo)} to ${formatNumber(hi)}, so the marker stops at its ${before ? "start" : "end"}; widen the stages, or keep the value within them`,
           "value",
         );
       }
-      mx = g.x(Math.min(hi, Math.max(lo, p.value)));
+      mx = g.x(Math.min(most, Math.max(least, p.value)));
     }
     if (g.overflow !== undefined) {
       ctx.warn(
@@ -922,29 +1217,67 @@ export const Scale = component({
         "stages",
       );
     }
+    if (g.hidden.length > 0) {
+      ctx.warn(
+        g.thin
+          ? `"thickness" ${formatNumber(g.thickness)} is too thin to hold labels of "size" ${formatNumber(g.size)} inside the bands of its rows, so the labels of the rows above row 0 are not drawn; give a larger "thickness", or a smaller "size"`
+          : `the labels ${g.hidden.map((i) => `"${g.stages[i]!.label}"`).join(", ")} do not fit inside their stages in the rows above row 0, where there is no room clear of the bands, so they are not drawn; shorten them, give a larger "width", or put the finer stages in row 0, whose labels that do not fit are set below the bar`,
+        "stages",
+      );
+    }
+    // Whether a stage meets another in its row at its start or its end.
+    const meets = (i: number, at: number) =>
+      g.stages.some(
+        (o, j) => j !== i && o.row === g.stages[i]!.row && o.end === at,
+      );
+    const meetsAfter = (i: number, at: number) =>
+      g.stages.some(
+        (o, j) => j !== i && o.row === g.stages[i]!.row && o.start === at,
+      );
     // How lit each stage is. Near an edge between stages the light
     // passes from one to the next over a short stretch of travel, so
     // a marker crossing it hands the light on rather than flicking it.
-    const fade = Math.min(
-      0.3,
-      ...g.xs.slice(1).map((v, i) => (v - g.xs[i]!) / 2),
-    );
-    const lit = g.names.map((_, i) => {
+    const fade = Math.min(0.3, ...g.x1s.map((v, i) => (v - g.x0s[i]!) / 2));
+    const lit = g.stages.map((s, i) => {
       if (mx === undefined) {
         return 1;
       }
-      const start = i === 0 ? 1 : clamp01((mx - g.xs[i]!) / fade + 0.5);
+      const first = s.start === lo;
+      const start = first ? 1 : clamp01((mx - g.x0s[i]!) / fade + 0.5);
       if (p.lit === "reached") {
-        return i === 0 ? 1 : clamp01((mx - g.xs[i]!) / fade + 1);
+        return first ? 1 : clamp01((mx - g.x0s[i]!) / fade + 1);
       }
-      const end = i === n - 1 ? 1 : clamp01((g.xs[i + 1]! - mx) / fade + 0.5);
+      const end = s.end === hi ? 1 : clamp01((g.x1s[i]! - mx) / fade + 0.5);
       return start * end;
     });
     const out: Element[] = [];
+    const texts: TextElement[] = [];
     const seam = Math.min(0.05, fade / 2);
     g.names.forEach((name, i) => {
-      const x0 = g.xs[i]! + (i === 0 ? 0 : seam / 2);
-      const x1 = g.xs[i + 1]! - (i === n - 1 ? 0 : seam / 2);
+      const s = g.stages[i]!;
+      const left = meets(i, s.start);
+      const right = meetsAfter(i, s.end);
+      const x0 = g.x0s[i]! + (left ? seam / 2 : 0);
+      const x1 = g.x1s[i]! - (right ? seam / 2 : 0);
+      const y = g.rowY(s.row);
+      // A label inside its band is dark on a lit band and light on an
+      // unlit one, which reads in both themes; one on the page is ink.
+      const fill = mix(tint(s.color, 0.32), s.color, lit[i]!);
+      // A label inside its band is dark on a lit band and light on an
+      // unlit one, which reads in both themes, haloed in the band's own
+      // color, so the marker's needle passes behind its letters; one on
+      // the page is ink.
+      texts.push(
+        g.hidden.includes(i)
+          ? { ...g.texts[i]!, color: "gray", opacity: 0 }
+          : g.inside.includes(i)
+            ? {
+                ...g.texts[i]!,
+                color: mix("gray-light", "background", lit[i]!),
+                halo: fill,
+              }
+            : { ...g.texts[i]!, color: mix("gray", "ink", lit[i]!) },
+      );
       out.push({
         kind: "group",
         key: name,
@@ -954,16 +1287,16 @@ export const Scale = component({
             key: "band",
             d: pill(
               x0,
-              -half,
+              y - half,
               x1,
-              half,
-              i === 0 ? half : 0,
-              i === n - 1 ? half : 0,
+              y + half,
+              left ? 0 : half,
+              right ? 0 : half,
             ),
-            fill: mix(tint(g.colors[i]!, 0.32), g.colors[i]!, lit[i]!),
+            fill,
             stroke: null,
           },
-          { ...g.texts[i]!, color: mix("gray", "ink", lit[i]!) },
+          ...(g.rowed ? [] : [texts[i]!]),
           ...(g.leaders[i] === undefined
             ? []
             : [
@@ -988,7 +1321,7 @@ export const Scale = component({
       });
     }
     if (mx !== undefined) {
-      const tip = half + POINTER_GAP;
+      const tip = g.top + POINTER_GAP;
       const w = POINTER * 0.6;
       const children: Element[] = [
         {
@@ -996,7 +1329,7 @@ export const Scale = component({
           key: "needle",
           d: P.polyline([
             [mx, -half - 0.06],
-            [mx, half],
+            [mx, g.top],
           ]),
           color: p.marker,
           width: 0.04,
@@ -1017,17 +1350,47 @@ export const Scale = component({
           stroke: null,
         },
       ];
-      if (g.markerLabel !== null) {
-        // The label keeps within the scale's ends, as the marker nears them.
-        const b = ctx.measure(g.markerLabel);
+      // The texts keep within the scale's ends, as the marker nears them.
+      const within = (el: TextElement) => {
+        const b = ctx.measure(el);
         const reach = (b.x1 - b.x0) / 2;
-        const lx = Math.min(
+        return Math.min(
           p.width / 2 - reach,
           Math.max(-p.width / 2 + reach, mx),
         );
-        children.push({ ...g.markerLabel, at: [lx, tip + POINTER + 0.08] });
+      };
+      let base = tip + POINTER + 0.08;
+      if (g.readoutHeight > 0) {
+        const el = label(readoutText(p, p.value!, lo, hi), {
+          key: "readout",
+          size: g.size * 0.9,
+          align: "center",
+          valign: "bottom",
+          color: p.marker,
+        });
+        children.push({ ...el, at: [within(el), base] });
+        base += g.readoutHeight + 0.08;
+      }
+      if (g.markerLabel !== null) {
+        children.push({
+          ...g.markerLabel,
+          at: [within(g.markerLabel), base],
+        });
       }
       out.push({ kind: "group", key: "marker", children });
+    }
+    if (g.rowed) {
+      // In rows, the labels come after the marker, so it passes behind
+      // them; each is still under its stage's name, "s3/label".
+      out.push({
+        kind: "group",
+        key: "labels",
+        children: g.names.map((name, i): Element => ({
+          kind: "group",
+          key: name,
+          children: [texts[i]!],
+        })),
+      });
     }
     return out;
   },
@@ -1037,12 +1400,11 @@ export const Scale = component({
   },
   anchors: (p, ctx) => {
     const g = scaleLayout(p, ctx);
-    const lo = g.edges[0]!;
-    const hi = g.edges[g.edges.length - 1]!;
-    const half = p.thickness / 2;
-    const v = Math.min(hi, Math.max(lo, p.value ?? lo));
+    const least = Math.min(g.start, g.end);
+    const most = Math.max(g.start, g.end);
+    const v = Math.min(most, Math.max(least, p.value ?? g.start));
     return {
-      marker: [g.x(v), half],
+      marker: [g.x(v), g.top],
       start: [-p.width / 2, 0],
       end: [p.width / 2, 0],
     };
@@ -1069,6 +1431,11 @@ const timelineProps = z.object({
   upcoming: z.enum(["hide", "show"]).default("hide"),
   spacing: z.enum(["time", "even"]).default("time"),
   breaks: z.array(z.tuple([z.number(), z.number()])).default([]),
+  /**
+   * The values at the axis's two ends, left then right: dates then lie
+   * on its whole width, as a Scale's do, so the two line up.
+   */
+  range: z.tuple([z.number(), z.number()]).optional(),
   width: z.number().positive().default(13),
   size: z.number().positive().default(0.3),
   labelWidth: z.number().positive().default(2.4),
@@ -1099,6 +1466,9 @@ const TEXT_APART = 0.18;
 
 /** The closest two events' dots may sit before they read as one. */
 const CROWDED = 0.22;
+
+/** How far the axis's arrowhead reaches past a range's right end. */
+const HEAD_PAST = 0.3;
 
 interface TimelineEntry {
   readonly name: string;
@@ -1135,6 +1505,9 @@ function timelineXs(p: TimelineProps): {
   gaps: [number, number][];
 } {
   const n = p.events.length;
+  if (p.range !== undefined) {
+    return rangeXs(p, p.range);
+  }
   const x0 = -p.width / 2 + INSET;
   const x1 = p.width / 2 - INSET;
   const whole: [number, number][] = [[-p.width / 2, p.width / 2]];
@@ -1218,6 +1591,53 @@ function timelineXs(p: TimelineProps): {
     return starts[k]! + ((d - a) / total) * length;
   });
   return { xs, pieces, gaps };
+}
+
+/**
+ * Where each event's date falls on an axis given its two ends: the
+ * whole width, with no inset, the way the range runs, as a Scale lays
+ * its values, so a Timeline as wide as a Scale with its two ends as the
+ * range puts each date under the same value on the Scale.
+ */
+function rangeXs(
+  p: TimelineProps,
+  [r0, r1]: readonly [number, number],
+): { xs: number[]; pieces: [number, number][]; gaps: [number, number][] } {
+  if (r0 === r1) {
+    throw new RenderError(
+      `the range [${formatNumber(r0)}, ${formatNumber(r1)}] has no length; give the values at the axis's left and right ends`,
+      "range",
+    );
+  }
+  if (p.breaks.length > 0) {
+    throw new RenderError(
+      'a "range" lays the dates to one scale across the whole axis, so it cuts nothing out; leave out "breaks", or the range',
+      "breaks",
+    );
+  }
+  if (p.spacing === "even") {
+    throw new RenderError(
+      'a "range" lays the dates to scale, and "spacing": "even" spaces them evenly; leave out one of them',
+      "spacing",
+    );
+  }
+  const lo = Math.min(r0, r1);
+  const hi = Math.max(r0, r1);
+  p.events.forEach((e, i) => {
+    if (e.date < lo || e.date > hi) {
+      throw new RenderError(
+        `the event "${e.label}" at ${formatNumber(e.date)} lies outside the range [${formatNumber(r0)}, ${formatNumber(r1)}]; widen the range, or leave the event out`,
+        `events[${i}].date`,
+      );
+    }
+  });
+  return {
+    xs: p.events.map(
+      (e) => -p.width / 2 + ((e.date - r0) / (r1 - r0)) * p.width,
+    ),
+    pieces: [[-p.width / 2, p.width / 2 + HEAD_PAST]],
+    gaps: [],
+  };
 }
 
 /**
@@ -1305,7 +1725,12 @@ function timelineLayout(p: TimelineProps, ctx: RenderContext): TimelineLayout {
       0,
       ...blocks.filter((_, i) => places[i]!.side === side).map((b) => b.height),
     );
-  let bounds: Box = { x0: -p.width / 2, y0: -0.2, x1: p.width / 2, y1: 0.2 };
+  let bounds: Box = {
+    x0: -p.width / 2,
+    y0: -0.2,
+    x1: p.width / 2 + (p.range === undefined ? 0 : HEAD_PAST),
+    y1: 0.2,
+  };
   const entries = blocks.map((b, i): TimelineEntry => {
     const { side, tier } = places[i]!;
     const stem = STEM + tier * (tierHeight(side) + TIER_GAP);
@@ -1334,7 +1759,7 @@ function timelineLayout(p: TimelineProps, ctx: RenderContext): TimelineLayout {
 
 export const Timeline = component({
   describe:
-    'Dated events along an axis, their labels alternating above and below it, with a marker on the event reached. Earlier ones are dimmed, and later ones hidden until reached ("upcoming": "show" to show them). Advance it one step a beat by setting "current" (1 is the first event): the marker slides on and the next event appears. Events are {"date", "label", "when"?, "side"?, "name"?}: "date" is a number (a year, negative for BCE), "when" writes it otherwise. The axis is to scale in time; "breaks": [[from, to]] cuts a long empty stretch out, drawn as a break mark, or "spacing": "even" spaces events evenly. Each event is a part, e1, e2, … (or its "name"); @node.marker is the marker.',
+    'Dated events along an axis, their labels alternating above and below it, with a marker on the event reached. Earlier ones are dimmed, and later ones hidden until reached ("upcoming": "show" to show them). Advance it one step a beat by setting "current" (1 is the first event): the marker slides on and the next event appears. Events are {"date", "label", "when"?, "side"?, "name"?}: "date" is a number (a year, negative for BCE), "when" writes it otherwise. The axis is to scale in time; "breaks": [[from, to]] cuts a long empty stretch out, drawn as a break mark, or "spacing": "even" spaces events evenly. "range": [left, right] lays the dates across its whole width between those values, either way, as a Scale lays its values: one as wide as a Scale, with the Scale\'s ends as its range, placed {"beside": "scale", "side": "below", "align": "start", "with": "scale.start"}, puts each date under the same value. Each event is a part, e1, e2, … (or its "name"); @node.marker is the marker.',
   props: timelineProps,
   arrivals: (props) => arrivalNames(props, "events", "e"),
   render: (p, ctx) => {
@@ -1356,15 +1781,17 @@ export const Timeline = component({
         "breaks",
       );
     }
+    // In the order the axis runs: down, when a range says so.
+    const dir = p.range !== undefined && p.range[1] < p.range[0] ? -1 : 1;
     const order = p.events.findIndex(
-      (e, i) => i > 0 && e.date < p.events[i - 1]!.date,
+      (e, i) => i > 0 && dir * (e.date - p.events[i - 1]!.date) < 0,
     );
     if (order > 0) {
       ctx.warn(
-        `its events are out of date order: "${p.events[order]!.label}" (${formatNumber(p.events[order]!.date)}) comes after "${p.events[order - 1]!.label}" (${formatNumber(p.events[order - 1]!.date)}); list them by date, the order "current" counts them in`,
+        `its events are out of date order: "${p.events[order]!.label}" (${formatNumber(p.events[order]!.date)}) comes after "${p.events[order - 1]!.label}" (${formatNumber(p.events[order - 1]!.date)}); list them by date${dir < 0 ? ", from the range's left end to its right" : ""}, the order "current" counts them in`,
         "events",
       );
-    } else if (p.spacing === "time") {
+    } else if (p.spacing === "time" && p.range === undefined) {
       // Dots too close to tell apart: suggest cutting out the longest
       // empty stretch, which gives the rest of the axis to them.
       const close = g.entries.findIndex(
@@ -1414,6 +1841,7 @@ export const Timeline = component({
     );
     const out: Element[] = [];
     const head = 0.18;
+    const tip = p.width / 2 + (p.range === undefined ? 0 : HEAD_PAST);
     const axis = (
       key: string,
       [a, b]: readonly [number, number],
@@ -1443,9 +1871,9 @@ export const Timeline = component({
           key: "head",
           d: P.polyline(
             [
-              [p.width / 2, 0],
-              [p.width / 2 - head * 1.1, head * 0.5],
-              [p.width / 2 - head * 1.1, -head * 0.5],
+              [tip, 0],
+              [tip - head * 1.1, head * 0.5],
+              [tip - head * 1.1, -head * 0.5],
             ],
             true,
           ),
@@ -1584,14 +2012,45 @@ const thresholdSchema = z.object({
   color: colorSchema.optional(),
 });
 
+/**
+ * A threshold, as Bar and UnitChart take it: a value, {"value",
+ * "label"?, "color"?}, or a list of those. One shape across components,
+ * so it is learned once.
+ */
+export const thresholdProp = z.union([
+  z.number(),
+  thresholdSchema,
+  z.array(thresholdSchema).min(1),
+]);
+
+export type Threshold = z.infer<typeof thresholdSchema>;
+
+/** A threshold prop as the list it stands for. */
+export function thresholdList(
+  t: z.infer<typeof thresholdProp> | undefined,
+): readonly Threshold[] {
+  return t === undefined
+    ? []
+    : typeof t === "number"
+      ? [{ value: t }]
+      : Array.isArray(t)
+        ? t
+        : [t];
+}
+
+/** How a threshold's line is drawn, where its color is not given. */
+export const THRESHOLD_STYLE = {
+  color: "orange",
+  width: 0.035,
+  dash: [0.16, 0.1],
+} as const;
+
 const barProps = z.object({
   bars: z.array(barSchema).min(1),
   max: z.number(),
   min: z.number().default(0),
   baseline: z.number().optional(),
-  threshold: z
-    .union([z.number(), thresholdSchema, z.array(thresholdSchema).min(1)])
-    .optional(),
+  threshold: thresholdProp.optional(),
   height: z.number().positive().default(4),
   barWidth: z.number().positive().default(1.2),
   gap: z.number().nonnegative().default(0.8),
@@ -1641,7 +2100,7 @@ interface BarLayout {
   /** The plot's width, from the axis at its left, which sits at x0. */
   readonly x0: number;
   readonly plot: number;
-  readonly thresholds: readonly z.infer<typeof thresholdSchema>[];
+  readonly thresholds: readonly Threshold[];
   readonly bounds: Box;
 }
 
@@ -1706,14 +2165,7 @@ function barLayout(p: BarProps, ctx: RenderContext): BarLayout {
     });
     return { name, x, total, color, pieces, label: bar.label };
   });
-  const thresholds =
-    p.threshold === undefined
-      ? []
-      : typeof p.threshold === "number"
-        ? [{ value: p.threshold }]
-        : Array.isArray(p.threshold)
-          ? p.threshold
-          : [p.threshold];
+  const thresholds = thresholdList(p.threshold);
   // The box, whatever the values: the scale, its numbers, the labels
   // under it, the room a value takes over the top, and labels beside
   // the last bar's pieces, so the node holds still as the bars move.
@@ -1928,7 +2380,7 @@ export const Bar = component({
       fill: null,
     });
     g.thresholds.forEach((t, j) => {
-      const color = t.color ?? "orange";
+      const color = t.color ?? THRESHOLD_STYLE.color;
       const ty = g.y(clip(t.value));
       const children: (Element | null)[] = [
         {
@@ -1939,8 +2391,8 @@ export const Bar = component({
             [g.x0 + g.plot, ty],
           ]),
           color,
-          width: 0.035,
-          dash: [0.16, 0.1],
+          width: THRESHOLD_STYLE.width,
+          dash: THRESHOLD_STYLE.dash,
           fill: null,
         },
         t.label === undefined

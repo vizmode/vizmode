@@ -190,6 +190,12 @@ const DIAGRAM_PARTS: readonly Part[] = [
     components: ["Molecule"],
   },
   {
+    name: "counts",
+    when: "a count shown one unit at a time: seats in a hemicycle filling by group, a grid or stacks rising to a threshold, dots sampled from a distribution building its shape",
+    sections: ["COUNTS AS UNITS"],
+    components: ["UnitChart"],
+  },
+  {
     name: "labels",
     when: "naming parts of a node, labeling a drawing's parts with leaders, labeled points, notes beside a figure, text over lines, measurements",
     sections: [
@@ -290,7 +296,7 @@ const FIGURE_PARTS: readonly Part[] = [
 
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, who sends what to whom in order (sequence diagrams), labels against bars, modules with ports, circuits, molecules, flows, trees, graphs laid out from their edges (control flow, dependencies), labeled figures, cross-sections in concentric layers, a live close-up of a small part, maps and routes with a traveler riding them, markers that pulse: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, sequence diagrams, labels against bars, modules with ports, circuits, unit charts, flows, trees, graphs laid out from their edges (control flow, dependencies), cross-sections in concentric layers, maps and routes with a traveler riding them: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -310,6 +316,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Sequence",
       "Circuit",
       "Molecule",
+      "UnitChart",
       "Connector",
       "Callouts",
       "Dots",
@@ -372,7 +379,7 @@ For nodes joined by arrows that branch and meet, a control-flow graph of basic b
            {"id": "cfg", "use": "Graph", "props": {"items": ["bb0", "bb1", "bb2", "bb3"],
              "edges": [{"from": "bb0", "to": "bb1", "label": "Some"}, {"from": "bb0", "to": "bb2", "label": "None"}, "bb1->bb3", "bb2->bb3"]}}],
    "at": ["entry", "some", "none", "join"]}
-A word per item brings each node in with its edges. Every edge is a part named by its ends: {"focus": ["bb1", "cfg.bb1->bb3"]}, {"pulse": "cfg.bb0->bb1"}, and {"flow": ["cfg.bb0->bb1", "cfg.bb1->bb3"]} runs along them. Arms listed first are drawn left. "direction": "right" lays it out left to right, for a long chain. A graph larger than the frame is warned of; {"fit": true} in its "place" shrinks it into the room there is.
+A word per item brings each node in with its edges. Every edge is a part named by its ends: {"focus": ["bb1", "cfg.bb1->bb3"]}, {"pulse": "cfg.bb0->bb1"}, and {"flow": ["cfg.bb0->bb1", "cfg.bb1->bb3"]} runs along them. Arms listed first are drawn left. "direction": "right" lays it out left to right, for a long chain. A state machine is a Graph: "idle->idle" loops a state back to itself. A graph larger than the frame is warned of; {"fit": true} in its "place" shrinks it into the room there is.
 
 PORTS
 For an architecture, a Module is a box with named ports on its sides; a Connector or a Graph edge that ends on a port meets it head on, out of its side.
@@ -431,6 +438,20 @@ What VSEPR does not cover, a chain or a ring, is "atoms" at positions in ångstr
 It turns about its central atom, or the middle of the atoms given, and is drawn about 4.4 units across; "scale" (scene units per ångström) fixes its size instead, as molecules compared side by side need.
 "charges": true marks δ+ and δ− by electronegativity (C–H counts as nonpolar), or {"O": "δ−"} by name; "dipoles": true draws each polar bond's dipole beside it, a crossed arrow toward δ−, and "dipole": true the net one beside the molecule, none where they cancel. "polyhedron" (0 to 1, a param) outlines the electron geometry, lone pairs' corners too. "angles": [{"between": ["H1", "O", "H2"]}] arcs between two bonds at the middle atom, with its value in degrees, fading as the user turns its plane edge on: pick two bonds that face the viewer. "labels": "name" letters each ball with its name, "none" with nothing; "balls": 3.5 fills space.
 Atoms are keyed by name, bonds bond1, … in order, lone pairs pair1, …, angles angle1, …, and "dipole", "dipoles", "charges", "polyhedron": {"focus": "m.pair1"}, {"pulse": "m.H1"}, Callouts to "m.pair2". Atoms' centers and lone pairs are anchors, @m.O. Its colors are its elements' own in both themes, each ball ringed in ink.
+
+COUNTS AS UNITS
+A count to be felt one by one, as seats, people, coins or samples, is a UnitChart: "n" units in an "arrangement", colored by "groups", which fill in order. Animate a param "n" reads and units are added, one easing in at a time:
+  {"add": {"id": "votes", "use": "UnitChart", "props": {"arrangement": "hemicycle", "n": {"$": "cast"}, "total": 435,
+    "groups": [{"count": 290, "color": "green", "name": "yes"}, {"count": 145, "color": "red", "name": "no", "label": "No (145)"}],
+    "threshold": {"value": 290, "label": "two-thirds"}}, "place": {"at": "center"}}}
+  {"animate": "cast", "to": 435, "over": "line"}
+Arrangements: "hemicycle", seats on arcs taken by angle, left to right, so each group is a wedge; "grid" (the default), squares in rows of "per", filled from the bottom row up; "stack", discs in stacks of "per" (one stack up to 40), each dropping on as it comes; "sampled", dots drawn from a distribution (below). "width" sizes it.
+"total" is how many places are laid out, by default the groups' counts: give it whenever "n" grows, so every place is laid out once and no unit moves as more come. Places not yet filled show faint on a hemicycle or grid ("empty": false hides them). Units past every group's count take "color".
+"threshold" is Bar's: a count, {"value", "label"?, "color"?}, or a list of them. On a hemicycle it runs out between the seats where the count is reached, its label past the arc; on a grid or stack it is a line across at that level, stepping round a row partly reached, its label beside it. A group's "label", its "name" unless given, stands beside its block where there is room; "name" is a word that keys it.
+"sampled" draws unit k as the k-th sample of a stream seeded by "seed", so each unit keeps its place at every n. "distribution" is a density in x over "x" (default [-3, 3]): any formula 0 or more, which may read params. The units are strewn over "width" by "height", or with "bins", piled up in columns, a histogram of the samples drawn:
+  {"arrangement": "sampled", "n": {"$": "hits"}, "total": 2000, "distribution": "cos(4 * x)^2 * exp(-x^2 / 2)", "width": 10, "height": 4, "color": "teal"}
+Parts: each group by its "name" ("votes.no"), "threshold" (threshold1, … for several): {"focus": "votes.no"}, {"pulse": "votes.yes"}. Units are anchors in order, unit1, unit2, …: @votes.unit290 or @votes.unit(k) in an expression, "votes.unit290" for a Connector or Callouts, and a focus or pulse rings it.
+While "n" moves, every unit is drawn again each frame: up to about 1,500 dots keep a phone smooth, and a pile's columns cost little at any count.
 
 GROWING A LAYOUT
 "into" adds nodes to the end of a Row, Column, Grid, Group or Graph, or of a level of a Tiers ("into": "levels.low"), in the step that adds them; they arrive in their places while the rest make room. For a Graph, "edges" adds edges with them:
@@ -617,7 +638,7 @@ PITFALLS
 - The check looks at every state the narration rests on, not only the end: a label added on one word and taken away on a later one must not land on something meanwhile.`,
   },
   stages: {
-    when: "teaching in stages: a how-to's steps with the one under way, a rundown or agenda across the frame with its current item, a title card whose words change from part to part, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run, the phase of a repeating cycle on a dial (seasons, the cell cycle, an engine's strokes)",
+    when: "teaching in stages: a how-to's steps with the one under way, a rundown or agenda across the frame with its current item, a title card whose words change from part to part, a process with a reading on its scale (doneness, ripeness, growth), a history's dates one by one, a wait the narration lets run, the phase of a repeating cycle on a dial",
     components: ["Checklist", "Card", "Scale", "Timeline", "Timer", "Dial"],
     body: String.raw`ONE NUMBER SETS THE STATE
 Each of these draws its state from one number, and a set of that number moves it on: the highlight slides to the next row, the marker rides along, the next date appears. Give the number when you add the node, so the first set has a value to move from, and set it over the line that tells it.
@@ -632,7 +653,7 @@ A RUNDOWN ACROSS THE FRAME
 The same Checklist with "direction": "row" runs the parts of a story, an agenda or a process across one strip, the highlight sliding along it to the current one; done ones are checked and dimmed. Set "current" once a part, never recolor boxes:
   {"add": {"id": "parts", "use": "Checklist", "props": {"direction": "row", "steps": ["Setup", "First idea", "Second idea", "Payoff"], "current": 1}, "place": {"at": "top", "margin": 0.5}}}
   {"set": "parts", "props": {"current": 2}, "at": "first", "over": "line"}
-A "width" shares the strip out in equal cells and wraps long steps; without one each step takes its own width. A strip wider than the frame is warned of, with the width to give.
+A "width" shares the strip out in equal cells and wraps long steps, widening a cell whose longest word cannot wrap; without one each step takes its own width. A strip wider than the frame is warned of, with the width to give, or the size where even its words are too wide.
 
 A CARD WHOSE WORDS CHANGE
 Card sets a "kicker" (what kind of thing this is), a "headline" and a "deck" (a line saying more) on a panel with an accent edge: a title card, a lower third, a term and its gloss. Keep one Card and change its words with a set rather than adding another:
@@ -646,6 +667,15 @@ Scale lays stages along one bar, each as long as the values it spans, with a mar
   {"add": {"id": "doneness", "use": "Scale", "props": {"stages": [{"label": "runny", "to": 3}, {"label": "glossy", "to": 5.5}, {"label": "just set", "to": 7}, {"label": "dry", "to": 10}], "value": {"$": "cook"}, "label": "your eggs"}}}
   {"animate": "cook", "to": 6.4, "at": "set", "over": "line"}
 A tracker that lights each stage once reached (seed, root, shoot, leaf) is the same with "lit": "reached". A stage too narrow for its label, an hour among a day, has its label moved down a row on a leader, so give every stage its label. Give each stage a "color" for a ramp, such as yellow to red; "numbers": true writes the edge values, with "unit".
+
+ERAS ON A CONTINUOUS VALUE
+Geologic periods, dynasties and epochs are a Scale too. It runs the way its values do: "from": 541 with each "to" smaller puts 541 million years ago at the left and today at the right; years run up. A stage's own "from" leaves a gap before it. "row": 1 sets a stage on a bar over row 0, eras over periods, and the stage under the marker lights in every row. With rows, each label stands inside its band when it fits; row 0's others hang below on leaders, and a row above has no such room, so put the finer stages in row 0. "readout": true writes the marker's value with "unit" over its pointer, "year" as 1046 BCE. Drive "value" with a param and everything follows it:
+  {"params": {"t": {"value": 541, "min": 0, "max": 541}}}
+  {"add": {"id": "geo", "use": "Scale", "props": {"from": 541, "stages": [{"label": "Cambrian", "to": 485}, {"label": "Ordovician", "to": 444}, …, {"label": "Quaternary", "to": 0}, {"label": "Paleozoic", "to": 252, "row": 1}, {"label": "Mesozoic", "to": 66, "row": 1}, {"label": "Cenozoic", "to": 0, "row": 1}], "value": {"$": "t"}, "readout": true, "unit": " Ma", "width": 14}}}
+  {"animate": "t", "to": 0, "at": "Cambrian", "over": "line", "ease": "linear"}
+"geo.s3", or a stage's "name", is a part for focus, pulse and Callouts; "geo.marker" is the marker.
+Dated events go on a Timeline beneath it, as wide as the Scale, with the Scale's two ends as its "range", lined up by the Scale's start, so each date stands under its era:
+  {"add": {"id": "events", "use": "Timeline", "props": {"events": [{"date": -221, "label": "China unified"}, …], "range": [-1600, 1912], "width": 14}, "place": {"beside": "dyn", "side": "below", "align": "start", "with": "dyn.start"}}}
 
 A HISTORY, ONE DATE AT A TIME
 Timeline puts dated events on an axis to scale, labels alternating above and below. With "current", the events up to it show, earlier ones dimmed, and one set a beat advances it:
@@ -732,6 +762,7 @@ The keys of "colors" are those \cssId keys, never symbols: {"c": "red"} colors \
 TeX inside JSON doubles every backslash: "\\frac{a}{b}", "\\cssId{lr}{\\eta}".
 TeX reads ' as a prime, raised over what follows: "&'_{a}" sets a Rust lifetime as & with a prime over a subscript. For an apostrophe as written, use \text{'} ("\\&\\text{'}a"; \mathrm{'} is still a prime), or show code notation as Text with "font": "mono", or in a Code node.
 Change a formula with set and keyed terms move into their new places; keep keys stable across the steps of a derivation.
+A formula that shows a param's value builds its TeX in an expression, backslashes doubled as anywhere in JSON, and is set again as the param moves: {"tex": {"$": "'\\frac{f_2}{f_1} = ' + fixed(ratio, 3)"}}.
 
 BRACES UNDER TERMS
 A Brace spans a keyed term with a curly brace and sets its label beyond the tip, as a lecture marks a term on the board:
@@ -906,7 +937,7 @@ WHAT THE USER DID
 scene_get lists it at the start of your next turn ("set lr 0.3 → 1.1", "clicked praise 6 times, leaving admiration at 0.9"). Answer it: explain what they found.`,
   },
   "3d": {
-    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, folded paper, rings and knots, fields; projecting it, ordering what is in front across nodes, strands that cross over and under and fade with depth, strands wound round an axis with rungs between (a twisted ladder, a coil, a screw thread), letting the user turn it",
+    when: "anything three-dimensional: surfaces, point clouds, curves in space, solids, folded paper, rings and knots, fields; projecting it, ordering what is in front across nodes, strands that cross over and under and fade with depth, strands wound round an axis with rungs between, letting the user turn it",
     components: [
       "Surface",
       "Points",
@@ -1087,6 +1118,7 @@ Change both layouts' "items" in steps with the same "at" and "over". The node fl
 CARRYING SHAPES ALONG A ROUTE
 A flow with "shape" sends a copy of that node's drawing along the route instead of a dot, and the node stays where it is: vesicles budding off and travelling. Names in a flow may be nodes and parts with no arrow between them; the shape passes through their centers on a smooth curve. A part drawn as a line, a keyed curve such as an intestine, is followed as drawn, from its start to its end: {"flow": ["gut.gizzard", "gut.intestine"]}.
   {"flow": ["golgi.trans", "membrane.east"], "shape": "vesicle", "at": "ship", "over": "line"}
+A flow with "lost": 0.6 gets 60% of the way and fades there: a packet dropped, a signal that never arrives.
 For one object that travels and stays, use set with "via" instead.
 
 ENTRANCES AND EXITS
@@ -1104,7 +1136,7 @@ CAMERA
 A close-up crops what lies around its subject, and the check names what it crops in one line rather than warning of each. It still warns when the crop cuts through words, and when a node or part the camera focuses on runs past the edge.
 
 SCENES
-"scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout, Group or Bundle carries what it holds. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
+"scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout, Group or Bundle carries what it holds. A carried node comes in where it stood: to place it anew, as below the new title, set it in a step before the first line, which plays as the scene opens. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
 "carry" also brings back a node from a scene before the one being left, as that scene ended, fading in with the cut; it keeps its id, so what you then do to it moves and morphs it. The readout lists the earlier scenes' nodes. Two scenes after the hourglass, the abstract's sentences fly into its bands:
   "scene": {"name": "miniature", "carry": ["s1", "s2", "hourglass"]}   ← s1 and s2 on screen now, the hourglass from two scenes back
   {"set": "s1", "place": {"inside": "hourglass.top"}, "at": "question"}
@@ -1301,7 +1333,7 @@ Sun is a light that glows; Planet is a sphere lit from one side, its day side tu
            {"id": "orbit", "use": "Orbit", "props": {"r": 3.6, "squash": 0.7, "arrows": 3}, "place": {"origin": "sun"}},
            {"id": "earth", "use": "Planet", "props": {"light": "sun", "spin": {"$": "365 * t"}}, "place": {"along": "orbit.path", "param": "t"}}]}
   {"animate": "t", "to": 1, "at": "year", "over": "line", "ease": "linear"}
-As t runs from 0 to 1 the Earth goes once round, its night side always away from the sun, and spin turns its continents into the dark. "shine" from 1 to 0 puts a Sun out to a cold ember that still shows; a Planet's "lit" from 1 to 0 lets night fall on its day side too, as when that light goes out. The moon's phases are a moon lit from beside and behind or in front: {"kind": "moon", "light": 0, "elevation": -50} is a crescent, 50 a gibbous moon, 90 a full one. Orbit's "from" and "to" (degrees) draw part of one; a rider sets off at "from" and goes the way it goes.
+As t runs from 0 to 1 the Earth goes once round, its night side always away from the sun, and spin turns its continents into the dark; the orbit is squashed, seen from above, so on its far side the Earth shows its day and on the near side its night. For seasons, "tilt": -23.4 with "axis": true and "poles": true leans its axis the same way all year round, and @earth.north is its north pole. "shine" from 1 to 0 puts a Sun out to a cold ember that still shows; a Planet's "lit" from 1 to 0 lets night fall on its day side too, as when that light goes out. The moon's phases are a moon lit from beside and behind or in front: {"kind": "moon", "light": 0, "elevation": -50} is a crescent, 50 a gibbous moon, 90 a full one. Orbit's "from" and "to" (degrees) draw part of one; a rider sets off at "from" and goes the way it goes.
 
 PHOTOGRAPHS AND PICTURES
 ${PICTURE_WAYS}

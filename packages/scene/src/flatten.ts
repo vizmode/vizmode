@@ -188,6 +188,10 @@ export interface FlattenEnv {
   readonly zoom?: () => number;
   /** Where the node was placed; see `RenderContext.placement`. */
   readonly placement?: () => Matrix | undefined;
+  /** The path the node rides; see `RenderContext.riding`. */
+  readonly riding?: () =>
+    | { readonly node: string; readonly part: string | undefined }
+    | undefined;
   /** The area a placed node paints; see `RenderContext.shapeOf`. */
   readonly shapeOf?: (name: string) => Painted | undefined;
   /** What a placed node draws; see `RenderContext.inkOf`. */
@@ -1329,6 +1333,7 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     ...(env.between === undefined ? {} : { between: env.between }),
     paramDef: (name: string) => env.paramDefs[name],
     placement: () => env.placement?.(),
+    riding: () => env.riding?.(),
     nodeInfo: (id: string) => env.nodes.get(id),
     shapeOf: (name: string) => env.shapeOf?.(name),
     inkOf: (name: string) => env.inkOf?.(name),

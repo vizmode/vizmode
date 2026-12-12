@@ -39,6 +39,19 @@ void suite("expressions", () => {
     assert.equal(ev("-1 % 3"), 2);
   });
 
+  void test("keeps a backslash in a string but before a backslash or a quote, so TeX built from a param keeps its commands", () => {
+    // From a session's feedback (2026-12-06): a formula that tracks a
+    // slider. Every backslash was dropped, so \frac drew "frac".
+    assert.equal(
+      ev("'\\frac{f_2}{f_1} = ' + fixed(r, 2)", { r: 1.5 }),
+      "\\frac{f_2}{f_1} = 1.50",
+    );
+    assert.equal(ev("'\\\\frac'"), "\\frac");
+    assert.equal(ev("'\\theta \\neq \\nu'"), "\\theta \\neq \\nu");
+    assert.equal(ev("'it\\'s'"), "it's");
+    assert.equal(ev('"say \\"hi\\""'), 'say "hi"');
+  });
+
   void test("reads params and calls functions", () => {
     assert.equal(ev("lr * 10", { lr: 0.25 }), 2.5);
     assert.equal(ev("clamp(x, 0, 1)", { x: 3 }), 1);

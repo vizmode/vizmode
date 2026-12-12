@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import type { Beat } from "../src/beat.ts";
+import { foldBeat } from "../src/beat.ts";
+import { EMPTY_SCENE } from "../src/scene.ts";
 import type { Mark } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import { Player, SCENE_TRANSITION } from "../src/player.ts";
@@ -533,6 +535,103 @@ void suite("player", () => {
     assert.ok(
       box(p.frame(0, mid(pulse!), "alone"), "b") > box(after, "b") * 1.05,
       "b swells mid-pulse",
+    );
+  });
+});
+
+void suite("a lost packet", () => {
+  function lostFlow(lost: unknown): Player {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [
+          {
+            add: {
+              id: "a",
+              use: "Box",
+              props: { label: "a" },
+              place: { center: [-3, 0] },
+            },
+          },
+          {
+            add: {
+              id: "b",
+              use: "Box",
+              props: { label: "b" },
+              place: { center: [3, 0] },
+            },
+          },
+          {
+            add: { id: "ab", use: "Connector", props: { from: "a", to: "b" } },
+          },
+          { say: "A request leaves for b and never gets there at all." },
+          { flow: "ab", lost, at: "request", over: "line" } as never,
+        ],
+      },
+    });
+    return p;
+  }
+
+  void test("stops where it is lost and fades there, and is gone by the end", () => {
+    const p = lostFlow(0.5);
+    const flow = p.schedule(0).changes.at(-1)!;
+    const at = (share: number) => {
+      const f = p.frame(
+        0,
+        flow.start + share * (flow.end - flow.start),
+        "alone",
+      );
+      return f.marks.find((m) => m.key.endsWith("/core"));
+    };
+    const early = at(0.2)!;
+    const lost = at(0.75)!;
+    const later = at(0.92)!;
+    assert.ok(center(early)[0] < center(lost)[0] - 0.5, "it travels first");
+    assert.deepEqual(
+      center(lost),
+      center(later),
+      "then stays where it was lost",
+    );
+    assert.ok(
+      later.opacity < lost.opacity && lost.opacity < 1,
+      `${lost.opacity} ${later.opacity}`,
+    );
+    assert.ok(
+      !p.end(0).marks.some((m) => m.key.includes("/flow")),
+      "and is gone after",
+    );
+  });
+
+  void test("a share outside 0 to 1 is refused, saying what it takes", () => {
+    const beat = {
+      script: [
+        { add: { id: "a", use: "Box", props: { label: "a" } } },
+        {
+          add: {
+            id: "b",
+            use: "Box",
+            props: { label: "b" },
+            place: { center: [3, 0] },
+          },
+        },
+        { add: { id: "ab", use: "Connector", props: { from: "a", to: "b" } } },
+        { say: "A request leaves." },
+        { flow: "ab", lost: 1.5, at: "request" },
+      ],
+    } as never;
+    let said: string;
+    try {
+      said = foldBeat(EMPTY_SCENE, beat)
+        .issues.map((i) => i.message)
+        .join("; ");
+    } catch (e) {
+      said = String(e);
+    }
+    assert.match(
+      said,
+      /"lost" is 1.5; give the share of the way the packet gets before it is lost, between 0 and 1/,
     );
   });
 });

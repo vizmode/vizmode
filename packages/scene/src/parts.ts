@@ -378,9 +378,36 @@ export function listParts(
       ([name]) => !BOX_POINT_NAMES.has(name) && !keyed.has(name),
     );
     if (anchors.length > 0) {
-      out.push(
-        `  anchors: ${anchors.map(([name, p]) => `${name} ${n(p[0])},${n(p[1])}`).join(" · ")}`,
-      );
+      // A numbered run, as a chart's hundreds of units, as its first and
+      // last, so the list stays short enough to read.
+      const runs = new Map<string, number>();
+      for (const [name] of anchors) {
+        const prefix = /^(.*?)\d+$/.exec(name)?.[1];
+        if (prefix !== undefined) {
+          runs.set(prefix, (runs.get(prefix) ?? 0) + 1);
+        }
+      }
+      const said = new Set<string>();
+      const items: string[] = [];
+      anchors.forEach(([name, p], i) => {
+        const prefix = /^(.*?)\d+$/.exec(name)?.[1];
+        if (prefix === undefined || runs.get(prefix)! <= 3) {
+          items.push(`${name} ${n(p[0])},${n(p[1])}`);
+          return;
+        }
+        if (said.has(prefix)) {
+          return;
+        }
+        said.add(prefix);
+        const run = anchors
+          .slice(i)
+          .filter(([m]) => /^(.*?)\d+$/.exec(m)?.[1] === prefix);
+        const [lastName, last] = run.at(-1)!;
+        items.push(
+          `${name} ${n(p[0])},${n(p[1])} … ${lastName} ${n(last[0])},${n(last[1])} (${run.length})`,
+        );
+      });
+      out.push(`  anchors: ${items.join(" · ")}`);
     }
   }
   return out.join("\n");

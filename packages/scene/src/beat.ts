@@ -294,6 +294,12 @@ export interface FlowStep extends Timing {
   readonly shape?: string;
   /** A value that travels in place of the packet, on a small tag: "A9". */
   readonly label?: string;
+  /**
+   * The share of the route (0 to 1) the packet gets before it is lost:
+   * it stops there and fades out over the rest of the step, as a packet
+   * dropped or a signal that never arrives.
+   */
+  readonly lost?: number;
 }
 
 /**
@@ -511,6 +517,11 @@ export interface Folded {
    * once its steps before the first line are done for a pull back.
    */
   readonly zoom?: { readonly name: string; readonly scene: Scene };
+  /**
+   * The beat opens a scene: its start, the nodes it carries under the
+   * new title, is no earlier beat's end, which the check has seen.
+   */
+  readonly opens?: true;
 }
 
 /** The node an opening zooms through, when its transition names one. */
@@ -1224,6 +1235,7 @@ export function foldBeat(
     ],
     notes: ambiguousWords(beat.script, cues, lines),
     ...(zoom === undefined ? {} : { zoom }),
+    ...(beat.scene === undefined ? {} : { opens: true as const }),
   };
 }
 
@@ -1760,6 +1772,14 @@ function applyStep(
       }
     }
     checkColor(step.color);
+    if (
+      step.lost !== undefined &&
+      (typeof step.lost !== "number" || !(step.lost > 0 && step.lost < 1))
+    ) {
+      throw new BeatError(
+        `flow's "lost" is ${JSON.stringify(step.lost)}; give the share of the way the packet gets before it is lost, between 0 and 1, such as 0.6`,
+      );
+    }
     return { scene, nodes: [] };
   }
   if ("play" in step) {

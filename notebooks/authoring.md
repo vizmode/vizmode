@@ -2976,6 +2976,204 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 - **The site never reached that code.** Add stories and Remove from series post to `/mine/series/<page>` (`site/src/pages/mine/series/[page].ts`, `add` and `remove`), which call the story service's `placeStory`, then `site/site-series.ts` `placeStory`, the studio's `placeStory` and `SeriesOps.placeRows`. `seriesChange` is called from one place, `core/src/tools.ts`, the tool. The merge changed nothing in `mcp/src/series`, `mcp/src/site`, `mcp/src/studio` or the site's islands; the removed `leaveAny`, `scrub` and the add and remove branches had no other caller. Nothing was restored.
 - **It does not reproduce.** On a fresh `pnpm build` of fd8b9e93, the e2e alone passed 5 of 5 three times in a row, and three copies run at once passed 5 of 5 each. The series unit tests (core, host-local, and mcp's series*.test.ts with security.test.ts) passed 57 of 57; check and lint exit 0. The failing run was most likely against a stale build, a dist from before the merge, or a build still being written. Its log was not kept, so this can't be confirmed.
 
+## Planet's axis and poles, and its light on a squashed orbit (#206; 2026-12-12, session `03a8833d`)
+
+The issue: "Why Earth Has Seasons" computed an axis line by hand, the tilt's sign was undocumented, and on a squashed Orbit the equinox positions were lit from above, against the narration.
+
+**The light, from the orbit's depth.** A squashed Orbit is a circle seen from above its plane, so a planet riding it has the sun in front of it on the far side (top) and behind it on the near side (bottom). Planet worked out only the light's direction in the picture, so it lit the planet level everywhere.
+- It now derives the light's elevation: the orbit's points at 0° and 90° give its plane, the way to the light is split along them, and the depth component is −(along 90°)·√(1 − squash²). The light is level at the orbit's ends, asin(√(1 − squash²)) in front at the far point, and as far behind at the near.
+- How the planet knows its orbit is a general mechanism, not a Planet rule: `RenderContext.riding()` gives the node and part a node is placed along, which the evaluator already resolves. A model writes nothing new.
+- `orbit` names an Orbit for a planet set at a point of one without riding it. An explicit `elevation` still wins.
+- Orbit gains anchors `at0`, `at90`, `at180` and `at270`, its points at those degrees on the whole ellipse whatever `from` and `to` draw. Seasons diagrams put solstices and equinoxes there, and the planet reads its plane from them. Generic box names (top, right) were not available, since every node has them.
+
+**The axis and poles.**
+- `axis: true` (or `{length, color}`, default length 2.8 r) draws the axis behind the body, with its end at a pole facing you drawn over it, so it reads as a rod through the globe.
+- `poles: true` puts a dot on a pole facing you and N and S past the ends.
+- Anchors `north` and `south` are the poles where the surface draws them: up the axis, leaned by tilt, and foreshortened by the latitude facing you (viewFrom's projection).
+- The axis and marks are ink, drawn outside the planet's true-color group so they follow the theme. Inside it, the axis would have stayed light on the white page.
+
+**The tilt's sign**, now in the description: degrees counterclockwise from upright, so 23.4 leans the north pole left and −23.4 right.
+
+**Pictures** (scratchpad `i206/`): the Sun, a 0.35-squashed orbit and the Earth with tilt −23.4, axis and poles, at t = 0, 0.25, 0.5 and 0.75, in both themes. They show:
+- full day on the far side and night on the near side;
+- half lit from the sun's side at the ends, where the old code lit from above;
+- the axis dark on the light page.
+
+The first draft named the orbit with a prop. Drawn again without it, once `riding()` was in, the pictures are the same.
+
+**Tests:** five in `celestial.test.ts`:
+- depth from the shade's center, r·cos e, which is 0.3 at squash 0.6, together with the night's reach, r(1 + |sin e|) behind;
+- an elevation given is kept, and `orbit` works for a planet set on an orbit without riding it;
+- Orbit's degree anchors on a partial orbit;
+- pole anchors with tilt and latitude;
+- the axis behind the body with its front end over it, outside true color.
+
+A first try measured depth by the night mark's box. That box spans center to far limb whatever the elevation in front, so the measure was replaced.
+
+The scene suite passes, 1,523 of 1,523, and the guide budgets pass. The guide's "THE SKY" gains two sentences.
+
+## Helpers authors built by hand (#181; 2026-12-12, session `03a8833d`)
+
+#181 gathered nine requests from 13 agents' feedback (2026-12-08). Each was judged against the code as it stands and the three-subjects test (PLAN.md):
+
+| Request | Decision | Why |
+|---|---|---|
+| A packet along a path, lost and reverse variants (5 of 13) | **Built:** `"lost": 0.6` on a flow | Reverse already works: a flow runs each connector from the end nearer where it has got to, so naming the far end first sends it back (the motion guide says so). A lost packet had no way to be drawn: it stops at that share of its route, at its usual pace, and fades there over the rest of the step. Networks, nerve signals and mail all lose things. |
+| A reveal or appear helper (3) | **Already there** | The add's entrances: fade, draw, grow, write, roll. |
+| A thumbnail mode for recap montages (4) | **Declined for now** | A recap is a camera move or a Magnifier over what is drawn. A mode that drops small text and scales strokes is a renderer setting, not a component, and nothing here measures what a montage needs. |
+| A brace over a list of parts (2) | **Built:** Brace's `to` takes a list | It spans their boxes together. A missing name is named, as for one. |
+| `along(points, t)` | **Declined** | Placing along a Shape's path (`{"along": "s.path"}`) covers it, keyed and drawn. |
+| A Cylinder (database) shape | **Built:** Box `shape: "cylinder"` | A drum with a lid, the text and the in/out anchors on its front. A height given is the whole drum's, otherwise it is the box's height plus lid and bottom. A Box, not a new component, so labels, captions, wrapping and Connectors all apply. |
+| A state-machine layout | **Already there** | Graph lays out cycles and self-loops ("idle->idle"). The diagrams guide now says a state machine is a Graph. |
+| Arrowheads that scale on short arrows | **Already there** | `headFor` shrinks a head on a short arrow down to MIN_HEAD, and the lint warns below that. |
+| Patching list props by key | **Declined** | Change sets with `edits` (old and new text) change one item of a list. A second patch language would be the combinatorial surface the tool review warned against. |
+
+**The manual's budget.** Box's line is in the manual, which was at 44,964 of 45,000. The cylinder's prop and sentence paid for themselves by tightening two clauses of the same description ("wraps to fit it, and the box grows taller" and "under the label, such as a source path under a module's name"): 44,995. The flow and Graph lines went to the guides.
+
+**Pictures** (scratchpad `i181/`): an app, a server and a postgres "orders" cylinder joined by Connectors, a brace "the back end" over the server and the database, in both themes; and a film of a yellow request reaching the database, then a red one lost partway and fading.
+
+**Tests** (scene and core suites, 1,837 of 1,837): `box-shapes.test.ts` (the drum's height, lid, front-centered text and anchors, a given height; a brace over two of three boxes, and a missing name), and `player.test.ts` "a lost packet" (it travels, stops where lost, fades and is gone; a share outside 0 to 1 is refused, saying what it takes).
+
+## Seven uncleared reports from 2026-12-06 to 2026-12-08, against main (2026-12-12)
+
+`vizmode feedback list --new` held seven reports Claude sessions filed between 2026-12-06 and 2026-12-08 and nobody cleared. Each was reproduced on main (from fc177379) with the CLI in a temporary home made by `host-local/test/temp.ts` (`VIZMODE_TTS=off`), the original sessions copied in where their beats survived, and the pictures looked at in both themes (the session scratchpad, `fb/`). Each numbered point of a report is its own item. `scene_check` is now a draft (`scene_beat` with `"draft": true`), and the steps were translated to it.
+
+**20261205-161126 (derivatives demo, four points).** All four were fixed by ce9ebf74, committed 2026-12-06 00:14 UTC, the minute the report was filed, from the same report.
+- *Check accepted a component with top-level consts that the commit refused* ("Identifier 'X0' has already been declared"): modules ran at the top level of one shared vm context, so the second load collided. Each now runs in its own function (`host-local/src/loader.ts`; the viewer's `library.ts` wraps the same way). A component with two top-level consts and a function drafts, commits, and is used by a second beat. Test: `session.test.ts`, "commits what it checked: a component with top-level constants loads twice".
+- *No data-coordinate anchors on Plot*: Plot's `"points"` are in its own x and y and each is an anchor, `@plot.a`; `"lines"` too (math guide, GRAPHS).
+- *A line in data coordinates spilled past the plot box*: Plot's `"lines"` are clipped to the plot; a component's own drawing past its bounds is now warned of as well (783a5791, #193).
+- *A sub-part turned on by a boolean prop pops*: pieces that appear as props blend now arrive. Filmed on the session's own AttnRow with `"bars": true`: the bars fade in over 0.4 s from the word.
+
+**20261205-163109 (text() left-aligned where Text centers).** Guide-only, done by 9b98eac9 an hour after the report: the components guide says "text() aligns left by default: pass align: "center" to center a label in a box". Changing the default would move every committed component's labels; declined for that reason.
+
+**20261205-180055 (Plot points far outside the y range).** Fixed by 8d9debda, four minutes before the report was filed from a server started earlier: a point outside the ranges is left out with a warning, and resvg's panic on a translucent mark wholly off the canvas is kept from it. On main, the session's own b6 and b7 film whole in both themes, and the one-point repro (`{x: 1, y: -50}`) draws with `point "a" lies outside the plot's x and y ranges, so it is not drawn`. The gaps in b7's curve are the author's workaround, points colored the background. Tests: `evaluate.test.ts` "a point outside a Plot's ranges is not drawn, and does not move the plot"; `session.test.ts` "draws a frame with a translucent mark far off the canvas".
+
+**20261205-224404 (major scale, seven points).**
+1. *Audio*: play steps with notes, waves, tuning, sequences with pulses, Tones bound to params, struck Tones (e86dea36 and after; the sound guide). Done.
+2. *Music components*: Keyboard, Staff, PitchClock, NumberLine (#75, #79), and clicking to play (#78). Done.
+3. *A Row at "start" whose items come later*: cb02d1a7, nine minutes after the report, checks states in the order they play; since 1e65d907 it is an error naming the steps, with the one-step add to send instead. Test: `reserved-words.test.ts`.
+4. *`story.description` on a later beat did not change it*: cb02d1a7 builds the readout after the story is applied. On main, a later beat's description, and a story-alone change set's, show in the next readout. In passing, the CLI answered a story-alone set "ok: committed b2" (its latest beat), or "committed  in" before any beat, and the same for every change set (a removal and an undo were tried): it now prints the set's own words, as scene_beat does (8b8b0901; `cli.test.ts` "a change set says what it did, not a beat it never committed", which failed before).
+5. *A snapped step:1 param warned as too quick*: cb02d1a7 leaves snaps out of the too-quick warning. The session's three snapped animates from b7 (`ease: "snap"` over "notes", "and", "octave"), rebuilt on a step:1 param under the same line, commit with no warning.
+6. *Grid rows and columns as parts*: #76, closed.
+7. *TeX that reads a param*: a Math `"tex"` may be an expression, but the expression language read every backslash in a string as an escape and dropped it, so `'\\frac{f_2}{f_1} = '` drew "fracf2f1" with no word said; only four backslashes in the JSON worked. A backslash now escapes only a backslash or a quote and stays before anything else (510454f6; `expr.test.ts` "keeps a backslash in a string but before a backslash or a quote…", failing before). No stored story had a backslash in an expression. The math guide gains the form (6523bda8). Drawn while a slider animates it, both themes.
+
+**20261206-111332 (Callouts with expression `labels`).** Fixed by 16d5aa05, an hour after the report: names of nodes are never computed, so a computed `labels` is an error saying why and pointing to a label's own `"show": {"$": …}`, which lays out with the labels showing. On main, a constant and a conditional expression list are both refused with that error; per-label `show` drafts. Test: `callouts.test.ts` "labels computed whole are refused, naming the prop and what to do".
+
+**20261207-153235 (Checklist in a row with a width).** Still broken on main: equal cells, but a word wraps no narrower than itself, so "Evaluator" ran into the 4 after it and "Contributing" 0.44 past the frame at width 15; the suggested width (15.11, the frame's room) could not help, since the steps' words alone need 16.76 at size 0.32. Fixed at the layout (4ed4c232):
+- with a width, cells stay equal where the words allow, a cell whose longest word needs more takes it, and the others narrow to pay (the floor Table keeps for its columns), so no text runs past its cell;
+- a strip whose words overflow the frame even wrapped is told a size at which they fit and the width to give at it, or to run the steps down a column; the advice (0.29 with width 15.14) clears every warning;
+- a width narrower than the words need draws as wide as they need, and the warning on `"width"` says so; a column Checklist keeps the same floor.
+Pictures at 0.29/15.14 in both themes, and five tea steps at width 14 keeping equal cells. Tests in `broadcast.test.ts` (three, each failing before). The Checklist description and the diagrams guide's rundown paragraph say it.
+
+**20261207-154715 (a carried node under a new scene's title).** Still a gap on main: the check linted each resting state from the first change on, and the end, never the opening. For a beat in the same scene the opening is the last beat's end, already told; a beat that opens a scene starts from a state no beat's end showed. Fixed (c787ce6c): a folded beat says it `opens` a scene, and the check lints the opening when it holds for at least REST before the first change, leaving what the end also shows to the end. The warning reads `as the scene opens, until "same" (step 2): node "fn": its text … overlaps the text "One function, three places" of "title"; …; it stands as carried in until then, and a step before the first line places a carried node as the scene opens`. That fix was chosen by filming: a set `"at": "start"`, even snapped, still shows the overlap until the first word (0.39 s); a step before the first line never does. The motion guide's carry line says it (6523bda8). In the same warning the monospaced text was quoted "evaluateScene ( scene , lib ra ry": the lint read word breaks from ink gaps, which a mono letter's narrow ink in its cell exceeds. Letters that carry their advance are now judged by the gap between advances (f6badfee; `lint.test.ts` "quotes monospaced words whole…"). Tests: `validate.test.ts` "a scene's opening is linted as it rests…", both failing before.
+
+**Checks:** `pnpm check` and oxlint (type-aware) and oxfmt on the touched files exit 0. Targeted tests only, as the coordinator asked: scene `broadcast`, `stages`, `lint`, `expr`, `labels`, `lazy-math`, `placing`, `evaluate`, `player`, `title`, `beat`, `drill`; core `validate`, `guides`, `guide-pages`, `drawing`; host-local `carry`, `overlap`, `causes`, `scoped-params`, `session`, `story-edits`, `readouts`, and the new `cli.test.ts` case: all pass. No full suite or e2e was run. Nothing reached ElevenLabs or Anthropic: the keys were stripped from every command's environment.
+
+## Scale on a continuous value: eras in either direction, rows, and a marker that reads its value (#207; 2026-12-12)
+
+The issue: Timeline only does dated events, and eras with a marker at a continuous value (geologic periods, dynasties, epochs) were drawn by hand ("Plate tectonics", …566fa5a2). Branch `worktree-agent-a84bee0b657e84314`.
+
+**Scale, not Timeline.** The brief first said to add spans and a marker to Timeline; the coordinator, on reading the code, corrected it: Scale already lays stages along one bar, each as wide as the values it spans, with a marker at "value" lighting the stage it is in. Spans on Timeline would have been a second way to draw that. So #207 extends Scale with what eras need, and Timeline stays dated events. No Timeline code was changed.
+
+**The props as built** (`scene/src/stages.ts`):
+- **Direction from the values.** The scale runs down when the first "to" given is below where its stage starts: `"from": 541` with each "to" smaller puts 541 Ma at the left and today at the right. Years run up. No `reverse` flag. A stage without "to" spans 1 the way the scale runs.
+- **The start.** The scale's "from" is now optional: it defaults to the first stage's own "from", then 0, so dynasties written with their own years need no second "from".
+- **A stage's own "from"** leaves a gap after the stage before it in its row (Zhou to −256, Qin from −221). One that starts inside the stage before it in its row is refused, naming the stage it runs into and offering another "row".
+- **"row"** (0 to 4): 0 is the bar the marker stands on, rows above it. Each row chains its own stages from the scale's start; rows numbered with none empty, or refused. The stage under the marker lights in every row, by the same hand-on across an edge as before, generalized from "the first and last stages" to "a stage at the scale's start or end"; a stage after a gap fades in at its edge.
+- **Labels with rows** stand inside their bands when they fit (width plus 0.08 each side, and the band's height). Row 0's others hang below on leaders, spread along one row by the existing `spreadRow`. A row above has no room clear of the bands: a label there that does not fit is drawn at no opacity and warned of, naming the labels and the fix (shorten, widen, or put the finer stages in row 0). Rows default to a thicker bar (0.5) and smaller labels (0.26); a single bar keeps 0.34 and 0.3.
+- **"readout"**: true writes the marker's value with "unit", to fixed digits the scale's length warrants (none for 541, one for 10), so the figures hold still as it runs; "year" writes 1046 BCE and 618 CE. It stands over the pointer, "label" over it.
+- **Keys.** Stages stay s1, s2, … or their "name"; with rows, each label is drawn after the marker under `labels/<stage>/label`, so "geo.s3" (a single key, which names every element keyed so) still holds its band and its label, for focus, pulse, Connectors and Callouts. "labels" is reserved as a stage name only when there are rows. "marker" is the marker's group and its anchor.
+
+**What the pictures showed, and what changed** (in the session scratchpad, `i207/`, every one in both themes; drawn with the CLI in a temporary home from `host-local/test/temp.ts`, VIZMODE_TTS=off):
+- **Every label fell out of its band** in the first Phanerozoic at width 13 and size 0.3: the periods are narrower than their names. Rows now default to labels of 0.26, and the picture is drawn at width 14; the six periods that still don't fit (Ordovician, Silurian, Carboniferous, Paleogene, Neogene, Quaternary) hang below.
+- **Ink on a lit band** read at 1.8:1 in the dark theme (white on light green). Measured across the palette in both themes (`contrast`, `onLight`): the page's own background color on a lit band reads 3.5 to 12, and gray-light on an unlit band 2.7 to 6, so inside labels go from gray-light to background as their stage lights.
+- **The needle struck the lit stage's label**, the one that matters, since the marker is always in the lit stage. First fix: break the needle around each label's box; at film size that read as a dashed line, since the text's line box nearly fills the band. Final fix: with rows the labels are drawn after the marker, each haloed in its band's current color, so the needle passes behind the letters as a road passes behind a map's town names.
+- **Leaders from three neighboring narrow stages** (the Cenozoic's periods) ran nearly flat and on top of one another. Under rows the labels hang 0.45 lower and the leaders bend just under the band, so they slope apart.
+- **A leader struck an edge's number** ("443.8 Ma" under the Silurian), a fault Scale already had wherever "numbers" met a moved label. A number a leader drops through is now left out, as is one that would meet the number before it (the scale's two ends kept over the rest); under rows the leaders bend below the numbers.
+- Pictures: `phanerozoic-{start,jurassic,today,film}` (eras over periods, the marker from 541 Ma to today, 7.4 s), `dynasties-{start,qin,tang,tang-zoom,film}` (dynasties with gaps under two eras, "readout": "year", over a Timeline of six dated events), `variants-rest` (rows with numbers and narrow stages, and a single descending bar with numbers and a leader).
+
+**Dated events on the same axis as eras: a Timeline that takes a range.** The first dynasties picture matched a Timeline to the Scale by hand: a Timeline sets its first and last events 0.45 in from its ends, so matching took a width of 10.718 and an origin 2.091 right of the Scale's. A model would have had to do that arithmetic. The coordinator decided: events stay Timeline's (current, upcoming, alternating labels), eras stay Scale's, and one prop composes them.
+- **`range: [left, right]`** on Timeline lays the dates across its whole width with no inset, the way the values run, as Scale lays its values (`rangeXs`). It refuses, by prop, an event outside the range, "breaks" (a range cuts nothing out), "spacing": "even", and a range of no length. Under a range the arrowhead reaches 0.3 past the right end, so an event at the range's end is not drawn on it; the order warning follows the range's direction, and the crowding warning, whose fixes are breaks and even spacing, is not given. Without a range a Timeline draws as before: six Timelines pinned by digest on the code before the change (`timeline-range.test.ts`).
+- **The placement that lines them up.** Measured on a Scale with "numbers", whose first number reaches past its left end: `{"origin": "dyn"}` uses the Scale's box center and was 0.038 off; `{"beside": "dyn", "side": "below", "align": "start"}` lines up boxes and was 0.29 off; without "align" 0.19 off. `{"beside": "dyn", "side": "below", "align": "start", "with": "dyn.start"}` was exact (4e-16). It lines the Timeline's box's left, which under a range is its axis's start (its texts are kept within its ends), with the Scale's `start` anchor, the bar's left end, whatever the Scale's labels and numbers do. "with": "dyn.s1" was exact too, but only while the first stage begins at the scale's start.
+- **Docs.** Timeline's description gains the range and the pairing after its first sentence, so its manual line does not grow (the manual stays at 44,964). The ERAS section gains the pairing with an example; the stages guide is 13,536 characters.
+- **Gaps round both ends of each run** (Zhou's right, Qin's left, Tang's right, Song's left): deliberate. A stage's end is rounded where no stage meets it in its row, the same rule that rounds the scale's two ends, so each run reads as one piece and a gap as time no stage covers. Looked at in both themes and in the film; Qin, 15 years, is a sliver whose rounding is capped at half its width.
+- **Pictures, redrawn:** `dynasties-*` now pair the Scale with a Timeline of width 14 and range [−1600, 1912], placed as above: "China unified" stands under Qin's edge, and the Republic under the Qing's end, with the arrowhead past it.
+
+**Docs.** The stages guide gains ERAS ON A CONTINUOUS VALUE (direction, gaps, rows and their labels, readout, the Phanerozoic as the example, parts), 12,796 characters of its 25,000. Scale's description names "from", "row", the direction and "readout" after its first sentence, which is all the manual quotes: the manual stays at 44,964 characters.
+
+**Tests:** `scene/test/scale-eras.test.ts` (10): eight Scales drawn before #207 hashed by `drawingDigest` (marks, box, anchors and issues) against digests taken on the code before the change; direction and widths both ways and a gap; eras over periods and lighting in every row; the highlight following a param smoothly and handed on at an edge, with the readout reading it; readouts in digits and years, label over readout over pointer; labels inside when they fit, row 0's others below on leaders, no two labels meeting and no warnings; a number a leader would strike left out, in one row and in rows (checked failing without the fix); a row-above label left out with its warning; keys reached by `partMarks` and Callouts, and under rows the paths "geo.s8.label" and "geo.s8.band" naming the label alone and the band alone (a Callout to the label too); refusals by prop (overlap in a row, the wrong way, before the scale's start, a skipped row, the reserved name). `scene/test/timeline-range.test.ts` (5): dates on the whole width with no inset, ascending and running down; refusals by prop; six Timelines drawn before, unchanged by digest; and the pairing, where a Scale's stage edge at a year and the Timeline's event at that year share an x within 1e-6, both ways. With `stages.test.ts`, `own-collisions`, `callouts`, `drawing`, `key-props` and the guide tests: 162 of 162. `pnpm check` and `pnpm lint` pass.
+
+## UnitChart: a count drawn as units, seats, squares, discs or samples, that never move as the count grows (#203; 2026-12-12)
+
+The issue: three of the twelve hand-built stories drew units by hand. One was a 435-seat hemicycle with yea, nay and a cloture threshold, one coins rising against a threshold, one electron hits building a pattern. Branch `worktree-agent-ae7ba46c463b62f51`, from fc177379. The name and prop shape were the coordinator's. Two corrections came mid-task: the threshold takes Bar's shape exactly, and the fourth arrangement is "sampled", since `Scatter` already names something else.
+
+**Three subjects** (PLAN.md, "What belongs in the standard library"): a unit chart is a form, the count you see one by one. It serves seat charts (a chamber, a board, a jury), stacks and jars of units (savings, doses, a budget against a limit) and samples from a distribution (hits on a screen, a Galton board, a histogram building up). All four arrangements were drawn (below).
+
+**The prop shape.** `n` (a param; fractional while it moves), `arrangement` ("hemicycle" | "grid" (default) | "stack" | "sampled"), `groups: [{count, color?, name?, label?}]` filled in order, `total`, `threshold`, and for sampled `distribution` (a density in x over `x`, default [-3, 3]), `seed` and `bins`. Also `width`, `height`, `per` (units to a row or a stack), `color` (units past every group), `empty`, `labels` and `size`.
+- **`total` is what holds identity.** Places are laid out for `total` units, by default the groups' counts, so drawing more units adds them and moves none, and the node's box holds still at any count. Without it a growing `n` would relay the chamber each frame. The guide says to give it whenever `n` grows.
+- **`name` keys a group and `label` shows it**, `name` doing both when it is a word, as Bar's bars do. A name with a space is refused, pointing to `"label"`. Reserved names (the chart's own keys, `unitN`, `thresholdN`) and duplicates are refused.
+- **`threshold` is Bar's** (`stages.ts` now exports `thresholdProp`, `thresholdList` and `THRESHOLD_STYLE`, and Bar uses them): a count, `{value, label?, color?}`, or a list, keyed `threshold` or `threshold1`, ….
+
+**Layouts** (`unit-chart.ts`):
+- **Hemicycle:** the standard parliament layout. Rows run on arcs from 0.4 of the outer radius, as few rows as hold every seat at a pitch. Each row takes seats in proportion to its length, by largest remainder. All seats are then sorted by angle, left to right, inner row first on ties, so unit k is the k-th seat by angle and a group is a wedge. 435 seats make 12 rows.
+- **Grid:** squares in rows of `per` (by default a round 5, 10, 20, 25, 50 or 100, rows no more than columns), filled from the bottom row up, rising.
+- **Stack:** discs in stacks of `per` (one stack up to 40), seen a little from above. Each disc's edge is a band from its bottom rim to its face's rim. A disc on top covers the one below's face, so only each stack's top disc draws its face.
+- **Sampled:** a density sampled to 1,024 cells and drawn by inverse CDF from `ctx.random(seed)`, two draws per unit. Unit k is always the k-th draw, so it stands in one place at every `n` and every `total`. Strewn, the second draw is its height. With `bins`, unit k settles on the units already in its bin, `m` across, as few as let the tallest bin stand in `height`, inside a margin so bins read apart. A pile depends only on earlier samples, so it too only grows.
+- **The top unit eases in:** a dot or square grows from its center (smoothstep), and a disc drops onto its stack from four thicknesses up. Both fade in over the first two thirds.
+
+**What a frame costs.** A moving `n` redraws every unit each frame, and the check weighs that by the numbers drawn (#199). The first cut keyed each unit as its own filled circle, 26 numbers a unit plus its style. The 435-seat chamber was then 13,179 numbers, 4.2 ms on a mid phone, over the 4 ms budget, and 2,000 samples were 8.3 ms. Now:
+- **Each group is one path of short strokes**, one subpath of 8 numbers per unit, with round caps for a dot and butt caps for a square, `scaleWidth` so it scales with the node. The chamber is now well under budget, with no warning.
+- **A pile's column is one dotted stroke**, its dashes a pitch apart, so 600 or 2,000 piled samples cost a few hundred numbers. The check's dash lint holds such dots to its least period, 0.06. A pile packed finer than that is drawn unit by unit instead, with a warning that names the `height` that would space it.
+- **2,000 strewn samples are still 16,007 numbers, 5.1 ms,** and the check says so. Eight numbers is the floor for a dot at an arbitrary place, and the warning is true. The guide says about 1,500 dots keep a phone smooth.
+- So **units are anchors, not keyed elements:** `unit1` … `unitN` (with `indexed: {unit: "unit"}` for `@chart.unit(k)`), in scene space for a Connector, Callouts or an expression. A focus or pulse on one rings it, as on any anchor. Groups stay keyed, so a focus on a group dims the rest and a pulse swells it. A parts listing (`parts.ts`'s `listParts`) gave every anchor, which for 2,000 units is about 40,000 characters, so a numbered run of anchors is now given by its ends, `unit1 -2.9,-1.4 … unit435 2.9,-1.4 (435)`, as keyed runs already were. A Duct's `at` anchors list shorter too.
+
+**Thresholds.**
+- **Grid:** the line runs across between rows. A count partway along a row steps round it, so every unit below the count is below the line.
+- **Stack:** the line runs across the stack the count reaches, at its level, and on to the label beside the chart.
+- **Both:** the label stands beside the chart, level with its line. Labels there, group names and thresholds together, are spread apart in order where they would meet. A clear band in the page's color runs beneath each line (`backing`), so a dashed line over discs reads in both themes.
+- **Hemicycle:** the first cut was one radial line at the mean angle, and with a backing it sliced through seats, since a wedge's edge is ragged row by row. Now the mark runs out between the seats taken and those left, row by row (`seatBoundary`), crossing no seat, narrowed to the gap. Its label stands past its outer end, aligned away from it.
+- **Group labels on a hemicycle** stand past the arc at their wedge's middle, turned toward the wedge's far side while they would meet a threshold's label. One with no room is left out with a warning.
+- **Sampled:** a sampled chart refuses a threshold, since a count has no place on it.
+
+**Errors teach,** each by prop: no `n`, groups or `total`; more than 5,000 units (let one stand for several, or use Bar or Plot); counts past `total`; duplicate, reserved or spaced names; an unknown key in a group (strict, so `"colour"` is never dropped silently); a sampled chart without a distribution, or a distribution elsewhere; a density 0 everywhere, or one that reads what isn't a param. Warnings: `n` past `total` (naming the total to give), below 0, `per`, `bins` or `height` given where they do nothing, a density below 0, a pile too fine, `empty` on a stack.
+
+**Pictures**, drawn with the CLI in a temporary home made by `host-local/test/temp.ts` (VIZMODE_TTS=off), every one in both themes, in the session scratchpad `i203/`:
+- `house-*`: 435 seats, yea 290 and nay 145, cloture at 290, `cast` animated 0 to 435. Frames at 150 (and 150.5, a seat easing in) show the wedge sweeping left to right over faint empty seats.
+- `coins-*`: 30 discs stacking to a 24 threshold, with frames at 17.5 (one dropping) and films in both themes.
+- `slits-*`: 2,000 hits strewn by `cos(4x)^2 exp(-x^2/2)`, at 50 and 2,000, with films in both themes.
+- `pile-*`: 600 samples of a normal in 30 bins, the first 100 a group of their own and focused.
+- `grid-*`: 100 answers in three groups with labels, a threshold at 50, a stepped one at 57, 43.5 with a square growing, and a focus ringing unit 50.
+
+What reading them changed:
+- the hemicycle's threshold slicing seats (above);
+- the stack's threshold lost on the discs, hence the backing;
+- empty places as 26-number rings, now faint dabs at 0.3;
+- the pile's bins running together, hence the margin;
+- strewn heights shifting with `total`, since the dot's size entered them; now only the box grows by the radius.
+
+**Docs.** The diagrams guide gains a part, `diagrams/counts` (section COUNTS AS UNITS, 4,147 characters with UnitChart's full props): arrangements, `total`, thresholds, sampling, parts and anchors, and the cost of a moving count. The diagrams guide's line names unit charts. The manual's index gains UnitChart's line (n, arrangement, groups{count,color}). That is paid for in full, the manual going from 44,964 to 44,976 characters, by cutting index phrases that their components' own lines already say:
+- "who sends what to whom in order (sequence diagrams)" to "sequence diagrams";
+- "labeled figures";
+- "a live close-up of a small part" (Magnifier's line);
+- "markers that pulse" (the maps part);
+- the stages line's "(seasons, the cell cycle, an engine's strokes)" (Dial's line);
+- the 3d line's "(a twisted ladder, a coil, a screw thread)" (Helix's line).
+
+**Tests:** `scene/test/unit-chart.test.ts` (11):
+- counts per group, past the groups and with none;
+- identity, explicitly: for the hemicycle, grid and sampled, at counts 1 through 2,000, every unit drawn at a smaller count stands at the same point in the same group at every larger one, the box holds still, and the anchors name every place;
+- discs and pile columns only grow;
+- the top unit easing in;
+- the hemicycle's geometry: 10 to 14 rows, inner radius 0.4 of the outer, no seat touching another, groups as wedges by angle, outer rows fuller, labels off the seats and each other;
+- thresholds: the hemicycle's mark crossing no seat and standing between seats 290 and 291, a grid's straight and stepped lines, a stack's level, labels beside, several keyed in turn;
+- seeded sampling the same at any count and total, different by seed, following the density, reading a param;
+- every refusal and warning above, by prop;
+- anchors through expressions, `@c.unit(290)` and a Connector, and listed as a run by its ends; focus and pulse on groups and a unit in the player, a focused group dimming the other;
+- contrast in both themes for six default colors, their labels, the threshold, the faint places and the page-colored backing.
+
+The guide-page budgets, key props, Bar's own tests (stages, computed), check and lint all pass.
+
+**Not verified:** the player in a real browser (frames and films come from the server's renderer). The dotted pile and the round-capped dabs are standard canvas and SVG strokes, but no browser was opened. Light-theme gold discs read brown, as the theme maps gold, though plainly.
 ## Molecule: ball-and-stick molecules in 3D, shaped by VSEPR (#202; 2026-12-12)
 
 The issue: three sessions explaining why a molecule is bent (…ee98c7b3, …62fb0f1e, …771bc43c) each rested every beat on an 80-line component of their own, with the lone pairs flat at a fixed spread and the tetrahedron the narration named never shown. Branch `worktree-agent-aa14775f3b9ba792d`, from fc177379.
@@ -3005,7 +3203,7 @@ The issue: three sessions explaining why a molecule is bent (…ee98c7b3, …62f
 
 **Errors teach**, each naming its prop: an unknown element with a near miss and the elements known (`"cl"` → did you mean "Cl"), an element's name with its symbol (`"Oxygen" is an element's name; give its symbol, "O"`), a steric number past 6 naming the second form, no ligands, an angle on a fixed shape, an angle that cannot be met with why and the range (`"angle" 130° cannot be met: … three bonds around a pyramid meet at most 120° apart, where they lie flat. Give 30 to 120; VSEPR's ideal here is 109.5°`), both forms at once, `"angle"` or a top-level `"lonePairs"` with atoms, a bond to an atom not given, to itself or twice, duplicate and reserved names (bond1, pair1, angle1, …), atoms less than 0.3 Å apart (`"at" is in ångströms`), an atom's steric number past 6, and angles or charges naming no atom. Ligands, atoms, bonds and angles are strict, so a key they do not take is refused, not dropped. `"polyhedron"` on a molecule of atoms warns, as it has no electron geometry to draw.
 
-**Docs.** The diagrams guide gains a part, `diagrams/molecules` (section MOLECULES, 4,941 characters with the full props), and its line names molecules; the 3d guide's list of standard components names Molecule and sends to it. The manual's index gains Molecule's line (`center`, `ligands`, `lonePairs`, `atoms{name,element,at}`), paid for in full, from 44,964 to 44,941 characters: Particles' and Orbit's examples moved out of their first sentences, which the manual quotes, into their second, as Circuit did for Duct's and Layers'.
+**Docs.** The diagrams guide gains a part, `diagrams/molecules` (section MOLECULES, with the full props); the 3d guide's list of standard components names Molecule and sends to it. The manual's index gains Molecule's line in the short form UnitChart's uses, its key props (`center`, `ligands`, `lonePairs`) and one clause, the atoms form and every other prop left to the guide part. Main's manual stood at 44,999 of 45,000 when this merged it, and the line, with its page's heading, cost 143 characters, paid for by redundancy alone (the coordinator's rule: never by dropping what only the manual says). The manual's paragraph pointing to the layout and stage components restated what each one's own line in the index below says: "which places them from the edges alone" (Graph's line: "with no placing by hand"), "who sends what to whom, in order" (Sequence's line, word for word), and "a Checklist of steps, a Scale with a marker, a Timeline of dates, a Timer for a wait and a Dial for a cycle that repeats", each its own line's first words; it now names them. A first cut, before main moved, had instead moved Particles' and Orbit's examples out of their first sentences, which dropped kinds of particle only the manual's line named; it was undone at the merge, and "molecules" left out of the diagrams guide's index line, which the heading `diagrams/molecules:` over Molecule's line says. The manual ends at 44,999.
 
 **Cost.** A frame of the busiest molecule drawn (bent, with lone pairs, an arc, charges, both dipoles and the polyhedron) evaluates in a median 5.7 ms, the octahedral one with its polyhedron in 2.0 ms.
 

@@ -73,7 +73,7 @@ const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
   camera: ["camera", ...TIMING_KEYS],
   focus: ["focus", ...TIMING_KEYS],
   pulse: ["pulse", ...TIMING_KEYS],
-  flow: ["flow", "color", "shape", "label", ...TIMING_KEYS],
+  flow: ["flow", "color", "shape", "label", "lost", ...TIMING_KEYS],
   play: ["play", ...TIMING_KEYS],
   shake: ["shake", "amount", ...TIMING_KEYS],
   flash: ["flash", "color", ...TIMING_KEYS],
