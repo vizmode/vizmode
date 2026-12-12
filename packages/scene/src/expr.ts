@@ -801,9 +801,12 @@ export function parse(src: string): Expr {
       case "num":
         return { kind: "num", value: Number(t.text) };
       case "str":
+        // A backslash escapes only a backslash or a quote: before
+        // anything else it stays, so TeX in a string keeps its commands
+        // ('\frac' is \frac, as '\\frac' is).
         return {
           kind: "str",
-          value: t.text.slice(1, -1).replace(/\\(.)/g, "$1"),
+          value: t.text.slice(1, -1).replace(/\\([\\'"])/g, "$1"),
         };
       case "ref": {
         // `[` straight after the id indexes a layout's items; one after

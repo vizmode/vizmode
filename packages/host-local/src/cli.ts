@@ -225,10 +225,15 @@ async function runCommand(): Promise<void> {
       const result = await session.submit(input);
       const ms = Math.round(performance.now() - t0);
       if (result.ok) {
-        const did = result.replaced === undefined ? "committed" : "replaced";
+        // A change set says what it did, as scene_beat's answer does: a
+        // story alone, a removal or a move commits no beat of its own.
+        const did =
+          result.set !== undefined
+            ? result.set.did
+            : `${result.replaced === undefined ? "committed" : "replaced"} ${result.beat}`;
         const from =
           result.draft === undefined ? "" : `, draft ${result.draft.id}`;
-        console.log(`ok: ${did} ${result.beat}${from} in ${ms} ms`);
+        console.log(`ok: ${did}${from} in ${ms} ms`);
         for (const f of result.faults ?? []) {
           console.log(`fault after the commit: ${f}`);
         }

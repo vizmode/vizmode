@@ -307,6 +307,11 @@ interface ChecklistLayout {
   readonly rows: readonly ChecklistRow[];
   readonly width: number;
   readonly height: number;
+  /**
+   * The narrowest the steps can be, wrapped at every space they have:
+   * no step's text wraps narrower than its longest word.
+   */
+  readonly least: number;
   /** The radius of a step's number badge. */
   readonly r: number;
   readonly numberSize: number;
@@ -316,6 +321,45 @@ interface ChecklistLayout {
 }
 
 const CHECKLIST_RESERVED = ["highlight"];
+
+function stepText(step: ChecklistProps["steps"][number]): string {
+  return typeof step === "string" ? step : step.text;
+}
+
+/** How wide a step's longest word is set: its text wraps no narrower. */
+function longestWord(text: string, size: number, ctx: RenderContext): number {
+  return Math.max(
+    0,
+    ...text
+      .split(/\s+/)
+      .filter((w) => w !== "")
+      .map((w) => boxWidth(ctx.measure(label(w, { size })))),
+  );
+}
+
+/**
+ * Cells sharing `room` equally, except that none is narrower than its
+ * floor: a cell that needs more takes it, and the others share what is
+ * left equally. Where the floors alone need more than the room, each
+ * cell is its floor.
+ */
+function shareCells(room: number, floors: readonly number[]): number[] {
+  const wide = new Set<number>();
+  for (;;) {
+    const spent = [...wide].reduce((s, i) => s + floors[i]!, 0);
+    const free = floors.length - wide.size;
+    const even = free === 0 ? 0 : (room - spent) / free;
+    const more = floors
+      .map((_, i) => i)
+      .filter((i) => !wide.has(i) && floors[i]! > even + 1e-9);
+    if (more.length === 0) {
+      return floors.map((f, i) => (wide.has(i) ? f : even));
+    }
+    for (const i of more) {
+      wide.add(i);
+    }
+  }
+}
 
 /**
  * The rows, top to bottom: a badge for the step's number in a column
@@ -344,12 +388,20 @@ function checklistLayout(
     return rundownLayout(p, ctx, names, r, numberSize);
   }
   const indent = 2 * r + p.size * 0.6;
+  const least =
+    indent +
+    Math.max(...p.steps.map((s) => longestWord(stepText(s), p.size, ctx)));
+  // A width narrower than the longest word would leave it hanging past
+  // the rows' edge: the rows widen to hold it.
+  const given = p.width === undefined ? undefined : Math.max(p.width, least);
   const maxWidth =
-    p.width === undefined ? undefined : Math.max(p.size * 2, p.width - indent);
+    given === undefined
+      ? undefined
+      : Math.max(p.size * 2, given - indent) + 1e-6;
   const line = boxHeight(ctx.measure(label("1", { size: p.size })));
   const mid = Math.max(r, line / 2);
   const texts = p.steps.map((step) => {
-    const el = label(typeof step === "string" ? step : step.text, {
+    const el = label(stepText(step), {
       key: "text",
       size: p.size,
       align: "left",
@@ -358,7 +410,7 @@ function checklistLayout(
     return { el, box: ctx.measure(el) };
   });
   const width =
-    p.width ?? indent + Math.max(...texts.map((t) => boxWidth(t.box)));
+    given ?? indent + Math.max(...texts.map((t) => boxWidth(t.box)));
   let top = 0;
   const placed = texts.map(({ el, box }, i) => {
     const down = mid - line / 2;
@@ -388,6 +440,7 @@ function checklistLayout(
     })),
     width,
     height,
+    least,
     r,
     numberSize,
     padX: p.size * 0.45,
@@ -400,7 +453,9 @@ function checklistLayout(
  * badge with its text beside it, the badges level, and the gap between
  * the highlight's reach at one step and at the next, so the highlight
  * never touches a neighbor. With a width, the steps share it equally,
- * their texts wrapping to fit, so the strip reads as even cells.
+ * their texts wrapping to fit, so the strip reads as even cells; a step
+ * whose longest word needs more takes it, and the others narrow to pay
+ * for it, so no text runs past its cell.
  */
 function rundownLayout(
   p: ChecklistProps,
@@ -414,25 +469,29 @@ function rundownLayout(
   const padX = p.size * 0.45;
   const padY = p.size * 0.3;
   const spacing = p.gap + 2 * padX;
-  const cell =
+  const floors = p.steps.map(
+    (s) => indent + longestWord(stepText(s), p.size, ctx),
+  );
+  const least = floors.reduce((s, w) => s + w, 0) + (n - 1) * spacing;
+  const cells =
     p.width === undefined
       ? undefined
-      : Math.max(indent + p.size * 2, (p.width - (n - 1) * spacing) / n);
-  const maxWidth =
-    cell === undefined ? undefined : Math.max(p.size * 2, cell - indent);
+      : shareCells(p.width - (n - 1) * spacing, floors);
   const line = boxHeight(ctx.measure(label("1", { size: p.size })));
   const mid = Math.max(r, line / 2);
   const down = mid - line / 2;
-  const texts = p.steps.map((step) => {
-    const el = label(typeof step === "string" ? step : step.text, {
+  const texts = p.steps.map((step, i) => {
+    const el = label(stepText(step), {
       key: "text",
       size: p.size,
       align: "left",
-      ...(maxWidth === undefined ? {} : { maxWidth }),
+      ...(cells === undefined ? {} : { maxWidth: cells[i]! - indent + 1e-6 }),
     });
     return { el, box: ctx.measure(el) };
   });
-  const widths = texts.map(({ box }) => cell ?? indent + boxWidth(box));
+  const widths = texts.map(
+    ({ box }, i) => cells?.[i] ?? indent + boxWidth(box),
+  );
   const heights = texts.map(({ box }) =>
     Math.max(2 * r, down + boxHeight(box)),
   );
@@ -457,12 +516,12 @@ function rundownLayout(
     left += w + spacing;
     return row;
   });
-  return { rows, width, height, r, numberSize, padX, padY };
+  return { rows, width, height, least, r, numberSize, padX, padY };
 }
 
 export const Checklist = component({
   describe:
-    'Numbered steps, as in a how-to, with the step under way highlighted and a check on each step done, all set by one number. "current" is the step under way (1 is the first, 0 before any, one past the last when all are done). Set "current" to move on: the highlight slides to the next row while the check draws in. The numbers sit in badges of one width, so they line up. Each step is a part, s1, s2, … (or its "name"), so "list.s3" can be focused, pulsed or connected to; a step may be "text" or {"text", "name"}. "width" wraps long steps. "direction": "row" runs the steps across in one strip, as a rundown or an agenda does, the highlight sliding along it; with a "width", they share it in equal cells.',
+    'Numbered steps, as in a how-to, with the step under way highlighted and a check on each step done, all set by one number. "current" is the step under way (1 is the first, 0 before any, one past the last when all are done). Set "current" to move on: the highlight slides to the next row while the check draws in. The numbers sit in badges of one width, so they line up. Each step is a part, s1, s2, … (or its "name"), so "list.s3" can be focused, pulsed or connected to; a step may be "text" or {"text", "name"}. "width" wraps long steps. "direction": "row" runs the steps across in one strip, as a rundown or an agenda does, the highlight sliding along it; with a "width", they share it in equal cells, a cell widening where its longest word needs it.',
   props: checklistProps,
   arrivals: (props) => arrivalNames(props, "steps", "s"),
   render: (p, ctx) => {
@@ -482,12 +541,30 @@ export const Checklist = component({
         "steps",
       );
     }
-    if (g.width + 2 * g.padX > ROOM_WIDTH) {
+    const wide = g.width + 2 * g.padX;
+    if (wide > ROOM_WIDTH) {
+      // Wrapping helps only down to the longest words; past them, only
+      // a smaller size does. Everything across but the gaps grows with
+      // the size.
+      const gaps = p.direction === "row" ? (n - 1) * p.gap : 0;
+      const words = g.least + 2 * g.padX;
+      const size =
+        Math.floor(
+          p.size * ((ROOM_WIDTH - 0.1 - gaps) / (words - gaps)) * 100,
+        ) / 100;
+      const across = (s: number) => round(ROOM_WIDTH - 2 * s * 0.45 - 0.1);
       ctx.warn(
-        p.direction === "row"
-          ? `its ${n} steps run ${round(g.width + 2 * g.padX)} wide, more than the frame's ${round(ROOM_WIDTH)}; give "width": ${round(ROOM_WIDTH - 2 * g.padX - 0.1)} to share it out and wrap the steps, shorten them, or give a smaller "size"`
-          : `it is ${round(g.width + 2 * g.padX)} wide, more than the frame's ${round(ROOM_WIDTH)}; give a "width" to wrap the longest steps`,
-        "steps",
+        words > ROOM_WIDTH - 0.1
+          ? `its ${n} steps ${wide - words < 0.01 ? `need ${round(wide)} across, more than the frame's ${round(ROOM_WIDTH)}, even wrapped at every space` : `run ${round(wide)} wide, more than the frame's ${round(ROOM_WIDTH)}, and wrapped at every space they still need ${round(words)}`}, as their longest words do not wrap; give "size": ${size} with "width": ${across(size)}, shorten the steps${p.direction === "row" ? ', or run them down in a column ("direction": "column")' : ""}`
+          : p.direction === "row"
+            ? `its ${n} steps run ${round(wide)} wide, more than the frame's ${round(ROOM_WIDTH)}; give "width": ${across(p.size)} to share it out and wrap the steps, shorten them, or give a smaller "size"`
+            : `it is ${round(wide)} wide, more than the frame's ${round(ROOM_WIDTH)}; give a "width" to wrap the longest steps`,
+        p.width === undefined ? "steps" : "width",
+      );
+    } else if (p.width !== undefined && g.least > p.width + 1e-6) {
+      ctx.warn(
+        `"width" is ${round(p.width)}, but its steps' longest words, which do not wrap, need ${round(Math.ceil(g.least * 100) / 100)}, so it is drawn that wide; give "width": ${round(Math.ceil(g.least * 100) / 100)} or more, shorten the steps, or give a smaller "size"`,
+        "width",
       );
     }
     const accent = p.color;

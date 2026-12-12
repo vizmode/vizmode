@@ -128,6 +128,39 @@ void suite("the vizmode command", () => {
     },
   );
 
+  void test(
+    "a change set says what it did, not a beat it never committed",
+    runs(4),
+    async () => {
+      const home = await tempDir("vizmode-cli-");
+      const vizmode = async (input: unknown) =>
+        (
+          await run(
+            process.execPath,
+            [cli, "beat", JSON.stringify(input), "-s", "c"],
+            {
+              env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
+            },
+          )
+        ).stdout.split("\n")[0] ?? "";
+      const dot = (say: string) => ({
+        script: [{ say }, { add: { id: "d", use: "Dot" } }],
+      });
+      assert.match(await vizmode(dot("One.")), /^ok: committed b1 in \d+ ms$/);
+      assert.match(
+        await vizmode({ script: [{ say: "Two." }] }),
+        /^ok: committed b2 in/,
+      );
+      // A story alone, and a removal, write no beat: they were answered
+      // "committed b2" and, before any beat, "committed  in".
+      const story = await vizmode({ story: { description: "Dots." } });
+      assert.doesNotMatch(story, /committed b2/);
+      assert.match(story, /^ok: .*story.* in \d+ ms$/);
+      const removed = await vizmode({ remove: "b2" });
+      assert.match(removed, /^ok: removed b2.* in \d+ ms$/);
+    },
+  );
+
   void test("the command ends as its work does, never by process.exit", async () => {
     // Exiting while V8 still compiles on its background threads could
     // wait on them for good (notebooks/ci.md, 2026-12-09): a refused

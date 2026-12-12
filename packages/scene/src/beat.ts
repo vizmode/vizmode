@@ -517,6 +517,11 @@ export interface Folded {
    * once its steps before the first line are done for a pull back.
    */
   readonly zoom?: { readonly name: string; readonly scene: Scene };
+  /**
+   * The beat opens a scene: its start, the nodes it carries under the
+   * new title, is no earlier beat's end, which the check has seen.
+   */
+  readonly opens?: true;
 }
 
 /** The node an opening zooms through, when its transition names one. */
@@ -1230,6 +1235,7 @@ export function foldBeat(
     ],
     notes: ambiguousWords(beat.script, cues, lines),
     ...(zoom === undefined ? {} : { zoom }),
+    ...(beat.scene === undefined ? {} : { opens: true as const }),
   };
 }
 

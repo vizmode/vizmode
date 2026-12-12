@@ -442,6 +442,7 @@ export async function validateStates(
         base,
         causes,
       );
+      lintOpening(folded, timed, opening, end, warnings);
       await lintTravels(folded, timed, drawn, library, shaper, warnings, base);
     }
     // The viewer shows every value an animated param passes through, but
@@ -760,6 +761,55 @@ async function lintPlayed(
       `from ${from}${until === from ? "" : ` until ${until}`} (after step${steps.length > 1 ? "s" : ""} ${steps.join(", ")})`,
     );
   }
+}
+
+/**
+ * A beat that opens a scene rests first on its opening, the nodes it
+ * carries in as they stood and the new title, until its first change.
+ * That state is no earlier beat's end, so it is linted here: a carried
+ * node left where the title now stands is seen until a later word moves
+ * it, though the beat's end, after the move, is clear. What the end
+ * shows too is said there already. A state held for less than REST is
+ * passed through, as between changes.
+ */
+function lintOpening(
+  folded: Folded,
+  timed: Schedule,
+  opening: Frame | undefined,
+  end: Frame,
+  warnings: Warnings,
+): void {
+  if (
+    folded.opens !== true ||
+    opening === undefined ||
+    opening.issues.some((i) => i.severity === "error")
+  ) {
+    return;
+  }
+  // A pulse, a flow or a note changes nothing: the opening holds on.
+  const first = timed.changes
+    .filter((c) => {
+      const step = folded.script[c.cue.step]!;
+      return !("pulse" in step) && !("flow" in step) && !("play" in step);
+    })
+    .sort((a, b) => a.start - b.start || a.cue.step - b.cue.step)[0];
+  if (first === undefined || first.start < REST) {
+    return;
+  }
+  const atEnd = new Set(end.issues.map(formatIssue));
+  warnings.add(
+    opening.issues
+      .filter(
+        (i) =>
+          i.measure?.subject !== "out of the shot" &&
+          !atEnd.has(formatIssue(i)),
+      )
+      .map((i) => ({
+        ...i,
+        message: `${i.message}; it stands as carried in until then, and a step before the first line places a carried node as the scene opens`,
+      })),
+    `as the scene opens, until ${wordAt(timed, first.start)} (step ${first.cue.step + 1})`,
+  );
 }
 
 /**

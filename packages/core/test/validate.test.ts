@@ -365,6 +365,75 @@ void suite("validating the moments a beat plays through", () => {
     assert.doesNotMatch(brief.warnings.join("\n"), /overlaps/);
   });
 
+  void test("a scene's opening is linted as it rests: a carried node under the new title until a later word moves it", async () => {
+    // From a session's feedback (2026-12-08): "fn" at the top of one
+    // scene, carried into the next, which has a title, and moved down
+    // only at a later word. The end, after the move, is clear.
+    const fn = {
+      id: "fn",
+      use: "Text",
+      props: {
+        text: "evaluateScene(scene, library, shaper) → Frame",
+        font: "mono",
+        size: 0.32,
+      },
+      place: { at: "top", margin: 0.45 },
+    } as const;
+    const before = foldBeat(EMPTY_SCENE, {
+      script: [{ say: "One function." }, { add: fn }],
+    }).end;
+    const opening = (script: Beat["script"]) =>
+      validateStates(
+        foldBeat(before, {
+          scene: {
+            name: "places",
+            title: "One function, three places",
+            carry: ["fn"],
+          },
+          script,
+        }),
+        STANDARD_COMPONENTS,
+        shaper,
+      );
+    const move = {
+      set: "fn",
+      place: { at: "top", margin: 1.2 },
+      ease: "snap",
+    } as const;
+    const line = {
+      say: "Because the evaluator is pure and needs no screen, the same code runs in three places.",
+    };
+    const late = await opening([line, { ...move, at: "same" }]);
+    assert.deepEqual(late.errors, []);
+    assert.match(
+      late.warnings.join("\n"),
+      /^as the scene opens, until "same" \(step 2\): node "fn": its text "evaluateScene\(scene, library, shaper\) →…" overlaps the text "One function, three places" of "title"; place one beside the other; it stands as carried in until then, and a step before the first line places a carried node as the scene opens$/m,
+    );
+    // Placed as the scene opens, it is never under the title.
+    const first = await opening([move, line]);
+    assert.deepEqual(first.errors, []);
+    assert.doesNotMatch(
+      first.warnings.join("\n"),
+      /as the scene opens|overlaps/,
+    );
+    // A beat that carries on in its scene starts from the last one's
+    // end, which that beat's check has told of.
+    const kept = await validateStates(
+      foldBeat(before, {
+        script: [
+          line,
+          {
+            add: { id: "t", use: "Text", props: { text: "later" } },
+            at: "same",
+          },
+        ],
+      }),
+      STANDARD_COMPONENTS,
+      shaper,
+    );
+    assert.doesNotMatch(kept.warnings.join("\n"), /as the scene opens/);
+  });
+
   // pow(-1, k) is 1 at k = 0 and k = 2, but no number at k = 0.5: the
   // dot is fine where the animate starts and lands, and gone on the way.
   const broken: Beat = {

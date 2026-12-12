@@ -571,6 +571,25 @@ void suite("lint", () => {
 });
 
 void suite("text against text, outlines, and boxes", () => {
+  void test("quotes monospaced words whole, spaced only where the text has a space", () => {
+    // A monospaced letter's ink is narrow in its cell: judged by ink,
+    // "library" was quoted "lib ra ry".
+    const f = run(
+      scene([
+        {
+          id: "fn",
+          use: "Text",
+          props: { text: "evaluate(scene, library)", font: "mono", size: 0.4 },
+        },
+        { id: "over", use: "Text", props: { text: "a title", size: 0.4 } },
+      ]),
+    );
+    assert.match(
+      warnings(f),
+      /its text "evaluate\(scene, library\)" overlaps the text "a title"|its text "a title" overlaps the text "evaluate\(scene, library\)"/,
+    );
+  });
+
   void test("text turned with its slab is held to the slab as if neither were turned", () => {
     const Slab = component({
       props: z.object({

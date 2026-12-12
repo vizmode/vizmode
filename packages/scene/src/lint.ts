@@ -1837,6 +1837,7 @@ function textRuns(
     let line = 0;
     let scale = 1;
     let slot: readonly [number, number] | undefined;
+    let cell: readonly [number, number] | undefined;
     for (const i of glyphs) {
       const m = marks[i]!;
       const own = pathBounds(m.path);
@@ -1863,14 +1864,22 @@ function textRuns(
         local = own;
         text += " ";
       } else {
-        // Inter's space is a quarter of an em, and the ink of two
-        // letters in one word stands well under that apart: after it,
-        // or, in a line read right to left, before it.
-        if (own.x0 - local.x1 > 0.18 * em || local.x0 - own.x1 > 0.18 * em) {
+        // Letters of one word advance edge to edge, and a space leaves
+        // a gap between them: after it, or, in a line read right to
+        // left, before it. A monospaced letter's ink is narrow in its
+        // cell, so ink alone reads "lib ra ry"; where letters carry no
+        // advance (TeX), Inter's space, a quarter of an em, stands well
+        // over the ink of two letters in one word apart.
+        const apart =
+          m.cell !== undefined && cell !== undefined
+            ? Math.max(m.cell[0] - cell[1], cell[0] - m.cell[1]) > 0.1 * em
+            : own.x0 - local.x1 > 0.18 * em || local.x0 - own.x1 > 0.18 * em;
+        if (apart) {
           text += " ";
         }
         local = union(local, own);
       }
+      cell = m.cell;
       text += m.glyph;
       size = Math.max(size, m.textSize ?? boxHeight(bounds[i]!));
       row = union(row, bounds[i]!);
