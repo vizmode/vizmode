@@ -142,7 +142,7 @@ void suite("the vizmode command", () => {
               env: { ...process.env, VIZMODE_HOME: home, VIZMODE_TTS: "off" },
             },
           )
-        ).stdout.split("\n")[0];
+        ).stdout.split("\n")[0] ?? "";
       const dot = (say: string) => ({
         script: [{ say }, { add: { id: "d", use: "Dot" } }],
       });
