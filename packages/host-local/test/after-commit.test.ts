@@ -448,28 +448,19 @@ void suite("the tools say a stored change is stored", () => {
     assert.equal((await stored(s)).beats.length, 1);
   });
 
-  void test("scene_remove_beat and scene_reset: stored, and the fault said apart", async () => {
+  void test("a removal by scene_beat: stored, and the fault said apart", async () => {
     const s = await open({ faults: ["broadcast"] });
     const client = await connect(s);
     assert.equal((await call(client, "scene_beat", BEAT)).isError, false);
-    const removed = await call(client, "scene_remove_beat", { beat: "b1" });
+    const removed = await call(client, "scene_beat", { remove: "b1" });
     assert.equal(removed.isError, false, removed.text);
     clean(removed.text);
-    assert.match(removed.text, /^ok: removed b1;/);
+    assert.match(removed.text, /^ok: removed b1, as one change\./);
     assert.ok(
       removed.text.includes(
-        `note: b1 is removed, but after that VizMode failed at ${AFTER_COMMIT.broadcast}.`,
+        `note: the change is stored, but after that VizMode failed at ${AFTER_COMMIT.broadcast}.`,
       ),
       removed.text,
-    );
-    assert.equal((await call(client, "scene_beat", BEAT)).isError, false);
-    const reset = await call(client, "scene_reset");
-    assert.equal(reset.isError, false, reset.text);
-    assert.ok(
-      reset.text.includes(
-        `note: the reset is stored, but after it VizMode failed at ${AFTER_COMMIT.broadcast}. That is a fault in VizMode: do not reset again.`,
-      ),
-      reset.text,
     );
   });
 

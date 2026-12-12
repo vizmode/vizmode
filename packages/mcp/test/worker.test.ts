@@ -142,8 +142,6 @@ void suite(
             "scene_new",
             "scene_open",
             "scene_picture",
-            "scene_remove_beat",
-            "scene_reset",
             "scene_series",
             "scene_series_change",
           ],
@@ -1175,6 +1173,90 @@ void suite(
         });
         assert.equal(unknown.isError, true);
         assert.match(unknown.text, /^standard: Text, Math, Line, /m);
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
+    void test("a change set, hosted: beats inserted, moved and removed as one, by name, and undone after the object's eviction, what they displaced kept in storage", async () => {
+      const { client } = await person(s, "ada@example.com", true);
+      try {
+        const id = sessionOf((await call(client, "scene_get")).text);
+        const dot = (name: string, x: number) => ({
+          add: { id: name, use: "Dot", props: { at: [x, 0] } },
+        });
+        for (const [beat, x] of [
+          ["one", -2],
+          ["two", 0],
+          ["three", 2],
+        ] as const) {
+          const r = await call(client, "scene_beat", {
+            session: id,
+            id: beat,
+            script: [{ say: `Dot ${beat}.` }, dot(beat, x)],
+          });
+          assert.equal(r.isError, false, r.text);
+        }
+        const set = await call(client, "scene_beat", {
+          session: id,
+          beats: [
+            {
+              id: "intro",
+              before: "one",
+              script: [{ say: "Three dots, in a row." }],
+            },
+            { move: "three", before: "two" },
+          ],
+        });
+        assert.equal(set.isError, false, set.text);
+        assert.match(
+          set.text,
+          /^ok: inserted intro before one; moved three before two, as one change\. beats: intro, one, three, two\./,
+        );
+        assert.match(
+          set.text,
+          /\nseam \(start\)→intro: "Three dots, in a row\."/,
+        );
+        const removed = await call(client, "scene_beat", {
+          session: id,
+          remove: "intro",
+        });
+        assert.equal(removed.isError, false, removed.text);
+        await s.server.getWorker().evictDurableObject("StoryDomain", {
+          name: id,
+          webSockets: "close",
+        });
+        // The changes outlived the object: undo takes back the removal,
+        // then the set, bringing back what each displaced.
+        const one = await call(client, "scene_beat", {
+          session: id,
+          undo: true,
+        });
+        assert.equal(one.isError, false, one.text);
+        assert.match(
+          one.text,
+          /beats: intro, one, three, two\. 4 more change sets can be undone/,
+        );
+        const two = await call(client, "scene_beat", {
+          session: id,
+          undo: true,
+        });
+        assert.equal(two.isError, false, two.text);
+        assert.match(
+          two.text,
+          /beats: one, two, three\. 3 more change sets can be undone/,
+        );
+        // Story fields alone re-commit no beat.
+        const named = await call(client, "scene_beat", {
+          session: id,
+          story: { title: "Three dots" },
+        });
+        assert.equal(named.isError, false, named.text);
+        assert.match(
+          named.text,
+          /^ok: set the story's fields, as one change\. beats: one, two, three\./,
+        );
       } finally {
         await client.close();
       }

@@ -5,6 +5,7 @@
 
 import type {
   BeatEntry,
+  ChangeEntry,
   Draft,
   EditEntry,
   ImageEntry,
@@ -23,6 +24,7 @@ import migration0008 from "../../migrations/story/0008-checked.sql";
 import migration0009 from "../../migrations/story/0009-held-checks.sql";
 import migration0010 from "../../migrations/story/0010-drafts.sql";
 import migration0011 from "../../migrations/story/0011-voice.sql";
+import migration0012 from "../../migrations/story/0012-changes.sql";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
 import type * as Story from "./story.ts";
@@ -39,6 +41,7 @@ const storyMigrations: readonly Migration[] = [
   { aspect: "story", version: 9, name: "held-checks", sql: migration0009 },
   { aspect: "story", version: 10, name: "drafts", sql: migration0010 },
   { aspect: "story", version: 11, name: "voice", sql: migration0011 },
+  { aspect: "story", version: 12, name: "changes", sql: migration0012 },
 ];
 
 interface StoryRow {
@@ -132,6 +135,11 @@ function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
     "SELECT name, entry FROM Image WHERE storyId = ? ORDER BY name",
     ref.storyId,
   );
+  const changes = rows<{ change: string }>(
+    sql,
+    "SELECT change FROM Change WHERE storyId = ? ORDER BY position",
+    ref.storyId,
+  ).map((r) => JSON.parse(r.change) as ChangeEntry);
   return {
     id: row.storyId,
     created: row.created,
@@ -139,6 +147,7 @@ function loadRecord(sql: SqlStorage, ref: Story.Ref): SessionRecord | null {
     libraries,
     eventsSeen: row.eventsSeen,
     edits,
+    ...(changes.length === 0 ? {} : { changes }),
     ...(row.title === null ? {} : { title: row.title }),
     ...(row.description === null ? {} : { description: row.description }),
     ...(row.poster === null
@@ -245,6 +254,7 @@ function replaceRecord(
 /** The tables replaceRecord empties before writing the record. */
 const REPLACED = [
   "Library",
+  "Change",
   "Edit",
   "Image",
   "Carried",
@@ -318,6 +328,22 @@ function writeRecord(sql: SqlStorage, record: SessionRecord): void {
       e.beat,
       e.kind,
       e.at,
+    );
+  });
+  // Change sets only grow, but for undo, which takes the last away.
+  const changes = record.changes ?? [];
+  sql.exec(
+    "DELETE FROM Change WHERE storyId = ? AND position >= ?",
+    id,
+    changes.length,
+  );
+  changes.forEach((c, position) => {
+    sql.exec(
+      "INSERT INTO Change (storyId, position, change) VALUES (?, ?, ?) " +
+        "ON CONFLICT (storyId, position) DO NOTHING",
+      id,
+      position,
+      JSON.stringify(c),
     );
   });
   for (const [name, entry] of Object.entries(record.images ?? {})) {

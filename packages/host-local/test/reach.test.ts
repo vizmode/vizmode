@@ -3,10 +3,10 @@
  * (#187). A change none of them would show, such as a prop added with
  * a default, reaches them without a word; one they would show leaves
  * them on the version they were committed with, and a note, never a
- * warning, says so, so it never holds a checked commit. "from": "start"
- * beside "library" holds the change from each component's first use,
- * checking every beat again and refusing whole if one fails, and alone
- * it brings every beat to the current components. A replacement that
+ * warning, says so, so it never holds a checked commit. A change sent
+ * with a replace of a component's first use holds from there, checking
+ * every beat after it again and refusing whole if one fails; several
+ * first uses go in one change set. A replacement that
  * keeps an older component says so. No node id, part key or line
  * changes on the way.
  */
@@ -118,7 +118,6 @@ void suite("component edits reaching earlier beats", () => {
     );
     assert.deepEqual(r.warnings, []);
     assert.equal(r.notes, undefined);
-    assert.equal(r.reach, undefined);
     assert.doesNotMatch(r.snapshot, /\nversions:/);
     assert.deepEqual(sources(s), [withDeltas, withDeltas, withDeltas]);
     assert.deepEqual(identity(s).slice(0, 2), before);
@@ -162,7 +161,7 @@ void suite("component edits reaching earlier beats", () => {
     assert.equal(r.beat, "b2");
     assert.deepEqual(r.warnings, []);
     assert.deepEqual(r.notes, [
-      `Water changes in b2, and b1 would look different with the new one, so it keeps the Water it was committed with, and "w", on screen as b2 begins, switches to the new Water at its start, with no transition. To bring every beat from Water's first use to the new one, "from": "start" goes beside the beat and its "library"; once it is committed, {"from": "start"} alone does it`,
+      `Water changes in b2, and b1 would look different with the new one, so it keeps the Water it was committed with, and "w", on screen as b2 begins, switches to the new Water at its start, with no transition. To bring every beat from Water's first use to the new one, send the change with a "replace" of the beat that first uses it`,
     ]);
     assert.deepEqual(
       sources(s).map((w) => /fill: "(\w+)"/.exec(w!)?.[1]),
@@ -170,7 +169,7 @@ void suite("component edits reaching earlier beats", () => {
     );
     assert.match(
       r.snapshot,
-      /\nversions: Water is older in b1 than the current one \(b2\); each beat draws as it was committed, and \{"from": "start"\} alone brings every beat to the current ones\n/,
+      /\nversions: Water is older in b1 than the current one \(b2\); each beat draws as it was committed, and \{"replace": "<beat>"\} alone brings that beat and the ones after it to the current ones\n/,
     );
   });
 
@@ -215,7 +214,7 @@ export default component({
     );
   });
 
-  void test('"from": "start" beside a beat holds its change from the first use, every beat checked again, ids and keys as they were', async () => {
+  void test("a change sent with a replace of the component's first use holds from there, every beat checked again, ids and keys as they were", async () => {
     const { s } = await session();
     ok(
       await s.submit({
@@ -234,29 +233,29 @@ export default component({
     const before = identity(s);
     const r = ok(
       await s.submit({
+        replace: "b1",
         library: {
           Water: { edits: [{ old: 'fill: "gold"', new: 'fill: "red"' }] },
         },
-        from: "start",
-        script: [{ say: "Red all along." }],
       }),
     );
-    assert.equal(r.beat, "b4");
-    assert.deepEqual(r.reach, {
-      components: ["Water"],
-      beats: ["b1", "b2", "b3"],
-    });
-    assert.equal(r.notes, undefined);
+    assert.equal(r.beat, "b1");
+    assert.deepEqual(r.replaced?.later, ["b2", "b3"]);
     const red = water({ fill: "red" });
-    assert.deepEqual(sources(s), [red, red, red, red]);
+    assert.deepEqual(sources(s), [red, red, red]);
     // b1 brought Water in, so its copy is the new one; b2's gave way.
     assert.equal(s.record.beats[0]!.beat.library?.Water, red);
     assert.equal(s.record.beats[1]!.beat.library, undefined);
-    assert.deepEqual(identity(s).slice(0, 3), before);
+    // Its nodes, keys, script and lines are as they were.
+    const strip = (i: string) => {
+      const { committed: _, ...rest } = JSON.parse(i) as { committed: string };
+      return rest;
+    };
+    assert.deepEqual(identity(s).map(strip), before.map(strip));
     assert.doesNotMatch(r.snapshot, /\nversions:/);
   });
 
-  void test('"from": "start" with "library" alone changes the components and adds no beat', async () => {
+  void test("components first used in different beats are changed from each one's first use in one change set", async () => {
     const { s } = await session();
     ok(
       await s.submit({
@@ -264,62 +263,33 @@ export default component({
         script: [{ say: "A drop." }, DROP],
       }),
     );
-    ok(await s.submit({ script: [{ say: "It waits." }] }));
-    const before = identity(s).map((i) => JSON.parse(i) as object);
+    ok(
+      await s.submit({
+        library: { Ice: water({ fill: "white" }) },
+        script: [
+          { say: "Ice." },
+          { add: { id: "i", use: "Ice", props: { r: 0.4, at: [2, 0] } } },
+        ],
+      }),
+    );
+    const gold = water({ fill: "gold" });
     const r = ok(
       await s.submit({
-        library: {
-          Water: { edits: [{ old: 'fill: "teal"', new: 'fill: "gold"' }] },
-        },
-        from: "start",
+        beats: [
+          { replace: "b1", library: { Water: gold } },
+          { replace: "b2", library: { Ice: water({ fill: "blue" }) } },
+        ],
       }),
     );
-    assert.equal(s.record.beats.length, 2);
-    assert.deepEqual(r.reach, { components: ["Water"], beats: ["b1", "b2"] });
-    const gold = water({ fill: "gold" });
+    assert.equal(r.set?.did, "replaced b1; replaced b2");
     assert.deepEqual(sources(s), [gold, gold]);
-    // Its nodes, keys, script and lines are as they were; b1 is
-    // committed again, so it takes the time of the change.
-    const after = identity(s).map((i) => JSON.parse(i) as object);
-    for (const [i, b] of before.entries()) {
-      const { committed: _, ...was } = b as { committed: string };
-      const { committed: __, ...now } = after[i] as { committed: string };
-      assert.deepEqual(now, was);
-    }
-    // Nothing older is left, so alone it has nothing to do, and says so.
-    assert.match(
-      errorsOf(await s.submit({ from: "start" })),
-      /^from: every beat has its components as they are now, so "from": "start" would change nothing/,
+    assert.equal(
+      s.record.libraries[s.record.beats[1]!.library - 1]?.sources.Ice,
+      water({ fill: "blue" }),
     );
   });
 
-  void test('{"from": "start"} alone brings every beat to the current components', async () => {
-    const { s } = await session();
-    ok(
-      await s.submit({
-        library: { Water: water() },
-        script: [{ say: "A drop." }, DROP],
-      }),
-    );
-    ok(await s.submit({ script: [{ say: "It waits." }] }));
-    const b3 = ok(
-      await s.submit({
-        library: { Water: water({ fill: "gold" }) },
-        script: [{ say: "Gold." }],
-      }),
-    );
-    assert.equal(b3.notes?.length, 1);
-    const r = ok(await s.submit({ from: "start" }));
-    assert.deepEqual(r.reach, {
-      components: ["Water"],
-      beats: ["b1", "b2", "b3"],
-    });
-    const gold = water({ fill: "gold" });
-    assert.deepEqual(sources(s), [gold, gold, gold]);
-    assert.doesNotMatch(r.snapshot, /\nversions:/);
-  });
-
-  void test('"from": "start" is refused whole, naming the beat, when an earlier one would fail with the change', async () => {
+  void test("a change reaching back is refused whole, naming the beat, when an earlier one would fail with it", async () => {
     const { s } = await session();
     ok(
       await s.submit({
@@ -334,23 +304,14 @@ export default component({
       "r: z.number().positive()",
       "r: z.number().min(1)",
     );
-    const hint =
-      /"from": "start" brings Water to every beat from b1, its first use, on, and each must still work with it; nothing was committed/;
-    for (const call of [
-      { library: { Water: large }, from: "start", script: [{ say: "Big." }] },
-      { library: { Water: large }, from: "start" },
-    ]) {
-      const refused = errorsOf(await s.submit(call));
-      assert.match(
-        refused,
-        /^b1, as committed: after step 2 \(add "w"\): node "w": Water: prop "r": Too small/m,
-      );
-      assert.match(refused, hint);
-      assert.equal(JSON.stringify(s.record), record);
-    }
+    const refused = errorsOf(
+      await s.submit({ replace: "b1", library: { Water: large } }),
+    );
+    assert.match(refused, /node "w": Water: prop "r": Too small/m);
+    assert.equal(JSON.stringify(s.record), record);
   });
 
-  void test('"from" takes "start" only, and never with "replace"', async () => {
+  void test('"from" is no key of a beat now: the reach is the beat a change is sent with', async () => {
     const { s } = await session();
     ok(
       await s.submit({
@@ -359,22 +320,14 @@ export default component({
       }),
     );
     assert.match(
-      errorsOf(await s.submit({ from: "b1", library: { Water: water() } })),
-      /^from: "start" is its one value/,
-    );
-    assert.match(
       errorsOf(
         await s.submit({
           from: "start",
-          replace: "b1",
           library: { Water: water() },
+          script: [{ say: "Again." }],
         }),
       ),
-      /^from: "start" goes without "replace"/,
-    );
-    assert.match(
-      errorsOf(await s.submit({ from: "start", library: { Ice: water() } })),
-      /^library\.Ice: no committed beat has Ice, so "from": "start" has nowhere to bring it/,
+      /unknown key "from"/,
     );
   });
 
@@ -401,7 +354,7 @@ export default component({
     );
     assert.match(
       (r.notes ?? []).join("\n"),
-      /^b1 keeps the version of Water it was committed with, older than the current one \(Water #[0-9a-f]{8}, where the current one is #[0-9a-f]{8}\): a replacement keeps its beat's components unless it sends them\. \{"replace": "b1"\} alone brings b1 to the current ones, and the beats after it; \{"from": "start"\} alone brings every beat$/,
+      /^b1 keeps the version of Water it was committed with, older than the current one \(Water #[0-9a-f]{8}, where the current one is #[0-9a-f]{8}\): a replacement keeps its beat's components unless it sends them\. \{"replace": "b1"\} alone brings b1 to the current ones, and the beats after it$/,
     );
     // A bare replace brings it, and says nothing of it.
     const bare = ok(await s.submit({ replace: "b1" }));
@@ -417,11 +370,11 @@ const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 
 /**
  * The readouts over MCP, as a model reads them: a note is told as a
- * note beside an answer that committed, and a change from the start
- * says what it brought and which beats it checked again.
+ * note beside an answer that committed, and a change sent with a
+ * replace of the first use says which beats it checked again.
  */
 void suite("component edits reaching earlier beats, over MCP", () => {
-  void test("a note commits, and a change from the start says what it did", async () => {
+  void test("a note commits, and a change from the first use says what it did", async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [cli, "serve", "--no-open", "-s", "reach-mcp", "--port", "0"],
@@ -462,11 +415,11 @@ void suite("component edits reaching earlier beats, over MCP", () => {
         /\nnote: Water changes in b2, and b1 would look different with the new one/,
       );
       assert.doesNotMatch(gold.text, /\nwarning:/);
-      const all = await call({ from: "start" });
+      const all = await call({ replace: "b1" });
       assert.equal(all.isError, false, all.text);
       assert.match(
         all.text,
-        /^ok: Water now holds from its first use, as if written that way from the start: b1 to b2 were checked again with it and still work; no beat was added\./,
+        /^ok: replaced b1, which keeps its id\. b2 was checked again after it and still works, and its component changes carry on into it/,
       );
       assert.doesNotMatch(all.text, /\nversions:/);
     } finally {
