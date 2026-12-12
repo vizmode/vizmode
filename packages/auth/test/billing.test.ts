@@ -242,7 +242,10 @@ void suite("billing's configuration", () => {
     const production = { ...keys, VIZMODE_ISSUER: "https://vizmode.ai" };
     assert.equal(billingOf(production), null);
     assert.equal(
-      billingOf({ ...production, STRIPE_SECRET_KEY: ["sk", "live", "abc"].join("_") }),
+      billingOf({
+        ...production,
+        STRIPE_SECRET_KEY: ["sk", "live", "abc"].join("_"),
+      }),
       null,
     );
     assert.deepEqual(
