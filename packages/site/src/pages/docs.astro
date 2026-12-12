@@ -72,7 +72,7 @@ const READING: readonly Tool[] = [
   {
     name: "scene_beat",
     title: "Write a beat",
-    does: "Adds a beat to the story, or replaces one: its narration and the changes to the picture. Or keeps a beat as a draft you don't see, with a picture for the AI to check, until the AI commits it.",
+    does: "Writes the story: adds, inserts, replaces, removes or moves beats, several at once if they belong together, and can take back its latest change, so nothing it replaces or removes is lost. Or keeps a change as a draft you don't see, with a picture for the AI to check, until the AI commits it.",
     openWorld: true,
   },
   {
@@ -102,24 +102,12 @@ const CHANGING: readonly Tool[] = [
   {
     name: "scene_series_change",
     title: "Change a series",
-    does: "Renames, describes or reorders one of your series, or adds or removes this story.",
+    does: "Renames, describes or reorders one of your series.",
   },
   {
     name: "scene_feedback",
     title: "Report a problem or a missing capability",
     does: "Sends VizMode's developers a report, when you ask the AI to report something.",
-  },
-  {
-    name: "scene_remove_beat",
-    title: "Take back the latest beat",
-    does: "Removes the story's latest beat. No tool brings it back as it was.",
-    destructive: true,
-  },
-  {
-    name: "scene_reset",
-    title: "Start over",
-    does: "Empties the story: its scene, its components and the record of what you did in the player.",
-    destructive: true,
   },
 ];
 

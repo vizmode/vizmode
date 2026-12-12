@@ -9,18 +9,16 @@
  *     vizmode beat <beat.json|-|{json}>  [--replace b2] [-s session]
  *         validate and commit a beat, after the latest or in place of
  *         b2; {"commit": "d3f9a2b"} commits a draft, as scene_beat does
+ *         any change set scene_beat takes: {"before": "chip", …},
+ *         {"remove": "adc"}, {"move": "stack", "before": "fetch"},
+ *         {"beats": [...]}, {"story": {…}}, {"undo": true}
  *     vizmode beat --draft <beat.json|-|{json}> [--replace b2] [-o end.png]
- *                  [--sweep name=v1,v2,... ... | --at word,word,...]
- *                  [--parts node,node,...] [--region x0,y0,x1,y1]
- *                  [-s session]
- *         keep the beat as a draft, and draw its end, or a sheet of the
- *         end at each swept param value, or of the beat as each word
- *         begins and at its end; {"draft": "d3f9a2b", "edits": [...]}
- *         revises that draft instead; --parts lists every keyed part
- *         the nodes draw where the beat ends; --region draws only that
- *         part of the frame, enlarged, in each picture
- *     vizmode remove <b3> [-s session]   take back the latest beat
- *     vizmode frame [-o out.png] [--beat b2] [--step 3 | --at word]
+ *                  [--region x0,y0,x1,y1] [-s session]
+ *         keep the change as a draft, and draw its end;
+ *         {"draft": "d3f9a2b", "edits": [...]} revises that draft
+ *         instead; frame and film draw a draft by its id
+ *     vizmode remove <b3> [-s session]   take a beat out, as {"remove"}
+ *     vizmode frame [-o out.png] [--beat b2|d3f9a2b] [--step 3 | --at word[,word…]]
  *                   [--param name=value ...] [--sweep name=v1,v2,... ...]
  *                   [--parts node,node,...] [--region x0,y0,x1,y1]
  *                   [--light] [-s session]
@@ -271,7 +269,11 @@ async function runCommand(): Promise<void> {
         session.frame({
           ...(values.beat === undefined ? {} : { beat: values.beat }),
           ...(values.step === undefined ? {} : { step: Number(values.step) }),
-          ...(values.at === undefined ? {} : { at: values.at }),
+          ...(values.at === undefined
+            ? {}
+            : {
+                at: values.at.includes(",") ? values.at.split(",") : values.at,
+              }),
           ...(values.width === undefined
             ? {}
             : { width: Number(values.width) }),
@@ -325,7 +327,7 @@ async function runCommand(): Promise<void> {
     }
     case "remove": {
       if (arg === undefined) {
-        fail("usage: vizmode remove <beat>, naming the latest beat");
+        fail("usage: vizmode remove <beat>, naming any beat of the story");
       }
       const session = await open();
       const result = await session.remove(arg);
@@ -566,13 +568,6 @@ async function runDraft(input: unknown): Promise<void> {
       : {
           ...("draft" in input ? {} : { draft: true }),
           ...input,
-          ...(values.sweep === undefined
-            ? {}
-            : { sweep: parseSweep(values.sweep) }),
-          ...(values.at === undefined ? {} : { at: values.at.split(",") }),
-          ...(values.parts === undefined
-            ? {}
-            : { parts: values.parts.split(",") }),
         },
     regionOption(),
   );
@@ -582,15 +577,8 @@ async function runDraft(input: unknown): Promise<void> {
     const out = await outPath("draft.png");
     await fs.writeFile(out, result.png);
     console.log(
-      result.moments !== undefined
-        ? `ok: ${named} would commit; it is drawn at ${result.moments.join(", ")} in ${out}`
-        : result.sweep === undefined
-          ? `ok: ${named} would commit; its end is drawn in ${out}`
-          : `ok: ${named} would commit; its end at ${result.sweep.join("; ")} is drawn in ${out}`,
+      `ok: ${named} would commit; its end is drawn in ${out}${result.outline === undefined ? "" : `; the story would be ${result.outline.join(", ")}`}`,
     );
-    if (result.parts !== undefined) {
-      console.log(result.parts);
-    }
     for (const n of result.notes ?? []) {
       console.log(`note: ${n}`);
     }

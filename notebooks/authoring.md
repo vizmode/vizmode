@@ -2910,3 +2910,68 @@ What reading them changed: the stale layout (above); junction dots at the wrong 
 - **Charges sat on symbols:** one on the lamp's cross, one on the resistor's zigzag, since charges ran through every part but sources, capacitors, transistors and open switches. Now every part's body is hidden, its leads not: a lead's end where it meets the body is listed per kind (`CORES`: the resistor's and inductor's ±0.3, the lamp's ±0.22, the meter's ±0.25, the diode's and LED's ±0.14; a transistor's leads to the edge of its case). A charge slips into the body and comes out the other side in step, spacing and phase kept, since the hidden stretch still counts in the path's length. A closed switch's blade is wire, and carries them. The first fix's lesson holds: a transistor switch's collector loop, all parts end to end, still shows its charges on the leads.
 - **Spacing read as a dotted line:** 0.4 grid units (0.6 in the scene) became 0.7 (1.05), and the charges 0.055 across (from 0.05). Judged in films in both themes: discrete things moving, still plain at a film's thumbnail size.
 - Tests: the hiding test checks the lamp's circle has none and its leads have some; the motion test checks that once round the loop every charge stands where one stood, and that they are more than 0.9 apart. 13 tests, all pass.
+
+## Editing a story through change sets, and beats named by slugs (2026-12-11)
+
+**The reversal.** On 2026-12-07 the user decided against inserting beats ("No beat insertion", above): "It's better for the agent to have to recreate it to ensure that it's seamless." On 2026-12-11 they reversed it. As the coordinator relayed their direction: stories should be editable: insert, remove, reorder, fix a string of beats consistently. The model can handle continuity. No explosion of tools: certainly no separate insert or remove tools. One clean interface, not permutations.
+
+**The review it rests on.** A read-only review of the tool surface that day (the coordinator's scratchpad, `tool-review.md`) found:
+- scene_beat had about thirteen modes picked by combinations of keys (`"from"` with three meanings, five keys valid only beside `"draft"`, `{"replace", "story"}` re-committing a beat to set a poster).
+- A whole class of edits was impossible: a change valid only together with another, such as handing a node from a later beat to a new opening, since every replace was checked against the later beats as committed, one call at a time.
+- Middle removal, insertion and reordering existed only as remove-back-and-recommit, about 13 calls for an insert before b4 of 7.
+- scene_remove_beat was destructive while a replacement, which loses the old beat the same way, was not.
+
+**The design** is the coordinator's, decided after a stress test on "How the 6502 works" (`~/.vizmode/sessions/20261205-193755-69db`), and is in PLAN.md, "Editing a story through change sets". In short:
+- one operation or a `"beats"` list, committed whole;
+- append, `before`, `replace`, `remove`, `move`, `{"story"}` alone, `{"undo": true}` alone;
+- ids as the story stood before the call;
+- seams quoted in every structural answer;
+- undo as deep as history goes, one change set a call, not undoable itself;
+- beats named by slugs the model gives, `bN` when it gives none; a removed name free again;
+- drafts as pending change sets, drawn by scene_frame and scene_film;
+- story fields alone;
+- a component used before its first use;
+- `scene_remove_beat`, `scene_reset`, `"from"`, the draft-only picture keys and scene_series_change's add and remove gone.
+
+**What the stress test's edits showed when replayed for real** (`host-local/test/story-edits.test.ts`, on a copy of the story with its beats renamed chip, fetch, load, adc, store, memory-map, stack):
+- **The intro before chip** is refused as the design expected: chip's step 2 adds "cpu" again. The step (about 400 characters) is quoted whole in the proposed fix, and the proposal, sent beside the intro, commits.
+- **Removing adc does not break store's checks.** adc removes its own tokens ("tA", "t3") before it ends, and store references nothing adc adds. The coordinator's note that it "breaks b5's remove of tA" does not hold on this story. What breaks is what a listener hears: load ends "moved on to the next opcode, hex sixty-nine" and store begins "Hex 8D is S T A absolute"; store also says A holds eight, which only adc made true. That is exactly what the seam in the answer shows, and the test fixes it in the same set with edits to load and store. The refusal with its proposed fix is exercised instead on removing memory-map, whose nodes stack removes, focuses and pulses: the proposal takes those steps out in stack's own numbering, and the refusal that follows names what stack still places on them.
+- **Moving memory-map and stack before fetch** is refused: fetch and the beats after it use nodes that left with the scene memory-map opens. The refusal names them and proposes `"scene": {"name": "main", "carry": [...]}` for fetch, as an edit inserting it before `"script"`; the carry lists the main scene's top-level nodes that are missing (a layout's items come with it). Sent with the moves, the proposal commits.
+- **The three-beat fact** (the program's address, `$060x` in fetch, load and store) is three `replace` operations in one set; one edit that misses refuses all three, naming `beats[1] ("replace": "load")`.
+- **Undo twice** walks back the last two change sets; every beat returns as it was but for its commit time.
+
+**Decisions left to the code, and why:**
+- **A beat brought back by undo takes a new commit time.** Viewer events are tied to a beat's commit; with names reusable, events on a later beat of the same name, undone, would otherwise attach to the one restored. It costs the restored beat its own record of plays, which is the safe side.
+- **A poster whose beat is removed is forgotten,** and undo brings it back with the beat. A poster names a beat by name only, so without this a later beat taking the name would stand for the story. Replacing a beat keeps its poster, as before.
+- **Replies are remapped** on every structural change: a reply is kept as the index of the first beat it added, so the beat at that index is found again where it now is. A moved beat keeps its reply tag and its commit time; an inserted or replaced one takes the current reply's, so a reply's in-chat view plays what that reply wrote.
+- **Viewers get the whole order** (`{"type": "beats"}`) after a change that adds a beat before the end, removes, moves or brings one back; the viewer takes back its turns from the first whose name differs, last first, and adds the rest, which is also how a state read now merges. A replacement alone still sends `"replace"`.
+- **Kept beats are checked again where they now go.** A beat keeps its library version when the beats before it still end on the version it was built on; otherwise its own components go over theirs again, and a version with the very sources it had serves again. A beat whose drawing nothing in the set touches keeps its entry object, so its audio still being made lands.
+- **A single append or replace runs as it always has** (#plan with its later re-check, silent upgrades of earlier beats, notes); every other set is planned by one forward pass from the earliest change. Both record their change for undo.
+- **Story fields alone are one change set** in the history, so undo takes a title back too.
+- **scene_frame's `at` takes a list** of up to 11 words for a sheet, and its `sweep` names what only some values show, as the draft's own options did, so nothing was lost by moving them. A draft's answer still draws its end.
+- **The annotations:** scene_beat stays read-only, since nothing it changes is lost: what it displaces is kept with the change, audio and all, and undo brings it back.
+- **Hosted storage:** migration 0012 adds a `Change` table, a row per change set as JSON; undo deletes the last. The media registry holds the assets of displaced beats too, so undo's audio is never collected.
+
+**Questions for the owner**, answered after review (below): a move to the end, edits to a listed draft, and whether undo history is bounded.
+
+**Tests:**
+- `core/test/change-set.test.ts` (7): reading operations and their refusals, the order a set leaves (slots, inserts before a removed or moved beat, several before one id, moves into each other's slots), one operation per beat, slugs and their suggestions, the next bN, the set in words.
+- `host-local/test/story-edits.test.ts` (23): the stress test's five edits on the 6502 copy, refusals and the proposals that then commit; removal then reuse of a name, then undo twice, audio back and no viewer event inherited; slugs refused with a suggestion; bN after a removal; positions as the story stood; story fields alone with no beat re-committed and nothing replayed, a poster sent alone, a poster forgotten with its beat and brought back by undo; a component used before its first use; drafts of change sets drawn by scene_frame and scene_film and committed whole, a single insert revised by edits, a single beat drafted with a slug; viewers told the whole order; the answers over MCP, with no scene_remove_beat or scene_reset listed and scene_series_change's add pointing to `story.series`.
+- `mcp/test/worker.test.ts` gained a hosted case: an insert and a move as one set by name, a removal, the object evicted, two undos from storage, and story fields alone.
+- The live e2e's edit case now also inserts, appends, moves and undoes, and the window's chapters follow each change.
+- The suites that used what went (draft sweeps and words, `"from"`, scene_remove_beat, scene_reset, series add and remove) moved to scene_frame on a draft, a replace of the first use, `{"remove"}` and `story.series`, keeping their intent.
+
+**Checks:** pnpm build, check and lint exit 0. As the coordinator asked partway through, only the touched test files ran, not the full suite: host-local's 22 touched files 222 + 14 + 23 passed (one expectation, a removal that now passes its checks, was corrected and rerun alone); core's touched files 104 passed; viewer 275 passed; mcp's touched files 65 passed after the sandbox's instructions were brought back under 900 characters. The live e2e 29 of 29; the hosted e2e for the changed paths (interface, share-view) 20 of 20. No test reached ElevenLabs or Anthropic; the keys were stripped from the shell.
+
+**Left:** narration-on-request has not reached main yet, so this branch does not merge it; inserted beats are voiced as new beats today, and that rule moves to the branch's switch when it lands.
+
+**After review (the coordinator's decisions, 2026-12-11):**
+- **A move without `"before"` goes to the end,** as a beat with no place appends, after any appends listed before it; one already last is refused saying so. The manual teaches it in one clause.
+- **A listed draft takes `"edits"` beside its id,** as one beat does: each edit goes to the operation whose JSON holds its `"old"` (`"step"` scoping it within that operation's beat), to every one with `"all": true`; an `"old"` that several operations hold is refused naming each and the steps it matched (`"old" occurs in beats[0] ("replace": "load"); beats[1] ("replace": "store"): include more of the text around it…`). Sending the list again still works.
+- **Undo history stays unbounded.** Measured on the 6502 story with its real lines (audio keys and timing), whose record is 85 KB: the intro with chip's handover keeps 15.5 KB (chip's entry), removing adc 10.4 KB (adc's entry), the three-beat fix 36.4 KB (three entries); 62 KB for the three, the record then 139 KB. A change keeps about the size of the beats it displaced, timing included, so a story edited heavily grows by its beats' size per change set.
+- **scene_series_change's add and remove are deleted,** with their branches in `seriesChange` and its test; a call that names them is refused by the tool, pointing to `story.series`.
+- **One cause, said once:** when a new beat of a set is refused, the later beats that fail only for want of a node it adds are named in one line (`two, three use "a", which beats[1] (a new beat "zero" inserted before two) adds: they hold once that operation does`) instead of each failure repeated.
+
+**The site's series page after the merge (2026-12-11).** A run of the hosted e2e `series-owner.e2e.ts` on `change-sets-merged` was reported failing 4 of 5: on the series' page, More showed only "Remove from series…" where "Move down" was expected, read as Add stories not adding. The suspect was the deletion of scene_series_change's add and remove from `core/src/series.ts`. Neither holds:
+- **The site never reached that code.** Add stories and Remove from series post to `/mine/series/<page>` (`site/src/pages/mine/series/[page].ts`, `add` and `remove`), which call the story service's `placeStory`, then `site/site-series.ts` `placeStory`, the studio's `placeStory` and `SeriesOps.placeRows`. `seriesChange` is called from one place, `core/src/tools.ts`, the tool. The merge changed nothing in `mcp/src/series`, `mcp/src/site`, `mcp/src/studio` or the site's islands; the removed `leaveAny`, `scrub` and the add and remove branches had no other caller. Nothing was restored.
+- **It does not reproduce.** On a fresh `pnpm build` of b43a6aac, the e2e alone passed 5 of 5 three times in a row, and three copies run at once passed 5 of 5 each. The series unit tests (core, host-local, and mcp's series*.test.ts with security.test.ts) passed 57 of 57; check and lint exit 0. The failing run was most likely against a stale build, a dist from before the merge, or a build still being written. Its log was not kept, so this can't be confirmed.

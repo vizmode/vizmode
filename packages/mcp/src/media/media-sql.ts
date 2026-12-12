@@ -27,7 +27,10 @@ const mediaMigrations: readonly Migration[] = [
  */
 function recordKeys(record: SessionRecord): Set<string> {
   const keys = new Set<string>();
-  for (const beat of record.beats) {
+  // The beats a change set displaced too: undo brings them back, audio
+  // and pictures and all.
+  const displaced = (record.changes ?? []).flatMap((c) => c.displaced);
+  for (const beat of [...record.beats, ...displaced]) {
     for (const line of beat.lines) {
       if (line.audio !== undefined) {
         keys.add(line.audio);

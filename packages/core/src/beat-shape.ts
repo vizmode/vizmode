@@ -482,11 +482,11 @@ export function checkBeatShape(
           (key === "patch" || key === "timeline"
             ? ` (changes and narration both go in "script", in the order they happen)`
             : key === "sweep"
-              ? ` ("sweep" goes beside "draft", to look at the beat's end at several param values before committing)`
+              ? ` ("sweep" goes to scene_frame, with the beat's id or a draft's, to look at its end at several param values)`
               : key === "at"
-                ? ` ("at" goes beside "draft", to look at the beat at chosen words before committing; a step's "at" goes on the step)`
+                ? ` ("at" goes to scene_frame, with the beat's id or a draft's, to look at it at chosen words; a step's "at" goes on the step)`
                 : key === "parts"
-                  ? ` ("parts" goes beside "draft", or to scene_frame, to list every keyed part a node draws and where)`
+                  ? ` ("parts" goes to scene_frame, to list every keyed part a node draws and where)`
                   : ""),
       );
     }

@@ -79,7 +79,6 @@ void suite("drafts by id", () => {
     const r = await s.draft({
       story: { title: "Dots" },
       ...BEAT,
-      at: "side",
       draft: true,
     });
     const id = drafted(r);
@@ -96,7 +95,7 @@ void suite("drafts by id", () => {
       line: "Two dots, side by side.",
     });
     assert.deepEqual(s.record.beats[0]!.beat.script, BEAT.script);
-    // The story it held comes with it; what it only drew ("at") does not.
+    // The story it held comes with it.
     assert.equal(s.record.title, "Dots");
     assert.equal("at" in s.record.beats[0]!.beat, false);
     assert.equal(s.drafts()[0]?.committed, "b1");
@@ -409,30 +408,29 @@ void suite("drafts by id", () => {
     assert.deepEqual(s.record.beats[0]!.beat.script, BEAT.script);
   });
 
-  void test("what only a draft draws is refused anywhere else", async () => {
+  void test("what scene_frame draws is no key of a beat, and beside a draft's id it points to scene_frame", async () => {
     const s = await session();
     for (const extra of [
       { sweep: { k: [1, 2] } },
       { at: "side" },
       { parts: "a" },
-      { large: true },
-      { region: [0, 0, 1, 1] },
     ]) {
       const k = Object.keys(extra)[0]!;
-      assert.equal(
+      assert.match(
         errorsOf(await s.submit({ ...BEAT, ...extra })),
-        `${k}: draws a draft's picture, and a commit draws none; send it beside "draft": true to draft this beat, or beside "draft": "<id>" to look at a draft`,
+        new RegExp(`unknown key "${k}".*"${k}" goes to scene_frame`),
       );
     }
     const id = drafted(await s.draft({ ...BEAT, draft: true }));
     assert.match(
-      errorsOf(await s.submit({ commit: id, at: "side" })),
-      /^at: draws a draft's picture/,
+      errorsOf(await s.draft({ draft: id, at: "side" })),
+      new RegExp(
+        `^at: scene_frame draws a draft at words, values or parts, with "beat": "${id}"`,
+      ),
     );
-    // Beside a draft's id, they draw it.
-    const looked = await s.draft({ draft: id, at: "side", parts: "a" });
-    assert.ok(looked.ok);
-    assert.deepEqual(looked.moments, ['"side"', "its end"]);
+    // scene_frame draws it, and nothing is committed.
+    const looked = await s.frame({ beat: id, at: "side", parts: ["a"] });
+    assert.match(looked.label, new RegExp(`^draft ${id}: b1 at "side"`));
     assert.equal(s.record.beats.length, 0);
   });
 
@@ -789,8 +787,21 @@ void suite("answers of drafts and commits, over MCP", () => {
         (beat.inputSchema as { properties: Record<string, unknown> })
           .properties,
       );
-      for (const k of ["draft", "commit", "sweep", "at", "parts", "large"]) {
+      for (const k of [
+        "draft",
+        "commit",
+        "before",
+        "remove",
+        "move",
+        "undo",
+        "beats",
+        "id",
+      ]) {
         assert.ok(props.includes(k), k);
+      }
+      // What scene_frame draws of a draft left scene_beat.
+      for (const k of ["sweep", "at", "parts", "large", "region", "from"]) {
+        assert.equal(props.includes(k), false, k);
       }
       assert.equal(props.includes("checked"), false);
       assert.equal(beat.title, "Write a beat");
@@ -856,7 +867,7 @@ void suite("answers of drafts and commits, over MCP", () => {
       });
       assert.match(
         replaced.text,
-        /^ok: replaced b1, which keeps its id\. b2 was checked again after it and still works\. The story is b1 to b2, and b2 is the latest\. /,
+        /^ok: replaced b1, which keeps its id\. b2 was checked again after it and still works\. beats: b1, b2\. /,
       );
       assert.doesNotMatch(replaced.text, /^note: /m);
       // A refused commit says what its draft holds now: this one adds a
@@ -880,7 +891,10 @@ void suite("answers of drafts and commits, over MCP", () => {
       );
       // What only a draft draws is refused on a commit.
       const drawn = await call("scene_beat", { commit: stale, large: true });
-      assert.match(drawn.text, /^error: large: draws a draft's picture/m);
+      assert.match(
+        drawn.text,
+        /^error: large: scene_frame draws a draft at words, values or parts/m,
+      );
     } finally {
       await client.close();
     }
