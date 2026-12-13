@@ -156,6 +156,65 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  kidneys: {
+    title: "The kidneys and urinary tract, from the front",
+    view: "front",
+    width: 1000,
+    height: 1563,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "right_kidney",
+        name: "Right kidney",
+        system: "kidney",
+      },
+      {
+        key: "left_kidney",
+        name: "Left kidney",
+        system: "kidney",
+      },
+      {
+        key: "adrenal_glands",
+        name: "Adrenal glands",
+        system: "gland",
+      },
+      {
+        key: "ureters",
+        name: "Ureters",
+        system: "urinary",
+      },
+      {
+        key: "bladder",
+        name: "Bladder",
+        system: "urinary",
+      },
+      {
+        key: "urethra",
+        name: "Urethra",
+        system: "urinary",
+      },
+      {
+        key: "aorta",
+        name: "Aorta",
+        system: "oxygenated",
+      },
+      {
+        key: "renal_arteries",
+        name: "Renal arteries",
+        system: "oxygenated",
+      },
+      {
+        key: "inferior_vena_cava",
+        name: "Inferior vena cava",
+        system: "deoxygenated",
+      },
+      {
+        key: "renal_veins",
+        name: "Renal veins",
+        system: "deoxygenated",
+      },
+    ],
+  },
   knee: {
     title: "The right knee's bones, from the front",
     view: "front",

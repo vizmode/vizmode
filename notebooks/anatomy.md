@@ -133,3 +133,10 @@ Lay names say both ("Thigh bone (femur)"), for patients and clinicians alike. Bo
 - **Credit per source:** every figure's index entry names its source. `anatomyCredits` owes a story one credit per source its figures came from, so BodyParts3D, the Atlas, or both, in the player's sources list. NOTICE names both.
 
 Seen as a scene in both themes: the lungs labeled by lobe, the cutaway and the airways side by side.
+
+**The kidneys** (`kidneys`, BodyParts3D, from the front):
+- **Parts:** both kidneys, the adrenal glands, ureters, bladder and urethra; the abdominal aorta and renal arteries with their segmental branches; the inferior vena cava and renal veins.
+- **No cutaway:** BodyParts3D has nothing inside a kidney (no pelvis, calyces or pyramids), so a cut would show only a solid face.
+- **Colors:** kidney dark red. The urinary tract is pale and keeps its color in both themes. The adrenal glands are gold and keep it too, since the light theme turned them olive.
+
+Seen in both themes with seven labels.

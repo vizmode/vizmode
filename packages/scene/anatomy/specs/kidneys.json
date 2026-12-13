@@ -1,0 +1,78 @@
+{
+  "title": "The kidneys and urinary tract, from the front",
+  "view": "front",
+  "clip": { "parts": ["right_kidney", "left_kidney", "bladder"], "margin": 20 },
+  "parts": [
+    {
+      "key": "right_kidney",
+      "name": "Right kidney",
+      "system": "kidney",
+      "concepts": ["right kidney"]
+    },
+    {
+      "key": "left_kidney",
+      "name": "Left kidney",
+      "system": "kidney",
+      "concepts": ["left kidney"]
+    },
+    {
+      "key": "adrenal_glands",
+      "name": "Adrenal glands",
+      "system": "gland",
+      "concepts": ["right adrenal gland", "left adrenal gland"]
+    },
+    {
+      "key": "ureters",
+      "name": "Ureters",
+      "system": "urinary",
+      "concepts": ["right ureter", "left ureter"]
+    },
+    {
+      "key": "bladder",
+      "name": "Bladder",
+      "system": "urinary",
+      "concepts": ["urinary bladder"]
+    },
+    {
+      "key": "urethra",
+      "name": "Urethra",
+      "system": "urinary",
+      "concepts": ["urethra"]
+    },
+    {
+      "key": "aorta",
+      "name": "Aorta",
+      "system": "oxygenated",
+      "concepts": ["abdominal aorta"]
+    },
+    {
+      "key": "renal_arteries",
+      "name": "Renal arteries",
+      "system": "oxygenated",
+      "concepts": [
+        "right renal artery",
+        "left renal artery",
+        "trunk of right renal artery",
+        "trunk of left renal artery",
+        "superior segmental branch of right renal artery",
+        "superior segmental branch of left renal artery",
+        "inferior segmental branch of right renal artery",
+        "inferior segmental branch of left renal artery",
+        "posterior segmental branch of right renal artery",
+        "ureteric segment of left renal artery"
+      ]
+    },
+    {
+      "key": "inferior_vena_cava",
+      "name": "Inferior vena cava",
+      "system": "deoxygenated",
+      "concepts": ["inferior vena cava"]
+    },
+    {
+      "key": "renal_veins",
+      "name": "Renal veins",
+      "system": "deoxygenated",
+      "concepts": ["right renal vein", "left renal vein"]
+    }
+  ]
+}

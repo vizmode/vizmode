@@ -205,11 +205,12 @@ export function figureOf(name: string): Figure {
  * it, and a bone or a lung that must still look like itself on a light
  * page, where its outline holds its edge.
  */
-const TRUE_SYSTEMS = new Set(["valve", "bone", "lung"]);
+const TRUE_SYSTEMS = new Set(["valve", "bone", "lung", "urinary", "gland"]);
 
 const VALVE = "#ece0bf";
 const VALVE_CUT = "#f8f1de";
 const LUNG_CUT = "#f8d2cd";
+const URINARY = "#ecd9a8";
 
 /** Each system's color, from the palette. */
 export const SYSTEMS: Readonly<Record<string, string>> = {
@@ -222,13 +223,15 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   cartilage: PALETTE["teal-light"]!,
   nerve: PALETTE.yellow!,
   organ: PALETTE.pink!,
-  gland: PALETTE.purple!,
+  gland: PALETTE.gold!,
   fat: PALETTE.gold!,
   // Valves are pale fibrous tissue, seen against the heart's own red,
   // never against the page: one cream in every theme (TRUE_SYSTEMS).
   valve: VALVE,
   lung: PALETTE["red-light"]!,
   airway: PALETTE["blue-light"]!,
+  kidney: PALETTE["red-dark"]!,
+  urinary: URINARY,
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */
