@@ -176,6 +176,14 @@ type CallTool = (params: {
 }) => Promise<unknown>;
 
 /**
+ * The tool calls views have made through a host page and not yet had
+ * answered, with when each began: a view that waits on one forever (a
+ * font, a picture) draws nothing, and its failure names it (shownBy).
+ */
+const unanswered = new Map<number, { name: string; since: number }>();
+let calls = 0;
+
+/**
  * The file's browsers, one of each engine, launched when a test first
  * asks and closed as the file ends. Each host page has a context of its
  * own, with its own storage, as a browser launched for it had. A launch
@@ -265,7 +273,18 @@ async function hostPage(
       }
     });
     // Tool calls from the view go to the real server, as a host forwards them.
-    await page.exposeFunction("callTool", callTool);
+    await page.exposeFunction(
+      "callTool",
+      async (params: Parameters<CallTool>[0]) => {
+        const id = ++calls;
+        unanswered.set(id, { name: params.name, since: Date.now() });
+        try {
+          return await callTool(params);
+        } finally {
+          unanswered.delete(id);
+        }
+      },
+    );
     if (serve !== undefined) {
       for (const origin of resource.connect) {
         await page.route(`${origin}/**`, async (route) => {
@@ -2598,7 +2617,14 @@ function shownBy(view: Frame): Promise<string> {
         paths: document.querySelectorAll("svg.stage path").length,
       }),
     )
-    .catch((e: unknown) => `(unreadable: ${String(e)})`);
+    .catch((e: unknown) => `(unreadable: ${String(e)})`)
+    .then((shown) => {
+      const now = Date.now();
+      const waiting = [...unanswered.values()].map(
+        (c) => `${c.name} for ${((now - c.since) / 1000).toFixed(1)} s`,
+      );
+      return `${shown}; tool calls unanswered: ${waiting.length === 0 ? "none" : waiting.join(", ")}`;
+    });
 }
 
 /**
