@@ -315,6 +315,40 @@ void suite("Playback, on the story's timeline", () => {
     );
   });
 
+  void test("a control in hand is never taken from it: the next turn waits for it to be let go (#219)", async () => {
+    const { p, clock, sent, statuses, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    await p.play(0, 1);
+    clock.now = 0.5;
+    tick();
+    p.inHand(true);
+    // Long past b1's end, the hand still on the control.
+    clock.now = p.duration(0) + 6;
+    tick();
+    tick();
+    assert.equal(p.current, 0, "held at b1's end while in hand");
+    assert.ok(p.playing);
+    // It waits in silence: no voice is on its way.
+    assert.ok(!statuses.includes("narration is on its way…"));
+    assert.deepEqual(
+      sent.map((e) => `${e.kind} ${e.beat}`),
+      ["play b1", "ended b1"],
+    );
+    p.inHand(false);
+    tick();
+    await settle();
+    assert.equal(p.current, 1, "b2 once let go");
+    assert.deepEqual(
+      sent.map((e) => `${e.kind} ${e.beat}`),
+      ["play b1", "ended b1", "play b2"],
+    );
+    // b2 starts from when it was let go, not from b1's end long ago.
+    tick();
+    assert.ok(p.duration(1) > 1, "b2 is long enough to see where it is");
+    assert.equal(p.current, 1, "and plays on from its start");
+  });
+
   void test("a seek while at rest rests there, and play goes on through the story", async () => {
     const { p, clock, positions, states, tick } = harness();
     p.add(B1, undefined);

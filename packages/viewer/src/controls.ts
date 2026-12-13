@@ -52,6 +52,12 @@ export interface ControlActions {
   /** The param settled: the end of a drag, a key press, a flip. */
   commit(name: string, value: number | boolean): void;
   /**
+   * A control taken in hand, or let go: a slider or node pressed and
+   * dragged, a drawing being turned. While one is in hand, the story
+   * never takes it away (playback.ts's inHand).
+   */
+  hold?(inHand: boolean): void;
+  /**
    * The value the user last set param `name` to, while it holds over
    * the script's: where a toggle thrown on a number param is headed.
    */
@@ -787,6 +793,9 @@ export class SceneControls {
       e.preventDefault();
       focusByPointer(el);
       el.setPointerCapture(e.pointerId);
+      if (!live.dragging) {
+        this.#actions.hold?.(true);
+      }
       live.dragging = true;
       if (live.control.kind === "drag") {
         // Grabbed where it is: the handle keeps its offset from the pointer.
@@ -808,6 +817,7 @@ export class SceneControls {
       const c = live.control;
       if (live.dragging && c.kind !== "key") {
         live.dragging = false;
+        this.#actions.hold?.(false);
         live.path = null;
         if (
           c.kind === "slider" &&
@@ -830,6 +840,9 @@ export class SceneControls {
     };
     el.addEventListener("pointerup", release);
     el.addEventListener("pointercancel", release);
+    // A hand that lets go where no pointerup reaches this element, as when
+    // the element goes, still lets go.
+    el.addEventListener("lostpointercapture", release);
     // A key slid off lets go, and a mouse held down and swept onto the
     // next key plays it, as a glissando does.
     el.addEventListener("pointerleave", () => {
@@ -1153,6 +1166,9 @@ class Orbit {
       e.preventDefault();
       focusByPointer(el);
       el.setPointerCapture(e.pointerId);
+      if (this.#pointers.size === 0) {
+        this.#actions.hold?.(true);
+      }
       this.#pointers.set(e.pointerId, [e.clientX, e.clientY]);
       this.#begin();
       this.#spread = this.#distance();
@@ -1175,14 +1191,18 @@ class Orbit {
       }
     });
     const end = (e: PointerEvent) => {
-      this.#pointers.delete(e.pointerId);
+      if (!this.#pointers.delete(e.pointerId)) {
+        return;
+      }
       this.#spread = this.#distance();
       if (this.#pointers.size === 0) {
+        this.#actions.hold?.(false);
         this.#commit();
       }
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
+    el.addEventListener("lostpointercapture", end);
     el.addEventListener(
       "wheel",
       (e) => {

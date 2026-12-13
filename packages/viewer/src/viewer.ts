@@ -853,6 +853,7 @@ export function startViewer(o: ViewerOptions): void {
       actions.setParam(name, value, node, glide),
     commit: (name, value) => actions.commitParam(name, value),
     held: (name) => playback?.held(name),
+    hold: (taken) => playback?.inHand(taken),
     press: (node, param, value, notes) => {
       const p = playback;
       if (p === undefined || p.current < 0) {

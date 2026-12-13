@@ -910,7 +910,7 @@ To compare one thing under two settings, low heat against high, a small learning
 A version that sets nothing follows the scene's param, so a Slider on it moves that side only, against a fixed one beside it. A value may be an expression, {"lr": {"$": "lr * 2"}}. Each version is a part, "descent.big", for focus, pulse and Connectors. {"set": "descent", "versions": null} draws it once again.
 
 CONTROLS ARE NODES
-A Slider (numbers) or Toggle (true/false) is placed and timed like any node: bring it in with the line that invites the user to try it, beside what it changes, and remove it when it no longer matters.
+A Slider (numbers) or Toggle (true/false) is placed and timed like any node: bring it in with the line that invites the user to try it ("Drag it, and watch the gap close"), beside what it changes, follow it with a line or two about what it changes, which the user hears as they try it, and keep the control while what it drives is on screen; remove the two together. The story never takes a control from the user's hand: while they hold one, the next beat waits for them to let go.
   {"add": {"id": "lrSlider", "use": "Slider", "props": {"param": "lr"}, "place": {"beside": "plot", "side": "below"}}, "at": "try"}
 
 A SWITCH THAT SWINGS

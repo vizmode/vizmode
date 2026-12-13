@@ -116,6 +116,8 @@ interface Run {
   waiting: boolean;
   /** Whether the user asked the next chapter to play without waiting. */
   now: boolean;
+  /** Whether the run holds at a boundary while a control is in hand. */
+  handed: boolean;
 }
 
 export class Playback {
@@ -397,6 +399,21 @@ export class Playback {
   get waitingForVoice(): boolean {
     return this.#onItsWay !== null || this.#run?.waiting === true;
   }
+
+  /**
+   * A control taken in hand, or let go: a slider or a node pressed and
+   * dragged (controls.ts). While one is in hand, the story never takes
+   * it away: the next chapter, whose script takes the params back and
+   * may leave the control out, waits at the end of this one, its last
+   * picture still answering the hand, and starts when it is let go.
+   * Within a chapter the user's value already holds over the script's.
+   */
+  inHand(taken: boolean): void {
+    this.#inHand = Math.max(0, this.#inHand + (taken ? 1 : -1));
+  }
+
+  /** How many controls are in hand now (inHand). */
+  #inHand = 0;
 
   /**
    * The user pressed Play while playback waits for a voice: the turn
@@ -922,6 +939,7 @@ export class Playback {
       origin: this.#narration.now() - at,
       ended: false,
       waiting: false,
+      handed: false,
       now: false,
     };
     this.#startChapter();
@@ -1507,6 +1525,12 @@ export class Playback {
       });
     }
     if (run.index < run.last) {
+      // A control in hand is never taken from it: the next chapter waits
+      // for it to be let go (inHand).
+      if (this.#inHand > 0) {
+        run.handed = true;
+        return true;
+      }
       // A turn that just arrived may still be getting its voice: hold
       // the last frame while the server says it is on its way, rather
       // than play it silent.
@@ -1518,9 +1542,11 @@ export class Playback {
       }
       // Leaving the chapter: the voice it played without plays next time.
       this.#settleTiming();
-      const waited = run.waiting;
-      if (waited) {
+      const waited = run.waiting || run.handed;
+      if (run.waiting) {
         this.#view.status(null);
+      }
+      if (waited) {
         // The clocks ran on through the wait; the next chapter
         // carries on from there.
         this.#holds.set(run.index, t - duration);
@@ -1531,6 +1557,7 @@ export class Playback {
       run.origin = waited ? this.#narration.now() : run.origin + duration;
       run.ended = false;
       run.waiting = false;
+      run.handed = false;
       run.now = false;
       this.#tellWaiting();
       this.#startChapter();
