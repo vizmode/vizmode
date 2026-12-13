@@ -277,6 +277,18 @@ void suite("story.series", () => {
     const one = await seriesRead(k, story, { series: "course" });
     assert.equal(one.error, undefined, one.text);
     assert.match(one.text, /^1\. "Part a" · session a ← this story$/m);
+    // A host with a page for a series gives its link; one without, none.
+    assert.doesNotMatch(one.text, /^link: /m);
+    const linked = await seriesRead(
+      k,
+      story,
+      { series: "course" },
+      (id) => `https://example.test/series/${id}`,
+    );
+    assert.match(
+      linked.text,
+      /^link: https:\/\/example\.test\/series\/\S+ \(the whole series in order; anyone else sees the stories in it shared with them\)$/m,
+    );
     const none = await seriesRead(k, story, { series: "Waves" });
     assert.equal(none.error, true);
     assert.match(

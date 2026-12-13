@@ -494,7 +494,11 @@ function refusal(...errors: string[]): SeriesToolAnswer {
  * One series' stories in order, marking the current story, whose title
  * is its own as it stands, which a host's list may not show yet.
  */
-function listing(held: SeriesHeld, current: SeriesToolStory): string {
+function listing(
+  held: SeriesHeld,
+  current: SeriesToolStory,
+  link: string | undefined,
+): string {
   const story = current.id;
   const words =
     held.description === null
@@ -506,6 +510,13 @@ function listing(held: SeriesHeld, current: SeriesToolStory): string {
   return [
     `series: ${title} · ${standing(held)} · id ${held.id}`,
     ...words,
+    // One link for the whole series, as a person may hand to someone:
+    // others see the stories in it they could see anyway.
+    ...(link === undefined
+      ? []
+      : [
+          `link: ${link} (the whole series in order; anyone else sees the stories in it shared with them)`,
+        ]),
     ...held.stories.map((e, i) => {
       const title = e.session === story ? (current.title ?? e.title) : e.title;
       return `${i + 1}. ${title === null ? "untitled" : `"${title}"`} · session ${e.session}${e.session === story ? " ← this story" : ""}${e.placedBy === "person" ? " (placed by the user)" : ""}`;
@@ -522,6 +533,7 @@ export async function seriesRead(
   keeper: SeriesKeeper | undefined,
   current: SeriesToolStory,
   ask: SeriesReadAsk,
+  link?: (id: string) => string | undefined,
 ): Promise<SeriesToolAnswer> {
   if (keeper === undefined) {
     return refusal("this VizMode host keeps no series");
@@ -540,7 +552,7 @@ export async function seriesRead(
       `series: the user has no series ${idIn(name) === undefined ? `called "${name}"` : `with the id "${idIn(name)}"`}; scene_series with nothing lists theirs, and scene_beat's {"story": {"series": "a new title"}} makes one with this story`,
     );
   }
-  return { text: listing(held, current) };
+  return { text: listing(held, current, link?.(held.id)) };
 }
 
 /**
@@ -652,7 +664,7 @@ export async function seriesChange(
   return answer(
     done,
     warnings,
-    after === null ? null : listing(after, current),
+    after === null ? null : listing(after, current, undefined),
   );
 }
 

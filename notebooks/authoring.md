@@ -3647,3 +3647,40 @@ Found while building #205. Branch from 73e7cd97.
 - `keptPart` is for standard components. An authored component cannot call it yet; the frame-cost warning still tells authors to give what moves a node of its own.
 - A turning globe with a grid or rivers still warns. Its world moves, so it is drawn again; a coarser globe grid would be the next cut.
 - A node riding `"along"` a list of anchors, one of them hidden, does not fade.
+
+## 2026-12-13: the knee series' report (coordinator)
+
+One hosted report: a Claude Code session that built a five-story series on knee replacement for clinicians and patients ("TKA basics"). It drew custom knees in three views, used versions, sweeps, Callouts, tables, cites and a series library. It filed one long report: what worked, bugs, friction, missing fundamentals, medical needs. Acknowledged with `review feedback ack`.
+
+**Fixed now** (aca4fac4), each reproduced by a test that fails without the fix:
+- a one-beat draft carrying `"id"` couldn't be drawn by scene_frame. It was planned with the slug as a beat key, so the session gave up on slugs after its first beat;
+- scene_frame with `sweep` dropped `region`. The tool kept only `columns` of what it was asked.
+
+**Filed:**
+- #219 time to try a control (with the viewer's own experience, below);
+- #220 drafts: read back, step replace and insert, discard;
+- #221 Angle;
+- #222 group opacity as one layer;
+- #223 union, difference and split-by-line shapes;
+- #224 Callouts' rough edges;
+- #225 Table backing and fit;
+- #226 carry restoring params;
+- #227 text on a phone;
+- #228 the anatomy program's next steps;
+- #229 clinical review;
+- #230 a printable handout.
+
+**Declined, with reasons:**
+- **"commit if clean"**: a draft exists to be looked at, and a beat that needs no look can be committed directly.
+- **chaining calls in one batch**: calls are independent, as the guide says.
+- **a library edit reaching back to first use in the same call**: committed beats are history; #187 reaches them by replacing the first beat that uses the component.
+- **two vocabularies from one story** (patient and clinician): the narration differs too, so two stories in a series sharing a library is the shape. Revisit if doctors ask.
+- **reviewer comments per beat**: not yet.
+
+**Partly a guide gap:** a series has a page on the site (/series/<id>), but no tool gives the model its link. To fix directly.
+
+**Time to try a control (#219).** The viewer who watched one of these stories found the slider gone before they were done with it. They liked that the narration kept explaining while they slid. Decided:
+- no automatic pause on touching a control;
+- a story never moves a param, or removes a control, while the viewer is holding it. That is state, not a timer;
+- time to try is given semantically, by an invitation line and a named rest that narration resolves, never seconds;
+- a lint for a control removed while what it drives stays.

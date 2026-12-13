@@ -282,6 +282,11 @@ export interface ToolOptions {
    */
   storyLink?(session: string): string | undefined;
   /**
+   * A series' page, for the person to hand on, where the host has one
+   * (the hosted service's /series/<id>); absent where it has none.
+   */
+  seriesLink?(series: string): string | undefined;
+  /**
    * Where scene_feedback's reports go: "developers" where they leave the
    * user's computer, as the hosted service's do, so the tool and the
    * manual offer one only when the user asks; "computer", the default,
@@ -1265,7 +1270,12 @@ export function registerTools(
     async (ask) => {
       const s = sessions.current;
       try {
-        const r = await seriesRead(s.host.series, seriesStory(s), ask);
+        const r = await seriesRead(
+          s.host.series,
+          seriesStory(s),
+          ask,
+          options.seriesLink,
+        );
         return {
           ...(r.error === true ? { isError: true } : {}),
           content: [text(r.text)],
