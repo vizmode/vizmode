@@ -1055,9 +1055,7 @@ void suite("MCP App", () => {
       });
       const view = await app.mount("hostile", shown);
       // It drew, so its code ran, at load and at render.
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length > 0,
-      );
+      await untilDrawn(view, 0);
       await page.waitForTimeout(1500);
       const opened = await page.evaluate(
         () => (window as unknown as { opened: string[] }).opened,
@@ -1154,9 +1152,7 @@ void suite("MCP App", () => {
         ],
       });
       const view = await app.mount("reply", shown);
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length > 6,
-      );
+      await untilDrawn(view, 6);
       // The turn played whole, its picture at rest.
       await app.until("b1 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b1"),
@@ -1281,9 +1277,7 @@ void suite("MCP App", () => {
         content: replaced.content,
         structuredContent: { ok: true, beat, session },
       });
-      await old.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length > 6,
-      );
+      await untilDrawn(old, 6);
       assert.equal(await old.$(".reply-empty"), null);
 
       // The view reported how it ran, to the server's log.
@@ -1336,9 +1330,7 @@ export default component({
       await app.until("b1 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b1"),
       );
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length >= 5,
-      );
+      await untilDrawn(view, 4);
       await app.page.screenshot({ path: app.shot("app-symbols.png") });
       const errors = (await app.events()).filter((e) => e.kind === "error");
       assert.deepEqual(errors, [], "the view drew every part the beat names");
@@ -1405,9 +1397,7 @@ export default component({
       await app.until("b2 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b2"),
       );
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length >= 3,
-      );
+      await untilDrawn(view, 2);
       assert.ok((await drawn()) >= 3, "the third island drawn at b2");
       await app.page.screenshot({ path: app.shot("app-data.png") });
       const errors = (await app.events()).filter((e) => e.kind === "error");
@@ -1464,9 +1454,7 @@ export default component({
         log.some((e) => e.kind === "ended" && e.beat === "b2"),
       );
       // What it knows is drawn: both dots and their labels.
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length >= 4,
-      );
+      await untilDrawn(view, 3);
       assert.deepEqual(app.errors, []);
       // In the bar, below the scene: none of the picture is covered.
       const placed = async () => {
@@ -2258,9 +2246,7 @@ for (const [where, open] of [
         try {
           const view = await b.host.mount("reply", await b.show());
           await b.beat(dotBeat("a", -3, 4));
-          await view.waitForFunction(
-            () => document.querySelectorAll("svg.stage path").length > 0,
-          );
+          await untilDrawn(view, 0);
           const before = await b.chunks();
           assert.ok(
             before.some((l) =>
@@ -2528,9 +2514,7 @@ void suite(
             },
           ],
         });
-        await view.waitForFunction(
-          () => document.querySelectorAll("svg.stage path").length > 0,
-        );
+        await untilDrawn(view, 0);
         const deadline = Date.now() + STATE_MS;
         let lines = await b.chunks();
         while (!lines.some((l) => / math-.* through the host in /.test(l))) {
@@ -2587,6 +2571,51 @@ const NEEDED = [
  * Waits for a view to caption `line`, playing it on wherever it waits
  * for Play, as a view may, below another, until the person presses it.
  */
+/**
+ * What a view shows, for a failure to say: its state and status, its
+ * button and caption, whether it asks for a click, and how much it has
+ * drawn. A view stuck under load showed nothing of why (2026-12-12).
+ */
+function shownBy(view: Frame): Promise<string> {
+  return view
+    .evaluate(() =>
+      JSON.stringify({
+        state: document.body.dataset.state,
+        status: document.querySelector(".status")?.textContent ?? null,
+        button:
+          document
+            .querySelector(".transport button[aria-label$='(space)']")
+            ?.getAttribute("aria-label") ?? null,
+        start: document.querySelector(".start") !== null,
+        note: document.querySelector(".start-note")?.textContent ?? null,
+        empty: document.querySelector(".reply-empty")?.textContent ?? null,
+        caption: document.querySelector(".caption")?.textContent ?? null,
+        at: document
+          .querySelector(".scrubber [role=slider]")
+          ?.getAttribute("aria-valuetext"),
+        paths: document.querySelectorAll("svg.stage path").length,
+      }),
+    )
+    .catch((e: unknown) => `(unreadable: ${String(e)})`);
+}
+
+/**
+ * Waits for a view to draw more than `paths` paths, and fails saying
+ * what it shows instead.
+ */
+async function untilDrawn(view: Frame, paths: number): Promise<void> {
+  try {
+    await view.waitForFunction(
+      (n) => document.querySelectorAll("svg.stage path").length > n,
+      paths,
+    );
+  } catch (err) {
+    throw new Error(`never drew ${paths} paths: ${await shownBy(view)}`, {
+      cause: err,
+    });
+  }
+}
+
 async function untilCaption(view: Frame, line: string): Promise<void> {
   const button = view.locator('.transport button[aria-label$="(space)"]');
   const deadline = Date.now() + STATE_MS;
@@ -2597,7 +2626,10 @@ async function untilCaption(view: Frame, line: string): Promise<void> {
     if (shown === line) {
       return;
     }
-    assert.ok(Date.now() < deadline, `"${line}" never captioned; "${shown}"`);
+    assert.ok(
+      Date.now() < deadline,
+      `"${line}" never captioned; "${shown}": ${await shownBy(view)}`,
+    );
     if (
       (await button.getAttribute("aria-label"))?.startsWith("Play") === true
     ) {
@@ -2618,9 +2650,7 @@ async function scriptsInTheView(
 ): Promise<void> {
   const view = await b.host.mount("reply", await b.show());
   await b.beat(dotBeat("a", -3, 4));
-  await view.waitForFunction(
-    () => document.querySelectorAll("svg.stage path").length > 0,
-  );
+  await untilDrawn(view, 0);
   assert.deepEqual(scriptChunksIn(await b.chunks()), [], "an English story");
   const scripts = await b.host.mount("scripts", await b.show());
   await b.beat(SCRIPTS_BEAT);
@@ -2637,9 +2667,7 @@ async function scriptsInTheView(
     [],
     `fonts of scripts the story does not use: ${loaded.join(", ")}`,
   );
-  await scripts.waitForFunction(
-    () => document.querySelectorAll("svg.stage path").length > 200,
-  );
+  await untilDrawn(scripts, 200);
   for (const [name, line] of Object.entries(SCRIPT_LINES)) {
     await untilCaption(scripts, line);
     await scripts.evaluate(() => document.fonts.ready);
