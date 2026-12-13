@@ -1,8 +1,14 @@
 The anatomy figures in figures/ are drawn by VizMode's scripts/anatomy.ts
-from BodyParts3D, © The Database Center for Life Science, licensed under
-CC Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
-https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+from two sources, each figure from one, as its "source" says:
 
-They are adapted: projected to two dimensions, traced, simplified and
-shaded. They are licensed under CC BY 4.0, not under VizMode's MIT license.
-A story that draws one credits BodyParts3D, as the license asks.
+- "bodyparts3d": BodyParts3D, © The Database Center for Life Science,
+  licensed under CC Attribution 4.0 International
+  (https://creativecommons.org/licenses/by/4.0/).
+  https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+- "hra": the Human Reference Atlas's 3D reference organs, HuBMAP, NIH
+  Common Fund, licensed under CC Attribution 4.0 International.
+  https://humanatlas.io/3d-reference-library
+
+They are adapted: projected to two dimensions, cut, traced, simplified
+and shaded. They are licensed under CC BY 4.0, not under VizMode's MIT
+license. A story that draws one credits its source, as the license asks.

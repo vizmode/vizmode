@@ -9,6 +9,8 @@ export interface FigureEntry {
   readonly view: string;
   readonly width: number;
   readonly height: number;
+  /** Whose meshes it was drawn from, which a story credits. */
+  readonly source: "bodyparts3d" | "hra";
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -17,11 +19,36 @@ export interface FigureEntry {
 }
 
 export const FIGURES: Readonly<Record<string, FigureEntry>> = {
+  airways: {
+    title: "The airways: windpipe and bronchi, from the front",
+    view: "front",
+    width: 1000,
+    height: 796,
+    source: "hra",
+    parts: [
+      {
+        key: "main_bronchi",
+        name: "Windpipe and main bronchi",
+        system: "airway",
+      },
+      {
+        key: "lobar_bronchi",
+        name: "Lobar bronchi",
+        system: "airway",
+      },
+      {
+        key: "segmental_bronchi",
+        name: "Segmental bronchi",
+        system: "airway",
+      },
+    ],
+  },
   heart: {
     title: "The heart, from the front",
     view: "front",
     width: 1000,
     height: 939,
+    source: "bodyparts3d",
     parts: [
       {
         key: "ventricles",
@@ -85,6 +112,7 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
     view: "front",
     width: 1000,
     height: 1152,
+    source: "bodyparts3d",
     parts: [
       {
         key: "ventricles",
@@ -133,6 +161,7 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
     view: "front",
     width: 1000,
     height: 988,
+    source: "bodyparts3d",
     parts: [
       {
         key: "femur",
@@ -161,6 +190,7 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
     view: "right",
     width: 1000,
     height: 1102,
+    source: "bodyparts3d",
     parts: [
       {
         key: "femur",
@@ -189,6 +219,7 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
     view: "front",
     width: 600,
     height: 3574,
+    source: "bodyparts3d",
     parts: [
       {
         key: "hip_bone",
@@ -224,6 +255,79 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "calcaneus",
         name: "Heel bone (calcaneus)",
         system: "bone",
+      },
+    ],
+  },
+  lungs: {
+    title: "The lungs and airways, from the front",
+    view: "front",
+    width: 1000,
+    height: 893,
+    source: "hra",
+    parts: [
+      {
+        key: "right_upper_lobe",
+        name: "Right upper lobe",
+        system: "lung",
+      },
+      {
+        key: "right_middle_lobe",
+        name: "Right middle lobe",
+        system: "lung",
+      },
+      {
+        key: "right_lower_lobe",
+        name: "Right lower lobe",
+        system: "lung",
+      },
+      {
+        key: "left_upper_lobe",
+        name: "Left upper lobe",
+        system: "lung",
+      },
+      {
+        key: "left_lower_lobe",
+        name: "Left lower lobe",
+        system: "lung",
+      },
+    ],
+  },
+  lungs_inside: {
+    title: "Inside the lungs: the airways in the lobes",
+    view: "front",
+    width: 1000,
+    height: 893,
+    source: "hra",
+    parts: [
+      {
+        key: "right_upper_lobe",
+        name: "Right upper lobe",
+        system: "lung",
+      },
+      {
+        key: "right_middle_lobe",
+        name: "Right middle lobe",
+        system: "lung",
+      },
+      {
+        key: "right_lower_lobe",
+        name: "Right lower lobe",
+        system: "lung",
+      },
+      {
+        key: "left_upper_lobe",
+        name: "Left upper lobe",
+        system: "lung",
+      },
+      {
+        key: "left_lower_lobe",
+        name: "Left lower lobe",
+        system: "lung",
+      },
+      {
+        key: "airways",
+        name: "Windpipe and bronchi",
+        system: "airway",
       },
     ],
   },

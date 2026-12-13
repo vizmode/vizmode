@@ -119,3 +119,17 @@ Lay names say both ("Thigh bone (femur)"), for patients and clinicians alike. Bo
 - **The light theme turned bone olive-brown.** Pale tissue restates darker on a white page. Bone joins valves among the `TRUE_SYSTEMS`, ivory in both themes, its dark outline holding its edge on the page.
 
 **The lungs:** the Human Reference Atlas's `3d-vh-m-lung.glb` (v1.4, 10,942,332 bytes, CC BY 4.0) is downloaded to `~/.vizmode/data/anatomy/hra-lung/`, with the owner's leave. It is better structured than BodyParts3D for this organ: lungs, then lobes, then every named bronchopulmonary segment, and the bronchial tree with its cartilage. The pipeline reads only BodyParts3D's OBJ files, so it needs a glTF reader next, and credit per source (BodyParts3D or the Atlas).
+
+**The lungs, from the Human Reference Atlas** (same session):
+- **Reading glTF:** the pipeline now reads glTF binaries (`readGlb`): a spec names `glb`, and its parts name model `nodes`, each with every mesh beneath it.
+- **The frame:** the Atlas's models are in meters, y up, the body facing +z and its left at +x. Checked against the data: the left lung's center at +x, and the Atlas heart in front of the lungs at +z. Mapped into BodyParts3D's frame and millimeters.
+- **Figures:**
+  - `lungs`: five lobes from the front, with the right's three, the left's two and the cardiac notch;
+  - `lungs_inside`: the lobes cut along the body's plane, the airways inside;
+  - `airways`: the main, lobar and segmental bronchi. The model's cartilage rings made it confetti at any size a scene gives it, so they're left out.
+  - The model's tree has no trachea of its own.
+- **The cut faces were missing at first.** A lobe is several closed segment meshes, and their shared faces cancelled a crossing count taken over the whole lobe. Inside is now asked of each mesh, and the heart's cutaway came out byte-identical.
+- **Colors:** lung is salmon pink in both themes (`TRUE_SYSTEMS`, as bone), cut lung a paler shade of it, airways pale blue.
+- **Credit per source:** every figure's index entry names its source. `anatomyCredits` owes a story one credit per source its figures came from, so BodyParts3D, the Atlas, or both, in the player's sources list. NOTICE names both.
+
+Seen as a scene in both themes: the lungs labeled by lobe, the cutaway and the airways side by side.

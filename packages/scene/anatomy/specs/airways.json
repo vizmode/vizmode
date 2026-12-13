@@ -1,0 +1,29 @@
+{
+  "title": "The airways: windpipe and bronchi, from the front",
+  "view": "front",
+  "glb": "hra-lung/3d-vh-m-lung.glb",
+  "clip": {
+    "parts": ["main_bronchi", "lobar_bronchi", "segmental_bronchi"],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "main_bronchi",
+      "name": "Windpipe and main bronchi",
+      "system": "airway",
+      "nodes": ["VH_M_bronchus"]
+    },
+    {
+      "key": "lobar_bronchi",
+      "name": "Lobar bronchi",
+      "system": "airway",
+      "nodes": ["VH_M_lobar_bronchus_L", "VH_M_lobar_bronchi_R"]
+    },
+    {
+      "key": "segmental_bronchi",
+      "name": "Segmental bronchi",
+      "system": "airway",
+      "nodes": ["VH_M_tertiary_bronchi_L", "VH_M_tertiary_bronchi_R"]
+    }
+  ]
+}

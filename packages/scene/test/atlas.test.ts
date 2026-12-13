@@ -8,7 +8,7 @@ import {
   FIGURES,
   FIGURE_NAMES,
   decodeLoop,
-  drawsAnatomy,
+  anatomyCredits,
   figureOf,
   setFigureLoader,
 } from "../src/atlas.ts";
@@ -118,7 +118,7 @@ void suite("anatomy figures", () => {
     setFigureLoader(read);
     const [e] = errors(draw({ figure: "hart" }));
     assert.match(e!, /no figure is named "hart"/);
-    assert.match(e!, /the figures are heart/);
+    assert.match(e!, /the figures are [a-z_, ]*\bheart\b/);
   });
 
   void test("the picture waits while a figure comes, then draws it", async () => {
@@ -203,14 +203,26 @@ void suite("anatomy figures", () => {
     assert.ok(Math.abs(there - here - 4) < 1e-6, `${here} → ${there}`);
   });
 
-  void test("a story draws anatomy when a beat uses the component", () => {
-    assert.equal(
-      drawsAnatomy([{ script: [{ add: { id: "h", use: "Anatomy" } }] }]),
-      true,
+  void test("a story owes a credit to each source its figures came from", () => {
+    const uses = (...figures: string[]) => [
+      {
+        script: figures.map((figure, i) => ({
+          add: { id: `a${i}`, use: "Anatomy", props: { figure } },
+        })),
+      },
+    ];
+    assert.deepEqual(
+      anatomyCredits(uses("heart", "knee")).map(([id]) => id),
+      ["bodyparts3d"],
     );
-    assert.equal(
-      drawsAnatomy([{ script: [{ add: { id: "h", use: "Box" } }] }]),
-      false,
+    assert.deepEqual(
+      anatomyCredits(uses("heart", "lungs")).map(([id]) => id),
+      ["bodyparts3d", "hra"],
+    );
+    assert.deepEqual(anatomyCredits(uses("nowhere")), []);
+    assert.deepEqual(
+      anatomyCredits([{ script: [{ add: { id: "b", use: "Box" } }] }]),
+      [],
     );
   });
 });

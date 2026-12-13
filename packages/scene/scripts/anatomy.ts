@@ -41,7 +41,12 @@ export interface PartSpec {
   /** How it is colored: muscle, artery, vein, and so on (anatomy.ts). */
   readonly system: string;
   /** BodyParts3D concepts, by their exact English names. */
-  readonly concepts: readonly string[];
+  readonly concepts?: readonly string[];
+  /**
+   * For a figure drawn from a glTF model (FigureSpec's `glb`), the
+   * model's nodes this part is, each with every mesh beneath it.
+   */
+  readonly nodes?: readonly string[];
 }
 
 export interface FigureSpec {
@@ -56,6 +61,12 @@ export interface FigureSpec {
   };
   /** The image's width in pixels; 1000 unless said. */
   readonly width?: number;
+  /**
+   * A Human Reference Atlas glTF model to draw from instead of
+   * BodyParts3D, by its path under the data directory
+   * ("hra-lung/3d-vh-m-lung.glb"); its parts name `nodes`.
+   */
+  readonly glb?: string;
   /**
    * A cutaway: these parts are cut by a plane square to the view, `at`
    * of the way into them from the front (0.5, halfway), and what lies in
@@ -85,7 +96,8 @@ export interface FigureFile {
   readonly view: string;
   readonly width: number;
   readonly height: number;
-  readonly source: "bodyparts3d";
+  /** Where its meshes came from, which says whom a story credits. */
+  readonly source: Source;
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -135,6 +147,97 @@ function meshNames(
 interface Mesh {
   readonly pos: Float64Array;
   readonly idx: Uint32Array;
+}
+
+/** Whose meshes a figure is drawn from: BodyParts3D or the Human Reference Atlas. */
+export type Source = "bodyparts3d" | "hra";
+
+/**
+ * A glTF binary's meshes, by node name, each node's with every mesh
+ * beneath it, in BodyParts3D's frame and millimeters: the Atlas's
+ * models are in meters, y up and the body facing +z, its left +x
+ * (checked: the left lung at +x, the heart in front of the lungs at
+ * +z), where BodyParts3D has z up and y toward the back.
+ */
+function readGlb(file: string): Map<string, Mesh[]> {
+  const buf = fs.readFileSync(file);
+  if (buf.readUInt32LE(0) !== 0x46546c67) {
+    throw new Error(`${file} is not a glTF binary`);
+  }
+  const jsonLength = buf.readUInt32LE(12);
+  const json = JSON.parse(buf.subarray(20, 20 + jsonLength).toString("utf8"));
+  const binAt = 20 + jsonLength;
+  const bin = buf.subarray(binAt + 8, binAt + 8 + buf.readUInt32LE(binAt));
+  const read = (index: number, kind: "position" | "index"): number[] => {
+    const a = json.accessors[index];
+    const view = json.bufferViews[a.bufferView];
+    const width = { SCALAR: 1, VEC3: 3 }[a.type as string]!;
+    const size = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[
+      a.componentType as number
+    ]!;
+    const stride = view.byteStride ?? width * size;
+    const base = (view.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    const out: number[] = [];
+    for (let i = 0; i < a.count; i++) {
+      for (let c = 0; c < width; c++) {
+        const at = base + i * stride + c * size;
+        out.push(
+          a.componentType === 5126
+            ? bin.readFloatLE(at)
+            : a.componentType === 5125
+              ? bin.readUInt32LE(at)
+              : a.componentType === 5123
+                ? bin.readUInt16LE(at)
+                : bin.readUInt8(at),
+        );
+      }
+    }
+    if (kind === "position" && width !== 3) {
+      throw new Error(`${file}: a position accessor is not VEC3`);
+    }
+    return out;
+  };
+  const meshOf = (index: number): Mesh[] =>
+    (
+      json.meshes[index].primitives as {
+        attributes: { POSITION: number };
+        indices?: number;
+      }[]
+    ).map((pr) => {
+      const g = read(pr.attributes.POSITION, "position");
+      const pos = new Float64Array(g.length);
+      for (let i = 0; i < g.length; i += 3) {
+        pos[i] = g[i]! * 1000;
+        pos[i + 1] = -g[i + 2]! * 1000;
+        pos[i + 2] = g[i + 1]! * 1000;
+      }
+      const idx =
+        pr.indices === undefined
+          ? Uint32Array.from({ length: g.length / 3 }, (_, i) => i)
+          : Uint32Array.from(read(pr.indices, "index"));
+      return { pos, idx };
+    });
+  const out = new Map<string, Mesh[]>();
+  const walk = (i: number): Mesh[] => {
+    const node = json.nodes[i];
+    if (node.matrix || node.translation || node.rotation || node.scale) {
+      throw new Error(
+        `${file}: node ${node.name} has a transform, which this reader does not apply`,
+      );
+    }
+    const mine = [
+      ...(node.mesh === undefined ? [] : meshOf(node.mesh)),
+      ...((node.children ?? []) as number[]).flatMap(walk),
+    ];
+    if (typeof node.name === "string") {
+      out.set(node.name, mine);
+    }
+    return mine;
+  };
+  for (const root of json.scenes[json.scene ?? 0].nodes as number[]) {
+    walk(root);
+  }
+  return out;
 }
 
 /** An OBJ file's vertices and triangles. Its faces may come before its vertices. */
@@ -388,8 +491,20 @@ export function drawFigure(
     list.push(el);
     byConcept.set(n.name, list);
   }
+  const model =
+    spec.glb === undefined ? null : readGlb(path.join(data, spec.glb));
   const parts = spec.parts.map((p) => {
-    const files = p.concepts.flatMap((c) => {
+    if (model !== null) {
+      const meshes = (p.nodes ?? []).flatMap((n) => {
+        const found = model.get(n);
+        if (found === undefined) {
+          throw new Error(`${name}: ${p.key}: the model has no node "${n}"`);
+        }
+        return found;
+      });
+      return { spec: p, meshes, fma: [] as string[] };
+    }
+    const files = (p.concepts ?? []).flatMap((c) => {
       const els = byConcept.get(c);
       if (els === undefined) {
         throw new Error(`${name}: ${p.key}: no mesh is "${c}"`);
@@ -548,8 +663,15 @@ export function drawFigure(
   const face = new Uint8Array(W * H);
   parts.forEach((part, id) => {
     const cut = cutKeys.has(part.spec.key);
+    // Inside is asked of each mesh alone: a part made of several
+    // closed meshes, a lobe of its segments, shares faces between them,
+    // which would cancel out a count taken over the whole part.
+    const inside = cut ? new Uint8Array(W * H) : null;
     const parity = cut ? new Uint8Array(W * H) : null;
     for (const m of part.meshes) {
+      if (parity !== null) {
+        parity.fill(0);
+      }
       const P: [number, number, number][] = [];
       for (let i = 0; i < m.pos.length; i += 3) {
         const [u, v, d] = project(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!);
@@ -599,10 +721,15 @@ export function drawFigure(
           }
         }
       }
+      if (parity !== null && inside !== null) {
+        for (let k = 0; k < W * H; k++) {
+          inside[k] = inside[k]! | parity[k]!;
+        }
+      }
     }
-    if (parity !== null) {
+    if (inside !== null) {
       for (let k = 0; k < W * H; k++) {
-        if (parity[k] === 1 && cutD > depth[k]!) {
+        if (inside[k] === 1 && cutD > depth[k]!) {
           depth[k] = cutD;
           label[k] = id;
           face[k] = 1;
@@ -709,7 +836,7 @@ export function drawFigure(
     view: spec.view,
     width: W,
     height: H,
-    source: "bodyparts3d",
+    source: spec.glb === undefined ? "bodyparts3d" : "hra",
     parts: out.filter((p) => p.d.length > 0),
   };
 }
@@ -733,6 +860,7 @@ function writeIndex(): void {
     view: f.view,
     width: f.width,
     height: f.height,
+    source: f.source,
     parts: f.parts.map((p) => ({ key: p.key, name: p.name, system: p.system })),
   }));
   const body = `/**
@@ -746,6 +874,8 @@ export interface FigureEntry {
   readonly view: string;
   readonly width: number;
   readonly height: number;
+  /** Whose meshes it was drawn from, which a story credits. */
+  readonly source: "bodyparts3d" | "hra";
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;

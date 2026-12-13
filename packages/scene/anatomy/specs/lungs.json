@@ -1,0 +1,54 @@
+{
+  "title": "The lungs and airways, from the front",
+  "view": "front",
+  "glb": "hra-lung/3d-vh-m-lung.glb",
+  "clip": {
+    "parts": [
+      "right_upper_lobe",
+      "right_middle_lobe",
+      "right_lower_lobe",
+      "left_upper_lobe",
+      "left_lower_lobe",
+      "airways"
+    ],
+    "margin": 12
+  },
+  "parts": [
+    {
+      "key": "right_upper_lobe",
+      "name": "Right upper lobe",
+      "system": "lung",
+      "nodes": ["VH_M_lungs_R_upper_lobe"]
+    },
+    {
+      "key": "right_middle_lobe",
+      "name": "Right middle lobe",
+      "system": "lung",
+      "nodes": ["VH_M_lungs_R_middle_lobe"]
+    },
+    {
+      "key": "right_lower_lobe",
+      "name": "Right lower lobe",
+      "system": "lung",
+      "nodes": ["VH_M_lungs_R_lower_lobe"]
+    },
+    {
+      "key": "left_upper_lobe",
+      "name": "Left upper lobe",
+      "system": "lung",
+      "nodes": ["VH_M_lungs_L_upper_lobe"]
+    },
+    {
+      "key": "left_lower_lobe",
+      "name": "Left lower lobe",
+      "system": "lung",
+      "nodes": ["VH_M_lungs_L_lower_lobe"]
+    },
+    {
+      "key": "airways",
+      "name": "Windpipe and bronchi",
+      "system": "airway",
+      "nodes": ["VH_M_tracheobronchial_tree"]
+    }
+  ]
+}

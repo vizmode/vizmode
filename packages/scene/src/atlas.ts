@@ -15,7 +15,7 @@
  *
  * The figures are CC BY 4.0 (anatomy/NOTICE): BodyParts3D, © The
  * Database Center for Life Science. A story that draws one carries the
- * credit (CREDIT).
+ * credit (CREDITS), by its source.
  *
  * Part keys and figure names are identity: a committed story names
  * them, and transitions match on them, so they never change.
@@ -43,7 +43,8 @@ export interface Figure {
   /** Its image's size, in the pixels its loops are drawn in, y down. */
   readonly width: number;
   readonly height: number;
-  readonly source: "bodyparts3d";
+  /** Whose meshes it was drawn from (CREDITS). */
+  readonly source: "bodyparts3d" | "hra";
   readonly parts: readonly FigurePart[];
 }
 
@@ -65,21 +66,44 @@ export interface FigurePart {
 
 /**
  * What a story that draws a figure credits, by CC BY 4.0's terms, as a
- * source of its own (core's SourceEntry): the player lists it among the
- * story's sources, by the id CREDIT_ID, whether or not the story cites it.
+ * source of its own (core's SourceEntry), by the source the figure was
+ * drawn from: the player lists it among the story's sources, by its id
+ * here, whether or not the story cites it.
  */
-export const CREDIT = {
-  title: "BodyParts3D",
-  by: "The Database Center for Life Science",
-  url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
-  note: "the anatomy figures, adapted; CC BY 4.0",
+export const CREDITS = {
+  bodyparts3d: {
+    title: "BodyParts3D",
+    by: "The Database Center for Life Science",
+    url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+    note: "the anatomy figures, adapted; CC BY 4.0",
+  },
+  hra: {
+    title: "Human Reference Atlas, 3D reference organs",
+    by: "HuBMAP, NIH Common Fund",
+    url: "https://humanatlas.io/3d-reference-library",
+    note: "the anatomy figures, adapted; CC BY 4.0",
+  },
 } as const;
 
-export const CREDIT_ID = "bodyparts3d";
-
-/** Whether a story's beats draw an anatomy figure. */
-export function drawsAnatomy(beats: readonly unknown[]): boolean {
-  return /"use":"Anatomy"/.test(JSON.stringify(beats));
+/**
+ * The credits a story's beats owe, by source id: one for each source of
+ * a figure they name. A name with no figure owes nothing.
+ */
+export function anatomyCredits(
+  beats: readonly unknown[],
+): [keyof typeof CREDITS, (typeof CREDITS)[keyof typeof CREDITS]][] {
+  const json = JSON.stringify(beats);
+  if (!json.includes('"use":"Anatomy"')) {
+    return [];
+  }
+  const owed = new Set<keyof typeof CREDITS>();
+  for (const m of json.matchAll(/"figure":"([^"]+)"/g)) {
+    const source = FIGURES[m[1]!]?.source;
+    if (source !== undefined) {
+      owed.add(source);
+    }
+  }
+  return [...owed].sort().map((id) => [id, CREDITS[id]]);
 }
 
 // ----- Loading -----------------------------------------------------------------
@@ -178,13 +202,14 @@ export function figureOf(name: string): Figure {
 /**
  * Systems painted in their own colors in every theme, as skin is: pale
  * tissue a light theme would turn dark, a valve against the heart round
- * it and a bone that must still look like bone on a light page, where
- * its outline holds its edge.
+ * it, and a bone or a lung that must still look like itself on a light
+ * page, where its outline holds its edge.
  */
-const TRUE_SYSTEMS = new Set(["valve", "bone"]);
+const TRUE_SYSTEMS = new Set(["valve", "bone", "lung"]);
 
 const VALVE = "#ece0bf";
 const VALVE_CUT = "#f8f1de";
+const LUNG_CUT = "#f8d2cd";
 
 /** Each system's color, from the palette. */
 export const SYSTEMS: Readonly<Record<string, string>> = {
@@ -202,6 +227,8 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   // Valves are pale fibrous tissue, seen against the heart's own red,
   // never against the page: one cream in every theme (TRUE_SYSTEMS).
   valve: VALVE,
+  lung: PALETTE["red-light"]!,
+  airway: PALETTE["blue-light"]!,
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */
@@ -211,6 +238,9 @@ const SECTIONS: Readonly<Record<string, string>> = {
   deoxygenated: PALETTE["blue-light"]!,
   vein: PALETTE["blue-light"]!,
   valve: VALVE_CUT,
+  // A paler shade of the lung's own pink, as cut lung is.
+  lung: LUNG_CUT,
+  airway: PALETTE.white!,
 };
 
 /** Google's polyline decoding, in half pixels (scripts/anatomy.ts's encode). */
