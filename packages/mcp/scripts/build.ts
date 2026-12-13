@@ -128,7 +128,11 @@ await isolate("engine", "src/engine/entry.ts", [await mathFonts()], {
 });
 await isolate("raster", "src/raster/entry.ts");
 await isolate("compiler", "src/compiler/entry.ts");
-await isolate("exporter", "src/exporter/entry.ts");
+// The exporter carries the figures a story draws in its page, fetched
+// from the player's chunks by name, as the engine fetches them.
+await isolate("exporter", "src/exporter/entry.ts", [], {
+  __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(JSON.parse(chunkManifest)),
+});
 await isolate("card", "src/card/entry.ts");
 await isolate("core-probe", "src/probe/core.ts");
 await isolate("hosted-probe", "src/probe/hosted.ts");

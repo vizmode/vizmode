@@ -7,6 +7,7 @@ import {
   STORY_ELEMENT,
   UNTITLED,
   openingOf,
+  storyFigures,
   storyFileName,
   storyPage,
   storyScriptFaces,
@@ -276,5 +277,37 @@ void suite("what an untitled story says first", () => {
   void test("is nothing for a story that says nothing", () => {
     assert.equal(said(), "");
     assert.equal(said([], [" "]), "");
+  });
+});
+
+void suite("an exported story's anatomy figures", () => {
+  const drawing = (props: Record<string, unknown>): BeatEntry => ({
+    ...entry("b1", "Your heart."),
+    beat: {
+      script: [
+        { say: "Your heart." },
+        { add: { id: "h", use: "Anatomy", props } },
+      ],
+    },
+  });
+
+  void test("are the figures its beats name, and no others", () => {
+    assert.deepEqual(storyFigures(bundle()), []);
+    assert.deepEqual(
+      storyFigures(bundle({ beats: [drawing({ figure: "heart" })] })),
+      ["heart"],
+    );
+    // A misspelled figure is left out: the page plays, and says so.
+    assert.deepEqual(
+      storyFigures(bundle({ beats: [drawing({ figure: "hart" })] })),
+      [],
+    );
+  });
+
+  void test("ride in the page, by name, only when it draws one", () => {
+    assert.equal(carried(storyPage(TEMPLATE, bundle(), {})).figures, undefined);
+    const heart = { name: "heart", parts: [] };
+    const page = storyPage(TEMPLATE, bundle(), {}, {}, { heart });
+    assert.deepEqual(carried(page).figures, { heart });
   });
 });

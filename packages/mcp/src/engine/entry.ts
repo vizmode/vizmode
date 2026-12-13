@@ -10,13 +10,14 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { EngineAnswers, EngineCalls } from "@vizmode/core/engine";
 import { runCall, withStandard } from "@vizmode/core/engine";
-import type { Library, Shaper } from "@vizmode/scene";
+import type { Figure, Library, Shaper } from "@vizmode/scene";
 import {
   FONT_FILES,
   createShaper,
   linkLibrary,
   refillLoopBudget,
   scriptChunkName,
+  setFigureLoader,
 } from "@vizmode/scene";
 import interBold from "./fonts/Inter-Bold.ttf";
 import interItalic from "./fonts/Inter-Italic.ttf";
@@ -65,6 +66,24 @@ declare const __VIZMODE_SCRIPT_CHUNKS__: Readonly<Record<string, string>>;
 
 /** The binding to the scripts' fonts, as the call being answered has it. */
 let fontFiles: ScriptFontsBinding | undefined;
+
+// The anatomy figures (scene's atlas.ts), as the players load them: the
+// chunk of each, fetched the first time a story draws it.
+setFigureLoader(async (name) => {
+  const file = __VIZMODE_SCRIPT_CHUNKS__[`atlas/${name}`];
+  if (file === undefined) {
+    return undefined;
+  }
+  if (fontFiles === undefined) {
+    // A failure, so the next job asks again (retryFailed), not a figure
+    // there is none of.
+    throw new Error("the engine has no way to its figures yet");
+  }
+  const bytes = await fontFiles.file(`/viewer/lib/${file}`);
+  return bytes === null
+    ? undefined
+    : (JSON.parse(new TextDecoder().decode(bytes)) as Figure);
+});
 
 // Made on the first job that draws rather than at startup: a startup
 // that typesets would count against the isolate's one second to start,

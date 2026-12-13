@@ -1,0 +1,116 @@
+{
+  "title": "The heart, from the front",
+  "view": "front",
+  "clip": {
+    "parts": ["ventricles", "left_atrium", "right_atrium"],
+    "margin": 25
+  },
+  "parts": [
+    {
+      "key": "ventricles",
+      "name": "Ventricles",
+      "system": "muscle",
+      "concepts": ["wall of ventricle"]
+    },
+    {
+      "key": "left_atrium",
+      "name": "Left atrium",
+      "system": "muscle",
+      "concepts": ["wall of left atrium"]
+    },
+    {
+      "key": "right_atrium",
+      "name": "Right atrium",
+      "system": "muscle",
+      "concepts": ["wall of right atrium"]
+    },
+    {
+      "key": "aorta",
+      "name": "Aorta",
+      "system": "oxygenated",
+      "concepts": [
+        "ascending aorta",
+        "arch of aorta",
+        "descending thoracic aorta"
+      ]
+    },
+    {
+      "key": "pulmonary_artery",
+      "name": "Pulmonary artery",
+      "system": "deoxygenated",
+      "concepts": [
+        "pulmonary trunk",
+        "left pulmonary artery",
+        "right pulmonary artery"
+      ]
+    },
+    {
+      "key": "superior_vena_cava",
+      "name": "Superior vena cava",
+      "system": "deoxygenated",
+      "concepts": ["superior vena cava"]
+    },
+    {
+      "key": "inferior_vena_cava",
+      "name": "Inferior vena cava",
+      "system": "deoxygenated",
+      "concepts": ["inferior vena cava"]
+    },
+    {
+      "key": "pulmonary_veins",
+      "name": "Pulmonary veins",
+      "system": "oxygenated",
+      "concepts": [
+        "left inferior pulmonary vein",
+        "left superior pulmonary vein",
+        "right inferior pulmonary vein",
+        "right superior pulmonary vein",
+        "trunk of pulmonary vein"
+      ]
+    },
+    {
+      "key": "left_coronary_artery",
+      "name": "Left coronary artery",
+      "system": "coronary",
+      "concepts": [
+        "trunk of left coronary artery",
+        "circumflex branch of left coronary artery",
+        "diagonal branch of anterior descending branch of left coronary artery",
+        "conus branch of anterior interventricular branch of left coronary artery",
+        "first right anterior branch of anterior interventricular branch of left coronary artery",
+        "second right anterior branch of anterior interventricular branch of left coronary artery",
+        "third right anterior branch of anterior interventricular branch of left coronary artery",
+        "septal branch of anterior interventricular artery",
+        "trunk of branch of coronary artery"
+      ]
+    },
+    {
+      "key": "right_coronary_artery",
+      "name": "Right coronary artery",
+      "system": "coronary",
+      "concepts": [
+        "trunk of right coronary artery",
+        "marginal branch of right coronary artery",
+        "first anterior ventricular branch of right coronary artery",
+        "posterior interventricular branch of right coronary artery",
+        "posterior ventricular branch of right coronary artery",
+        "first septal branch of right posterior interventricular artery",
+        "second septal branch of right posterior interventricular artery"
+      ]
+    },
+    {
+      "key": "cardiac_veins",
+      "name": "Cardiac veins",
+      "system": "vein",
+      "concepts": [
+        "great cardiac vein",
+        "middle cardiac vein",
+        "small cardiac vein",
+        "anterior cardiac vein",
+        "anterior interventricular vein",
+        "posterior vein of left ventricle",
+        "coronary sinus"
+      ]
+    }
+  ]
+}

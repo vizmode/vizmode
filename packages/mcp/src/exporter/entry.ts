@@ -16,7 +16,12 @@
 
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { StoryBundle } from "@vizmode/core/story";
-import { storyPage, storyScriptFaces, storyText } from "@vizmode/core/story";
+import {
+  storyFigures,
+  storyPage,
+  storyScriptFaces,
+  storyText,
+} from "@vizmode/core/story";
 import { FONT_FILES } from "@vizmode/scene/font-files";
 import interBold from "./fonts/Inter-Bold.ttf";
 import interItalic from "./fonts/Inter-Italic.ttf";
@@ -95,6 +100,32 @@ async function subsetScripts(
   return out;
 }
 
+/**
+ * The player's chunks, as this build of the viewer names them
+ * (scripts/build.ts defines it): the anatomy figures among them.
+ */
+declare const __VIZMODE_SCRIPT_CHUNKS__: Readonly<Record<string, string>>;
+
+/** The anatomy figures a page carries, fetched as the players fetch them. */
+async function figuresOf(
+  names: readonly string[],
+  files: ScriptFontsBinding | undefined,
+): Promise<Record<string, unknown>> {
+  const out: Record<string, unknown> = {};
+  for (const name of names) {
+    const file = __VIZMODE_SCRIPT_CHUNKS__[`atlas/${name}`];
+    const bytes =
+      file === undefined || files === undefined
+        ? null
+        : await files.file(`/viewer/lib/${file}`);
+    if (bytes === null) {
+      throw new Error(`no anatomy figure ${name} for the exporter`);
+    }
+    out[name] = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+  }
+  return out;
+}
+
 export default class Exporter extends WorkerEntrypoint<{
   readonly FONTS?: ScriptFontsBinding;
 }> {
@@ -107,6 +138,7 @@ export default class Exporter extends WorkerEntrypoint<{
       bundle,
       fonts,
       await subsetScripts(text, this.env.FONTS),
+      await figuresOf(storyFigures(bundle), this.env.FONTS),
     );
     return new TextEncoder().encode(html);
   }

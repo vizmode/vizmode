@@ -1,0 +1,665 @@
+/**
+ * Draws an anatomy figure from BodyParts3D's meshes (notebooks/anatomy.md):
+ *
+ *     node packages/scene/scripts/anatomy.ts <figure> [--data <dir>]
+ *
+ * reads anatomy/specs/<figure>.json and writes anatomy/figures/<figure>.json.
+ * The meshes stay outside the repository, in --data (by default
+ * ~/.vizmode/data/anatomy): BodyParts3D's is-a OBJ archive, unpacked into
+ * bp3d-isa/isa_BP3D_4.0_obj_99/, and its concept list,
+ * bp3d-lists/isa_element_parts.txt, from
+ * https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html.
+ *
+ * A figure is one view of a set of named parts. Each part is the meshes
+ * of the concepts its spec names: a concept names its meshes, and a
+ * mesh's own name is its most specific concept, the one with the fewest
+ * meshes. The parts' triangles are drawn, depth-tested, into one label
+ * image, so each pixel holds the frontmost part; the image is cut to a
+ * box around the parts the spec's clip names, so a vessel that runs on
+ * ends square. Each part's visible region is traced into loops, then
+ * simplified and smoothed into closed paths. Its surface's light, from
+ * the depth image's slope, lit from the upper left and front and
+ * smoothed within the part, is banded into shadow and light, each traced
+ * into a path of its own within the part.
+ *
+ * Coordinates are the image's pixels, y down; the component maps them
+ * into the scene.
+ */
+
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** One part of a figure, as its spec names it. */
+export interface PartSpec {
+  /** Its key, the part a story names: "left_ventricle". Never changes. */
+  readonly key: string;
+  /** What a patient calls it: "Left ventricle". */
+  readonly name: string;
+  /** How it is colored: muscle, artery, vein, and so on (anatomy.ts). */
+  readonly system: string;
+  /** BodyParts3D concepts, by their exact English names. */
+  readonly concepts: readonly string[];
+}
+
+export interface FigureSpec {
+  readonly title: string;
+  /** front, back, left (the body's left toward the viewer) or right. */
+  readonly view: "front" | "back" | "left" | "right";
+  readonly parts: readonly PartSpec[];
+  /** Cut the figure to the box round these parts, widened by margin (mm). */
+  readonly clip?: {
+    readonly parts: readonly string[];
+    readonly margin: number;
+  };
+  /** The image's width in pixels; 1000 unless said. */
+  readonly width?: number;
+}
+
+/** A figure as the component draws it. */
+export interface FigureFile {
+  readonly name: string;
+  readonly title: string;
+  readonly view: string;
+  readonly width: number;
+  readonly height: number;
+  readonly source: "bodyparts3d";
+  readonly parts: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly system: string;
+    readonly fma: readonly string[];
+    /** Its outline's loops, encoded (encode); holes are loops too. */
+    readonly d: readonly string[];
+    readonly shadow: readonly string[];
+    readonly light: readonly string[];
+  }[];
+}
+
+type Pt = [number, number];
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(HERE, "..", "anatomy");
+
+// ----- Meshes ----------------------------------------------------------------
+
+/** Each mesh's own concept, by its file id, from the is-a list. */
+function meshNames(
+  listFile: string,
+): Map<string, { fma: string; name: string }> {
+  const rows = fs
+    .readFileSync(listFile, "utf8")
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((l) => l.split("\t") as [string, string, string]);
+  const size = new Map<string, number>();
+  for (const [c] of rows) {
+    size.set(c, (size.get(c) ?? 0) + 1);
+  }
+  const best = new Map<string, { fma: string; name: string; n: number }>();
+  for (const [c, name, el] of rows) {
+    const n = size.get(c)!;
+    const b = best.get(el);
+    if (b === undefined || n < b.n) {
+      best.set(el, { fma: c, name, n });
+    }
+  }
+  return best;
+}
+
+interface Mesh {
+  readonly pos: Float64Array;
+  readonly idx: Uint32Array;
+}
+
+/** An OBJ file's vertices and triangles. Its faces may come before its vertices. */
+function readObj(file: string): Mesh {
+  const lines = fs.readFileSync(file, "utf8").split("\n");
+  const pos: number[] = [];
+  for (const line of lines) {
+    if (line.startsWith("v ")) {
+      const [, x, y, z] = line.trim().split(/\s+/);
+      pos.push(Number(x), Number(y), Number(z));
+    }
+  }
+  const idx: number[] = [];
+  for (const line of lines) {
+    if (line.startsWith("f ")) {
+      const v = line
+        .trim()
+        .split(/\s+/)
+        .slice(1)
+        .map((t) => Number(t.split("/")[0]) - 1);
+      for (let k = 1; k + 1 < v.length; k++) {
+        idx.push(v[0]!, v[k]!, v[k + 1]!);
+      }
+    }
+  }
+  return { pos: Float64Array.from(pos), idx: Uint32Array.from(idx) };
+}
+
+// ----- Tracing ----------------------------------------------------------------
+
+/**
+ * Closed contours of a mask: the boundary edges of its pixels, oriented
+ * with the inside on the left, chained into loops. Where pixels touch
+ * only at a corner, two edges leave the same point; the walk takes the
+ * left turn first, so corner-touching pixels make separate loops.
+ */
+export function contours(mask: Uint8Array, W: number, H: number): Pt[][] {
+  const at = (x: number, y: number) =>
+    x < 0 || y < 0 || x >= W || y >= H ? 0 : mask[y * W + x]!;
+  const key = (x: number, y: number) => y * (W + 1) + x;
+  const out = new Map<number, Pt[]>();
+  const add = (a: Pt, b: Pt) => {
+    const k = key(a[0], a[1]);
+    const list = out.get(k);
+    if (list === undefined) {
+      out.set(k, [b]);
+    } else {
+      list.push(b);
+    }
+  };
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!at(x, y)) {
+        continue;
+      }
+      if (!at(x, y - 1)) add([x + 1, y], [x, y]);
+      if (!at(x - 1, y)) add([x, y], [x, y + 1]);
+      if (!at(x, y + 1)) add([x, y + 1], [x + 1, y + 1]);
+      if (!at(x + 1, y)) add([x + 1, y + 1], [x + 1, y]);
+    }
+  }
+  const take = (from: Pt, dir: Pt | null): Pt | undefined => {
+    const k = key(from[0], from[1]);
+    const list = out.get(k);
+    if (list === undefined || list.length === 0) {
+      return undefined;
+    }
+    let i = 0;
+    if (list.length > 1 && dir !== null) {
+      // y runs down: a left turn of (dx, dy) is (dy, -dx).
+      const turn = (p: Pt) => {
+        const d = [p[0] - from[0], p[1] - from[1]];
+        if (d[0] === dir[1] && d[1] === -dir[0]) return 0;
+        if (d[0] === dir[0] && d[1] === dir[1]) return 1;
+        return 2;
+      };
+      i = list.reduce((b, p, j) => (turn(p) < turn(list[b]!) ? j : b), 0);
+    }
+    const [p] = list.splice(i, 1);
+    if (list.length === 0) {
+      out.delete(k);
+    }
+    return p;
+  };
+  const loops: Pt[][] = [];
+  for (;;) {
+    const first = out.keys().next();
+    if (first.done === true) {
+      break;
+    }
+    const k0 = first.value;
+    const start: Pt = [k0 % (W + 1), Math.floor(k0 / (W + 1))];
+    const loop: Pt[] = [start];
+    let prev = start;
+    let cur = take(start, null)!;
+    while (!(cur[0] === start[0] && cur[1] === start[1])) {
+      loop.push(cur);
+      const next = take(cur, [cur[0] - prev[0], cur[1] - prev[1]]);
+      if (next === undefined) {
+        break;
+      }
+      prev = cur;
+      cur = next;
+    }
+    loops.push(loop);
+  }
+  return loops;
+}
+
+/** Douglas–Peucker, on an open run of points. */
+export function simplify(pts: Pt[], eps: number): Pt[] {
+  if (pts.length < 3) {
+    return pts;
+  }
+  const keep = new Uint8Array(pts.length);
+  keep[0] = 1;
+  keep[pts.length - 1] = 1;
+  const stack: [number, number][] = [[0, pts.length - 1]];
+  while (stack.length > 0) {
+    const [i, j] = stack.pop()!;
+    const [ax, ay] = pts[i]!;
+    const [bx, by] = pts[j]!;
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    let best = -1;
+    let far = 0;
+    for (let k = i + 1; k < j; k++) {
+      const [px, py] = pts[k]!;
+      const dist =
+        Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / len;
+      if (dist > far) {
+        far = dist;
+        best = k;
+      }
+    }
+    if (far > eps && best > 0) {
+      keep[best] = 1;
+      stack.push([i, best], [best, j]);
+    }
+  }
+  return pts.filter((_, k) => keep[k] === 1);
+}
+
+/**
+ * Douglas–Peucker on a closed loop: split where it is farthest from its
+ * first point, and each half simplified, since a run whose two ends are
+ * one point measures nothing against the line between them.
+ */
+export function simplifyClosed(loop: Pt[], eps: number): Pt[] {
+  if (loop.length < 4) {
+    return loop;
+  }
+  const [sx, sy] = loop[0]!;
+  let far = 0;
+  for (let i = 1; i < loop.length; i++) {
+    if (
+      Math.hypot(loop[i]![0] - sx, loop[i]![1] - sy) >
+      Math.hypot(loop[far]![0] - sx, loop[far]![1] - sy)
+    ) {
+      far = i;
+    }
+  }
+  const a = simplify(loop.slice(0, far + 1), eps);
+  const b = simplify([...loop.slice(far), loop[0]!], eps);
+  return [...a.slice(0, -1), ...b.slice(0, -1)];
+}
+
+/** Chaikin's corner cutting on a closed polygon. */
+export function smooth(pts: Pt[], rounds = 2): Pt[] {
+  let p = pts;
+  for (let r = 0; r < rounds; r++) {
+    const q: Pt[] = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i]!;
+      const b = p[(i + 1) % p.length]!;
+      q.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]);
+      q.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+    }
+    p = q;
+  }
+  return p;
+}
+
+function area(l: Pt[]): number {
+  let a = 0;
+  for (let i = 0; i < l.length; i++) {
+    const p = l[i]!;
+    const q = l[(i + 1) % l.length]!;
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return Math.abs(a / 2);
+}
+
+/**
+ * A loop in Google's polyline encoding, in half pixels: deltas, zigzag,
+ * five bits a character. The component decodes it (anatomy.ts).
+ */
+export function encode(loop: readonly Pt[]): string {
+  let out = "";
+  let px = 0;
+  let py = 0;
+  const put = (v: number) => {
+    let n = v < 0 ? ~(v << 1) : v << 1;
+    while (n >= 0x20) {
+      out += String.fromCharCode((0x20 | (n & 0x1f)) + 63);
+      n >>= 5;
+    }
+    out += String.fromCharCode(n + 63);
+  };
+  for (const [x, y] of loop) {
+    const ix = Math.round(x * 2);
+    const iy = Math.round(y * 2);
+    put(ix - px);
+    put(iy - py);
+    px = ix;
+    py = iy;
+  }
+  return out;
+}
+
+/**
+ * A mask's loops of at least `minArea` pixels, simplified and encoded;
+ * the component smooths them as it draws.
+ */
+function traced(
+  mask: Uint8Array,
+  W: number,
+  H: number,
+  minArea: number,
+): string[] {
+  return contours(mask, W, H)
+    .filter((l) => area(l) >= minArea)
+    .map((l) => simplifyClosed(l, 1.2))
+    .filter((l) => l.length >= 3)
+    .map(encode);
+}
+
+// ----- Drawing a figure ---------------------------------------------------------
+
+export function drawFigure(
+  name: string,
+  spec: FigureSpec,
+  data: string,
+): FigureFile {
+  const dir = path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99");
+  const names = meshNames(
+    path.join(data, "bp3d-lists", "isa_element_parts.txt"),
+  );
+  const byConcept = new Map<string, string[]>();
+  for (const [el, n] of names) {
+    const list = byConcept.get(n.name) ?? [];
+    list.push(el);
+    byConcept.set(n.name, list);
+  }
+  const parts = spec.parts.map((p) => {
+    const files = p.concepts.flatMap((c) => {
+      const els = byConcept.get(c);
+      if (els === undefined) {
+        throw new Error(`${name}: ${p.key}: no mesh is "${c}"`);
+      }
+      return els;
+    });
+    const meshes = files.map((f) => readObj(path.join(dir, `${f}.obj`)));
+    const fma = [...new Set(files.map((f) => names.get(f)!.fma))];
+    return { spec: p, meshes, fma };
+  });
+
+  // BodyParts3D: z up, x toward the body's left, y toward its back.
+  const project = (
+    x: number,
+    y: number,
+    z: number,
+  ): [number, number, number] => {
+    switch (spec.view) {
+      case "back":
+        return [-x, z, y];
+      case "left":
+        return [y, z, x];
+      case "right":
+        return [-y, z, -x];
+      default:
+        return [x, z, -y];
+    }
+  };
+
+  // The clip box, in the model's millimeters.
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  const boxOf = spec.clip?.parts ?? spec.parts.map((p) => p.key);
+  for (const part of parts) {
+    if (!boxOf.includes(part.spec.key)) {
+      continue;
+    }
+    for (const m of part.meshes) {
+      for (let i = 0; i < m.pos.length; i += 3) {
+        for (let a = 0; a < 3; a++) {
+          lo[a] = Math.min(lo[a]!, m.pos[i + a]!);
+          hi[a] = Math.max(hi[a]!, m.pos[i + a]!);
+        }
+      }
+    }
+  }
+  const margin = spec.clip?.margin ?? 0;
+  const corners: [number, number, number][] = [];
+  for (const x of [lo[0]! - margin, hi[0]! + margin]) {
+    for (const y of [lo[1]! - margin, hi[1]! + margin]) {
+      for (const z of [lo[2]! - margin, hi[2]! + margin]) {
+        corners.push(project(x, y, z));
+      }
+    }
+  }
+  const minX = Math.min(...corners.map((c) => c[0]));
+  const maxX = Math.max(...corners.map((c) => c[0]));
+  const minY = Math.min(...corners.map((c) => c[1]));
+  const maxY = Math.max(...corners.map((c) => c[1]));
+  const W = spec.width ?? 1000;
+  const unit = (maxX - minX) / W;
+  const H = Math.round((maxY - minY) / unit);
+  const toPx = (u: number, v: number): [number, number] => [
+    (u - minX) / unit,
+    (maxY - v) / unit,
+  ];
+
+  // The label image, depth-tested.
+  const depth = new Float64Array(W * H).fill(-Infinity);
+  const label = new Int16Array(W * H).fill(-1);
+  parts.forEach((part, id) => {
+    for (const m of part.meshes) {
+      const P: [number, number, number][] = [];
+      for (let i = 0; i < m.pos.length; i += 3) {
+        const [u, v, d] = project(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!);
+        const [x, y] = toPx(u, v);
+        P.push([x, y, d]);
+      }
+      for (let t = 0; t < m.idx.length; t += 3) {
+        const a = P[m.idx[t]!]!;
+        const b = P[m.idx[t + 1]!]!;
+        const c = P[m.idx[t + 2]!]!;
+        const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])));
+        const x1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
+        const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
+        const y1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
+        const det =
+          (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+        if (Math.abs(det) < 1e-9) {
+          continue;
+        }
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const px = x + 0.5;
+            const py = y + 0.5;
+            const w0 =
+              ((b[0] - px) * (c[1] - py) - (c[0] - px) * (b[1] - py)) / det;
+            const w1 =
+              ((c[0] - px) * (a[1] - py) - (a[0] - px) * (c[1] - py)) / det;
+            const w2 = 1 - w0 - w1;
+            if (w0 < 0 || w1 < 0 || w2 < 0) {
+              continue;
+            }
+            const dz = w0 * a[2] + w1 * b[2] + w2 * c[2];
+            const k = y * W + x;
+            if (dz > depth[k]!) {
+              depth[k] = dz;
+              label[k] = id;
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // The light: the depth image's slope, within each part, lit from the
+  // upper left and front, smoothed within the part, then banded.
+  const L = (() => {
+    const v = [-0.45, 0.55, 0.7];
+    const n = Math.hypot(...v);
+    return v.map((c) => c / n);
+  })();
+  const lit = new Float64Array(W * H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      const id = label[k]!;
+      if (id < 0) {
+        continue;
+      }
+      const s = (dx: number, dy: number) => {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) {
+          return depth[k]!;
+        }
+        const j = yy * W + xx;
+        return label[j] === id ? depth[j]! : depth[k]!;
+      };
+      const gx = (s(1, 0) - s(-1, 0)) / (2 * unit);
+      const gy = -(s(0, 1) - s(0, -1)) / (2 * unit);
+      lit[k] = (-gx * L[0]! - gy * L[1]! + L[2]!) / Math.hypot(gx, gy, 1);
+    }
+  }
+  const R = Math.max(2, Math.round(W / 160));
+  for (let pass = 0; pass < 2; pass++) {
+    for (const horizontal of [true, false]) {
+      const tmp = new Float64Array(W * H);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const k = y * W + x;
+          const id = label[k]!;
+          if (id < 0) {
+            continue;
+          }
+          let sum = 0;
+          let n = 0;
+          for (let d = -R; d <= R; d++) {
+            const xx = horizontal ? x + d : x;
+            const yy = horizontal ? y : y + d;
+            if (xx < 0 || yy < 0 || xx >= W || yy >= H) {
+              continue;
+            }
+            const j = yy * W + xx;
+            if (label[j] === id) {
+              sum += lit[j]!;
+              n++;
+            }
+          }
+          tmp[k] = sum / n;
+        }
+      }
+      lit.set(tmp);
+    }
+  }
+
+  const out = parts.map((part, id) => {
+    const mask = new Uint8Array(W * H);
+    const shadow = new Uint8Array(W * H);
+    const light = new Uint8Array(W * H);
+    for (let k = 0; k < W * H; k++) {
+      if (label[k] !== id) {
+        continue;
+      }
+      mask[k] = 1;
+      if (lit[k]! < 0.45) {
+        shadow[k] = 1;
+      } else if (lit[k]! > 0.88) {
+        light[k] = 1;
+      }
+    }
+    return {
+      key: part.spec.key,
+      name: part.spec.name,
+      system: part.spec.system,
+      fma: part.fma,
+      d: traced(mask, W, H, 25),
+      shadow: traced(shadow, W, H, 60),
+      light: traced(light, W, H, 60),
+    };
+  });
+  return {
+    name,
+    title: spec.title,
+    view: spec.view,
+    width: W,
+    height: H,
+    source: "bodyparts3d",
+    parts: out.filter((p) => p.d.length > 0),
+  };
+}
+
+/**
+ * src/atlas-index.ts: every figure's name, title, size and parts, which
+ * a story may name before any figure has loaded.
+ */
+function writeIndex(): void {
+  const dir = path.join(ROOT, "figures");
+  const all = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map(
+      (f) =>
+        JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as FigureFile,
+    );
+  const entries = all.map((f) => ({
+    title: f.title,
+    view: f.view,
+    width: f.width,
+    height: f.height,
+    parts: f.parts.map((p) => ({ key: p.key, name: p.name, system: p.system })),
+  }));
+  const body = `/**
+ * Every anatomy figure's name, title, size and parts (atlas.ts), which a
+ * story may name before any figure has loaded. Written by
+ * scripts/anatomy.ts; do not edit by hand.
+ */
+
+export interface FigureEntry {
+  readonly title: string;
+  readonly view: string;
+  readonly width: number;
+  readonly height: number;
+  readonly parts: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly system: string;
+  }[];
+}
+
+export const FIGURES: Readonly<Record<string, FigureEntry>> = ${JSON.stringify(
+    Object.fromEntries(all.map((f, i) => [f.name, entries[i]])),
+    null,
+    2,
+  )};
+
+export const FIGURE_NAMES: readonly string[] = Object.keys(FIGURES);
+`;
+  const index = path.join(HERE, "..", "src", "atlas-index.ts");
+  fs.writeFileSync(index, body);
+  // In the workspace's format, as if written by hand.
+  execFileSync("pnpm", ["exec", "oxfmt", index], { stdio: "ignore" });
+}
+
+// ----- The command ----------------------------------------------------------------
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const name = args[0];
+  const at = args.indexOf("--data");
+  const data =
+    at >= 0
+      ? args[at + 1]!
+      : path.join(os.homedir(), ".vizmode", "data", "anatomy");
+  if (name === undefined) {
+    console.error(
+      "usage: node packages/scene/scripts/anatomy.ts <figure> [--data <dir>]",
+    );
+    process.exitCode = 2;
+  } else {
+    const spec = JSON.parse(
+      fs.readFileSync(path.join(ROOT, "specs", `${name}.json`), "utf8"),
+    ) as FigureSpec;
+    const figure = drawFigure(name, spec, data);
+    fs.mkdirSync(path.join(ROOT, "figures"), { recursive: true });
+    const file = path.join(ROOT, "figures", `${name}.json`);
+    fs.writeFileSync(file, `${JSON.stringify(figure)}\n`);
+    writeIndex();
+    const bytes = fs.statSync(file).size;
+    console.log(
+      `${name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(bytes / 1024)} KB`,
+    );
+  }
+}

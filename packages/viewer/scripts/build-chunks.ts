@@ -11,6 +11,8 @@
  * - `fonts-<digest>.bin`: the faces text is drawn in, cut as the in-chat
  *   view's are (scripts/subset-fonts.ts, run first), packed into one
  *   file (src/chunks/fonts.ts);
+ * - `atlas<n>-<digest>.bin`: each anatomy figure's JSON (scene's
+ *   anatomy/figures/), named in the manifest as `atlas/<figure>`;
  * - `<script>-<digest>.bin`: each face of each script's fonts (scene's
  *   SCRIPT_FONTS), cut to what it draws (cut-fonts.ts), one font file
  *   each, which a player loads only once a story draws from it.
@@ -102,6 +104,24 @@ for (const s of SCRIPT_FONTS) {
   }
 }
 
+// Each anatomy figure (scene's anatomy/figures/, atlas.ts), its JSON as
+// a chunk of its own, loaded only once a story draws it. A chunk's
+// family is letters and digits (core's CHUNK_FILE), so a figure's is
+// "atlas" and its place in the list; the manifest names it by figure.
+const figureDir = path.join(root, "../scene/anatomy/figures");
+const atlas: Record<string, string> = {};
+let atlasBytes = 0;
+const figureFiles = (await fs.readdir(figureDir).catch(() => []))
+  .filter((f) => f.endsWith(".json"))
+  .sort();
+for (const [i, f] of figureFiles.entries()) {
+  const bytes = new Uint8Array(await fs.readFile(path.join(figureDir, f)));
+  const file = named(`atlas${i}`, bytes, "bin");
+  await fs.writeFile(path.join(out, file), bytes);
+  atlas[`atlas/${f.replace(/\.json$/, "")}`] = file;
+  atlasBytes += bytes.length;
+}
+
 const manifest: ChunkManifest = {
   math: named("math", math, "js"),
   fonts: named("fonts", fonts, "bin"),
@@ -110,6 +130,7 @@ const manifest: ChunkManifest = {
       .sort()
       .map((key) => [key, scripts[key]!]),
   ),
+  ...atlas,
 };
 await fs.writeFile(path.join(out, manifest.math), math);
 await fs.writeFile(path.join(out, manifest.fonts), fonts);
@@ -118,5 +139,5 @@ await fs.writeFile(
   `${JSON.stringify(manifest, null, 2)}\n`,
 );
 console.log(
-  `chunks: ${manifest.math} (${math.length} bytes), ${manifest.fonts} (${fonts.length} bytes), ${Object.keys(scripts).length} faces of scripts' fonts (${scriptBytes} bytes)`,
+  `chunks: ${manifest.math} (${math.length} bytes), ${manifest.fonts} (${fonts.length} bytes), ${Object.keys(scripts).length} faces of scripts' fonts (${scriptBytes} bytes), ${Object.keys(atlas).length} anatomy figures (${atlasBytes} bytes)`,
 );

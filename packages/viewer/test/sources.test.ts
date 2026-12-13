@@ -38,6 +38,42 @@ const DAWSON = {
 };
 
 void suite("the sources list", () => {
+  void test("a story that draws anatomy credits BodyParts3D, cited or not", () => {
+    const heart = {
+      add: { id: "h", use: "Anatomy", props: { figure: "heart" } },
+    };
+    const alone = storySources([entry("b1", [{ say: "Your heart." }, heart])]);
+    assert.deepEqual(
+      alone.items.map((i) => [i.id, i.title, i.address]),
+      [
+        [
+          "bodyparts3d",
+          "BodyParts3D",
+          "dbarchive.biosciencedbc.jp/en/bodyparts3d",
+        ],
+      ],
+    );
+    assert.match(
+      alone.items[0]!.byline,
+      /The Database Center for Life Science/,
+    );
+    assert.match(alone.items[0]!.byline, /CC BY 4\.0/);
+    const cited = storySources([
+      entry("b1", [{ say: "Your heart.", cite: "festinger" }, heart], {
+        festinger: FESTINGER,
+      }),
+    ]);
+    assert.deepEqual(
+      cited.items.map((i) => [i.id, i.n]),
+      [
+        ["festinger", 1],
+        ["bodyparts3d", undefined],
+      ],
+    );
+    const none = storySources([entry("b1", [{ say: "No heart." }])]);
+    assert.deepEqual(none.items, []);
+  });
+
   void test("lists cited sources in the order first cited, each with its claims and how sure", () => {
     const s = storySources([
       entry(

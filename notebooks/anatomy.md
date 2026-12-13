@@ -41,3 +41,49 @@ Anatomy for patient explainers: where it can come from, how VizMode draws it, an
 - part keys and lay names;
 - the component, and how figures load;
 - a look at it as a scene, not an SVG.
+
+## 2026-12-13: the component, in every host (coordinator)
+
+**What the record said:** the prototype heart was accepted ("These look absolutely amazing"); the component and loading were next.
+
+**The pipeline in the repo** (`packages/scene/scripts/anatomy.ts`): `node packages/scene/scripts/anatomy.ts <figure>` reads `anatomy/specs/<figure>.json` (its parts, each a lay name, a system and FMA concepts) and BodyParts3D from `~/.vizmode/data/anatomy/`. It writes `anatomy/figures/<figure>.json` and regenerates `src/atlas-index.ts`, every figure's name, size and parts.
+- **Encoding:** loops are written as Google polylines, in half pixels, and smoothed at draw time. Douglas–Peucker on a closed loop whose ends coincide collapsed it to nothing, so simplification splits the loop at its farthest point first.
+- **Size:** the heart is 11 parts, 1000×939, 12 KB (162 KB as raw point arrays).
+- **License:** `anatomy/NOTICE` says the figures are CC BY 4.0, not MIT.
+
+**The component** is `Anatomy` (`src/atlas.ts`; `anatomy.ts` already holds the figure rigs).
+- **Props:** `figure`, `size`, `highlight`, `hide`, `colors`.
+- **Drawing:** each part is a keyed group (fill, shadow, light, outline), in its system's palette color, toned by `tonesOf` like the house's figures. A part not highlighted is mixed 62% toward the background.
+- **Errors:** an unknown figure or part key is refused with a suggestion and the full list.
+- **Speed:** a render took 15 ms with decoding and smoothing redone each frame. It takes 1.2 ms with the loops cached per figure and the placed paths cached per part and size.
+
+**Loading** is per host, as a script's fonts are: `setFigureLoader`. A figure not yet arrived throws `PendingError` ("waiting for the figure "heart" to load"). A failed figure stays failed, said in words, until the shaper's `retryFailed` (new turn, Play, back online). A new `onRetryFailed` hook in shape.ts lets parts loaded outside the shaper join that retry.
+
+| Host | How it gets a figure |
+|---|---|
+| Local engine | read from disk (`host-local/src/figures.ts`, set wherever a shaper is made) |
+| Players | a chunk per figure, `atlas<n>-<digest>.bin`, named `atlas/<figure>` in the manifest (a chunk's family is letters and digits, core's CHUNK_FILE) |
+| Worker engine | the same chunk, through the FONTS binding that serves the player's chunks |
+| Exported page | carried in the page's data, `figures` (core's `storyFigures` finds the names in the bundle); both exporters fill it |
+
+**The credit:** the player's sources list adds BodyParts3D, by id `bodyparts3d`, to any story that uses Anatomy, cited or not, unless the story declares that id itself. That covers live, hosted, in-chat and exported players.
+- **A gap:** a downloaded video with no sources card carries no credit. Its card lists cited sources only.
+
+**The guide:** `diagrams/anatomy`, with the figure list generated from the index.
+
+**Seen as a real scene** (CLI `beat` and `frame`, a scratch VIZMODE_HOME):
+- the heart with six Callouts, in both themes;
+- the exported page, opened in Playwright's Chromium: 131 paths, no errors;
+- a film of `highlight` set left coronary, then right: the parts cross-fade.
+
+The left/right coronary split is right. The right coronary runs down the right atrioventricular groove with its marginal branches. The left anterior descending runs down the interventricular groove, with the diagonals and the circumflex toward the left border. The provisional "trunk of branch of coronary artery" sits with the left, as it should.
+
+**Not yet:** the cutaway (chambers and valves); more figures by system; motion and procedures; the video credit gap.
+
+**The cutaway, a first try** (scratch copy of the pipeline, `scratchpad/anatomy/cut/`): a spec's `cut` names parts and a plane square to the view, `at` of the way into them. A cut part's fragments in front of the plane are dropped. Where an odd number of its surfaces lie in front of the plane, the pixel is inside the solid, and the cut face shows as `section` loops, drawn paler. The interior meshes are named and real: every cusp of the aortic and pulmonary valves, the mitral and tricuspid leaflets, the papillary muscles.
+
+The result is not yet an illustration, for two reasons:
+- **BodyParts3D's vessels are solid volumes, not walls.** A cut vena cava or aorta is a flat pale slab. Only the chamber walls have an inside to show, so only they should be cut.
+- **A coronal cut is the wrong section.** The heart's long axis is oblique to the body. A plane square to the body's front meets the tricuspid valve face-on, so it fills the middle as a cream sheet. The textbook "inside the heart" is the four-chamber view: the plane through the apex and both atrioventricular valves, seen square-on, with the valves edge-on and the septum between the ventricles.
+
+So the cutaway needs a view of its own: a rotation that sets the projection, derived from the meshes (the apex, and the centers of the mitral and tricuspid valves), not a body-axis view.

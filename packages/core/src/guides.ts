@@ -7,7 +7,7 @@
  * than the server itself.
  */
 
-import { ICON_KINDS, VIZMODE_MODULE } from "@vizmode/scene";
+import { FIGURES, ICON_KINDS, VIZMODE_MODULE } from "@vizmode/scene";
 import type { Library } from "@vizmode/scene/fold";
 import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import type { PictureReach } from "./images.ts";
@@ -190,6 +190,12 @@ const DIAGRAM_PARTS: readonly Part[] = [
     components: ["Molecule"],
   },
   {
+    name: "anatomy",
+    when: "the body for patients and students: the heart and its vessels drawn from real 3D anatomy, its parts named, highlighted and labeled",
+    sections: ["ANATOMY"],
+    components: ["Anatomy"],
+  },
+  {
     name: "counts",
     when: "a count shown one unit at a time: seats in a hemicycle filling by group, a grid or stacks rising to a threshold, dots sampled from a distribution building its shape",
     sections: ["COUNTS AS UNITS"],
@@ -294,9 +300,19 @@ const FIGURE_PARTS: readonly Part[] = [
   },
 ];
 
+/** Every anatomy figure with its parts' keys, for the anatomy guide. */
+function figureList(): string {
+  return Object.entries(FIGURES)
+    .map(
+      ([name, f]) =>
+        `  "${name}", ${f.title.replace(/^The /, "the ")}: ${f.parts.map((p) => p.key).join(", ")}`,
+    )
+    .join("\n");
+}
+
 const GUIDES: Record<Topic, Guide> = {
   diagrams: {
-    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, sequence diagrams, labels against bars, modules with ports, circuits, unit charts, flows, trees, graphs laid out from their edges (control flow, dependencies), cross-sections in concentric layers, maps and routes with a traveler riding them: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
+    when: "boxes and arrows, pipelines, architectures, layered stacks, loops, two-by-twos, steps, funnels and hourglasses, tables, sequence diagrams, labels against bars, modules with ports, circuits, the body's anatomy, unit charts, flows, trees, graphs laid out from their edges (control flow, dependencies), cross-sections in concentric layers, maps and routes with a traveler riding them: layout without coordinates, containers, fading or focusing several nodes as one, connectors, labeling and pointing at parts of a drawing, labeled points and text over lines, notes beside a figure, a page of writing with sentences to point at, measurements, tilting, walking through a diagram",
     components: [
       "Box",
       "Row",
@@ -316,6 +332,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Sequence",
       "Circuit",
       "Molecule",
+      "Anatomy",
       "UnitChart",
       "Connector",
       "Callouts",
@@ -438,6 +455,16 @@ What VSEPR does not cover, a chain or a ring, is "atoms" at positions in ångstr
 It turns about its central atom, or the middle of the atoms given, and is drawn about 4.4 units across; "scale" (scene units per ångström) fixes its size instead, as molecules compared side by side need.
 "charges": true marks δ+ and δ− by electronegativity (C–H counts as nonpolar), or {"O": "δ−"} by name; "dipoles": true draws each polar bond's dipole beside it, a crossed arrow toward δ−, and "dipole": true the net one beside the molecule, none where they cancel. "polyhedron" (0 to 1, a param) outlines the electron geometry, lone pairs' corners too. "angles": [{"between": ["H1", "O", "H2"]}] arcs between two bonds at the middle atom, with its value in degrees, fading as the user turns its plane edge on: pick two bonds that face the viewer. "labels": "name" letters each ball with its name, "none" with nothing; "balls": 3.5 fills space.
 Atoms are keyed by name, bonds bond1, … in order, lone pairs pair1, …, angles angle1, …, and "dipole", "dipoles", "charges", "polyhedron": {"focus": "m.pair1"}, {"pulse": "m.H1"}, Callouts to "m.pair2". Atoms' centers and lone pairs are anchors, @m.O. Its colors are its elements' own in both themes, each ball ringed in ink.
+
+ANATOMY
+The body is an Anatomy, never shapes of your own: each figure is drawn from real 3D anatomy (BodyParts3D), shaded and outlined in the house style, with its parts in their systems' colors, muscle and arteries red, veins blue, the heart's own arteries orange.
+  {"add": {"id": "heart", "use": "Anatomy", "props": {"figure": "heart", "size": 6}}}
+  {"add": {"id": "labels", "use": "Callouts", "props": {"around": "heart", "labels": [{"to": "heart.left_coronary_artery", "text": "Left coronary artery"}]}}}
+  {"set": "heart", "props": {"highlight": ["left_coronary_artery", "right_coronary_artery"]}, "at": "feed"}
+"size" is its width in scene units. "highlight" draws the parts it names in full and fades the rest back, the way to say "this one"; set it, and the parts cross-fade. "hide" leaves parts out; "colors": {"aorta": "purple"} gives a part another color. Each part is keyed, so Callouts, focus and pulse reach it ("heart.aorta"); a part a figure does not have is refused with the parts it has.
+A story that draws a figure lists BodyParts3D among its sources by itself, as its license asks.
+The figures, with their parts:
+${figureList()}
 
 COUNTS AS UNITS
 A count to be felt one by one, as seats, people, coins or samples, is a UnitChart: "n" units in an "arrangement", colored by "groups", which fill in order. Animate a param "n" reads and units are added, one easing in at a time:

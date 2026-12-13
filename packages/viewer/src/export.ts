@@ -13,6 +13,8 @@
 import { STORY_ELEMENT } from "@vizmode/core/story";
 import type { StoryPageData } from "@vizmode/core/story";
 import type { ScriptFonts } from "@vizmode/scene/font-files";
+import type { Figure } from "@vizmode/scene";
+import { setFigureLoader } from "@vizmode/scene";
 import type { Prefs } from "./prefs.ts";
 import { prefsMessage, readPrefsMessage } from "./prefs.ts";
 import { StaticSource, decode } from "./static-source.ts";
@@ -56,6 +58,10 @@ if (story === null) {
   // The faces of scripts' fonts the story draws from, cut to what it
   // draws (core's storyPage): from a face it does not carry, it draws
   // nothing.
+  // The anatomy figures the story draws, carried in the page.
+  setFigureLoader(
+    (name) => (story.figures?.[name] as Figure | undefined) ?? undefined,
+  );
   const scriptFace = (scriptFonts: ScriptFonts, face: string) => {
     const b64 = story.scriptFaces?.[`${scriptFonts.name}/${face}`];
     return Promise.resolve(b64 === undefined ? null : decode(b64));

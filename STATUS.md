@@ -218,6 +218,8 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 - **Work accounts' privacy and terms texts:** "If your organization connects you" in both, for the user's review.
 - **ElevenLabs:** the resale terms.
 
+**Anatomy, 2026-12-13** (PLAN.md, "Anatomy for patient explainers"; notebooks/anatomy.md): the `Anatomy` component draws the heart from the front, traced from BodyParts3D (CC BY 4.0), with 11 keyed parts in their systems' colors and `highlight`, `hide` and `colors`. It loads per host: from disk locally, as a player chunk in browsers and the Worker engine, and carried in exported pages. The player's sources list credits BodyParts3D for any story that uses it. Guide `diagrams/anatomy`. Next: the cutaway (chambers and valves), then more figures system by system. A downloaded video without a sources card doesn't carry the credit yet.
+
 ## Tree
 
 - **Committed** on `main`, pushed to `origin` (github.com/vizmode/vizmode).

@@ -20,7 +20,13 @@ import {
   sourceByline,
 } from "@vizmode/core/sources";
 import type { Citation, Confidence } from "@vizmode/scene";
-import { captionOf, citationOf } from "@vizmode/scene";
+import {
+  CREDIT,
+  CREDIT_ID,
+  captionOf,
+  citationOf,
+  drawsAnatomy,
+} from "@vizmode/scene";
 
 /** A claim the story makes, as the sources list names it. */
 export interface Claim {
@@ -113,7 +119,13 @@ function nodeText(node: Json): string {
 
 /** The story's sources and the claims that cite them, from its beats. */
 export function storySources(entries: readonly BeatEntry[]): StorySources {
-  const { numbers, table } = footnotes(entries);
+  const { numbers, table: declared } = footnotes(entries);
+  // A story that draws an anatomy figure credits where it came from, as
+  // its license asks, unless it already names that source itself.
+  const table: Readonly<Record<string, SourceEntry>> =
+    CREDIT_ID in declared || !drawsAnatomy(entries.map((e) => e.beat))
+      ? declared
+      : { ...declared, [CREDIT_ID]: CREDIT };
   // The whole story closes one way, which every beat carries as it
   // now stands.
   const card = entries.at(-1)?.sourcesCard === true;
@@ -157,36 +169,35 @@ export function storySources(entries: readonly BeatEntry[]): StorySources {
       }
     }
   }
+  const itemOf = (id: string): SourceItem => {
+    const entry = table[id]!;
+    const n = numbers.get(id);
+    // Only a web address is a link, whatever an older story holds.
+    const { url: given, ...rest } = entry;
+    const url = webAddress(given);
+    return {
+      ...rest,
+      id,
+      ...(n === undefined ? {} : { n }),
+      byline: sourceByline(entry),
+      ...(url === undefined ? {} : { url, address: shortAddress(url) }),
+      claims: claims.get(id) ?? [],
+    };
+  };
   if (numbers.size === 0 && firsthand.length === 0) {
-    return Object.keys(table).length === 0
-      ? NO_SOURCES
-      : { ...NO_SOURCES, table };
+    // Nothing cited: only the credit, if the story owes one, is listed.
+    if (table === declared) {
+      return Object.keys(table).length === 0
+        ? NO_SOURCES
+        : { ...NO_SOURCES, table };
+    }
+    return { ...NO_SOURCES, items: [itemOf(CREDIT_ID)], table, card };
   }
   const ids = [
     ...[...numbers].sort((a, b) => a[1] - b[1]).map(([id]) => id),
     ...Object.keys(table).filter((id) => !numbers.has(id)),
   ];
-  return {
-    items: ids.map((id) => {
-      const entry = table[id]!;
-      const n = numbers.get(id);
-      // Only a web address is a link, whatever an older story holds.
-      const { url: given, ...rest } = entry;
-      const url = webAddress(given);
-      return {
-        ...rest,
-        id,
-        ...(n === undefined ? {} : { n }),
-        byline: sourceByline(entry),
-        ...(url === undefined ? {} : { url, address: shortAddress(url) }),
-        claims: claims.get(id) ?? [],
-      };
-    }),
-    firsthand,
-    table,
-    numbers,
-    card,
-  };
+  return { items: ids.map(itemOf), firsthand, table, numbers, card };
 }
 
 /** An address the player may open: http or https, nothing else. */

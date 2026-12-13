@@ -314,11 +314,23 @@ export interface TextOptions {
  * evaluator reports the node as pending and the host evaluates again
  * once `ready` settles.
  */
+/**
+ * What loads parts outside the shaper, an anatomy figure (atlas.ts),
+ * says here how to try its failed ones again, so a shaper's retryFailed
+ * tries them with its own.
+ */
+const retriers = new Set<() => boolean>();
+
+export function onRetryFailed(retry: () => boolean): void {
+  retriers.add(retry);
+}
+
 export class PendingError extends Error {
   readonly ready: Promise<unknown>;
 
-  constructor(ready: Promise<unknown>) {
-    super("waiting for a font to load");
+  /** `what` names what the picture waits for: "a font", "the heart". */
+  constructor(ready: Promise<unknown>, what = "a font") {
+    super(`waiting for ${what} to load`);
     this.name = "PendingError";
     this.ready = ready;
   }
@@ -522,7 +534,8 @@ export class Shaper {
 
   /**
    * Tries again every part that failed to load, at a real need for it:
-   * a face of a script's fonts, MathJax, and MathJax's glyph files. A
+   * a face of a script's fonts, MathJax, MathJax's glyph files, and
+   * whatever else said how (onRetryFailed), an anatomy figure. A
    * host calls this when the connection comes back, when a new turn
    * arrives, when the person presses Play, or when a new job reaches an
    * engine. Until then a failed part stays failed, and what needs it is
@@ -549,6 +562,11 @@ export class Shaper {
     }
     if (this.#engine?.retry() === true) {
       any = true;
+    }
+    for (const retry of retriers) {
+      if (retry()) {
+        any = true;
+      }
     }
     return any;
   }

@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import type { Shaper } from "@vizmode/scene";
 import { FONT_FILES, createShaper } from "@vizmode/scene";
+import { useLocalFigures } from "./figures.ts";
 
 export const FONT_DIR = new URL(
   "../fonts/",
@@ -16,6 +17,8 @@ export const FONT_DIR = new URL(
  * the whole files lay out as the players' cut ones do.
  */
 export async function loadShaper(): Promise<Shaper> {
+  // The anatomy figures come from disk too, wherever a shaper is made.
+  useLocalFigures();
   const entries = await Promise.all(
     Object.entries(FONT_FILES).map(
       async ([face, file]) =>

@@ -23,6 +23,8 @@ import type { ChunkManifest, MathChunk, ShellParts } from "./parts.ts";
 import { isChunk, loadOnce, runChunk, scriptChunkKey } from "./parts.ts";
 import { unpackFonts } from "./fonts.ts";
 import { RelaySource } from "../relay.ts";
+import type { Figure } from "@vizmode/scene";
+import { setFigureLoader } from "@vizmode/scene";
 
 declare const __VIZMODE_CHUNKS__: ChunkManifest;
 
@@ -77,6 +79,20 @@ const fonts = loadOnce(async () => unpackFonts(await fetched(CHUNKS.fonts)));
 
 /** The faces of scripts' fonts asked for, each loaded once, by chunk. */
 const scriptFaces = new Map<string, () => Promise<Uint8Array>>();
+
+/**
+ * The anatomy figures (scene's atlas.ts), each its own chunk, fetched
+ * the first time a story draws it; a failure is said in the view, and
+ * the figure asked for again at the next real need (a new turn, Play),
+ * as a chunk is.
+ */
+setFigureLoader(async (name) => {
+  const file = CHUNKS[`atlas/${name}`];
+  if (file === undefined) {
+    return undefined;
+  }
+  return JSON.parse(new TextDecoder().decode(await fetched(file))) as Figure;
+});
 
 export const shellParts: ShellParts = {
   fonts,

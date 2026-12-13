@@ -229,7 +229,7 @@ function litness(phase: number, from: number, to: number): number {
 
 export const Dial = component({
   describe:
-    'The phase of a repeating cycle: a ring of named stages, such as the seasons, the cell cycle or an engine\'s four strokes, with a hand that goes round, clockwise from the top, lighting the stage it is in. "value" counts turns: 0 to 1 is once round and it keeps going, 2.25 a quarter into the third turn, so the param that drives a machine drives its dial too. A stage is a label or {"label", "span"?, "color"?, "name"?}: "span" makes stages of uneven length (each 1 by default). "hand": "marker" rides a dot on the ring instead, "none" draws no pointer; "lit": "none" lights nothing. "label" writes a word in the middle. Each stage is a part, named by its label when the label is a word ("engine.intake"), else s1, s2, … or its "name"; the hand\'s tip is the anchor @node.tip.',
+    'The phase of a repeating cycle: a ring of named stages, such as the seasons or an engine\'s four strokes, with a hand going clockwise from the top, lighting the stage it is in. "value" counts turns: 0 to 1 is once round and it keeps going, 2.25 a quarter into the third turn, so the param that drives a machine drives its dial too. A stage is a label or {"label", "span"?, "color"?, "name"?}: "span" makes stages of uneven length (each 1 by default). "hand": "marker" rides a dot on the ring instead, "none" draws no pointer; "lit": "none" lights nothing. "label" writes a word in the middle. Each stage is a part, named by its label when the label is a word ("engine.intake"), else s1, s2, … or its "name"; the hand\'s tip is the anchor @node.tip.',
   props: dialProps,
   render: (p, ctx) => {
     const g = layout(p, ctx);

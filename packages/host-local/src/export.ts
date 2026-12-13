@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import type { Session } from "@vizmode/core";
 import {
   storyBundle,
+  storyFigures,
   storyFileName,
   storyPage,
   storyScriptFaces,
@@ -19,6 +20,7 @@ import {
 } from "@vizmode/core";
 import { FONT_FILES } from "@vizmode/scene";
 import subsetFont from "subset-font";
+import { FIGURE_DIR } from "./figures.ts";
 import { FONT_DIR } from "./fonts.ts";
 import { sessionTemp } from "./store.ts";
 
@@ -35,6 +37,25 @@ export const EXPORT_TEMPLATE = path.join(
 export interface StoryPage {
   readonly html: string;
   readonly name: string;
+}
+
+/** The anatomy figures a page carries, read from the scene package. */
+async function localFigures(
+  names: readonly string[],
+): Promise<Record<string, unknown>> {
+  return Object.fromEntries(
+    await Promise.all(
+      names.map(
+        async (name) =>
+          [
+            name,
+            JSON.parse(
+              await fs.readFile(new URL(`${name}.json`, FIGURE_DIR), "utf8"),
+            ) as unknown,
+          ] as const,
+      ),
+    ),
+  );
 }
 
 /** The session's whole story as one standalone page. */
@@ -58,6 +79,7 @@ export async function exportPage(session: Session): Promise<StoryPage> {
       bundle,
       await subsetFonts(text),
       await subsetScriptFaces(text),
+      await localFigures(storyFigures(bundle)),
     ),
     name: storyFileName(session.record.title, session.record.id, "html"),
   };

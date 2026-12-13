@@ -98,6 +98,7 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Sequence: ["lifelines", "messages"],
   Circuit: ["parts{name,kind,at}", "wires", "currents{through,charge}"],
   Molecule: ["center", "ligands", "lonePairs"],
+  Anatomy: ["figure", "highlight"],
   UnitChart: ["n", "arrangement", "groups{count,color}"],
   Module: ["label", "ports"],
   Map: ["places", "territories"],

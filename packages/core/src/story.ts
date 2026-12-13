@@ -22,6 +22,7 @@ import {
   scriptFontsFor,
   scriptsIn,
 } from "@vizmode/scene/font-files";
+import { FIGURE_NAMES } from "@vizmode/scene/atlas-index";
 import { runnable } from "./data.ts";
 import type { BeatEntry, LibraryVersion, Session } from "./session.ts";
 
@@ -70,6 +71,27 @@ export interface StoryPageData extends StoryBundle {
    * viewer's scriptChunkKey), base64. Absent when it draws from none.
    */
   readonly scriptFaces?: Readonly<Record<string, string>>;
+  /**
+   * The anatomy figures the story draws (scene's atlas.ts), each as its
+   * figure file holds it, by name. Absent when it draws none.
+   */
+  readonly figures?: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * The anatomy figures a story draws, by name: every figure a beat names
+ * as a "figure", in a node's props or a step that sets them. A name the
+ * library has no figure by is left out, so a story that misspells one
+ * still exports, and says so as it plays.
+ */
+export function storyFigures(bundle: StoryBundle): string[] {
+  const found = new Set<string>();
+  for (const m of JSON.stringify(bundle).matchAll(/"figure":"([^"]+)"/g)) {
+    if (FIGURE_NAMES.includes(m[1]!)) {
+      found.add(m[1]!);
+    }
+  }
+  return [...found].sort();
 }
 
 /** The id of the element in the export template that carries the story. */
@@ -282,6 +304,7 @@ export function storyPage(
   bundle: StoryBundle,
   fonts: Readonly<Record<string, Uint8Array>>,
   scriptFaces: Readonly<Record<string, Uint8Array>> = {},
+  figures: Readonly<Record<string, unknown>> = {},
 ): string {
   // Each place is there exactly once, or the template is not the one
   // this code fills: a mark inside the viewer's own script would
@@ -328,6 +351,7 @@ export function storyPage(
             ]),
           ),
         }),
+    ...(Object.keys(figures).length === 0 ? {} : { figures }),
   };
   // In a script element, "</script>" or "<!--" would end or confuse
   // it; JSON may write "<" as an escape instead, which reads the same.
