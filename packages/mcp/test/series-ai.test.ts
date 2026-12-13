@@ -127,6 +127,8 @@ void suite(
         [
           `series: "A short course" · 2 stories, private · id ${page}`,
           "description: Two lessons, in order.",
+          // Its page, to hand on: the service's, by the series' id.
+          `link: ${MCP}/series/${page} (the whole series in order; anyone else sees the stories in it shared with them)`,
           `1. "Lesson one" · session ${one.id}`,
           `2. "Lesson two" · session ${two.id} ← this story`,
         ].join("\n"),
