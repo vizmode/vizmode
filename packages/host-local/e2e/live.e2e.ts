@@ -3018,11 +3018,12 @@ export default component({
       const playing = async () =>
         (await page.$('.transport button[aria-label^="Pause"]')) !== null;
 
-      // It drains by itself while the turn plays.
+      // It drains by itself while the turn plays, to below 0.6, where a
+      // top-up of 0.3 has room under its max of 1 to show whole.
       const first = await admiration();
-      const drained = await eventually(admiration, (v) => v < first - 0.05);
+      const drained = await eventually(admiration, (v) => v < 0.6);
       assert.ok(
-        drained < first - 0.05,
+        drained < first - 0.05 && drained < 0.6,
         `admiration drained: ${first} → ${drained}`,
       );
 
