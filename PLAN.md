@@ -799,6 +799,27 @@ Decided by the coordinator after review (2026-12-08). The first draft had no too
 
 **Checks that would change this:** models that misread positions as the story after earlier operations (then the refusals say so, and the manual's example changes).
 
+## Anatomy for patient explainers
+
+**Why:** doctors want to make patient explainers with VizMode, from Microsoft 365 Copilot among others, shared by private link and gathered into series of their own. They need anatomy that is beautiful, accurate and easy for an agent to use: "every body part", labelable part by part.
+
+**Decided: VizMode draws its own anatomy, derived from open 3D models,** not imported illustration (notebooks/anatomy.md has the survey and the prototype).
+- **The source:** BodyParts3D (DBCLS), CC BY 4.0 since 2025: a whole adult body as about 2,200 named meshes, each with its FMA concept. The Human Reference Atlas (CC BY 4.0) for tissue-scale units (nephron, alveolus, liver lobule) where it has them. Neither is ShareAlike or NonCommercial, so a story that uses them keeps whatever license its author chooses.
+- **Rejected, Servier Medical Art** (CC BY 4.0, the best-looking open art): PowerPoint shapes with no part names and colors fixed for a white page. Every part would have to be split and named by hand, and its shading reads wrong on the dark theme. It stays a reference for what good patient illustration looks like.
+- **Rejected, Wikimedia's diagrams:** a patchwork of styles and licenses, many ShareAlike.
+- **How a figure is made:** a script in the repo projects a figure's meshes from a standard view into one depth-tested image, traces each structure's visible region into smooth paths, and bands the surface's light (from the depth image's slope) into shadow and light paths per part. The output, paths and names, is checked in; the meshes stay outside the repo.
+- **How it draws:** an `Anatomy` component in the house style: each part a tint, its shadow and light bands, and an outline in one hue, restated for the light theme as a Box is. Parts are addressed as `"node.part"`, so Callouts, focus, pulse and the rest work on them unchanged. Highlight, dim, hide and label by part key; plain-English names for patients, the FMA term kept beside each.
+- **Credit:** the figures sit in a folder of their own with a NOTICE (CC BY 4.0, BodyParts3D © DBCLS); a story that uses one carries the credit line in its sources and in its exports, by the figure, never by the author's hand.
+- **Size:** figures load as chunks, as fonts and MathJax do, so a story that uses none loads none.
+
+**Sequence, each step checked in both themes before the next:**
+1. The pipeline in the repo, and the heart: front view, then a cutaway with chambers and valves.
+2. The component, its part keys, labels and credit, with a guide section an agent reads first.
+3. The figures doctors ask for most, by system: heart and vessels, lungs, kidneys and urinary tract, digestive tract and liver, brain and spine, skeleton and joints (knee, hip, shoulder), eye and ear, female and male reproductive organs, skin.
+4. Motion and procedures where a figure alone can't say it (a valve opening, a stent expanding, plaque growing), drawn on the figures' parts.
+
+**Not now:** female anatomy beyond the reproductive organs (BodyParts3D is a male body), children, and other languages' lay terms.
+
 ## What this will not build (for now)
 
 - multi-user rooms;
