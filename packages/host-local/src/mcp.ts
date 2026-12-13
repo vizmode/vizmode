@@ -324,6 +324,18 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       );
     }
   };
+  // The client closed its input (the SDK's transport closes itself on
+  // that): the web server and its viewers' sockets, and the engine's
+  // process, are ended, and with nothing left to hold it the process
+  // ends by itself, as MCP's stdio binding asks. Never `process.exit`,
+  // which can hang on Node 26's compile threads (cli.ts). Work still
+  // under way, a line being voiced, finishes first.
+  mcp.server.onclose = () => {
+    logLine("client closed its input; stopping");
+    void Promise.all([server.stop(), localEngineProcess().close()]).catch(
+      (err: unknown) => logLine(`stopping: ${String(err)}`),
+    );
+  };
   // A scene_picture call carries a picture's data whole, past the
   // SDK's 10 MB a message; the tool itself refuses past its own cap
   // (boundArguments), in words.

@@ -166,10 +166,26 @@ export class LocalServer {
     return this.url;
   }
 
+  /**
+   * Stops listening and ends every connection, the viewers' sockets
+   * included: a socket upgraded from a request is no longer the web
+   * server's to wait for, and one left open holds the process.
+   */
   async stop(): Promise<void> {
-    await new Promise<void>(
-      (resolve) => this.#server?.close(() => resolve()) ?? resolve(),
-    );
+    const server = this.#server;
+    this.#server = null;
+    for (const channel of this.#channels.values()) {
+      for (const ws of channel.sockets) {
+        ws.terminate();
+      }
+    }
+    if (server === null) {
+      return;
+    }
+    await new Promise<void>((resolve) => {
+      server.close(() => resolve());
+      server.closeAllConnections();
+    });
   }
 
   #connect(id: string, ws: WebSocket): void {

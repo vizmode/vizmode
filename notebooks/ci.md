@@ -731,3 +731,7 @@ after 3 of live ran on the code rebased on main at `b0178004`.
 | app, final, beside 8 busy, 3 | 622 s | 34/34 | 318 (185–487) |
 
 In the pairs, app.e2e took 52–57% of its before's time; in pair 3, 81%, with two two-minute waits.
+
+## 2026-12-12, night: `vizmode serve` ends when its client closes its input (coordinator)
+
+Found by the e2e speed-up (above): `vizmode serve` kept running after its client closed its input. The SDK's stdio transport already closes itself on end of input and fires `onclose`, per MCP's stdio binding; nothing in `serve` listened, and the web server, its viewers' sockets and the engine's process kept the process alive. So every client waited out its grace period before a SIGTERM, and a client that closes the pipe without a signal after leaves the server running, holding its port. Now `serve` sets `mcp.server.onclose` to stop the web server and end the engine's process, and with nothing left to hold it the process ends by itself, never by `process.exit` (the 2026-12-09 deadlock). `LocalServer.stop()` now also terminates the viewers' sockets (an upgraded socket is no longer the web server's to wait for) and closes idle connections. host-local/test/serve-exit.test.ts starts the real `vizmode serve`, completes an MCP handshake, closes its input, and asks for exit code 0 within 10 s with no signal: on the old code it was still running at 10 s; now it passes, five runs of five, and the host-local unit suite passes (491 of 492, none failing). e2e/stop.ts's SIGTERM is now a fallback that usually finds the process gone.
