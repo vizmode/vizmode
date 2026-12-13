@@ -751,12 +751,43 @@ void suite(
         // later.
         await tab.waitForTimeout(200);
         // In fullscreen, the player leaves it for the sheet to show.
+        // The page's focus, fullscreen and share events are kept, to say
+        // what happened if the sheet doesn't show.
+        await tab.evaluate(() => {
+          const log: string[] = [];
+          (window as unknown as { focusLog: string[] }).focusLog = log;
+          const t0 = performance.now();
+          for (const kind of [
+            "focus",
+            "blur",
+            "fullscreenchange",
+            "vizmode:share",
+          ]) {
+            window.addEventListener(kind, () =>
+              log.push(
+                `${(performance.now() - t0).toFixed(0)} ms ${kind}, focus on ${document.activeElement?.tagName ?? "nothing"}, ${document.querySelector('[role="dialog"]') === null ? "no sheet" : "a sheet"}`,
+              ),
+            );
+          }
+          document.addEventListener("fullscreenchange", () =>
+            log.push(
+              `${(performance.now() - t0).toFixed(0)} ms document fullscreenchange, ${document.fullscreenElement === null ? "out" : "in"}`,
+            ),
+          );
+        });
         await inner
           .locator('.transport button[aria-label="Fullscreen"]')
           .click();
         await tab.waitForFunction(() => document.fullscreenElement !== null);
         await playerShare(tab).click();
-        await sheet.waitFor();
+        await sheet.waitFor().catch(async (err: unknown) => {
+          const log = await tab.evaluate(
+            () => (window as unknown as { focusLog: string[] }).focusLog,
+          );
+          throw new Error(
+            `${String(err)}\nthe page, from before fullscreen:\n${log.join("\n")}`,
+          );
+        });
         assert.equal(
           await tab.evaluate(() => document.fullscreenElement === null),
           true,
