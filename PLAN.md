@@ -820,6 +820,31 @@ Decided by the coordinator after review (2026-12-08). The first draft had no too
 
 **Not now:** female anatomy beyond the reproductive organs (BodyParts3D is a male body), children, and other languages' lay terms.
 
+## Toward an encyclopedia of visuals (direction, not yet a step)
+
+**The owner, 2026-12-13:** in the limit, "an encyclopedia of visuals that matches the encyclopedias of knowledge": thousands of AI-made, agent-vetted assets, 2D and 3D, each with structure and layers, so a story points at a part by name, highlights it, hides it and animates it procedurally. A library of two or three animals stays wrong; one of two or three thousand, each excellent, would be right. Not to be built now. Its accuracy is best effort, never vouched for.
+
+**How it fits the rules above:** the standard components stay forms ("What belongs in the standard library"). Subjects become *assets*, data that a form draws by name: Anatomy draws figures; the rigs would draw species, an articulated whale as a parameterization of a body plan, not a component. That is the second tier the anatomy figures already are.
+
+**What already scales:**
+- parts keyed by stable names, and anchors, so "heart.aorta" or "whale.fluke" is pointed at, labeled, focused and pulsed with no new tool;
+- forms that take data, rather than a component per subject;
+- assets loaded only when a story draws them, as chunks (fonts, MathJax, figures);
+- the guides' search, so a model reads what it needs rather than a list;
+- a story pinned to the library version it was made with.
+
+**What would not scale, and would have to change first:**
+- **Assets ride the build today.** The figure index is compiled into scene (atlas-index.ts) and every figure is a chunk in the viewer's manifest. Thousands need an asset store instead: immutable, content-addressed objects in R2, an index in D1 (no Durable Object in the read path), and every host fetching by name and version.
+- **Discovery is by listing.** The anatomy guide lists every figure and part. At scale a model searches instead: a few candidates for "a horse, side view, walking", each with its parts, params, views and a thumbnail.
+- **Identity across versions.** A committed story must keep drawing the asset it was made with, so an asset's versions are kept and a story names the one it used, as it does a library version.
+- **One contract for every asset:** name, kind (figure, rig, model), parts with keys and lay names, landmarks, params (pose, articulation, pathology), views, sources with license and credit, provenance (made by, checked by, when), and standing.
+- **Credit per asset and per source.** Already true with two anatomy sources, BodyParts3D and the Human Reference Atlas.
+- **Vetting as a pipeline, not a person:** agents make, other agents check (both themes, a clean lint, names against the sources, motion filmed), and the result is recorded on the asset.
+- **Rigs that share a vocabulary** within a body plan, so a walk cycle, a breath or a turn of the head transfers across species.
+- **3D kept with 3D.** Where an asset has a 3D source, it keeps it, so new views and cutaways can be made later, and 3D drawing can grow into it.
+
+**Next, when it is a step:** the asset contract and store, with anatomy moved onto them as the first family, then search in scene_library, then a second family (body-plan rigs) made by a fleet of agents.
+
 ## What this will not build (for now)
 
 - multi-user rooms;
