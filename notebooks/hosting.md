@@ -2206,3 +2206,16 @@ The poster was the one concern that meant to push the alarm later. It debounces 
 Against the handler's old bare `setAlarm`, put back for one run, the test failed: "waited 8000 ms for 2 views; 1". Against the fix it passes. The poster's half has no test of its own: posters are mostly drawn on demand, and nothing outside the object observes its alarm time. The suites that draw posters and retry narration ran on it (below).
 
 On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`, `posters`, `worker`, `narration-retry`, `exports`, `account` (the close retries), `studio-pages` (the sweep), `series-queue`, `series-queue-review` and `census`. Check and lint pass.
+
+## 2026-12-13: Microsoft 365 Copilot, made ready before anyone has tried it (coordinator)
+
+**Why:** doctors, through the owner's sister in clinical trials, want to make patient explainers in Microsoft 365 Copilot: tailored to their practice, a library of their own, no patient information. They don't use coding agents. The owner will validate it in a tenant of their own; the steps, what to buy and what to capture are in `~/.vizmode/m365-copilot-validation.md` (outside the repo, since it's the owner's accounts).
+
+**How Copilot reaches VizMode** (learn.microsoft.com, plugin-mcp-apps and build-mcp-plugins): through a declarative agent with an MCP plugin, made with the Agents Toolkit, signing in by "OAuth (with dynamic registration)" against our `/oauth/register`, with the redirect `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect` (and `https://vscode.dev/redirect` for the toolkit's tool fetch). Microsoft's DCR registers a confidential client; workers-oauth-provider accepts `client_secret_basic` and `client_secret_post`. Views render under `{hash}.widget-renderer.usercontent.microsoft`; our chunk and font files are readable from any origin.
+
+**Its MCP Apps support differs from Claude's hosts** (Microsoft's table), and what was done:
+- No `availableDisplayModes`, yet fullscreen on request: a host that lists no modes is offered fullscreen until it answers a request with another mode (`hostOffersFullscreen`, fullscreen.ts).
+- Not documented to advertise the MCP Apps capability, but it sends the Apps SDK's `_meta["openai/userAgent"]` and `["openai/locale"]`: a request carrying them renders views (`appsSdkHost`, core tools.ts), and the log line says `apps-sdk "<user agent>"`. Not known: whether `tools/list` carries them too, without which `scene_show` isn't listed on the first list. The first real connection's log line settles it.
+- Unchanged, and why: `_meta.ui.permissions` ignored (copying already falls back to the selection, then to a hint); `onhostcontextchanged` not sent (the view keeps the theme it opened with); plain links don't open in its frame (the view already routes every `target=_blank` click through `openLink`); the consent page's "Unverified app" (any declarative agent returns through teams.microsoft.com, so the page can't name who made one).
+
+**Not known until it's tried:** whether audio plays in Copilot's widget sandbox; which surfaces render views (web, Teams, the desktop apps, phones); the client's name; whether a doctor's organization can use it without Copilot licenses (Microsoft lists MCP Apps among what Copilot Chat offers without one).
