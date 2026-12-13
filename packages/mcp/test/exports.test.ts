@@ -467,6 +467,11 @@ void suite(
           drafted.text,
         )?.[1];
         assert.ok(draft !== undefined, drafted.text);
+        // Another empty one, made after the draft: once the clean-up has
+        // taken it, it has passed over the draft too, which it keeps.
+        const emptyAfter = sessionOf(
+          (await call(ada.client, "scene_new", {})).text,
+        );
         const reset = sessionOf(
           (
             await call(ada.client, "scene_beat", {
@@ -504,12 +509,19 @@ void suite(
               "SELECT storyId FROM Explainer",
             )
           ).map((e) => String(e["storyId"]));
+        // Watched until the clean-up has run past both empty ones: what
+        // it does decides, never how long the test has waited.
         let ids = await studioKeeps();
-        for (let i = 0; i < 200 && ids.includes(empty); i++) {
+        for (
+          let i = 0;
+          i < 600 && (ids.includes(empty) || ids.includes(emptyAfter));
+          i++
+        ) {
           await new Promise((r) => setTimeout(r, 50));
           ids = await studioKeeps();
         }
         assert.ok(!ids.includes(empty), "the empty one is gone");
+        assert.ok(!ids.includes(emptyAfter), "and the one after the draft");
         for (const kept of [committed, pending, reset]) {
           assert.ok(ids.includes(kept), `${kept} is kept`);
         }
@@ -587,7 +599,6 @@ void suite(
         const made = await call(bo.client, "scene_new", {});
         assert.equal(made.isError, false, made.text);
         const draft = sessionOf(made.text);
-        const draftedAt = Date.now();
         const drafted = await call(bo.client, "scene_beat", {
           session: draft,
           draft: true,
@@ -617,12 +628,8 @@ void suite(
               "SELECT storyId FROM Explainer",
             )
           ).map((e) => String(e["storyId"]));
-        // Past the empty explainers' idle time, it is still kept. Timed
-        // from the draft, not from here, so the steps between don't add.
-        await new Promise((r) =>
-          setTimeout(r, Math.max(0, draftedAt + 1500 - Date.now())),
-        );
-        assert.ok((await studioKeeps()).includes(draft), "kept a while");
+        // That it outlives an empty one's idle time is the suite above's
+        // to show, by the clean-up's own work; here it goes in the end.
         let ids = await studioKeeps();
         for (let i = 0; i < 600 && ids.includes(draft); i++) {
           await new Promise((r) => setTimeout(r, 50));

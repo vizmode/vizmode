@@ -1270,11 +1270,8 @@ export function registerTools(
     async (ask) => {
       const s = sessions.current;
       try {
-        const r = await seriesRead(
-          s.host.series,
-          seriesStory(s),
-          ask,
-          options.seriesLink,
+        const r = await seriesRead(s.host.series, seriesStory(s), ask, (id) =>
+          options.seriesLink?.(id),
         );
         return {
           ...(r.error === true ? { isError: true } : {}),
