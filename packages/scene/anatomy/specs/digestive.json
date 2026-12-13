@@ -1,0 +1,77 @@
+{
+  "title": "The digestive tract, from the front (without the liver)",
+  "view": "front",
+  "clip": {
+    "parts": ["stomach", "small_intestine", "large_intestine", "rectum"],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "esophagus",
+      "name": "Esophagus (food pipe)",
+      "system": "gut",
+      "concepts": ["esophagus"]
+    },
+    {
+      "key": "stomach",
+      "name": "Stomach",
+      "system": "gut",
+      "concepts": ["stomach"]
+    },
+    {
+      "key": "duodenum",
+      "name": "Duodenum",
+      "system": "gut",
+      "concepts": ["duodenum"]
+    },
+    {
+      "key": "small_intestine",
+      "name": "Small intestine",
+      "system": "gut",
+      "concepts": [
+        "proximal part of jejunum",
+        "middle part of jejunum",
+        "distal part of jejunum",
+        "proximal part of ileum",
+        "middle part of ileum",
+        "distal part of ileum"
+      ]
+    },
+    {
+      "key": "large_intestine",
+      "name": "Large intestine (colon)",
+      "system": "colon",
+      "concepts": ["ascending colon", "transverse colon", "descending colon"]
+    },
+    {
+      "key": "appendix",
+      "name": "Appendix",
+      "system": "colon",
+      "concepts": ["appendix"]
+    },
+    {
+      "key": "rectum",
+      "name": "Rectum",
+      "system": "colon",
+      "concepts": ["rectum"]
+    },
+    {
+      "key": "gallbladder",
+      "name": "Gallbladder",
+      "system": "bile",
+      "concepts": ["gallbladder"]
+    },
+    {
+      "key": "pancreas",
+      "name": "Pancreas",
+      "system": "gland",
+      "concepts": ["pancreas"]
+    },
+    {
+      "key": "spleen",
+      "name": "Spleen",
+      "system": "spleen",
+      "concepts": ["spleen"]
+    }
+  ]
+}

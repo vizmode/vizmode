@@ -43,6 +43,65 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  digestive: {
+    title: "The digestive tract, from the front (without the liver)",
+    view: "front",
+    width: 1000,
+    height: 1566,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "esophagus",
+        name: "Esophagus (food pipe)",
+        system: "gut",
+      },
+      {
+        key: "stomach",
+        name: "Stomach",
+        system: "gut",
+      },
+      {
+        key: "duodenum",
+        name: "Duodenum",
+        system: "gut",
+      },
+      {
+        key: "small_intestine",
+        name: "Small intestine",
+        system: "gut",
+      },
+      {
+        key: "large_intestine",
+        name: "Large intestine (colon)",
+        system: "colon",
+      },
+      {
+        key: "appendix",
+        name: "Appendix",
+        system: "colon",
+      },
+      {
+        key: "rectum",
+        name: "Rectum",
+        system: "colon",
+      },
+      {
+        key: "gallbladder",
+        name: "Gallbladder",
+        system: "bile",
+      },
+      {
+        key: "pancreas",
+        name: "Pancreas",
+        system: "gland",
+      },
+      {
+        key: "spleen",
+        name: "Spleen",
+        system: "spleen",
+      },
+    ],
+  },
   heart: {
     title: "The heart, from the front",
     view: "front",

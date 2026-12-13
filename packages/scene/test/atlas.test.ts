@@ -171,7 +171,7 @@ void suite("anatomy figures", () => {
     assert.deepEqual(errors(draw({ figure: "heart", size: 3.5 })), []);
   });
 
-  void test("a cutaway draws its cut faces, and its valves in their own colors in every theme", () => {
+  void test("a cutaway draws its cut faces, and every part in its own colors in every theme", () => {
     setFigureLoader(read);
     const f = draw({ figure: "heart_inside" });
     assert.deepEqual(errors(f), []);
@@ -181,8 +181,8 @@ void suite("anatomy figures", () => {
     );
     const valve = part(f, "mitral_valve");
     assert.ok(valve.length > 0);
-    assert.ok(valve.every((m) => m.trueColor === true));
-    assert.ok(part(f, "ventricles").every((m) => m.trueColor !== true));
+    // A body's colors are its own in every theme, as skin's are.
+    assert.ok(f.marks.every((m) => m.trueColor === true));
   });
 
   void test("a figure stands where at puts its middle", () => {

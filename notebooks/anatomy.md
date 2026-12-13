@@ -140,3 +140,9 @@ Seen as a scene in both themes: the lungs labeled by lobe, the cutaway and the a
 - **Colors:** kidney dark red. The urinary tract is pale and keeps its color in both themes. The adrenal glands are gold and keep it too, since the light theme turned them olive.
 
 Seen in both themes with seven labels.
+
+**The digestive tract, and one rule for color** (same session):
+- **`digestive`:** from BodyParts3D, from the front: the esophagus, stomach, duodenum, small intestine, colon, appendix, rectum, gallbladder, pancreas and spleen.
+- **Without the liver:** BodyParts3D has only the liver's caudate lobe, and no cecum or sigmoid colon. The title says so. The Atlas has a liver (`3d-vh-m-liver.glb` v1.2, 1.1 MB), waiting on the owner's leave to download. The two sources are two people's bodies, so they are never mixed in one figure: an organ from one would sit wrong in the other.
+- **One rule for color:** the light theme kept turning pale tissue the wrong color. Bone went olive, a valve black, then lung, the urinary tract, glands, gut and colon in turn. That was a growing list of exceptions. Now every anatomy part keeps its own colors in every theme, as skin does, its dark outline holding its edge on a light page.
+- **The heart in the light theme** is brighter than it was, and closer to a textbook plate. Checked in both themes, the heart and its cutaway, the kidneys and the gut.

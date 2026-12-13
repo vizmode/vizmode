@@ -199,13 +199,7 @@ export function figureOf(name: string): Figure {
 
 // ----- Drawing -------------------------------------------------------------------
 
-/**
- * Systems painted in their own colors in every theme, as skin is: pale
- * tissue a light theme would turn dark, a valve against the heart round
- * it, and a bone or a lung that must still look like itself on a light
- * page, where its outline holds its edge.
- */
-const TRUE_SYSTEMS = new Set(["valve", "bone", "lung", "urinary", "gland"]);
+
 
 const VALVE = "#ece0bf";
 const VALVE_CUT = "#f8f1de";
@@ -226,12 +220,16 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   gland: PALETTE.gold!,
   fat: PALETTE.gold!,
   // Valves are pale fibrous tissue, seen against the heart's own red,
-  // never against the page: one cream in every theme (TRUE_SYSTEMS).
+  // never against the page.
   valve: VALVE,
   lung: PALETTE["red-light"]!,
   airway: PALETTE["blue-light"]!,
   kidney: PALETTE["red-dark"]!,
   urinary: URINARY,
+  gut: PALETTE["pink-light"]!,
+  colon: PALETTE["orange-light"]!,
+  bile: PALETTE.green!,
+  spleen: PALETTE["purple-dark"]!,
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */
@@ -393,7 +391,10 @@ function draw(p: Props): Element[] {
     const faded = lit !== null && !lit.has(part.key);
     const tones = tonesOf(faded ? mix(base, bg, FADE) : base);
     const outline = shape(part.d);
-    const own = TRUE_SYSTEMS.has(part.system) ? { trueColor: true } : {};
+    // A body's colors are its own, as skin's are: every part keeps them
+    // in every theme, its dark outline holding its edge on a light page.
+    // Restated, pale tissue turns dark (bone olive, a valve black).
+    const own = { trueColor: true };
     out.push(
       group({ key: part.key }, [
         path(outline, { key: "fill", ...own, fill: tones.base, stroke: null }),
