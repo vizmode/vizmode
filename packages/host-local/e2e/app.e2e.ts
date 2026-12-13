@@ -574,11 +574,13 @@ function citingBeat(count: number, long: boolean) {
 async function cardOf(view: Frame, page: Page) {
   const card = view.getByRole("dialog", { name: "Sources" });
   const start = view.locator(".start");
-  // A browser that holds sound until a gesture waits on Play.
+  // A browser that holds sound until a gesture waits on Play. The Play
+  // can go before the tap lands, as the view's sound starts after all:
+  // the tap then gives up at once, and the loop looks again.
   const deadline = Date.now() + STATE_MS;
   while (!(await card.isVisible()) && Date.now() < deadline) {
     if (await start.isVisible()) {
-      await start.tap();
+      await start.tap({ timeout: 1000 }).catch(() => undefined);
     }
     await page.waitForTimeout(200);
   }
