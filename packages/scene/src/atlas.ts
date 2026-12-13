@@ -228,6 +228,14 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   colon: PALETTE["orange-light"]!,
   bile: PALETTE.green!,
   spleen: PALETTE["purple-dark"]!,
+  // The brain's lobes, each its own color, as textbooks draw them.
+  frontal: PALETTE["blue-light"]!,
+  parietal: PALETTE["yellow-light"]!,
+  temporal: PALETTE["green-light"]!,
+  occipital: PALETTE["pink-light"]!,
+  cerebellum: PALETTE["purple-light"]!,
+  brainstem: PALETTE["orange-light"]!,
+  white_matter: "#efe7dc",
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */

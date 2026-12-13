@@ -146,3 +146,15 @@ Seen in both themes with seven labels.
 - **Without the liver:** BodyParts3D has only the liver's caudate lobe, and no cecum or sigmoid colon. The title says so. The Atlas has a liver (`3d-vh-m-liver.glb` v1.2, 1.1 MB), waiting on the owner's leave to download. The two sources are two people's bodies, so they are never mixed in one figure: an organ from one would sit wrong in the other.
 - **One rule for color:** the light theme kept turning pale tissue the wrong color. Bone went olive, a valve black, then lung, the urinary tract, glands, gut and colon in turn. That was a growing list of exceptions. Now every anatomy part keeps its own colors in every theme, as skin does, its dark outline holding its edge on a light page.
 - **The heart in the light theme** is brighter than it was, and closer to a textbook plate. Checked in both themes, the heart and its cutaway, the kidneys and the gut.
+
+**The brain** (`brain`, BodyParts3D, from the left side):
+- **Lobes from gyri:** BodyParts3D splits the cortex by gyrus, which group into lobes.
+  - frontal: the superior, middle and inferior frontal gyri, the precentral and orbital gyri;
+  - parietal: the postcentral, supramarginal and angular gyri;
+  - temporal: the superior (both parts), middle and inferior temporal gyri, and the fusiform;
+  - occipital: a mesh of its own.
+  - With them, the cerebellum and the midbrain's peduncles.
+- **Colors:** each lobe its own, as textbooks draw them.
+- **A gap:** there is no superior parietal lobule mesh, so a sliver of the hemisphere's white matter shows at the top of the parietal lobe. There is no pons or medulla either.
+
+Seen in both themes with the lobes labeled.

@@ -43,6 +43,45 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  brain: {
+    title: "The brain from the left side, by lobe",
+    view: "left",
+    width: 1000,
+    height: 812,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "frontal_lobe",
+        name: "Frontal lobe",
+        system: "frontal",
+      },
+      {
+        key: "parietal_lobe",
+        name: "Parietal lobe",
+        system: "parietal",
+      },
+      {
+        key: "temporal_lobe",
+        name: "Temporal lobe",
+        system: "temporal",
+      },
+      {
+        key: "occipital_lobe",
+        name: "Occipital lobe",
+        system: "occipital",
+      },
+      {
+        key: "cerebellum",
+        name: "Cerebellum",
+        system: "cerebellum",
+      },
+      {
+        key: "white_matter",
+        name: "White matter",
+        system: "white_matter",
+      },
+    ],
+  },
   digestive: {
     title: "The digestive tract, from the front (without the liver)",
     view: "front",

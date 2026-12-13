@@ -1,0 +1,74 @@
+{
+  "title": "The brain from the left side, by lobe",
+  "view": "left",
+  "clip": {
+    "parts": [
+      "frontal_lobe",
+      "parietal_lobe",
+      "temporal_lobe",
+      "occipital_lobe",
+      "cerebellum"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "frontal_lobe",
+      "name": "Frontal lobe",
+      "system": "frontal",
+      "concepts": [
+        "left superior frontal gyrus",
+        "left middle frontal gyrus",
+        "left inferior frontal gyrus",
+        "left precentral gyrus",
+        "orbital gyrus"
+      ]
+    },
+    {
+      "key": "parietal_lobe",
+      "name": "Parietal lobe",
+      "system": "parietal",
+      "concepts": [
+        "left postcentral gyrus",
+        "left supramarginal gyrus",
+        "left angular gyrus"
+      ]
+    },
+    {
+      "key": "temporal_lobe",
+      "name": "Temporal lobe",
+      "system": "temporal",
+      "concepts": [
+        "anterior part of left superior temporal gyrus",
+        "posterior part of left superior temporal gyrus",
+        "left middle temporal gyrus",
+        "left inferior temporal gyrus",
+        "left fusiform gyrus"
+      ]
+    },
+    {
+      "key": "occipital_lobe",
+      "name": "Occipital lobe",
+      "system": "occipital",
+      "concepts": ["left occipital lobe"]
+    },
+    {
+      "key": "cerebellum",
+      "name": "Cerebellum",
+      "system": "cerebellum",
+      "concepts": ["cerebellum"]
+    },
+    {
+      "key": "brainstem",
+      "name": "Brainstem",
+      "system": "brainstem",
+      "concepts": ["peduncle of midbrain"]
+    },
+    {
+      "key": "white_matter",
+      "name": "White matter",
+      "system": "white_matter",
+      "concepts": ["white matter of left cerebral hemisphere"]
+    }
+  ]
+}
