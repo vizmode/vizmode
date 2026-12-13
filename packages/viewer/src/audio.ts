@@ -165,6 +165,12 @@ export class Narration {
   readonly #tones = new Tones();
   /** Added to the context's clock, so that a fresh context carries on the time. */
   #base = 0;
+  /**
+   * Where time is counted from while muted with a context that isn't
+   * running (`now`): the clock's reading then, and the page's clock's,
+   * in seconds. Null while the context's own clock counts.
+   */
+  #standIn: { at: number; since: number } | null = null;
   readonly #fetch: (key: string) => Promise<ArrayBuffer>;
   readonly #webkit = isWebKit();
   /** Each line's bytes, kept to decode again in a fresh context. */
@@ -294,6 +300,8 @@ export class Narration {
       const state = ctx.state as string;
       const from = was;
       was = state;
+      // Muted, the clock passes between the context and the page here.
+      this.#count();
       if (state === "running") {
         join();
         if (this.#interrupted === null) {
@@ -515,6 +523,10 @@ export class Narration {
 
   set muted(value: boolean) {
     this.#muted = value;
+    if (this.#context !== null) {
+      // Which clock counts may change with it.
+      this.#count();
+    }
     if (value && this.#context !== null) {
       this.stop();
       this.#tones.silence();
@@ -535,9 +547,40 @@ export class Narration {
     }
   }
 
-  /** Seconds on the audio clock. */
+  /**
+   * Seconds on the audio clock. Muted, nothing is wanted of the context
+   * but its clock, and a context that can't run (no gesture has let it,
+   * or its sound was taken) counts nothing: so while both hold, time is
+   * counted on the page's clock instead, and the context's carries on
+   * from it once it runs or sound is wanted again. A muted story plays
+   * with no gesture, as the transport lets it, rather than showing
+   * Pause over a picture that never moves.
+   */
   now(): number {
+    this.#count();
+    if (this.#standIn !== null) {
+      return this.#standIn.at + performance.now() / 1000 - this.#standIn.since;
+    }
     return this.#base + this.#ctx.currentTime;
+  }
+
+  /**
+   * Hands the clock between the context and the page, whichever counts
+   * now (see {@link now}), carrying on the time across. Called at every
+   * reading, and as soon as the context's state or the mute changes, so
+   * no time is lost between.
+   */
+  #count(): void {
+    const ctx = this.#ctx;
+    const page = performance.now() / 1000;
+    const stood = this.#muted && ctx.state !== "running";
+    if (stood && this.#standIn === null) {
+      this.#standIn = { at: this.#base + ctx.currentTime, since: page };
+    } else if (!stood && this.#standIn !== null) {
+      this.#base =
+        this.#standIn.at + page - this.#standIn.since - ctx.currentTime;
+      this.#standIn = null;
+    }
   }
 
   /**

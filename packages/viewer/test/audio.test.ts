@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, suite, test } from "node:test";
+import { afterEach, beforeEach, mock, suite, test } from "node:test";
 import { PRESS_HOLD, releaseOf, voiceOf } from "@vizmode/scene";
 import { Narration } from "../src/audio.ts";
 
@@ -622,3 +622,58 @@ void suite("Narration, playing a turn's notes", () => {
     assert.deepEqual(ctx().started, []);
   });
 });
+
+void suite(
+  "Narration's clock, muted with no gesture to let sound start",
+  () => {
+    /** The page's clock, in milliseconds, moved by hand. */
+    let page = 0;
+    beforeEach(() => {
+      FakeContext.made = [];
+      page = 1000;
+      mock.method(performance, "now", () => page);
+    });
+    afterEach(() => {
+      mock.restoreAll();
+    });
+
+    void test("counts on the page's clock while the context can't run", () => {
+      const { n, ctx } = narration();
+      n.muted = true;
+      assert.equal(ctx().state, "suspended");
+      const t0 = n.now();
+      page += 1500;
+      assert.ok(Math.abs(n.now() - t0 - 1.5) < 1e-9);
+    });
+
+    void test("hands back to the context's clock once it runs, carrying the time on", () => {
+      const { n, ctx } = narration();
+      n.muted = true;
+      const c = ctx();
+      const t0 = n.now();
+      page += 1500;
+      // A gesture lets it run, its own clock at 0: no step back.
+      c.set("running");
+      assert.ok(Math.abs(n.now() - t0 - 1.5) < 1e-9);
+      c.currentTime = 0.5;
+      page += 9000;
+      assert.ok(
+        Math.abs(n.now() - t0 - 2) < 1e-9,
+        "the context's clock counts now",
+      );
+    });
+
+    void test("unmuted, a context that can't run stands still, and the time carries over", () => {
+      const { n, ctx } = narration();
+      n.muted = true;
+      ctx();
+      const t0 = n.now();
+      page += 1000;
+      n.muted = false;
+      const t1 = n.now();
+      assert.ok(Math.abs(t1 - t0 - 1) < 1e-9);
+      page += 1000;
+      assert.equal(n.now(), t1);
+    });
+  },
+);

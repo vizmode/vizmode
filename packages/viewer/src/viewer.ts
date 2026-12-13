@@ -369,6 +369,18 @@ export function startViewer(o: ViewerOptions): void {
       playback?.recheck();
       store.set({ captionsOn: p.captionsOn, muted: p.muted });
       savePrefs(storage, p);
+      if (now.muted !== p.muted) {
+        if (p.muted) {
+          // Muted, nothing waits for sound, as setMuted has it.
+          dispatch({ type: "unlock" });
+        } else if (narration.locked) {
+          // Unmuted in another view, with no gesture here to let sound
+          // start: a turn playing pauses, and the Play over the scene
+          // asks for the click, rather than Pause over a clock that
+          // stands still (audio.ts's now).
+          soundLost();
+        }
+      }
     }
   };
   /**

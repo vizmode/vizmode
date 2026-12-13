@@ -405,6 +405,55 @@ export default component({
     }
   });
 
+  void test("muted, a play started with no gesture moves on, its captions in turn, with no sound", async () => {
+    const home = await tempDir("vizmode-e2e-");
+    const s = await story(path.join(home, "sessions"), "exported");
+    const { file } = await writePage(s, path.join(home, "story.html"));
+    const browser = await launchChromium();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 1024, height: 628 },
+      });
+      await page.addInitScript(autoplayPolicy);
+      // The person muted the player before, in this browser.
+      await page.addInitScript(() =>
+        localStorage.setItem(
+          "vizmode-prefs",
+          JSON.stringify({ captionsOn: true, muted: true }),
+        ),
+      );
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`file://${file}`);
+      await page.waitForSelector(".cover .start");
+      // Pressed by a script, not a person: no gesture, so the page's
+      // audio can't start. Muted, none is wanted, and the story plays:
+      // its clock moves, not a Pause over a picture standing still.
+      await page.evaluate(() =>
+        document.querySelector<HTMLElement>(".cover .start")!.click(),
+      );
+      await page.waitForSelector(".cover", { state: "detached" });
+      await page.waitForFunction(
+        () =>
+          !/^0:00 /.test(document.querySelector(".time")?.textContent ?? ""),
+        undefined,
+        { timeout: 5000 },
+      );
+      await page.waitForSelector(".caption .said", { timeout: 5000 });
+      assert.match(
+        (await page.textContent(".caption")) ?? "",
+        /Here is a loss curve: a bowl\./,
+      );
+      const started = await page.evaluate(
+        () => (window as unknown as { started: { count: number } }).started,
+      );
+      assert.equal(started.count, 0, "muted, no narration started");
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+
   void test("a formatted slider says its value as shown, and a reversed one runs right to left, to the pointer and the keys (vizmode#195)", async () => {
     const home = await tempDir("vizmode-e2e-");
     const out = process.env.VIZMODE_E2E_OUT ?? home;
