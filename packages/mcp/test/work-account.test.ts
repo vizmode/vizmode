@@ -410,10 +410,16 @@ void suite(
         shared: true,
       });
       const page = String(read.structured?.["url"]).split("/").pop()!;
-      assert.equal(
-        (await stories<StoryView>(s, "story", page, null)).access,
-        "shared",
-      );
+      // Anyone's view of it is the public mirror's, which the story writes
+      // after it answers: shared, once the mirror says so.
+      let seen: StoryView | null = null;
+      for (let i = 0; i < 100 && seen?.access !== "shared"; i++) {
+        seen = await stories<StoryView | null>(s, "story", page, null);
+        if (seen?.access !== "shared") {
+          await new Promise((r) => setTimeout(r, 50));
+        }
+      }
+      assert.equal(seen?.access, "shared");
       await claudeAi.close();
       let gone = false;
       for (let i = 0; i < 100 && !gone; i++) {
