@@ -851,3 +851,5 @@ None calls Stripe, ElevenLabs or Anthropic.
 - **R2:** whether a Worker binding's `put` under a lock throws or answers null; the docs describe the S3 API, and the fake covers both.
 - **Production:** none of it has run there. The first deploy migrates each person's ledger as it wakes, sealing a handful of entries each. The log fills as people next spend, buy or are granted minutes, so until then `review audit` lists people's entries not yet told.
 - **A flake, not this change's:** vizmode-mcp's `census.test.ts` failed once ("a draft never shown leaves the counts") while `pnpm check` ran alongside it, and passed run again alone; it counts stories, not ledgers.
+
+**2026-12-12, night: the anchors' bucket made.** `vizmode-audit-anchors` was created with its one lock rule, `anchors-ten-years` on `anchors/` for 3,650 days (`wrangler r2 bucket lock list` shows it enabled), and `AUDIT_ANCHORS` bound at the top level and in `env.production`, at the owner's word to make it rather than wait for them.
