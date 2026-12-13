@@ -6,6 +6,7 @@
  */
 
 import { component, z } from "./component.ts";
+import { MIN_TEXT_SIZE } from "./lint.ts";
 import type { Rendered } from "./element.ts";
 import type { Vec } from "./geometry.ts";
 import { RenderError } from "./flatten.ts";
@@ -394,6 +395,15 @@ const emphasisSchema = z
     },
   );
 
+/**
+ * The file label's size: a step smaller than the code, but never under
+ * the smallest text the check accepts while the code itself is at or
+ * over it, so a panel that passes the check passes it with its label.
+ */
+function fileSize(size: number): number {
+  return Math.max(size * 0.85, Math.min(size, MIN_TEXT_SIZE));
+}
+
 export const Code = component({
   describe:
     'Syntax-highlighted code: pass "source" (and "lang": ts js py json sh c cpp rust go lean text); common indentation is removed. Lines are numbered from "start". "show": [a, b] shows only lines a to b of a longer source; set it to scroll. "emphasis" lists marks on lines ({"lines": 12} or [12, 18]), a token ({"token": "submit"}, "submit#2" for its second use) or a character range ({"range": "l14:8-21"}), each with a style. Styles carry meaning: band, box, marker and underline point at code (this part, here); focus dims the rest; squiggle says the code is wrong (red an error, yellow a warning), so never squiggle correct code; strike says it is removed or obsolete. A squiggle, underline or strike on lines runs under the text of each line. Change emphasis with set, at a word, and it animates. "cursor": a line number draws a debugger\'s current-line arrow in the gutter; give it {"$": "pc"} and it follows the param, gliding between lines as the param animates. Anchors: l12 (the end of the text of line 12), l12start, l12left and l12right (the edges of the panel at line 12), and each identifier by name (its first use); an expression reads a line by a number it computes, @code.line(pt) (@code.line(pt).y, @code.line(pt).right). Parts, for Connectors and placement ("code.l12", "code.submit"): each line across the panel, and the first use of each identifier. "file" names the file over the panel ("src/session.ts"); with "repo", the repository\'s address ("https://github.com/org/repo", or a base ending in the branch for other hosts), clicking the panel in the viewer opens the file at the lines shown. Keyed parts: file, opens (the arrow out).',
@@ -419,7 +429,7 @@ export const Code = component({
     const out: Rendered[] = [];
     if (p.file !== undefined) {
       const b = panel(p, g);
-      const size = p.size * 0.85;
+      const size = fileSize(p.size);
       const header: Rendered = {
         kind: "text",
         key: "file",
@@ -589,7 +599,7 @@ export const Code = component({
       ? panel(p, g)
       : { x0: 0, y0: g.y1, x1: g.x1, y1: g.lh / 2 };
     const top =
-      p.file === undefined ? b.y1 : b.y1 + FILE_GAP + p.size * 0.85 * 1.2;
+      p.file === undefined ? b.y1 : b.y1 + FILE_GAP + fileSize(p.size) * 1.2;
     return [b.x0, b.y0, b.x1, top];
   },
   anchors: (p, ctx) => {

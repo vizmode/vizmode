@@ -97,6 +97,35 @@ const library = new Map([
   ["Disc", Disc],
 ]);
 
+void suite("a Code panel's file label", () => {
+  void test("passes the check whenever the code does", () => {
+    const panel = (size: number) =>
+      run({
+        name: "t",
+        nodes: [
+          {
+            id: "c",
+            use: "Code",
+            props: {
+              source: "const pack = repack(objects);",
+              language: "ts",
+              file: "src/repack.ts",
+              size,
+            },
+          },
+        ],
+        params: {},
+        camera: {},
+      }).issues.filter(
+        (i) => i.severity === "error" || i.measure?.subject === "text size",
+      );
+    assert.deepEqual(panel(0.22), [], "code at 0.22, as githost wrote it");
+    assert.deepEqual(panel(0.2), []);
+    // Code under the minimum is told, as before.
+    assert.ok(panel(0.18).length > 0);
+  });
+});
+
 void suite("lint", () => {
   void test("a camera framing part of the scene names what it leaves out in one line", () => {
     const nodes: SceneNode[] = [
