@@ -199,8 +199,6 @@ export function figureOf(name: string): Figure {
 
 // ----- Drawing -------------------------------------------------------------------
 
-
-
 const VALVE = "#ece0bf";
 const VALVE_CUT = "#f8f1de";
 const LUNG_CUT = "#f8d2cd";

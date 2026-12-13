@@ -234,9 +234,7 @@ void suite(
               await popover.getByRole("button", { name: /^Narrate$/ }).count(),
               0,
             );
-            await press(
-              popover.getByRole("button", { name: /^Narrate on / }),
-            );
+            await press(popover.getByRole("button", { name: /^Narrate on / }));
             await v.host.waitForFunction(
               () =>
                 (window as unknown as { opened: string[] }).opened.length > 0,
