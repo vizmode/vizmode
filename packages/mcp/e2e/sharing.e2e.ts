@@ -693,6 +693,8 @@ void suite(
           await inner
             .locator('.transport button[aria-label="Chapters"]')
             .click();
+          // Counted once the menu shows its items, not as it is asked for.
+          await inner.locator('[role="menuitem"]').first().waitFor();
           const n = await inner.locator('[role="menuitem"]').count();
           await tab.keyboard.press("Escape");
           return n;
@@ -775,6 +777,22 @@ void suite(
             ),
           );
         });
+        // And in the player: each press and click, and what took it.
+        await inner.evaluate(() => {
+          const log: string[] = [];
+          (window as unknown as { pressLog: string[] }).pressLog = log;
+          const t0 = performance.now();
+          for (const kind of ["pointerdown", "pointerup", "click"]) {
+            document.addEventListener(
+              kind,
+              (e) =>
+                log.push(
+                  `${(performance.now() - t0).toFixed(0)} ms ${kind} on ${(e.target as Element | null)?.closest("button")?.getAttribute("aria-label") ?? (e.target as Element | null)?.tagName ?? "?"}${e.isTrusted ? "" : " (untrusted)"}`,
+                ),
+              true,
+            );
+          }
+        });
         await inner
           .locator('.transport button[aria-label="Fullscreen"]')
           .click();
@@ -784,8 +802,13 @@ void suite(
           const log = await tab.evaluate(
             () => (window as unknown as { focusLog: string[] }).focusLog,
           );
+          const presses = await inner
+            .evaluate(
+              () => (window as unknown as { pressLog: string[] }).pressLog,
+            )
+            .catch((e: unknown) => [`(unreadable: ${String(e)})`]);
           throw new Error(
-            `${String(err)}\nthe page, from before fullscreen:\n${log.join("\n")}`,
+            `${String(err)}\nthe page, from before fullscreen:\n${log.join("\n")}\nthe player:\n${presses.join("\n")}`,
           );
         });
         assert.equal(
