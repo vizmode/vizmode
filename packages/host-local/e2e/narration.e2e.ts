@@ -234,6 +234,38 @@ void suite(
           await page.locator(".captions-button[data-captions=on]").waitFor();
           return;
         }
+        // The answer to the request is held until the badge has gone:
+        // while it is held, only the socket's word that the narration
+        // is over can take the badge away. So the answer comes after
+        // that word, as a loaded machine can deliver them with two
+        // lines narrated fast, and it must not bring the badge back
+        // (it once stayed up for good).
+        /** `promise`, or a failure naming `what` after 30 s. */
+        const within = <T>(promise: Promise<T>, what: string) =>
+          Promise.race([
+            promise,
+            new Promise<never>((_, reject) =>
+              setTimeout(
+                () => reject(new Error(`${what}, ${where}`)),
+                30_000,
+              ).unref(),
+            ),
+          ]);
+        let release: () => void;
+        const released = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        let delivered: () => void;
+        const answered = new Promise<void>((resolve) => {
+          delivered = resolve;
+        });
+        const narrate = /\/api\/sessions\/[\w-]+\/narrate$/;
+        await page.route(narrate, async (route) => {
+          const answer = await route.fetch();
+          await released;
+          await route.fulfill({ response: answer });
+          delivered();
+        });
         const popover = await openCaptions(page);
         await press(
           popover.getByRole("button", { name: "Narrate this story" }),
@@ -241,6 +273,21 @@ void suite(
         await page
           .locator(".captions-button:not([data-badge])")
           .waitFor({ timeout: 30_000 });
+        release!();
+        await within(answered, "the request's answer never went to the page");
+        // Two frames for the view to read the answer and draw it.
+        await page.evaluate(
+          () =>
+            new Promise((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(r)),
+            ),
+        );
+        assert.equal(
+          await page.locator(".captions-button[data-badge]").count(),
+          0,
+          `the badge came back with the request's late answer, ${where}`,
+        );
+        await page.unroute(narrate);
         narrated = true;
       });
       assert.deepEqual(

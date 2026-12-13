@@ -3193,20 +3193,31 @@ export default component({
       const steps = closing.slice(1).map((s, i) => ({
         t: s.t,
         dt: s.t - closing[i]!.t,
+        // The interval before, from the click for the first: a reading
+        // taken in a frame before the scene's own callback is the last
+        // frame's picture, so a step may show the motion of the frame
+        // before it, which on a loaded machine is the longer one.
+        before: i === 0 ? closing[0]!.t : closing[i]!.t - closing[i - 1]!.t,
         d: s.angle - closing[i]!.angle,
       }));
       for (const s of steps) {
-        // Never faster than its top speed, with room for a frame late.
+        // Never faster than its top speed over either interval, with
+        // room for a late frame.
         assert.ok(
-          s.d >= -1e-3 && s.d <= 1.5 * s.dt * 1.5 + 0.02,
-          `a jump of ${s.d.toFixed(3)} rad in ${s.dt.toFixed(3)} s at ${s.t.toFixed(2)} s`,
+          s.d >= -1e-3 && s.d <= 1.5 * Math.max(s.dt, s.before) * 1.5 + 0.02,
+          `a jump of ${s.d.toFixed(3)} rad in ${s.dt.toFixed(3)} s (${s.before.toFixed(3)} s before it) at ${s.t.toFixed(2)} s`,
         );
       }
-      const early = steps.filter((s) => s.t < 0.2);
+      // Slow at first: from where they stood at rest, the average speed
+      // up to the first reading 0.2 s on is well short of the top speed,
+      // however late that reading comes; a switch that snapped to full
+      // speed would average 1.5 there.
+      const after = closing.find((s) => s.t >= 0.2)!;
+      const early = (after.angle - rest.at(-1)!.angle) / after.t;
+      assert.ok(early < 0.5, `slow at first: ${early} rad/s by ${after.t} s`);
       const late = steps.filter((s) => s.t > 1.5);
       const speed = (ss: typeof steps) =>
         ss.reduce((a, s) => a + s.d, 0) / ss.reduce((a, s) => a + s.dt, 0);
-      assert.ok(speed(early) < 0.5, `slow at first: ${speed(early)}`);
       assert.ok(
         Math.abs(speed(late) - 1.5) < 0.15,
         `then at full speed: ${speed(late)}`,

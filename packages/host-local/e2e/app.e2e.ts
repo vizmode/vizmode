@@ -1872,6 +1872,20 @@ const positionOf = (view: Frame) =>
   );
 
 /**
+ * Where a view's playhead is drawn, once the view has had two frames:
+ * a pause shows its Play at once, but sets the scrubber on the view's
+ * next frame, before the browser paints, and while the story played
+ * the scrubber took the time only ten times a second.
+ */
+const drawnPositionOf = async (view: Frame) => {
+  await view.evaluate(
+    () =>
+      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+  return positionOf(view);
+};
+
+/**
  * The order a session's views played its turns in, as the server has it
  * from their events, read through the view's own tool.
  */
@@ -2294,7 +2308,7 @@ for (const [where, open] of [
           await one.waitForSelector(
             '.transport button[aria-label="Play (space)"]',
           );
-          const paused = await positionOf(one);
+          const paused = await drawnPositionOf(one);
           assert.ok(paused > 0.5, String(paused));
           // The follow-up's view opens where the user paused, not at
           // its own start, and its turn waits for Play.

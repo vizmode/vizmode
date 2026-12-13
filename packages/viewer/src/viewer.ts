@@ -273,6 +273,13 @@ export function startViewer(o: ViewerOptions): void {
    */
   let voice: ViewerVoice | null = null;
   /**
+   * How many times `voice` has been set from state reads and "voice"
+   * messages, which arrive in the server's order: so the answer to a
+   * narrate request, which can arrive after a later message, is taken
+   * only if nothing came in while it was on its way.
+   */
+  let voiceTold = 0;
+  /**
    * Whether this reply's view has had turns of its own, so that once
    * they are all taken back it can say so (`showEmpty`).
    */
@@ -764,8 +771,14 @@ export function startViewer(o: ViewerOptions): void {
       if (o.sandbox === true || source.narrate === undefined) {
         return;
       }
+      // The server tells its views the request's own state as it takes
+      // it, and every change after, in order; its answer is the state
+      // as it took the request, so anything heard meanwhile is as new
+      // or newer (narrated fast, the badge would otherwise stay up for
+      // a request long over).
+      const told = voiceTold;
       const now = await source.narrate();
-      if (now !== null) {
+      if (now !== null && voiceTold === told) {
         voice = now;
         showNarration(playback);
       }
@@ -1744,6 +1757,7 @@ export function startViewer(o: ViewerOptions): void {
   function merge(p: Playback, state: SessionState): void {
     replies = state.replies ?? [];
     voice = state.voice ?? null;
+    voiceTold++;
     p.speaking = state.speaking ?? [];
     for (const v of state.libraries) {
       libraries.set(v.version, v);
@@ -2052,6 +2066,7 @@ export function startViewer(o: ViewerOptions): void {
       }
       case "voice": {
         voice = m.voice;
+        voiceTold++;
         showNarration(p);
         break;
       }
