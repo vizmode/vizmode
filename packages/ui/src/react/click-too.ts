@@ -28,6 +28,14 @@ export interface ClickToo {
  * alone too. So a click no press of the trigger already answered
  * toggles it, unless the press began with the menu open: that press
  * closed it.
+ *
+ * And a pointer's press on the trigger that began with the menu closed
+ * ends with it open: nothing in that press closes it, and its click
+ * opens it if it is still closed. On a loaded machine, a press on the
+ * Chapters trigger 0.1-0.3 s after Escape closed its menu reached the
+ * trigger whole (down, up, click) and left the menu closed, 8 times in
+ * 24 runs; which of Radix's handlers closed it isn't known, and this
+ * holds whichever did (notebooks/ci.md, 2026-12-12).
  */
 export function useClickToo(): ClickToo {
   const [open, setOpen] = useState(false);
@@ -37,8 +45,14 @@ export function useClickToo(): ClickToo {
     closing: false,
     // A press of the trigger itself already toggled the menu.
     pressed: false,
+    // A pointer's press of the trigger, begun with the menu closed, is
+    // under way: it opens the menu, and nothing in it closes it.
+    opening: false,
   });
   const change = (next: boolean) => {
+    if (!next && live.current.opening) {
+      return;
+    }
     live.current.open = next;
     setOpen(next);
   };
@@ -46,17 +60,22 @@ export function useClickToo(): ClickToo {
     const down = () => {
       live.current.closing = live.current.open;
       live.current.pressed = false;
+      live.current.opening = false;
     };
     // After the trigger's click, which comes first: the press is over.
     const done = () => {
       live.current.closing = false;
       live.current.pressed = false;
+      live.current.opening = false;
     };
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("click", done);
+    // A press the browser took (a scroll) ends with no click.
+    document.addEventListener("pointercancel", done);
     return () => {
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("click", done);
+      document.removeEventListener("pointercancel", done);
     };
   }, []);
   return {
@@ -67,6 +86,7 @@ export function useClickToo(): ClickToo {
       onPointerDown: (event) => {
         if (event.button === 0 && !event.ctrlKey) {
           live.current.pressed = true;
+          live.current.opening = !live.current.closing;
         }
       },
       onKeyDown: (event) => {
@@ -85,6 +105,12 @@ export function useClickToo(): ClickToo {
         }
       },
       onClick: () => {
+        if (live.current.opening && !live.current.open) {
+          // A press begun with the menu closed, which it didn't open.
+          live.current.opening = false;
+          change(true);
+          return;
+        }
         if (!live.current.pressed) {
           change(live.current.closing ? false : !live.current.open);
         }
