@@ -122,6 +122,12 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **WebKit videos in sync** (#216, notebooks/ci.md): the priming is measured with the config the file carries.
 - **Feedback triage:** seven old local reports cleared; rundown cells, a scene's opening linted, TeX in expression strings, and more.
 
+**Live since 2026-12-12, 22:24:17** (`2b7847e3`, through CI; smoke passed; each has its notebook entry, notebooks/ci.md unless named):
+- **A menu's trigger, pressed with the menu closed, opens it** (`useClickToo`, viewer and site): on a loaded machine a quick press on Chapters after Escape could leave it shut.
+- **`vizmode serve` ends when its client closes its input**, with no signal (local).
+- **The e2e suites sleep no fixed time:** they wait on the state they check, settle on `settled.ts`, and move the page's clock for timers; what remains (polls, measured windows, security absence windows) says why. The player's dropped presses under load were Chromium discarding input to a just-moved cross-origin frame, and an Escape before the menu could hear it: 0 of 24 under load once handled.
+- **Seen, not caught:** the in-chat view that never draws (0 of 12 under load on GitHub); its failure now names any tool call the host never answered.
+
 **Live since 2026-12-12, 11:15:53 and 13:26:51** (`1247057e`, `30d8215e`):
 - **Symbols** (#161, notebooks/viewer.md): fallback fonts for UI and terminal symbols, loaded only when used; pieces that join across lines fill Code's rows, and along a line a run of blocks or box strokes has no seams (#218).
 - **Map's globe** (#205): orthographic, turnable; territories turned about a pole in every projection. Follow-ups are #217.
@@ -138,10 +144,7 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **The sources card's swipe** is measured to the finger's last move, not the `pointerup`'s point, which the iPad simulator's touches give as (0, 0) (notebooks/viewer.md).
 - **A muted story started with no gesture plays**, on the page's clock until its audio can run, instead of Pause over 0:00 (notebooks/viewer.md).
 
-**In flight:**
-- GitHub's browser tests on `78aaaeb4` (run 49059208151).
-- **Faster app and live e2e, merged on main:** they wait on states rather than sleeps, share their browsers and the hosted stack, and stop their servers at once (medians 1,435 → 863 s and 805 → 487 s, each passing whole three times under load; notebooks/ci.md). Not yet run on GitHub.
-- **Seen, not yet fixed:** under load, an in-chat view sometimes has its story but never draws or plays (before the e2e change and after it; its failure now says what the view shows). And `vizmode serve` doesn't exit when its input closes; a clean exit must avoid `process.exit` (the 2026-12-09 deadlock).
+**In flight:** nothing. The faster app and live e2e (medians 1,435 → 863 s and 805 → 487 s) pass on GitHub. Temporary branches `flake-share`, `flake-draw`, `no-sleeps`, `gate-main`, `safari-lane` and `safari-followup-partial`, and the local `safari-lane-first-version`, served this evening's runs and can go.
 
 **Known:**
 - **WebKit e2e on this Mac:** while the display sleeps, Playwright's webkit-2388 sends clicks off target, and `launchWebkit` falls back to webkit-2359 (notebooks/ci.md, 2026-12-11). Videos made on 2359 were 2112 samples late until #216's fix (live 2026-12-12).
