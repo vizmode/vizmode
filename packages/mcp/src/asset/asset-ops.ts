@@ -44,7 +44,7 @@ async function holdOne(
   key: string,
 ): Promise<void> {
   const { context } = access;
-  for (;;) {
+  while (true) {
     const busy = context.busy.get(key);
     if (busy !== undefined) {
       await busy.catch(() => undefined);

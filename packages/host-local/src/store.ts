@@ -67,7 +67,7 @@ export async function forgetSession(
   }
   const log = path.join(home, "logs", "server.log");
   const named = new RegExp(`(?<![\\w-])${session}(?![\\w-])`, "g");
-  for (;;) {
+  while (true) {
     const text = await fs.readFile(log, "utf8").catch(() => null);
     if (text === null || text.search(named) === -1) {
       return;

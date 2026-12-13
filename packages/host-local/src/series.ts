@@ -346,7 +346,7 @@ export class FileSeries implements SeriesKeeper {
   async #acquire(): Promise<void> {
     await fs.mkdir(path.dirname(this.#lock), { recursive: true });
     const until = Date.now() + WAIT_MS;
-    for (;;) {
+    while (true) {
       try {
         await fs.mkdir(this.#lock);
         return;

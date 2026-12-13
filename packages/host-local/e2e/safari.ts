@@ -147,7 +147,7 @@ export async function startDriver(timeout = 30_000): Promise<Driver> {
   };
   const url = `http://127.0.0.1:${port}`;
   const until = Date.now() + timeout;
-  for (;;) {
+  while (true) {
     if (gone) {
       throw new Error(
         `safaridriver ended before it was ready${said === "" ? "" : `: ${said.trim()}`} (is remote automation allowed? \`sudo safaridriver --enable\`)`,
@@ -363,7 +363,7 @@ export class Session {
   ): Promise<T> {
     const deadline = Date.now() + timeout;
     let last: unknown;
-    for (;;) {
+    while (true) {
       last = await this.execute<unknown>(script, ...args);
       if (
         last !== null &&
@@ -621,7 +621,7 @@ async function prepareSimulator(
 /** Whether the simulator's Safari is running, within `timeout` ms. */
 async function safariRuns(udid: string, timeout: number): Promise<boolean> {
   const deadline = Date.now() + timeout;
-  for (;;) {
+  while (true) {
     try {
       const { stdout } = await run(
         "xcrun",

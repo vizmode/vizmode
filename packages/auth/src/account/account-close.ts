@@ -129,7 +129,7 @@ export async function close(env: Env, token: string): Promise<boolean> {
 export async function keepAll(env: Env): Promise<number> {
   let set = 0;
   let after = "";
-  for (;;) {
+  while (true) {
     const page = await directory(env).allMembers(after);
     if (page.length === 0) {
       break;

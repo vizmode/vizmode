@@ -386,7 +386,7 @@ async function boundedText(request: Request, limit: number): Promise<string> {
   const reader = (request.body as ReadableStream<Uint8Array>).getReader();
   const parts: Uint8Array[] = [];
   let size = 0;
-  for (;;) {
+  while (true) {
     const { done, value } = await reader.read();
     if (done) {
       break;

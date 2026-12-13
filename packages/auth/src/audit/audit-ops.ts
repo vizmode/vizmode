@@ -157,7 +157,7 @@ export function verifyLog(sql: SqlStorage): Audit.LogVerified {
       broken.push({ n: r.n, ledger: r.ledger, seq: r.seq, reason });
     }
   };
-  for (;;) {
+  while (true) {
     const page = AuditSql.selectRows(sql, prev.n, PAGE);
     for (const r of page) {
       total++;
@@ -607,7 +607,7 @@ export async function tellLedger(
   ) => Audit.Recorded | Promise<Audit.Recorded>,
 ): Promise<number> {
   let taken = 0;
-  for (;;) {
+  while (true) {
     const batch = untold(sql);
     if (batch === null) {
       return taken;

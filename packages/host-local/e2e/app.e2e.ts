@@ -487,7 +487,7 @@ async function appHost(
     ms = STATE_MS,
   ): Promise<LoggedEvent[]> => {
     const deadline = Date.now() + ms;
-    for (;;) {
+    while (true) {
       const log = await events();
       if (done(log)) {
         return log;
@@ -708,7 +708,7 @@ async function measured(
   );
   const deadline = Date.now() + STATE_MS;
   let last = "";
-  for (;;) {
+  while (true) {
     await drawn(view);
     const now = await cardPage(card);
     if (JSON.stringify(now) === last) {
@@ -2105,7 +2105,7 @@ function backend(
       [...(await log()).matchAll(/chunk [^"\\\n]+/g)].map((m) => m[0]),
     until: async (last) => {
       const deadline = Date.now() + STATE_MS;
-      for (;;) {
+      while (true) {
         const seen = await plays();
         if (seen.includes(last)) {
           return seen;

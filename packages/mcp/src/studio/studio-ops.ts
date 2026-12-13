@@ -616,7 +616,7 @@ export async function sweep(access: StudioContextAccess): Promise<void> {
   const before = Date.now() - idle;
   let after = await context.storage.get<StudioSql.IdlePlace>(SWEEP_AT);
   let asked = 0;
-  for (;;) {
+  while (true) {
     const batch = StudioSql.listIdleEmpty(
       context.sql,
       context.entity,

@@ -104,7 +104,7 @@ export default {
         // queuedSpeech's retries do.
         const line = async () => {
           const since = Date.now();
-          for (;;) {
+          while (true) {
             const slot = plain(await stub.acquire(since)).slot;
             if (slot === null) {
               continue;

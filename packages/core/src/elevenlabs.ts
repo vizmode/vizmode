@@ -210,7 +210,7 @@ export class ElevenLabs implements TTSProvider {
     const decoder = new TextDecoder();
     let pending = "";
     const reader = res.body.getReader();
-    for (;;) {
+    while (true) {
       const { done, value } = await reader.read();
       if (done) {
         break;

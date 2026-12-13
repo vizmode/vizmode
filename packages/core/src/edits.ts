@@ -139,7 +139,7 @@ export function editFailures(
 ): Extract<Applied, { ok: false }>[] {
   const out: Extract<Applied, { ok: false }>[] = [];
   const skipped = new Set<number>();
-  for (;;) {
+  while (true) {
     const live = edits.flatMap((_, i) => (skipped.has(i) ? [] : [i]));
     const applied = applyEdits(
       text,
@@ -599,7 +599,7 @@ function spanned(text: string): Spanned | undefined {
       i++;
       return;
     }
-    for (;;) {
+    while (true) {
       item();
       space();
       const next = text[i++];

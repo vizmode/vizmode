@@ -345,7 +345,7 @@ function longestWord(text: string, size: number, ctx: RenderContext): number {
  */
 function shareCells(room: number, floors: readonly number[]): number[] {
   const wide = new Set<number>();
-  for (;;) {
+  while (true) {
     const spent = [...wide].reduce((s, i) => s + floors[i]!, 0);
     const free = floors.length - wide.size;
     const even = free === 0 ? 0 : (room - spent) / free;
@@ -959,7 +959,7 @@ function scaleLayout(p: ScaleProps, ctx: RenderContext): ScaleLayout {
     // label that stays clears the leaders dropping past it from the row.
     const overhang = (i: number) => widths[i]! - (x1s[i]! - x0s[i]!);
     let staying = labeled;
-    for (;;) {
+    while (true) {
       const k = staying.findIndex(
         (i, n) =>
           n + 1 < staying.length &&

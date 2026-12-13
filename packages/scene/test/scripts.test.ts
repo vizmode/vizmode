@@ -264,7 +264,7 @@ void suite("shaping a script", () => {
       },
     });
     const settled = async (text: string): Promise<Shaped> => {
-      for (;;) {
+      while (true) {
         try {
           return shaper.text(text, STYLE);
         } catch (err) {

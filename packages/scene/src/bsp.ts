@@ -585,7 +585,7 @@ export function relax(
     if (heap.length > 0) {
       heap[0] = last;
       let k = 0;
-      for (;;) {
+      while (true) {
         const l = 2 * k + 1;
         const r = l + 1;
         let m = k;

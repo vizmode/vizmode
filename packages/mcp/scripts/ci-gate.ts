@@ -175,7 +175,7 @@ export async function requireCi(
   }
 
   const started = Date.now();
-  for (;;) {
+  while (true) {
     let v: Verdict;
     try {
       v = verdict(await runsOf(repo, sha));

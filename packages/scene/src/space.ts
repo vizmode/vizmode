@@ -61,7 +61,7 @@ export function mergeByDepth(lists: readonly (readonly Mark[])[]): Mark[] {
   const flat = lists.flatMap((l) => l.filter((m) => m.depth === undefined));
   const heads = deep.map(() => 0);
   const out: Mark[] = [];
-  for (;;) {
+  while (true) {
     let best = -1;
     let far = -Infinity;
     for (let k = 0; k < deep.length; k++) {

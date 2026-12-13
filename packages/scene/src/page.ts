@@ -377,7 +377,7 @@ function wordsOf(
     const room = k === lines - 1 ? column * (0.35 + 0.45 * random()) : column;
     let used = 0;
     let first = true;
-    for (;;) {
+    while (true) {
       const w = Math.min(word(), column);
       const next = used + (first ? 0 : gap) + w;
       if (!first && next > room) {
@@ -502,7 +502,7 @@ function phraseRuns(laid: Laid, phrase: string): Run[] | string {
       continue;
     }
     let from = 0;
-    for (;;) {
+    while (true) {
       const at = q.text.indexOf(want, from);
       if (at < 0) {
         break;

@@ -138,7 +138,7 @@ async function send(access: UsageContextAccess): Promise<void> {
   if (personId === null) {
     return;
   }
-  for (;;) {
+  while (true) {
     const entries = UsageSql.selectEntries(context.sql, context.entity, BATCH);
     if (entries.length === 0) {
       return;

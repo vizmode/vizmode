@@ -776,7 +776,7 @@ export function parse(src: string): Expr {
 
   const postfix = (): Expr => {
     let e = primary();
-    for (;;) {
+    while (true) {
       if (isOp(".")) {
         next();
         const t = next();

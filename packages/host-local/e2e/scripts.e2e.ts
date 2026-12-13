@@ -108,7 +108,7 @@ async function captureLines(page: Page, prefix: string): Promise<void> {
     // Played on wherever it waits for Play, as a window the browser
     // keeps silent may, however the first press landed.
     const deadline = Date.now() + 30_000;
-    for (;;) {
+    while (true) {
       const shown = await page.evaluate(
         () => document.querySelector(".caption")?.textContent ?? null,
       );

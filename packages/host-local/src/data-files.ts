@@ -83,7 +83,7 @@ export class FileData implements DataFileReader {
       // to since it was asked.
       const buffer = new Uint8Array(MAX_DATA_BYTES + 1);
       let total = 0;
-      for (;;) {
+      while (true) {
         const { bytesRead } = await handle.read(
           buffer,
           total,

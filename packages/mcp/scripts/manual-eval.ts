@@ -319,7 +319,7 @@ async function runCase(
       },
     ];
     let calls = 0;
-    talk: for (;;) {
+    talk: while (true) {
       // Streamed: the SDK refuses a long output limit without it.
       const m = await anthropic.messages
         .stream({

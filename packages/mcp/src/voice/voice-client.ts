@@ -42,7 +42,7 @@ export function voiceGate(
 ): SpeechGate {
   return {
     async acquire(since: number): Promise<SpeechSlot> {
-      for (;;) {
+      while (true) {
         let slot: string | null;
         try {
           slot = kept(await voiceDomain(env).acquire(since), (g) => ({

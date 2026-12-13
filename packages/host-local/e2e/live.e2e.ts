@@ -207,7 +207,7 @@ async function liveSession(
     done: (log: LoggedEvent[]) => boolean,
   ): Promise<LoggedEvent[]> => {
     const deadline = Date.now() + STATE_MS;
-    for (;;) {
+    while (true) {
       const log = await events();
       if (done(log)) {
         return log;
@@ -2057,7 +2057,7 @@ export default component({
       const file = path.join(live.home, "sessions", "prompt", "session.json");
       const deadline = Date.now() + STATE_MS;
       let audio: string[];
-      for (;;) {
+      while (true) {
         const s = JSON.parse(await fs.readFile(file, "utf8")) as {
           beats: { id: string; lines: { audio?: string }[] }[];
         };

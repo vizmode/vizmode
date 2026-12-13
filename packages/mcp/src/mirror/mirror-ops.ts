@@ -228,7 +228,7 @@ export async function purgeDue(
   purger: Purger,
 ): Promise<void> {
   const { sql } = access.context;
-  for (;;) {
+  while (true) {
     const due = MirrorSql.selectPurgesDue(sql, Date.now(), TAGS_PER_PURGE);
     if (due.length === 0) {
       return;

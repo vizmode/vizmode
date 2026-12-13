@@ -149,7 +149,7 @@ export async function drain(
   told: Told,
 ): Promise<void> {
   const { context } = access;
-  for (;;) {
+  while (true) {
     if (context.deleted) {
       return;
     }

@@ -127,7 +127,7 @@ export async function block(
   let ended = 0;
   if (blocked) {
     let after = "";
-    for (;;) {
+    while (true) {
       const page = await directory(env).membersOf(ref.issuer, after);
       if (page.length === 0) {
         break;
@@ -192,7 +192,7 @@ export async function members(
   const ref = { issuer: named(iss) };
   const out: MemberAccount[] = [];
   let after = "";
-  for (;;) {
+  while (true) {
     const page = await directory(env).membersOf(ref.issuer, after);
     if (page.length === 0) {
       break;

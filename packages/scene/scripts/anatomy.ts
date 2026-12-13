@@ -220,7 +220,7 @@ export function contours(mask: Uint8Array, W: number, H: number): Pt[][] {
     return p;
   };
   const loops: Pt[][] = [];
-  for (;;) {
+  while (true) {
     const first = out.keys().next();
     if (first.done === true) {
       break;

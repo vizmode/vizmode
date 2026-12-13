@@ -140,7 +140,7 @@ export async function readBounded(
   const chunks: Uint8Array[] = [];
   let total = 0;
   try {
-    for (;;) {
+    while (true) {
       let read: ReadableStreamReadResult<Uint8Array>;
       try {
         read = await reader.read();

@@ -36,7 +36,7 @@ export async function untilLoaded<T>(
     readonly retrying?: () => void;
   },
 ): Promise<T> {
-  for (;;) {
+  while (true) {
     try {
       return await load();
     } catch (error) {

@@ -475,7 +475,7 @@ class Heap {
     this.#val.pop();
     this.#ord.pop();
     let i = 0;
-    for (;;) {
+    while (true) {
       const l = 2 * i + 1;
       const r = l + 1;
       let m = i;

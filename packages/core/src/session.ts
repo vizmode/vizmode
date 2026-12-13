@@ -6622,7 +6622,7 @@ export class Session {
    * export, which carries what narration it has.
    */
   async speechDone(): Promise<void> {
-    for (;;) {
+    while (true) {
       const pending = [...this.#speech.values()];
       await Promise.all(pending);
       if ([...this.#speech.values()].every((p) => pending.includes(p))) {
@@ -9145,7 +9145,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
  * one.
  */
 function newDraftId(taken: readonly string[]): string {
-  for (;;) {
+  while (true) {
     const bytes = crypto.getRandomValues(new Uint8Array(3));
     const id = `d${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
     if (!taken.includes(id)) {

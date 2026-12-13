@@ -56,7 +56,7 @@ export class FileTriage implements TriageStore {
    */
   async forget(id: string): Promise<void> {
     await this.#locked(async () => {
-      for (;;) {
+      while (true) {
         const text = await fs.readFile(this.#file, "utf8").catch(() => "");
         const lines = text.split("\n").filter((l) => l.trim() !== "");
         const kept = lines.filter(

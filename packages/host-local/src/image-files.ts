@@ -89,7 +89,7 @@ export class FileImages implements ImageFileReader {
       // grew to since it was asked.
       const buffer = new Uint8Array(MAX_IMAGE_BYTES + 1);
       let total = 0;
-      for (;;) {
+      while (true) {
         const { bytesRead: n } = await handle.read(
           buffer,
           total,

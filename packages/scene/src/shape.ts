@@ -504,7 +504,7 @@ export class Shaper {
    * whatever it needs. Rejects with a {@link ShapeError} on bad TeX.
    */
   async ready(tex: string, display = true): Promise<void> {
-    for (;;) {
+    while (true) {
       try {
         this.math(tex, 1, display);
         return;
