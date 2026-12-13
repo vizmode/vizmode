@@ -159,22 +159,61 @@ export type Source = "bodyparts3d" | "hra";
  * (checked: the left lung at +x, the heart in front of the lungs at
  * +z), where BodyParts3D has z up and y toward the back.
  */
+interface Gltf {
+  readonly scene?: number;
+  readonly scenes: readonly { readonly nodes: readonly number[] }[];
+  readonly nodes: readonly {
+    readonly name?: string;
+    readonly mesh?: number;
+    readonly children?: readonly number[];
+    readonly matrix?: unknown;
+    readonly translation?: unknown;
+    readonly rotation?: unknown;
+    readonly scale?: unknown;
+  }[];
+  readonly meshes: readonly {
+    readonly primitives: readonly {
+      readonly attributes: { readonly POSITION: number };
+      readonly indices?: number;
+    }[];
+  }[];
+  readonly accessors: readonly {
+    readonly bufferView: number;
+    readonly byteOffset?: number;
+    readonly componentType: number;
+    readonly count: number;
+    readonly type: string;
+  }[];
+  readonly bufferViews: readonly {
+    readonly byteOffset?: number;
+    readonly byteStride?: number;
+  }[];
+}
+
 function readGlb(file: string): Map<string, Mesh[]> {
   const buf = fs.readFileSync(file);
   if (buf.readUInt32LE(0) !== 0x46546c67) {
     throw new Error(`${file} is not a glTF binary`);
   }
   const jsonLength = buf.readUInt32LE(12);
-  const json = JSON.parse(buf.subarray(20, 20 + jsonLength).toString("utf8"));
+  const json = JSON.parse(
+    buf.subarray(20, 20 + jsonLength).toString("utf8"),
+  ) as Gltf;
   const binAt = 20 + jsonLength;
   const bin = buf.subarray(binAt + 8, binAt + 8 + buf.readUInt32LE(binAt));
   const read = (index: number, kind: "position" | "index"): number[] => {
     const a = json.accessors[index];
-    const view = json.bufferViews[a.bufferView];
-    const width = { SCALAR: 1, VEC3: 3 }[a.type as string]!;
-    const size = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[
-      a.componentType as number
-    ]!;
+    const view = a === undefined ? undefined : json.bufferViews[a.bufferView];
+    if (a === undefined || view === undefined) {
+      throw new Error(`${file}: no accessor ${index}`);
+    }
+    const width = ({ SCALAR: 1, VEC3: 3 } as Record<string, number>)[a.type];
+    const size = (
+      { 5121: 1, 5123: 2, 5125: 4, 5126: 4 } as Record<number, number>
+    )[a.componentType];
+    if (width === undefined || size === undefined) {
+      throw new Error(`${file}: an accessor this reader can't read`);
+    }
     const stride = view.byteStride ?? width * size;
     const base = (view.byteOffset ?? 0) + (a.byteOffset ?? 0);
     const out: number[] = [];
@@ -198,12 +237,7 @@ function readGlb(file: string): Map<string, Mesh[]> {
     return out;
   };
   const meshOf = (index: number): Mesh[] =>
-    (
-      json.meshes[index].primitives as {
-        attributes: { POSITION: number };
-        indices?: number;
-      }[]
-    ).map((pr) => {
+    (json.meshes[index]?.primitives ?? []).map((pr) => {
       const g = read(pr.attributes.POSITION, "position");
       const pos = new Float64Array(g.length);
       for (let i = 0; i < g.length; i += 3) {
@@ -220,7 +254,15 @@ function readGlb(file: string): Map<string, Mesh[]> {
   const out = new Map<string, Mesh[]>();
   const walk = (i: number): Mesh[] => {
     const node = json.nodes[i];
-    if (node.matrix || node.translation || node.rotation || node.scale) {
+    if (node === undefined) {
+      throw new Error(`${file}: no node ${i}`);
+    }
+    if (
+      node.matrix !== undefined ||
+      node.translation !== undefined ||
+      node.rotation !== undefined ||
+      node.scale !== undefined
+    ) {
       throw new Error(
         `${file}: node ${node.name} has a transform, which this reader does not apply`,
       );
@@ -234,7 +276,7 @@ function readGlb(file: string): Map<string, Mesh[]> {
     }
     return mine;
   };
-  for (const root of json.scenes[json.scene ?? 0].nodes as number[]) {
+  for (const root of json.scenes[json.scene ?? 0]?.nodes ?? []) {
     walk(root);
   }
   return out;
