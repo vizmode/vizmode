@@ -130,6 +130,19 @@ The evidence for each point is in `notebooks/foundations.md` and `notebooks/view
 - **Reliability:** the viewer's prefs save in turn (an ENOENT under two views); the in-chat view's event tests wait on arrivals, not a clock.
 - **The changelog** gained counts, eras, molecules, seasons, a turning globe and terminal symbols.
 
+**Live since 2026-12-12, 19:19:00** (`78aaaeb4`, through CI; the smoke test passed, and the read model verified with 0 differences; each has its notebook entry):
+- **Map** (#217): its world drawn once while territories move; a node at a place behind the globe fades.
+- **A tamper-evident audit trail for billing** (#183, notebooks/costs.md): ledger entries hash-chained, logged to the directory, anchored daily, reconciled daily, verified by `review audit`. **The owner's step:** create the R2 bucket `vizmode-audit-anchors` with a 3650-day lock, then uncomment its binding; give the restricted key Balance read. The ledger's SHA-256 is @noble/hashes, in `util/sha256.ts`, apart from the Workers-only primitives.
+- **A real-Safari lane** (#169, notebooks/ci.md): an exported story in macOS Safari and an iPad simulator's, nightly and by hand on GitHub, where both jobs passed on their first run. Local desktop runs pass only sometimes: Safari's WebDriver drops clicks while another app is in front.
+- **Narrate's badge** no longer comes back with a late answer to the request (it stayed until a reload). Three host-local tests that failed on GitHub's runner one run in two are fixed at their mechanism (notebooks/ci.md, 2026-12-12 evening).
+- **The sources card's swipe** is measured to the finger's last move, not the `pointerup`'s point, which the iPad simulator's touches give as (0, 0) (notebooks/viewer.md).
+- **A muted story started with no gesture plays**, on the page's clock until its audio can run, instead of Pause over 0:00 (notebooks/viewer.md).
+
+**In flight:**
+- GitHub's browser tests on `78aaaeb4` (run 49059208151).
+- **Faster app and live e2e, merged on main:** they wait on states rather than sleeps, share their browsers and the hosted stack, and stop their servers at once (medians 1,435 → 863 s and 805 → 487 s, each passing whole three times under load; notebooks/ci.md). Not yet run on GitHub.
+- **Seen, not yet fixed:** under load, an in-chat view sometimes has its story but never draws or plays (before the e2e change and after it; its failure now says what the view shows). And `vizmode serve` doesn't exit when its input closes; a clean exit must avoid `process.exit` (the 2026-12-09 deadlock).
+
 **Known:**
 - **WebKit e2e on this Mac:** while the display sleeps, Playwright's webkit-2388 sends clicks off target, and `launchWebkit` falls back to webkit-2359 (notebooks/ci.md, 2026-12-11). Videos made on 2359 were 2112 samples late until #216's fix (live 2026-12-12).
 
