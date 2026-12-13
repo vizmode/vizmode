@@ -37,6 +37,8 @@ interface Props {
     readonly session: string;
     readonly server: string;
     readonly beat: string | null;
+    /** Come to narrate it: the player opens its Narrate choice. */
+    readonly narrate?: boolean;
   };
   readonly poster: string;
   /**
@@ -118,7 +120,7 @@ const upNext = upNextIn(series);
         client:visible
         story={story}
         live={live.session}
-        player={sessionPlayer(live.session, live.server, live.beat)}
+        player={sessionPlayer(live.session, live.server, live.beat, live.narrate === true)}
         video={ownVideo(live.session)}
         poster={poster}
         title={title}

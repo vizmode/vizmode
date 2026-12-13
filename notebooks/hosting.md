@@ -2219,3 +2219,20 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 - Unchanged, and why: `_meta.ui.permissions` ignored (copying already falls back to the selection, then to a hint); `onhostcontextchanged` not sent (the view keeps the theme it opened with); plain links don't open in its frame (the view already routes every `target=_blank` click through `openLink`); the consent page's "Unverified app" (any declarative agent returns through teams.microsoft.com, so the page can't name who made one).
 
 **Not known until it's tried:** whether audio plays in Copilot's widget sandbox; which surfaces render views (web, Teams, the desktop apps, phones); the client's name; whether a doctor's organization can use it without Copilot licenses (Microsoft lists MCP Apps among what Copilot Chat offers without one).
+
+## 2026-12-13: Narrate on vizmode.ai, from the sandbox (coordinator)
+
+**Asked:** ease the sandbox's missing narration with careful UX. A button in the captions panel takes the owner to the site with the Narrate choice already open, so a second, deliberate press narrates. Two steps, not one.
+
+**How we read the directory's rules:**
+- The compliance step asks the submitter to confirm "My MCP server does not use AI models to generate images, video, or audio", and policy 4(B)(b) excludes text-to-speech. Both are about what the MCP server does.
+- The website narrating at a person's own press on our site is not the MCP server generating audio.
+- Playing back narration that already exists generates nothing, and the sandbox has always done so.
+- The reading is Anthropic's reviewer's to make. The owner's thread with mcp-review is where to describe this flow alongside playback.
+
+**Built:**
+- **The sandbox's captions popover:** its one button is now "Narrate on vizmode.ai" (was "Open on vizmode.ai"). It asks the service for the page opening on Narrate (`scene_view_site_link {"then": "narrate"}`): `/mine/<id>?narrate` for a personal account; for a work account, a sign-in link whose destination says so (vizmode-auth's `then: "narrate"`, refusing any other value).
+- **The site:** `/mine/<id>` keeps `?narrate` through sign-in and the redirect. The story page passes it to the owner's player (`&narrate`).
+- **The player:** it opens its captions popover by itself once it knows the person is the owner, through the same path as a press on the button, so on a phone the page opens its sheet. A visitor's player never opens it. Nothing is narrated until the owner presses "Narrate this story" there, with its cost shown.
+
+**Checked:** unit tests at each layer (viewer's siteLinkOf, the service's tool, auth's destinations). sandbox.e2e: the button is there and opens `/mine/<id>?narrate`, and there is still no Narrate action in the sandbox. narration.e2e: arriving with `?narrate` opens the Narrate choice in every browser and setting, and nothing is spent until the press.

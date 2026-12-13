@@ -332,6 +332,8 @@ function startRelayed(q: URLSearchParams): void {
     mount: root(),
     source: relay,
     pinned: beat !== null && /^b\d+$/.test(beat) ? beat : null,
+    // Come to choose narration: the captions popover opens by itself.
+    ...(q.has("narrate") ? { narrate: true } : {}),
     ...parts,
     // The view may open nothing itself; the page around it decides.
     openLink: (url) => relay.open(url),

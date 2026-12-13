@@ -8,7 +8,7 @@
 
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { ViewerEvent, ViewerMessage, ViewerVoice } from "@vizmode/core";
-import type { ShareService, Sharing } from "./share.ts";
+import type { ShareService, Sharing, SiteFor } from "./share.ts";
 import {
   Refused,
   SHARE_TOOLS,
@@ -348,9 +348,11 @@ export class McpSharing implements ShareService {
     this.#signin = signin;
   }
 
-  siteLink(): Promise<string> {
-    return this.#call(SHARE_TOOLS.siteLink, {}, (r) =>
-      siteLinkOf(r, this.#site, this.#signin, this.#session),
+  siteLink(for_: SiteFor = "share"): Promise<string> {
+    return this.#call(
+      SHARE_TOOLS.siteLink,
+      for_ === "narrate" ? { then: "narrate" } : {},
+      (r) => siteLinkOf(r, this.#site, this.#signin, this.#session, for_),
     );
   }
 

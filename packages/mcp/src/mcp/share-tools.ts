@@ -68,9 +68,13 @@ export interface ViewSiteLink {
  * open: the site sends its owner on to the story's page, through
  * sign-in if need be (the site's pages/mine/[id]).
  */
-function storyPageLink(site: string, storyId: string): string {
+function storyPageLink(
+  site: string,
+  storyId: string,
+  then: "share" | "narrate" = "share",
+): string {
   const url = new URL(`/mine/${storyId}`, site);
-  url.search = "share";
+  url.search = then;
   return url.href;
 }
 
@@ -222,7 +226,13 @@ export function registerShareTools(
     {
       title: "Open on the site",
       description: "The address that opens the story's page on the site.",
-      inputSchema: z.object({ session }),
+      inputSchema: z.object({
+        session,
+        // Its page opens on its Narrate choice rather than its Share
+        // sheet: the sandbox's view, which makes no narration, sends the
+        // person there to narrate it, at a press of their own.
+        then: z.literal("narrate").optional(),
+      }),
       annotations: {
         title: "Open on the site",
         readOnlyHint: true,
@@ -230,7 +240,7 @@ export function registerShareTools(
       },
       _meta: app,
     },
-    async ({ session: named }) => {
+    async ({ session: named, then }) => {
       const story = await mine(named);
       if (typeof story === "string") {
         return refusal(story);
@@ -243,12 +253,16 @@ export function registerShareTools(
       const made = await s.env.AUTH.siteLink(s.caller.studioId, {
         kind: "story",
         storyId: story.id,
+        ...(then === undefined ? {} : { then }),
       });
       if (made.kind === "refused") {
         return refusal(made.reason);
       }
       const opened: ViewSiteLink = {
-        url: made.kind === "link" ? made.url : storyPageLink(site, story.id),
+        url:
+          made.kind === "link"
+            ? made.url
+            : storyPageLink(site, story.id, then ?? "share"),
       };
       return {
         content: [{ type: "text" as const, text: "the story's page" }],

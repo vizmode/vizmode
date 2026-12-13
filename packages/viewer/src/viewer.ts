@@ -166,6 +166,13 @@ export interface ViewerOptions {
    */
   readonly play?: boolean;
   /**
+   * The person came to choose narration (the site's `?narrate`, from the
+   * Narrate button of a view that makes none): the captions popover,
+   * where Narrate is, opens by itself once the view knows they are the
+   * story's owner. Nothing is narrated until they press Narrate there.
+   */
+  readonly narrate?: boolean;
+  /**
    * A press on Play the page around a finished story took before the
    * view could, while it loaded (relay.ts): asked as the view opens,
    * true once the person pressed, and then the story plays as if they
@@ -306,6 +313,9 @@ export function startViewer(o: ViewerOptions): void {
   const sight = watch(frame);
 
   const store = new UiStore();
+  if (o.narrate === true) {
+    store.set({ askNarration: true });
+  }
   // The story's sources as its turns now carry them, for captions.
   let sources: StorySources = store.get().sources;
   const ownShare: UiState["share"] =
@@ -725,10 +735,11 @@ export function startViewer(o: ViewerOptions): void {
     sharing: () => shareService().sharing(),
     setShared: (shared) => shareService().setShared(shared),
     embedCode: () => shareService().embed(),
-    openOnSite: async () => {
+    narrationAsked: () => store.set({ askNarration: false }),
+    openOnSite: async (for_) => {
       // Asked now, at the click: a work account's sign-in link works
       // once, for 5 minutes, so none is made before it is wanted.
-      const url = await shareService().siteLink();
+      const url = await shareService().siteLink(for_);
       if (openLink === undefined) {
         window.open(url, "_blank", "noopener");
       } else {

@@ -61,18 +61,30 @@ export function siteOf(named: string | null | undefined): string | null {
 }
 
 /**
- * The story's page on `site` by the story's own name, with its share
- * sheet open, or null when the session is not a name the server gives,
- * or the link would leave the site: where the popover's More goes. The
- * site signs its owner in if need be and sends them on to the page,
- * which a private story's own address, to anyone signed out, is not.
+ * What the story's page opens on, arrived at from the view: its Share
+ * sheet, or its Narrate choice (the captions popover), which the view
+ * of a version that makes no narration sends the person to.
  */
-export function shareLink(site: string, session: string): string | null {
+export type SiteFor = "share" | "narrate";
+
+/**
+ * The story's page on `site` by the story's own name, with its share
+ * sheet open (or its Narrate choice, `for`), or null when the session
+ * is not a name the server gives, or the link would leave the site:
+ * where the popover's More goes. The site signs its owner in if need be
+ * and sends them on to the page, which a private story's own address,
+ * to anyone signed out, is not.
+ */
+export function shareLink(
+  site: string,
+  session: string,
+  for_: SiteFor = "share",
+): string | null {
   if (!SESSION.test(session)) {
     return null;
   }
   const url = new URL(`/mine/${session}`, site);
-  url.search = "share";
+  url.search = for_;
   return url.origin === new URL(site).origin &&
     url.pathname === `/mine/${session}`
     ? url.href
@@ -159,6 +171,7 @@ export function siteLinkOf(
   site: string,
   signin: string,
   session: string,
+  for_: SiteFor = "share",
 ): string | null {
   const url = (answer as { url?: unknown } | null)?.url;
   if (typeof url !== "string" || url.length > 500) {
@@ -170,7 +183,7 @@ export function siteLinkOf(
   } catch {
     return null;
   }
-  if (parsed.href === shareLink(site, session)) {
+  if (parsed.href === shareLink(site, session, for_)) {
     return parsed.href;
   }
   const code = parsed.searchParams.get("code");
@@ -225,10 +238,11 @@ export interface ShareService {
   embed(): Promise<string>;
   /**
    * The address "Open on vizmode.ai" opens, asked at the click: the
-   * story's page, or for a work account a sign-in link to it, which
-   * works once, for 5 minutes (siteLinkOf).
+   * story's page, opening on `for` (its Share sheet by default), or for
+   * a work account a sign-in link to it, which works once, for 5
+   * minutes (siteLinkOf).
    */
-  siteLink(): Promise<string>;
+  siteLink(for_?: SiteFor): Promise<string>;
 }
 
 /** The app-only tools the service shares a story by (packages/mcp's share-tools.ts). */

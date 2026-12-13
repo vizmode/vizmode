@@ -35,10 +35,14 @@ const id = Astro.params.id ?? "";
 const here = `/mine/${id}`;
 const validId = /^[\w-]{1,64}$/.test(id);
 const sharing = Astro.request.method === "GET" && Astro.url.searchParams.has("share");
+// Come to narrate it, from a view that makes no narration: its page
+// opens on its Narrate choice.
+const narrating = Astro.request.method === "GET" && !sharing && Astro.url.searchParams.has("narrate");
+const opening = sharing ? "?share" : narrating ? "?narrate" : "";
 Astro.response.headers.set("cache-control", "private, no-store");
 const visitor = await visitorOf(env, Astro.request);
 if (visitor === undefined) {
-  return Astro.redirect(signInUrl(env, sharing ? `${here}?share` : here));
+  return Astro.redirect(signInUrl(env, `${here}${opening}`));
 }
 const stories = storiesOf(env);
 const unavailableProblem = "VizMode's story service did not answer. Try again in a minute.";
@@ -141,7 +145,7 @@ if ((Astro.request.headers.get("accept") ?? "").includes("application/json")) {
   return Response.json(outcome, { headers: { "cache-control": "no-store" } });
 }
 if (story !== null) {
-  return Astro.redirect(`${storyPath(story.page)}${sharing ? "?share" : ""}`, 302);
+  return Astro.redirect(`${storyPath(story.page)}${opening}`, 302);
 }
 Astro.response.status = unavailable ? 503 : 404;
 ---

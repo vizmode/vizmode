@@ -182,7 +182,7 @@ function NarrationActionRow({
             disabled={asking}
             onClick={() => ask(onSite)}
           >
-            {asking ? "Opening…" : `Open on ${action.site}`}
+            {asking ? "Opening…" : `Narrate on ${action.site}`}
             <ExternalLink aria-hidden />
           </button>
           {problem === null ? null : (

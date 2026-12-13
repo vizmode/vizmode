@@ -7,7 +7,7 @@
 import type { Audience, Glide } from "@vizmode/scene";
 import type { NarrationState } from "../narration.ts";
 import { NO_NARRATION } from "../narration.ts";
-import type { Sharing } from "../share.ts";
+import type { Sharing, SiteFor } from "../share.ts";
 import type { Timeline } from "../timeline.ts";
 import type { Face, Prompt } from "../transport.ts";
 import type { PlayerVideo } from "../video/protocol.ts";
@@ -129,6 +129,11 @@ export interface UiState {
    */
   readonly upNextCard: boolean;
   /**
+   * Whether the person came to choose narration (viewer.ts's `narrate`):
+   * the captions popover opens by itself for the owner, once.
+   */
+  readonly askNarration: boolean;
+  /**
    * The story's name, when it has one: the view's heading for a screen
    * reader once the cover, which shows it, is gone.
    */
@@ -176,6 +181,7 @@ export const INITIAL: UiState = {
   sourcesCard: false,
   upNext: [],
   upNextCard: false,
+  askNarration: false,
   title: null,
   audience: null,
   narration: NO_NARRATION,
@@ -259,7 +265,10 @@ export interface UiActions {
    * link to it), then opens it through the host. Rejects with the
    * service's refusal, which the popover shows.
    */
-  openOnSite(): Promise<void>;
+  /** The captions popover opened for a person come to narrate. */
+  narrationAsked(): void;
+  /** Opens the story's page on the site, opening on `for` there. */
+  openOnSite(for_?: SiteFor): Promise<void>;
   /**
    * Asks the site's page around the view to open its own share sheet,
    * beside the Share button, whose box in the view this is.

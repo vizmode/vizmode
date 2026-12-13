@@ -770,6 +770,22 @@ void suite(
           await push(transport);
         }
       });
+      // Come from a view that makes no narration (the sandbox's "Narrate
+      // on vizmode.ai"), the page opens on its Narrate choice by itself;
+      // nothing is narrated until the owner presses it.
+      await each(async (_b, setting, context) => {
+        const page = await context.newPage();
+        await page.goto(`${r.site}/mine/${story}?narrate`);
+        await page.locator(".player.loaded").waitFor({ timeout: 60_000 });
+        const player = page.frameLocator("[data-shares] iframe");
+        const asked = (setting.phone ? page : player).getByRole("dialog", {
+          name: /^Captions( and narration)?$/,
+        });
+        await asked
+          .getByRole("button", { name: "Narrate this story" })
+          .waitFor({ timeout: 60_000 });
+        await page.close();
+      });
       await new Promise((done) => setTimeout(done, 2_000));
       const after = await minutes();
       assert.equal(after.held, 0, "nothing is being voiced");

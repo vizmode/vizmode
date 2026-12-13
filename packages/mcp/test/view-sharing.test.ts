@@ -131,6 +131,16 @@ void suite(
         assert.deepEqual(open.structured, {
           url: `${SITE}/mine/${bo.id}?share`,
         });
+        // Asked from a view that makes no narration, it opens on the
+        // page's Narrate choice instead.
+        const narrate = await call(bo.client, "scene_view_site_link", {
+          session: bo.id,
+          then: "narrate",
+        });
+        assert.equal(narrate.isError, false, narrate.text);
+        assert.deepEqual(narrate.structured, {
+          url: `${SITE}/mine/${bo.id}?narrate`,
+        });
         // The same page the site's own list gives the story.
         const mine = await stories<{ page: string }>(
           "myStory",

@@ -72,12 +72,14 @@ export function storyPlayer(
 /**
  * The player of a person's own story, following its live session as
  * their assistant commits to it; `beat` pins it to one turn, as the
- * hosted service's links (`/s/<id>?beat=b3`) ask.
+ * hosted service's links (`/s/<id>?beat=b3`) ask. `narrate` opens its
+ * captions popover, where Narrate is, as the owner arrives to choose it.
  */
 export function sessionPlayer(
   session: string,
   server: string,
   beat: string | null = null,
+  narrate = false,
 ): string {
-  return `${PLAYER_PATH}#relay&session=${encodeURIComponent(session)}&server=${encodeURIComponent(server)}${turnOf("beat", beat)}`;
+  return `${PLAYER_PATH}#relay&session=${encodeURIComponent(session)}&server=${encodeURIComponent(server)}${turnOf("beat", beat)}${narrate ? "&narrate" : ""}`;
 }

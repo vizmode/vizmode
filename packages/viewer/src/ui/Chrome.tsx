@@ -1024,6 +1024,32 @@ function CaptionsButton({
   const forced = captionsForced(s);
   const on = forced !== null || s.captionsOn;
   const name = captionsButtonName(s.narration);
+  /** Opens it, as a press on the button does. */
+  const opening = () => {
+    // For the owner on the site's page on a phone, the page opens its
+    // own sheet.
+    const box = button.current?.getBoundingClientRect();
+    if (box === undefined || s.narration.who !== "owner") {
+      setOpen(true);
+      return;
+    }
+    actions.captionsSheet(box).then(
+      (byPage) => setOpen(!byPage),
+      () => setOpen(true),
+    );
+  };
+  // Come to choose narration (the site's `?narrate`): it opens by
+  // itself, once, as soon as the view knows they own the story, where
+  // Narrate is. A visitor's view never opens it.
+  const ask = s.askNarration && s.narration.who === "owner";
+  useEffect(() => {
+    if (ask) {
+      actions.narrationAsked();
+      opening();
+    }
+    // `opening` reads the latest state; the ask happens once.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask]);
   return (
     <Popover
       label={
@@ -1039,17 +1065,7 @@ function CaptionsButton({
           setOpen(false);
           return;
         }
-        // For the owner on the site's page on a phone, the page opens
-        // its own sheet.
-        const box = button.current?.getBoundingClientRect();
-        if (box === undefined || s.narration.who !== "owner") {
-          setOpen(true);
-          return;
-        }
-        actions.captionsSheet(box).then(
-          (byPage) => setOpen(!byPage),
-          () => setOpen(true),
-        );
+        opening();
       }}
       trigger={
         <IconButton
@@ -1080,7 +1096,9 @@ function CaptionsButton({
             actions.getMinutes(href);
           }}
           onSite={async () => {
-            await actions.openOnSite();
+            // Its page opens on its Narrate choice, which narrates at a
+            // second, deliberate press there: nothing is made from here.
+            await actions.openOnSite("narrate");
             setOpen(false);
           }}
         />

@@ -302,12 +302,19 @@ void suite("where a link may lead", () => {
       destinationPath({ kind: "story", storyId: "s_9-x" }),
       "/mine/s_9-x?share",
     );
+    // Or its Narrate choice, from a view that makes no narration.
+    assert.equal(
+      destinationPath({ kind: "story", storyId: "s_9-x", then: "narrate" }),
+      "/mine/s_9-x?narrate",
+    );
     assert.equal(destinationPath({ kind: "mine" }), "/mine");
     assert.equal(destinationPath({ kind: "account" }), "/account");
     for (const bad of [
       null,
       "/mine",
       { kind: "story" },
+      { kind: "story", storyId: "s1", then: "delete" },
+      { kind: "story", storyId: "s1", then: "../account" },
       { kind: "story", storyId: "../account" },
       { kind: "story", storyId: "a/b" },
       { kind: "story", storyId: "x".repeat(65) },

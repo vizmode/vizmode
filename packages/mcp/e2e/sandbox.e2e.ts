@@ -6,8 +6,9 @@
  * endpoint serves (claude-view.ts). The endpoint never voices, so the
  * story is captions-only, its lines kept as made there; asked to narrate
  * through it, the server voices nothing. The captions button wears its
- * badge, and its popover says why and offers one button, the story's
- * page on the site, where its owner can narrate it, never narration. In
+ * badge, and its popover says why and offers one button, Narrate on
+ * vizmode.ai: the story's page on the site, opening on its Narrate
+ * choice, where its owner can narrate it; never narration here. In
  * Chromium and WebKit, at a desktop's width and a phone's, light and
  * dark, axe finding nothing.
  *
@@ -226,16 +227,24 @@ void suite(
               `the popover, ${where}: ${JSON.stringify(inPopover)}`,
             );
             await shot("sandbox-popover");
-            // Never narration: one button, to the story's page on the site.
+            // Never narration from here: no Narrate action, one button to
+            // the story's page on the site, which opens on its Narrate
+            // choice, where the owner narrates at a press of their own.
             assert.equal(
-              await popover.getByRole("button", { name: /Narrate/ }).count(),
+              await popover.getByRole("button", { name: /^Narrate$/ }).count(),
               0,
             );
-            await press(popover.getByRole("button", { name: /^Open on / }));
+            await press(
+              popover.getByRole("button", { name: /^Narrate on / }),
+            );
             await v.host.waitForFunction(
               () =>
                 (window as unknown as { opened: string[] }).opened.length > 0,
             );
+            const [opened] = await v.host.evaluate(
+              () => (window as unknown as { opened: string[] }).opened,
+            );
+            assert.match(opened ?? "", /\/mine\/[\w-]+\?narrate$/, where);
             // WebKit reports the view's interpreter trying the host's
             // window as it copies globals (share-view.e2e.ts): nothing
             // of the popover's.

@@ -159,6 +159,28 @@ void suite("share", () => {
       siteLinkOf({ url: `${site}/mine/${session}?share` }, site, site, session),
       `${site}/mine/${session}?share`,
     );
+    // Asked to narrate, the page opening on its Narrate choice, and only
+    // that: the Share sheet's address is not what was asked for.
+    assert.equal(
+      siteLinkOf(
+        { url: `${site}/mine/${session}?narrate` },
+        site,
+        site,
+        session,
+        "narrate",
+      ),
+      `${site}/mine/${session}?narrate`,
+    );
+    assert.equal(
+      siteLinkOf(
+        { url: `${site}/mine/${session}?share` },
+        site,
+        site,
+        session,
+        "narrate",
+      ),
+      null,
+    );
     assert.equal(
       siteLinkOf(
         { url: `${site}/signin/claude?code=${code}` },

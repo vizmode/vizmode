@@ -201,6 +201,8 @@ const byline =
                 session: view.story.id,
                 server: origin,
                 beat: Astro.url.searchParams.get("beat"),
+                // Come from a view that makes no narration, to narrate it.
+                narrate: Astro.url.searchParams.has("narrate"),
               },
             })}
         poster={`${base}/poster.png`}

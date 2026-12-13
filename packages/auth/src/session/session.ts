@@ -74,7 +74,12 @@ interface SiteLinkVal extends SiteLinkDef {
 
 /** Where a sign-in link may lead on the site, and nowhere else. */
 type Destination =
-  | { readonly kind: "story"; readonly storyId: string }
+  | {
+      readonly kind: "story";
+      readonly storyId: string;
+      /** What its page opens on: its Share sheet, unless "narrate". */
+      readonly then?: "narrate";
+    }
   | { readonly kind: "mine" }
   | { readonly kind: "account" };
 
@@ -83,17 +88,24 @@ const STORY_ID = /^[\w-]{1,64}$/;
 
 /**
  * The site's path a destination opens: a story's own address, which
- * leads to its page with its Share sheet open, My stories, or Account.
+ * leads to its page with its Share sheet open (or its Narrate choice),
+ * My stories, or Account.
  * Null for anything else, so a link can lead nowhere a caller chose.
  */
 function destinationPath(d: unknown): string | null {
   if (typeof d !== "object" || d === null) {
     return null;
   }
-  const { kind, storyId } = d as { kind?: unknown; storyId?: unknown };
+  const { kind, storyId, then } = d as {
+    kind?: unknown;
+    storyId?: unknown;
+    then?: unknown;
+  };
   if (kind === "story") {
-    return typeof storyId === "string" && STORY_ID.test(storyId)
-      ? `/mine/${storyId}?share`
+    return typeof storyId === "string" &&
+      STORY_ID.test(storyId) &&
+      (then === undefined || then === "narrate")
+      ? `/mine/${storyId}?${then === "narrate" ? "narrate" : "share"}`
       : null;
   }
   return kind === "mine" ? "/mine" : kind === "account" ? "/account" : null;
