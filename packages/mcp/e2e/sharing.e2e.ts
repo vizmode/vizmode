@@ -746,7 +746,12 @@ void suite(
               );
             });
           const n = await inner.locator('[role="menuitem"]').count();
+          // Closed once it hears Escape, which it listens for from an
+          // effect after it has painted: settled first, then waited on
+          // until it has gone, so the next press finds the bar clear.
+          await settled(inner);
           await tab.keyboard.press("Escape");
+          await inner.locator('[role="menu"]').waitFor({ state: "detached" });
           return n;
         };
         assert.equal(await chapters(), 2, "the story as it stands");
