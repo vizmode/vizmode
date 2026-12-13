@@ -1929,7 +1929,11 @@ export default component({
       await app.call("scene_beat", dotBeat("a", -4, 4));
       await app.call("scene_beat", dotBeat("b", -1, 4));
       await app.until("b never ended", (l) => plays(l).includes("ended b2"));
-      await app.page.waitForTimeout(1500);
+      // The next view opens where the user is, which the first says once
+      // it rests at b2's end.
+      await app.until("the first view never said where it rests", (l) =>
+        l.some((e) => e.kind === "transport" && e.beat === "b2"),
+      );
 
       const two = await app.mount("reply-2", await app.call("scene_show"));
       await two.waitForSelector(".reply-empty.over");
@@ -1940,7 +1944,14 @@ export default component({
       await app.call("scene_beat", { replace: "b1", ...dotBeat("a", -5, 4) });
       await app.call("scene_beat", dotBeat("c", 2, 4));
       await app.until("c never ended", (l) => plays(l).includes("ended b3"));
-      await app.page.waitForTimeout(1000);
+      // The first view has had the fix since before b3 played: settled,
+      // it shows no Pause, so it played nothing of it.
+      await settled(one);
+      assert.equal(
+        await one.locator('.transport button[aria-label^="Pause"]').count(),
+        0,
+        "the first reply's view stays quiet",
+      );
       const log = await app.until("settled", () => true);
       // The second view played b3 alone: nothing of the first reply again.
       assert.deepEqual(plays(log), [
@@ -2504,7 +2515,16 @@ for (const [where, open] of [
                   ?.getAttribute("aria-valuemax"),
               ) > 0,
           );
-          await new Promise((r) => setTimeout(r, 2500));
+          // The view decides as its turn arrives: settled, it offers
+          // Play, and nothing of b2 has played.
+          await settled(two);
+          assert.equal(
+            await two
+              .locator('.transport button[aria-label="Play (space)"]')
+              .count(),
+            1,
+            "b2 waits for Play",
+          );
           assert.ok(!(await b.plays()).includes("play b2"), "b2 waits");
           assert.ok(
             Math.abs((await positionOf(two)) - paused) < 0.2,
