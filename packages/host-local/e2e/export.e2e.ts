@@ -29,6 +29,7 @@ import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
+import { settled } from "./settled.ts";
 import { tempDir } from "../test/temp.ts";
 
 /** Speech that says each line as a soft tone, a tenth of a second a character. */
@@ -294,7 +295,7 @@ export default component({
       await page.waitForSelector(".cover .start");
       assert.equal(await page.textContent(".cover-title"), "Gradient descent");
       await page.waitForSelector("svg.stage path", { state: "attached" });
-      await page.waitForTimeout(500);
+      await settled(page);
       await page.screenshot({ path: path.join(out, "export-poster.png") });
       const before = await page.evaluate(
         () => (window as unknown as { started: { count: number } }).started,
@@ -718,10 +719,21 @@ export default component({
           points: { x: number; y: number }[],
         ) =>
           cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+        // A frame between each, as a finger's events come.
         await touch("touchStart", [{ x, y }]);
-        await page.waitForTimeout(40);
+        await page.evaluate(
+          () =>
+            new Promise((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(r)),
+            ),
+        );
         await touch("touchMove", [{ x: x + dx, y }]);
-        await page.waitForTimeout(40);
+        await page.evaluate(
+          () =>
+            new Promise((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(r)),
+            ),
+        );
         await touch(end, []);
       };
       const play = page.locator(".transport button").first();
@@ -948,16 +960,18 @@ export default component({
         await f.waitForFunction(
           () => document.documentElement.dataset.theme === "light",
         );
+        await settled(f);
       }
-      await page.waitForTimeout(400);
+      await settled(page);
       await page.screenshot({ path: path.join(out, "framed-light.png") });
       await page.emulateMedia({ colorScheme: "dark" });
       for (const f of [a, b]) {
         await f.waitForFunction(
           () => document.documentElement.dataset.theme === "dark",
         );
+        await settled(f);
       }
-      await page.waitForTimeout(400);
+      await settled(page);
       await page.screenshot({ path: path.join(out, "framed-dark.png") });
 
       // Captions are on until the person turns them off. Turned off in

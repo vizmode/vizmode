@@ -28,6 +28,7 @@ import { LocalServer } from "../src/server.ts";
 import { exportVideo, findFfmpeg } from "../src/video.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
 import { SCRIPTS_BEAT, SCRIPT_LINES } from "./scripts-story.ts";
+import { settled } from "./settled.ts";
 import { tempDir } from "../test/temp.ts";
 
 const run = promisify(execFile);
@@ -125,7 +126,7 @@ async function captureLines(page: Page, prefix: string): Promise<void> {
     }
     // The caption's own font, where the system has none, comes a moment later.
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(300);
+    await settled(page);
     await page.screenshot({ path: `${prefix}-${name}.png` });
   }
 }
@@ -184,8 +185,11 @@ void suite("text in every script", () => {
 
           // A story in English asks for no script's fonts.
           await page.goto(`${url}/s/english`);
+          // Played and captioned, its text is shaped, which is when a
+          // script's fonts are asked for; the frames after, the requests
+          // have been heard.
           await play(page);
-          await page.waitForTimeout(500);
+          await settled(page);
           assert.deepEqual(scriptFiles(requests), [], engine);
 
           requests.length = 0;
@@ -282,7 +286,7 @@ void suite("text in every script", () => {
         await page.goto(`file://${file}`);
         await page.waitForSelector(".cover .start");
         await page.waitForSelector("svg.stage path", { state: "attached" });
-        await page.waitForTimeout(500);
+        await settled(page);
         await page.screenshot({
           path: path.join(out, `export-${engine}-poster.png`),
         });

@@ -51,6 +51,7 @@ import {
   refused,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 import type { Mount } from "./claude-view.ts";
 import { hostServer, openView } from "./claude-view.ts";
 import { playerShare } from "./story-share.ts";
@@ -357,7 +358,7 @@ void suite(
         const toggle = view.getByRole("switch", {
           name: /Anyone with the link/,
         });
-        const settled = (on: boolean) =>
+        const switchAt = (on: boolean) =>
           view.waitForFunction((want) => {
             const sw = document.querySelector(".share [role=switch]");
             return (
@@ -365,7 +366,7 @@ void suite(
               sw.getAttribute("aria-busy") === "false"
             );
           }, on);
-        await settled(false);
+        await switchAt(false);
         await view.getByText("Off: only you can open it").waitFor();
         assert.equal(await field("Embed").count(), 0);
         assert.equal((await anyone.request(url)).status, 404);
@@ -381,7 +382,7 @@ void suite(
 
         // Shared: anyone with the link may watch, and the embed appears.
         await toggle.click();
-        await settled(true);
+        await switchAt(true);
         await view.getByText("Can watch it, with each turn you add").waitFor();
         assert.equal((await anyone.request(url)).status, 200);
         await filledIn(view, "Embed");
@@ -405,7 +406,7 @@ void suite(
         // Off again: the same address denies everyone else, and there
         // is nothing to embed.
         await toggle.click();
-        await settled(false);
+        await switchAt(false);
         assert.equal((await anyone.request(url)).status, 404);
         assert.equal(await field("Embed").count(), 0);
 
@@ -473,7 +474,7 @@ void suite(
             // The story's one page, which the story's own id led to.
             assert.match(page.url(), /\/story\/[\w-]{22}$/);
             if (shots !== undefined) {
-              await page.waitForTimeout(400);
+              await settled(page);
               // Straight from Chrome: Playwright's own screenshot of the
               // story's page waits on something it never gets, though
               // the page answers and draws.
@@ -724,7 +725,7 @@ void suite(
                 `axe, ${what}`,
               );
               if (shots !== undefined) {
-                await host.waitForTimeout(250);
+                await settled(host);
                 await host.locator("iframe[name=view]").screenshot({
                   path: path.join(shots, `view-${name}-${theme}-${state}.png`),
                 });
@@ -813,7 +814,7 @@ void suite(
               );
             });
             assert.ok(fit, `the card fits, ${what}`);
-            await host.waitForTimeout(300);
+            await settled(host);
             await axe("the sources card");
             if (shots !== undefined) {
               await host.locator("iframe[name=view]").screenshot({

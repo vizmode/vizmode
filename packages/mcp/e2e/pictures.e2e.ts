@@ -53,6 +53,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 
 const siteConfig = new URL(
   "../../site/dist/server/wrangler.json",
@@ -237,7 +238,7 @@ async function playerFrame(page: Page): Promise<Frame> {
 
 async function shot(page: Page, name: string): Promise<void> {
   if (shots !== undefined) {
-    await page.waitForTimeout(500);
+    await settled(page);
     await page.screenshot({ path: path.join(shots, `${name}.png`) });
   }
 }

@@ -32,6 +32,7 @@ import { autoplayPolicy } from "./autoplay.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
 import { SCRIPTS_BEAT, SCRIPT_CHUNKS, SCRIPT_LINES } from "./scripts-story.ts";
 import { stop } from "./stop.ts";
+import { settled } from "./settled.ts";
 import { tempDir } from "../test/temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
@@ -1077,6 +1078,8 @@ void suite("MCP App", () => {
       const view = await app.mount("hostile", shown);
       // It drew, so its code ran, at load and at render.
       await untilDrawn(view, 0);
+      // What the sandbox stops may stop without a sign, so "nothing was
+      // opened" can only be said over a stretch of time.
       await page.waitForTimeout(1500);
       const opened = await page.evaluate(
         () => (window as unknown as { opened: string[] }).opened,
@@ -1124,6 +1127,8 @@ void suite("MCP App", () => {
           }),
       );
       assert.equal(second, "no port");
+      // A call the gate carried would arrive with no sign that it was
+      // sent: "none came" can only be said over a stretch of time.
       await page.waitForTimeout(300);
       assert.deepEqual(
         called.filter((c) => c.includes("math-0000000000000099")),
@@ -1815,10 +1820,10 @@ export default component({
       await app.until("c never started", (log) =>
         plays(log).includes("play b3"),
       );
-      await page.waitForTimeout(1500);
+      await settled(one);
       await frameOne.screenshot({ path: app.shot("reply-playing-dark.png") });
       await app.theme("reply-1", "light");
-      await page.waitForTimeout(300);
+      await settled(one);
       await frameOne.screenshot({ path: app.shot("reply-playing-light.png") });
       await app.theme("reply-1", "dark");
 
@@ -2472,7 +2477,15 @@ for (const [where, open] of [
           await one.waitForSelector(
             '.transport button[aria-label="Pause (space)"]',
           );
-          await one.waitForTimeout(1500);
+          // Paused well into the turn.
+          await one.waitForFunction(
+            () =>
+              Number(
+                document
+                  .querySelector(".scrubber [role=slider]")
+                  ?.getAttribute("aria-valuenow"),
+              ) > 0.6,
+          );
           await pressPlay(one);
           await one.waitForSelector(
             '.transport button[aria-label="Play (space)"]',
@@ -2699,7 +2712,7 @@ async function scriptsInTheView(
   for (const [name, line] of Object.entries(SCRIPT_LINES)) {
     await untilCaption(scripts, line);
     await scripts.evaluate(() => document.fonts.ready);
-    await scripts.waitForTimeout(300);
+    await settled(scripts);
     await scripts.locator("body").screenshot({ path: shot(name) });
   }
   const lines = await b.chunks();

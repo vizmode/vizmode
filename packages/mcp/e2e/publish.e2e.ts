@@ -62,6 +62,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 import { openStoryShare } from "./story-share.ts";
 
 const siteConfig = new URL(
@@ -153,7 +154,7 @@ async function openShare(page: Page): Promise<void> {
 
 async function shot(page: Page, name: string): Promise<void> {
   if (shots !== undefined) {
-    await page.waitForTimeout(400);
+    await settled(page);
     await page.screenshot({ path: path.join(shots, `${name}.png`) });
   }
 }
@@ -521,7 +522,7 @@ void suite(
             const errors: string[] = [];
             tab.on("pageerror", (e) => errors.push(e.message));
             const look = async (name: string) => {
-              await tab.waitForTimeout(450);
+              await settled(tab);
               const found = await audit(tab);
               assert.deepEqual(found, [], `${name}: ${JSON.stringify(found)}`);
               if (shots !== undefined) {
@@ -615,15 +616,15 @@ void suite(
             // Escape closes the dialog alone, back on what opened it. Pressed
             // as a person would, not within a few milliseconds of its
             // opening: Radix moves Escape from the sheet to the dialog a
-            // render after the dialog mounts.
-            await tab.waitForTimeout(250);
+            // render after the dialog mounts: its frames drawn first.
+            await settled(tab);
             await tab.keyboard.press("Escape");
             await details.waitFor({ state: "hidden" });
             assert.equal(
               await focused("Add a description"),
               "Add a description",
             );
-            await tab.waitForTimeout(400);
+            await settled(tab);
             assert.ok(await sheet.isVisible(), "the sheet stays open");
 
             await add.click();

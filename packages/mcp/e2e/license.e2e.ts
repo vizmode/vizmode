@@ -44,6 +44,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 import { openStoryShare } from "./story-share.ts";
 import { tempDirSync } from "../../host-local/test/temp.ts";
 
@@ -132,7 +133,7 @@ async function openShare(page: Page): Promise<void> {
 
 async function shot(page: Page, name: string): Promise<void> {
   if (shots !== undefined) {
-    await page.waitForTimeout(400);
+    await settled(page);
     await page.screenshot({ path: path.join(shots, `${name}.png`) });
   }
 }

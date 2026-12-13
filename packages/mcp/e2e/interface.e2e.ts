@@ -75,6 +75,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 import { readChangelog } from "./changelog.ts";
 import { openStoryShare } from "./story-share.ts";
 import { awake } from "./island.ts";
@@ -166,39 +167,11 @@ async function listening(): Promise<{ server: http.Server; origin: string }> {
 
 /** Waits for a surface's animation to settle. */
 /**
- * A surface at rest before it is audited or shot: a moment for what a
- * press set off to begin, then every animation and transition that
- * ends, in the page and its frames, at its end. axe reads a dialog's
- * button mid-fade as a color it never stays (seen on GitHub's runner,
- * three audits at once); one that never ends, a spinner, isn't waited
- * for.
+ * A surface at rest before it is audited or shot (settled.ts): axe read
+ * a dialog's button mid-fade as a color it never stays, on GitHub's
+ * runner with three audits at once.
  */
-const settle = async (page: Page) => {
-  await page.waitForTimeout(450);
-  for (const frame of page.frames()) {
-    await frame
-      .evaluate(async () => {
-        const ending = () =>
-          document
-            .getAnimations()
-            .filter(
-              (a) =>
-                a.playState === "running" &&
-                Number.isFinite(
-                  Number(a.effect?.getComputedTiming().endTime ?? Infinity),
-                ),
-            );
-        // What ends may start another, a sheet then its contents.
-        for (let round = 0; round < 5 && ending().length > 0; round++) {
-          await Promise.all(ending().map((a) => a.finished.catch(() => null)));
-        }
-        await new Promise((r) =>
-          requestAnimationFrame(() => requestAnimationFrame(r)),
-        );
-      })
-      .catch(() => undefined);
-  }
-};
+const settle = (page: Page) => settled(page);
 
 const AUDIT = "axe finds nothing on any page or surface";
 

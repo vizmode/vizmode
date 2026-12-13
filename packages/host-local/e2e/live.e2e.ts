@@ -41,6 +41,7 @@ import { FAKE_KEY, fakeTiming, fakeVoice } from "./fake-voice.ts";
 import * as Launch from "./launch.ts";
 import { PRELOAD, refused, serverEnv, watch } from "./offline.ts";
 import { press as pressKey } from "./press.ts";
+import { settled } from "./settled.ts";
 import { stop } from "./stop.ts";
 import { tempDir } from "../test/temp.ts";
 
@@ -712,8 +713,15 @@ void suite("live loop", () => {
       await page.waitForFunction(
         () => document.querySelectorAll("svg.stage path").length > 0,
       );
-      await page.waitForTimeout(1500);
-      // Claude adds the next turn while the viewer is still playing the first.
+      // Claude adds the next turn while the viewer is still playing the
+      // first: once it has said it plays b1, whose line takes a while.
+      const playing = await eventually(events, (log) =>
+        log.some((e) => e.kind === "play" && e.beat === "b1"),
+      );
+      assert.ok(
+        playing.some((e) => e.kind === "play" && e.beat === "b1"),
+        `b1 never played: ${JSON.stringify(playing)}`,
+      );
       await client.callTool({
         name: "scene_beat",
         arguments: {
@@ -827,7 +835,7 @@ void suite("live loop", () => {
       await page.waitForFunction(
         () => document.documentElement.dataset.theme === "light",
       );
-      await page.waitForTimeout(400);
+      await settled(page);
       await page.screenshot({ path: path.join(shots, "follow-light.png") });
 
       // Direct manipulation: the point on the curve is the control.
@@ -879,8 +887,10 @@ void suite("live loop", () => {
       await page.mouse.down();
       await page.mouse.move(cx + 160, cy - 200, { steps: 8 });
       await page.mouse.up();
-      await page.waitForTimeout(150);
-      const value = Number(await handle.getAttribute("aria-valuenow"));
+      const value = await eventually(
+        async () => Number(await handle.getAttribute("aria-valuenow")),
+        (v) => v > 1,
+      );
       assert.ok(value > 1, `dragging right raised a (${value})`);
       const after = (await handle.boundingBox())!;
       assert.ok(after.y < before.y - 40, "the point rode up the parabola");
@@ -1118,8 +1128,6 @@ export default component({
         first,
         { timeout: STATE_MS },
       );
-      await page.waitForTimeout(1000);
-      assert.equal((await plays("b1")).length, 1, "b1 did not play again");
       const fixed = await drawing();
       assert.notEqual(fixed, first, "the dot moved");
       const items = await chapters();
@@ -1141,6 +1149,9 @@ export default component({
         "b2 never played",
         async () => (await plays("b2")).length > 0,
       );
+      // The view says what it plays in order, so a replay of b1 after
+      // its fix would have come before b2's play: none did.
+      assert.equal((await plays("b1")).length, 1, "b1 did not play again");
       const removed = await client.callTool({
         name: "scene_beat",
         arguments: { remove: "b2" },
@@ -1471,7 +1482,16 @@ export default component({
         null,
         { timeout: STATE_MS },
       );
-      await page.waitForTimeout(1500);
+      // A reload is decided as a turn loads, before it is drawn, and
+      // marked in sessionStorage before the page goes: drawn, unmarked,
+      // the page stays.
+      assert.equal(
+        await page.evaluate(() =>
+          sessionStorage.getItem("vizmode-reloaded-for"),
+        ),
+        null,
+        "no reload for a build difference alone",
+      );
       assert.equal(loads, 1, "no reload for a build difference alone");
       assert.equal(await page.locator(".bar-notice").count(), 0);
 
@@ -1606,6 +1626,9 @@ export default component({
     voice.hold();
     try {
       const page = await browser.newPage();
+      // The page's clock is the test's to move: the waits below are
+      // the player's timers run forward, not time slept out.
+      await page.clock.install();
       await page.goto(live.url);
       await live.beat({
         script: [
@@ -1615,7 +1638,7 @@ export default component({
       });
       await untilOnItsWay(page, live.events);
       // Past the 4 s the player once gave up after, and past 9: waiting.
-      await page.waitForTimeout(9500);
+      await page.clock.fastForward(9500);
       assert.deepEqual(plays(await live.events()), [], "still waiting");
       assert.equal(await statusOf(page), ON_ITS_WAY);
       const released = Date.now();
@@ -1707,6 +1730,9 @@ export default component({
     voice.refusing = true;
     try {
       const page = await browser.newPage();
+      // The page's clock is the test's to move: the waits below are
+      // the player's timers run forward, not time slept out.
+      await page.clock.install();
       await page.goto(live.url);
       await live.beat({
         script: [
@@ -1715,7 +1741,7 @@ export default component({
         ],
       });
       await untilOnItsWay(page, live.events);
-      await page.waitForTimeout(6000);
+      await page.clock.fastForward(6000);
       assert.deepEqual(plays(await live.events()), [], "still waiting");
       const refused = Date.now();
       voice.release();
@@ -1817,6 +1843,9 @@ export default component({
     voice.hold();
     try {
       const page = await browser.newPage();
+      // The page's clock is the test's to move: the wait below is the
+      // player's timers run forward, not time slept out.
+      await page.clock.install();
       // The page's live socket, which the test closes from the server's
       // side as a network drop would.
       const sockets: { close(): Promise<void> }[] = [];
@@ -1832,7 +1861,7 @@ export default component({
         ],
       });
       await untilOnItsWay(page, live.events);
-      await page.waitForTimeout(1000);
+      await page.clock.fastForward(1000);
       assert.deepEqual(plays(await live.events()), [], "waiting");
       const lostAt = Date.now();
       for (const s of sockets.splice(0)) {
@@ -1865,6 +1894,9 @@ export default component({
         .map((e) => `${e.kind} ${e.beat}`);
     try {
       const page = await browser.newPage();
+      // The page's clock is the test's to move: the wait below is the
+      // player's timers run forward, not time slept out.
+      await page.clock.install();
       await page.goto(live.url);
       await live.beat({
         script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
@@ -1897,7 +1929,7 @@ export default component({
         '.transport button[aria-label="Play (space)"]',
         { timeout: 3000 },
       );
-      await page.waitForTimeout(1000);
+      await page.clock.fastForward(1000);
       assert.ok(!plays(await live.events()).includes("play b2"), "b2 waits");
       await page.click('.transport button[aria-label="Play (space)"]');
       const log = await live.until("b2 never ended", (l) =>
@@ -1998,7 +2030,9 @@ export default component({
       await fresh.evaluate(() => new Promise((r) => setTimeout(r, 0)));
       await fresh.mouse.click(200, 200);
       await fresh.waitForSelector(".vm-menu", { state: "detached" });
-      await fresh.waitForTimeout(300);
+      // The click is handled as it lands; a pause would show by the
+      // frames after.
+      await settled(fresh);
       assert.ok(
         await fresh.$('.transport button[aria-label^="Pause"]'),
         "still playing after the click that closed the menu",
@@ -2249,6 +2283,9 @@ export default component({
         Number(await thumb.getAttribute("aria-valuenow"));
       const text = async () =>
         (await thumb.getAttribute("aria-valuetext")) ?? "";
+      /** The scrubber's value once it is within `within` of `target`. */
+      const near = (target: number, within: number) =>
+        eventually(value, (v) => Math.abs(v - target) < within);
       assert.equal(await value(), total, "at rest at the story's end");
       assert.match(await text(), /turn 3 of 3$/);
       const [b2, b3] = ticks.map((t) => t.at * total) as [number, number];
@@ -2262,19 +2299,16 @@ export default component({
       await page.mouse.move(x(total * 0.02), y);
       await page.mouse.down();
       await page.mouse.move(x(b2) + 5, y, { steps: 4 });
-      await page.waitForTimeout(150);
-      assert.ok(Math.abs((await value()) - b2) < 0.02, "snapped to b2");
+      assert.ok(Math.abs((await near(b2, 0.02)) - b2) < 0.02, "snapped to b2");
       await page.mouse.move(x(b2) + 40, y, { steps: 2 });
-      await page.waitForTimeout(150);
-      const away = await value();
+      const away = await near(b2 + 40 * perPixel, 3 * perPixel);
       assert.ok(
         Math.abs(away - (b2 + 40 * perPixel)) < 3 * perPixel,
         `away from a boundary it does not snap (${away})`,
       );
       await page.keyboard.down("Shift");
       await page.mouse.move(x(b2) + 5, y, { steps: 2 });
-      await page.waitForTimeout(150);
-      const free = await value();
+      const free = await near(b2 + 5 * perPixel, 2 * perPixel);
       assert.ok(
         Math.abs(free - (b2 + 5 * perPixel)) < 2 * perPixel,
         `with Shift it scrubs freely (${free})`,
@@ -2289,15 +2323,21 @@ export default component({
       // The keys step by turns, and with Shift by a second.
       await thumb.focus();
       await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(150);
-      assert.ok(Math.abs((await value()) - b3) < 0.02, "on to b3's start");
+      assert.ok(
+        Math.abs((await near(b3, 0.02)) - b3) < 0.02,
+        "on to b3's start",
+      );
       assert.match(await text(), /turn 3 of 3$/);
       await page.keyboard.press("ArrowLeft");
-      await page.waitForTimeout(150);
-      assert.ok(Math.abs((await value()) - b2) < 0.02, "back to b2's start");
+      assert.ok(
+        Math.abs((await near(b2, 0.02)) - b2) < 0.02,
+        "back to b2's start",
+      );
       await page.keyboard.press("Shift+ArrowRight");
-      await page.waitForTimeout(150);
-      assert.ok(Math.abs((await value()) - (b2 + 1)) < 0.05, "a second on");
+      assert.ok(
+        Math.abs((await near(b2 + 1, 0.05)) - (b2 + 1)) < 0.05,
+        "a second on",
+      );
 
       // Play goes on from there through the rest of the story.
       const pressed = new Date().toISOString();
@@ -2406,12 +2446,17 @@ export default component({
       await page.mouse.move(x(10), y);
       await page.mouse.down();
       await page.mouse.move(x(2), y, { steps: 6 });
-      await page.waitForTimeout(150);
       await page.mouse.up();
-      await page.waitForTimeout(200);
-      assert.ok(Math.abs((await since()) - 2) <= 0.1, `at ${await since()}`);
-      assert.match(await turn(), /turn 1 of 2$/);
-      assert.match(await words(), /first scene/);
+      const at = await eventually(since, (v) => Math.abs(v - 2) <= 0.1);
+      assert.ok(Math.abs(at - 2) <= 0.1, `at ${at}`);
+      assert.match(
+        await eventually(turn, (t) => /turn 1 of 2$/.test(t)),
+        /turn 1 of 2$/,
+      );
+      assert.match(
+        await eventually(words, (w) => /first scene/.test(w)),
+        /first scene/,
+      );
 
       await live.until("the move was never reported", (log) =>
         log.some(
@@ -2425,14 +2470,18 @@ export default component({
       // The keys move it too: End is the end of its stretch, in scene two.
       await dial.focus();
       await page.keyboard.press("End");
-      await page.waitForTimeout(200);
-      assert.equal(await since(), 10);
-      assert.match(await turn(), /turn 2 of 2$/);
+      assert.equal(await eventually(since, (v) => v === 10), 10);
+      assert.match(
+        await eventually(turn, (t) => /turn 2 of 2$/.test(t)),
+        /turn 2 of 2$/,
+      );
 
       await page.keyboard.press("Home");
-      await page.waitForTimeout(200);
-      assert.equal(await since(), 0);
-      assert.match(await turn(), /turn 1 of 2$/);
+      assert.equal(await eventually(since, (v) => v === 0), 0);
+      assert.match(
+        await eventually(turn, (t) => /turn 1 of 2$/.test(t)),
+        /turn 1 of 2$/,
+      );
       await page.screenshot({
         path: path.join(
           process.env.VIZMODE_E2E_OUT ?? live.home,
@@ -2563,7 +2612,12 @@ export default component({
         log.some((e) => e.kind === "play" && e.beat === "b1"),
       );
       await page.waitForSelector('.transport button[aria-label^="Pause"]');
-      await page.waitForTimeout(1000);
+      // Its narration under way in the first context.
+      await page.waitForFunction(
+        () => (window as unknown as { started: number[] }).started.length > 0,
+        null,
+        { timeout: STATE_MS },
+      );
 
       // The output is taken away, as when the machine sleeps.
       await page.evaluate(() =>
@@ -2771,7 +2825,9 @@ export default component({
       await live.beat(beat);
       // Nothing sounds until the page has had a click.
       await page.waitForSelector(".start", { timeout: STATE_MS });
-      await page.waitForTimeout(500);
+      // Held for the click: the view has decided, and a frame after it
+      // nothing has started.
+      await settled(page);
       const started = () =>
         page.evaluate(
           () =>
@@ -2964,8 +3020,7 @@ export default component({
 
       // It drains by itself while the turn plays.
       const first = await admiration();
-      await page.waitForTimeout(1000);
-      const drained = await admiration();
+      const drained = await eventually(admiration, (v) => v < first - 0.05);
       assert.ok(
         drained < first - 0.05,
         `admiration drained: ${first} → ${drained}`,
@@ -3068,7 +3123,7 @@ export default component({
         () => document.documentElement.dataset.theme === "light",
       );
       await praise.hover();
-      await page.waitForTimeout(300);
+      await settled(page);
       await page.screenshot({ path: path.join(shots, "interact-light.png") });
       assert.deepEqual(errors, []);
     } finally {
@@ -3410,7 +3465,7 @@ export default component({
       const before = (await heard()).length;
       await key("kb: play E4").click();
       await key("clock: play G4").click();
-      await page.waitForTimeout(100);
+      await eventually(heard, (h) => h.length >= before + 2);
       assert.deepEqual(await notesSince(before), [64, 67], "E4, then G4");
       assert.ok(await playing(), "still playing after the keys");
       await live.until("the keys never reached the log", (log) =>
@@ -3425,7 +3480,7 @@ export default component({
       const held = (await heard()).length;
       await page.mouse.move(fs4.x + fs4.width / 2, fs4.y + 8);
       await page.mouse.down();
-      await page.waitForTimeout(150);
+      await page.waitForSelector(".scene-control.key.down");
       assert.equal(
         await page.evaluate(
           () => document.querySelector(".scene-control.key.down")?.ariaLabel,
@@ -3441,7 +3496,7 @@ export default component({
       await key("kb: play F#4").focus();
       await page.keyboard.press("ArrowRight");
       await page.keyboard.press("Enter");
-      await page.waitForTimeout(100);
+      await eventually(heard, (h) => h.length >= walked + 1);
       assert.deepEqual(await notesSince(walked), [67], "G4");
       assert.equal(
         await page.locator(".scene-control.key[tabindex='0']").count(),
@@ -3453,7 +3508,7 @@ export default component({
       const landed = (await heard()).length;
       await page.locator('.scene-control[role="slider"]').focus();
       await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(300);
+      await eventually(heard, (h) => h.length >= landed + 3);
       assert.deepEqual(
         (await notesSince(landed)).toSorted((a, b) => a - b),
         [67, 71, 74],
@@ -3591,7 +3646,12 @@ export default component({
       // its value from the frame drawn since the last.
       for (let i = 0; i < 5; i++) {
         await page.keyboard.press("ArrowRight");
-        await page.waitForTimeout(80);
+        await page.evaluate(
+          () =>
+            new Promise((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(r)),
+            ),
+        );
       }
       // Its value is the frame's, and the tone follows it at the next.
       const moved = await eventually(tones, (now) => {

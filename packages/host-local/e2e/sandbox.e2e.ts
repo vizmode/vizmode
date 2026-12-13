@@ -37,6 +37,7 @@ import { loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { launchChromium } from "./launch.ts";
 import { tempDir, tempDirSync } from "../test/temp.ts";
+import { settled } from "./settled.ts";
 
 const viewer = fileURLToPath(new URL("../../viewer/", import.meta.url));
 
@@ -419,6 +420,8 @@ setTimeout(() => fetch("/away-asked"), 300);
     const direct = await frame.evaluate<Record<string, string>>(
       `(${ATTEMPTS})(globalThis)`,
     );
+    // A form or navigation the sandbox stops may stop without a sign,
+    // so "nothing arrived" can only be said over a stretch of time.
     await tab.waitForTimeout(800);
     assert.match(direct["cookie"] ?? "", /^refused /, "the frame: cookie");
     assert.match(
@@ -507,6 +510,8 @@ setTimeout(() => fetch("/away-asked"), 300);
     for (const what of ["cookie", "authorize", "parent"]) {
       assert.match(direct[what] ?? "", /^refused /, `the frame: ${what}`);
     }
+    // A form or navigation the sandbox stops may stop without a sign,
+    // so "nothing arrived" can only be said over a stretch of time.
     await tab.waitForTimeout(800);
     assert.ok(
       tab.url().endsWith("/gallery/probe"),
@@ -567,6 +572,9 @@ setTimeout(() => fetch("/away-asked"), 300);
     chunkMisses.length = 0;
     down.clear();
     down.add("math");
+    // The page's clock is the test's to move: the wait for a try of its
+    // own below runs the page's timers forward, not time slept out.
+    await tab.clock.install();
     try {
       await tab.goto(`${origin}/gallery/formula?broken`);
       const frame = await playerOf(tab);
@@ -592,7 +600,8 @@ setTimeout(() => fetch("/away-asked"), 300);
       });
       // No clock tries again: past the 10 s after which MathJax was
       // once tried again by itself, nothing more was asked.
-      await tab.waitForTimeout(11_000);
+      await tab.clock.fastForward(11_000);
+      await settled(tab);
       assert.equal(misses().length, asked, "no try of its own");
       assert.equal(await status.count(), 1, "still said");
       // Back, and Play pressed: a real need, so it is tried again, and
@@ -619,6 +628,8 @@ setTimeout(() => fetch("/away-asked"), 300);
     chunkMisses.length = 0;
     down.clear();
     down.add("fonts");
+    // The page's clock is the test's to move, as above.
+    await tab.clock.install();
     try {
       await tab.goto(`${origin}/gallery/formula?broken`);
       const frame = await playerOf(tab);
@@ -633,7 +644,8 @@ setTimeout(() => fetch("/away-asked"), 300);
         path: path.join(out, "sandboxed-fonts-failed.png"),
       });
       // Past the 4 s in which the fonts were once tried twice more.
-      await tab.waitForTimeout(6_000);
+      await tab.clock.fastForward(6_000);
+      await settled(tab);
       assert.equal(misses().length, asked, "no try of its own");
       assert.equal(await status.count(), 1, "still said");
       // Back, and the view pressed: the story opens and draws.
@@ -711,6 +723,8 @@ setTimeout(() => fetch("/away-asked"), 300);
     );
     assert.match(said["cookie"] ?? "", /^refused /, "cookie");
     assert.match(said["authorize"] ?? "", /^refused /, "authorize");
+    // A form or navigation the sandbox stops may stop without a sign,
+    // so "nothing arrived" can only be said over a stretch of time.
     await tab.waitForTimeout(800);
     assert.ok(
       tab.url().includes("/viewer/frame.html"),
@@ -764,6 +778,8 @@ setTimeout(() => fetch("/away-asked"), 300);
     for (const what of ["cookie", "authorize", "parent", "top"]) {
       assert.match(direct[what] ?? "", /^refused /, `the frame: ${what}`);
     }
+    // A form or navigation the sandbox stops may stop without a sign,
+    // so "nothing arrived" can only be said over a stretch of time.
     await tab.waitForTimeout(800);
     assert.ok(
       tab.url().startsWith(`${elsewhere}/elsewhere`),

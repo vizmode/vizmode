@@ -58,6 +58,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 import { tempDir } from "../../host-local/test/temp.ts";
 
 const siteConfig = new URL(
@@ -171,7 +172,7 @@ async function contextFor(
 
 async function shot(page: Page, name: string, full = true): Promise<void> {
   if (shots !== undefined) {
-    await page.waitForTimeout(500);
+    await settled(page);
     await page.screenshot({
       path: path.join(shots, `${name}.png`),
       fullPage: full,
@@ -607,6 +608,9 @@ void suite(
         for (const scheme of ["dark", "light"] as const) {
           const context = await contextFor(chrome, width, scheme);
           const tab = await context.newPage();
+          // The page's clock is the test's to move: "nothing counts
+          // down" below runs the page's timers forward, not time slept.
+          await tab.clock.install();
           await tab.goto(`${SITE}/story/${pages[2]}`);
           const frame = tab.frameLocator(".player iframe");
           await pressPlay(tab);
@@ -625,7 +629,8 @@ void suite(
             `Up next · 4 of ${count}`,
           );
           // Nothing counts down: it is still there a while later.
-          await tab.waitForTimeout(1500);
+          await tab.clock.fastForward(15_000);
+          await settled(tab);
           assert.ok(await frame.locator(".up-next-play").isVisible());
           await shot(tab, `up-next-long-${width}-${scheme}`, false);
           // Replay plays it again from its start, and Up next goes.
@@ -795,6 +800,9 @@ void suite(
         for (const scheme of ["dark", "light"] as const) {
           const context = await contextFor(chrome, width, scheme);
           const tab = await context.newPage();
+          // The page's clock is the test's to move: "nothing counts
+          // down" below runs the page's timers forward, not time slept.
+          await tab.clock.install();
           await tab.goto(`${SITE}/story/${one.page}`);
           const frame = tab.frameLocator(".player iframe");
           await pressPlay(tab);
@@ -808,7 +816,8 @@ void suite(
             "Lesson four",
           );
           // Nothing counts down: it is still there a while later.
-          await tab.waitForTimeout(2000);
+          await tab.clock.fastForward(15_000);
+          await settled(tab);
           const next = frame.locator(".up-next-play");
           assert.ok(await next.isVisible());
           await shot(tab, `up-next-${width}-${scheme}`, false);

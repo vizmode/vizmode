@@ -37,6 +37,7 @@ import type { SeriesOutcome } from "@vizmode/site/series";
 import { Browser } from "../../auth/test/browser.ts";
 import type { Fetch } from "../../auth/test/browser.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 import { audit } from "../test/axe.ts";
 import type { Stack } from "../test/stack.ts";
 import {
@@ -424,8 +425,9 @@ void suite(
 
       // Framed by another site: refused, but for the embed page.
       const framedOk = async (path: string) => {
+        // Loaded, with its frames: refused or not, the frame is there.
         await page.goto(`${ELSEWHERE}${path}`);
-        await page.waitForTimeout(500);
+        await settled(page);
         const frame = page.frames().find((f) => f.url().startsWith(SITE));
         if (frame === undefined) {
           return false;
@@ -1160,7 +1162,10 @@ void suite(
                   { timeout: 10_000 },
                 );
               }
-              await page.waitForTimeout(200);
+              // A violation is reported as an event queued as it
+              // happens: once the page and its frames have settled,
+              // every one so far has been heard.
+              await settled(page);
               const reported = await page.evaluate(
                 () => (globalThis as unknown as { __csp: string[] }).__csp,
               );

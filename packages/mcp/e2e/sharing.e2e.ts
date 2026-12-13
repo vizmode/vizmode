@@ -41,6 +41,7 @@ import {
   viewPage,
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 import { openStoryShare, playerShare } from "./story-share.ts";
 import { holdVideos } from "./videos.ts";
 
@@ -1180,7 +1181,8 @@ void suite(
           .locator(".transport button")
           .first()
           .waitFor({ timeout: 15_000 });
-        await tab.waitForTimeout(500);
+        // The bar drawn whole, its buttons with it.
+        await settled(tab);
         assert.equal(
           await embedded
             .locator('.transport button[aria-label="Fullscreen"]')

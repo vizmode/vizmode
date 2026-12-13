@@ -54,6 +54,7 @@ import { createTestHarness } from "wrangler";
 import type { TestHarness } from "wrangler";
 import type { Browser, Fetch } from "../../auth/test/browser.ts";
 import { launchChromium } from "../../host-local/e2e/launch.ts";
+import { settled } from "../../host-local/e2e/settled.ts";
 import { runReview } from "../scripts/review.ts";
 import { audit } from "../test/axe.ts";
 import { narrated, recordNarration, replay, seed } from "../test/narration.ts";
@@ -227,7 +228,7 @@ void suite(
 
     const shot = async (page: Page, setting: Setting, name: string) => {
       if (shots !== undefined) {
-        await page.waitForTimeout(400);
+        await settled(page);
         await page.screenshot({
           path: path.join(shots, `${name}-${setting.name}.png`),
           fullPage: false,
