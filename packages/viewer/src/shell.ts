@@ -42,7 +42,7 @@ import { SIGNIN_META, SITE_META, SANDBOX_META, siteOf } from "./share.ts";
 import type { Source } from "./source.ts";
 import { startViewer } from "./viewer.ts";
 import type { FullscreenHost } from "./fullscreen.ts";
-import { inChatFullscreen } from "./fullscreen.ts";
+import { hostOffersFullscreen, inChatFullscreen } from "./fullscreen.ts";
 import {
   paramsOf,
   parts,
@@ -120,25 +120,42 @@ function displayMode(): McpUiDisplayMode | undefined {
 }
 
 /**
+ * Whether the host answered a request for fullscreen with another mode
+ * (or refused it): from a host that lists no display modes, its word
+ * that it has none (fullscreen.ts's hostOffersFullscreen).
+ */
+let fullscreenRefused = false;
+
+/**
  * The host's fullscreen, as its display modes, which the view prefers
- * to the browser's own (fullscreen.ts's inChatFullscreen): offered only
- * where the host says it has one (`availableDisplayModes`), and as the
- * host answers, never as asked.
+ * to the browser's own (fullscreen.ts's inChatFullscreen): offered where
+ * the host lists it (`availableDisplayModes`), or lists no modes and
+ * hasn't yet refused it, and shown as the host answers, never as asked.
  */
 const hostFullscreen: FullscreenHost = {
   active: () => displayMode() === "fullscreen",
   available: () =>
-    displayMode() === "fullscreen" ||
-    app.getHostContext()?.availableDisplayModes?.includes("fullscreen") ===
-      true,
+    hostOffersFullscreen({
+      mode: displayMode(),
+      modes: app.getHostContext()?.availableDisplayModes,
+      refused: fullscreenRefused,
+    }),
   toggle: () => {
     const mode = displayMode() === "fullscreen" ? "inline" : "fullscreen";
     app.requestDisplayMode({ mode }).then(
       (result) => {
         answered = result.mode;
+        if (mode === "fullscreen" && result.mode !== "fullscreen") {
+          fullscreenRefused = true;
+        }
         changed();
       },
-      () => undefined,
+      () => {
+        if (mode === "fullscreen") {
+          fullscreenRefused = true;
+          changed();
+        }
+      },
     );
   },
   onChange: (callback) => contextChanged.push(callback),

@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { APP_MIME_TYPE, clientViews } from "../src/tools.ts";
+import { APP_MIME_TYPE, appsSdkHost, clientViews } from "../src/tools.ts";
 
 void suite("clientViews", () => {
   void test("a client that advertises the view's type shows views", () => {
@@ -35,5 +35,25 @@ void suite("clientViews", () => {
     assert.equal(clientViews(undefined, "claude.ai"), true);
     assert.equal(clientViews(undefined, "Claude Desktop"), true);
     assert.equal(clientViews(undefined, "Anthropic/ClaudeAI"), true);
+  });
+});
+
+void suite("appsSdkHost", () => {
+  void test("a request carrying the Apps SDK's client fields comes from a host that renders widgets, as Microsoft 365 Copilot", () => {
+    assert.equal(
+      appsSdkHost({ "openai/userAgent": "Microsoft 365 Copilot" }),
+      true,
+    );
+    assert.equal(appsSdkHost({ "openai/locale": "en-US" }), true);
+  });
+
+  void test("one without them, or with them empty of a value, says nothing", () => {
+    assert.equal(appsSdkHost(undefined), false);
+    assert.equal(appsSdkHost({}), false);
+    assert.equal(appsSdkHost({ "openai/userAgent": 7 }), false);
+    assert.equal(
+      appsSdkHost({ "io.modelcontextprotocol/clientCapabilities": {} }),
+      false,
+    );
   });
 });

@@ -48,6 +48,7 @@ import {
   MAX_ARGUMENTS,
   MAX_IMAGE_BYTES,
   PICTURE_TOOL,
+  appsSdkHost,
   clientViews,
 } from "@vizmode/core/hosted";
 import type { Env } from "./cloudflare.ts";
@@ -943,11 +944,17 @@ function advertised(message: RpcMessage | undefined): string {
     message?.method === "initialize"
       ? params?.capabilities
       : params?._meta?.["io.modelcontextprotocol/clientCapabilities"];
+  // The OpenAI Apps SDK's client fields, as Microsoft 365 Copilot sends
+  // them: whether they came, and the user agent's first words.
+  const agent = params?._meta?.["openai/userAgent"];
+  const sdk = appsSdkHost(params?._meta)
+    ? ` apps-sdk ${typeof agent === "string" ? JSON.stringify(agent.slice(0, 80)) : "yes"}`
+    : "";
   if (caps === null || typeof caps !== "object") {
-    return "caps -";
+    return `caps -${sdk}`;
   }
   const ui = getUiCapability(caps);
-  return `caps ${Object.keys(caps).join(",") || "none"} ui ${ui === undefined ? "-" : JSON.stringify(ui).slice(0, 120)}`;
+  return `caps ${Object.keys(caps).join(",") || "none"} ui ${ui === undefined ? "-" : JSON.stringify(ui).slice(0, 120)}${sdk}`;
 }
 
 function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
@@ -958,12 +965,20 @@ function viewsSaid(message: RpcMessage | undefined): boolean | undefined {
       }
     | undefined;
   if (message?.method === "initialize") {
-    return clientViews(
-      getUiCapability(params?.capabilities ?? {}),
-      clientSaid(message),
+    return (
+      appsSdkHost(params?._meta) ||
+      clientViews(
+        getUiCapability(params?.capabilities ?? {}),
+        clientSaid(message),
+      )
     );
   }
   const meta = params?._meta;
+  // A host of the OpenAI Apps SDK's widgets, as Microsoft 365 Copilot,
+  // which says so by the fields it sends rather than a capability.
+  if (appsSdkHost(meta)) {
+    return true;
+  }
   const caps = meta?.["io.modelcontextprotocol/clientCapabilities"];
   const info = meta?.["io.modelcontextprotocol/clientInfo"];
   if (caps === undefined && info === undefined) {

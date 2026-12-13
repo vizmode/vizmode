@@ -45,6 +45,29 @@ export function fullscreenButton(
 }
 
 /**
+ * Whether a host offers its own fullscreen (shell.ts), from what it
+ * says: fullscreen now; fullscreen among the display modes it lists; or,
+ * from a host that lists none, until it answers a request for fullscreen
+ * with another mode. Microsoft 365 Copilot shows a view fullscreen when
+ * asked but lists no display modes (its MCP Apps support table, which
+ * marks `availableDisplayModes` unsupported), so a host that says
+ * nothing is taken at its first answer rather than assumed to have none.
+ */
+export function hostOffersFullscreen(o: {
+  /** The mode the host shows the view in now, as it last said. */
+  readonly mode: string | undefined;
+  /** The display modes the host listed; undefined where it listed none. */
+  readonly modes: readonly string[] | undefined;
+  /** Whether it answered a request for fullscreen with another mode. */
+  readonly refused: boolean;
+}): boolean {
+  if (o.mode === "fullscreen") {
+    return true;
+  }
+  return o.modes === undefined ? !o.refused : o.modes.includes("fullscreen");
+}
+
+/**
  * Fullscreen for the in-chat view (shell.ts): the host's own display
  * mode wherever the host offers it (`host.available()`), as Claude's
  * fullscreen, which keeps the conversation's message box, the native

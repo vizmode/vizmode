@@ -190,6 +190,25 @@ export function clientViews(
   return ui !== undefined || (name !== undefined && RENDERS_VIEWS.test(name));
 }
 
+/**
+ * Whether a request's metadata says it comes from a host that renders
+ * widgets as the OpenAI Apps SDK defines them, by the client-provided
+ * fields such hosts send: Microsoft 365 Copilot's MCP Apps support table
+ * lists `_meta["openai/userAgent"]` and `_meta["openai/locale"]` as sent,
+ * and renders a tool's `_meta.ui.resourceUri` view, but its docs don't
+ * say it advertises the MCP Apps capability clientViews reads.
+ */
+export function appsSdkHost(meta: unknown): boolean {
+  if (meta === null || typeof meta !== "object") {
+    return false;
+  }
+  const m = meta as Record<string, unknown>;
+  return (
+    typeof m["openai/userAgent"] === "string" ||
+    typeof m["openai/locale"] === "string"
+  );
+}
+
 /** Clients known to render MCP Apps views, by the name they give. */
 const RENDERS_VIEWS =
   /^(claude[-. ]?ai|claude[-. ]?desktop|claudeai|anthropic\/claudeai)$/i;

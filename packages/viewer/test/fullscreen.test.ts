@@ -8,6 +8,7 @@ import type {
 import {
   NO_INSETS,
   fullscreenButton,
+  hostOffersFullscreen,
   inChatFullscreen,
   pageFill,
   safeInsetsOf,
@@ -205,6 +206,57 @@ void suite("fullscreen as the page around the frame fills its window", () => {
     assert.deepEqual(
       safeInsetsOf({ top: 59, right: -3, bottom: "34", left: 9999 }),
       { top: 59, right: 0, bottom: 0, left: 200 },
+    );
+  });
+});
+
+void suite("whether a host offers its own fullscreen", () => {
+  void test("one that lists its display modes is taken at its list", () => {
+    assert.equal(
+      hostOffersFullscreen({
+        mode: "inline",
+        modes: ["inline", "fullscreen"],
+        refused: false,
+      }),
+      true,
+    );
+    assert.equal(
+      hostOffersFullscreen({
+        mode: "inline",
+        modes: ["inline"],
+        refused: false,
+      }),
+      false,
+    );
+  });
+
+  void test("one that lists none, as Microsoft 365 Copilot, is offered it until it answers with another mode", () => {
+    assert.equal(
+      hostOffersFullscreen({
+        mode: "inline",
+        modes: undefined,
+        refused: false,
+      }),
+      true,
+    );
+    assert.equal(
+      hostOffersFullscreen({
+        mode: undefined,
+        modes: undefined,
+        refused: true,
+      }),
+      false,
+    );
+  });
+
+  void test("a view shown fullscreen is, whatever the host listed", () => {
+    assert.equal(
+      hostOffersFullscreen({
+        mode: "fullscreen",
+        modes: ["inline"],
+        refused: true,
+      }),
+      true,
     );
   });
 });
