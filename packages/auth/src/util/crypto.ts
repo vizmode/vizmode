@@ -5,7 +5,7 @@
  */
 
 import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
+import { utf8ToBytes } from "@noble/hashes/utils.js";
 
 const encoder = new TextEncoder();
 
@@ -110,16 +110,4 @@ export async function unseal<T>(
 /** The PKCE S256 challenge of a verifier (RFC 7636). */
 export function pkceChallenge(verifier: string): string {
   return digest(verifier);
-}
-
-/**
- * The SHA-256 of some text, in hex, synchronously, by @noble/hashes (an
- * audited pure-JavaScript implementation): for a ledger entry hashed in
- * the same run that appends it. WebCrypto's digest is asynchronous, and
- * an await there would let another request into the Durable Object
- * between reading the last entry and writing the next (credits/
- * credits-chain.ts).
- */
-export function sha256Hex(text: string): string {
-  return bytesToHex(sha256(utf8ToBytes(text)));
 }

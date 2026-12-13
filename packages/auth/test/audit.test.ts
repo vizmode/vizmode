@@ -11,7 +11,7 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { sha256Hex } from "../src/util/crypto.ts";
+import { sha256Hex } from "../src/util/sha256.ts";
 import { memorySql } from "./sqlite.ts";
 import { FakeStripe } from "./stripe.ts";
 

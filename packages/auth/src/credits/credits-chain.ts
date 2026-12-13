@@ -16,7 +16,7 @@
  * its new ledger is another ledger, whose chain begins again.
  */
 
-import { sha256Hex } from "../util/crypto.ts";
+import { sha256Hex } from "../util/sha256.ts";
 import type * as Credits from "./credits.ts";
 
 /** What the first entry of a ledger links to. */
