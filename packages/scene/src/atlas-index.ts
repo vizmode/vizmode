@@ -80,6 +80,54 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  heart_inside: {
+    title: "Inside the heart: the four chambers",
+    view: "front",
+    width: 1000,
+    height: 1152,
+    parts: [
+      {
+        key: "ventricles",
+        name: "Ventricles",
+        system: "muscle",
+      },
+      {
+        key: "left_atrium",
+        name: "Left atrium",
+        system: "muscle",
+      },
+      {
+        key: "right_atrium",
+        name: "Right atrium",
+        system: "muscle",
+      },
+      {
+        key: "inferior_vena_cava",
+        name: "Inferior vena cava",
+        system: "deoxygenated",
+      },
+      {
+        key: "pulmonary_veins",
+        name: "Pulmonary veins",
+        system: "oxygenated",
+      },
+      {
+        key: "mitral_valve",
+        name: "Mitral valve",
+        system: "valve",
+      },
+      {
+        key: "tricuspid_valve",
+        name: "Tricuspid valve",
+        system: "valve",
+      },
+      {
+        key: "papillary_muscles",
+        name: "Papillary muscles",
+        system: "muscle",
+      },
+    ],
+  },
 };
 
 export const FIGURE_NAMES: readonly string[] = Object.keys(FIGURES);

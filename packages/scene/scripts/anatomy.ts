@@ -56,6 +56,26 @@ export interface FigureSpec {
   };
   /** The image's width in pixels; 1000 unless said. */
   readonly width?: number;
+  /**
+   * A cutaway: these parts are cut by a plane square to the view, `at`
+   * of the way into them from the front (0.5, halfway), and what lies in
+   * front of it is taken away. Where the plane passes through a part's
+   * solid, its cut face shows (FigureFile's `section`).
+   */
+  readonly cut?: {
+    readonly parts: readonly string[];
+    readonly at: number;
+  };
+  /**
+   * A section's own view, in place of `view`: square to the plane
+   * through the centers of `through`'s first two parts and the point of
+   * the third farthest from them (the apex), its front toward the
+   * body's front, up from that point toward the other two. A cut then
+   * lies in that plane, `at` millimeters toward the viewer.
+   */
+  readonly section?: {
+    readonly through: readonly [string, string, string];
+  };
 }
 
 /** A figure as the component draws it. */
@@ -75,6 +95,8 @@ export interface FigureFile {
     readonly d: readonly string[];
     readonly shadow: readonly string[];
     readonly light: readonly string[];
+    /** Where a cutaway's plane cuts it, its cut face's loops. */
+    readonly section?: readonly string[];
   }[];
 }
 
@@ -379,12 +401,77 @@ export function drawFigure(
     return { spec: p, meshes, fma };
   });
 
+  // A section's view: its plane's frame, from the meshes themselves.
+  type V = [number, number, number];
+  const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a: V, b: V): V => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const unitV = (a: V): V => {
+    const n = Math.hypot(...a);
+    return [a[0] / n, a[1] / n, a[2] / n];
+  };
+  const centerOf = (key: string): V => {
+    const s: V = [0, 0, 0];
+    let n = 0;
+    for (const m of parts.find((q) => q.spec.key === key)!.meshes) {
+      for (let i = 0; i < m.pos.length; i += 3) {
+        s[0] += m.pos[i]!;
+        s[1] += m.pos[i + 1]!;
+        s[2] += m.pos[i + 2]!;
+        n++;
+      }
+    }
+    return [s[0] / n, s[1] / n, s[2] / n];
+  };
+  let frame: { o: V; right: V; up: V; n: V } | null = null;
+  if (spec.section !== undefined) {
+    const [ka, kb, kc] = spec.section.through;
+    const a = centerOf(ka);
+    const b = centerOf(kb);
+    const mid: V = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    let apex: V = mid;
+    let far = -1;
+    for (const m of parts.find((q) => q.spec.key === kc)!.meshes) {
+      for (let i = 0; i < m.pos.length; i += 3) {
+        const v: V = [m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!];
+        const d = Math.hypot(...sub(v, mid));
+        if (d > far) {
+          far = d;
+          apex = v;
+        }
+      }
+    }
+    let n = unitV(cross(sub(b, a), sub(apex, a)));
+    // Toward the body's front, which is -y.
+    if (n[1] > 0) {
+      n = [-n[0], -n[1], -n[2]];
+    }
+    const toBase = sub(mid, apex);
+    const up = unitV(
+      sub(toBase, [
+        n[0] * dot(toBase, n),
+        n[1] * dot(toBase, n),
+        n[2] * dot(toBase, n),
+      ]),
+    );
+    const right = cross(up, n);
+    frame = { o: mid, right, up, n };
+  }
+
   // BodyParts3D: z up, x toward the body's left, y toward its back.
   const project = (
     x: number,
     y: number,
     z: number,
   ): [number, number, number] => {
+    if (frame !== null) {
+      const v = sub([x, y, z], frame.o);
+      return [dot(v, frame.right), dot(v, frame.up), dot(v, frame.n)];
+    }
     switch (spec.view) {
       case "back":
         return [-x, z, y];
@@ -397,9 +484,12 @@ export function drawFigure(
     }
   };
 
-  // The clip box, in the model's millimeters.
-  const lo = [Infinity, Infinity, Infinity];
-  const hi = [-Infinity, -Infinity, -Infinity];
+  // The frame: the clip parts' outline as projected, widened by the
+  // margin (mm).
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
   const boxOf = spec.clip?.parts ?? spec.parts.map((p) => p.key);
   for (const part of parts) {
     if (!boxOf.includes(part.spec.key)) {
@@ -407,26 +497,19 @@ export function drawFigure(
     }
     for (const m of part.meshes) {
       for (let i = 0; i < m.pos.length; i += 3) {
-        for (let a = 0; a < 3; a++) {
-          lo[a] = Math.min(lo[a]!, m.pos[i + a]!);
-          hi[a] = Math.max(hi[a]!, m.pos[i + a]!);
-        }
+        const [u, v] = project(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!);
+        minX = Math.min(minX, u);
+        maxX = Math.max(maxX, u);
+        minY = Math.min(minY, v);
+        maxY = Math.max(maxY, v);
       }
     }
   }
   const margin = spec.clip?.margin ?? 0;
-  const corners: [number, number, number][] = [];
-  for (const x of [lo[0]! - margin, hi[0]! + margin]) {
-    for (const y of [lo[1]! - margin, hi[1]! + margin]) {
-      for (const z of [lo[2]! - margin, hi[2]! + margin]) {
-        corners.push(project(x, y, z));
-      }
-    }
-  }
-  const minX = Math.min(...corners.map((c) => c[0]));
-  const maxX = Math.max(...corners.map((c) => c[0]));
-  const minY = Math.min(...corners.map((c) => c[1]));
-  const maxY = Math.max(...corners.map((c) => c[1]));
+  minX -= margin;
+  maxX += margin;
+  minY -= margin;
+  maxY += margin;
   const W = spec.width ?? 1000;
   const unit = (maxX - minX) / W;
   const H = Math.round((maxY - minY) / unit);
@@ -435,10 +518,37 @@ export function drawFigure(
     (maxY - v) / unit,
   ];
 
-  // The label image, depth-tested.
+  // The cutaway's plane, as a depth: `at` of the way from the front of
+  // the cut parts to their back.
+  const cutKeys = new Set(spec.cut?.parts ?? []);
+  let cutD = Infinity;
+  if (spec.cut !== undefined) {
+    let near = -Infinity;
+    let far = Infinity;
+    for (const part of parts) {
+      if (!cutKeys.has(part.spec.key)) {
+        continue;
+      }
+      for (const m of part.meshes) {
+        for (let i = 0; i < m.pos.length; i += 3) {
+          const d = project(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!)[2];
+          near = Math.max(near, d);
+          far = Math.min(far, d);
+        }
+      }
+    }
+    cutD = frame !== null ? spec.cut.at : near - spec.cut.at * (near - far);
+  }
+
+  // The label image, depth-tested. A cut part draws only what is behind
+  // the plane; a pixel where an odd number of its surfaces lie in front
+  // of the plane is inside its solid there, and shows its cut face.
   const depth = new Float64Array(W * H).fill(-Infinity);
   const label = new Int16Array(W * H).fill(-1);
+  const face = new Uint8Array(W * H);
   parts.forEach((part, id) => {
+    const cut = cutKeys.has(part.spec.key);
+    const parity = cut ? new Uint8Array(W * H) : null;
     for (const m of part.meshes) {
       const P: [number, number, number][] = [];
       for (let i = 0; i < m.pos.length; i += 3) {
@@ -473,11 +583,29 @@ export function drawFigure(
             }
             const dz = w0 * a[2] + w1 * b[2] + w2 * c[2];
             const k = y * W + x;
+            // In a section, nothing in front of its plane is drawn; a cut
+            // part shows its cut face there.
+            if ((parity !== null || frame !== null) && dz > cutD) {
+              if (parity !== null) {
+                parity[k] = parity[k]! ^ 1;
+              }
+              continue;
+            }
             if (dz > depth[k]!) {
               depth[k] = dz;
               label[k] = id;
+              face[k] = 0;
             }
           }
+        }
+      }
+    }
+    if (parity !== null) {
+      for (let k = 0; k < W * H; k++) {
+        if (parity[k] === 1 && cutD > depth[k]!) {
+          depth[k] = cutD;
+          label[k] = id;
+          face[k] = 1;
         }
       }
     }
@@ -505,7 +633,7 @@ export function drawFigure(
           return depth[k]!;
         }
         const j = yy * W + xx;
-        return label[j] === id ? depth[j]! : depth[k]!;
+        return label[j] === id && face[j] === face[k] ? depth[j]! : depth[k]!;
       };
       const gx = (s(1, 0) - s(-1, 0)) / (2 * unit);
       const gy = -(s(0, 1) - s(0, -1)) / (2 * unit);
@@ -532,7 +660,7 @@ export function drawFigure(
               continue;
             }
             const j = yy * W + xx;
-            if (label[j] === id) {
+            if (label[j] === id && face[j] === face[k]) {
               sum += lit[j]!;
               n++;
             }
@@ -548,12 +676,15 @@ export function drawFigure(
     const mask = new Uint8Array(W * H);
     const shadow = new Uint8Array(W * H);
     const light = new Uint8Array(W * H);
+    const section = new Uint8Array(W * H);
     for (let k = 0; k < W * H; k++) {
       if (label[k] !== id) {
         continue;
       }
       mask[k] = 1;
-      if (lit[k]! < 0.45) {
+      if (face[k] === 1) {
+        section[k] = 1;
+      } else if (lit[k]! < 0.45) {
         shadow[k] = 1;
       } else if (lit[k]! > 0.88) {
         light[k] = 1;
@@ -567,6 +698,9 @@ export function drawFigure(
       d: traced(mask, W, H, 25),
       shadow: traced(shadow, W, H, 60),
       light: traced(light, W, H, 60),
+      ...(cutKeys.has(part.spec.key)
+        ? { section: traced(section, W, H, 25) }
+        : {}),
     };
   });
   return {

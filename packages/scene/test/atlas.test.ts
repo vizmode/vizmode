@@ -169,6 +169,20 @@ void suite("anatomy figures", () => {
     assert.deepEqual(errors(draw({ figure: "heart", size: 3.5 })), []);
   });
 
+  void test("a cutaway draws its cut faces, and its valves in their own colors in every theme", () => {
+    setFigureLoader(read);
+    const f = draw({ figure: "heart_inside" });
+    assert.deepEqual(errors(f), []);
+    assert.ok(
+      part(f, "ventricles").some((m) => m.key.endsWith("/section")),
+      "the cut wall shows its face",
+    );
+    const valve = part(f, "mitral_valve");
+    assert.ok(valve.length > 0);
+    assert.ok(valve.every((m) => m.trueColor === true));
+    assert.ok(part(f, "ventricles").every((m) => m.trueColor !== true));
+  });
+
   void test("a story draws anatomy when a beat uses the component", () => {
     assert.equal(
       drawsAnatomy([{ script: [{ add: { id: "h", use: "Anatomy" } }] }]),

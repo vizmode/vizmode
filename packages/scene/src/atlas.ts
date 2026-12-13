@@ -59,6 +59,8 @@ export interface FigurePart {
   readonly d: readonly string[];
   readonly shadow: readonly string[];
   readonly light: readonly string[];
+  /** In a cutaway, where its plane cuts the part: its cut face. */
+  readonly section?: readonly string[];
 }
 
 /**
@@ -173,6 +175,16 @@ export function figureOf(name: string): Figure {
 
 // ----- Drawing -------------------------------------------------------------------
 
+/**
+ * Systems painted in their own colors in every theme, as skin is: pale
+ * tissue a light theme would turn dark, though it is seen against the
+ * tissue round it, not the page.
+ */
+const TRUE_SYSTEMS = new Set(["valve"]);
+
+const VALVE = "#ece0bf";
+const VALVE_CUT = "#f8f1de";
+
 /** Each system's color, from the palette. */
 export const SYSTEMS: Readonly<Record<string, string>> = {
   muscle: PALETTE.red!,
@@ -186,6 +198,18 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   organ: PALETTE.pink!,
   gland: PALETTE.purple!,
   fat: PALETTE.gold!,
+  // Valves are pale fibrous tissue, seen against the heart's own red,
+  // never against the page: one cream in every theme (TRUE_SYSTEMS).
+  valve: VALVE,
+};
+
+/** A cut face's color, by system: paler than the part, as cut tissue is. */
+const SECTIONS: Readonly<Record<string, string>> = {
+  muscle: PALETTE["red-light"]!,
+  oxygenated: PALETTE["red-light"]!,
+  deoxygenated: PALETTE["blue-light"]!,
+  vein: PALETTE["blue-light"]!,
+  valve: VALVE_CUT,
 };
 
 /** Google's polyline decoding, in half pixels (scripts/anatomy.ts's encode). */
@@ -327,14 +351,16 @@ function draw(p: Props): Element[] {
     const faded = lit !== null && !lit.has(part.key);
     const tones = tonesOf(faded ? mix(base, bg, FADE) : base);
     const outline = shape(part.d);
+    const own = TRUE_SYSTEMS.has(part.system) ? { trueColor: true } : {};
     out.push(
       group({ key: part.key }, [
-        path(outline, { key: "fill", fill: tones.base, stroke: null }),
+        path(outline, { key: "fill", ...own, fill: tones.base, stroke: null }),
         ...(part.shadow.length === 0
           ? []
           : [
               path(shape(part.shadow), {
                 key: "shadow",
+                ...own,
                 fill: tones.shade,
                 stroke: null,
               }),
@@ -344,12 +370,27 @@ function draw(p: Props): Element[] {
           : [
               path(shape(part.light), {
                 key: "light",
+                ...own,
                 fill: tones.lit,
                 stroke: null,
               }),
             ]),
+        ...(part.section === undefined || part.section.length === 0
+          ? []
+          : [
+              path(shape(part.section), {
+                key: "section",
+                ...own,
+                fill: faded
+                  ? mix(SECTIONS[part.system] ?? tones.lit, bg, FADE)
+                  : (SECTIONS[part.system] ?? tones.lit),
+                stroke: edgeOf(tones.base),
+                width: width * 0.6,
+              }),
+            ]),
         path(outline, {
           key: "outline",
+          ...own,
           fill: null,
           stroke: edgeOf(tones.base),
           width,

@@ -1,0 +1,119 @@
+{
+  "title": "Inside the heart: the four chambers",
+  "view": "front",
+  "clip": {
+    "parts": ["ventricles", "left_atrium", "right_atrium"],
+    "margin": 25
+  },
+  "cut": {
+    "parts": [
+      "ventricles",
+      "left_atrium",
+      "right_atrium",
+      "mitral_valve",
+      "tricuspid_valve",
+      "papillary_muscles",
+      "aortic_valve",
+      "pulmonary_valve"
+    ],
+    "at": 0
+  },
+  "parts": [
+    {
+      "key": "ventricles",
+      "name": "Ventricles",
+      "system": "muscle",
+      "concepts": ["wall of ventricle"]
+    },
+    {
+      "key": "left_atrium",
+      "name": "Left atrium",
+      "system": "muscle",
+      "concepts": ["wall of left atrium"]
+    },
+    {
+      "key": "right_atrium",
+      "name": "Right atrium",
+      "system": "muscle",
+      "concepts": ["wall of right atrium"]
+    },
+    {
+      "key": "superior_vena_cava",
+      "name": "Superior vena cava",
+      "system": "deoxygenated",
+      "concepts": ["superior vena cava"]
+    },
+    {
+      "key": "inferior_vena_cava",
+      "name": "Inferior vena cava",
+      "system": "deoxygenated",
+      "concepts": ["inferior vena cava"]
+    },
+    {
+      "key": "pulmonary_veins",
+      "name": "Pulmonary veins",
+      "system": "oxygenated",
+      "concepts": [
+        "left inferior pulmonary vein",
+        "left superior pulmonary vein",
+        "right inferior pulmonary vein",
+        "right superior pulmonary vein",
+        "trunk of pulmonary vein"
+      ]
+    },
+    {
+      "key": "aortic_valve",
+      "name": "Aortic valve",
+      "system": "valve",
+      "concepts": [
+        "right posterior cusp of aortic valve",
+        "left posterior cusp of aortic valve",
+        "anterior cusp of aortic valve"
+      ]
+    },
+    {
+      "key": "pulmonary_valve",
+      "name": "Pulmonary valve",
+      "system": "valve",
+      "concepts": [
+        "left anterior cusp of pulmonary valve",
+        "right anterior cusp of pulmonary valve",
+        "posterior cusp of pulmonary valve"
+      ]
+    },
+    {
+      "key": "mitral_valve",
+      "name": "Mitral valve",
+      "system": "valve",
+      "concepts": [
+        "anterior leaflet of mitral valve",
+        "posterior leaflet of mitral valve"
+      ]
+    },
+    {
+      "key": "tricuspid_valve",
+      "name": "Tricuspid valve",
+      "system": "valve",
+      "concepts": [
+        "anterior leaflet of tricuspid valve",
+        "posterior leaflet of tricuspid valve",
+        "septal leaflet of tricuspid valve"
+      ]
+    },
+    {
+      "key": "papillary_muscles",
+      "name": "Papillary muscles",
+      "system": "muscle",
+      "concepts": [
+        "anterior papillary muscle of right ventricle",
+        "posterior papillary muscle of right ventricle",
+        "septal papillary muscle of right ventricle",
+        "anterolateral head of lateral papillary muscle of left ventricle",
+        "lateral papillary muscle of left ventricle"
+      ]
+    }
+  ],
+  "section": {
+    "through": ["mitral_valve", "tricuspid_valve", "ventricles"]
+  }
+}

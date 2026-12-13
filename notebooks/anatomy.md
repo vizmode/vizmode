@@ -87,3 +87,13 @@ The result is not yet an illustration, for two reasons:
 - **A coronal cut is the wrong section.** The heart's long axis is oblique to the body. A plane square to the body's front meets the tricuspid valve face-on, so it fills the middle as a cream sheet. The textbook "inside the heart" is the four-chamber view: the plane through the apex and both atrioventricular valves, seen square-on, with the valves edge-on and the septum between the ventricles.
 
 So the cutaway needs a view of its own: a rotation that sets the projection, derived from the meshes (the apex, and the centers of the mitral and tricuspid valves), not a body-axis view.
+
+**The cutaway, in the repo:** `heart_inside`, "Inside the heart: the four chambers".
+- **The pipeline gains `section`:** the plane through the centers of the mitral and tricuspid valves and the ventricle wall's farthest point from them (the apex). The view is square to that plane, front toward the body's front, up from the apex toward the valves.
+- **In a section, nothing in front of the plane is drawn.** The parts in `cut` (walls, valves, papillary muscles) show their cut faces there.
+- **The frame** now fits the clip parts' projected outline, which a rotated view needs. The front heart came out byte-identical.
+- **The venae cavae stay in**, behind the plane. Without them the right atrium has a hole where the inferior vena cava opens; with them, the opening shows blue, blood coming in. Its tail below the heart is the price.
+- **Light theme:** the palette's whites and pale tints flip dark there, so the cream valves turned black, then olive. Valves are now `TRUE_SYSTEMS` and keep their colors (`trueColor`), as skin does. They are seen against the heart's red, never against the page. Cut faces take their system's light tint (`red-light` for muscle), restated as usual.
+- **Labels to inside parts** cross walls, and Callouts says so. The guide says to give the Callouts `"open": ["heart"]`.
+
+Seen in both themes with six labels.

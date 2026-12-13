@@ -191,7 +191,7 @@ const DIAGRAM_PARTS: readonly Part[] = [
   },
   {
     name: "anatomy",
-    when: "the body for patients and students: the heart and its vessels drawn from real 3D anatomy, its parts named, highlighted and labeled",
+    when: "the body for patients and students: the heart and its vessels, and inside it the chambers and valves, drawn from real 3D anatomy, its parts named, highlighted and labeled",
     sections: ["ANATOMY"],
     components: ["Anatomy"],
   },
@@ -462,6 +462,7 @@ The body is an Anatomy, never shapes of your own: each figure is drawn from real
   {"add": {"id": "labels", "use": "Callouts", "props": {"around": "heart", "labels": [{"to": "heart.left_coronary_artery", "text": "Left coronary artery"}]}}}
   {"set": "heart", "props": {"highlight": ["left_coronary_artery", "right_coronary_artery"]}, "at": "feed"}
 "size" is its width in scene units. "highlight" draws the parts it names in full and fades the rest back, the way to say "this one"; set it, and the parts cross-fade. "hide" leaves parts out; "colors": {"aorta": "purple"} gives a part another color. Each part is keyed, so Callouts, focus and pulse reach it ("heart.aorta"); a part a figure does not have is refused with the parts it has.
+A cutaway, "heart_inside", is the heart opened along its length: the four chambers, the septum between the ventricles, and the valves with the cords and papillary muscles that hold them, where it is cut drawn paler. Labels to parts inside cross the walls round them, so give its Callouts "open": ["heart"] (the node's id).
 A story that draws a figure lists BodyParts3D among its sources by itself, as its license asks.
 The figures, with their parts:
 ${figureList()}
