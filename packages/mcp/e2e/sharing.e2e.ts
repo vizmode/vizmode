@@ -42,6 +42,7 @@ import {
 } from "../test/stack.ts";
 import { launchChromium, launchWebkit } from "../../host-local/e2e/launch.ts";
 import { settled } from "../../host-local/e2e/settled.ts";
+import { press } from "../../host-local/e2e/press.ts";
 import { openStoryShare, playerShare } from "./story-share.ts";
 import { holdVideos } from "./videos.ts";
 
@@ -726,10 +727,14 @@ void suite(
               }),
             )
             .catch((e: unknown) => `(unreadable: ${String(e)})`);
+        // Pressed from the keyboard: Chromium silently drops a pointer's
+        // input to a cross-origin frame that has just moved, as the page
+        // around the player may as it settles under load (notebooks/
+        // ci.md, 2026-12-12); a key goes to the button wherever it is.
         const chapters = async () => {
-          await inner
-            .locator('.transport button[aria-label="Chapters"]')
-            .click();
+          await press(
+            inner.locator('.transport button[aria-label="Chapters"]'),
+          );
           // Counted once the menu shows its items, not as it is asked for.
           await inner
             .locator('[role="menuitem"]')
@@ -822,11 +827,13 @@ void suite(
             ),
           );
         });
-        await inner
-          .locator('.transport button[aria-label="Fullscreen"]')
-          .click();
+        // From the keyboard, as above: going fullscreen moves the frame,
+        // and Chromium drops a pointer's press on a frame just moved.
+        await press(
+          inner.locator('.transport button[aria-label="Fullscreen"]'),
+        );
         await tab.waitForFunction(() => document.fullscreenElement !== null);
-        await playerShare(tab).click();
+        await press(playerShare(tab));
         await sheet.waitFor().catch(async (err: unknown) => {
           const log = await tab.evaluate(
             () => (window as unknown as { focusLog: string[] }).focusLog,
