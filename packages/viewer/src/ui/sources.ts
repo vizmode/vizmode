@@ -235,6 +235,37 @@ export function citedLink(
   return undefined;
 }
 
+/** How far a finger goes sideways to turn the sources card's page, in pixels. */
+export const SWIPE = 40;
+
+/** A finger's stroke on the sources card: where it went down, and where it was last seen. */
+export interface Stroke {
+  readonly id: number;
+  readonly x0: number;
+  readonly y0: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Which way a stroke turns the sources card: 1 to the next page, drawn
+ * leftward, -1 back, 0 not at all: one at least {@link SWIPE} across,
+ * and more across than up or down, which is the page's to scroll.
+ *
+ * The stroke ends where it was last seen moving, never where its
+ * `pointerup` says: iPadOS Safari 26.5 gave every `pointerup` of a
+ * touch at (0, 0) while its `touchend` was where the finger lifted
+ * (notebooks/ci.md, 2026-12-12). A finger lifts where it last moved.
+ */
+export function swipeTurn(stroke: Stroke): -1 | 0 | 1 {
+  const dx = stroke.x - stroke.x0;
+  const dy = stroke.y - stroke.y0;
+  if (Math.abs(dx) >= SWIPE && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+    return dx < 0 ? 1 : -1;
+  }
+  return 0;
+}
+
 /** How each confidence reads, in a word, for a tooltip or a screen reader. */
 export const CONFIDENCE_WORDS: Readonly<Record<Confidence, string>> = {
   verified: "Verified first-hand",

@@ -82,8 +82,9 @@ import type {
   Claim,
   SourceItem,
   StorySources,
+  Stroke,
 } from "./sources.ts";
-import { CONFIDENCE_WORDS } from "./sources.ts";
+import { CONFIDENCE_WORDS, swipeTurn } from "./sources.ts";
 import { Scrubber, clock } from "./Scrubber.tsx";
 import { SharePopover } from "./SharePopover.tsx";
 
@@ -297,7 +298,7 @@ function SourcesCard({
   const first = useRef(0);
   // Whether a turn moved the focus off a row it took away.
   const refocus = useRef(false);
-  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swipe = useRef<Stroke | null>(null);
 
   useLayoutEffect(() => {
     const el = body.current;
@@ -384,18 +385,31 @@ function SourcesCard({
             swipe.current =
               e.pointerType === "mouse" || !e.isPrimary
                 ? null
-                : { id: e.pointerId, x: e.clientX, y: e.clientY };
+                : {
+                    id: e.pointerId,
+                    x0: e.clientX,
+                    y0: e.clientY,
+                    x: e.clientX,
+                    y: e.clientY,
+                  };
+          }}
+          onPointerMove={(e) => {
+            const s = swipe.current;
+            if (s !== null && s.id === e.pointerId) {
+              swipe.current = { ...s, x: e.clientX, y: e.clientY };
+            }
           }}
           onPointerUp={(e) => {
+            // Measured to where the finger last moved: swipeTurn says why
+            // not to where this event says it lifted.
             const s = swipe.current;
             swipe.current = null;
             if (s === null || s.id !== e.pointerId) {
               return;
             }
-            const dx = e.clientX - s.x;
-            const dy = e.clientY - s.y;
-            if (Math.abs(dx) >= SWIPE && Math.abs(dx) > 1.5 * Math.abs(dy)) {
-              turn(dx < 0 ? 1 : -1);
+            const by = swipeTurn(s);
+            if (by !== 0) {
+              turn(by);
             }
           }}
           onPointerCancel={() => {
@@ -461,9 +475,6 @@ function SourcesCard({
     </>
   );
 }
-
-/** How far a finger goes sideways to turn the sources' page, in pixels. */
-const SWIPE = 40;
 
 /**
  * Where each of the card's pages starts, as the card is now laid out,

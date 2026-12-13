@@ -1465,3 +1465,7 @@ All three are OFL 1.1, from the source #208's Noto fonts came from, the unhinted
 - The prefetch loads a symbol font for ⌢ ♀ ⚲ even in a style whose own face draws them. It is harmless, and only those three.
 - The cost of shaping was not measured again. The new work is a range check for code points 2190–297F, and the cell fit for symbol glyphs in mono.
 - The hosted service was not deployed or exercised. It reads the same `SCRIPT_FONTS` and serves `/fonts/*.ttf` and the chunks as for #208, and `subset.test.ts` covers its exporter's cut.
+
+## 2026-12-12, evening: the sources card's swipe, measured to the finger's last move (coordinator)
+
+The card read a swipe from `pointerdown` to the `pointerup`'s point. On an iPad simulator, WebDriver's touches arrive with every `pointerup` at (0, 0), though their moves are right (notebooks/ci.md, the Safari lane). Whether a real finger's does the same in iPadOS Safari is unknown; if it did, the card's swipe never worked on an iPad. It now measures to where the finger was last seen moving (`swipeTurn` in ui/sources.ts, unit-tested), which is where a finger lifts either way. app.e2e's touch test now also sends swipes whose `pointerup` says (0, 0): against the old card all four engine and device cases failed (it turned on to page 3 where it should have gone back to 1, or didn't turn), and with the fix all four pass. A real finger on a real iPad is still the one manual check.

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { BeatEntry } from "@vizmode/core";
-import { captionCite, citedLink, storySources } from "../src/ui/sources.ts";
+import {
+  SWIPE,
+  captionCite,
+  citedLink,
+  storySources,
+  swipeTurn,
+} from "../src/ui/sources.ts";
 
 function entry(
   id: string,
@@ -177,5 +183,36 @@ void suite("the sources list", () => {
       ),
       { url: "https://example.org/dawson", title: "Faith Persists" },
     );
+  });
+});
+
+void suite("a swipe on the sources card", () => {
+  /** A stroke from (100, 100) to where it was last seen. */
+  const stroke = (x: number, y: number) => ({
+    id: 1,
+    x0: 100,
+    y0: 100,
+    x,
+    y,
+  });
+
+  void test("leftward turns to the next page, rightward back", () => {
+    assert.equal(swipeTurn(stroke(100 - SWIPE, 100)), 1);
+    assert.equal(swipeTurn(stroke(100 + SWIPE, 100)), -1);
+  });
+
+  void test("too short a stroke, or one more up and down than across, turns nothing", () => {
+    assert.equal(swipeTurn(stroke(100 - SWIPE + 1, 100)), 0);
+    assert.equal(swipeTurn(stroke(100, 100)), 0);
+    // Across 60, down 40: within 1.5 times, so the page's to scroll.
+    assert.equal(swipeTurn(stroke(40, 140)), 0);
+    assert.equal(swipeTurn(stroke(100, 300)), 0);
+  });
+
+  void test("is measured to where the finger last moved, whatever its lift says", () => {
+    // The stroke holds no lift: a pointerup at (0, 0), as an iPad
+    // simulator's WebDriver reports, can't turn the page back or on.
+    assert.equal(swipeTurn(stroke(260, 100)), -1);
+    assert.equal(swipeTurn(stroke(-60, 100)), 1);
   });
 });

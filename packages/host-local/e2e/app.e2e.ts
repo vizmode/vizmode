@@ -574,6 +574,46 @@ async function cardPage(card: Locator) {
 }
 
 /**
+ * The pointer events of a finger drawn across the card's list by `dx`
+ * and `dy` pixels, dispatched in the view: down, eight moves, and up
+ * where the stroke ends, or, with `upAtZero`, up at (0, 0), as a
+ * WebDriver swipe on an iPad simulator's Safari reports it
+ * (notebooks/ci.md, 2026-12-12).
+ */
+async function dispatchSwipe(
+  card: Locator,
+  dx: number,
+  dy: number,
+  upAtZero: boolean,
+) {
+  await card.locator(".sources-card-list").evaluate(
+    (el, [x, y, zero]) => {
+      const r = el.getBoundingClientRect();
+      const at = (k: number) => ({
+        pointerId: 7,
+        pointerType: "touch",
+        isPrimary: true,
+        bubbles: true,
+        cancelable: true,
+        clientX: r.left + r.width / 2 + k * x,
+        clientY: r.top + r.height / 2 + k * y,
+      });
+      el.dispatchEvent(new PointerEvent("pointerdown", at(0)));
+      for (let k = 1; k <= 8; k++) {
+        el.dispatchEvent(new PointerEvent("pointermove", at(k / 8)));
+      }
+      el.dispatchEvent(
+        new PointerEvent(
+          "pointerup",
+          zero ? { ...at(1), clientX: 0, clientY: 0 } : at(1),
+        ),
+      );
+    },
+    [dx, dy, upAtZero] as const,
+  );
+}
+
+/**
  * A finger drawn across the card's list by `dx` and `dy` pixels. In
  * Chromium it is a real touch, through the browser's own gestures
  * (CDP), so the card's `touch-action` is tested too; WebKit under
@@ -587,28 +627,11 @@ async function swipe(
   dx: number,
   dy = 0,
 ) {
-  const list = card.locator(".sources-card-list");
   if (engine === "webkit") {
-    await list.evaluate(
-      (el, [x, y]) => {
-        const r = el.getBoundingClientRect();
-        const at = (k: number) => ({
-          pointerId: 7,
-          pointerType: "touch",
-          isPrimary: true,
-          bubbles: true,
-          cancelable: true,
-          clientX: r.left + r.width / 2 + k * x,
-          clientY: r.top + r.height / 2 + k * y,
-        });
-        el.dispatchEvent(new PointerEvent("pointerdown", at(0)));
-        el.dispatchEvent(new PointerEvent("pointermove", at(0.5)));
-        el.dispatchEvent(new PointerEvent("pointerup", at(1)));
-      },
-      [dx, dy] as const,
-    );
+    await dispatchSwipe(card, dx, dy, false);
     return;
   }
+  const list = card.locator(".sources-card-list");
   const box = (await list.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -721,6 +744,18 @@ async function cardByTouch(
     assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
     // Up or down turns nothing: that is the conversation's.
     await swipe(engine, page, card, 0, -120);
+    await page.waitForTimeout(250);
+    assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
+    // A swipe whose pointerup says (0, 0), as WebDriver's on an iPad
+    // simulator does, turns by where the finger last moved: left to the
+    // next page, right back, and up or down nothing.
+    await dispatchSwipe(card, -160, 0, true);
+    await page.waitForTimeout(250);
+    assert.equal((await cardPage(card)).marker, `2 of ${inline}`);
+    await dispatchSwipe(card, 160, 0, true);
+    await page.waitForTimeout(250);
+    assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
+    await dispatchSwipe(card, 0, -120, true);
     await page.waitForTimeout(250);
     assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
     // A source on the next page opens through the host, as before.
