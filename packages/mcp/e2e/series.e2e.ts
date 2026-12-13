@@ -110,15 +110,33 @@ function standIn(n: number): Record<string, unknown>[] {
 
 /** A person's lesson: short, voiced from a recording. */
 function lesson(n: string): Record<string, unknown>[] {
+  // The first closes on its sources, so its end shows them with Up next.
+  const cited = n === "one";
   return [
     {
       story: {
         title: `Lesson ${n}`,
         description: `The ${n} lesson of a short course.`,
         category: "science",
+        ...(cited
+          ? {
+              sources: {
+                text: {
+                  title: "A short course in dots",
+                  by: "A. Teacher",
+                  year: 2026,
+                  url: "https://example.org/dots",
+                },
+              },
+              sourcesCard: true,
+            }
+          : {}),
       },
       script: [
-        { say: `Lesson ${n} begins, and ends a moment later.` },
+        {
+          say: `Lesson ${n} begins, and ends a moment later.`,
+          ...(cited ? { cite: "text" } : {}),
+        },
         { add: { id: "a", use: "Dot", props: { at: [0, 0] } } },
       ],
     },
@@ -624,18 +642,32 @@ void suite(
             .locator('.transport button[aria-label^="Replay"]')
             .waitFor({ timeout: 10_000 });
           await frame.locator(".up-next").waitFor({ timeout: 10_000 });
-          assert.equal(
-            await frame.locator(".up-next-label").textContent(),
-            `Up next · 4 of ${count}`,
+          // The next, marked, and the ones after it, to three.
+          assert.deepEqual(
+            await frame.locator(".up-next-label").allTextContents(),
+            [`Up next · 4 of ${count}`, `5 of ${count}`, `6 of ${count}`].slice(
+              0,
+              count - 3,
+            ),
           );
           // Nothing counts down: it is still there a while later.
           await tab.clock.fastForward(15_000);
           await settled(tab);
-          assert.ok(await frame.locator(".up-next-play").isVisible());
+          // A wide player offers the row; a phone's, one Play next.
+          assert.ok(
+            await frame
+              .locator(
+                width === "desktop" ? ".up-next-story.is-next" : ".up-next-bar",
+              )
+              .isVisible(),
+          );
           await shot(tab, `up-next-long-${width}-${scheme}`, false);
-          // Replay plays it again from its start, and Up next goes.
+          // Replay, in the bar, plays it again from its start, and Up next
+          // goes.
           if (width === "desktop" && scheme === "dark") {
-            await frame.locator(".up-next-replay").click();
+            await frame
+              .locator('.transport button[aria-label^="Replay"]')
+              .click();
             await frame
               .locator('.transport button[aria-label^="Pause"]')
               .waitFor({ timeout: 10_000 });
@@ -777,6 +809,36 @@ void suite(
       await shared.context.close();
       // Lesson three is still private: sharing the series shared no story.
       assert.equal((await get(`/story/${three.page}`)).status, 404);
+      // Nor does what comes after a story give it away: from Lesson two,
+      // Up next is Lesson four, on its page and in its embed alike, and
+      // Lesson three is named nowhere in either.
+      const embedUpNext = async (story: string) => {
+        const html = await (await get(`/embed/${story}`)).text();
+        const attr = /data-up-next="([^"]*)"/.exec(html)?.[1];
+        const titles =
+          attr === undefined
+            ? []
+            : (
+                JSON.parse(
+                  attr
+                    .replaceAll("&quot;", '"')
+                    .replaceAll("&#39;", "'")
+                    .replaceAll("&lt;", "<")
+                    .replaceAll("&gt;", ">")
+                    .replaceAll("&amp;", "&"),
+                ) as { title: string; label: string }[]
+              ).map((s) => `${s.label}: ${s.title}`);
+        return { html, titles };
+      };
+      const fromTwo = await embedUpNext(two.page);
+      assert.deepEqual(fromTwo.titles, ["Up next · 3 of 3: Lesson four"]);
+      assert.ok(!fromTwo.html.includes("Lesson three"), "the embed");
+      assert.ok(
+        !(await (await get(`/story/${two.page}`)).text()).includes(
+          "Lesson three",
+        ),
+        "the story's page",
+      );
 
       // Published: only the published stories, as review approved them.
       assert.ok(
@@ -793,6 +855,17 @@ void suite(
       assert.ok(!byLink.includes('class="in-series"'));
       const fourth = await (await get(`/story/${four.page}`)).text();
       assert.match(fourth, /class="in-series"/);
+      // From Lesson one, published, Up next is the published Lesson four
+      // alone: neither the story shared by link nor the private one.
+      const fromOne = await embedUpNext(one.page);
+      assert.deepEqual(fromOne.titles, ["Up next · 2 of 2: Lesson four"]);
+      for (const hidden of ["Lesson two", "Lesson three"]) {
+        assert.ok(!fromOne.html.includes(hidden), hidden);
+        assert.ok(
+          !(await (await get(`/story/${one.page}`)).text()).includes(hidden),
+          `${hidden}, on the story's page`,
+        );
+      }
 
       // At a story's end, Up next offers the next story, and waits; Play
       // next goes there and starts it. Short stories, played through.
@@ -807,18 +880,23 @@ void suite(
           const frame = tab.frameLocator(".player iframe");
           await pressPlay(tab);
           await frame.locator(".up-next").waitFor({ timeout: 60_000 });
-          assert.equal(
-            await frame.locator(".up-next-label").textContent(),
-            "Up next · 2 of 2",
+          // The last story but one: the next alone.
+          assert.deepEqual(
+            await frame.locator(".up-next-label").allTextContents(),
+            ["Up next · 2 of 2"],
           );
           assert.equal(
-            await frame.locator(".up-next-title").textContent(),
+            await frame
+              .locator(".up-next-story.is-next .up-next-title")
+              .textContent(),
             "Lesson four",
           );
           // Nothing counts down: it is still there a while later.
           await tab.clock.fastForward(15_000);
           await settled(tab);
-          const next = frame.locator(".up-next-play");
+          const next = frame.locator(
+            width === "desktop" ? ".up-next-story.is-next" : ".up-next-bar",
+          );
           assert.ok(await next.isVisible());
           await shot(tab, `up-next-${width}-${scheme}`, false);
           if (width === "desktop" && scheme === "dark") {

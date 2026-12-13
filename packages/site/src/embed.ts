@@ -16,6 +16,8 @@
  * only shared by link has neither, since it was given no license.
  */
 
+import type { UpNextStory } from "./up-next.ts";
+import { upNextIn } from "./up-next.ts";
 import type { SharedStory, StoryService } from "./contract/contract.ts";
 import type { StoryLicense } from "./contract/licenses.ts";
 import { licenseFor } from "./contract/licenses.ts";
@@ -93,6 +95,11 @@ export interface Embeddable extends Pick<SharedStory, "shareId" | "title"> {
   readonly revision: string | null;
   /** What it shows, as the edge's tags (edge-cache.ts). */
   readonly tags: readonly string[];
+  /**
+   * The stories after it in its series that its end offers (up-next.ts),
+   * as anyone may see them; none where none follows.
+   */
+  readonly upNext: readonly UpNextStory[];
 }
 
 /**
@@ -203,6 +210,9 @@ export async function embeddable(
         tags: [
           `p:${page}`,
           ...(view.by === null ? [] : [`h:${view.by.handle}`]),
+          // A change to its series changes what its end offers.
+          ...(view.series == null ? [] : [`s:${view.series.page}`]),
         ],
+        upNext: upNextIn(view.series),
       };
 }

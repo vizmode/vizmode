@@ -274,7 +274,10 @@ function startStory(q: URLSearchParams): void {
         pageShare: pageShareOf(relay),
         // The story after it in its series, offered at its end; and,
         // come to by Play next, it plays at once (`&play`).
-        upNext: { get: () => relay.upNext(), go: () => relay.next() },
+        upNext: {
+          get: () => relay.upNext(),
+          go: (index) => relay.next(index),
+        },
         ...(q.has("play") && pinned === null ? { play: true } : {}),
         // A press before this view could take one: here, before the
         // story came, or on the page's poster, before this page loaded.

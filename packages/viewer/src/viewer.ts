@@ -177,8 +177,10 @@ export interface ViewerOptions {
    * offers it at the story's end (relay.ts's UpNext), and the way there.
    */
   readonly upNext?: {
-    get(): Promise<UpNext | null>;
-    go(): void;
+    /** The stories after it, the next first; none where none follows. */
+    get(): Promise<readonly UpNext[]>;
+    /** Goes to one of them, by its place in that list. */
+    go(index: number): void;
   };
   /** Where the story downloads from, in a browser window the server serves. */
   readonly downloads?: { readonly html: string; readonly video: string };
@@ -804,7 +806,7 @@ export function startViewer(o: ViewerOptions): void {
         openLink(href);
       }
     },
-    playNext: () => o.upNext?.go(),
+    playNext: (index: number) => o.upNext?.go(index),
     replay: () => {
       if (tr !== null && face(tr) === "replay") {
         actions.togglePlay();
@@ -1401,8 +1403,7 @@ export function startViewer(o: ViewerOptions): void {
       face: playback?.waitingForVoice === true ? "play" : face(tr),
       prompt: shown,
       sourcesCard,
-      upNextCard:
-        !sourcesCard && store.get().upNext !== null && finishedAtEnd(tr, p),
+      upNextCard: store.get().upNext.length > 0 && finishedAtEnd(tr, p),
     });
     if (tr.phase === "behind") {
       void watchAbove(p);

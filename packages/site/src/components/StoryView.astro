@@ -11,10 +11,8 @@
 import type { Source } from "../contract/contract.ts";
 import type { StoryInSeries } from "../contract/series.ts";
 import SeriesPanel from "./SeriesPanel.astro";
-import type { UpNextStory } from "../islands/StoryPlayer.tsx";
-import { duration } from "../present.ts";
+import { upNextIn } from "../up-next.ts";
 import { seriesPath } from "../series-paths.ts";
-import { posterPath } from "../story-paths.ts";
 import type { VideoRights } from "../license.ts";
 import StoryPlayer from "../islands/StoryPlayer.tsx";
 import { sessionPlayer, storyPlayer } from "../player.ts";
@@ -93,18 +91,8 @@ const {
   play = false,
   empty = "Nothing to play yet. Ask your assistant to show you something, and it plays here.",
 } = Astro.props;
-// The story after this one, as Up next offers it at the end.
-const following = series === null ? undefined : series.stories[series.position];
-const upNext: UpNextStory | undefined =
-  series === null || following === undefined
-    ? undefined
-    : {
-        page: following.page,
-        title: following.title,
-        label: `Up next · ${series.position + 1} of ${series.count}`,
-        length: following.durationSeconds === null ? null : duration(following.durationSeconds),
-        poster: posterPath(following.page, following.revision),
-      };
+// The stories after this one, as Up next offers them at its end.
+const upNext = upNextIn(series);
 ---
 
 <article class="story">
@@ -123,7 +111,7 @@ const upNext: UpNextStory | undefined =
         title={title}
         shares={shares}
         {...(countViews ? { countView: `${page ?? story}/view` } : {})}
-        {...(upNext === undefined ? {} : { upNext })}
+        {...(upNext.length === 0 ? {} : { upNext })}
       />
     ) : (
       <StoryPlayer

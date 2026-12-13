@@ -220,6 +220,10 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 
 **Anatomy, 2026-12-13** (PLAN.md, "Anatomy for patient explainers"; notebooks/anatomy.md): the `Anatomy` component draws the heart from the front, traced from BodyParts3D (CC BY 4.0), with 11 keyed parts in their systems' colors and `highlight`, `hide` and `colors`. It loads per host: from disk locally, as a player chunk in browsers and the Worker engine, and carried in exported pages. The player's sources list credits BodyParts3D for any story that uses it. Guide `diagrams/anatomy`. `heart_inside` is the four-chamber cutaway, valves and all. Next: more figures, system by system. A downloaded video without a sources card doesn't carry the credit yet.
 
+**Up next, 2026-12-13** (notebooks/viewer.md): a story's end in a series offers the next story and up to two after it, beside its sources card rather than instead of it; one Play next on a phone; on the story's page and in its embed, never in chat or an export; only stories the viewer may see.
+
+**From the knee series' report** (notebooks/authoring.md): scene_frame draws a draft that names its beat, and a sweep keeps its region; scene_series gives a hosted series' link; issues #219 to #230.
+
 ## Tree
 
 - **Committed** on `main`, pushed to `origin` (github.com/vizmode/vizmode).

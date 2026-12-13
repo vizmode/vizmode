@@ -96,7 +96,8 @@ const credit =
           class="embed"
           data-story={base}
           data-views={viewPath(id)}
-          data-player={storyPlayer()}
+          data-player={storyPlayer({ play: Astro.url.searchParams.has("play") })}
+          data-up-next={story.upNext.length === 0 ? undefined : JSON.stringify(story.upNext)}
           data-sandbox={STORY_SANDBOX}
           data-allow={STORY_ALLOW}
           data-title={title}
@@ -136,6 +137,8 @@ const credit =
       import { ContentSource } from "@vizmode/viewer/content-source";
       import { serveRelay } from "@vizmode/viewer/relay";
       import { storyLink } from "../../links.ts";
+      import type { UpNextStory } from "../../up-next.ts";
+      import { upNextForPlayer } from "../../up-next-player.ts";
       import { keepPrefs } from "../../prefs.ts";
       import { viewCounter } from "../../views.ts";
 
@@ -215,6 +218,7 @@ const credit =
         });
         // The visitor's captions and sound, which the frame can't keep.
         keepPrefs(frame);
+        const upNext = JSON.parse(el.dataset.upNext ?? "[]") as UpNextStory[];
         serveRelay(frame, new ContentSource(el.dataset.story ?? ""), {
           onPainted: show,
           onHeld: hold,
@@ -224,6 +228,19 @@ const credit =
               : new Promise<boolean>((answer) => asking.push(answer)),
           // Playing here is a view, as on the story's own page.
           onPlaying: viewCounter(el.dataset.views ?? ""),
+          // At its end, the stories after it in its series, as on its own
+          // page; a press plays that one here, in this embed.
+          ...(upNext.length === 0
+            ? {}
+            : {
+                upNext: () => upNextForPlayer(upNext),
+                onNext: (index: number) => {
+                  const to = upNext[index] ?? upNext[0];
+                  if (to !== undefined) {
+                    location.assign(`/embed/${encodeURIComponent(to.page)}?play`);
+                  }
+                },
+              }),
           openLink: (href) => {
             const url = storyLink(href.href, location.origin);
             if (url !== null) {

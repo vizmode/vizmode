@@ -1473,3 +1473,44 @@ The card read a swipe from `pointerdown` to the `pointerup`'s point. On an iPad 
 ## 2026-12-12, evening: a muted story started with no gesture plays (coordinator)
 
 The transport lets a muted story play with no gesture (`soundReady` is `!locked || muted`: muted, no sound is wanted), but the picture's clock was the audio context's, and a context no gesture has let run counts nothing: Play pressed by a script while muted showed Pause over 0:00, for good (seen in real Safari by the #169 lane, and in Chromium under e2e/autoplay.ts's policy). `Narration.now()` now counts on the page's clock while the player is muted and the context isn't running, and hands back to the context's clock, carrying the time across, once it runs or the player is unmuted (`#count`, at every reading, on the context's statechange and on the mute). Muted, nothing is scheduled on the context, so nothing is out of step. Unmuted in another view (`adoptPrefs`, no gesture here) while sound can't start, a turn playing now pauses with the Play that asks for the click (`soundLost`), rather than Pause over a clock that stopped; muted there, a view waiting for sound plays on (`unlock`), as `setMuted` already did. Unit tests (audio.test.ts) of the clock fail against the old `now()` and pass; export.e2e's "muted, a play started with no gesture moves on" timed out on the old build at the clock and passes on this one. The clock was written by the second #169 follow-up agent (52a23553, untested there); the adoptPrefs half, the tests and this entry are mine.
+
+## 2026-12-13: Up next beside the sources, and what comes after it (coordinator)
+
+**Asked:** at the end of a story partway through a series, a clear way to play the next, without taking the place of the sources. Perhaps the next one to three stories as thumbnails, the next clearly marked; the story page surely, embeds maybe, never in chat.
+
+**What was there** (33c8b192): an Up next card with one story, Play next and Replay. It showed only when no sources card was over the end. A story that closed on its sources showed Up next only after the card was closed.
+
+**What the end is for,** in order of how often it is wanted:
+1. go on to the next;
+2. see what this story rested on;
+3. see what is still to come, and now and then skip ahead.
+
+Replay is already the bar's first button, and closing the end is rare.
+
+**Decided:**
+- **Sources and Up next show together, as one group in the middle**: the card, then the row. The card pages to the room the row leaves it, its paging unchanged. Without sources, the row alone sits in the middle, larger.
+- **The row holds the next and up to two after it** (UP_NEXT_MOST), each its poster, length, place ("Up next · 4 of 8", "5 of 8") and title. The next is marked by a ring in the cue color and Play on its poster. A press on any plays that story. Showing more than one is less for skipping than for saying what is to come, and skipping comes free.
+- **Nothing counts down, and nothing plays by itself,** as before.
+- **Replay left the end card**: the bar's Replay does the same, one button away.
+- **A phone-sized player has no room for posters:** one "Play next · title" button along the foot, under the sources card if there is one.
+- **Where it shows:**
+  - the story's page;
+  - its embed on another site, where a press plays that story in the embed itself, since a series is its author's intended sequence. The embed's edge entry carries the series' tag, so a change to the series purges it.
+  - **Not** in a Claude conversation, where Claude decides what comes next, nor in an exported page, which is a finished thing.
+- **The relay:** the page sends `{"stories": [...]}`, and `next` takes the place pressed. An older page's single story still reads as one, and an older page ignores the index and goes to the next.
+- **The shelf keeps its place in the tree in every end state.** A press on a tile closes the sources card, an outside press, and the tile must survive that re-render, or its click would be lost.
+- **A false lead:** my first screenshots at 2× of vizmode.ai looked cropped, with the title off the edge. launch.ts's note explains it: a 2× launch needs a 2× page as well. It was the harness, not a product bug.
+
+**Seen:** series.e2e, desktop and phone, light and dark, with "Lesson one" now closing on a source so the grouped end is drawn.
+
+**Never more than the viewer may see** (the owner asked, mid-work). Up next is built only from the series as the service gives it to whoever is looking (site-series.ts's storyInSeries):
+- **anyone but the owner** gets the public reads, by the story's own access. A published story lists only published stories; a shared story lists what its link may watch;
+- **the embed** asks as no one;
+- **places are numbered with no gap**, so "5 of 8" can't hint at a hidden story;
+- **the story page** is cached at the edge only for a signed-out, non-owner view.
+
+series.e2e now asserts that, with a private Lesson three between a shared Lesson two and a published Lesson four, Lesson three is named nowhere on Lesson two's page or embed. Once the series is published, Lesson one's embed offers Lesson four alone, and neither page nor embed names the others.
+
+**The split:** the Worker typechecks the site's embed module, so Up next's data (viewer's up-next.ts, site's up-next.ts) holds no browser code. The poster fetching is up-next-player.ts.
+
+**Also:** exports.test.ts's idle-deletion check slept to 1.5 s after a draft and asserted it was still kept, a race a busy machine lost (it failed in the full suite, passed alone). Now the empty-explainer suite shows the keeping by the clean-up's own work: an empty story made *after* the draft is swept, so the sweep has passed over the draft, which stays. The 6-second suite asserts only that the draft goes in the end.

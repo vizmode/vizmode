@@ -8,6 +8,7 @@
   "exports": {
     "./package.json": "./package.json",
     "./relay": "./src/relay.ts",
+    "./up-next": "./src/up-next.ts",
     "./connection": "./src/connection.ts",
     "./prefs": "./src/prefs.ts",
     "./content-source": "./src/content-source.ts",

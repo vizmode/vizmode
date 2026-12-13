@@ -117,14 +117,15 @@ export interface UiState {
    */
   readonly sourcesCard: boolean;
   /**
-   * The story that follows in its series, which the page around the
-   * view offers (relay.ts's UpNext); null where none follows.
+   * The stories that follow in its series, the next first, which the
+   * page around the view offers (relay.ts's UpNext); none where none
+   * follows.
    */
-  readonly upNext: UpNext | null;
+  readonly upNext: readonly UpNext[];
   /**
-   * Whether Up next shows over the story's end: one follows, the story
-   * played to its end, no sources card is over it, and the person has
-   * not closed it since. It never plays the next by itself.
+   * Whether Up next shows at the story's end: one follows and the story
+   * played to its end. It shows beside the sources card, under it, when
+   * the story closes on one. It never plays the next by itself.
    */
   readonly upNextCard: boolean;
   /**
@@ -173,7 +174,7 @@ export const INITIAL: UiState = {
     card: false,
   },
   sourcesCard: false,
-  upNext: null,
+  upNext: [],
   upNextCard: false,
   title: null,
   audience: null,
@@ -270,7 +271,8 @@ export interface UiActions {
   /** Closes the sources card over the story's end. */
   closeSourcesCard(): void;
   /** Up next's Play next: the page around the view goes to that story. */
-  playNext(): void;
+  /** Goes to one of the stories Up next offers, by its place there. */
+  playNext(index: number): void;
   /** Up next's Replay: the story again, from its start. */
   replay(): void;
   /**

@@ -40,6 +40,11 @@ import type { ViewerEvent, ViewerMessage, ViewerVoice } from "@vizmode/core";
 import type { SafeInsets } from "./fullscreen.ts";
 import { safeInsetsOf } from "./fullscreen.ts";
 import { PictureUrls } from "./pictures.ts";
+import type { UpNext } from "./up-next.ts";
+
+export type { UpNext } from "./up-next.ts";
+export { UP_NEXT_MOST, upNextOf, upNextsOf } from "./up-next.ts";
+import { UP_NEXT_MOST, upNextsOf } from "./up-next.ts";
 import type { NarrationState } from "./narration.ts";
 import type { Picture, SessionState, Source } from "./source.ts";
 import type { PlayerVideo } from "./video/protocol.ts";
@@ -247,47 +252,6 @@ export function captionsViewOf(value: unknown): CaptionsView | null {
       badge: false,
       site: null,
     },
-  };
-}
-
-/**
- * The story that follows this one in its series, as the page around the
- * frame offers it at the story's end (Up next): its title, where it
- * stands ("Up next · 4 of 8"), its length, and its poster as a data:
- * URL, since the frame can fetch nothing. Nothing plays it by itself:
- * the frame asks the page to go there only when the person presses
- * Play next.
- */
-export interface UpNext {
-  readonly title: string;
-  readonly label: string;
-  /** Its length as a player shows it ("4:33"), or null where unknown. */
-  readonly length: string | null;
-  /** Its poster, as a data: URL; null for none. */
-  readonly poster: string | null;
-}
-
-/** An UpNext from what the page sent, or null for anything else. */
-export function upNextOf(value: unknown): UpNext | null {
-  if (value === null || typeof value !== "object") {
-    return null;
-  }
-  const { title, label, length, poster } = value as Record<string, unknown>;
-  const text = (s: unknown, most: number): s is string =>
-    typeof s === "string" && s.length > 0 && s.length <= most;
-  if (!text(title, 200) || !text(label, 80)) {
-    return null;
-  }
-  return {
-    title,
-    label,
-    length: text(length, 16) ? length : null,
-    poster:
-      typeof poster === "string" &&
-      poster.startsWith("data:image/") &&
-      poster.length <= 4_000_000
-        ? poster
-        : null,
   };
 }
 
@@ -602,16 +566,21 @@ export class RelaySource implements Source {
   }
 
   /**
-   * The story that follows this one in its series, as the page around
-   * the frame offers it; null where there is none, or no page to ask.
+   * The stories that follow this one in its series, the next first, as
+   * the page around the frame offers them; none where none follows, or
+   * there is no page to ask.
    */
-  async upNext(): Promise<UpNext | null> {
-    return upNextOf(await this.#call<unknown>("up-next"));
+  async upNext(): Promise<UpNext[]> {
+    return upNextsOf(await this.#call<unknown>("up-next"));
   }
 
-  /** Asks the page around the frame to go to the story Up next offers. */
-  next(): void {
-    this.#tell("next", []);
+  /**
+   * Asks the page around the frame to go to one of the stories Up next
+   * offers, the next by default. A page built before there were several
+   * takes no index, and goes to the next.
+   */
+  next(index = 0): void {
+    this.#tell("next", [index]);
   }
 
   /** Names the story to the page around the frame. */
@@ -807,12 +776,13 @@ export function serveRelay(
      */
     readonly chunks?: string;
     /**
-     * The story that follows in its series, offered at the story's end
-     * (UpNext); without it, the player offers none.
+     * The stories that follow in its series, the next first, offered at
+     * the story's end (UpNext, `{"stories": [...]}`); without it, the
+     * player offers none.
      */
-    readonly upNext?: () => Promise<UpNext | null>;
-    /** Goes to the story Up next offers, as the person pressed Play next. */
-    readonly onNext?: () => void;
+    readonly upNext?: () => Promise<{ readonly stories: readonly UpNext[] }>;
+    /** Goes to one of the stories Up next offers, by its place there. */
+    readonly onNext?: (index: number) => void;
   } = {},
 ): () => void {
   let listening = false;
@@ -871,9 +841,18 @@ export function serveRelay(
             value: (await o.upNext?.()) ?? null,
           });
           return;
-        case "next":
-          o.onNext?.();
+        case "next": {
+          const [index] = call.args as unknown[];
+          o.onNext?.(
+            typeof index === "number" &&
+              Number.isInteger(index) &&
+              index >= 0 &&
+              index < UP_NEXT_MOST
+              ? index
+              : 0,
+          );
           return;
+        }
         case "share-able":
           post({
             kind: CALL,

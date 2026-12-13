@@ -48,13 +48,14 @@ import type {
   CaptionsControl,
   CaptionsView,
   ShareAt,
-  UpNext,
 } from "@vizmode/viewer/relay";
 import { serveRelay } from "@vizmode/viewer/relay";
 import type { WindowFill } from "../fill.ts";
 import { windowFill } from "../fill.ts";
 import { storyLink } from "../links.ts";
 import { storyPath } from "../story-paths.ts";
+import type { UpNextStory } from "../up-next.ts";
+import { upNextForPlayer } from "../up-next-player.ts";
 import { announceName } from "../named.ts";
 import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 import { keepPrefs } from "../prefs.ts";
@@ -97,57 +98,12 @@ export interface StoryPlayerProps {
    */
   readonly shares?: boolean;
   /**
-   * The story after this one in its series, which the player offers at
-   * the end (Up next), as the person looking may see it. Play next goes
-   * to its page, which starts it (`?play`); nothing plays by itself.
+   * The stories after this one in its series, the next first and up to
+   * three, which the player offers at the end (Up next), as the person
+   * looking may see them. A press on one goes to its page, which starts
+   * it (`?play`); nothing plays by itself.
    */
-  readonly upNext?: UpNextStory;
-}
-
-/** The story Up next offers, as the page knows it. */
-export interface UpNextStory {
-  /** Its page: /story/<page>. */
-  readonly page: string;
-  readonly title: string;
-  /** Where it stands: "Up next · 4 of 8". */
-  readonly label: string;
-  /** Its length as a player shows it, or null where unknown. */
-  readonly length: string | null;
-  /** Its dark poster; the light one sits beside it (poster.ts). */
-  readonly poster: string;
-}
-
-/**
- * Up next as the frame shows it: the story's poster in the person's
- * light or dark, as a data: URL, since the frame can fetch nothing. A
- * poster that does not load leaves the card without one.
- */
-async function upNextOf(next: UpNextStory): Promise<UpNext> {
-  const src = matchMedia(LIGHT_MEDIA).matches
-    ? lightPoster(next.poster)
-    : next.poster;
-  let poster: string | null = null;
-  try {
-    const res = await fetch(src);
-    if (res.ok) {
-      const blob = await res.blob();
-      poster = await new Promise<string | null>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () =>
-          resolve(typeof reader.result === "string" ? reader.result : null);
-        reader.onerror = () => resolve(null);
-        reader.readAsDataURL(blob);
-      });
-    }
-  } catch {
-    // The card shows without its picture.
-  }
-  return {
-    title: next.title,
-    label: next.label,
-    length: next.length,
-    poster,
-  };
+  readonly upNext?: readonly UpNextStory[];
 }
 
 /** How long the page waits for the player to leave fullscreen, at most. */
@@ -368,8 +324,13 @@ export default function StoryPlayer({
         ...(upNext === undefined
           ? {}
           : {
-              upNext: () => upNextOf(upNext),
-              onNext: () => location.assign(`${storyPath(upNext.page)}?play`),
+              upNext: () => upNextForPlayer(upNext),
+              onNext: (index: number) => {
+                const to = upNext[index] ?? upNext[0];
+                if (to !== undefined) {
+                  location.assign(`${storyPath(to.page)}?play`);
+                }
+              },
             }),
       },
     );

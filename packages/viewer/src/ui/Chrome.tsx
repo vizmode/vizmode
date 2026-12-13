@@ -185,72 +185,111 @@ export function Overlay({
           {...(s.caption.cite === undefined ? {} : { cite: s.caption.cite })}
         />
       ) : null}
-      {s.sourcesCard ? (
-        // Its Close button names itself in a tip, as the bar's do.
-        <TipProvider>
-          <SourcesCard
-            items={s.sources.items}
-            onClose={() => actions.closeSourcesCard()}
-          />
-        </TipProvider>
-      ) : null}
-      {s.upNextCard && s.upNext !== null ? (
-        <UpNextCard upNext={s.upNext} actions={actions} />
+      {s.sourcesCard || s.upNextCard ? (
+        // A story's end: its sources card, if it closes on one, and Up
+        // next, if a story follows in its series. Both, they stand as one
+        // group in the middle, the card paging to the room the row leaves
+        // it. Each keeps its place here whatever the other does, so a
+        // press on Up next that closes the card still lands.
+        <div
+          className={
+            s.sourcesCard && s.upNextCard ? "story-end end-both" : "story-end"
+          }
+        >
+          {s.sourcesCard ? (
+            <div className="end-sources">
+              {/* Its Close button names itself in a tip, as the bar's do. */}
+              <TipProvider>
+                <SourcesCard
+                  items={s.sources.items}
+                  onClose={() => actions.closeSourcesCard()}
+                />
+              </TipProvider>
+            </div>
+          ) : null}
+          {s.upNextCard ? (
+            <UpNextShelf
+              upNext={s.upNext}
+              withSources={s.sourcesCard}
+              actions={actions}
+            />
+          ) : null}
+        </div>
       ) : null}
     </div>
   );
 }
 
 /**
- * What a story in a series ends on: the story after it, offered over
- * its last picture, dimmed, with Play next and Replay. It waits for the
- * press: nothing counts down, and nothing plays by itself. Play next
- * asks the page around the view to go to that story, which starts it.
+ * What a story in a series ends on: the stories after it, the next and
+ * up to two more, over its last picture, dimmed. The next is marked and
+ * offered first; the ones after say what is still to come, and a press
+ * on any plays it. Under the story's sources card when it closes on
+ * one, never instead of it. It waits for the press: nothing counts
+ * down, and nothing plays by itself. In a small player, one button,
+ * Play next, along the foot. Playing one asks the page around the view
+ * to go to that story, which starts it.
  */
-function UpNextCard({
+function UpNextShelf({
   upNext,
+  withSources,
   actions,
 }: {
-  upNext: UpNext;
+  upNext: readonly UpNext[];
+  withSources: boolean;
   actions: UiActions;
 }): ReactNode {
+  const next = upNext[0];
+  if (next === undefined) {
+    return null;
+  }
   return (
-    <div className="up-next" role="group" aria-label={upNext.label}>
-      <div className="up-next-box">
-        {upNext.poster === null ? null : (
-          <div className="up-next-poster">
-            <img src={upNext.poster} alt="" />
-            {upNext.length === null ? null : (
-              <span className="up-next-length">
-                <span className="vm-visually-hidden">Length </span>
-                {upNext.length}
+    <div
+      className={withSources ? "up-next under-sources" : "up-next"}
+      role="group"
+      aria-label="Up next in this series"
+    >
+      <ol className="up-next-list" data-count={upNext.length}>
+        {upNext.map((story, i) => (
+          <li key={i}>
+            <button
+              type="button"
+              className={i === 0 ? "up-next-story is-next" : "up-next-story"}
+              onClick={() => actions.playNext(i)}
+            >
+              <span className="up-next-poster">
+                {story.poster === null ? null : (
+                  <img src={story.poster} alt="" />
+                )}
+                {i === 0 ? (
+                  <span className="up-next-mark" aria-hidden>
+                    <Play />
+                  </span>
+                ) : null}
+                {story.length === null ? null : (
+                  <span className="up-next-length">
+                    <span className="vm-visually-hidden">Length </span>
+                    {story.length}
+                  </span>
+                )}
               </span>
-            )}
-          </div>
-        )}
-        <div className="up-next-words">
-          <p className="up-next-label">{upNext.label}</p>
-          <p className="up-next-title">{upNext.title}</p>
-          <div className="up-next-buttons">
-            <button
-              type="button"
-              className="start up-next-play"
-              onClick={() => actions.playNext()}
-            >
-              <Play aria-hidden />
-              <span>Play next</span>
+              <span className="up-next-label">{story.label}</span>
+              <span className="up-next-title">{story.title}</span>
             </button>
-            <button
-              type="button"
-              className="up-next-replay"
-              onClick={() => actions.replay()}
-            >
-              <RotateCcw aria-hidden />
-              <span>Replay</span>
-            </button>
-          </div>
-        </div>
-      </div>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        className="start up-next-bar"
+        onClick={() => actions.playNext(0)}
+      >
+        <Play aria-hidden />
+        <span className="up-next-bar-words">
+          <span>Play next</span>
+          <span className="up-next-bar-title">{next.title}</span>
+        </span>
+      </button>
     </div>
   );
 }
