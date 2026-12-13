@@ -1242,6 +1242,25 @@ export default component({
       assert.ok(
         ((sweep.content ?? []) as Content[]).some((x) => x.type === "image"),
       );
+      // A region shapes each tile of a sweep, as it does a single frame:
+      // a region taller than wide makes a sheet taller than the whole's.
+      const shapeOf = (r: Awaited<ReturnType<typeof c.callTool>>) => {
+        const image = ((r.content ?? []) as Content[]).find(
+          (x) => x.type === "image",
+        ) as { data: string } | undefined;
+        assert.ok(image !== undefined, textOf(r));
+        const png = Buffer.from(image.data, "base64");
+        return png.readUInt32BE(20) / png.readUInt32BE(16);
+      };
+      const tall = await c.callTool({
+        name: "scene_frame",
+        arguments: {
+          beat: id,
+          sweep: { s: [0.1, 0.35, 0.6] },
+          region: [-2, -4, 2, 4],
+        },
+      });
+      assert.ok(shapeOf(tall) > 1.5 * shapeOf(sweep), textOf(tall));
       // The middle of a draft, and the parts a node draws, before commit.
       const moments = await c.callTool({
         name: "scene_frame",

@@ -2262,7 +2262,15 @@ export class Session {
       !read.listed &&
       (read.ops[0]!.kind === "append" || read.ops[0]!.kind === "replace");
     if (read === undefined || "errors" in read || single) {
-      const planned = await this.#plan(d.beat);
+      // A beat's slug ("id") names it in the story; the beat itself has
+      // no such key, so it is planned without it, as its commit does.
+      const planned = await this.#plan(
+        single && isPlainObject(d.beat) && "id" in d.beat
+          ? Object.fromEntries(
+              Object.entries(d.beat).filter(([k]) => k !== "id"),
+            )
+          : d.beat,
+      );
       if (!planned.ok) {
         return {
           error: `draft ${id} does not hold over the story as it now is: ${planned.errors.slice(0, 3).join("; ")}`,

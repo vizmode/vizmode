@@ -442,6 +442,14 @@ void suite("drafts by id", () => {
     assert.equal(s.record.beats.length, 0);
   });
 
+  void test("a draft that names its beat draws, and commits under that name", async () => {
+    const s = await session();
+    const id = drafted(await s.draft({ id: "pair", ...BEAT, draft: true }));
+    const looked = await s.frame({ beat: id });
+    assert.match(looked.label, new RegExp(`^draft ${id}: `));
+    assert.equal(ok(await s.submit({ commit: id })).beat, "pair");
+  });
+
   void test("an edit whose keys the beat holds in another order applies, and one in the beat twice is refused with both places", async () => {
     const s = await session();
     const id = drafted(

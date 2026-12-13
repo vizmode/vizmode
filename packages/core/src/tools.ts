@@ -1393,6 +1393,8 @@ export function registerTools(
                 ...(asked.columns === undefined
                   ? {}
                   : { columns: asked.columns }),
+                // Each tile shows the region asked for, enlarged.
+                ...(asked.region === undefined ? {} : { region: asked.region }),
               }),
           ...(beat === undefined ? {} : { beat }),
           ...(step === undefined ? {} : { step }),
