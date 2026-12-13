@@ -2677,26 +2677,38 @@ async function untilDrawn(view: Frame, paths: number): Promise<void> {
   }
 }
 
+/**
+ * Waits for a view to caption `line`, watched every frame, so a line
+ * shown only for a moment is never missed between looks. A view waiting
+ * on Play is started, and one that came to its end first plays again.
+ */
 async function untilCaption(view: Frame, line: string): Promise<void> {
-  const button = view.locator('.transport button[aria-label$="(space)"]');
-  const deadline = Date.now() + STATE_MS;
-  for (;;) {
+  try {
+    await view.waitForFunction(
+      (l) => {
+        if (document.querySelector(".caption")?.textContent === l) {
+          return true;
+        }
+        const button = document.querySelector<HTMLButtonElement>(
+          '.transport button[aria-label$="(space)"]',
+        );
+        const label = button?.getAttribute("aria-label") ?? "";
+        if (label.startsWith("Play") || label.startsWith("Replay")) {
+          button?.click();
+        }
+        return false;
+      },
+      line,
+      { polling: "raf", timeout: STATE_MS },
+    );
+  } catch (err) {
     const shown = await view.evaluate(
       () => document.querySelector(".caption")?.textContent ?? null,
     );
-    if (shown === line) {
-      return;
-    }
-    assert.ok(
-      Date.now() < deadline,
+    throw new Error(
       `"${line}" never captioned; "${shown}": ${await shownBy(view)}`,
+      { cause: err },
     );
-    if (
-      (await button.getAttribute("aria-label"))?.startsWith("Play") === true
-    ) {
-      await button.click();
-    }
-    await view.waitForTimeout(250);
   }
 }
 
