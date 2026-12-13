@@ -21,7 +21,12 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import type { Page } from "playwright-core";
+import type {
+  Browser,
+  BrowserContext,
+  BrowserContextOptions,
+  Page,
+} from "playwright-core";
 import { VOICES } from "@vizmode/core";
 import type { Beat } from "@vizmode/scene";
 import {
@@ -36,6 +41,7 @@ import { FAKE_KEY, fakeTiming, fakeVoice } from "./fake-voice.ts";
 import * as Launch from "./launch.ts";
 import { PRELOAD, refused, serverEnv, watch } from "./offline.ts";
 import { press as pressKey } from "./press.ts";
+import { stop } from "./stop.ts";
 import { tempDir } from "../test/temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
@@ -72,18 +78,69 @@ function envOf(
   });
 }
 
-/** Playwright's Chromium, its pages watched for the network. */
-async function launchChromium(
-  options?: Parameters<typeof Launch.launchChromium>[0],
-) {
-  return watch(await Launch.launchChromium(options));
+/**
+ * The browsers a test borrows: Playwright's Chromium, with the browser's
+ * own autoplay policy or with sound let start (`autoplay`), and its
+ * WebKit, their pages watched for the network.
+ */
+type Kind = "chromium" | "autoplay" | "webkit";
+
+/**
+ * The file's browsers, one of each kind, launched when a test first
+ * asks and closed as the file ends: a launch took 0.3–0.7 s, about 30
+ * times a run.
+ */
+const browsers = new Map<Kind, Promise<Browser>>();
+
+after(async () => {
+  for (const browser of browsers.values()) {
+    await (await browser.catch(() => null))?.close();
+  }
+});
+
+/** A browser a test opens contexts in, and closes them with `close`. */
+interface Borrowed {
+  newContext(options?: BrowserContextOptions): Promise<BrowserContext>;
+  newPage(options?: BrowserContextOptions): Promise<Page>;
+  /** Closes every context the test opened, and its pages. */
+  close(): Promise<void>;
 }
 
-/** Playwright's WebKit, its pages watched for the network. */
-async function launchWebkit(
-  options?: Parameters<typeof Launch.launchWebkit>[0],
-) {
-  return watch(await Launch.launchWebkit(options));
+/**
+ * The file's browser of `kind`, for one test. Each page the test opens
+ * has a context of its own, as `Browser.newPage` gives it, and `close`
+ * closes them all, as closing a browser launched for the test did.
+ */
+async function borrow(kind: Kind): Promise<Borrowed> {
+  let launched = browsers.get(kind);
+  if (launched === undefined) {
+    launched = (
+      kind === "webkit"
+        ? Launch.launchWebkit()
+        : Launch.launchChromium(
+            kind === "autoplay"
+              ? { args: ["--autoplay-policy=no-user-gesture-required"] }
+              : {},
+          )
+    ).then(watch);
+    browsers.set(kind, launched);
+  }
+  const browser = await launched;
+  const contexts: BrowserContext[] = [];
+  const newContext = async (options?: BrowserContextOptions) => {
+    const context = await browser.newContext(options);
+    contexts.push(context);
+    return context;
+  };
+  return {
+    newContext,
+    newPage: async (options) => (await newContext(options)).newPage(),
+    close: async () => {
+      for (const context of contexts.splice(0)) {
+        await context.close();
+      }
+    },
+  };
 }
 
 /**
@@ -351,9 +408,7 @@ void suite("live loop", () => {
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 720 },
@@ -490,15 +545,13 @@ void suite("live loop", () => {
       console.log(shots.join("\n"));
     } finally {
       await browser.close();
-      await client.close();
+      await stop(client);
     }
   });
 
   void test("a word said otherwise by <say> is captioned as written, and a step at it starts as the voice begins it", async () => {
     const live = await liveSession("say", true);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 720 },
@@ -592,7 +645,7 @@ void suite("live loop", () => {
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
@@ -616,9 +669,7 @@ void suite("live loop", () => {
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const events = async () =>
       (
         await fs
@@ -948,17 +999,20 @@ export default component({
         page.$$eval("svg.stage path", (els) =>
           els.map((el) => el.getAttribute("d")).join(" "),
         );
-      await page.waitForTimeout(300);
+      // The moon moves on after its turn ends: drawn anew, with no one
+      // playing anything.
       const resting = await drawing();
-      await page.waitForTimeout(400);
-      assert.notEqual(
-        await drawing(),
+      await page.waitForFunction(
+        (before) =>
+          [...document.querySelectorAll("svg.stage path")]
+            .map((el) => el.getAttribute("d"))
+            .join(" ") !== before,
         resting,
-        "the moon moves on after its turn ends",
+        { timeout: STATE_MS },
       );
     } finally {
       await browser.close();
-      await client.close();
+      await stop(client);
     }
   });
 
@@ -982,9 +1036,7 @@ export default component({
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const events = async () =>
       (
         await fs
@@ -1104,8 +1156,11 @@ export default component({
           null,
       );
       assert.equal((await chapters()).length, 1);
-      await page.waitForTimeout(300);
-      assert.equal(await drawing(), fixed, "back at the end of b1");
+      assert.equal(
+        await eventually(drawing, (now) => now === fixed),
+        fixed,
+        "back at the end of b1",
+      );
 
       // An opening put in front, and a turn moved: the window takes the
       // story's order whole, and undo puts it back.
@@ -1171,7 +1226,7 @@ export default component({
       });
     } finally {
       await browser.close();
-      await client.close();
+      await stop(client);
     }
   });
 
@@ -1182,9 +1237,7 @@ export default component({
   // step is held until the one before it is done.
   void test("a turn committed between a window's read of the story and its connection opening plays", async () => {
     const live = await liveSession("between");
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const plays = (log: LoggedEvent[]) =>
       log
         .filter((e) => e.kind === "play" || e.kind === "ended")
@@ -1230,7 +1283,7 @@ export default component({
       assert.deepEqual(plays(log), ["play b1", "ended b1"]);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
@@ -1240,9 +1293,7 @@ export default component({
   // the turn was then taken away by the older story (#210).
   void test("a turn heard while a window catches up stays, not taken away by the older story it reads", async () => {
     const live = await liveSession("caught");
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const plays = (log: LoggedEvent[]) =>
       log
         .filter((e) => e.kind === "play" || e.kind === "ended")
@@ -1306,7 +1357,7 @@ export default component({
       assert.deepEqual(plays(log), ["play b1", "ended b1"]);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
@@ -1317,9 +1368,7 @@ export default component({
   // knows it missed one. Here the test keeps the word from the page.
   void test("a window that missed the word that a turn's voice is on its way waits for the voice all the same", async () => {
     const live = await liveSession("missed", true, PATIENT);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
     voice.hold();
     try {
@@ -1368,7 +1417,7 @@ export default component({
     } finally {
       voice.release();
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
@@ -1398,7 +1447,7 @@ export default component({
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     try {
       await client.callTool({
         name: "scene_beat",
@@ -1470,13 +1519,13 @@ export default component({
     } finally {
       await fs.writeFile(stamp, real);
       await browser.close();
-      await client.close();
+      await stop(client);
     }
   });
 
   void test("a turn that arrives while the window waits for sound plays after the one waiting", async () => {
     const live = await liveSession("waiting");
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     const plays = (log: LoggedEvent[]) =>
       log
         .filter((e) => e.kind === "play" || e.kind === "ended")
@@ -1538,7 +1587,7 @@ export default component({
       );
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
@@ -1552,9 +1601,7 @@ export default component({
   // Only a wait whose length is the point is timed.
   void test("a beat whose voice takes longer than 6 s waits for it, and plays voiced", async () => {
     const live = await liveSession("slow-voice", true, PATIENT);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
     voice.hold();
     try {
@@ -1583,15 +1630,13 @@ export default component({
     } finally {
       voice.release();
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("Play pressed while a voice is on its way plays at once with captions, and the voice plays on replay", async () => {
     const live = await liveSession("play-now", true, PATIENT);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
     voice.hold();
     try {
@@ -1645,15 +1690,13 @@ export default component({
     } finally {
       voice.release();
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("a beat whose voice is not coming plays with captions at once", async () => {
     const live = await liveSession("refused-voice", true, PATIENT);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
     // The voice takes longer than the 4 s the player once gave up after,
     // then refuses: the server says the line failed when it does, and
@@ -1687,14 +1730,12 @@ export default component({
       voice.release();
       voice.refusing = false;
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
     // With no voice at all, nothing is on its way: it plays at once,
     // never saying it waits.
     const silent = await liveSession("no-voice");
-    const quiet = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const quiet = await borrow("autoplay");
     try {
       const page = await quiet.newPage();
       await page.addInitScript(() => {
@@ -1725,7 +1766,7 @@ export default component({
       assert.ok(!statuses.includes(ON_ITS_WAY), statuses.join(", "));
     } finally {
       await quiet.close();
-      await silent.client.close();
+      await stop(silent.client);
     }
   });
 
@@ -1737,9 +1778,7 @@ export default component({
       const live = await liveSession(`stalled-${how}`, true, {
         VIZMODE_TTS_STALL_MS: "1500",
       });
-      const browser = await launchChromium({
-        args: ["--autoplay-policy=no-user-gesture-required"],
-      });
+      const browser = await borrow("autoplay");
       const plays = (log: LoggedEvent[]) =>
         log.filter((e) => e.kind === "play");
       voice.stalling = how;
@@ -1764,16 +1803,14 @@ export default component({
       } finally {
         voice.stalling = false;
         await browser.close();
-        await live.client.close();
+        await stop(live.client);
       }
     }
   });
 
   void test("a lost connection doesn't hold a beat waiting for its voice", async () => {
     const live = await liveSession("lost-voice", true, PATIENT);
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const plays = (log: LoggedEvent[]) => log.filter((e) => e.kind === "play");
     // Held, and never given up by the server: only the lost connection
     // can end the wait.
@@ -1813,7 +1850,7 @@ export default component({
     } finally {
       voice.release();
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
@@ -1821,9 +1858,7 @@ export default component({
     const live = await liveSession("held");
     // A window whose sound the browser lets start, as Chrome does for a
     // site the user has played sound on before.
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     const plays = (log: LoggedEvent[]) =>
       log
         .filter((e) => e.kind === "play" || e.kind === "ended")
@@ -1877,7 +1912,7 @@ export default component({
       ]);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
@@ -1901,7 +1936,7 @@ export default component({
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     try {
       const page = await browser.newPage();
       await page.addInitScript(autoplayPolicy);
@@ -1970,13 +2005,13 @@ export default component({
       );
     } finally {
       await browser.close();
-      await client.close();
+      await stop(client);
     }
   });
 
   void test("a click on the bar plays with sound, and a play no click allowed asks for one", async () => {
     const live = await liveSession("prompt", true);
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     const plays = (log: LoggedEvent[], beat: string) =>
       log.filter((e) => e.kind === "play" && e.beat === beat);
     // Played before its voice is made, a turn plays without it; the
@@ -2072,7 +2107,7 @@ export default component({
       assert.ok(plays(after, "b2").length >= 2);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
@@ -2101,7 +2136,7 @@ export default component({
     });
     const client = new Client({ name: "e2e", version: "0" });
     await client.connect(transport);
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     try {
       await client.callTool({
         name: "scene_beat",
@@ -2161,15 +2196,13 @@ export default component({
       );
     } finally {
       await browser.close();
-      await client.close();
+      await stop(client);
     }
   });
 
   void test("one timeline spans the story: it snaps to turns, steps by them, and plays on", async () => {
     const live = await liveSession("scrub");
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     try {
       const dot = (say: string, x: number, scene?: string) => ({
         ...(scene === undefined
@@ -2287,15 +2320,13 @@ export default component({
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("a Slider on a param that scrubs the story moves the story to where it holds that value, across scenes", async () => {
     const live = await liveSession("measure");
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     try {
       await live.beat({
         params: {
@@ -2411,13 +2442,13 @@ export default component({
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("a pinned turn removed and committed again plays as new", async () => {
     const live = await liveSession("again");
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     try {
       const b2 = {
         script: [
@@ -2463,12 +2494,12 @@ export default component({
       );
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("in WebKit, sound cut off mid-turn pauses, and a click brings a fresh context", async (t) => {
-    const browser = await launchWebkit().catch(() => null);
+    const browser = await borrow("webkit").catch(() => null);
     if (browser === null) {
       t.skip("Playwright's WebKit is not installed");
       return;
@@ -2590,17 +2621,17 @@ export default component({
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("sound idle lets the audio device go, and the next turn takes it back with no click", async () => {
-    const engines = [
-      { name: "idle-chromium", launch: launchChromium, optional: false },
-      { name: "idle-webkit", launch: launchWebkit, optional: true },
+    const engines: { name: string; kind: Kind; optional: boolean }[] = [
+      { name: "idle-chromium", kind: "chromium", optional: false },
+      { name: "idle-webkit", kind: "webkit", optional: true },
     ];
     for (const engine of engines) {
-      const browser = await engine.launch().catch((e: unknown) => {
+      const browser = await borrow(engine.kind).catch((e: unknown) => {
         if (engine.optional) {
           return null;
         }
@@ -2682,14 +2713,14 @@ export default component({
         assert.deepEqual(errors, []);
       } finally {
         await browser.close();
-        await live.client.close();
+        await stop(live.client);
       }
     }
   });
 
   void test("played notes start on their words once a click lets sound in", async () => {
     const live = await liveSession("notes");
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     try {
       const page = await browser.newPage();
       const errors: string[] = [];
@@ -2795,15 +2826,13 @@ export default component({
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("clicking a node tops up a param that drains, a Button sets off a moment, and a Slider snaps to its stops", async () => {
     const live = await liveSession("interact");
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 720 },
@@ -3019,8 +3048,11 @@ export default component({
       await live.until("b1 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b1"),
       );
-      await page.waitForTimeout(1500);
-      assert.deepEqual(await sounding(), [], "quiet at rest");
+      assert.deepEqual(
+        await eventually(sounding, (now) => now.length === 0),
+        [],
+        "quiet at rest",
+      );
       await page.locator('.scene-control.press[aria-label^="keyC"]').click();
       let heard: number[] = [];
       for (let i = 0; i < 20 && heard.length === 0; i++) {
@@ -3041,13 +3073,13 @@ export default component({
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("a Toggle on a number swings it, and what integrates it speeds up from rest and coasts to a stop; a true/false Toggle flips as before (#197)", async () => {
     const live = await liveSession("glide");
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 720 },
@@ -3271,13 +3303,13 @@ export default component({
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("a key clicked sounds its note at once, never pausing the story, and Claude hears what was played", async () => {
     const live = await liveSession("keys");
-    const browser = await launchChromium();
+    const browser = await borrow("chromium");
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 720 },
@@ -3452,15 +3484,13 @@ export default component({
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 
   void test("a Tone sounds while its turn plays, and at rest follows its slider as the user moves it", async () => {
     const live = await liveSession("tone");
-    const browser = await launchChromium({
-      args: ["--autoplay-policy=no-user-gesture-required"],
-    });
+    const browser = await borrow("autoplay");
     try {
       const page = await browser.newPage({
         viewport: { width: 1280, height: 720 },
@@ -3551,11 +3581,10 @@ export default component({
         log.some((e) => e.kind === "ended" && e.beat === "b1"),
       );
       // At rest, a drone would wear on the listener: they fall quiet.
-      await page.waitForTimeout(1800);
-      assert.ok(
-        (await tones()).every((x) => x.level < 0.01),
-        JSON.stringify(await tones()),
-      );
+      const quiet = (now: Awaited<ReturnType<typeof tones>>) =>
+        now.every((x) => x.level < 0.01);
+      const resting = await eventually(tones, quiet);
+      assert.ok(quiet(resting), JSON.stringify(resting));
       // The user moves the slider: the upper tone sounds, at its pitch.
       await page.focus('[role="slider"]');
       // A key at a time, as a person presses them: the control reads
@@ -3564,8 +3593,11 @@ export default component({
         await page.keyboard.press("ArrowRight");
         await page.waitForTimeout(80);
       }
-      await page.waitForTimeout(400);
-      const moved = await tones();
+      // Its value is the frame's, and the tone follows it at the next.
+      const moved = await eventually(tones, (now) => {
+        const on = now.filter((x) => x.level > 0.06);
+        return on.length === 1 && Math.abs(on[0]!.freq - 264 * 1.55) < 0.5;
+      });
       const sounding = moved.filter((x) => x.level > 0.06);
       assert.equal(sounding.length, 1, JSON.stringify(moved));
       assert.ok(
@@ -3573,12 +3605,12 @@ export default component({
         `the upper tone at ${sounding[0]!.freq} Hz, for a ratio of 1.55`,
       );
       // And lets go a moment after the user does.
-      await page.waitForTimeout(1800);
-      assert.ok((await tones()).every((x) => x.level < 0.01));
+      const after = await eventually(tones, quiet);
+      assert.ok(quiet(after), JSON.stringify(after));
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();
-      await live.client.close();
+      await stop(live.client);
     }
   });
 });

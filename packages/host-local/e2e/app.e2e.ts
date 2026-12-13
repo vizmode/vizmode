@@ -14,25 +14,37 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { suite, test } from "node:test";
+import { after, suite, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { BEAT_META } from "@vizmode/core";
 import { build } from "esbuild";
-import type { Frame, Locator, Page } from "playwright-core";
+import type { Browser, Frame, Locator, Page } from "playwright-core";
 import {
   built,
   call as hostedCall,
   person,
   stack,
+  type Stack,
 } from "../../mcp/test/stack.ts";
 import { autoplayPolicy } from "./autoplay.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
 import { SCRIPTS_BEAT, SCRIPT_CHUNKS, SCRIPT_LINES } from "./scripts-story.ts";
+import { stop } from "./stop.ts";
 import { tempDir } from "../test/temp.ts";
 
 const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+
+/**
+ * How long a test waits for a state, such as a view ready, a turn
+ * played or a button shown, before it fails: two minutes, an outer bound
+ * a loaded machine stays far inside, never what a test asserts, as in
+ * live.e2e.ts (#210). It is every page's default, for its actions and
+ * waits alike. Where time is the point (Replay "at once"), a test says
+ * so with a bound of its own.
+ */
+const STATE_MS = 120_000;
 
 /**
  * What Desktop's sandbox allows: inline scripts and styles, data: images
@@ -164,6 +176,47 @@ type CallTool = (params: {
 }) => Promise<unknown>;
 
 /**
+ * The file's browsers, one of each engine, launched when a test first
+ * asks and closed as the file ends. Each host page has a context of its
+ * own, with its own storage, as a browser launched for it had. A launch
+ * took 0.3–0.7 s, 35 times a run.
+ */
+const browsers = new Map<"chromium" | "webkit", Promise<Browser>>();
+
+function browserFor(engine: "chromium" | "webkit"): Promise<Browser> {
+  let browser = browsers.get(engine);
+  if (browser === undefined) {
+    browser = engine === "webkit" ? launchWebkit() : launchChromium();
+    browsers.set(engine, browser);
+  }
+  return browser;
+}
+
+after(async () => {
+  for (const browser of browsers.values()) {
+    await (await browser.catch(() => null))?.close();
+  }
+});
+
+/** The host page's script, bundled once a file. */
+let hostScript: Promise<string> | undefined;
+
+function hostJs(): Promise<string> {
+  hostScript ??= build({
+    stdin: {
+      contents: HOST_SCRIPT,
+      resolveDir: path.dirname(cli),
+      loader: "js",
+    },
+    bundle: true,
+    format: "esm",
+    write: false,
+    platform: "browser",
+  }).then((bundle) => bundle.outputFiles[0]!.text);
+  return hostScript;
+}
+
+/**
  * A host page in Chrome that mounts views in sandboxed frames, one
  * below another as in a conversation, and forwards their tool calls
  * with `callTool`, as Claude's host forwards them to its server. `html`
@@ -180,22 +233,11 @@ async function hostPage(
   serve?: (url: string) => Promise<Response>,
   device: Device = {},
 ) {
-  const bundle = await build({
-    stdin: {
-      contents: HOST_SCRIPT,
-      resolveDir: path.dirname(cli),
-      loader: "js",
-    },
-    bundle: true,
-    format: "esm",
-    write: false,
-    platform: "browser",
-  });
-  const hostJs = bundle.outputFiles[0]!.text;
+  const script = await hostJs();
   const hostServer = http.createServer((req, res) => {
     if (req.url === "/host.js") {
       res.writeHead(200, { "content-type": "text/javascript" });
-      res.end(hostJs);
+      res.end(script);
     } else {
       res.writeHead(200, { "content-type": "text/html" });
       res.end(
@@ -205,16 +247,17 @@ async function hostPage(
     }
   });
   await new Promise<void>((r) => hostServer.listen(0, "127.0.0.1", () => r()));
-  const browser =
-    device.engine === "webkit" ? await launchWebkit() : await launchChromium();
+  const browser = await browserFor(device.engine ?? "chromium");
+  const context = await browser.newContext({
+    viewport,
+    ...(device.touch === true ? { hasTouch: true, isMobile: true } : {}),
+  });
+  context.setDefaultTimeout(STATE_MS);
   const errors: string[] = [];
   const violations: string[] = [];
   let page: Page;
   try {
-    page = await browser.newPage({
-      viewport,
-      ...(device.touch === true ? { hasTouch: true, isMobile: true } : {}),
-    });
+    page = await context.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => {
       if (/Content Security Policy|Refused to/.test(m.text())) {
@@ -242,7 +285,7 @@ async function hostPage(
       () => typeof (window as { mount?: unknown }).mount === "function",
     );
   } catch (e) {
-    await browser.close();
+    await context.close();
     hostServer.close();
     throw e;
   }
@@ -270,11 +313,15 @@ async function hostPage(
       ] as const,
     );
     // The host loads the gate, which runs the view in a frame of its own.
-    const gate = page.frame({ name })!;
-    let view = gate.childFrames()[0];
-    for (let i = 0; view === undefined && i < 100; i++) {
+    // Playwright hears of each frame a moment after the page has it.
+    const gate = await (
+      await page.locator(`iframe[name="${name}"]`).elementHandle()
+    ).contentFrame();
+    const deadline = Date.now() + STATE_MS;
+    let view = gate?.childFrames()[0];
+    while (view === undefined && Date.now() < deadline) {
       await page.waitForTimeout(50);
-      view = gate.childFrames()[0];
+      view = gate?.childFrames()[0];
     }
     if (view === undefined) {
       throw new Error(
@@ -282,11 +329,7 @@ async function hostPage(
       );
     }
     try {
-      await view.waitForFunction(
-        () => document.body.dataset.state === "ready",
-        null,
-        { timeout: 20000 },
-      );
+      await view.waitForFunction(() => document.body.dataset.state === "ready");
     } catch (err) {
       const state = await view.evaluate(() => ({
         state: document.body.dataset.state,
@@ -330,7 +373,7 @@ async function hostPage(
     theme,
     display,
     close: async () => {
-      await browser.close();
+      await context.close();
       hostServer.close();
     },
   };
@@ -421,7 +464,7 @@ async function appHost(
   const until = async (
     what: string,
     done: (log: LoggedEvent[]) => boolean,
-    ms = 40_000,
+    ms = STATE_MS,
   ): Promise<LoggedEvent[]> => {
     const deadline = Date.now() + ms;
     for (;;) {
@@ -448,7 +491,7 @@ async function appHost(
     shot,
     close: async () => {
       await host.close();
-      await client.close();
+      await stop(client);
     },
   };
 }
@@ -531,14 +574,17 @@ function citingBeat(count: number, long: boolean) {
 async function cardOf(view: Frame, page: Page) {
   const card = view.getByRole("dialog", { name: "Sources" });
   const start = view.locator(".start");
-  // A browser that holds sound until a gesture waits on Play.
-  for (let i = 0; i < 200 && !(await card.isVisible()); i++) {
+  // A browser that holds sound until a gesture waits on Play. The Play
+  // can go before the tap lands, as the view's sound starts after all:
+  // the tap then gives up at once, and the loop looks again.
+  const deadline = Date.now() + STATE_MS;
+  while (!(await card.isVisible()) && Date.now() < deadline) {
     if (await start.isVisible()) {
-      await start.tap();
+      await start.tap({ timeout: 1000 }).catch(() => undefined);
     }
     await page.waitForTimeout(200);
   }
-  await card.waitFor({ timeout: 20000 });
+  await card.waitFor();
   return card;
 }
 
@@ -610,6 +656,79 @@ async function dispatchSwipe(
       );
     },
     [dx, dy, upAtZero] as const,
+  );
+}
+
+/**
+ * The card once it shows `marker` ("2 of 5"), however long a slow
+ * machine takes to draw the turn: a page's rows and its marker come in
+ * the same render.
+ */
+async function cardAt(card: Locator, marker: string) {
+  await card
+    .locator(".sources-card-page", { hasText: new RegExp(`^${marker}$`) })
+    .waitFor();
+  return cardPage(card);
+}
+
+/**
+ * The card once its view is `size` and has measured it again: the frame
+ * resizes, the card's observer hears it, and its pages are measured
+ * anew in a render after, so the card is read once it reads the same
+ * across two frames at that size.
+ */
+async function measured(
+  view: Frame,
+  card: Locator,
+  size: { width: number; height: number },
+) {
+  await view.waitForFunction(
+    ([w, h]) => innerWidth === w && innerHeight === h,
+    [size.width, size.height] as const,
+  );
+  const deadline = Date.now() + STATE_MS;
+  let last = "";
+  for (;;) {
+    await drawn(view);
+    const now = await cardPage(card);
+    if (JSON.stringify(now) === last) {
+      return now;
+    }
+    assert.ok(Date.now() < deadline, `the card never settled: ${last}`);
+    last = JSON.stringify(now);
+  }
+}
+
+/**
+ * Waits for a view's animations and fades to end, as a person sees it
+ * once it is still: a page turn's slide, a theme's fade. Only those
+ * that end; at most 2 s.
+ */
+function still(view: Frame): Promise<unknown> {
+  return view.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((done) => setTimeout(done, 2000)),
+    ]),
+  );
+}
+
+/**
+ * Waits for the frames a view draws after the input it has just had:
+ * React draws a press or a swipe in the same task, so what it did is on
+ * the page two frames later. What a test checks did not happen.
+ */
+function drawn(view: Frame): Promise<unknown> {
+  return view.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
   );
 }
 
@@ -686,6 +805,15 @@ async function cardByTouch(
     const card = await cardOf(view, page);
     const next = card.getByRole("button", { name: "Next sources" });
     const previous = card.getByRole("button", { name: "Previous sources" });
+    /** The view in `theme`, once it has faded to it. */
+    const themed = async (theme: "dark" | "light") => {
+      await app.theme("card", theme);
+      await view.waitForFunction(
+        (t) => document.documentElement.dataset.theme === t,
+        theme,
+      );
+      await still(view);
+    };
     // Turned one way to its end and back, every page whole.
     const walk = async (mode: string) => {
       const first = await cardPage(card);
@@ -696,16 +824,13 @@ async function cardByTouch(
       const seen = [...first.numbers];
       assert.ok(first.whole, `${mode}: page 1 whole`);
       for (const theme of ["dark", "light"] as const) {
-        await app.theme("card", theme);
-        await page.waitForTimeout(250);
+        await themed(theme);
         await shot(`${mode}-first-${theme}`);
       }
-      await app.theme("card", "dark");
+      await themed("dark");
       for (let p = 2; p <= pages; p++) {
         await next.tap();
-        await page.waitForTimeout(250);
-        const now = await cardPage(card);
-        assert.equal(now.marker, `${p} of ${pages}`);
+        const now = await cardAt(card, `${p} of ${pages}`);
         assert.ok(now.whole, `${mode}: page ${p} whole`);
         assert.match(now.live ?? "", new RegExp(`^Page ${p} of ${pages}: `));
         seen.push(...now.numbers);
@@ -718,50 +843,44 @@ async function cardByTouch(
       assert.equal(await next.getAttribute("aria-disabled"), "true");
       // Still there to tap, keeping its focus, and turning nothing.
       await next.tap({ force: true });
+      await drawn(view);
       assert.equal((await cardPage(card)).marker, `${pages} of ${pages}`);
       for (const theme of ["dark", "light"] as const) {
-        await app.theme("card", theme);
-        await page.waitForTimeout(250);
+        await themed(theme);
         await shot(`${mode}-last-${theme}`);
       }
-      await app.theme("card", "dark");
+      await themed("dark");
       // Back to the first page by Previous.
       for (let p = pages - 1; p >= 1; p--) {
         await previous.tap();
       }
-      await page.waitForTimeout(250);
-      assert.equal((await cardPage(card)).marker, `1 of ${pages}`);
+      await cardAt(card, `1 of ${pages}`);
       return pages;
     };
 
     const inline = await walk("inline");
     // A swipe to the left turns to the next page, to the right back.
     await swipe(engine, page, card, -160);
-    await page.waitForTimeout(250);
-    assert.equal((await cardPage(card)).marker, `2 of ${inline}`);
+    await cardAt(card, `2 of ${inline}`);
     await swipe(engine, page, card, 160);
-    await page.waitForTimeout(250);
-    assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
+    await cardAt(card, `1 of ${inline}`);
     // Up or down turns nothing: that is the conversation's.
     await swipe(engine, page, card, 0, -120);
-    await page.waitForTimeout(250);
+    await drawn(view);
     assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
     // A swipe whose pointerup says (0, 0), as WebDriver's on an iPad
     // simulator does, turns by where the finger last moved: left to the
     // next page, right back, and up or down nothing.
     await dispatchSwipe(card, -160, 0, true);
-    await page.waitForTimeout(250);
-    assert.equal((await cardPage(card)).marker, `2 of ${inline}`);
+    await cardAt(card, `2 of ${inline}`);
     await dispatchSwipe(card, 160, 0, true);
-    await page.waitForTimeout(250);
-    assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
+    await cardAt(card, `1 of ${inline}`);
     await dispatchSwipe(card, 0, -120, true);
-    await page.waitForTimeout(250);
+    await drawn(view);
     assert.equal((await cardPage(card)).marker, `1 of ${inline}`);
     // A source on the next page opens through the host, as before.
     await swipe(engine, page, card, -160);
-    await page.waitForTimeout(250);
-    const onTwo = (await cardPage(card)).numbers;
+    const onTwo = (await cardAt(card, `2 of ${inline}`)).numbers;
     assert.equal(
       await page.evaluate(
         () => (window as unknown as { opened: string[] }).opened.length,
@@ -788,9 +907,7 @@ async function cardByTouch(
     // The arrow keys turn it too, and the focus goes to the new page's
     // first row rather than off the card with the old one's.
     await card.locator("a.vm-list-row").first().press("ArrowRight");
-    await page.waitForTimeout(250);
-    const three = await cardPage(card);
-    assert.equal(three.marker, `3 of ${inline}`);
+    const three = await cardAt(card, `3 of ${inline}`);
     assert.equal(
       await view.evaluate(
         () =>
@@ -800,20 +917,25 @@ async function cardByTouch(
       String(three.numbers[0]),
     );
     await page.keyboard.press("ArrowLeft");
-    await page.waitForTimeout(250);
-    assert.equal((await cardPage(card)).marker, `2 of ${inline}`);
+    await cardAt(card, `2 of ${inline}`);
 
     // Opened to fullscreen it measures again, keeping the first source
     // it showed in sight, and turns the same way.
     await app.display("card", "fullscreen", device.viewport);
-    await page.waitForTimeout(400);
-    const full = await cardPage(card);
+    const full = await measured(view, card, device.viewport);
     assert.ok(full.whole, "fullscreen: whole");
     assert.ok(full.numbers.includes(onTwo[0]!), "kept in sight");
-    while (!((await cardPage(card)).marker ?? "1 of").startsWith("1 of")) {
+    for (
+      let at = (await cardPage(card)).marker;
+      at !== null && !at.startsWith("1 of");
+      at = (await cardPage(card)).marker
+    ) {
       await previous.tap();
+      // The press drawn before the next is decided on.
+      await card
+        .locator(".sources-card-page", { hasText: new RegExp(`^${at}$`) })
+        .waitFor({ state: "detached" });
     }
-    await page.waitForTimeout(250);
     const fullscreen =
       (await cardPage(card)).marker === null ? 1 : await walk("fullscreen");
     assert.ok(fullscreen <= inline);
@@ -935,11 +1057,7 @@ void suite("MCP App", () => {
       });
       const view = await app.mount("hostile", shown);
       // It drew, so its code ran, at load and at render.
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length > 0,
-        null,
-        { timeout: 20000 },
-      );
+      await untilDrawn(view, 0);
       await page.waitForTimeout(1500);
       const opened = await page.evaluate(
         () => (window as unknown as { opened: string[] }).opened,
@@ -1036,14 +1154,11 @@ void suite("MCP App", () => {
         ],
       });
       const view = await app.mount("reply", shown);
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length > 6,
-        null,
-        {
-          timeout: 15000,
-        },
+      await untilDrawn(view, 6);
+      // The turn played whole, its picture at rest.
+      await app.until("b1 never ended", (log) =>
+        log.some((e) => e.kind === "ended" && e.beat === "b1"),
       );
-      await page.waitForTimeout(3000);
       await page.screenshot({ path: app.shot("app.png") });
 
       // The player bar: one play/pause/replay button, and a turns menu
@@ -1075,10 +1190,6 @@ void suite("MCP App", () => {
       await page.waitForFunction(
         () =>
           (window as unknown as { contexts: unknown[] }).contexts.length > 0,
-        null,
-        {
-          timeout: 5000,
-        },
       );
       const contexts = await page.evaluate(() =>
         JSON.stringify((window as unknown as { contexts: unknown[] }).contexts),
@@ -1098,26 +1209,20 @@ void suite("MCP App", () => {
       await page.mouse.down();
       await page.mouse.move(hit.x - 40, hit.y + hit.height / 2, { steps: 6 });
       await page.mouse.up();
-      await page.waitForFunction(
-        () =>
-          JSON.stringify(
-            (window as unknown as { contexts: unknown[] }).contexts,
-          ).includes("set lr to 0 "),
-        null,
-        { timeout: 5000 },
+      await page.waitForFunction(() =>
+        JSON.stringify(
+          (window as unknown as { contexts: unknown[] }).contexts,
+        ).includes("set lr to 0 "),
       );
       await page.screenshot({ path: app.shot("app-slider.png") });
 
       // Clicking the steps themselves sets the rate, in the sandboxed
       // view as in the window, and reaches the model's context.
       await view.click('.scene-control.press[aria-label^="steps"]');
-      await page.waitForFunction(
-        () =>
-          JSON.stringify(
-            (window as unknown as { contexts: unknown[] }).contexts,
-          ).includes("clicked steps (on b1)"),
-        null,
-        { timeout: 5000 },
+      await page.waitForFunction(() =>
+        JSON.stringify(
+          (window as unknown as { contexts: unknown[] }).contexts,
+        ).includes("clicked steps (on b1)"),
       );
       // The press is heard before the next frame draws its value.
       await view.waitForFunction(
@@ -1125,8 +1230,6 @@ void suite("MCP App", () => {
           document
             .querySelector('.scene-control[role="slider"]')
             ?.getAttribute("aria-valuenow") === "0.6",
-        null,
-        { timeout: 5000 },
       );
 
       // Claude replaces the turn in the same reply: the reply's view,
@@ -1155,7 +1258,6 @@ void suite("MCP App", () => {
       await view.waitForFunction(
         (n) => document.querySelectorAll("svg.stage path").length !== n,
         before,
-        { timeout: 15_000 },
       );
       assert.equal(await view.$('.scene-control[role="slider"]'), null);
       await view.click('.transport button[aria-label="Chapters"]');
@@ -1177,11 +1279,7 @@ void suite("MCP App", () => {
         content: replaced.content,
         structuredContent: { ok: true, beat, session },
       });
-      await old.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length > 6,
-        null,
-        { timeout: 15_000 },
-      );
+      await untilDrawn(old, 6);
       assert.equal(await old.$(".reply-empty"), null);
 
       // The view reported how it ran, to the server's log.
@@ -1234,9 +1332,7 @@ export default component({
       await app.until("b1 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b1"),
       );
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length >= 5,
-      );
+      await untilDrawn(view, 4);
       await app.page.screenshot({ path: app.shot("app-symbols.png") });
       const errors = (await app.events()).filter((e) => e.kind === "error");
       assert.deepEqual(errors, [], "the view drew every part the beat names");
@@ -1303,9 +1399,7 @@ export default component({
       await app.until("b2 never ended", (log) =>
         log.some((e) => e.kind === "ended" && e.beat === "b2"),
       );
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length >= 3,
-      );
+      await untilDrawn(view, 2);
       assert.ok((await drawn()) >= 3, "the third island drawn at b2");
       await app.page.screenshot({ path: app.shot("app-data.png") });
       const errors = (await app.events()).filter((e) => e.kind === "error");
@@ -1353,7 +1447,7 @@ export default component({
       await app.call("scene_beat", dotBeat("b", 2, 5));
       const view = await app.mount("reply", shown);
       const notice = view.locator(".bar .bar-notice");
-      await notice.waitFor({ timeout: 10_000 });
+      await notice.waitFor();
       assert.equal(
         await notice.textContent(),
         "This view is from an older VizMode and can't show part of this scene. Reopen the conversation to see all of it.",
@@ -1362,9 +1456,7 @@ export default component({
         log.some((e) => e.kind === "ended" && e.beat === "b2"),
       );
       // What it knows is drawn: both dots and their labels.
-      await view.waitForFunction(
-        () => document.querySelectorAll("svg.stage path").length >= 4,
-      );
+      await untilDrawn(view, 3);
       assert.deepEqual(app.errors, []);
       // In the bar, below the scene: none of the picture is covered.
       const placed = async () => {
@@ -1381,7 +1473,13 @@ export default component({
         }, width);
         for (const theme of ["dark", "light"] as const) {
           await app.theme("reply", theme);
-          await page.waitForTimeout(400);
+          // Laid out at its width and faded to its theme.
+          await view.waitForFunction(
+            ([w, t]) =>
+              innerWidth === w && document.documentElement.dataset.theme === t,
+            [width, theme] as const,
+          );
+          await still(view);
           const clip = await placed();
           await page.screenshot({
             path: app.shot(
@@ -1435,22 +1533,24 @@ export default component({
         ],
       });
       const view = await app.mount("reply", shown);
-      // The line plays with its marks: [1] a link, [2] not.
-      const mark = view.locator(".caption a.mark");
-      await mark.waitFor({ timeout: 20000 });
-      assert.equal(await mark.textContent(), "[1]");
-      assert.equal(
-        await view.locator(".caption span.mark").textContent(),
-        "[2]",
-      );
+      // The line plays with its marks: [1] a link, [2] not, read as they
+      // first show, and [1] tapped at once, while the line still plays.
+      const marks = await view.waitForFunction(() => {
+        const link = document.querySelector(".caption a.mark");
+        const plain = document.querySelector(".caption span.mark");
+        return link !== null && plain !== null
+          ? [link.textContent, plain.textContent]
+          : null;
+      });
+      await view.locator(".caption a.mark").click();
+      assert.deepEqual(await marks.jsonValue(), ["[1]", "[2]"]);
       await page.screenshot({ path: app.shot("app-sources-caption.png") });
-      await mark.click();
       await page.waitForFunction(
         () => (window as unknown as { opened: string[] }).opened.length === 1,
       );
       // The story plays on to its end, which shows the card.
       const card = view.getByRole("dialog", { name: "Sources" });
-      await card.waitFor({ timeout: 40000 });
+      await card.waitFor();
       assert.deepEqual(await card.locator(".source-n").allTextContents(), [
         "1",
         "2",
@@ -1505,9 +1605,9 @@ export default component({
 
   // A phone's inline view is a strip some 200 pixels tall, where even
   // three sources take two pages; everywhere else they show whole.
-  void test("a short list of sources shows whole, with no pager, but in a phone's inline strip", async () => {
-    for (const engine of ["chromium", "webkit"] as const) {
-      for (const device of CARD_DEVICES) {
+  for (const engine of ["chromium", "webkit"] as const) {
+    for (const device of CARD_DEVICES) {
+      void test(`a short list of sources shows whole, with no pager, but in a phone's inline strip: ${engine}, ${device.name}`, async () => {
         const app = await appHost(
           `card-three-${engine}-${device.name}`,
           device.viewport,
@@ -1520,21 +1620,17 @@ export default component({
           const view = await app.mount("card", shown);
           const card = await cardOf(view, app.page);
           for (const mode of ["inline", "fullscreen"] as const) {
-            await app.display(
-              "card",
-              mode,
-              mode === "inline" ? inlineSize(device) : device.viewport,
-            );
-            await view.waitForTimeout(300);
+            const size =
+              mode === "inline" ? inlineSize(device) : device.viewport;
+            await app.display("card", mode, size);
             const at = `${engine} ${device.name} ${mode}`;
-            const seen = await cardPage(card);
+            const seen = await measured(view, card, size);
             assert.ok(seen.whole, at);
             if (device.name === "phone" && mode === "inline") {
               assert.equal(seen.marker, "1 of 2", at);
               const numbers = [...seen.numbers];
               await card.getByRole("button", { name: "Next sources" }).tap();
-              await view.waitForTimeout(250);
-              const two = await cardPage(card);
+              const two = await cardAt(card, "2 of 2");
               assert.ok(two.whole, at);
               numbers.push(...two.numbers);
               assert.deepEqual(numbers, [1, 2, 3], at);
@@ -1555,9 +1651,9 @@ export default component({
         } finally {
           await app.close();
         }
-      }
+      });
     }
-  });
+  }
 
   void test("a key in the reply's view sounds its note, never pausing, and reaches the model's context", async () => {
     const app = await appHost("keys");
@@ -1608,7 +1704,7 @@ export default component({
       });
       const view = await app.mount("reply", shown);
       const e4 = '.scene-control.key[aria-label="kb: play E4"]';
-      await view.waitForSelector(e4, { timeout: 15_000 });
+      await view.waitForSelector(e4);
       const playing = () =>
         view.evaluate(
           () =>
@@ -1619,15 +1715,11 @@ export default component({
         () =>
           document.querySelector('.transport button[aria-label^="Pause"]') !==
           null,
-        null,
-        { timeout: 15_000 },
       );
       await view.click(e4);
       await view.waitForFunction(
         () =>
           ((window as unknown as { heard: number[] }).heard.length ?? 0) > 0,
-        null,
-        { timeout: 5000 },
       );
       assert.deepEqual(
         await view.evaluate(
@@ -1637,13 +1729,10 @@ export default component({
         "E4 sounds in the sandboxed view",
       );
       assert.ok(await playing(), "the turn plays on");
-      await page.waitForFunction(
-        () =>
-          JSON.stringify(
-            (window as unknown as { contexts: unknown[] }).contexts,
-          ).includes("played E4 on kb (on b1)"),
-        null,
-        { timeout: 5000 },
+      await page.waitForFunction(() =>
+        JSON.stringify(
+          (window as unknown as { contexts: unknown[] }).contexts,
+        ).includes("played E4 on kb (on b1)"),
       );
       await app.until("the key never reached the log", (log) =>
         log.some(
@@ -1727,7 +1816,7 @@ export default component({
         path: app.shot("reply-waiting-more.png"),
       });
       await app.call("scene_beat", dotBeat("d", 4, 4));
-      await two.waitForSelector(".start-note", { timeout: 15_000 });
+      await two.waitForSelector(".start-note");
       assert.match(
         (await two.textContent(".start-note")) ?? "",
         /Plays after the turn above/,
@@ -1793,8 +1882,6 @@ export default component({
         () =>
           document.querySelector(".reply-empty")?.textContent ===
           "Nothing was added to the scene in this reply",
-        null,
-        { timeout: 15_000 },
       );
 
       assert.deepEqual(app.errors, []);
@@ -1982,7 +2069,7 @@ function backend(
     chunks: async () =>
       [...(await log()).matchAll(/chunk [^"\\\n]+/g)].map((m) => m[0]),
     until: async (last) => {
-      const deadline = Date.now() + 40_000;
+      const deadline = Date.now() + STATE_MS;
       for (;;) {
         const seen = await plays();
         if (seen.includes(last)) {
@@ -2023,14 +2110,37 @@ async function localBackend(): Promise<Backend> {
 }
 
 /**
+ * The hosted service, started once for the file's tests when the first
+ * asks for it, and stopped as the file ends: it takes 3–8 s to start,
+ * and was started eight times a run. Each test signs in as someone new.
+ */
+let hosted: Promise<Stack> | undefined;
+let people = 0;
+
+function hostedStack(): Promise<Stack> {
+  hosted ??= stack();
+  return hosted;
+}
+
+after(async () => {
+  await (await hosted?.catch(() => null))?.server.close();
+});
+
+/**
  * The hosted service, as claude.ai reaches it: a 2026-protocol client,
  * signed in, with no MCP session, whose calls name the explainer the
  * first readout gave, and whose views' calls name the one scene_show
  * gave them.
  */
 async function hostedBackend(refusing = false): Promise<Backend> {
-  const s = await stack();
-  const { client } = await person(s, "ada@example.com", true, "claude-ai");
+  const s = await hostedStack();
+  // Someone new each time, with stories of their own.
+  const { client } = await person(
+    s,
+    `ada-${++people}@example.com`,
+    true,
+    "claude-ai",
+  );
   // The host honors the origins the resource declares, as claude.ai
   // does, and they answer as the site would; or, `refusing`, it lets
   // the view reach nothing, as a host may.
@@ -2055,11 +2165,22 @@ async function hostedBackend(refusing = false): Promise<Backend> {
       assert.equal(r.isError, false, r.text);
     },
     () => playsOf((p) => client.callTool(p), session ?? ""),
-    () => Promise.resolve(JSON.stringify(s.server.getLogs())),
+    // What this test's views reported: the stack's log is every test's.
+    () =>
+      Promise.resolve(
+        JSON.stringify(
+          s.server
+            .getLogs()
+            .filter(
+              (l) =>
+                session !== undefined &&
+                JSON.stringify(l).includes(`view ${session}: `),
+            ),
+        ),
+      ),
     async () => {
       await host.close();
       await client.close();
-      await s.server.close();
     },
   );
 }
@@ -2088,7 +2209,7 @@ for (const [where, open] of [
           const view = await b.host.mount("reply", await b.show());
           await view.waitForSelector(".reply-empty.alone");
           await b.beat(dotBeat("a", -3, 8));
-          await view.waitForSelector(".start", { timeout: 15_000 });
+          await view.waitForSelector(".start");
           const one = await positionOf(view);
           await b.beat(dotBeat("b", 0, 8));
           // The view has the second turn before the click.
@@ -2100,7 +2221,6 @@ for (const [where, open] of [
                   ?.getAttribute("aria-valuemax"),
               ) > n,
             one,
-            { timeout: 15_000 },
           );
           await view.click(".start");
           const log = await b.until("ended b2");
@@ -2128,11 +2248,7 @@ for (const [where, open] of [
         try {
           const view = await b.host.mount("reply", await b.show());
           await b.beat(dotBeat("a", -3, 4));
-          await view.waitForFunction(
-            () => document.querySelectorAll("svg.stage path").length > 0,
-            null,
-            { timeout: 15_000 },
-          );
+          await untilDrawn(view, 0);
           const before = await b.chunks();
           assert.ok(
             before.some((l) =>
@@ -2160,7 +2276,7 @@ for (const [where, open] of [
             ],
           });
           // The formula is drawn once MathJax has come.
-          const deadline = Date.now() + 20_000;
+          const deadline = Date.now() + STATE_MS;
           let after = await b.chunks();
           while (!after.some((l) => l.includes("math-"))) {
             assert.ok(Date.now() < deadline, after.join("\n"));
@@ -2252,7 +2368,7 @@ for (const [where, open] of [
           await leaveAndReturn(view);
           await b.beat(dotBeat("b", 0, 4));
           // It came, and waits: a Play over the scene, and Play below.
-          await view.waitForSelector(".start", { timeout: 15_000 });
+          await view.waitForSelector(".start");
           await view.waitForSelector(
             '.transport button[aria-label="Play (space)"]',
             { timeout: 3000 },
@@ -2295,7 +2411,7 @@ for (const [where, open] of [
           // It plays b1 again (its last play now comes after its end),
           // and through to its end once more, where it is Replay again.
           const seen: string[][] = [];
-          for (let i = 0; i < 240; i++) {
+          for (const by = Date.now() + STATE_MS; Date.now() < by;) {
             const log = await b.plays();
             seen.push(log);
             if (
@@ -2317,7 +2433,6 @@ for (const [where, open] of [
           await b.beat(dotBeat("b", 0, 4));
           await view.waitForSelector(
             '.transport button[aria-label="Play (space)"]',
-            { timeout: 15_000 },
           );
           await pressPlay(view);
           await b.until("ended b2");
@@ -2401,12 +2516,8 @@ void suite(
             },
           ],
         });
-        await view.waitForFunction(
-          () => document.querySelectorAll("svg.stage path").length > 0,
-          null,
-          { timeout: 20_000 },
-        );
-        const deadline = Date.now() + 20_000;
+        await untilDrawn(view, 0);
+        const deadline = Date.now() + STATE_MS;
         let lines = await b.chunks();
         while (!lines.some((l) => / math-.* through the host in /.test(l))) {
           assert.ok(Date.now() < deadline, lines.join("\n"));
@@ -2462,9 +2573,54 @@ const NEEDED = [
  * Waits for a view to caption `line`, playing it on wherever it waits
  * for Play, as a view may, below another, until the person presses it.
  */
+/**
+ * What a view shows, for a failure to say: its state and status, its
+ * button and caption, whether it asks for a click, and how much it has
+ * drawn. A view stuck under load showed nothing of why (2026-12-12).
+ */
+function shownBy(view: Frame): Promise<string> {
+  return view
+    .evaluate(() =>
+      JSON.stringify({
+        state: document.body.dataset.state,
+        status: document.querySelector(".status")?.textContent ?? null,
+        button:
+          document
+            .querySelector(".transport button[aria-label$='(space)']")
+            ?.getAttribute("aria-label") ?? null,
+        start: document.querySelector(".start") !== null,
+        note: document.querySelector(".start-note")?.textContent ?? null,
+        empty: document.querySelector(".reply-empty")?.textContent ?? null,
+        caption: document.querySelector(".caption")?.textContent ?? null,
+        at: document
+          .querySelector(".scrubber [role=slider]")
+          ?.getAttribute("aria-valuetext"),
+        paths: document.querySelectorAll("svg.stage path").length,
+      }),
+    )
+    .catch((e: unknown) => `(unreadable: ${String(e)})`);
+}
+
+/**
+ * Waits for a view to draw more than `paths` paths, and fails saying
+ * what it shows instead.
+ */
+async function untilDrawn(view: Frame, paths: number): Promise<void> {
+  try {
+    await view.waitForFunction(
+      (n) => document.querySelectorAll("svg.stage path").length > n,
+      paths,
+    );
+  } catch (err) {
+    throw new Error(`never drew ${paths} paths: ${await shownBy(view)}`, {
+      cause: err,
+    });
+  }
+}
+
 async function untilCaption(view: Frame, line: string): Promise<void> {
   const button = view.locator('.transport button[aria-label$="(space)"]');
-  const deadline = Date.now() + 30_000;
+  const deadline = Date.now() + STATE_MS;
   for (;;) {
     const shown = await view.evaluate(
       () => document.querySelector(".caption")?.textContent ?? null,
@@ -2472,7 +2628,10 @@ async function untilCaption(view: Frame, line: string): Promise<void> {
     if (shown === line) {
       return;
     }
-    assert.ok(Date.now() < deadline, `"${line}" never captioned; "${shown}"`);
+    assert.ok(
+      Date.now() < deadline,
+      `"${line}" never captioned; "${shown}": ${await shownBy(view)}`,
+    );
     if (
       (await button.getAttribute("aria-label"))?.startsWith("Play") === true
     ) {
@@ -2493,15 +2652,11 @@ async function scriptsInTheView(
 ): Promise<void> {
   const view = await b.host.mount("reply", await b.show());
   await b.beat(dotBeat("a", -3, 4));
-  await view.waitForFunction(
-    () => document.querySelectorAll("svg.stage path").length > 0,
-    null,
-    { timeout: 20_000 },
-  );
+  await untilDrawn(view, 0);
   assert.deepEqual(scriptChunksIn(await b.chunks()), [], "an English story");
   const scripts = await b.host.mount("scripts", await b.show());
   await b.beat(SCRIPTS_BEAT);
-  const deadline = Date.now() + 60_000;
+  const deadline = Date.now() + STATE_MS;
   let loaded = scriptChunksIn(await b.chunks());
   while (!NEEDED.every((f) => loaded.includes(f))) {
     assert.ok(Date.now() < deadline, loaded.join(", "));
@@ -2514,11 +2669,7 @@ async function scriptsInTheView(
     [],
     `fonts of scripts the story does not use: ${loaded.join(", ")}`,
   );
-  await scripts.waitForFunction(
-    () => document.querySelectorAll("svg.stage path").length > 200,
-    null,
-    { timeout: 30_000 },
-  );
+  await untilDrawn(scripts, 200);
   for (const [name, line] of Object.entries(SCRIPT_LINES)) {
     await untilCaption(scripts, line);
     await scripts.evaluate(() => document.fonts.ready);

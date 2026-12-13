@@ -609,3 +609,125 @@ So these are touches dispatched into the page, not UIKit touches, and they can't
 Also found on the way: `pnpm check` failed in vizmode-mcp's scripts, tests and e2e, which check the ledger's code under Node's types. Since the switch to @noble/hashes, the ledger took `sha256Hex` from `util/crypto.ts`, which also holds Workers-only calls (WebCrypto's `timingSafeEqual`; AES with any typed array). `sha256Hex` now has a module of its own, `util/sha256.ts`, with nothing of the Workers runtime in it.
 
 Not yet seen: any of these fixes on GitHub's runner. The full gate on main runs next.
+
+## 2026-12-12: app.e2e and live.e2e, faster (branch `worktree-agent-a4dd56db44e9f2805`)
+
+The full gate took 63 minutes, 40 of them the local e2e files run one at a time. Two files took the most: `app.e2e.ts` about 19 minutes and `live.e2e.ts` about 14, by the gate's log. The task was to make each file faster on its own, keeping every assertion against the same kind of evidence. The files still run one after another.
+
+**Where the time went.** From gate10's per-test times (app 1,224 s, live 515 s), from runs here, and from Playwright's call log (`DEBUG=pw:api`) of single tests:
+
+- **Real-time playback, which is what the tests assert.** Each test plays its stories in real time, captions at the estimated pace or the fake voice's audio. It then asserts what played in what order, a click while a line plays, or a pause partway through. Most stories are already 4 to 8 words. The longer ones are long for a reason: b1 still playing when b2 commits (14 words), a pause 1.5 s in with room to spare (20 words), a caption mark to tap while its line plays (19 words).
+- **The product's own timers, which the tests wait out by design:**
+  - the sources card shows 4 s after a story comes to rest (`CARD_GRACE`), in nine tests;
+  - the audio context parks after 5 s idle (`PARK_AFTER`), twice in "sound idle";
+  - the 9.5 s and 6 s waits with the voice held, timed on purpose (#210).
+- **Setup each test repeats:**
+  - Its own `vizmode serve`, which took 1–4 s to connect at a load of 20–70, and 9 s once at 400. Kept: each test has a home, a session and a voice of its own.
+  - **Stopping that server took 2 s every time.** The MCP SDK's `close()` ends the server's input, waits 2 s for it to exit, then sends SIGTERM. `vizmode serve` doesn't exit when its input ends, so every close waited the full 2 s. There are about 30 servers a file, so this cost about a minute in each.
+  - A browser launched per test: 0.3–0.7 s for Chromium, 0.6 s for WebKit, and 11.5 s once to close at a load of 400.
+  - app.e2e's eight hosted tests each started the whole stack, three Workers in wrangler's harness: 3–8 s each.
+- **Fixed sleeps.**
+  - The sources card tests slept 250–400 ms after each press, swipe, key, theme change and resize, 15–20 times a test.
+  - The first in-chat test slept 3 s before its first screenshot.
+  - live.e2e slept 0.3–1.8 s in five places where it could have waited for a state.
+
+**What changed** (four commits on the branch, rebased on main `78aaaeb4`):
+
+- `e2e/stop.ts`: a test's server gets SIGTERM as its client closes, so the close returns as soon as the server exits.
+- One browser of each kind for the file, closed as the file ends. Each page has a context of its own, so each test still has storage of its own. live.e2e has three browsers: Chromium, Chromium with sound allowed to start, and WebKit.
+- app.e2e: one hosted stack for the file, started when a test first needs it, with someone new signed in for each test.
+  - A test's chunk lines are those its own story's views reported (`view <session>: chunk …`), where before they were the stack's whole log.
+  - The host page's script is bundled once.
+- The sources card's tests wait for states:
+  - the page a press, swipe or key turned to (`cardAt`);
+  - the size the view was given, and two frames that read the same after it (`measured`);
+  - the theme the view faded to, and its animations' end (`still`).
+
+  Where a test asserts that nothing happened (a swipe up or down, Next on the last page), it waits for the two frames that would show it (`drawn`). Main's new pointerup-at-(0, 0) swipes (`3ee5aa53`) got the same treatment in the rebase.
+- live.e2e: five checks now wait on what they assert, through the file's own `eventually`: the moon moving on, the tones falling quiet, the tones following their slider, "quiet at rest", and the edit's drawing. The first in-chat test waits for its turn to end, where it slept 3 s.
+- app.e2e's short list of sources is a test for each engine and device, as the long list is.
+- **app.e2e made load-proof, as live.e2e was in #210.** Its state waits had bounds of 5–40 s; now `STATE_MS`, two minutes, is every page's default. The 3 s bounds on "Replay at once" stay, since time is what they check. Two races that load exposed, in the experiment below:
+  - `mount` took the gate's frame from `page.frame({ name })`, which Playwright fills in a moment after the page has the frame. It was null once, and the test failed on `childFrames` of null. It now gets the frame from the iframe's element.
+  - The sources test read the caption's marks, took a screenshot, then tapped [1]. Under load the line ended first, and the tap found the mark gone. Now it reads both marks in one evaluation as they first show, and taps at once.
+- A view that never draws or captions now says what it shows instead (`shownBy`, used by `untilDrawn` and `untilCaption`): its state, status, button, caption, Play prompt and path count. Below is why.
+- Found by the runs under load: `cardOf` taps the view's Play where the browser holds sound. The Play went as the view's sound started, before the tap landed, and the tap waited for it to come back. Since `STATE_MS` became the page's default, that wait lasted two minutes, while the card it was looking for had already shown. Two tests failed so in one run. The tap now gives up at once, and the loop looks again.
+
+**Tried and rejected: three tests at once within app.e2e.** The tests are independent (each has its own server, home and browser context), and interface.e2e runs 3 at a time. Two runs:
+- 543 s at a load of 420–750, with two failures: the caption race and the frame race, both fixed above.
+- 507 s at a load of 140–440, with three failures. The first three tests to start all timed out after 120 s. Each view had reported `open b1` and never drew or played, while the 31 tests after them passed in 21–40 s each.
+
+Running tests at once adds the very load these files were made serial against, and it brought a failure whose cause is unknown, so it was reverted. The fixes it exposed are kept.
+
+**Still open: an in-chat view that never plays, under load, before these changes and after.** It was seen in three runs:
+- concurrent run 2 above;
+- before-2: the hosted scripts test, "Writing began in Sumer…" never captioned within the old 30 s bound;
+- after-2, serial: the local WebKit scripts test. Its second view had loaded every script font it needed, then never drew the story in 120 s.
+
+Each time the view had its story and did nothing with it. The failure messages now say what the view shows, so the next occurrence will tell more. Look first at what the view waits on: the reply above it, its sound, or its fonts.
+
+**Left slow, on purpose:**
+- Playback in real time, and the product's timers above: they are what the tests check.
+- One server a test. Sharing one would save 1–4 s a test, but the tests rely on each having its own home, voice, preferences and event log.
+- Not changed, in the product: `vizmode serve` doesn't exit when its client closes its input. With MCP's stdio transport, a client closes the input, waits, then sends SIGTERM, so every client waits out its grace period (2 s in the SDK). A clean exit on end of input needs the engine's process, the web server and the viewers' sockets closed without `process.exit` (see the 2026-12-09 deadlock). That is a product change, outside this task.
+
+**Measured.** Each file alone (`node packages/host-local/test/with-temp.ts --test --test-timeout=600000 <file>`), before and after alternating. "Before" is the files as on main at `73e7cd97`, copied beside them.
+
+The machine was shared all afternoon:
+- Other sessions' Rust, Xcode and workerd builds held the 1-minute load average between 14 and 750 on 10 cores. The coordinator's e2e runs and builds added to it from 16:20 to 17:03 and from 17:10 to 17:40.
+- So single runs vary by a factor of two or more for the same code, and each run's load is given: the median and range of the 1-minute average, sampled every 30 s.
+- A Homebrew upgrade by another session replaced Node 26.8.2 with 26.15.0 at 13:30. Every run here is on 26.15.0.
+
+app.e2e (31 tests before; 34 after, since the short list is four tests now):
+
+| run | time | wall | passed | load, median (range) |
+| --- | --- | --- | --- | --- |
+| gate10 | earlier, in the gate | 1,224 s | 31/31 | not recorded |
+| before 1 | 13:34 | 770 s | 31/31 | 73 (28–119) |
+| after 1 | 14:47 | 863 s | 34/34 | 250 (49–431) |
+| before 2 | 15:02 | 2,120 s | 30/31: hosted scripts, never captioned in 30 s | 266 (140–612) |
+| after 2 | 15:37 | 1,368 s | 33/34: local WebKit scripts, never drew in 120 s | 278 (157–396) |
+| before 3 | 16:28 | 1,435 s | 31/31 | 257 (128–365) |
+| after 3 | 16:52 | 483 s | 34/34 | 61 (19–182) |
+
+live.e2e (29 tests):
+
+| run | time | wall | passed | load, median (range) |
+| --- | --- | --- | --- | --- |
+| gate10 | earlier, in the gate | 515 s | 29/29 | not recorded |
+| before 1 | 13:58 | 805 s | 29/29 | 364 (60–557) |
+| after 1 | 14:12 | 662 s | 29/29 | 429 (357–639) |
+| before 2 | 16:00 | 1,206 s | 29/29 | 269 (92–384) |
+| after 2 | 16:20 | 487 s | 29/29 | 180 (87–224) |
+| before 3 | 17:00 | 801 s | 29/29 | 114 (19–278) |
+| after 3 | 17:13 | 446 s | 29/29 | 141 (115–198) |
+
+The medians of the three: app 1,435 s before and 863 s after; live 805 s before and 487 s after. That is about 40% off each, but with the load as it was, that figure is rough.
+
+The closest pairs by load are clearer:
+- **app.e2e, before 1 against after 3** (load 73 and 61): 770 s and 483 s.
+  - The four long-card tests went from 164 s to 94 s.
+  - The short list went from 106 s, as one test, to 58 s as four.
+  - The simplest tests lost about 2 s each, the server's stop.
+- **live.e2e, before 3 against after 3** (load 114 and 141): 801 s and 446 s.
+
+after 3 of live ran on the code rebased on main at `b0178004`.
+
+**Under load.**
+- app.e2e ran beside a copy of its "before", started together, three times. The two met the same outside load and each other's, so each pair also compares the two fairly.
+- live.e2e can't run beside another e2e file: its stale-build test rewrites the viewer's `.build-id`, which every server reads. It ran three times beside 8 busy processes (`yes`) instead.
+- Both on the code rebased on main `78aaaeb4`, built.
+
+| run | wall | passed | load, median (range) |
+| --- | --- | --- | --- |
+| app, pair 1: before / after | 988 s / 565 s | 31/31 / 34/34 | 101 (59–297) / 99 (64–169) |
+| app, pair 2: before / after | 915 s / 514 s | 31/31 / 34/34 | 123 (64–278) / 113 (64–232) |
+| app, pair 3: before / after | 984 s / 795 s | 31/31 / 32/34: the tap above, twice | 130 (57–185) / 117 (57–180) |
+| live, beside 8 busy, 1 | 528 s | 29/29 | 256 (186–405) |
+| live, beside 8 busy, 2 | 431 s | 29/29 | 235 (207–289) |
+| live, beside 8 busy, 3 | 519 s | 29/29 | 264 (175–402) |
+| app's 8 card tests with the tap fixed, beside live's runs, 3 times | | 8/8 each | 174–405 |
+| app, final, beside 8 busy, 1 | 727 s | 34/34 | 278 (137–353) |
+| app, final, beside 8 busy, 2 | 1,015 s | 34/34 | 359 (305–524) |
+| app, final, beside 8 busy, 3 | 622 s | 34/34 | 318 (185–487) |
+
+In the pairs, app.e2e took 52–57% of its before's time; in pair 3, 81%, with two two-minute waits.
