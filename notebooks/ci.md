@@ -745,3 +745,21 @@ Found by the e2e speed-up (above): `vizmode serve` kept running after its client
 **The in-chat view that never draws** (the e2e speed-up's finding): three times under heavy load here, before and after that change, a view had its story, `open b1`, and never drew or captioned. Two of the three were stories in a script or in symbols, whose faces come on demand. Playback never shows a picture missing a part and draws once a later frame finds it loaded, so a view waits forever only on a part whose load never settles; in the in-chat view, fonts and pictures are tool calls relayed through the host. The host page in app.e2e now keeps the calls in flight and the failure names them (`shownBy`), which tells a call lost in the relay from a server slow to answer. Branch `flake-draw` runs those tests 12 times under load on GitHub's runner.
 
 Both branches are temporary and come down once they have answered.
+
+## 2026-12-12, night: the e2e suites wait on state, and move the page's clock, instead of sleeping (coordinator)
+
+The owner asked why the tests sleep fixed times rather than use mock timers. There was no reason: Playwright's `page.clock` fakes `Date`, `performance`, timers and animation frames in a page and its frames, and nothing used it. 132 fixed waits across 17 e2e files were each a guess at how fast a machine is, and the hosted suite's two failures this evening were two of them.
+
+Each kind has its answer now:
+- **After an input or a change:** the state the assertion checks is waited for (the scrubber's value, a caption, the notes heard, a key held down), not 80–1500 ms.
+- **Before a screenshot or an axe audit:** `host-local/e2e/settled.ts`, two frames for what was set off to begin, every finite animation and transition in the page and its frames to its end, then two frames.
+- **A product timer that must not fire** (the player giving up on a voice, b2 starting by itself, a retry, Up next counting down): `page.clock.install()` before the page loads, then `fastForward` past it. The voice test that slept 9.5 s now takes 6.8 s whole.
+- **An absence a later event proves:** a replay of b1 would come before b2's play; a reload is marked in sessionStorage before the page goes; the second view opens once the first's transport word is in the log; a view that stays quiet shows no Pause once settled.
+
+Left, each with its reason in a comment: polls inside loops that wait for a state against a deadline; windows that measure work over time (visibility.e2e); frames shot at set points of real-time playback, which runs on the audio clock no fake clock moves; and the security tests' windows for a refused navigation, post or call, which the sandbox may stop with no sign.
+
+Found on the way: "praise" was clicked after a fixed second of draining; waited for only until the drain showed, the click met the param's max of 1 (fixed: it waits for room under the max).
+
+**What the repeated runs showed (flake-share, 3 rounds of 24 under load on GitHub's runner; flake-draw, 12):**
+- *The view that never draws*: 0 of 12. Not caught; its failure now names any tool call the host never answered.
+- *sharing.e2e*: 3, then 8, then 5 of 24. The fullscreen step failed once in the first round, with the page's record showing fullscreen begun and then nothing: no share asked, fullscreen never left. Every other failure was the Chapters menu, and the player's record settles it: a click on Chapters 0.1–0.3 s after Escape closed the menu reached the trigger whole (pointerdown, pointerup, click), the document's pointer-events normal, and the menu stayed closed. Two guesses of mine were wrong and are struck: a late focus return closing the share sheet (the sheet never opened), and a closing menu dismissing the press (`.vm-menu` has no closing animation, so Radix unmounts it at once). Which of Radix's handlers closed it is still not known. `useClickToo` now holds the outcome either way: a pointer's press on the trigger that began with the menu closed ends with it open (nothing in the press closes it; its click opens it if still closed). Its 24-run check is the next round.
