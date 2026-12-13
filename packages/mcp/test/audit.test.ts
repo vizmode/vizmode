@@ -163,7 +163,11 @@ function report(o: Partial<Audit.Report> = {}): Audit.Report {
 }
 
 /** The review routes, faked: the report, and each batch of the visit. */
-function routes(r: Audit.Report, visits: Audit.Visited[] = []) {
+function routes(
+  r: Audit.Report,
+  visits: Audit.Visited[] = [],
+  tellings: Audit.Told[] = [],
+) {
   const asked: string[] = [];
   let out = "";
   let err = "";
@@ -185,6 +189,9 @@ function routes(r: Audit.Report, visits: Audit.Visited[] = []) {
       if (path === "/review/audit/people") {
         return Promise.resolve(Response.json(visits.shift()));
       }
+      if (path === "/review/audit/tell") {
+        return Promise.resolve(Response.json(tellings.shift()));
+      }
       if (path === "/review/audit/run") {
         return Promise.resolve(Response.json({ runs: r.runs }));
       }
@@ -195,6 +202,46 @@ function routes(r: Audit.Report, visits: Audit.Visited[] = []) {
 }
 
 void suite("review audit", () => {
+  void test("tell asks every person's object, a batch at a time, and sums what the log took", async () => {
+    const r = routes(
+      report(),
+      [],
+      [
+        { visited: 100, told: 600, failed: [] },
+        { visited: 20, told: 241, failed: [] },
+      ],
+    );
+    const objects = Array.from({ length: 120 }, (_, i) =>
+      i.toString(16).padStart(64, "0"),
+    );
+    const io = { ...r.io, objects: () => Promise.resolve(objects) };
+    assert.equal(await runReview(["audit", "tell"], io), 2, "asks for --yes");
+    assert.deepEqual(r.asked, []);
+    assert.equal(await runReview(["audit", "tell", "--yes"], io), 0);
+    assert.deepEqual(r.asked, [
+      "POST /review/audit/tell",
+      "POST /review/audit/tell",
+    ]);
+    assert.equal(r.out(), "told the log 841 entries, from 120 records\n");
+  });
+
+  void test("tell says which objects could not be asked, and fails", async () => {
+    const r = routes(
+      report(),
+      [],
+      [{ visited: 2, told: 3, failed: ["the object was reset"] }],
+    );
+    const io = {
+      ...r.io,
+      objects: () => Promise.resolve(["0".repeat(64), "1".repeat(64)]),
+    };
+    assert.equal(await runReview(["audit", "tell", "--yes"], io), 1);
+    assert.equal(
+      r.out(),
+      "told the log 3 entries, from 2 records; 1 could not be asked: the object was reset\n",
+    );
+  });
+
   void test("a log that verifies, its anchors, and its runs, locally without the visit", async () => {
     const r = routes(report());
     assert.equal(await runReview(["audit", "--local"], r.io), 0);

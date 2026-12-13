@@ -730,6 +730,19 @@ export class AuthRpc extends WorkerEntrypoint<Env, { caller?: string }> {
     }
   }
 
+  /** One batch of `review audit tell`: the log told what it lacks. */
+  async auditTellPeople(objects: string[]): Promise<Audit.Told> {
+    this.#caller("vizmode-mcp");
+    try {
+      return await AuditOps.tellPeople(this.env, objects);
+    } catch (err) {
+      throw new HttpError(
+        400,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
+
   /**
    * The audit's daily run, from vizmode-mcp's schedule (or `review audit
    * run`): today's anchor, and the day two days back reconciled with

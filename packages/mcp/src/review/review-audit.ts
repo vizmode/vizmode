@@ -11,6 +11,9 @@
  *       one batch of the visit: each PersonDomain (at most 100 ids, as
  *       Cloudflare's API lists them) checks its own chain against the
  *       log (Visited)
+ *   POST /review/audit/tell                    {"objects"}
+ *       one batch of the telling: each PersonDomain tells the log every
+ *       entry of its ledger the log doesn't hold yet (Told)
  *   POST /review/audit/run
  *       the daily run now, as the schedule makes it: today's anchor,
  *       and the day two days back reconciled ({"runs"})
@@ -54,6 +57,14 @@ export async function auditRoute(
       throw new HttpError(400, `objects: at most ${VISIT_BATCH} object ids`);
     }
     return json(await env.AUTH.auditPeople(objects));
+  }
+  if (path === `${AUDIT_PATH}/tell`) {
+    const body: unknown = await request.json().catch(() => null);
+    const objects = (body as { objects?: unknown } | null)?.objects;
+    if (!isObjects(objects)) {
+      throw new HttpError(400, `objects: at most ${VISIT_BATCH} object ids`);
+    }
+    return json(await env.AUTH.auditTellPeople(objects));
   }
   if (path === `${AUDIT_PATH}/run`) {
     return json({ runs: await dailyAudit(env, Date.now()) });

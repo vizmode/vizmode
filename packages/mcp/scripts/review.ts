@@ -197,6 +197,7 @@
  *         number counts.
  *     pnpm --filter @vizmode/mcp review audit [--log-only] [--json]
  *     pnpm --filter @vizmode/mcp review audit run --yes
+ *     pnpm --filter @vizmode/mcp review audit tell --yes
  *         the billing audit trail (scripts/review-audit.ts): the log of
  *         every ledger entry verified end to end, every person's own
  *         chain against it (unless --log-only; production only), the

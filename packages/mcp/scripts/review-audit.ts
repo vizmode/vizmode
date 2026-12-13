@@ -17,6 +17,12 @@
  *         the daily run now, as the schedule makes it at 03:17 UTC:
  *         today's anchor, and the day two days back reconciled with
  *         Stripe and ElevenLabs
+ *     review audit tell --yes
+ *         every person's object, visited through Cloudflare's API, tells
+ *         the log the entries of its ledger it doesn't hold yet, as it
+ *         would with its next change: for ledgers written before the log
+ *         or whose last telling failed. Run before `review audit run`
+ *         when `review audit` counts entries not yet told.
  */
 
 import type * as Audit from "@vizmode/auth/audit";
@@ -31,6 +37,7 @@ export interface AuditValues {
 
 export const AUDIT_USAGE = `       review audit [--log-only] [--json]
        review audit run --yes
+       review audit tell --yes
 `;
 
 /** How long a 429 is waited out, in ms: the limit's minute, and a second. */
@@ -108,6 +115,44 @@ export async function audit(
         : runs.map(runLine).join(""),
     );
     return 0;
+  }
+  if (sub === "tell") {
+    if (values.yes !== true) {
+      io.err(
+        "the telling adds every untold entry to the log, which keeps it for good: add --yes\n",
+      );
+      return 2;
+    }
+    if (io.objects === undefined) {
+      io.err(
+        "people's objects are listed through Cloudflare's API, which a local stack has none of\n",
+      );
+      return 2;
+    }
+    let objects: string[];
+    try {
+      objects = await io.objects("people");
+    } catch (err) {
+      io.err(`listing the people failed: ${(err as Error).message}\n`);
+      return 1;
+    }
+    let told = 0;
+    const failed: string[] = [];
+    for (let i = 0; i < objects.length; i += BATCH) {
+      const t = await post("/tell", { objects: objects.slice(i, i + BATCH) });
+      if (!t.ok) {
+        return refused(t);
+      }
+      const got = (await t.json()) as Audit.Told;
+      told += got.told;
+      failed.push(...got.failed);
+    }
+    io.out(
+      values.json === true
+        ? `${JSON.stringify({ visited: objects.length, told, failed }, null, 2)}\n`
+        : `told the log ${told.toLocaleString("en-US")} entries, from ${objects.length.toLocaleString("en-US")} records${failed.length === 0 ? "" : `; ${failed.length} could not be asked: ${failed.join("; ")}`}\n`,
+    );
+    return failed.length === 0 ? 0 : 1;
   }
   if (sub !== undefined) {
     io.err(`audit: no such command ${sub}\n${usage}`);

@@ -476,21 +476,43 @@ export class PersonDomain extends DurableObject<Env> {
    */
   async #tellAudit(closing = false): Promise<void> {
     try {
-      await this.#audit.run(async () => {
-        const sql = this.ctx.storage.sql;
-        applyAspectMigrations(sql, migrations());
-        const log = directory(this.env);
-        await AuditOps.tellLedger(sql, (ledger, entries) =>
-          log.auditRecord(ledger, entries),
-        );
-        const ledger = CreditsSql.selectLedger(sql);
-        if (closing && ledger !== undefined) {
-          await log.auditClose(ledger);
-        }
-      });
+      await this.#tellNow(closing);
     } catch (err) {
       console.error("vizmode-auth: the audit log was not told", err);
     }
+  }
+
+  /** The telling itself; answers how many entries the log took. */
+  #tellNow(closing = false): Promise<number> {
+    return this.#audit.run(async () => {
+      const sql = this.ctx.storage.sql;
+      applyAspectMigrations(sql, migrations());
+      const log = directory(this.env);
+      const taken = await AuditOps.tellLedger(sql, (ledger, entries) =>
+        log.auditRecord(ledger, entries),
+      );
+      const ledger = CreditsSql.selectLedger(sql);
+      if (closing && ledger !== undefined) {
+        await log.auditClose(ledger);
+      }
+      return taken;
+    });
+  }
+
+  /**
+   * `review audit tell`'s visit: the log told every entry it doesn't
+   * hold, now rather than with the next change; answers how many it
+   * took. An object that holds no ledger tells nothing. A failure is
+   * the caller's to count, unlike a telling with a change.
+   */
+  async auditTell(): Promise<number> {
+    if (
+      initPersonDomain(this) === undefined &&
+      !CreditsSql.hasEntries(this.ctx.storage.sql)
+    ) {
+      return 0;
+    }
+    return this.#tellNow();
   }
 
   /**

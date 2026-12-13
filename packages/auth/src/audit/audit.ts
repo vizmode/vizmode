@@ -217,6 +217,17 @@ export interface PersonChecked {
 }
 
 /** One batch of `review audit`'s visit to people's objects. */
+/**
+ * One batch of `review audit tell`: how many objects were asked, how
+ * many entries the log took from them, and each failure's reason
+ * without the object it was.
+ */
+export interface Told {
+  readonly visited: number;
+  readonly told: number;
+  readonly failed: readonly string[];
+}
+
 export interface Visited {
   readonly visited: number;
   /** Objects holding no ledger. */

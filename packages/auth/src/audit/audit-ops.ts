@@ -544,6 +544,31 @@ export async function visitPeople(
   return { visited: ids.length, empty, ledgers, failed };
 }
 
+/**
+ * One batch of `review audit tell`: each person's object tells the log
+ * every entry of its ledger the log doesn't hold yet (PersonDomain's
+ * auditTell), as it would with its next change: for ledgers written
+ * before the log, or whose last telling failed.
+ */
+export async function tellPeople(
+  env: Pick<Env, "PersonDomain">,
+  objects: unknown,
+): Promise<Audit.Told> {
+  const ids = objectsOf(objects);
+  const failed: string[] = [];
+  let told = 0;
+  for (const id of ids) {
+    try {
+      told += await env.PersonDomain.get(
+        env.PersonDomain.idFromString(id),
+      ).auditTell();
+    } catch (err) {
+      failed.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+  return { visited: ids.length, told, failed };
+}
+
 // ---- In each PersonDomain ----
 
 /** The ledger's entries the log doesn't hold yet, a batch of them. */
