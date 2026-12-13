@@ -1,0 +1,35 @@
+{
+  "title": "The right knee's bones, from the side",
+  "view": "right",
+  "width": 1000,
+  "clip": {
+    "parts": ["patella"],
+    "margin": 75
+  },
+  "parts": [
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "concepts": ["right femur"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "concepts": ["right patella"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "concepts": ["right tibia"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "concepts": ["right fibula"]
+    }
+  ]
+}

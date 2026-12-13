@@ -128,6 +128,105 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  knee: {
+    title: "The right knee's bones, from the front",
+    view: "front",
+    width: 1000,
+    height: 988,
+    parts: [
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+    ],
+  },
+  knee_side: {
+    title: "The right knee's bones, from the side",
+    view: "right",
+    width: 1000,
+    height: 1102,
+    parts: [
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+    ],
+  },
+  leg: {
+    title: "The right leg's bones, from the front",
+    view: "front",
+    width: 600,
+    height: 3574,
+    parts: [
+      {
+        key: "hip_bone",
+        name: "Hip bone",
+        system: "bone",
+      },
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Talus",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+    ],
+  },
 };
 
 export const FIGURE_NAMES: readonly string[] = Object.keys(FIGURES);

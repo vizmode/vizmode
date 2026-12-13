@@ -13,6 +13,8 @@ import {
   setFigureLoader,
 } from "../src/atlas.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import { transformBox } from "../src/geometry.ts";
+import { pathBounds } from "../src/path.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
@@ -181,6 +183,24 @@ void suite("anatomy figures", () => {
     assert.ok(valve.length > 0);
     assert.ok(valve.every((m) => m.trueColor === true));
     assert.ok(part(f, "ventricles").every((m) => m.trueColor !== true));
+  });
+
+  void test("a figure stands where at puts its middle", () => {
+    setFigureLoader(read);
+    const middle = (f: Frame) => {
+      const info = f.marks.filter((m) => m.key.startsWith("h/"));
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const m of info) {
+        const b = transformBox(m.matrix, pathBounds(m.path));
+        lo = Math.min(lo, b.x0);
+        hi = Math.max(hi, b.x1);
+      }
+      return (lo + hi) / 2;
+    };
+    const here = middle(draw({ figure: "knee", size: 3 }));
+    const there = middle(draw({ figure: "knee", size: 3, at: [4, 1] }));
+    assert.ok(Math.abs(there - here - 4) < 1e-6, `${here} → ${there}`);
   });
 
   void test("a story draws anatomy when a beat uses the component", () => {

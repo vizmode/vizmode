@@ -97,3 +97,25 @@ So the cutaway needs a view of its own: a rotation that sets the projection, der
 - **Labels to inside parts** cross walls, and Callouts says so. The guide says to give the Callouts `"open": ["heart"]`.
 
 Seen in both themes with six labels.
+
+## 2026-12-13: the leg and the knee; no lungs in BodyParts3D (coordinator)
+
+**What BodyParts3D covers,** counted by the English names in both archives' mesh headers (1,659 names):
+- **Covered:** kidneys, ureters and bladder; stomach, the small and large intestines, liver, gallbladder, pancreas and spleen; 46 meshes of the brain; the spinal cord and 47 vertebrae; every leg bone and leg muscle; the eye and the ear.
+- **Missing:**
+  - **lung tissue.** There is only the airway tree, down to segmental bronchi, and the pulmonary vessels.
+  - **the knee's soft parts:** no menisci, no cruciate ligaments.
+
+**The lungs need another source.** The Human Reference Atlas has a male lung, `3d-vh-m-lung.glb` v1.4, 10.9 MB, on its CDN, under the same CC BY 4.0 as the heart we already have. It waits on the owner's leave to download.
+
+**Drawn** (scratch, then the repo):
+- `leg`: the right hip bone, femur, kneecap, tibia, fibula, talus and heel bone, from the front, hip to heel. It is the frame for alignment: the load line runs from the femoral head to the ankle.
+- `knee` and `knee_side`: the right knee's four bones from the front and from the side, framed 75 mm round the kneecap. In front the fibula sits to the viewer's left (lateral); from the side the kneecap is in front, the fibula behind and lateral.
+
+Lay names say both ("Thigh bone (femur)"), for patients and clinicians alike. Bones take the bone system's color. Landmarks, real units and laterality are #228.
+
+**Seen as a scene** (the leg beside the knee from the front and the side, labeled):
+- **Placing figures:** Anatomy had no `at`, so three figures stacked in the middle. It now takes `at`, its middle, as its peers do, and its cached paths key on it.
+- **The light theme turned bone olive-brown.** Pale tissue restates darker on a white page. Bone joins valves among the `TRUE_SYSTEMS`, ivory in both themes, its dark outline holding its edge on the page.
+
+**The lungs:** the Human Reference Atlas's `3d-vh-m-lung.glb` (v1.4, 10,942,332 bytes, CC BY 4.0) is downloaded to `~/.vizmode/data/anatomy/hra-lung/`, with the owner's leave. It is better structured than BodyParts3D for this organ: lungs, then lobes, then every named bronchopulmonary segment, and the bronchial tree with its cartilage. The pipeline reads only BodyParts3D's OBJ files, so it needs a glTF reader next, and credit per source (BodyParts3D or the Atlas).

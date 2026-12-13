@@ -177,10 +177,11 @@ export function figureOf(name: string): Figure {
 
 /**
  * Systems painted in their own colors in every theme, as skin is: pale
- * tissue a light theme would turn dark, though it is seen against the
- * tissue round it, not the page.
+ * tissue a light theme would turn dark, a valve against the heart round
+ * it and a bone that must still look like bone on a light page, where
+ * its outline holds its edge.
  */
-const TRUE_SYSTEMS = new Set(["valve"]);
+const TRUE_SYSTEMS = new Set(["valve", "bone"]);
 
 const VALVE = "#ece0bf";
 const VALVE_CUT = "#f8f1de";
@@ -279,7 +280,7 @@ function loopOf(fig: Figure, enc: string): readonly Vec[] {
  */
 const shapes = new WeakMap<
   readonly string[],
-  { readonly size: number; readonly path: P.Path }
+  { readonly size: number; readonly at: Vec; readonly path: P.Path }
 >();
 
 const props = z.object({
@@ -287,6 +288,8 @@ const props = z.object({
   figure: z.string(),
   /** The figure's width, in scene units; its height follows. */
   size: z.number().positive().default(6),
+  /** Where its middle is, in scene units. */
+  at: z.tuple([z.number(), z.number()]).default([0, 0]),
   /** Parts drawn in full while the rest fade back, by key. */
   highlight: z.array(z.string()).optional(),
   /** Parts left out, by key. */
@@ -319,19 +322,25 @@ function draw(p: Props): Element[] {
     }
   }
   const s = p.size / fig.width;
+  const [ax, ay] = p.at;
   const place = (pt: Vec): Vec => [
-    (pt[0] - fig.width / 2) * s,
-    (fig.height / 2 - pt[1]) * s,
+    ax + (pt[0] - fig.width / 2) * s,
+    ay + (fig.height / 2 - pt[1]) * s,
   ];
   const shape = (loops: readonly string[]): P.Path => {
     const made = shapes.get(loops);
-    if (made !== undefined && made.size === p.size) {
+    if (
+      made !== undefined &&
+      made.size === p.size &&
+      made.at[0] === ax &&
+      made.at[1] === ay
+    ) {
       return made.path;
     }
     const path = loops.flatMap((enc) =>
       P.polyline(loopOf(fig, enc).map(place), true),
     );
-    shapes.set(loops, { size: p.size, path });
+    shapes.set(loops, { size: p.size, at: [ax, ay], path });
     return path;
   };
   const bg = PALETTE.background!;
@@ -402,13 +411,14 @@ function draw(p: Props): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide. figure names one of the figures the anatomy guide lists, with its parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. A story that draws a figure credits BodyParts3D, © DBCLS, CC BY 4.0, by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names one of the figures the anatomy guide lists, with its parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. A story that draws a figure credits BodyParts3D, © DBCLS, CC BY 4.0, by itself.`,
   props,
   render: (p: Props) => draw(p),
   bounds: (p: Props) => {
     const entry = FIGURES[p.figure];
     const h =
       entry === undefined ? p.size : (p.size * entry.height) / entry.width;
-    return [-p.size / 2, -h / 2, p.size / 2, h / 2];
+    const [x, y] = p.at;
+    return [x - p.size / 2, y - h / 2, x + p.size / 2, y + h / 2];
   },
 });

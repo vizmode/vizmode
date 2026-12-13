@@ -1,0 +1,53 @@
+{
+  "title": "The right leg's bones, from the front",
+  "view": "front",
+  "width": 600,
+  "clip": {
+    "parts": ["hip_bone", "femur", "tibia", "fibula", "talus", "calcaneus"],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "concepts": ["right hip bone"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "concepts": ["right femur"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "concepts": ["right patella"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "concepts": ["right tibia"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "concepts": ["right fibula"]
+    },
+    {
+      "key": "talus",
+      "name": "Talus",
+      "system": "bone",
+      "concepts": ["right talus"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "concepts": ["right calcaneus"]
+    }
+  ]
+}
