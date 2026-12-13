@@ -690,12 +690,56 @@ void suite(
         assert.ok(inner !== undefined, "the owner's player");
         assert.ok(inner.url().includes(`#relay&session=${id}&`), inner.url());
         await inner.waitForSelector("svg.stage *[fill]", { timeout: 15_000 });
+        // Each press and click in the player, and what took it, for a
+        // press that does nothing to say what happened.
+        await inner.evaluate(() => {
+          const log: string[] = [];
+          (window as unknown as { pressLog: string[] }).pressLog = log;
+          const t0 = performance.now();
+          for (const kind of ["pointerdown", "pointerup", "click", "keydown"]) {
+            document.addEventListener(
+              kind,
+              (e) =>
+                log.push(
+                  `${(performance.now() - t0).toFixed(0)} ms ${kind}${e instanceof KeyboardEvent ? ` ${e.key}` : ""} on ${(e.target as Element | null)?.closest("button")?.getAttribute("aria-label") ?? (e.target as Element | null)?.tagName ?? "?"}`,
+                ),
+              true,
+            );
+          }
+        });
+        /** What the player shows and has heard, for a failure to say. */
+        const playerSays = () =>
+          inner
+            .evaluate(() =>
+              JSON.stringify({
+                presses: (
+                  window as unknown as { pressLog: string[] }
+                ).pressLog.slice(-12),
+                bodyPointerEvents: getComputedStyle(document.body)
+                  .pointerEvents,
+                chapters: document
+                  .querySelector('.transport button[aria-label="Chapters"]')
+                  ?.getAttribute("data-state"),
+                menu: document.querySelector('[role="menu"]') !== null,
+                focus: document.activeElement?.outerHTML.slice(0, 80),
+                hasFocus: document.hasFocus(),
+              }),
+            )
+            .catch((e: unknown) => `(unreadable: ${String(e)})`);
         const chapters = async () => {
           await inner
             .locator('.transport button[aria-label="Chapters"]')
             .click();
           // Counted once the menu shows its items, not as it is asked for.
-          await inner.locator('[role="menuitem"]').first().waitFor();
+          await inner
+            .locator('[role="menuitem"]')
+            .first()
+            .waitFor()
+            .catch(async (err: unknown) => {
+              throw new Error(
+                `${String(err)}\nthe player: ${await playerSays()}`,
+              );
+            });
           const n = await inner.locator('[role="menuitem"]').count();
           await tab.keyboard.press("Escape");
           return n;
@@ -778,22 +822,6 @@ void suite(
             ),
           );
         });
-        // And in the player: each press and click, and what took it.
-        await inner.evaluate(() => {
-          const log: string[] = [];
-          (window as unknown as { pressLog: string[] }).pressLog = log;
-          const t0 = performance.now();
-          for (const kind of ["pointerdown", "pointerup", "click"]) {
-            document.addEventListener(
-              kind,
-              (e) =>
-                log.push(
-                  `${(performance.now() - t0).toFixed(0)} ms ${kind} on ${(e.target as Element | null)?.closest("button")?.getAttribute("aria-label") ?? (e.target as Element | null)?.tagName ?? "?"}${e.isTrusted ? "" : " (untrusted)"}`,
-                ),
-              true,
-            );
-          }
-        });
         await inner
           .locator('.transport button[aria-label="Fullscreen"]')
           .click();
@@ -803,13 +831,8 @@ void suite(
           const log = await tab.evaluate(
             () => (window as unknown as { focusLog: string[] }).focusLog,
           );
-          const presses = await inner
-            .evaluate(
-              () => (window as unknown as { pressLog: string[] }).pressLog,
-            )
-            .catch((e: unknown) => [`(unreadable: ${String(e)})`]);
           throw new Error(
-            `${String(err)}\nthe page, from before fullscreen:\n${log.join("\n")}\nthe player:\n${presses.join("\n")}`,
+            `${String(err)}\nthe page, from before fullscreen:\n${log.join("\n")}\nthe player: ${await playerSays()}`,
           );
         });
         assert.equal(
