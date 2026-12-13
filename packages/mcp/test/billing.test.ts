@@ -744,7 +744,8 @@ void suite(
       // fraud refund, each told to the directory as it was written.
       assert.ok(report.log.rows >= 7, `${report.log.rows} rows`);
       assert.deepEqual(report.log.broken, []);
-      assert.equal(report.bucket, false);
+      // The anchors' bucket is bound (wrangler.jsonc; a local one here).
+      assert.equal(report.bucket, true);
       // Hers is open; any of Bob's closed with his account.
       assert.equal(report.open.length, 1);
       assert.equal(report.log.ledgers, report.open.length + report.log.closed);
