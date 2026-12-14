@@ -17,7 +17,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { StoryBundle } from "@vizmode/core/story";
 import {
-  storyFigures,
+  storyAssets,
   storyPage,
   storyScriptFaces,
   storyText,
@@ -101,27 +101,22 @@ async function subsetScripts(
 }
 
 /**
- * The player's chunks, as this build of the viewer names them
- * (scripts/build.ts defines it): the anatomy figures among them.
+ * The assets a page carries, each version the story draws by its file,
+ * fetched from R2 through the binding, as the engine fetches them.
  */
-declare const __VIZMODE_SCRIPT_CHUNKS__: Readonly<Record<string, string>>;
-
-/** The anatomy figures a page carries, fetched as the players fetch them. */
-async function figuresOf(
-  names: readonly string[],
+async function assetsOf(
+  bundle: StoryBundle,
   files: ScriptFontsBinding | undefined,
 ): Promise<Record<string, unknown>> {
   const out: Record<string, unknown> = {};
-  for (const name of names) {
-    const file = __VIZMODE_SCRIPT_CHUNKS__[`atlas/${name}`];
-    const bytes =
-      file === undefined || files === undefined
-        ? null
-        : await files.file(`/viewer/lib/${file}`);
+  for (const a of storyAssets(bundle)) {
+    const bytes = files === undefined ? null : await files.asset(a.file);
     if (bytes === null) {
-      throw new Error(`no anatomy figure ${name} for the exporter`);
+      throw new Error(
+        `the figure "${a.name}" (${a.version}) is not in the catalog, so the page would lack it`,
+      );
     }
-    out[name] = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    out[a.file] = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
   }
   return out;
 }
@@ -138,7 +133,7 @@ export default class Exporter extends WorkerEntrypoint<{
       bundle,
       fonts,
       await subsetScripts(text, this.env.FONTS),
-      await figuresOf(storyFigures(bundle), this.env.FONTS),
+      await assetsOf(bundle, this.env.FONTS),
     );
     return new TextEncoder().encode(html);
   }

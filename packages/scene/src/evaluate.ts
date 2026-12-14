@@ -8,6 +8,7 @@
  * evaluates.
  */
 
+import type { AssetTable } from "./catalog.ts";
 import { formatColor, lerpColor, parseColor } from "./color.ts";
 import type {
   Component,
@@ -175,6 +176,8 @@ export interface EvaluateOptions {
   readonly move?: ReadonlyMap<string, Move>;
   /** The session's pictures, for Image nodes; see `RenderContext.image`. */
   readonly images?: ImageTable;
+  /** The story's assets, by name; see `RenderContext.asset`. */
+  readonly assets?: AssetTable;
   /**
    * Params caught on their way from one value to another, as an
    * animate moves them: by name, the value each set out from and the
@@ -701,6 +704,7 @@ function steadyFor(
       scene,
       Object.entries(options.params ?? {}),
       options.images ?? {},
+      options.assets ?? {},
     ]);
     const hit = stills.get(library)?.get(key);
     return hit === undefined ? { made: new Map(), keep: key } : { kept: hit };
@@ -806,6 +810,7 @@ function restChoices(
           },
           params,
           options.images ?? {},
+          options.assets ?? {},
         ])
       : undefined;
   const hit = key === undefined ? undefined : stills.get(library)?.get(key);
@@ -1436,6 +1441,7 @@ function evaluatePass(
     nodes: infos,
     fixed: false,
     ...(options.images === undefined ? {} : { images: options.images }),
+    ...(options.assets === undefined ? {} : { assets: options.assets }),
   };
   const unblended = new Set<string>();
   // What each node's renders cost, while the frame is checked.

@@ -37,6 +37,8 @@ import { writePage } from "./export.ts";
 import { findLocal } from "./find.ts";
 import { DEFAULT_SITE, forkInto, siteOrigin } from "./fork.ts";
 import { loadShaper } from "./fonts.ts";
+import { LocalCatalog, catalogFromEnv } from "./catalog.ts";
+import { parseAssetFile } from "@vizmode/scene/catalog";
 import {
   localEngineProcess,
   localHost,
@@ -62,14 +64,26 @@ const CHUNKS = path.join(path.dirname(VIEWER_DIST), "dist-chunks");
 
 /**
  * One of the viewer's chunks, for the view through scene_view_chunk, by
- * the file name core's CHUNK_FILE allows; null for one this build of
- * the viewer does not have.
+ * the file name core's CHUNK_FILE allows, or an asset version a story
+ * draws, from the catalog; null for one this build of the viewer, or
+ * the catalog, does not have.
  */
-async function viewerChunk(file: string): Promise<Uint8Array | null> {
-  if (!CHUNK_FILE.test(file)) {
-    return null;
-  }
-  return fs.readFile(path.join(CHUNKS, file)).catch(() => null);
+function viewerChunks(
+  catalog: LocalCatalog,
+): (file: string) => Promise<Uint8Array | null> {
+  return async (file) => {
+    const asset = parseAssetFile(file);
+    if (asset !== undefined) {
+      const text = await catalog
+        .object(asset.name, asset.version)
+        .catch(() => undefined);
+      return text === undefined ? null : new TextEncoder().encode(text);
+    }
+    if (!CHUNK_FILE.test(file)) {
+      return null;
+    }
+    return fs.readFile(path.join(CHUNKS, file)).catch(() => null);
+  };
 }
 
 export interface ServeOptions {
@@ -103,6 +117,17 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     `${url}/s/${sid}${beat === undefined ? "" : `?beat=${beat}`}`;
   const tts = ttsFromEnv();
   const voices = voicesFromEnv(process.env, logLine);
+  // One catalog for every session, which reaches the site VIZMODE_SITE
+  // names; a VIZMODE_SITE that is no address leaves it the seed's.
+  let catalog: LocalCatalog;
+  try {
+    catalog = catalogFromEnv();
+  } catch (err) {
+    logLine(
+      `catalog: ${(err as Error).message}; drawing the figures VizMode ships with`,
+    );
+    catalog = new LocalCatalog();
+  }
   const shaper = await loadShaper();
   // The engine's process, where components run (child-engine.ts),
   // started now and kept warm, so the first beat doesn't wait for it.
@@ -116,6 +141,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       channel: server.channel(sid),
       tts,
       voices,
+      catalog,
       log: logLine,
       fault: logFault,
       ...(options.open === false
@@ -181,6 +207,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
           request: fork,
           id: fresh,
           site: siteOrigin(),
+          catalog,
           ...(carried === undefined ? {} : { carried }),
         });
       }
@@ -320,7 +347,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
         mcp,
         sessions,
         (other) => new FileStore(other),
-        viewerChunk,
+        viewerChunks(catalog),
       );
     }
   };

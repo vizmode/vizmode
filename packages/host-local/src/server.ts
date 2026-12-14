@@ -38,6 +38,8 @@ import type { WebSocket } from "ws";
 import { viewerBuild } from "./build.ts";
 import { exportPage } from "./export.ts";
 import { FONT_DIR, loadShaper } from "./fonts.ts";
+import { localObject } from "./figures.ts";
+import { CATALOG_PATH, parseAssetFile } from "@vizmode/scene/catalog";
 import { localHost } from "./host.ts";
 import { FilePrefs, FileStore, sessionTemp } from "./store.ts";
 import { exportVideo } from "./video.ts";
@@ -264,6 +266,26 @@ export class LocalServer {
     }
     if (p.startsWith("/viewer/")) {
       await this.#file(res, safeJoin(VIEWER_DIST, p.slice("/viewer/".length)));
+      return;
+    }
+    if (p.startsWith(CATALOG_PATH)) {
+      // An asset version a story draws, from the seed or the cache, as
+      // the site serves it: never changing, so kept for good.
+      const asked = parseAssetFile(p.slice(CATALOG_PATH.length));
+      const text =
+        asked === undefined
+          ? undefined
+          : localObject(asked.name, asked.version);
+      if (text === undefined) {
+        res.writeHead(404, { "content-type": "text/plain" });
+        res.end("not found");
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": "application/json",
+        "cache-control": "public, max-age=31536000, immutable",
+      });
+      res.end(text);
       return;
     }
     if ((m = /^\/fonts\/([\w.-]+)$/.exec(p)) !== null) {

@@ -1,11 +1,13 @@
 /**
  * The service's side of the scripts' fonts binding (script-fonts.ts):
  * what the engine and exporter isolates fetch a script's font through,
- * from the service's static assets.
+ * from the service's static assets, and an asset of the catalog, from
+ * R2.
  */
 
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Env } from "../cloudflare.ts";
+import * as CatalogOps from "../catalog/catalog-ops.ts";
 import type { ScriptFontsBinding } from "./script-fonts.ts";
 
 /** What the binding serves: the scripts' fonts, and the player's chunks. */
@@ -37,5 +39,10 @@ export class ScriptFontFiles
       throw new Error(`${path} could not be read (${res.status})`);
     }
     return res.arrayBuffer();
+  }
+
+  /** An asset version, by its file in the catalog (catalog-ops.ts). */
+  asset(file: string): Promise<ArrayBuffer | null> {
+    return CatalogOps.objectOf(this.env, file);
   }
 }

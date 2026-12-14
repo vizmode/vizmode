@@ -52,6 +52,7 @@ import {
   playOf,
   zoomOf,
 } from "./beat.ts";
+import type { AssetTable } from "./catalog.ts";
 import type { ImageTable, Library } from "./component.ts";
 import { arrangedItems } from "./component.ts";
 import type { Blend, Move } from "./evaluate.ts";
@@ -175,6 +176,14 @@ export class Player extends Timeline {
    * an earlier chapter shows.
    */
   images: ImageTable = {};
+
+  /**
+   * The story's assets, by name: the versions it draws (catalog.ts).
+   * Every beat carries the table as it stood when it was committed, and
+   * a story's pins hold for all of it, so the latest table serves every
+   * chapter.
+   */
+  assets: AssetTable = {};
 
   /**
    * The drawing of a value a flow carries: a small Box around its 0,0
@@ -366,6 +375,7 @@ export class Player extends Timeline {
       params,
       lint: false,
       images: this.images,
+      assets: this.assets,
       ...moving,
     });
     // Nodes that a live change sets are blended between their props
@@ -390,6 +400,7 @@ export class Player extends Timeline {
           params,
           lint: false,
           images: this.images,
+          assets: this.assets,
           ...moving,
         })),
         true,
@@ -527,6 +538,7 @@ export class Player extends Timeline {
       blend,
       move,
       images: this.images,
+      assets: this.assets,
       ...moving,
     });
     const progress = new Map<

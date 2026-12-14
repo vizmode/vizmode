@@ -464,6 +464,11 @@ export class FixtureStories implements StoryService {
     );
   }
 
+  /** The fixtures publish no catalog. */
+  catalog(): Promise<Response | null> {
+    return Promise.resolve(null);
+  }
+
   #of(of: MediaOf): Kept | undefined {
     return "gallery" in of
       ? this.#published(of.gallery)

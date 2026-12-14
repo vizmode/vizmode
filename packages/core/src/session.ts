@@ -23,6 +23,8 @@ import type {
 // Types only: the session folds and schedules here, and leaves drawing
 // to its engine, so that it loads without the evaluator.
 import type { Frame, Player } from "@vizmode/scene";
+import type { AssetPin, AssetTable } from "@vizmode/scene/catalog";
+import { LEGACY_PINS, assetNames } from "@vizmode/scene/catalog";
 import {
   BeatError,
   EMPTY_SCENE,
@@ -226,6 +228,14 @@ export interface BeatEntry {
    */
   readonly images?: ImageTable;
   /**
+   * The version of each asset the story drew when this version of the
+   * beat was committed (scene's catalog.ts), by its name, so a view
+   * draws the version the story was made with. Absent when the story
+   * pinned none, as before assets were: then a figure draws as it did
+   * when figures became assets (LEGACY_PINS).
+   */
+  readonly assets?: AssetTable;
+  /**
    * The story's sources when this version of the beat was committed,
    * so a view can name what its lines and nodes cite. Absent when it
    * had none.
@@ -397,6 +407,14 @@ export interface SessionRecord {
    */
   images?: Record<string, ImageEntry>;
   /**
+   * The version of each asset the story draws, by name: taken from the
+   * catalog the first time a beat names the asset, and kept, so a new
+   * version never changes a story already made unless it is told to
+   * take it (`{"story": {"assets": "newest"}}`). Absent in records made
+   * before assets.
+   */
+  assets?: Record<string, AssetPin>;
+  /**
    * How the narration says words it would guess at, for the whole
    * story: a word or phrase as written, to its spoken form. Captions
    * show the words as written; see pronounce.ts.
@@ -439,6 +457,15 @@ export interface SessionRecord {
 export interface StoryCategory {
   readonly id: CategoryId;
   readonly by: "model" | "person";
+}
+
+/** Whether a beat's "story" asks for the newest version of its assets. */
+function newestAsked(input: unknown): boolean {
+  return (
+    isPlainObject(input) &&
+    isPlainObject(input["story"]) &&
+    input["story"]["assets"] === "newest"
+  );
 }
 
 /** The audience a beat's "story" names, if it names one. */
@@ -1261,6 +1288,12 @@ export class Session {
    * stored, weighed before (planSeries), and what doing it came to.
    */
   #seriesPlan: SeriesPlan | undefined;
+  /**
+   * The newest version of every asset the story draws, while a call
+   * that asked for them (`{"story": {"assets": "newest"}}`) is checked;
+   * the story's own once it commits (#name).
+   */
+  #repin: Record<string, AssetPin> | undefined;
   #seriesDone: SeriesDone | undefined;
 
   private constructor(host: Host, record: SessionRecord) {
@@ -3202,6 +3235,7 @@ export class Session {
         folded,
         library: version,
         images: this.images(),
+        assets: this.assets(),
         ...(audience === undefined ? {} : { audience }),
       },
       this.#jobLibraries(fresh),
@@ -3624,6 +3658,7 @@ export class Session {
           library: v,
           inMotion: "warning",
           images: this.images(),
+          assets: this.assets(),
           ...(this.record.audience === undefined
             ? {}
             : { audience: this.record.audience }),
@@ -3650,6 +3685,7 @@ export class Session {
               { scene: folded.end, library: v },
             ],
             images: this.images(),
+            assets: this.assets(),
           },
           this.#jobLibraries(fresh),
         );
@@ -3703,6 +3739,7 @@ export class Session {
           })),
           library: version,
           images: this.images(),
+          assets: this.assets(),
           exact: true,
         },
         this.#jobLibraries(fresh),
@@ -3829,6 +3866,7 @@ export class Session {
           states: b.states.map((scene) => ({ scene, library: b.library })),
           library,
           images,
+          assets: this.assets(),
         },
         libraries,
       );
@@ -3858,6 +3896,7 @@ export class Session {
             states: [{ scene: prior.states.at(-1)!, library: prior.library }],
             library: version,
             images,
+            assets: this.assets(),
           },
           libraries,
         )) >= 0;
@@ -3921,6 +3960,7 @@ export class Session {
           param: step.animate,
           name: (step.to as string).slice(1),
           images: this.images(),
+          assets: this.assets(),
         },
         this.#jobLibraries(fresh),
       );
@@ -3986,6 +4026,7 @@ export class Session {
           library: version,
           nodes: touched(steps[i]!),
           images: this.images(),
+          assets: this.assets(),
         },
         this.#jobLibraries(fresh),
       );
@@ -4610,6 +4651,7 @@ export class Session {
       tiles,
       ...layout,
       images: this.images(),
+      assets: this.assets(),
     };
     return this.#engine.draw(job, this.#jobLibraries(over.fresh));
   }
@@ -4903,7 +4945,7 @@ export class Session {
     // so a viewer not told is only a fault.
     const own = result.ok ? result.beat : undefined;
     const restamped =
-      named.retold || named.carded
+      named.retold || named.carded || named.repinned === true
         ? this.record.beats.filter((e) => e.id !== own)
         : [];
     if (restamped.length > 0) {
@@ -5310,6 +5352,7 @@ export class Session {
         library: v,
         inMotion: "warning",
         images: this.images(),
+        assets: this.assets(),
         ...(this.record.audience === undefined
           ? {}
           : { audience: this.record.audience }),
@@ -5332,6 +5375,7 @@ export class Session {
             { scene: folded.end, library: v },
           ],
           images: this.images(),
+          assets: this.assets(),
         },
         this.#jobLibraries(fresh),
       );
@@ -6154,6 +6198,7 @@ export class Session {
    * person chose stays theirs.
    */
   #name(input: unknown, committed: string): Named {
+    const repinned = this.#takeNewest(input);
     const story = (
       input as {
         story?: {
@@ -6235,7 +6280,30 @@ export class Session {
         );
       }
     }
-    return { story: true, respeak, retold, carded, warnings };
+    return { story: true, respeak, retold, carded, repinned, warnings };
+  }
+
+  /**
+   * The story takes the newest version of every asset it draws, as the
+   * call committing now was checked with (#takeAssets): every committed
+   * beat is restamped, so a view draws them all the same. A new version
+   * keeps every part key of the one it follows (the catalog's publish
+   * refuses one that does not), so no beat names a part that is gone.
+   */
+  #takeNewest(input: unknown): boolean {
+    const repin = this.#repin;
+    this.#repin = undefined;
+    if (repin === undefined || !newestAsked(input)) {
+      return false;
+    }
+    this.record.assets = repin;
+    this.record.beats = this.record.beats.map((entry) => {
+      const { assets: _, ...rest } = entry;
+      return Object.keys(repin).length === 0
+        ? rest
+        : { ...rest, assets: repin };
+    });
+    return true;
   }
 
   /**
@@ -6469,9 +6537,104 @@ export class Session {
   }
 
   /** The pictures a beat committed now carries, when there are any. */
-  #imagesNow(): { images?: ImageTable } {
+  #imagesNow(): { images?: ImageTable; assets?: AssetTable } {
     const images = this.images();
-    return Object.keys(images).length === 0 ? {} : { images };
+    const assets = this.assets();
+    return {
+      ...(Object.keys(images).length === 0 ? {} : { images }),
+      ...(Object.keys(assets).length === 0 ? {} : { assets }),
+    };
+  }
+
+  /** The version of each asset the story draws, by name. */
+  assets(): AssetTable {
+    return this.#repin ?? this.record.assets ?? {};
+  }
+
+  /**
+   * Pins each asset a submission names that the story has no version
+   * of yet: one its committed beats drew before stories pinned assets
+   * keeps the version they drew (LEGACY_PINS), and a new one takes the
+   * catalog's current version, or, with no catalog or none there, the
+   * one this build was made with. The pins are the story's from then
+   * on, as its pictures are. A name nothing has is left for the beat's
+   * checks to refuse, with the near names and the search.
+   */
+  async #takeAssets(input: unknown): Promise<{ errors: string[] } | null> {
+    this.#repin = undefined;
+    const pinned = await this.#pinAssets(input);
+    if (pinned !== null || !newestAsked(input)) {
+      return pinned;
+    }
+    // Every asset the story draws, in its newest version, for this call
+    // to be checked with; the story takes them when it commits.
+    const catalog = this.host.catalog;
+    const held = this.record.assets ?? {};
+    const drawn = assetNames([input, ...this.record.beats.map((e) => e.beat)]);
+    if (catalog === undefined || drawn.length === 0) {
+      return null;
+    }
+    let found: Readonly<Record<string, AssetPin>>;
+    try {
+      found = await catalog.resolve(drawn);
+    } catch (err) {
+      return {
+        errors: [
+          `story.assets: the catalog could not be reached for the newest figures (${(err as Error).message}); try again, or leave "assets" out to keep the versions the story has`,
+        ],
+      };
+    }
+    this.#repin = { ...held, ...found };
+    return null;
+  }
+
+  /** Pins the assets a submission names for the first time (#takeAssets). */
+  async #pinAssets(input: unknown): Promise<{ errors: string[] } | null> {
+    const held = this.record.assets ?? {};
+    const named = assetNames(input).filter((n) => !Object.hasOwn(held, n));
+    if (named.length === 0) {
+      return null;
+    }
+    const drawn = new Set(assetNames(this.record.beats.map((e) => e.beat)));
+    const pins: Record<string, AssetPin> = {};
+    const fresh: string[] = [];
+    for (const name of named) {
+      const legacy = Object.hasOwn(LEGACY_PINS, name)
+        ? LEGACY_PINS[name]
+        : undefined;
+      if (drawn.has(name) && legacy !== undefined) {
+        pins[name] = legacy;
+      } else {
+        fresh.push(name);
+      }
+    }
+    const catalog = this.host.catalog;
+    if (fresh.length > 0 && catalog !== undefined) {
+      let found: Readonly<Record<string, AssetPin>>;
+      try {
+        found = await catalog.resolve(fresh);
+      } catch (err) {
+        const lost = fresh.filter((n) => !Object.hasOwn(LEGACY_PINS, n));
+        if (lost.length > 0) {
+          return {
+            errors: [
+              `the catalog could not be reached to find ${lost.map((n) => `"${n}"`).join(", ")} (${(err as Error).message}); try the beat again, or draw a figure this server has with it already`,
+            ],
+          };
+        }
+        found = {};
+      }
+      Object.assign(pins, found);
+    }
+    for (const name of fresh) {
+      if (!Object.hasOwn(pins, name) && Object.hasOwn(LEGACY_PINS, name)) {
+        pins[name] = LEGACY_PINS[name]!;
+      }
+    }
+    if (Object.keys(pins).length > 0) {
+      this.record.assets = { ...held, ...pins };
+    }
+    return null;
   }
 
   /**
@@ -6654,6 +6817,11 @@ export class Session {
     | { readonly input: unknown; readonly notes: readonly string[] }
     | { readonly errors: readonly string[] }
   > {
+    // The assets it names are pinned first, as its pictures are taken.
+    const assets = await this.#takeAssets(input);
+    if (assets !== null) {
+      return assets;
+    }
     const given = imageUrls(input);
     const files = this.host.imageFiles;
     const how = pictureHow(pictureReach(this.host));
@@ -8112,6 +8280,7 @@ export class Session {
                 events: "value" in events ? events.value : [],
                 edits: this.record.edits ?? [],
                 images: this.images(),
+                assets: this.assets(),
                 ...(full ? { full: true } : {}),
                 ...(against === undefined
                   ? {}
@@ -8234,6 +8403,7 @@ export class Session {
     return this.#engine.evaluate(scene, this.library(), {
       ...(params === undefined ? {} : { params }),
       images: this.images(),
+      assets: this.assets(),
     });
   }
 
@@ -8924,6 +9094,7 @@ export class Session {
       this.#chapters(count),
       (version) => this.library(version),
       this.images(),
+      this.assets(),
     );
   }
 
@@ -8942,6 +9113,7 @@ export class Session {
         chapters: this.#chapters(this.record.beats.length),
         beats: this.record.beats,
         images: this.images(),
+        assets: this.assets(),
         hrefs: Object.fromEntries(
           keys.flatMap((k) => {
             const href = hrefs(k);
@@ -9450,6 +9622,8 @@ interface Rejected {
 interface Named {
   /** Whether the beat carried a "story" at all. */
   readonly story: boolean;
+  /** The story took the newest version of its assets, restamping every beat. */
+  readonly repinned?: boolean;
   /** A change to the lexicon took audio from committed lines. */
   readonly respeak: boolean;
   /** A new audience took audio from committed lines. */

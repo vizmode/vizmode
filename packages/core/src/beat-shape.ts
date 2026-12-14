@@ -711,14 +711,15 @@ export function checkBeatShape(
           k !== "sourcesCard" &&
           k !== "audience" &&
           k !== "category" &&
-          k !== "series",
+          k !== "series" &&
+          k !== "assets",
       ) ||
       (s.title !== undefined &&
         (typeof s.title !== "string" || s.title.trim() === "")) ||
       (s.description !== undefined && typeof s.description !== "string")
     ) {
       errors.push(
-        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "category"?: "the shelf it belongs on, as the readout lists them", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "confidence"?: "verified" | "reported" | "contested", "sourcesCard"?: true, "audience"?: "child" | "general" | "expert", "series"?: "a series' title or id" | null}`,
+        `story: {"title"?: "a short name for the whole explainer", "description"?: "a sentence or two on what it explains", "category"?: "the shelf it belongs on, as the readout lists them", "poster"?: {"beat"?: "b3", "at"?: "a word of its narration"}, "pronounce"?: {"word as written": "how it is said"}, "sources"?: {"id": {"title", "by"?, "year"?, "url"?}}, "confidence"?: "verified" | "reported" | "contested", "sourcesCard"?: true, "audience"?: "child" | "general" | "expert", "series"?: "a series' title or id" | null, "assets"?: "newest"}`,
       );
     } else if (
       s.series !== undefined &&
@@ -753,6 +754,10 @@ export function checkBeatShape(
     ) {
       errors.push(
         `story.sourcesCard: true ends the story on a card of every source it cites, each a link; false takes the card away`,
+      );
+    } else if (s.assets !== undefined && s.assets !== "newest") {
+      errors.push(
+        `story.assets: "newest" draws the whole story with the newest version of every figure it draws, whose parts keep their names; leave it out to keep the versions the story was made with`,
       );
     } else if (
       s.audience !== undefined &&

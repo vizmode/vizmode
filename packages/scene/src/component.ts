@@ -8,6 +8,7 @@
 
 import { z } from "zod";
 import type { Ease } from "./beat.ts";
+import type { AssetPin } from "./catalog.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import type { Rendered } from "./element.ts";
 import type { Value } from "./expr.ts";
@@ -215,6 +216,14 @@ export interface RenderContext {
   image(src: string): ImageInfo | undefined;
   /** The names and URLs of the pictures the session holds. */
   imageNames(): readonly string[];
+  /**
+   * The version of an asset the story draws, by its name (catalog.ts):
+   * its own pin, or for a story made before pins, the migration's.
+   * Undefined for a name it has none for.
+   */
+  asset(name: string): AssetPin | undefined;
+  /** The names of the assets the story draws, and the migration's. */
+  assetNames(): readonly string[];
   /**
    * A choice that holds while the scene's clocks run, such as where a
    * label stands: `choose` is asked once, in the picture with every

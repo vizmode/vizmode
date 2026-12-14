@@ -30,6 +30,7 @@ const METHODS = [
   "asset",
   "revision",
   "revisionAsset",
+  "catalog",
   "myStories",
   "myStory",
   "share",

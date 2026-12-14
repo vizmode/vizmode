@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { suite, test } from "node:test";
+import type { Asset } from "@vizmode/scene/catalog";
+import type { CatalogDb, CatalogEntry } from "../src/catalog.ts";
+import {
+  entryOf,
+  parseQuery,
+  publishStatements,
+  schemaStatements,
+  searchAnswer,
+  sqlCatalog,
+} from "../src/catalog.ts";
+
+const FIGURES = new URL("../../scene/anatomy/figures/", import.meta.url);
+
+/** The catalog's index in memory, as a computer keeps it. */
+function index(entries: readonly CatalogEntry[]): CatalogDb {
+  const db = new DatabaseSync(":memory:");
+  for (const sql of schemaStatements()) {
+    db.exec(sql);
+  }
+  for (const e of entries) {
+    for (const { sql, params } of publishStatements(e, "2026-12-14")) {
+      db.prepare(sql).run(...params);
+    }
+  }
+  return {
+    all: (sql, params) =>
+      Promise.resolve(
+        db.prepare(sql).all(...params) as Record<string, unknown>[],
+      ),
+  };
+}
+
+/** Today's figures, as the index holds them. */
+function figures(): CatalogEntry[] {
+  return fs
+    .readdirSync(FIGURES)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => {
+      const text = fs.readFileSync(new URL(f, FIGURES), "utf8");
+      return entryOf(
+        JSON.parse(text) as Asset,
+        "0123456789abcdef",
+        text.length,
+      );
+    });
+}
+
+const catalog = sqlCatalog(index(figures()));
+
+async function names(query: string, limit = 3): Promise<string[]> {
+  return (await catalog.search(query, { limit })).map((c) => c.name);
+}
+
+void suite("the catalog", () => {
+  void test("reads a query's side and view apart from its words", () => {
+    const q = parseQuery("the left femur, side view");
+    assert.equal(q.side, "left");
+    assert.equal(q.view, "lateral");
+    assert.deepEqual(q.words, [["femur"]]);
+    assert.deepEqual(parseQuery("heart inside").view, "section");
+    // "side" alone is a word to find, not a view.
+    assert.equal(parseQuery("side").view, undefined);
+    assert.deepEqual(parseQuery("leg bones").words, [
+      ["leg", "lower limb"],
+      ["bones", "skeletal"],
+    ]);
+  });
+
+  void test("finds the figures a query describes, best first", async () => {
+    const femur = await names("left femur side view");
+    assert.deepEqual(femur.slice(0, 2).sort(), ["hip_side", "knee_side"]);
+    assert.equal((await names("heart chambers"))[0], "heart_inside");
+    assert.equal((await names("heart valves"))[0], "heart_inside");
+    assert.equal((await names("heart"))[0], "heart");
+    assert.equal((await names("knee"))[0], "knee");
+    assert.equal((await names("knee from the side"))[0], "knee_side");
+    assert.equal((await names("kneecap"))[0], "knee");
+    assert.equal((await names("bronchi"))[0], "airways");
+    assert.equal((await names("lungs inside"))[0], "lungs_inside");
+    assert.equal((await names("gallbladder"))[0], "digestive");
+    assert.equal((await names("liver lobes"))[0], "liver");
+    assert.deepEqual(await names("frontal lobe", 1), ["brain"]);
+    assert.equal((await names("retina"))[0], "eye_inside");
+    assert.equal((await names("bladder"))[0], "kidneys");
+    assert.ok((await names("leg bones", 5)).includes("leg"));
+    // By a source's term for a part: the right femur is in four.
+    assert.deepEqual((await names("FMA24474", 12)).sort(), [
+      "hip",
+      "hip_side",
+      "knee",
+      "knee_side",
+      "leg",
+    ]);
+  });
+
+  void test("finds nothing for what it has nothing of", async () => {
+    assert.deepEqual(await names("spaceship"), []);
+    assert.deepEqual(await names("the of a"), []);
+    // An operator in a query is a word, never FTS5 syntax.
+    assert.deepEqual((await names('heart" OR "*', 2)).sort(), [
+      "heart",
+      "heart_inside",
+    ]);
+  });
+
+  void test("resolves names to their current versions, and no others", async () => {
+    const found = await catalog.resolve(["heart", "nowhere", "knee"]);
+    assert.deepEqual(Object.keys(found).sort(), ["heart", "knee"]);
+    assert.deepEqual(found.knee, {
+      version: "0123456789abcdef",
+      sources: ["bodyparts3d"],
+    });
+  });
+
+  void test("answers with each candidate's name, views, sides and parts", async () => {
+    const found = await catalog.search("left femur side view");
+    const answer = searchAnswer("left femur side view", found);
+    assert.match(answer, /^Assets for "left femur side view", best first\./);
+    assert.match(answer, /"props": \{"figure": "(knee|hip)_side"\}/);
+    assert.match(
+      answer,
+      /sides: right, left \("side": "left" draws the left\)/,
+    );
+    assert.match(answer, /femur \(Thigh bone \(femur\)\)/);
+    assert.match(searchAnswer("spaceship", []), /No asset answers "spaceship"/);
+  });
+
+  void test("publishes a new version over the old, which stays kept", async () => {
+    const db = index(figures());
+    const [heart] = figures().filter((e) => e.name === "heart");
+    const newer = { ...heart!, version: "fedcba9876543210" };
+    for (const { sql, params } of publishStatements(newer, "2026-12-15")) {
+      await db.all(sql, params);
+    }
+    const c = sqlCatalog(db);
+    assert.equal(
+      (await c.resolve(["heart"])).heart?.version,
+      "fedcba9876543210",
+    );
+    // Indexed once, not twice.
+    assert.equal(
+      (await c.search("heart", { limit: 12 })).filter((x) => x.name === "heart")
+        .length,
+      1,
+    );
+    const kept = await db.all(
+      "SELECT version FROM CatalogVersion WHERE name = ? ORDER BY version",
+      ["heart"],
+    );
+    assert.deepEqual(
+      kept.map((r) => r.version),
+      ["0123456789abcdef", "fedcba9876543210"],
+    );
+  });
+
+  void test("leaves a retired asset out of search and resolution", async () => {
+    const all = figures().map((e) =>
+      e.name === "brain" ? { ...e, standing: "retired" as const } : e,
+    );
+    const c = sqlCatalog(index(all));
+    assert.ok(
+      !(await c.search("brain", { limit: 12 })).some((x) => x.name === "brain"),
+    );
+    assert.deepEqual(await c.resolve(["brain"]), {});
+  });
+});

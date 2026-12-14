@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { LEGACY_PINS } from "@vizmode/scene/catalog";
 import type { BeatEntry } from "../src/session.ts";
 import type { StoryBundle, StoryPageData } from "../src/story.ts";
 import {
@@ -7,7 +8,7 @@ import {
   STORY_ELEMENT,
   UNTITLED,
   openingOf,
-  storyFigures,
+  storyAssets,
   storyFileName,
   storyPage,
   storyScriptFaces,
@@ -291,23 +292,47 @@ void suite("an exported story's anatomy figures", () => {
     },
   });
 
-  void test("are the figures its beats name, and no others", () => {
-    assert.deepEqual(storyFigures(bundle()), []);
+  void test("are the figures its beats name, each in its pinned version, and no others", () => {
+    assert.deepEqual(storyAssets(bundle()), []);
+    // Made before pins: the migration's version.
+    const legacy = LEGACY_PINS.heart!.version;
     assert.deepEqual(
-      storyFigures(bundle({ beats: [drawing({ figure: "heart" })] })),
-      ["heart"],
+      storyAssets(bundle({ beats: [drawing({ figure: "heart" })] })),
+      [{ name: "heart", version: legacy, file: `heart/${legacy}.json` }],
     );
+    // A beat's own pin wins.
+    const pinned = {
+      ...drawing({ figure: "heart" }),
+      assets: { heart: { version: "0123456789abcdef", sources: [] } },
+    };
+    assert.deepEqual(storyAssets(bundle({ beats: [pinned] })), [
+      {
+        name: "heart",
+        version: "0123456789abcdef",
+        file: "heart/0123456789abcdef.json",
+      },
+    ]);
     // A misspelled figure is left out: the page plays, and says so.
     assert.deepEqual(
-      storyFigures(bundle({ beats: [drawing({ figure: "hart" })] })),
+      storyAssets(bundle({ beats: [drawing({ figure: "hart" })] })),
       [],
     );
   });
 
-  void test("ride in the page, by name, only when it draws one", () => {
-    assert.equal(carried(storyPage(TEMPLATE, bundle(), {})).figures, undefined);
+  void test("ride in the page, by file, only when it draws one", () => {
+    assert.equal(carried(storyPage(TEMPLATE, bundle(), {})).assets, undefined);
     const heart = { name: "heart", parts: [] };
-    const page = storyPage(TEMPLATE, bundle(), {}, {}, { heart });
-    assert.deepEqual(carried(page).figures, { heart });
+    const page = storyPage(
+      TEMPLATE,
+      bundle(),
+      {},
+      {},
+      {
+        "heart/0123456789abcdef.json": heart,
+      },
+    );
+    assert.deepEqual(carried(page).assets, {
+      "heart/0123456789abcdef.json": heart,
+    });
   });
 });

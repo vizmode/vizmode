@@ -1,6 +1,15 @@
 {
   "title": "The right leg's bones, from the front",
   "view": "front",
+  "regions": ["lower limb", "pelvis"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "width": 600,
   "clip": {
     "parts": ["hip_bone", "femur", "tibia", "fibula", "talus", "calcaneus"],

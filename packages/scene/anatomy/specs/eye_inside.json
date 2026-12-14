@@ -1,6 +1,15 @@
 {
   "title": "Inside the eye, from the side",
   "view": "left",
+  "regions": ["head"],
+  "systems": ["sensory", "nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "clip": {
     "parts": ["sclera"],
     "margin": 9
