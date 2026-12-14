@@ -1,6 +1,7 @@
 {
-  "title": "The right knee's bones, from the side",
-  "view": "right",
+  "title": "The knee's bones, from the outer side",
+  "view": "lateral",
+  "sides": true,
   "width": 1000,
   "clip": {
     "parts": ["patella"],
@@ -11,25 +12,38 @@
       "key": "femur",
       "name": "Thigh bone (femur)",
       "system": "bone",
-      "concepts": ["right femur"]
+      "concepts": ["{side} femur"]
     },
     {
       "key": "patella",
       "name": "Kneecap (patella)",
       "system": "bone",
-      "concepts": ["right patella"]
+      "concepts": ["{side} patella"]
     },
     {
       "key": "tibia",
       "name": "Shin bone (tibia)",
       "system": "bone",
-      "concepts": ["right tibia"]
+      "concepts": ["{side} tibia"]
     },
     {
       "key": "fibula",
       "name": "Fibula",
       "system": "bone",
-      "concepts": ["right fibula"]
+      "concepts": ["{side} fibula"]
+    },
+    {
+      "key": "joint",
+      "name": "Knee joint",
+      "system": "cartilage",
+      "fma": {
+        "right": ["FMA35176"],
+        "left": ["FMA35177"]
+      },
+      "meet": {
+        "parts": ["femur", "tibia", "patella"],
+        "within": 5
+      }
     }
   ]
 }

@@ -36,15 +36,25 @@ import { suggest } from "./suggest.ts";
 export { FIGURES, FIGURE_NAMES };
 
 /** A figure, as scripts/anatomy.ts writes it. */
-export interface Figure {
+export interface Figure extends FigureSide {
   readonly name: string;
   readonly title: string;
   readonly view: string;
+  /** Whose meshes it was drawn from (CREDITS). */
+  readonly source: "bodyparts3d" | "hra";
+  /**
+   * A figure drawn for each side of the body, as a knee: the left, from
+   * the left's own meshes, with the same parts by key. The figure's own
+   * size and parts are the right's.
+   */
+  readonly left?: FigureSide;
+}
+
+/** One side's drawing of a figure, or a figure's only one. */
+export interface FigureSide {
   /** Its image's size, in the pixels its loops are drawn in, y down. */
   readonly width: number;
   readonly height: number;
-  /** Whose meshes it was drawn from (CREDITS). */
-  readonly source: "bodyparts3d" | "hra";
   readonly parts: readonly FigurePart[];
 }
 
@@ -203,6 +213,8 @@ const VALVE = "#ece0bf";
 const VALVE_CUT = "#f8f1de";
 const LUNG_CUT = "#f8d2cd";
 const URINARY = "#ecd9a8";
+// A joint's cartilage, pearly blue-white, as anatomy plates paint it.
+const CARTILAGE = "#c9dfe6";
 
 /** Each system's color, from the palette. */
 export const SYSTEMS: Readonly<Record<string, string>> = {
@@ -212,7 +224,7 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   coronary: PALETTE.orange!,
   vein: PALETTE["blue-dark"]!,
   bone: PALETTE["gold-light"]!,
-  cartilage: PALETTE["teal-light"]!,
+  cartilage: CARTILAGE,
   nerve: PALETTE.yellow!,
   organ: PALETTE.pink!,
   gland: PALETTE.gold!,
@@ -337,6 +349,11 @@ const props = z.object({
   size: z.number().positive().default(6),
   /** Where its middle is, in scene units. */
   at: z.tuple([z.number(), z.number()]).default([0, 0]),
+  /**
+   * Which of the body's sides, for a figure drawn for each (a knee, a
+   * hip): the right unless said. A figure there is one of refuses it.
+   */
+  side: z.enum(["right", "left"]).optional(),
   /** Parts drawn in full while the rest fade back, by key. */
   highlight: z.array(z.string()).optional(),
   /** Parts left out, by key. */
@@ -350,8 +367,26 @@ type Props = z.infer<typeof props>;
 /** How far a part that isn't highlighted fades toward the background. */
 const FADE = 0.62;
 
+/** The figures drawn for each side, by name, for an error to list. */
+const SIDED = FIGURE_NAMES.filter((n) => FIGURES[n]!.left !== undefined);
+
+/**
+ * The side of a figure a node draws: the left's own drawing, or the
+ * figure's, which is the right's or its only one.
+ */
+function sideOf(fig: Figure, side: Props["side"], name: string): FigureSide {
+  if (side !== undefined && fig.left === undefined) {
+    throw new RenderError(
+      `${name} is drawn one way only, so it takes no side; the figures drawn for each side are ${SIDED.join(", ")}`,
+      "side",
+    );
+  }
+  return side === "left" ? fig.left! : fig;
+}
+
 function draw(p: Props): Element[] {
-  const fig = figureOf(p.figure);
+  const whole = figureOf(p.figure);
+  const fig = sideOf(whole, p.side, p.figure);
   const keys = fig.parts.map((part) => part.key);
   const named: [string, readonly string[] | undefined][] = [
     ["highlight", p.highlight],
@@ -385,7 +420,7 @@ function draw(p: Props): Element[] {
       return made.path;
     }
     const path = loops.flatMap((enc) =>
-      P.polyline(loopOf(fig, enc).map(place), true),
+      P.polyline(loopOf(whole, enc).map(place), true),
     );
     shapes.set(loops, { size: p.size, at: [ax, ay], path });
     return path;
@@ -461,11 +496,12 @@ function draw(p: Props): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names one of the figures the anatomy guide lists, with its parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. A story that draws a figure credits BodyParts3D, © DBCLS, CC BY 4.0, by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names one of the figures the anatomy guide lists, with its parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee or a hip, each from that side's own anatomy; the right unless said. A story that draws a figure credits BodyParts3D, © DBCLS, CC BY 4.0, by itself.`,
   props,
   render: (p: Props) => draw(p),
   bounds: (p: Props) => {
-    const entry = FIGURES[p.figure];
+    const figure = FIGURES[p.figure];
+    const entry = p.side === "left" ? (figure?.left ?? figure) : figure;
     const h =
       entry === undefined ? p.size : (p.size * entry.height) / entry.width;
     const [x, y] = p.at;
