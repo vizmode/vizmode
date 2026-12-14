@@ -410,3 +410,13 @@ The skeleton's generator is now general. `scripts/systems.ts` runs a system at a
 - **The brain and cord:** 98 KB of figures and 50 KB of specs.
 - **The eye:** 54 KB and 19 KB.
 - **The index** grew 37 KB.
+
+### The ear
+
+**The census:** one structure. BodyParts3D's ear is a single concept, "external ear" (FJ2811), one mesh holding both auricles (x from −84 to 83 mm). It has no ear canal, eardrum, ossicles or inner ear in either tree, and the Human Reference Atlas has no ear among its 81 reference organs.
+
+**The figure:** `ear`, the left auricle (`half`, the mesh's triangles left of the midline) from the left, on the skull's bones round it: temporal, parietal, occipital, sphenoid, frontal, cheekbone, upper and lower jaw.
+- **Framing:** a box round the ear alone cut the bones square, as the jaw's figure once did, so it frames the whole skull's side.
+- **Vetted** in both themes with eight labels; the lint was clean.
+
+The ear's two halves are one mesh, so they can't be measured as a pair, and the side drawn is the left, as the brain's and the eye's are.

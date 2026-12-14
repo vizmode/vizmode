@@ -1,0 +1,107 @@
+{
+  "title": "The outer ear (auricle), on the left side of the skull",
+  "view": "left",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "auricle",
+      "temporal_bone",
+      "parietal_bone",
+      "zygomatic_bone",
+      "occipital_bone",
+      "sphenoid_bone",
+      "mandible",
+      "frontal_bone",
+      "maxilla",
+      "nasal_bone"
+    ],
+    "margin": 4
+  },
+  "parts": [
+    {
+      "key": "auricle",
+      "name": "Outer ear (auricle)",
+      "system": "skin",
+      "elements": ["FJ2811"],
+      "fma": ["FMA52781"],
+      "half": "left"
+    },
+    {
+      "key": "temporal_bone",
+      "name": "Temporal bone",
+      "system": "bone",
+      "elements": ["FJ3281"],
+      "fma": ["FMA52739"]
+    },
+    {
+      "key": "parietal_bone",
+      "name": "Parietal bone",
+      "system": "bone",
+      "elements": ["FJ3274"],
+      "fma": ["FMA52789"]
+    },
+    {
+      "key": "zygomatic_bone",
+      "name": "Cheekbone (zygomatic bone)",
+      "system": "bone",
+      "elements": ["FJ3287"],
+      "fma": ["FMA52893"]
+    },
+    {
+      "key": "occipital_bone",
+      "name": "Occipital bone",
+      "system": "bone",
+      "elements": ["FJ3309"],
+      "fma": ["FMA52735"],
+      "half": "left"
+    },
+    {
+      "key": "sphenoid_bone",
+      "name": "Sphenoid bone",
+      "system": "bone",
+      "elements": ["FJ3394"],
+      "fma": ["FMA52736"],
+      "half": "left"
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"],
+      "half": "left"
+    },
+    {
+      "key": "frontal_bone",
+      "name": "Frontal bone",
+      "system": "bone",
+      "elements": ["FJ3200"],
+      "fma": ["FMA52734"],
+      "half": "left"
+    },
+    {
+      "key": "maxilla",
+      "name": "Upper jaw (maxilla)",
+      "system": "bone",
+      "elements": ["FJ3269"],
+      "fma": ["FMA53650"]
+    },
+    {
+      "key": "nasal_bone",
+      "name": "Nasal bone",
+      "system": "bone",
+      "elements": ["FJ3272"],
+      "fma": ["FMA53648"]
+    }
+  ],
+  "systems": ["sensory", "skeletal"],
+  "regions": ["head"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

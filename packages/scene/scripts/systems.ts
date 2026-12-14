@@ -30,10 +30,11 @@ import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
 import { fmaLabels, readLists } from "./skeleton.ts";
 import type { Context, Figure, System } from "./systems/common.ts";
 import { MIRRORED, censusOf, mirrorStat } from "./systems/common.ts";
+import { SYSTEM as EAR } from "./systems/ear.ts";
 import { SYSTEM as EYE } from "./systems/eye.ts";
 import { SYSTEM as NERVOUS } from "./systems/nervous.ts";
 
-export const SYSTEMS: readonly System[] = [NERVOUS, EYE];
+export const SYSTEMS: readonly System[] = [NERVOUS, EYE, EAR];
 
 export const ROOT = path.join(
   path.dirname(fileURLToPath(import.meta.url)),

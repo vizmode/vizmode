@@ -50,6 +50,7 @@ const FIGURES = {
     "eye_angle",
     "retina",
   ],
+  ear: ["ear"],
 };
 
 /** A part's middle, in its figure's pixels: x to the viewer's right, y down. */
@@ -113,6 +114,12 @@ void suite("the systems' figures", () => {
     assert.ok(retina.parts.some((p) => p.key === "fovea"));
   });
 
+  void test("the left ear seen from the left sits behind the cheekbone", () => {
+    const ear = read("ear");
+    assert.ok(middle(ear, "auricle")[0] > middle(ear, "zygomatic_bone")[0]);
+    assert.ok(middle(ear, "auricle")[1] < middle(ear, "mandible")[1]);
+  });
+
   void test("the systems' figures each name their source, and an Atlas figure its parts' FMA concepts where FMA has them", () => {
     for (const name of [
       "spinal_cord",
@@ -141,13 +148,16 @@ void suite("the systems' figures", () => {
   });
 
   void test("each is filed by its region and system for search, and was checked", () => {
-    for (const name of [...FIGURES.nervous, ...FIGURES.eye]) {
+    for (const name of [...FIGURES.nervous, ...FIGURES.eye, ...FIGURES.ear]) {
       const a = asset(name);
       assert.ok(a.regions !== undefined && a.regions.length > 0, name);
-      assert.ok(a.systems?.includes("nervous") === true, name);
+      assert.ok(a.systems !== undefined && a.systems.length > 0, name);
       assert.equal(a.standing, "checked", name);
     }
-    for (const name of FIGURES.eye) {
+    for (const name of FIGURES.nervous) {
+      assert.ok(asset(name).systems?.includes("nervous") === true, name);
+    }
+    for (const name of [...FIGURES.eye, ...FIGURES.ear]) {
       assert.ok(asset(name).systems?.includes("sensory") === true, name);
     }
   });

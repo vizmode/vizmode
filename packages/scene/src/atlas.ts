@@ -158,6 +158,8 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   lens: "#f3e7bd",
   choroid: "#7d3b34",
   retina: "#e8907a",
+  // Skin, as the outer ear is.
+  skin: "#e7b49c",
   // The front of the eye and the back, as the Atlas parts them.
   ciliary: PALETTE["orange-dark"]!,
   drain: PALETTE.teal!,
