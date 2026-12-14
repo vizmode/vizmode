@@ -6,7 +6,6 @@
 // data) is a click away in the sidebar, never in their way here.
 import Prompts from "../../components/Prompts.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
-import { OLD_ANCHORS } from "../../docs.ts";
 import { featuredStories } from "../../featured.ts";
 import StoryCard from "../../islands/StoryCard.tsx";
 import type { Posters } from "../../islands/StoryCard.tsx";
@@ -76,9 +75,12 @@ const NEXT = [
 <DocsLayout>
   {/* The single docs page that came before had anchors; each lands on
       the page that now holds what it named. */}
-  <script is:inline define:vars={{ OLD_ANCHORS }}>
+  <script>
+    import { OLD_ANCHORS } from "../../docs.ts";
     const to = OLD_ANCHORS[location.hash.slice(1)];
-    if (to !== undefined && to !== "/docs") location.replace(to);
+    if (to !== undefined && to !== "/docs") {
+      location.replace(to);
+    }
   </script>
 
   <h1>Ask in your own words. <span class="unsaid">VizMode draws it.</span></h1>

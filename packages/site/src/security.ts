@@ -268,20 +268,85 @@ export function headersFile(hashes: readonly string[] = []): string {
 }
 
 /**
+ * What Cloudflare reads of a _headers file: at most 100 rules, and no
+ * line past 2,000 characters. A rule past either is dropped without a
+ * word, and a page it held is then served with no CSP at all.
+ */
+export const HEADERS_LIMITS = { rules: 100, line: 2000 } as const;
+
+/** A static page's own inline scripts: its path as served, and their hashes. */
+export interface PageHashes {
+  readonly path: string;
+  readonly hashes: readonly string[];
+}
+
+/**
  * The static files' headers (headersFile, as the build left them, with
  * whatever the adapter added) with the static pages' inline script
- * hashes in the `/*` rule's CSP (scripts/static-csp.ts). Every other
- * rule is kept as it is.
+ * hashes (scripts/static-csp.ts). The hashes every page shares go in the
+ * `/*` rule's CSP; a page with scripts of its own, such as a server
+ * island's loader, which carries a token for that page, gets a rule of
+ * its own that sets its CSP whole. One rule holding every page's hashes
+ * grew with each page until Cloudflare dropped it (2026-12-13). Every
+ * other rule is kept as it is. Throws if the file would pass
+ * HEADERS_LIMITS, so the build fails rather than ship a page unguarded.
+ * The home page's hashes stay in `/*` (see `before`).
  */
 export function headersWithHashes(
   file: string,
-  hashes: readonly string[],
+  shared: readonly string[],
+  pages: readonly PageHashes[] = [],
 ): string {
-  const csp = pageHeaders(undefined, true, hashes)["content-security-policy"];
+  const csp = (hashes: readonly string[]): string =>
+    pageHeaders(undefined, true, hashes)["content-security-policy"] ?? "";
   const rule =
     /(^|\n)(\/\*\n(?: {2}[^\n]*\n)*?) {2}content-security-policy: [^\n]*\n/;
   if (!rule.test(file)) {
     throw new Error("the static headers have no /* rule with a CSP");
   }
-  return file.replace(rule, `$1$2  content-security-policy: ${csp ?? ""}\n`);
+  // Wrangler sorts a static assets' rules by their paths' bytes before
+  // the asset server applies them in that order, whatever the file's
+  // order: a page whose path sorts before `/*`, which only `/` does,
+  // meets its own rule first, and `/*` then adds a second policy beside
+  // it. Its hashes go in `/*` instead.
+  const before = (path: string): boolean => {
+    const a = new TextEncoder().encode(path);
+    const b = new TextEncoder().encode("/*");
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      if (a[i] !== b[i]) {
+        return (a[i] ?? 0) < (b[i] ?? 0);
+      }
+    }
+    return a.length < b.length;
+  };
+  const all = [
+    ...new Set([
+      ...shared,
+      ...pages.filter((p) => before(p.path)).flatMap((p) => p.hashes),
+    ]),
+  ];
+  const own = pages
+    .filter((p) => !before(p.path))
+    .filter((p) => p.hashes.some((h) => !all.includes(h)))
+    .map(
+      (p) =>
+        `${p.path}\n  ! content-security-policy\n  content-security-policy: ${csp([...all, ...p.hashes.filter((h) => !all.includes(h))])}\n`,
+    );
+  const out = [
+    file.replace(rule, `$1$2  content-security-policy: ${csp(all)}\n`),
+    ...own,
+  ].join("\n");
+  const rules = out.split("\n").filter((l) => /^\S/.test(l)).length;
+  if (rules > HEADERS_LIMITS.rules) {
+    throw new Error(
+      `the static headers have ${rules} rules; Cloudflare reads ${HEADERS_LIMITS.rules}`,
+    );
+  }
+  const long = out.split("\n").find((l) => l.length > HEADERS_LIMITS.line);
+  if (long !== undefined) {
+    throw new Error(
+      `a static header is ${long.length} characters; Cloudflare reads ${HEADERS_LIMITS.line}: ${long.slice(0, 80)}…`,
+    );
+  }
+  return out;
 }

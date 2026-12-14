@@ -389,6 +389,56 @@ void suite("scripts by hash alone", () => {
       ),
     );
     assert.throws(() => headersWithHashes("/x\n  a: b\n", [H1]));
+
+    // A page's own script gets a rule of its own, whole, and a page with
+    // only shared scripts gets none: no line grows with the pages.
+    const H3 = `'sha256-${"c".repeat(43)}='`;
+    const paged = headersWithHashes(
+      built,
+      [H1],
+      [
+        { path: "/docs/tools", hashes: [H1, H3] },
+        { path: "/privacy", hashes: [H1] },
+        { path: "/", hashes: [H1, H2] },
+      ],
+    );
+    const tools =
+      /\n\/docs\/tools\n {2}! content-security-policy\n {2}content-security-policy: ([^\n]*)\n/.exec(
+        paged,
+      )?.[1] ?? "";
+    // Every shared hash, the home page's included, then its own.
+    assert.ok(directive(tools, "script-src").endsWith(`${H1} ${H2} ${H3}`));
+    assert.match(tools, /(?:^|; )default-src 'self'(;|$)/);
+    assert.ok(!paged.includes("\n/privacy\n"));
+    assert.ok(
+      !directive(
+        /\n\/\*\n {2}content-security-policy: ([^\n]*)\n/.exec(paged)?.[1] ??
+          "",
+        "script-src",
+      ).includes(H3),
+    );
+    // The home page's path sorts before /* in wrangler's order, so a rule
+    // of its own could never replace that one: its scripts go in /*.
+    assert.ok(!paged.includes("\n/\n"));
+    assert.ok(
+      directive(
+        /\n\/\*\n {2}content-security-policy: ([^\n]*)\n/.exec(paged)?.[1] ??
+          "",
+        "script-src",
+      ).endsWith(`${H1} ${H2}`),
+    );
+
+    // Past what Cloudflare reads, the build fails rather than drop a rule.
+    const many = Array.from({ length: 120 }, (_, i) => ({
+      path: `/p${i}`,
+      hashes: [`'sha256-${String(i).padStart(43, "0")}='`],
+    }));
+    assert.throws(() => headersWithHashes(built, [H1], many), /rules/);
+    const wide = Array.from(
+      { length: 40 },
+      (_, i) => `'sha256-${String(i).padStart(43, "0")}='`,
+    );
+    assert.throws(() => headersWithHashes(built, wide), /characters/);
     const pkg = fs.readFileSync(path.join(src, "../package.json"), "utf8");
     assert.match(pkg, /astro build && node scripts\/static-csp\.ts/);
   });
