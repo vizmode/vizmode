@@ -11,6 +11,11 @@ export interface FigureEntry {
   readonly height: number;
   /** Whose meshes it was drawn from, which a story credits. */
   readonly source: "bodyparts3d" | "hra";
+  /**
+   * A figure drawn for each side: the left's size. The figure's own is
+   * the right's, and both sides have the same parts.
+   */
+  readonly left?: { readonly width: number; readonly height: number };
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -313,6 +318,62 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  hip: {
+    title: "The hip's bones, from the front",
+    view: "front",
+    width: 1000,
+    height: 1287,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1289,
+    },
+    parts: [
+      {
+        key: "hip_bone",
+        name: "Hip bone",
+        system: "bone",
+      },
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Hip joint",
+        system: "cartilage",
+      },
+    ],
+  },
+  hip_side: {
+    title: "The hip's bones, from the outer side",
+    view: "lateral",
+    width: 1000,
+    height: 1311,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1314,
+    },
+    parts: [
+      {
+        key: "hip_bone",
+        name: "Hip bone",
+        system: "bone",
+      },
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Hip joint",
+        system: "cartilage",
+      },
+    ],
+  },
   kidneys: {
     title: "The kidneys and urinary tract, from the front",
     view: "front",
@@ -373,11 +434,15 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
     ],
   },
   knee: {
-    title: "The right knee's bones, from the front",
+    title: "The knee's bones, from the front",
     view: "front",
     width: 1000,
     height: 988,
     source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 988,
+    },
     parts: [
       {
         key: "femur",
@@ -398,15 +463,24 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "fibula",
         name: "Fibula",
         system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Knee joint",
+        system: "cartilage",
       },
     ],
   },
   knee_side: {
-    title: "The right knee's bones, from the side",
-    view: "right",
+    title: "The knee's bones, from the outer side",
+    view: "lateral",
     width: 1000,
     height: 1102,
     source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1101,
+    },
     parts: [
       {
         key: "femur",
@@ -427,6 +501,11 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "fibula",
         name: "Fibula",
         system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Knee joint",
+        system: "cartilage",
       },
     ],
   },

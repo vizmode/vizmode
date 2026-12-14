@@ -174,3 +174,54 @@ Seen in both themes, labeled.
 - **Colors:** each of the eye's tissues its own, as a section is drawn.
 
 Seen in both themes with seven labels.
+
+## 2026-12-14: the knee and the hip, right and left (#228)
+
+**The issue, as triaged:** the knee and the hip, from the front and from the side, right and left from BodyParts3D's own meshes, each part labelable by key. Out for now: real units and scale, landmarks as anchors, the axial view, pathology and implants.
+
+**What BodyParts3D has round these joints** (every mesh header in both archives, read again):
+- **Bones, each side its own:** the femur, patella, tibia, fibula and hip bone have separate left and right meshes, with different vertex counts (the right femur 1,574, the left 1,623). Not one of the left bones' vertices is a right one's with x negated. They were modeled apart, not mirrored.
+- **Muscles are mirrored:** 241 is-a meshes end in `M` ("Left calcaneal tendon", `FJ1405M`). Each is its right twin with x negated: 95 to 99% of their vertices match, the rest lost to simplification. That includes every thigh muscle and the iliotibial tract. A figure that has to keep the sides apart can't use them.
+- **No joint tissue:** no articular cartilage, menisci, cruciate or collateral ligaments, patellar ligament, hip labrum or joint capsule, in either archive.
+- **The gap is there.** The bones keep the space their cartilage fills: the right femoral head lies 1 to 6 mm from its socket, and the femur 1 to 8 mm from the tibia.
+
+**The Human Reference Atlas, looked at for the soft parts** (its API's list of reference organs, and each model's node names from the first bytes of its file):
+- **Its male knees, left and right** (`3d-vh-m-knee-r.glb` v1.2, 440 KB, and `-l`) have the four bones, the knee's articular cartilage and a meniscus, plus landmark nodes (condyles, the cruciates' and epicondyles' entheses).
+- **No cruciate or collateral ligaments,** only where they attach.
+- **Its pelvis** splits the hip bone into ilium, ischium and pubis, with no femur.
+
+The two sources are two bodies and are never mixed in one figure, so a knee with cartilage and menisci would be a knee drawn wholly from the Atlas. It isn't downloaded, and is left for a story that needs it.
+
+**Decided, the parts:**
+- **Knee:** `femur`, `patella`, `tibia`, `fibula`, `joint`.
+- **Hip:** `hip_bone`, `femur`, `joint`.
+- **Lay names:** "Thigh bone (femur)", "Kneecap (patella)", "Shin bone (tibia)", "Fibula", "Hip bone", "Knee joint" and "Hip joint".
+- **No sacrum.** It was tried in the hip: the frame cut it square at the body's middle in front, and from the side it stood behind as a spine of points. A joint figure doesn't need it.
+
+**The joint, from the gap** (a spec's `meet`): each pixel of a bone whose surface point lies within a few millimeters of the other bone is the joint's. Its edge is an isoline of a smooth distance, so it follows the gap; triangles taken whole made a ragged band. The distance is 7 mm at the hip and 5 mm at the knee, where 7 made a fat ring round the kneecap.
+
+That is where the bones face each other across the cartilage, which makes it the joint as a patient means it. It is not the whole cartilage: a condyle's cartilage also covers what the tibia doesn't touch with the knee straight. So the part is called the joint, never cartilage. Its FMA concepts are the joints' own, given in the spec because no mesh has them: right knee joint FMA35176, left FMA35177, right hip joint FMA35179, left FMA35180, from the EBI's FMA. It is drawn pearl, `#c9dfe6`. The palette's teal-light was tried first and read as a foreign ring.
+
+**What shows:**
+- **From the front:** the knee's joint rims the kneecap (the trochlea beside it) and runs along the joint line. The hip's is a crescent where the socket's rim meets the head.
+- **From the side:** the hip shows the ball capped in its socket, the best view of the joint, and the knee's lies along the joint line and behind the kneecap. A small dark gap shows at the knee's front, between femur, tibia and kneecap, where the menisci and fat pad would be. It is true to the bones, and left as it is.
+
+**Sides in the pipeline and the component:**
+- **The spec:** `"sides": true` draws a spec twice. `{side}` in a concept's name ("{side} femur") becomes "right" or "left", and the view `lateral` becomes that side's own outer view.
+- **The file:** the right is the figure's own drawing, and the left goes in its `left`, in one file. The two sides must draw the same parts. One file keeps one name per figure: chunks, exports (`storyFigures`) and the index needed no change, and a figure carries both sides for a few KB.
+- **The right drawings are unchanged.** The knee's existing right sides (`knee`, `knee_side`) came out byte-identical before the joint was added, and their keys and names stay.
+- **Retitled:** "The knee's bones, from the front" and "from the outer side", since one figure now holds both sides.
+- **The component:** `Anatomy` takes `"side": "right" | "left"`, the right unless said, as the existing knee was. It picks the drawing and the box. A figure drawn one way refuses a side, listing the figures that take one.
+- **Which side shows where,** as a doctor facing the patient sees it: from the front, the right knee's fibula is on the viewer's left. From the outer side, the right knee's front faces the viewer's right, and the left's the viewer's left. Tests check it for the knee from both views and the hip from the front.
+
+**Size:** `knee` 5.3 KB, `knee_side` 5.7 KB, `hip` 5.9 KB, `hip_side` 5.9 KB, each with both sides; 22.7 KB in all, against the heart's 12 KB.
+
+**Seen as scenes** (CLI `beat`, `frame`, a scratch VIZMODE_HOME, both themes):
+- all eight drawings side by side;
+- the right knee at size 6 from the front and the side, labeled femur, kneecap, joint, tibia and fibula;
+- the left hip at size 4.6 from the front and the side, labeled hip bone, joint and femur;
+- the left hip beside the left knee.
+
+The bones keep their ivory in both themes, and the joint its pearl. The labels land on their parts. A kneecap's leader from the front crosses the femur, since the joint now rings it, and Callouts says so and suggests `open`.
+
+**Not yet:** the leg is still the right's only; it would take `sides` in a minute. The knee's soft parts from the Atlas's knees; landmarks and units (#228's rest); a cut through the joint, where the hip's ball and socket would show best.

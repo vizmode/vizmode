@@ -191,7 +191,7 @@ const DIAGRAM_PARTS: readonly Part[] = [
   },
   {
     name: "anatomy",
-    when: "the body for patients and students: the heart and its vessels and, inside it, the chambers and valves; the lungs by lobe and the airways; the kidneys and urinary tract; the digestive tract and the liver; the brain by lobe; the eye in section; the leg's bones and the knee from the front and the side; drawn from real 3D anatomy, its parts named, highlighted and labeled",
+    when: "the body for patients and students: the heart and its vessels and, inside it, the chambers and valves; the lungs by lobe and the airways; the kidneys and urinary tract; the digestive tract and the liver; the brain by lobe; the eye in section; the leg's bones; the knee and the hip, right or left, from the front and the side, their bones and where each joint meets; drawn from real 3D anatomy, its parts named, highlighted and labeled",
     sections: ["ANATOMY"],
     components: ["Anatomy"],
   },
@@ -305,7 +305,7 @@ function figureList(): string {
   return Object.entries(FIGURES)
     .map(
       ([name, f]) =>
-        `  "${name}", ${f.title.replace(/^The /, "the ")}: ${f.parts.map((p) => p.key).join(", ")}`,
+        `  "${name}", ${f.title.replace(/^The /, "the ")}${f.left === undefined ? "" : ', right or left ("side")'}: ${f.parts.map((p) => p.key).join(", ")}`,
     )
     .join("\n");
 }
@@ -463,6 +463,7 @@ The body is an Anatomy, never shapes of your own: each figure is drawn from real
   {"set": "heart", "props": {"highlight": ["left_coronary_artery", "right_coronary_artery"]}, "at": "feed"}
 "size" is its width in scene units and "at" its middle; two views of one part side by side are two Anatomy nodes, as a knee from the front and from the side. "highlight" draws the parts it names in full and fades the rest back, the way to say "this one"; set it, and the parts cross-fade. "hide" leaves parts out; "colors": {"aorta": "purple"} gives a part another color. Each part is keyed, so Callouts, focus and pulse reach it ("heart.aorta"); a part a figure does not have is refused with the parts it has.
 A cutaway, "heart_inside", is the heart opened along its length: the four chambers, the septum between the ventricles, and the valves with the cords and papillary muscles that hold them, where it is cut drawn paler. Labels to parts inside cross the walls round them, so give its Callouts "open": ["heart"] (the node's id).
+The knee and the hip come right and left: "side": "left" draws the left, each side from its own anatomy, never the other mirrored; the right unless said, so say which whenever the story is about one person's. From the front, the patient's right is on the viewer's left, as a doctor facing them sees it; "knee_side" and "hip_side" are seen from the outer side, the knee's front toward the viewer's right for the right and the left for the left. Their "joint" is where the bones meet across the gap their cartilage fills, drawn pearl: from the front, the knee's rims the kneecap and runs along the joint line, and the hip's is a crescent at the socket's rim; from the side, the hip's caps the ball in its socket. The models have no ligaments, menisci or joint capsule.
 A cutaway of the lungs, "lungs_inside", shows the airways branching inside the lobes. A story that draws a figure lists its source among the story's sources by itself, as the license asks.
 The figures, with their parts:
 ${figureList()}

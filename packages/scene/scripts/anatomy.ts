@@ -22,6 +22,11 @@
  * smoothed within the part, is banded into shadow and light, each traced
  * into a path of its own within the part.
  *
+ * A figure of a paired part, a knee or a hip, is drawn for each side,
+ * each from that side's own meshes, never one mirrored. A joint, which
+ * BodyParts3D has no mesh for, is what shows of its bones' surfaces
+ * where they face each other across the gap its cartilage fills.
+ *
  * Coordinates are the image's pixels, y down; the component maps them
  * into the scene.
  */
@@ -40,19 +45,52 @@ export interface PartSpec {
   readonly name: string;
   /** How it is colored: muscle, artery, vein, and so on (anatomy.ts). */
   readonly system: string;
-  /** BodyParts3D concepts, by their exact English names. */
+  /**
+   * BodyParts3D concepts, by their exact English names. In a figure
+   * drawn for each side, "{side}" in a name is "right" or "left":
+   * "{side} femur".
+   */
   readonly concepts?: readonly string[];
   /**
    * For a figure drawn from a glTF model (FigureSpec's `glb`), the
    * model's nodes this part is, each with every mesh beneath it.
    */
   readonly nodes?: readonly string[];
+  /**
+   * FMA concepts given, for a part no mesh is (a joint), or by side,
+   * `{"right": […], "left": […]}`, in a figure drawn for each.
+   */
+  readonly fma?:
+    | readonly string[]
+    | { readonly right: readonly string[]; readonly left: readonly string[] };
+  /**
+   * A joint, where the parts it names meet: what shows of each one's
+   * surface within `within` millimeters of another's. BodyParts3D has
+   * no joint's cartilage, capsule or ligaments, but its bones keep the
+   * gap the cartilage fills, a few millimeters, so where they face
+   * across it is where the joint is.
+   */
+  readonly meet?: {
+    readonly parts: readonly string[];
+    readonly within: number;
+  };
 }
 
 export interface FigureSpec {
   readonly title: string;
-  /** front, back, left (the body's left toward the viewer) or right. */
-  readonly view: "front" | "back" | "left" | "right";
+  /**
+   * front, back, left (the body's left toward the viewer) or right; or,
+   * in a figure drawn for each side, lateral, that side's outer face
+   * toward the viewer (right for the right knee, left for the left).
+   */
+  readonly view: "front" | "back" | "left" | "right" | "lateral";
+  /**
+   * Drawn twice, the body's right and its left, each from that side's
+   * own meshes ("{side}" in a concept's name), never one mirrored: a
+   * body is not symmetric, and a mirror would draw one side's bone as
+   * the other's. The right is the figure's own, the left its `left`.
+   */
+  readonly sides?: boolean;
   readonly parts: readonly PartSpec[];
   /** Cut the figure to the box round these parts, widened by margin (mm). */
   readonly clip?: {
@@ -97,14 +135,23 @@ export interface FigureSpec {
 }
 
 /** A figure as the component draws it. */
-export interface FigureFile {
+export interface FigureFile extends FigureSide {
   readonly name: string;
   readonly title: string;
   readonly view: string;
-  readonly width: number;
-  readonly height: number;
   /** Where its meshes came from, which says whom a story credits. */
   readonly source: Source;
+  /**
+   * A figure drawn for each side: the left, with the same parts by key.
+   * The figure's own size and parts are the right's.
+   */
+  readonly left?: FigureSide;
+}
+
+/** One side's drawing of a figure. */
+export interface FigureSide {
+  readonly width: number;
+  readonly height: number;
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;
@@ -558,11 +605,160 @@ function traced(
 
 // ----- Drawing a figure ---------------------------------------------------------
 
+/** A figure drawn for each side, as one side's spec: its concepts and view. */
+export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
+  return {
+    ...spec,
+    sides: false,
+    view: spec.view === "lateral" ? side : spec.view,
+    parts: spec.parts.map((p) => ({
+      ...p,
+      ...(p.fma === undefined || Array.isArray(p.fma)
+        ? {}
+        : { fma: (p.fma as { right: string[]; left: string[] })[side] }),
+      ...(p.concepts === undefined
+        ? {}
+        : { concepts: p.concepts.map((c) => c.replaceAll("{side}", side)) }),
+    })),
+  };
+}
+
+/**
+ * A figure, from its spec; one drawn for each side is drawn twice, the
+ * right as the figure's own and the left as its `left`, and the two
+ * must have the same parts.
+ */
 export function drawFigure(
   name: string,
   spec: FigureSpec,
   data: string,
 ): FigureFile {
+  if (spec.sides !== true) {
+    if (spec.view === "lateral") {
+      throw new Error(`${name}: a lateral view is a side's, and needs "sides"`);
+    }
+    for (const p of spec.parts) {
+      if ((p.concepts ?? []).some((c) => c.includes("{side}"))) {
+        throw new Error(`${name}: ${p.key} names {side}, and needs "sides"`);
+      }
+    }
+    return drawSide(name, spec, data);
+  }
+  const right = drawSide(name, sideOf(spec, "right"), data);
+  const left = drawSide(name, sideOf(spec, "left"), data);
+  const keys = (f: FigureSide) => f.parts.map((p) => p.key).join(", ");
+  if (keys(left) !== keys(right)) {
+    throw new Error(
+      `${name}: the sides drew different parts: right ${keys(right)}, left ${keys(left)}`,
+    );
+  }
+  return {
+    ...right,
+    view: spec.view,
+    left: { width: left.width, height: left.height, parts: left.parts },
+  };
+}
+
+/** The distance from p to the triangle abc (Ericson, Real-Time Collision Detection, 5.1.5). */
+export function toTriangle(
+  p: readonly number[],
+  a: readonly number[],
+  b: readonly number[],
+  c: readonly number[],
+): number {
+  const sub = (u: readonly number[], v: readonly number[]) => [
+    u[0]! - v[0]!,
+    u[1]! - v[1]!,
+    u[2]! - v[2]!,
+  ];
+  const dot = (u: number[], v: number[]) =>
+    u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+  const at = (
+    o: readonly number[],
+    u: number[],
+    s: number,
+    v: number[],
+    t: number,
+  ) =>
+    Math.hypot(
+      p[0]! - (o[0]! + u[0]! * s + v[0]! * t),
+      p[1]! - (o[1]! + u[1]! * s + v[1]! * t),
+      p[2]! - (o[2]! + u[2]! * s + v[2]! * t),
+    );
+  const ab = sub(b, a);
+  const ac = sub(c, a);
+  const ap = sub(p, a);
+  const d1 = dot(ab, ap);
+  const d2 = dot(ac, ap);
+  if (d1 <= 0 && d2 <= 0) return at(a, ab, 0, ac, 0);
+  const bp = sub(p, b);
+  const d3 = dot(ab, bp);
+  const d4 = dot(ac, bp);
+  if (d3 >= 0 && d4 <= d3) return at(a, ab, 1, ac, 0);
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) return at(a, ab, d1 / (d1 - d3), ac, 0);
+  const cp = sub(p, c);
+  const d5 = dot(ab, cp);
+  const d6 = dot(ac, cp);
+  if (d6 >= 0 && d5 <= d6) return at(a, ab, 0, ac, 1);
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) return at(a, ab, 0, ac, d2 / (d2 - d6));
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
+    return at(a, ab, 1 - w, ac, w);
+  }
+  const den = 1 / (va + vb + vc);
+  return at(a, ab, vb * den, ac, vc * den);
+}
+
+/**
+ * How far a point is from a part's surface, up to `within`: Infinity
+ * past it. Its triangles are kept in cells `within` wide, so a point
+ * asks only its own cell's.
+ */
+function nearness(
+  meshes: readonly Mesh[],
+  within: number,
+): (p: readonly number[]) => number {
+  const cell = (x: number) => Math.floor(x / within);
+  const grid = new Map<string, number[][][]>();
+  for (const m of meshes) {
+    for (let t = 0; t < m.idx.length; t += 3) {
+      const tri = [0, 1, 2].map((k) => {
+        const v = m.idx[t + k]! * 3;
+        return [m.pos[v]!, m.pos[v + 1]!, m.pos[v + 2]!];
+      });
+      const lo = [0, 1, 2].map((c) =>
+        cell(Math.min(...tri.map((q) => q[c]!)) - within),
+      );
+      const hi = [0, 1, 2].map((c) =>
+        cell(Math.max(...tri.map((q) => q[c]!)) + within),
+      );
+      for (let x = lo[0]!; x <= hi[0]!; x++) {
+        for (let y = lo[1]!; y <= hi[1]!; y++) {
+          for (let z = lo[2]!; z <= hi[2]!; z++) {
+            const k = `${x},${y},${z}`;
+            const list = grid.get(k) ?? [];
+            list.push(tri);
+            grid.set(k, list);
+          }
+        }
+      }
+    }
+  }
+  return (p) => {
+    let best = Infinity;
+    for (const [a, b, c] of grid.get(
+      `${cell(p[0]!)},${cell(p[1]!)},${cell(p[2]!)}`,
+    ) ?? []) {
+      best = Math.min(best, toTriangle(p, a!, b!, c!));
+    }
+    return best <= within ? best : Infinity;
+  };
+}
+
+function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   const dir = path.join(data, "bp3d-isa", "isa_BP3D_4.0_obj_99");
   const names = meshNames(
     path.join(data, "bp3d-lists", "isa_element_parts.txt"),
@@ -604,7 +800,14 @@ export function drawFigure(
       return named;
     });
     const meshes = found.map((f) => readObj(f.file));
-    const fma = [...new Set(found.map((f) => f.fma))];
+    if (p.fma !== undefined && !Array.isArray(p.fma)) {
+      throw new Error(
+        `${name}: ${p.key} gives an FMA concept by side, and needs "sides"`,
+      );
+    }
+    const fma = [
+      ...new Set([...found.map((f) => f.fma), ...((p.fma ?? []) as string[])]),
+    ];
     return { spec: p, meshes, fma };
   });
 
@@ -832,6 +1035,61 @@ export function drawFigure(
     }
   });
 
+  // A joint: where a part it names faces another across the gap the
+  // cartilage fills, each pixel of the one whose surface there lies
+  // within the joint's distance of the other's is the joint's. Asked
+  // of the surface point each pixel shows, so its edge follows the
+  // gap, not the meshes' triangles.
+  const axes: { right: V; up: V; n: V; o: V } =
+    frame ??
+    ({
+      o: [0, 0, 0],
+      ...({
+        back: { right: [-1, 0, 0], up: [0, 0, 1], n: [0, 1, 0] },
+        left: { right: [0, 1, 0], up: [0, 0, 1], n: [1, 0, 0] },
+        right: { right: [0, -1, 0], up: [0, 0, 1], n: [-1, 0, 0] },
+      }[spec.view as string] ?? {
+        right: [1, 0, 0],
+        up: [0, 0, 1],
+        n: [0, -1, 0],
+      }),
+    } as { right: V; up: V; n: V; o: V });
+  parts.forEach((part, id) => {
+    const meet = part.spec.meet;
+    if (meet === undefined) {
+      return;
+    }
+    const ids = meet.parts.map((k) => {
+      const at = parts.findIndex((q) => q.spec.key === k);
+      if (at < 0) {
+        throw new Error(
+          `${name}: ${part.spec.key} meets "${k}", which it has no part for`,
+        );
+      }
+      return at;
+    });
+    const near = ids.map((i) => nearness(parts[i]!.meshes, meet.within));
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = y * W + x;
+        const which = ids.indexOf(label[k]!);
+        if (which < 0 || face[k] === 1) {
+          continue;
+        }
+        const u = minX + (x + 0.5) * unit;
+        const v = maxY - (y + 0.5) * unit;
+        const d = depth[k]!;
+        const p = [0, 1, 2].map(
+          (c) =>
+            axes.o[c]! + u * axes.right[c]! + v * axes.up[c]! + d * axes.n[c]!,
+        );
+        if (near.some((f, j) => j !== which && f(p) <= meet.within)) {
+          label[k] = id;
+        }
+      }
+    }
+  });
+
   // The light: the depth image's slope, within each part, lit from the
   // upper left and front, smoothed within the part, then banded.
   const L = (() => {
@@ -955,6 +1213,9 @@ function writeIndex(): void {
     width: f.width,
     height: f.height,
     source: f.source,
+    ...(f.left === undefined
+      ? {}
+      : { left: { width: f.left.width, height: f.left.height } }),
     parts: f.parts.map((p) => ({ key: p.key, name: p.name, system: p.system })),
   }));
   const body = `/**
@@ -970,6 +1231,11 @@ export interface FigureEntry {
   readonly height: number;
   /** Whose meshes it was drawn from, which a story credits. */
   readonly source: "bodyparts3d" | "hra";
+  /**
+   * A figure drawn for each side: the left's size. The figure's own is
+   * the right's, and both sides have the same parts.
+   */
+  readonly left?: { readonly width: number; readonly height: number };
   readonly parts: readonly {
     readonly key: string;
     readonly name: string;

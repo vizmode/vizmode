@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
-import { encode } from "../scripts/anatomy.ts";
+import type { FigureSpec } from "../scripts/anatomy.ts";
+import { encode, sideOf, toTriangle } from "../scripts/anatomy.ts";
 import type { Figure } from "../src/atlas.ts";
 import {
+  Anatomy,
   FIGURES,
   FIGURE_NAMES,
   decodeLoop,
@@ -69,6 +71,21 @@ void suite("anatomy figures", () => {
       );
       for (const p of fig.parts) {
         assert.ok(p.d.length > 0, `${name}.${p.key} has an outline`);
+      }
+      // A figure drawn for each side has the same parts on both.
+      assert.deepEqual(
+        entry.left,
+        fig.left && {
+          width: fig.left.width,
+          height: fig.left.height,
+        },
+      );
+      if (fig.left !== undefined) {
+        assert.deepEqual(
+          fig.left.parts.map((p) => p.key),
+          fig.parts.map((p) => p.key),
+          name,
+        );
       }
     }
   });
@@ -224,5 +241,124 @@ void suite("anatomy figures", () => {
       anatomyCredits([{ script: [{ add: { id: "b", use: "Box" } }] }]),
       [],
     );
+  });
+
+  /** A drawn part's middle across, in scene units. */
+  const across = (f: Frame, key: string) => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const m of part(f, key)) {
+      const b = transformBox(m.matrix, pathBounds(m.path));
+      lo = Math.min(lo, b.x0);
+      hi = Math.max(hi, b.x1);
+    }
+    return (lo + hi) / 2;
+  };
+
+  void test("the knee and the hip come in both sides, each the body's own", () => {
+    setFigureLoader(read);
+    for (const name of ["knee", "knee_side", "hip", "hip_side"]) {
+      assert.ok(FIGURES[name]!.left !== undefined, `${name} has a left`);
+    }
+    // From the front, the fibula is on the outer side: the viewer's left
+    // for the right knee, the viewer's right for the left.
+    const right = draw({ figure: "knee", size: 4 });
+    const left = draw({ figure: "knee", side: "left", size: 4 });
+    assert.deepEqual(errors(left), []);
+    assert.ok(across(right, "fibula") < across(right, "tibia"));
+    assert.ok(across(left, "fibula") > across(left, "tibia"));
+    // From the outer side, the kneecap is in front: the viewer's right
+    // for the right knee, seen from the right, and the left for the left.
+    const rightSide = draw({ figure: "knee_side", size: 4 });
+    const leftSide = draw({ figure: "knee_side", side: "left", size: 4 });
+    assert.ok(across(rightSide, "patella") > across(rightSide, "tibia"));
+    assert.ok(across(leftSide, "patella") < across(leftSide, "tibia"));
+    // The hip: the joint lies toward the body's middle from the femur's
+    // outer edge, so the femur stands outside it.
+    const hip = draw({ figure: "hip", size: 4 });
+    const hipLeft = draw({ figure: "hip", side: "left", size: 4 });
+    assert.ok(across(hip, "femur") < across(hip, "joint"));
+    assert.ok(across(hipLeft, "femur") > across(hipLeft, "joint"));
+  });
+
+  void test("the left is drawn from the left's own meshes, never the right's mirrored", () => {
+    const fig = read("knee");
+    const mirrored = (loops: readonly string[], width: number) =>
+      loops.map((enc) =>
+        encode(
+          decodeLoop(enc).map(([x, y]) => [width - x, y] as [number, number]),
+        ),
+      );
+    const right = fig.parts.find((p) => p.key === "femur")!;
+    const left = fig.left!.parts.find((p) => p.key === "femur")!;
+    assert.notDeepEqual(left.d, mirrored(right.d, fig.width));
+    // The FMA concepts are each side's own.
+    assert.notDeepEqual(left.fma, right.fma);
+  });
+
+  void test("a node's side sets its box, and a figure of one side refuses one", () => {
+    setFigureLoader(read);
+    const entry = FIGURES.hip_side!;
+    const box = (side?: string) =>
+      Anatomy.bounds!(
+        {
+          figure: "hip_side",
+          size: 4,
+          at: [0, 0],
+          ...(side === undefined ? {} : { side }),
+        } as never,
+        {} as never,
+      );
+    const tall = (b: readonly number[]) => b[3]! - b[1]!;
+    assert.ok(Math.abs(tall(box()) - (4 * entry.height) / entry.width) < 1e-9);
+    assert.ok(
+      Math.abs(
+        tall(box("left")) - (4 * entry.left!.height) / entry.left!.width,
+      ) < 1e-9,
+    );
+    const [e] = errors(draw({ figure: "heart", side: "left" }));
+    assert.match(e!, /heart is drawn one way only, so it takes no side/);
+    assert.match(e!, /drawn for each side are .*\bhip\b.*\bknee\b/);
+  });
+
+  void test("a spec drawn for each side names each side's meshes and its outer view", () => {
+    const spec: FigureSpec = {
+      title: "t",
+      view: "lateral",
+      sides: true,
+      parts: [
+        {
+          key: "femur",
+          name: "Thigh bone",
+          system: "bone",
+          concepts: ["{side} femur"],
+        },
+        {
+          key: "joint",
+          name: "Knee joint",
+          system: "cartilage",
+          fma: { right: ["FMA35176"], left: ["FMA35177"] },
+          meet: { parts: ["femur"], within: 5 },
+        },
+      ],
+    };
+    const left = sideOf(spec, "left");
+    assert.equal(left.view, "left");
+    assert.deepEqual(left.parts[0]!.concepts, ["left femur"]);
+    assert.deepEqual(left.parts[1]!.fma, ["FMA35177"]);
+    assert.equal(sideOf(spec, "right").view, "right");
+    assert.equal(sideOf({ ...spec, view: "front" }, "left").view, "front");
+  });
+
+  void test("a point's distance to a triangle is to its face, edge or corner", () => {
+    const [a, b, c] = [
+      [0, 0, 0],
+      [4, 0, 0],
+      [0, 4, 0],
+    ];
+    assert.equal(toTriangle([1, 1, 3], a, b, c), 3);
+    assert.equal(toTriangle([-3, -4, 0], a, b, c), 5);
+    assert.equal(toTriangle([2, -2, 0], a, b, c), 2);
+    assert.ok(Math.abs(toTriangle([3, 3, 0], a, b, c) - Math.SQRT2) < 1e-12);
   });
 });
