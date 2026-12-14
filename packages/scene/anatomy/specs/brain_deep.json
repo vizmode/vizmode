@@ -1,0 +1,88 @@
+{
+  "title": "Deep inside the brain: the basal ganglia, thalamus and hippocampus, from the left side",
+  "view": "left",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "caudate_nucleus",
+      "putamen",
+      "globus_pallidus",
+      "thalamus",
+      "hippocampus",
+      "amygdala",
+      "brainstem"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "caudate_nucleus",
+      "name": "Caudate nucleus",
+      "system": "caudate",
+      "elements": ["FJ1754"],
+      "fma": ["FMA72827"]
+    },
+    {
+      "key": "putamen",
+      "name": "Putamen",
+      "system": "putamen",
+      "elements": ["FJ1776"],
+      "fma": ["FMA72829"]
+    },
+    {
+      "key": "thalamus",
+      "name": "Thalamus",
+      "system": "thalamus",
+      "elements": ["FJ1782"],
+      "fma": ["FMA258716"]
+    },
+    {
+      "key": "hippocampus",
+      "name": "Hippocampus",
+      "system": "hippocampus",
+      "elements": ["FJ1759"],
+      "fma": ["FMA72714"]
+    },
+    {
+      "key": "amygdala",
+      "name": "Amygdala",
+      "system": "amygdala",
+      "elements": ["FJ1753"],
+      "fma": ["FMA72833"]
+    },
+    {
+      "key": "brainstem",
+      "name": "Brainstem",
+      "system": "brainstem",
+      "elements": [
+        "FJ1736",
+        "FJ1761",
+        "FJ1762",
+        "FJ1770",
+        "FJ1774",
+        "FJ1779",
+        "FJ1775",
+        "FJ1769"
+      ],
+      "fma": [
+        "FMA73462",
+        "FMA73464",
+        "FMA73435",
+        "FMA61993",
+        "FMA62394",
+        "FMA73423",
+        "FMA67943",
+        "FMA62004"
+      ]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

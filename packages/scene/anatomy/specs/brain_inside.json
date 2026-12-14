@@ -1,0 +1,254 @@
+{
+  "title": "Inside the brain: cut down the middle, seen from the left",
+  "view": "left",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "frontal_lobe",
+      "occipital_lobe",
+      "cerebellum",
+      "medulla_oblongata"
+    ],
+    "margin": 6
+  },
+  "cut": {
+    "parts": [
+      "frontal_lobe",
+      "parietal_lobe",
+      "temporal_lobe",
+      "occipital_lobe",
+      "cingulate_gyrus",
+      "parahippocampal_gyrus",
+      "corpus_callosum",
+      "septum_of_telencephalon",
+      "thalamus",
+      "hypothalamus",
+      "mammillary_body",
+      "pituitary_gland",
+      "pineal_body",
+      "anterior_commissure",
+      "posterior_commissure",
+      "optic_chiasm",
+      "third_ventricle",
+      "cerebral_aqueduct",
+      "fourth_ventricle",
+      "central_canal_of_spinal_cord",
+      "interventricular_foramen",
+      "fornix",
+      "cerebellum",
+      "midbrain",
+      "pons",
+      "medulla_oblongata",
+      "white_matter_of_cerebral_hemisphere"
+    ],
+    "at": 0,
+    "plane": -1.0556
+  },
+  "parts": [
+    {
+      "key": "frontal_lobe",
+      "name": "Frontal lobe",
+      "system": "frontal",
+      "elements": ["FJ1745", "FJ1788", "FJ1794", "FJ1801", "FJ1834"],
+      "fma": ["FMA72657", "FMA72655", "FMA256194", "FMA72661", "FMA72653"]
+    },
+    {
+      "key": "parietal_lobe",
+      "name": "Parietal lobe",
+      "system": "parietal",
+      "elements": ["FJ1733", "FJ1798", "FJ1836", "FJ1842"],
+      "fma": ["FMA72669", "FMA72665", "FMA72671", "FMA72667"]
+    },
+    {
+      "key": "temporal_lobe",
+      "name": "Temporal lobe",
+      "system": "temporal",
+      "elements": ["FJ1747", "FJ1784", "FJ1790", "FJ1838", "FJ1840"],
+      "fma": ["FMA72687", "FMA72689", "FMA72685", "FMA72800", "FMA72804"]
+    },
+    {
+      "key": "occipital_lobe",
+      "name": "Occipital lobe",
+      "system": "occipital",
+      "elements": ["FJ1792"],
+      "fma": ["FMA72975"]
+    },
+    {
+      "key": "cingulate_gyrus",
+      "name": "Cingulate gyrus",
+      "system": "gray_matter",
+      "elements": ["FJ1740"],
+      "fma": ["FMA72717"]
+    },
+    {
+      "key": "parahippocampal_gyrus",
+      "name": "Parahippocampal gyrus",
+      "system": "gray_matter",
+      "elements": ["FJ1786"],
+      "fma": ["FMA72705"]
+    },
+    {
+      "key": "corpus_callosum",
+      "name": "Corpus callosum (bridge between the halves)",
+      "system": "white_matter",
+      "elements": ["FJ1742"],
+      "fma": ["FMA86464"]
+    },
+    {
+      "key": "septum_of_telencephalon",
+      "name": "Septum pellucidum",
+      "system": "white_matter",
+      "elements": ["FJ1832"],
+      "fma": ["FMA61842"]
+    },
+    {
+      "key": "thalamus",
+      "name": "Thalamus",
+      "system": "thalamus",
+      "elements": ["FJ1827"],
+      "fma": ["FMA258714"]
+    },
+    {
+      "key": "hypothalamus",
+      "name": "Hypothalamus",
+      "system": "gray_matter",
+      "elements": ["FJ1808"],
+      "fma": ["FMA62008"]
+    },
+    {
+      "key": "mammillary_body",
+      "name": "Mammillary body",
+      "system": "gray_matter",
+      "elements": ["FJ1815"],
+      "fma": ["FMA74877"]
+    },
+    {
+      "key": "pituitary_gland",
+      "name": "Pituitary gland",
+      "system": "gland",
+      "elements": ["FJ1796"],
+      "fma": ["FMA13889"]
+    },
+    {
+      "key": "pineal_body",
+      "name": "Pineal gland",
+      "system": "gland",
+      "elements": ["FJ1795"],
+      "fma": ["FMA62033"]
+    },
+    {
+      "key": "anterior_commissure",
+      "name": "Anterior commissure",
+      "system": "white_matter",
+      "elements": ["FJ1734"],
+      "fma": ["FMA61961"]
+    },
+    {
+      "key": "posterior_commissure",
+      "name": "Posterior commissure",
+      "system": "white_matter",
+      "elements": ["FJ1799"],
+      "fma": ["FMA62072"]
+    },
+    {
+      "key": "optic_chiasm",
+      "name": "Optic chiasm (where the optic nerves cross)",
+      "system": "nerve",
+      "elements": ["FJ1818"],
+      "fma": ["FMA62045"]
+    },
+    {
+      "key": "third_ventricle",
+      "name": "Third ventricle",
+      "system": "csf",
+      "elements": ["FJ1730"],
+      "fma": ["FMA78454"]
+    },
+    {
+      "key": "cerebral_aqueduct",
+      "name": "Cerebral aqueduct",
+      "system": "csf",
+      "elements": ["FJ1738"],
+      "fma": ["FMA78467"]
+    },
+    {
+      "key": "fourth_ventricle",
+      "name": "Fourth ventricle",
+      "system": "csf",
+      "elements": ["FJ1731"],
+      "fma": ["FMA78469"]
+    },
+    {
+      "key": "central_canal_of_spinal_cord",
+      "name": "Central canal (top of the spinal cord's)",
+      "system": "csf",
+      "elements": ["FJ1737"],
+      "fma": ["FMA78497"]
+    },
+    {
+      "key": "interventricular_foramen",
+      "name": "Interventricular foramen",
+      "system": "csf",
+      "elements": ["FJ1752"],
+      "fma": ["FMA75351"]
+    },
+    {
+      "key": "fornix",
+      "name": "Fornix",
+      "system": "white_matter",
+      "elements": ["FJ1804", "FJ1741"],
+      "fma": ["FMA72924", "FMA61970"]
+    },
+    {
+      "key": "cerebellum",
+      "name": "Cerebellum",
+      "system": "cerebellum",
+      "elements": ["FJ1830"],
+      "fma": ["FMA67944"]
+    },
+    {
+      "key": "midbrain",
+      "name": "Midbrain",
+      "system": "brainstem",
+      "elements": ["FJ1735", "FJ1809", "FJ1810", "FJ1817", "FJ1821", "FJ1826"],
+      "fma": [
+        "FMA73461",
+        "FMA73463",
+        "FMA73434",
+        "FMA61993",
+        "FMA62394",
+        "FMA73422"
+      ]
+    },
+    {
+      "key": "pons",
+      "name": "Pons",
+      "system": "brainstem",
+      "elements": ["FJ1822"],
+      "fma": ["FMA67943"]
+    },
+    {
+      "key": "medulla_oblongata",
+      "name": "Medulla oblongata (lowest part of the brainstem)",
+      "system": "brainstem",
+      "elements": ["FJ1831"],
+      "fma": ["FMA62004"]
+    },
+    {
+      "key": "white_matter_of_cerebral_hemisphere",
+      "name": "White matter",
+      "system": "white_matter",
+      "elements": ["FJ1806"],
+      "fma": ["FMA260791"]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

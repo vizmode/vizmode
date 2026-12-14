@@ -1,0 +1,147 @@
+{
+  "title": "The right hip's and buttock's muscles, from the right side",
+  "view": "right",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "gemellus_inferior",
+      "gemellus_superior",
+      "gluteus_maximus",
+      "gluteus_medius",
+      "gluteus_minimus",
+      "iliacus",
+      "obturator_externus",
+      "obturator_internus",
+      "piriformis",
+      "quadratus_femoris",
+      "tensor_fasciae_latae"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "gemellus_inferior",
+      "name": "Gemellus inferior",
+      "system": "muscle",
+      "elements": ["FJ1416"],
+      "fma": ["FMA22336"]
+    },
+    {
+      "key": "gemellus_superior",
+      "name": "Gemellus superior",
+      "system": "muscle",
+      "elements": ["FJ1417"],
+      "fma": ["FMA22334"]
+    },
+    {
+      "key": "gluteus_maximus",
+      "name": "Gluteus maximus (buttock)",
+      "system": "muscle",
+      "elements": ["FJ1418"],
+      "fma": ["FMA22328"]
+    },
+    {
+      "key": "gluteus_medius",
+      "name": "Gluteus medius",
+      "system": "muscle",
+      "elements": ["FJ1419"],
+      "fma": ["FMA22330"]
+    },
+    {
+      "key": "gluteus_minimus",
+      "name": "Gluteus minimus",
+      "system": "muscle",
+      "elements": ["FJ1420"],
+      "fma": ["FMA22332"]
+    },
+    {
+      "key": "iliacus",
+      "name": "Iliacus (hip flexor)",
+      "system": "muscle",
+      "elements": ["FJ1422"],
+      "fma": ["FMA22322"]
+    },
+    {
+      "key": "obturator_internus",
+      "name": "Obturator internus",
+      "system": "muscle",
+      "elements": ["FJ1426"],
+      "fma": ["FMA22324"]
+    },
+    {
+      "key": "quadratus_femoris",
+      "name": "Quadratus femoris",
+      "system": "muscle",
+      "elements": ["FJ1432"],
+      "fma": ["FMA22338"]
+    },
+    {
+      "key": "tensor_fasciae_latae",
+      "name": "Tensor fasciae latae",
+      "system": "muscle",
+      "elements": ["FJ1438"],
+      "fma": ["FMA22425"]
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "elements": ["FJ3168"],
+      "fma": ["FMA13076"],
+      "half": "right"
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "elements": ["FJ3165"],
+      "fma": ["FMA13075"],
+      "half": "right"
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone (one half of the pelvis)",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    },
+    {
+      "key": "disk_l3_l4",
+      "name": "Disk between L3 and L4",
+      "system": "cartilage",
+      "elements": ["FJ3215"],
+      "fma": ["FMA16035"],
+      "half": "right"
+    }
+  ],
+  "regions": ["pelvis", "lower limb"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": [
+    "FJ1425",
+    "FJ1428",
+    "FJ3393",
+    "FJ3162",
+    "FJ3159",
+    "FJ3157",
+    "FJ3381",
+    "FJ3217",
+    "FJ3216",
+    "FJ3214",
+    "FJ3212"
+  ]
+}

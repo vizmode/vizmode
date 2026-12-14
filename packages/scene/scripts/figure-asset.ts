@@ -48,6 +48,8 @@ export interface SpecFacts {
   readonly systems?: readonly string[];
   /** Who checked the figure, when and how. */
   readonly checked?: Provenance["checked"];
+  /** Why the figure is no longer offered, if it is not. */
+  readonly retired?: { readonly at: string; readonly why: string };
 }
 
 /** Whether a figure file is already an asset. */
@@ -126,7 +128,12 @@ export function figureAsset(
     })),
     sources: [SOURCES[fig.source]!],
     provenance: { made, ...(checked.length === 0 ? {} : { checked }) },
-    standing: checked.length === 0 ? "draft" : "checked",
+    standing:
+      spec?.retired !== undefined
+        ? "retired"
+        : checked.length === 0
+          ? "draft"
+          : "checked",
     body: {
       ...drawingOf(fig),
       ...(fig.left === undefined ? {} : { left: drawingOf(fig.left) }),

@@ -163,6 +163,45 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   lens: "#f3e7bd",
   choroid: "#7d3b34",
   retina: "#e8907a",
+  // The reproductive organs.
+  gonad: PALETTE["purple-light"]!,
+  duct: PALETTE["yellow-light"]!,
+  prostate: PALETTE["pink-light"]!,
+  erectile: PALETTE["red-light"]!,
+  erectile_spongy: PALETTE["pink"]!,
+  zone_peripheral: PALETTE["blue-light"]!,
+  zone_transition: PALETTE["green-light"]!,
+  zone_central: PALETTE["orange-light"]!,
+  uterus: PALETTE["pink-light"]!,
+  uterus_lower: PALETTE.pink!,
+  cervix: PALETTE["pink-dark"]!,
+  os: PALETTE["purple-dark"]!,
+  tube: PALETTE["orange-light"]!,
+  breast_lobe: PALETTE["pink-light"]!,
+  milk_duct: PALETTE.orange!,
+  areola: "#b9786a",
+  nipple: "#9c5a4e",
+  // Skin, as the outer ear is.
+  skin: "#e7b49c",
+  // The front of the eye and the back, as the Atlas parts them.
+  ciliary: PALETTE["orange-dark"]!,
+  drain: PALETTE.teal!,
+  conjunctiva: "#f2d4cf",
+  macula: PALETTE.gold!,
+  fovea: PALETTE["orange-dark"]!,
+  disc: "#f6e6bd",
+  // The brain inside: gray matter, the fluid spaces, and the plexus
+  // that makes the fluid.
+  gray_matter: "#c9a7a3",
+  csf: "#9fc9e3",
+  choroid_plexus: "#c4626a",
+  // The deep structures, each its own color, as textbooks draw them.
+  caudate: PALETTE["blue-light"]!,
+  putamen: PALETTE["pink-light"]!,
+  pallidus: PALETTE["purple-light"]!,
+  thalamus: PALETTE["green-light"]!,
+  hippocampus: PALETTE["yellow-light"]!,
+  amygdala: PALETTE["orange-light"]!,
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */

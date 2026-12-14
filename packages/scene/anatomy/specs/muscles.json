@@ -1,0 +1,1652 @@
+{
+  "title": "The body's muscles, its right side, from the front",
+  "view": "front",
+  "height": 2000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "first_lumbrical_of_foot",
+      "first_plantar_interosseous_of_foot",
+      "second_lumbrical_of_foot",
+      "second_plantar_interosseous_of_foot",
+      "third_lumbrical_of_foot",
+      "third_plantar_interosseous_of_foot",
+      "fourth_lumbrical_of_foot",
+      "abductor_digiti_minimi_of_foot",
+      "flexor_digiti_minimi_brevis_of_foot",
+      "flexor_hallucis_brevis",
+      "gastrocnemius",
+      "biceps_femoris",
+      "adductor_hallucis",
+      "opponens_digiti_minimi_of_foot",
+      "abductor_hallucis",
+      "adductor_brevis",
+      "adductor_longus",
+      "adductor_magnus",
+      "adductor_minimus",
+      "extensor_digitorum_longus",
+      "extensor_hallucis_brevis",
+      "extensor_hallucis_longus",
+      "fibularis_brevis",
+      "fibularis_longus",
+      "fibularis_tertius",
+      "flexor_accessorius",
+      "flexor_digitorum_brevis",
+      "flexor_digitorum_longus",
+      "flexor_hallucis_longus",
+      "gemellus_inferior",
+      "gemellus_superior",
+      "gluteus_maximus",
+      "gluteus_medius",
+      "gluteus_minimus",
+      "gracilis",
+      "iliacus",
+      "obturator_externus",
+      "obturator_internus",
+      "pectineus",
+      "piriformis",
+      "plantaris",
+      "popliteus",
+      "psoas_major",
+      "quadratus_femoris",
+      "rectus_femoris",
+      "sartorius",
+      "semimembranosus",
+      "semitendinosus",
+      "soleus",
+      "tensor_fasciae_latae",
+      "tibialis_anterior",
+      "tibialis_posterior",
+      "vastus_intermedius",
+      "vastus_lateralis",
+      "vastus_medialis",
+      "pectoralis_major",
+      "perineal",
+      "external_intercostal",
+      "external_oblique",
+      "innermost_intercostal",
+      "internal_intercostal",
+      "pectoralis_minor",
+      "serratus_anterior",
+      "subclavius",
+      "transversus_thoracis",
+      "abductor_digiti_minimi_of_hand",
+      "deltoid",
+      "flexor_pollicis_brevis",
+      "flexor_digiti_minimi_brevis_of_hand",
+      "extensor_carpi_ulnaris",
+      "flexor_carpi_ulnaris",
+      "pronator_teres",
+      "flexor_digitorum_superficialis",
+      "triceps_brachii",
+      "biceps_brachii",
+      "adductor_pollicis",
+      "opponens_digiti_minimi_of_hand",
+      "abductor_pollicis_brevis",
+      "abductor_pollicis_longus",
+      "anconeus",
+      "brachialis",
+      "brachioradialis",
+      "coracobrachialis",
+      "extensor_carpi_radialis_brevis",
+      "extensor_carpi_radialis_longus",
+      "extensor_digiti_minimi",
+      "extensor_digitorum",
+      "extensor_indicis",
+      "extensor_pollicis_brevis",
+      "extensor_pollicis_longus",
+      "flexor_carpi_radialis",
+      "flexor_digitorum_profundus",
+      "flexor_pollicis_longus",
+      "infraspinatus",
+      "opponens_pollicis",
+      "palmaris_longus",
+      "pronator_quadratus",
+      "subscapularis",
+      "supinator",
+      "supraspinatus",
+      "teres_major",
+      "teres_minor",
+      "trapezius",
+      "lumbar_rotator",
+      "cervical_rotator",
+      "thoracic_rotator",
+      "iliocostalis_cervicis",
+      "iliocostalis_lumborum",
+      "iliocostalis_thoracis",
+      "levator_scapulae",
+      "longissimus_capitis",
+      "longissimus_cervicis",
+      "longissimus_thoracis",
+      "rhomboid_major",
+      "rhomboid_minor",
+      "semispinalis_capitis",
+      "semispinalis_cervicis",
+      "semispinalis_thoracis",
+      "serratus_posterior_inferior",
+      "serratus_posterior_superior",
+      "spinalis",
+      "spinalis_thoracis",
+      "splenius_capitis",
+      "splenius_cervicis",
+      "lateral_lumbar_intertransversarius",
+      "medial_lumbar_intertransversarius",
+      "interspinalis_thoracis",
+      "digastric",
+      "geniohyoid",
+      "longus_capitis",
+      "mylohyoid",
+      "obliquus_capitis_inferior",
+      "obliquus_capitis_superior",
+      "omohyoid",
+      "platysma",
+      "rectus_capitis_anterior",
+      "rectus_capitis_posterior_major",
+      "rectus_capitis_posterior_minor",
+      "rectus_capitis_lateralis",
+      "scalenus_anterior",
+      "scalenus_medius",
+      "scalenus_posterior",
+      "sternocleidomastoid",
+      "sternohyoid",
+      "sternothyroid",
+      "stylohyoid",
+      "thyrohyoid",
+      "coccygeus",
+      "external_anal_sphincter",
+      "iliococcygeus",
+      "pubococcygeus",
+      "puborectalis",
+      "inferior_pharyngeal_constrictor",
+      "middle_pharyngeal_constrictor",
+      "palatopharyngeus",
+      "salpingopharyngeus",
+      "stylopharyngeus",
+      "superior_pharyngeal_constrictor",
+      "lateral_crico_arytenoid",
+      "oblique_arytenoid",
+      "posterior_crico_arytenoid",
+      "thyro_arytenoid",
+      "vocalis",
+      "transverse_arytenoid",
+      "diaphragm",
+      "inferior_nasal_concha",
+      "hyoid_bone",
+      "mandible",
+      "zygomatic_bone",
+      "palatine_bone",
+      "lacrimal_bone",
+      "sacrum",
+      "l5",
+      "l4",
+      "l3",
+      "l2",
+      "l1",
+      "c7",
+      "c6",
+      "c5",
+      "c4",
+      "c3",
+      "c2",
+      "c1",
+      "t12",
+      "t11",
+      "t10",
+      "t9",
+      "t8",
+      "t7",
+      "t6",
+      "t5",
+      "t4",
+      "t3",
+      "t2",
+      "t1",
+      "vomer",
+      "ethmoid",
+      "temporal_bone",
+      "sphenoid_bone",
+      "maxilla",
+      "nasal_bone",
+      "occipital_bone",
+      "frontal_bone",
+      "hip_bone",
+      "scapula",
+      "parietal_bone",
+      "sesamoid_bone_of_foot",
+      "patella",
+      "cuboid_bone",
+      "lateral_cuneiform_bone",
+      "intermediate_cuneiform_bone",
+      "medial_cuneiform_bone",
+      "navicular_bone_of_foot",
+      "calcaneus",
+      "talus",
+      "hamate",
+      "capitate",
+      "trapezoid",
+      "trapezium",
+      "pisiform",
+      "triquetral",
+      "lunate",
+      "scaphoid",
+      "middle_phalanx_of_little_toe",
+      "distal_phalanx_of_little_toe",
+      "proximal_phalanx_of_little_toe",
+      "distal_phalanx_of_fourth_toe",
+      "middle_phalanx_of_fourth_toe",
+      "proximal_phalanx_of_fourth_toe",
+      "distal_phalanx_of_third_toe",
+      "middle_phalanx_of_third_toe",
+      "proximal_phalanx_of_third_toe",
+      "distal_phalanx_of_second_toe",
+      "middle_phalanx_of_second_toe",
+      "proximal_phalanx_of_second_toe",
+      "proximal_phalanx_of_big_toe",
+      "distal_phalanx_of_big_toe",
+      "metatarsal_5",
+      "metatarsal_4",
+      "metatarsal_3",
+      "metatarsal_2",
+      "metatarsal_1",
+      "fibula",
+      "tibia",
+      "distal_phalanx_of_little_finger",
+      "middle_phalanx_of_little_finger",
+      "proximal_phalanx_of_little_finger",
+      "distal_phalanx_of_ring_finger",
+      "middle_phalanx_of_ring_finger",
+      "proximal_phalanx_of_ring_finger",
+      "distal_phalanx_of_middle_finger",
+      "middle_phalanx_of_middle_finger",
+      "proximal_phalanx_of_middle_finger",
+      "distal_phalanx_of_index_finger",
+      "middle_phalanx_of_index_finger",
+      "proximal_phalanx_of_index_finger",
+      "distal_phalanx_of_thumb",
+      "proximal_phalanx_of_thumb",
+      "ulna",
+      "radius",
+      "clavicle",
+      "humerus",
+      "metacarpal_5",
+      "metacarpal_4",
+      "metacarpal_3",
+      "metacarpal_2",
+      "metacarpal_1",
+      "femur",
+      "rib_10",
+      "rib_9",
+      "rib_8",
+      "rib_12",
+      "rib_11",
+      "rib_2",
+      "rib_1",
+      "rib_6",
+      "rib_7",
+      "rib_5",
+      "rib_4",
+      "rib_3",
+      "body_of_sternum",
+      "manubrium",
+      "xiphoid_process",
+      "disk_c2_c3",
+      "disk_c7_t1",
+      "disk_c6_c7",
+      "disk_c5_c6",
+      "disk_c4_c5",
+      "disk_c3_c4",
+      "disk_l5_s1",
+      "disk_l4_l5",
+      "disk_l3_l4",
+      "disk_l2_l3",
+      "disk_l1_l2",
+      "disk_t11_t12",
+      "disk_t10_t11",
+      "disk_t9_t10",
+      "disk_t8_t9",
+      "disk_t7_t8",
+      "disk_t6_t7",
+      "disk_t5_t6",
+      "disk_t4_t5",
+      "disk_t3_t4",
+      "disk_t2_t3",
+      "disk_t1_t2",
+      "costal_cartilage_7",
+      "costal_cartilage_6",
+      "costal_cartilage_5",
+      "costal_cartilage_4",
+      "costal_cartilage_3",
+      "costal_cartilage_2",
+      "costal_cartilage_1",
+      "disk_t12_l1"
+    ],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "flexor_hallucis_brevis",
+      "name": "Flexor hallucis brevis",
+      "system": "muscle",
+      "elements": ["FJ1393", "FJ1396"],
+      "fma": ["FMA37467"]
+    },
+    {
+      "key": "gastrocnemius",
+      "name": "Gastrocnemius (calf muscle)",
+      "system": "muscle",
+      "elements": ["FJ1394", "FJ1397"],
+      "fma": ["FMA22556"]
+    },
+    {
+      "key": "biceps_femoris",
+      "name": "Biceps femoris (outer hamstring)",
+      "system": "muscle",
+      "elements": ["FJ1395", "FJ1444"],
+      "fma": ["FMA22360"]
+    },
+    {
+      "key": "adductor_hallucis",
+      "name": "Adductor hallucis",
+      "system": "muscle",
+      "elements": ["FJ1398", "FJ1445"],
+      "fma": ["FMA37469"]
+    },
+    {
+      "key": "abductor_hallucis",
+      "name": "Abductor hallucis",
+      "system": "muscle",
+      "elements": ["FJ1400"],
+      "fma": ["FMA37459"]
+    },
+    {
+      "key": "adductor_brevis",
+      "name": "Adductor brevis (inner thigh)",
+      "system": "muscle",
+      "elements": ["FJ1401"],
+      "fma": ["FMA22452"]
+    },
+    {
+      "key": "adductor_longus",
+      "name": "Adductor longus (groin muscle)",
+      "system": "muscle",
+      "elements": ["FJ1402"],
+      "fma": ["FMA22456"]
+    },
+    {
+      "key": "adductor_magnus",
+      "name": "Adductor magnus (inner thigh)",
+      "system": "muscle",
+      "elements": ["FJ1403"],
+      "fma": ["FMA22459"]
+    },
+    {
+      "key": "extensor_digitorum_longus",
+      "name": "Extensor digitorum longus",
+      "system": "muscle",
+      "elements": ["FJ1406"],
+      "fma": ["FMA22548"]
+    },
+    {
+      "key": "extensor_hallucis_brevis",
+      "name": "Extensor hallucis brevis",
+      "system": "muscle",
+      "elements": ["FJ1407"],
+      "fma": ["FMA51144"]
+    },
+    {
+      "key": "extensor_hallucis_longus",
+      "name": "Extensor hallucis longus",
+      "system": "muscle",
+      "elements": ["FJ1408"],
+      "fma": ["FMA22546"]
+    },
+    {
+      "key": "fibularis_longus",
+      "name": "Fibularis longus",
+      "system": "muscle",
+      "elements": ["FJ1410"],
+      "fma": ["FMA22552"]
+    },
+    {
+      "key": "fibularis_tertius",
+      "name": "Fibularis tertius",
+      "system": "muscle",
+      "elements": ["FJ1411"],
+      "fma": ["FMA22550"]
+    },
+    {
+      "key": "flexor_digitorum_brevis",
+      "name": "Flexor digitorum brevis",
+      "system": "muscle",
+      "elements": ["FJ1413"],
+      "fma": ["FMA37461"]
+    },
+    {
+      "key": "flexor_digitorum_longus",
+      "name": "Flexor digitorum longus",
+      "system": "muscle",
+      "elements": ["FJ1414"],
+      "fma": ["FMA65016"]
+    },
+    {
+      "key": "flexor_hallucis_longus",
+      "name": "Flexor hallucis longus",
+      "system": "muscle",
+      "elements": ["FJ1415"],
+      "fma": ["FMA65014"]
+    },
+    {
+      "key": "gluteus_maximus",
+      "name": "Gluteus maximus (buttock)",
+      "system": "muscle",
+      "elements": ["FJ1418"],
+      "fma": ["FMA22328"]
+    },
+    {
+      "key": "gluteus_minimus",
+      "name": "Gluteus minimus",
+      "system": "muscle",
+      "elements": ["FJ1420"],
+      "fma": ["FMA22332"]
+    },
+    {
+      "key": "gracilis",
+      "name": "Gracilis",
+      "system": "muscle",
+      "elements": ["FJ1421"],
+      "fma": ["FMA43883"]
+    },
+    {
+      "key": "iliacus",
+      "name": "Iliacus (hip flexor)",
+      "system": "muscle",
+      "elements": ["FJ1422"],
+      "fma": ["FMA22322"]
+    },
+    {
+      "key": "pectineus",
+      "name": "Pectineus",
+      "system": "muscle",
+      "elements": ["FJ1427"],
+      "fma": ["FMA22450"]
+    },
+    {
+      "key": "plantaris",
+      "name": "Plantaris",
+      "system": "muscle",
+      "elements": ["FJ1429"],
+      "fma": ["FMA22560"]
+    },
+    {
+      "key": "popliteus",
+      "name": "Popliteus",
+      "system": "muscle",
+      "elements": ["FJ1430"],
+      "fma": ["FMA22591"]
+    },
+    {
+      "key": "psoas_major",
+      "name": "Psoas major (hip flexor)",
+      "system": "muscle",
+      "elements": ["FJ1431"],
+      "fma": ["FMA22342"]
+    },
+    {
+      "key": "rectus_femoris",
+      "name": "Rectus femoris (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1433"],
+      "fma": ["FMA38928"]
+    },
+    {
+      "key": "sartorius",
+      "name": "Sartorius",
+      "system": "muscle",
+      "elements": ["FJ1434"],
+      "fma": ["FMA22354"]
+    },
+    {
+      "key": "semimembranosus",
+      "name": "Semimembranosus (inner hamstring)",
+      "system": "muscle",
+      "elements": ["FJ1435"],
+      "fma": ["FMA22448"]
+    },
+    {
+      "key": "soleus",
+      "name": "Soleus (deep calf muscle)",
+      "system": "muscle",
+      "elements": ["FJ1437"],
+      "fma": ["FMA22558"]
+    },
+    {
+      "key": "tensor_fasciae_latae",
+      "name": "Tensor fasciae latae",
+      "system": "muscle",
+      "elements": ["FJ1438"],
+      "fma": ["FMA22425"]
+    },
+    {
+      "key": "tibialis_anterior",
+      "name": "Tibialis anterior (shin muscle)",
+      "system": "muscle",
+      "elements": ["FJ1439"],
+      "fma": ["FMA22544"]
+    },
+    {
+      "key": "tibialis_posterior",
+      "name": "Tibialis posterior",
+      "system": "muscle",
+      "elements": ["FJ1440"],
+      "fma": ["FMA65018"]
+    },
+    {
+      "key": "vastus_intermedius",
+      "name": "Vastus intermedius (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1441"],
+      "fma": ["FMA38934"]
+    },
+    {
+      "key": "vastus_lateralis",
+      "name": "Vastus lateralis (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1442"],
+      "fma": ["FMA38930"]
+    },
+    {
+      "key": "vastus_medialis",
+      "name": "Vastus medialis (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1443"],
+      "fma": ["FMA38932"]
+    },
+    {
+      "key": "pectoralis_major",
+      "name": "Pectoralis major (the chest muscle)",
+      "system": "muscle",
+      "elements": ["FJ1446", "FJ1447", "FJ1464"],
+      "fma": ["FMA13373"]
+    },
+    {
+      "key": "perineal",
+      "name": "Perineal muscles",
+      "system": "muscle",
+      "elements": ["FJ1450"],
+      "fma": ["FMA9623"]
+    },
+    {
+      "key": "external_oblique",
+      "name": "External oblique (side of the belly)",
+      "system": "muscle",
+      "elements": ["FJ1452"],
+      "fma": ["FMA13336"]
+    },
+    {
+      "key": "pectoralis_minor",
+      "name": "Pectoralis minor",
+      "system": "muscle",
+      "elements": ["FJ1456"],
+      "fma": ["FMA13375"]
+    },
+    {
+      "key": "serratus_anterior",
+      "name": "Serratus anterior",
+      "system": "muscle",
+      "elements": ["FJ1459"],
+      "fma": ["FMA13398"]
+    },
+    {
+      "key": "subclavius",
+      "name": "Subclavius",
+      "system": "muscle",
+      "elements": ["FJ1460"],
+      "fma": ["FMA13412"]
+    },
+    {
+      "key": "transversus_thoracis",
+      "name": "Transversus thoracis",
+      "system": "muscle",
+      "elements": ["FJ1461"],
+      "fma": ["FMA9761"]
+    },
+    {
+      "key": "abductor_digiti_minimi_of_hand",
+      "name": "Abductor digiti minimi of hand",
+      "system": "muscle",
+      "elements": ["FJ1466"],
+      "fma": ["FMA37396"]
+    },
+    {
+      "key": "deltoid",
+      "name": "Deltoid (the shoulder's cap)",
+      "system": "muscle",
+      "elements": ["FJ1467", "FJ1468", "FJ1513"],
+      "fma": ["FMA32542"]
+    },
+    {
+      "key": "flexor_pollicis_brevis",
+      "name": "Flexor pollicis brevis",
+      "system": "muscle",
+      "elements": ["FJ1469", "FJ1514"],
+      "fma": ["FMA37388"]
+    },
+    {
+      "key": "flexor_digiti_minimi_brevis_of_hand",
+      "name": "Flexor digiti minimi brevis of hand",
+      "system": "muscle",
+      "elements": ["FJ1470"],
+      "fma": ["FMA37398"]
+    },
+    {
+      "key": "flexor_carpi_ulnaris",
+      "name": "Flexor carpi ulnaris",
+      "system": "muscle",
+      "elements": ["FJ1473", "FJ1518"],
+      "fma": ["FMA38466"]
+    },
+    {
+      "key": "pronator_teres",
+      "name": "Pronator teres",
+      "system": "muscle",
+      "elements": ["FJ1474", "FJ1516"],
+      "fma": ["FMA38451"]
+    },
+    {
+      "key": "flexor_digitorum_superficialis",
+      "name": "Flexor digitorum superficialis",
+      "system": "muscle",
+      "elements": ["FJ1475", "FJ1499"],
+      "fma": ["FMA38470"]
+    },
+    {
+      "key": "triceps_brachii",
+      "name": "Triceps",
+      "system": "muscle",
+      "elements": ["FJ1477", "FJ1479", "FJ1480"],
+      "fma": ["FMA37689"]
+    },
+    {
+      "key": "biceps_brachii",
+      "name": "Biceps",
+      "system": "muscle",
+      "elements": ["FJ1478", "FJ1512"],
+      "fma": ["FMA37671"]
+    },
+    {
+      "key": "adductor_pollicis",
+      "name": "Adductor pollicis",
+      "system": "muscle",
+      "elements": ["FJ1481", "FJ1515"],
+      "fma": ["FMA37392"]
+    },
+    {
+      "key": "opponens_digiti_minimi_of_hand",
+      "name": "Opponens digiti minimi of hand",
+      "system": "muscle",
+      "elements": ["FJ1482"],
+      "fma": ["FMA37400"]
+    },
+    {
+      "key": "abductor_pollicis_brevis",
+      "name": "Abductor pollicis brevis",
+      "system": "muscle",
+      "elements": ["FJ1483"],
+      "fma": ["FMA37386"]
+    },
+    {
+      "key": "abductor_pollicis_longus",
+      "name": "Abductor pollicis longus",
+      "system": "muscle",
+      "elements": ["FJ1484"],
+      "fma": ["FMA38516"]
+    },
+    {
+      "key": "brachialis",
+      "name": "Brachialis",
+      "system": "muscle",
+      "elements": ["FJ1486"],
+      "fma": ["FMA37668"]
+    },
+    {
+      "key": "brachioradialis",
+      "name": "Brachioradialis",
+      "system": "muscle",
+      "elements": ["FJ1487"],
+      "fma": ["FMA38486"]
+    },
+    {
+      "key": "coracobrachialis",
+      "name": "Coracobrachialis",
+      "system": "muscle",
+      "elements": ["FJ1488"],
+      "fma": ["FMA37665"]
+    },
+    {
+      "key": "flexor_carpi_radialis",
+      "name": "Flexor carpi radialis",
+      "system": "muscle",
+      "elements": ["FJ1496"],
+      "fma": ["FMA38460"]
+    },
+    {
+      "key": "flexor_digitorum_profundus",
+      "name": "Flexor digitorum profundus",
+      "system": "muscle",
+      "elements": ["FJ1497"],
+      "fma": ["FMA38479"]
+    },
+    {
+      "key": "flexor_pollicis_longus",
+      "name": "Flexor pollicis longus",
+      "system": "muscle",
+      "elements": ["FJ1498"],
+      "fma": ["FMA38482"]
+    },
+    {
+      "key": "opponens_pollicis",
+      "name": "Opponens pollicis",
+      "system": "muscle",
+      "elements": ["FJ1501"],
+      "fma": ["FMA37390"]
+    },
+    {
+      "key": "palmaris_longus",
+      "name": "Palmaris longus",
+      "system": "muscle",
+      "elements": ["FJ1502"],
+      "fma": ["FMA38463"]
+    },
+    {
+      "key": "pronator_quadratus",
+      "name": "Pronator quadratus",
+      "system": "muscle",
+      "elements": ["FJ1503"],
+      "fma": ["FMA38454"]
+    },
+    {
+      "key": "supraspinatus",
+      "name": "Supraspinatus (rotator cuff)",
+      "system": "muscle",
+      "elements": ["FJ1506"],
+      "fma": ["FMA32544"]
+    },
+    {
+      "key": "teres_major",
+      "name": "Teres major",
+      "system": "muscle",
+      "elements": ["FJ1507"],
+      "fma": ["FMA32551"]
+    },
+    {
+      "key": "trapezius",
+      "name": "Trapezius",
+      "system": "muscle",
+      "elements": ["FJ1520", "FJ1521", "FJ1554"],
+      "fma": ["FMA13419"]
+    },
+    {
+      "key": "longissimus_cervicis",
+      "name": "Longissimus cervicis",
+      "system": "muscle",
+      "elements": ["FJ1534"],
+      "fma": ["FMA22757"]
+    },
+    {
+      "key": "splenius_capitis",
+      "name": "Splenius capitis",
+      "system": "muscle",
+      "elements": ["FJ1545"],
+      "fma": ["FMA22728"]
+    },
+    {
+      "key": "platysma",
+      "name": "Platysma",
+      "system": "muscle",
+      "elements": ["FJ1587"],
+      "fma": ["FMA45739"]
+    },
+    {
+      "key": "sternocleidomastoid",
+      "name": "Sternocleidomastoid",
+      "system": "muscle",
+      "elements": ["FJ1595"],
+      "fma": ["FMA13408"]
+    },
+    {
+      "key": "sternohyoid",
+      "name": "Sternohyoid",
+      "system": "muscle",
+      "elements": ["FJ1596"],
+      "fma": ["FMA13346"]
+    },
+    {
+      "key": "stylohyoid",
+      "name": "Stylohyoid",
+      "system": "muscle",
+      "elements": ["FJ1598"],
+      "fma": ["FMA45826"]
+    },
+    {
+      "key": "puborectalis",
+      "name": "Puborectalis",
+      "system": "muscle",
+      "elements": ["FJ2551"],
+      "fma": ["FMA45856"]
+    },
+    {
+      "key": "palatopharyngeus",
+      "name": "Palatopharyngeus",
+      "system": "muscle",
+      "elements": ["FJ2755"],
+      "fma": ["FMA46671"]
+    },
+    {
+      "key": "stylopharyngeus",
+      "name": "Stylopharyngeus",
+      "system": "muscle",
+      "elements": ["FJ2758"],
+      "fma": ["FMA46667"]
+    },
+    {
+      "key": "superior_pharyngeal_constrictor",
+      "name": "Superior pharyngeal constrictor",
+      "system": "muscle",
+      "elements": ["FJ2759"],
+      "fma": ["FMA46631"]
+    },
+    {
+      "key": "diaphragm",
+      "name": "Diaphragm (the breathing muscle)",
+      "system": "muscle",
+      "elements": ["FJ3131"],
+      "fma": ["FMA13295"],
+      "half": "right"
+    },
+    {
+      "key": "inferior_nasal_concha",
+      "name": "Inferior nasal concha",
+      "system": "bone",
+      "elements": ["FJ3369"],
+      "fma": ["FMA54737"]
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"],
+      "half": "right"
+    },
+    {
+      "key": "zygomatic_bone",
+      "name": "Cheekbone (zygomatic bone)",
+      "system": "bone",
+      "elements": ["FJ3392"],
+      "fma": ["FMA52892"]
+    },
+    {
+      "key": "lacrimal_bone",
+      "name": "Lacrimal bone",
+      "system": "bone",
+      "elements": ["FJ3371"],
+      "fma": ["FMA53645"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"],
+      "half": "right"
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "elements": ["FJ3168"],
+      "fma": ["FMA13076"],
+      "half": "right"
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "elements": ["FJ3165"],
+      "fma": ["FMA13075"],
+      "half": "right"
+    },
+    {
+      "key": "l3",
+      "name": "Third lumbar vertebra (L3)",
+      "system": "bone",
+      "elements": ["FJ3162"],
+      "fma": ["FMA13074"],
+      "half": "right"
+    },
+    {
+      "key": "l2",
+      "name": "Second lumbar vertebra (L2)",
+      "system": "bone",
+      "elements": ["FJ3159"],
+      "fma": ["FMA13073"],
+      "half": "right"
+    },
+    {
+      "key": "l1",
+      "name": "First lumbar vertebra (L1)",
+      "system": "bone",
+      "elements": ["FJ3157"],
+      "fma": ["FMA13072"],
+      "half": "right"
+    },
+    {
+      "key": "t12",
+      "name": "Twelfth thoracic vertebra (T12)",
+      "system": "bone",
+      "elements": ["FJ3156"],
+      "fma": ["FMA10081"],
+      "half": "right"
+    },
+    {
+      "key": "t2",
+      "name": "Second thoracic vertebra (T2)",
+      "system": "bone",
+      "elements": ["FJ3160"],
+      "fma": ["FMA9187"],
+      "half": "right"
+    },
+    {
+      "key": "vomer",
+      "name": "Vomer",
+      "system": "bone",
+      "elements": ["FJ3395"],
+      "fma": ["FMA9710"],
+      "half": "right"
+    },
+    {
+      "key": "ethmoid",
+      "name": "Ethmoid bone",
+      "system": "bone",
+      "elements": ["FJ3199"],
+      "fma": ["FMA52740"],
+      "half": "right"
+    },
+    {
+      "key": "temporal_bone",
+      "name": "Temporal bone (around the ear)",
+      "system": "bone",
+      "elements": ["FJ3386"],
+      "fma": ["FMA52738"]
+    },
+    {
+      "key": "sphenoid_bone",
+      "name": "Sphenoid bone",
+      "system": "bone",
+      "elements": ["FJ3394"],
+      "fma": ["FMA52736"],
+      "half": "right"
+    },
+    {
+      "key": "maxilla",
+      "name": "Upper jaw (maxilla)",
+      "system": "bone",
+      "elements": ["FJ3375"],
+      "fma": ["FMA53649"]
+    },
+    {
+      "key": "nasal_bone",
+      "name": "Nasal bone",
+      "system": "bone",
+      "elements": ["FJ3378"],
+      "fma": ["FMA53647"]
+    },
+    {
+      "key": "occipital_bone",
+      "name": "Back of the skull (occipital bone)",
+      "system": "bone",
+      "elements": ["FJ3309"],
+      "fma": ["FMA52735"],
+      "half": "right"
+    },
+    {
+      "key": "frontal_bone",
+      "name": "Forehead bone (frontal bone)",
+      "system": "bone",
+      "elements": ["FJ3200"],
+      "fma": ["FMA52734"],
+      "half": "right"
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone (one half of the pelvis)",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "elements": ["FJ3384"],
+      "fma": ["FMA13395"]
+    },
+    {
+      "key": "parietal_bone",
+      "name": "Parietal bone (side and top of the skull)",
+      "system": "bone",
+      "elements": ["FJ3380"],
+      "fma": ["FMA52788"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "elements": ["FJ3381"],
+      "fma": ["FMA24486"]
+    },
+    {
+      "key": "intermediate_cuneiform_bone",
+      "name": "Intermediate cuneiform",
+      "system": "bone",
+      "elements": ["FJ3370"],
+      "fma": ["FMA24523"]
+    },
+    {
+      "key": "medial_cuneiform_bone",
+      "name": "Medial cuneiform",
+      "system": "bone",
+      "elements": ["FJ3377"],
+      "fma": ["FMA24521"]
+    },
+    {
+      "key": "navicular_bone_of_foot",
+      "name": "Navicular",
+      "system": "bone",
+      "elements": ["FJ3308"],
+      "fma": ["FMA24500"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "elements": ["FJ3360"],
+      "fma": ["FMA24497"]
+    },
+    {
+      "key": "talus",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
+      "system": "bone",
+      "elements": ["FJ3385"],
+      "fma": ["FMA24482"]
+    },
+    {
+      "key": "pisiform",
+      "name": "Pisiform",
+      "system": "bone",
+      "elements": ["FJ3382"],
+      "fma": ["FMA24441"]
+    },
+    {
+      "key": "lunate",
+      "name": "Lunate",
+      "system": "bone",
+      "elements": ["FJ3374"],
+      "fma": ["FMA24437"]
+    },
+    {
+      "key": "distal_phalanx_of_little_toe",
+      "name": "Little toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3195"],
+      "fma": ["FMA32658"]
+    },
+    {
+      "key": "distal_phalanx_of_fourth_toe",
+      "name": "Fourth toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3191"],
+      "fma": ["FMA32656"]
+    },
+    {
+      "key": "proximal_phalanx_of_fourth_toe",
+      "name": "Fourth toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3321"],
+      "fma": ["FMA32638"]
+    },
+    {
+      "key": "distal_phalanx_of_third_toe",
+      "name": "Third toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3190"],
+      "fma": ["FMA32654"]
+    },
+    {
+      "key": "middle_phalanx_of_third_toe",
+      "name": "Third toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3301"],
+      "fma": ["FMA32644"]
+    },
+    {
+      "key": "proximal_phalanx_of_third_toe",
+      "name": "Third toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3320"],
+      "fma": ["FMA32636"]
+    },
+    {
+      "key": "distal_phalanx_of_second_toe",
+      "name": "Second toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3189"],
+      "fma": ["FMA32652"]
+    },
+    {
+      "key": "middle_phalanx_of_second_toe",
+      "name": "Second toe's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3300"],
+      "fma": ["FMA32642"]
+    },
+    {
+      "key": "proximal_phalanx_of_second_toe",
+      "name": "Second toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3319"],
+      "fma": ["FMA32634"]
+    },
+    {
+      "key": "proximal_phalanx_of_big_toe",
+      "name": "Big toe's bone nearest the foot (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3310"],
+      "fma": ["FMA43253"]
+    },
+    {
+      "key": "distal_phalanx_of_big_toe",
+      "name": "Big toe's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3192"],
+      "fma": ["FMA32650"]
+    },
+    {
+      "key": "metatarsal_3",
+      "name": "Third toe's foot bone (third metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3355"],
+      "fma": ["FMA24511"]
+    },
+    {
+      "key": "metatarsal_2",
+      "name": "Second toe's foot bone (second metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3353"],
+      "fma": ["FMA24509"]
+    },
+    {
+      "key": "metatarsal_1",
+      "name": "Big toe's foot bone (first metatarsal)",
+      "system": "bone",
+      "elements": ["FJ3351"],
+      "fma": ["FMA24507"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    },
+    {
+      "key": "distal_phalanx_of_little_finger",
+      "name": "Little finger's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3194"],
+      "fma": ["FMA24463"]
+    },
+    {
+      "key": "middle_phalanx_of_little_finger",
+      "name": "Little finger's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3304"],
+      "fma": ["FMA24458"]
+    },
+    {
+      "key": "proximal_phalanx_of_little_finger",
+      "name": "Little finger's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3323"],
+      "fma": ["FMA24454"]
+    },
+    {
+      "key": "distal_phalanx_of_ring_finger",
+      "name": "Ring finger's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3197"],
+      "fma": ["FMA24462"]
+    },
+    {
+      "key": "middle_phalanx_of_ring_finger",
+      "name": "Ring finger's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3292"],
+      "fma": ["FMA24457"]
+    },
+    {
+      "key": "proximal_phalanx_of_ring_finger",
+      "name": "Ring finger's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3326"],
+      "fma": ["FMA24453"]
+    },
+    {
+      "key": "distal_phalanx_of_middle_finger",
+      "name": "Middle finger's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3196"],
+      "fma": ["FMA24461"]
+    },
+    {
+      "key": "middle_phalanx_of_middle_finger",
+      "name": "Middle finger's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3306"],
+      "fma": ["FMA24456"]
+    },
+    {
+      "key": "proximal_phalanx_of_middle_finger",
+      "name": "Middle finger's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3325"],
+      "fma": ["FMA24452"]
+    },
+    {
+      "key": "distal_phalanx_of_index_finger",
+      "name": "Index finger's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3193"],
+      "fma": ["FMA24460"]
+    },
+    {
+      "key": "middle_phalanx_of_index_finger",
+      "name": "Index finger's middle bone (middle phalanx)",
+      "system": "bone",
+      "elements": ["FJ3303"],
+      "fma": ["FMA24455"]
+    },
+    {
+      "key": "proximal_phalanx_of_index_finger",
+      "name": "Index finger's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3322"],
+      "fma": ["FMA24451"]
+    },
+    {
+      "key": "distal_phalanx_of_thumb",
+      "name": "Thumb's tip bone (distal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3198"],
+      "fma": ["FMA24459"]
+    },
+    {
+      "key": "proximal_phalanx_of_thumb",
+      "name": "Thumb's bone nearest the hand (proximal phalanx)",
+      "system": "bone",
+      "elements": ["FJ3327"],
+      "fma": ["FMA24450"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "elements": ["FJ3391"],
+      "fma": ["FMA23467"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "elements": ["FJ3349"],
+      "fma": ["FMA23464"]
+    },
+    {
+      "key": "clavicle",
+      "name": "Collarbone (clavicle)",
+      "system": "bone",
+      "elements": ["FJ3362"],
+      "fma": ["FMA13322"]
+    },
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "elements": ["FJ3368"],
+      "fma": ["FMA23130"]
+    },
+    {
+      "key": "metacarpal_4",
+      "name": "Ring finger's hand bone (fourth metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3356"],
+      "fma": ["FMA24470"]
+    },
+    {
+      "key": "metacarpal_3",
+      "name": "Middle finger's hand bone (third metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3354"],
+      "fma": ["FMA24468"]
+    },
+    {
+      "key": "metacarpal_2",
+      "name": "Index finger's hand bone (second metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3352"],
+      "fma": ["FMA24466"]
+    },
+    {
+      "key": "metacarpal_1",
+      "name": "Thumb's hand bone (first metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3350"],
+      "fma": ["FMA24464"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    },
+    {
+      "key": "body_of_sternum",
+      "name": "Main part of the breastbone (body of the sternum)",
+      "system": "bone",
+      "elements": ["FJ3178"],
+      "fma": ["FMA7487"],
+      "half": "right"
+    },
+    {
+      "key": "manubrium",
+      "name": "Top of the breastbone (manubrium)",
+      "system": "bone",
+      "elements": ["FJ3290"],
+      "fma": ["FMA7486"],
+      "half": "right"
+    },
+    {
+      "key": "xiphoid_process",
+      "name": "Tip of the breastbone (xiphoid process)",
+      "system": "bone",
+      "elements": ["FJ3153"],
+      "fma": ["FMA7488"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l5_s1",
+      "name": "Disk between L5 and S1",
+      "system": "cartilage",
+      "elements": ["FJ3217"],
+      "fma": ["FMA16037"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "elements": ["FJ3216"],
+      "fma": ["FMA16036"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l3_l4",
+      "name": "Disk between L3 and L4",
+      "system": "cartilage",
+      "elements": ["FJ3215"],
+      "fma": ["FMA16035"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l2_l3",
+      "name": "Disk between L2 and L3",
+      "system": "cartilage",
+      "elements": ["FJ3214"],
+      "fma": ["FMA16034"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l1_l2",
+      "name": "Disk between L1 and L2",
+      "system": "cartilage",
+      "elements": ["FJ3212"],
+      "fma": ["FMA16033"],
+      "half": "right"
+    },
+    {
+      "key": "disk_t2_t3",
+      "name": "Disk between T2 and T3",
+      "system": "cartilage",
+      "elements": ["FJ3223"],
+      "fma": ["FMA13495"],
+      "half": "right"
+    },
+    {
+      "key": "costal_cartilage_7",
+      "name": "Cartilage of the seventh rib",
+      "system": "cartilage",
+      "elements": ["FJ3345"],
+      "fma": ["FMA8248"]
+    },
+    {
+      "key": "costal_cartilage_6",
+      "name": "Cartilage of the sixth rib",
+      "system": "cartilage",
+      "elements": ["FJ3343"],
+      "fma": ["FMA8194"]
+    },
+    {
+      "key": "costal_cartilage_1",
+      "name": "Cartilage of the first rib",
+      "system": "cartilage",
+      "elements": ["FJ3333"],
+      "fma": ["FMA7875"]
+    },
+    {
+      "key": "disk_t12_l1",
+      "name": "Disk between T12 and L1",
+      "system": "cartilage",
+      "elements": ["FJ3211"],
+      "fma": ["FMA13509"],
+      "half": "right"
+    }
+  ],
+  "regions": [
+    "head",
+    "neck",
+    "thorax",
+    "abdomen",
+    "back",
+    "pelvis",
+    "upper limb",
+    "lower limb"
+  ],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": [
+    "FJ1383",
+    "FJ1384",
+    "FJ1385",
+    "FJ1386",
+    "FJ1387",
+    "FJ1388",
+    "FJ1389",
+    "FJ1390",
+    "FJ1391",
+    "FJ1399",
+    "FJ1404",
+    "FJ1409",
+    "FJ1412",
+    "FJ1416",
+    "FJ1417",
+    "FJ1419",
+    "FJ1425",
+    "FJ1426",
+    "FJ1428",
+    "FJ1432",
+    "FJ1436",
+    "FJ1451",
+    "FJ1454",
+    "FJ1455",
+    "FJ1472",
+    "FJ1517",
+    "FJ1485",
+    "FJ1489",
+    "FJ1490",
+    "FJ1491",
+    "FJ1492",
+    "FJ1493",
+    "FJ1494",
+    "FJ1495",
+    "FJ1500",
+    "FJ1504",
+    "FJ1505",
+    "FJ1508",
+    "FJ1522",
+    "FJ1524",
+    "FJ1525",
+    "FJ1525M",
+    "FJ1526",
+    "FJ1527",
+    "FJ1528",
+    "FJ1532",
+    "FJ1533",
+    "FJ1535",
+    "FJ1536",
+    "FJ1537",
+    "FJ1538",
+    "FJ1539",
+    "FJ1540",
+    "FJ1541",
+    "FJ1542",
+    "FJ1543",
+    "FJ1544",
+    "FJ1546",
+    "FJ1547",
+    "FJ1548",
+    "FJ1551",
+    "FJ1556",
+    "FJ1579",
+    "FJ1580",
+    "FJ1582",
+    "FJ1583",
+    "FJ1584",
+    "FJ1585",
+    "FJ1586",
+    "FJ1588",
+    "FJ1589",
+    "FJ1590",
+    "FJ1591",
+    "FJ1592",
+    "FJ1593",
+    "FJ1594",
+    "FJ1597",
+    "FJ1599",
+    "FJ2547",
+    "FJ2548",
+    "FJ2549",
+    "FJ2550",
+    "FJ2752",
+    "FJ2754",
+    "FJ2757",
+    "FJ2796",
+    "FJ2798",
+    "FJ2800",
+    "FJ2802",
+    "FJ2803",
+    "FJ2806",
+    "FJ2809",
+    "FJ2772",
+    "FJ3201",
+    "FJ3379",
+    "FJ3172",
+    "FJ3170",
+    "FJ3167",
+    "FJ3164",
+    "FJ3161",
+    "FJ3177",
+    "FJ3176",
+    "FJ3155",
+    "FJ3154",
+    "FJ3175",
+    "FJ3174",
+    "FJ3173",
+    "FJ3171",
+    "FJ3169",
+    "FJ3166",
+    "FJ3163",
+    "FJ3158",
+    "FJ3372",
+    "FJ3376",
+    "FJ3364",
+    "FJ3373",
+    "FJ3367",
+    "FJ3361",
+    "FJ3389",
+    "FJ3388",
+    "FJ3390",
+    "FJ3383",
+    "FJ3305",
+    "FJ3324",
+    "FJ3302",
+    "FJ3359",
+    "FJ3357",
+    "FJ3358",
+    "FJ3330",
+    "FJ3348",
+    "FJ3347",
+    "FJ3332",
+    "FJ3331",
+    "FJ3336",
+    "FJ3334",
+    "FJ3344",
+    "FJ3346",
+    "FJ3342",
+    "FJ3340",
+    "FJ3338",
+    "FJ3202",
+    "FJ3221",
+    "FJ3220",
+    "FJ3219",
+    "FJ3218",
+    "FJ3213",
+    "FJ3210",
+    "FJ3209",
+    "FJ3208",
+    "FJ3207",
+    "FJ3206",
+    "FJ3205",
+    "FJ3204",
+    "FJ3203",
+    "FJ3224",
+    "FJ3222",
+    "FJ3341",
+    "FJ3339",
+    "FJ3337",
+    "FJ3335"
+  ]
+}

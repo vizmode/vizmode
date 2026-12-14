@@ -108,8 +108,16 @@ void suite("the catalog", () => {
     assert.equal((await names("lungs inside"))[0], "lungs_inside");
     assert.equal((await names("gallbladder"))[0], "bile_ducts");
     assert.equal((await names("liver lobes"))[0], "liver");
-    assert.deepEqual(await names("frontal lobe", 1), ["brain"]);
-    assert.equal((await names("retina"))[0], "eye_inside");
+    // The brain's figures by lobe each have it, by side or not.
+    const [lobe] = await names("frontal lobe", 1);
+    assert.ok(
+      entry(lobe!).parts.some((p) =>
+        /^((right|left)_)?frontal_lobe$/.test(p.key),
+      ),
+      lobe,
+    );
+    assert.equal((await names("retina"))[0], "retina");
+    assert.equal((await names("eye in section"))[0], "eye_inside");
     // The bladder: first a figure of the urinary tract that draws it.
     const bladder = entry((await names("bladder"))[0]!);
     assert.ok(
@@ -235,13 +243,15 @@ void suite("the catalog", () => {
   });
 
   void test("leaves a retired asset out of search and resolution", async () => {
-    const all = figures().map((e) =>
-      e.name === "brain" ? { ...e, standing: "retired" as const } : e,
-    );
-    const c = sqlCatalog(index(all));
-    assert.ok(
-      !(await c.search("brain", { limit: 12 })).some((x) => x.name === "brain"),
-    );
-    assert.deepEqual(await c.resolve(["brain"]), {});
+    // "brain" is retired: it labeled the superior parietal lobule as
+    // white matter. Search finds the brain's other figures instead.
+    assert.equal(entry("brain").standing, "retired");
+    const found = await names("brain", 12);
+    assert.ok(!found.includes("brain"), found.join(", "));
+    assert.ok(found.includes("brain_lobes"), found.join(", "));
+    assert.deepEqual(await catalog.resolve(["brain"]), {});
+    assert.deepEqual(Object.keys(await catalog.resolve(["brain_lobes"])), [
+      "brain_lobes",
+    ]);
   });
 });

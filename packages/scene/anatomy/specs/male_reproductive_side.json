@@ -1,0 +1,109 @@
+{
+  "title": "The male reproductive organs, from the left side",
+  "view": "left",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "testis",
+      "epididymis",
+      "vas_deferens",
+      "seminal_vesicle",
+      "prostate",
+      "corpus_cavernosum",
+      "corpus_spongiosum",
+      "glans",
+      "urethra"
+    ],
+    "margin": 25
+  },
+  "parts": [
+    {
+      "key": "testis",
+      "name": "Testicle (testis)",
+      "system": "gonad",
+      "elements": ["FJ3138"],
+      "fma": ["FMA7212"]
+    },
+    {
+      "key": "epididymis",
+      "name": "Epididymis",
+      "system": "duct",
+      "elements": ["FJ3136"],
+      "fma": ["FMA18257"]
+    },
+    {
+      "key": "vas_deferens",
+      "name": "Vas deferens (sperm duct)",
+      "system": "duct",
+      "elements": ["FJ3135"],
+      "fma": ["FMA19236"]
+    },
+    {
+      "key": "seminal_vesicle",
+      "name": "Seminal vesicle",
+      "system": "gland",
+      "elements": ["FJ3137"],
+      "fma": ["FMA19388"]
+    },
+    {
+      "key": "prostate",
+      "name": "Prostate",
+      "system": "prostate",
+      "elements": ["FJ3139"],
+      "fma": ["FMA9600"]
+    },
+    {
+      "key": "corpus_cavernosum",
+      "name": "Corpus cavernosum (the penis's erectile body)",
+      "system": "erectile",
+      "elements": ["FJ3132"],
+      "fma": ["FMA19618"]
+    },
+    {
+      "key": "corpus_spongiosum",
+      "name": "Corpus spongiosum (around the urethra)",
+      "system": "erectile_spongy",
+      "elements": ["FJ3133"],
+      "fma": ["FMA19617"]
+    },
+    {
+      "key": "glans",
+      "name": "Glans (head of the penis)",
+      "system": "erectile_spongy",
+      "elements": ["FJ3134"],
+      "fma": ["FMA18247"]
+    },
+    {
+      "key": "urethra",
+      "name": "Urethra",
+      "system": "urinary",
+      "elements": ["FJ3148"],
+      "fma": ["FMA19667"]
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "elements": ["FJ3288"],
+      "fma": ["FMA16587"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"],
+      "half": "left"
+    }
+  ],
+  "regions": ["pelvis"],
+  "systems": ["reproductive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

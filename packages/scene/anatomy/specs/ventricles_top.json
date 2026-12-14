@@ -1,0 +1,64 @@
+{
+  "title": "The brain's ventricles, from above",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "right_lateral_ventricle",
+      "left_lateral_ventricle",
+      "interventricular_foramen",
+      "third_ventricle",
+      "cerebral_aqueduct",
+      "fourth_ventricle",
+      "central_canal_of_spinal_cord",
+      "choroid_plexus_of_cerebral_hemisphere"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "right_lateral_ventricle",
+      "name": "Right lateral ventricle",
+      "system": "csf",
+      "elements": ["FJ1814"],
+      "fma": ["FMA78449"]
+    },
+    {
+      "key": "left_lateral_ventricle",
+      "name": "Left lateral ventricle",
+      "system": "csf",
+      "elements": ["FJ1767"],
+      "fma": ["FMA78450"]
+    },
+    {
+      "key": "third_ventricle",
+      "name": "Third ventricle",
+      "system": "csf",
+      "elements": ["FJ1730"],
+      "fma": ["FMA78454"]
+    },
+    {
+      "key": "fourth_ventricle",
+      "name": "Fourth ventricle",
+      "system": "csf",
+      "elements": ["FJ1731"],
+      "fma": ["FMA78469"]
+    },
+    {
+      "key": "choroid_plexus_of_cerebral_hemisphere",
+      "name": "Choroid plexus (makes the brain's fluid)",
+      "system": "choroid_plexus",
+      "elements": ["FJ1755", "FJ1803"],
+      "fma": ["FMA61934"]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

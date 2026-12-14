@@ -1,0 +1,146 @@
+{
+  "title": "The female reproductive organs in the pelvis, from the front",
+  "view": "front",
+  "width": 1000,
+  "glb": [
+    "hra-uterus-female/3d-vh-f-uterus.glb",
+    "hra-ovary-female-right/3d-vh-f-ovary-r.glb",
+    "hra-fallopian-tube-female-right/3d-vh-f-fallopian-tube-r.glb",
+    "hra-ovary-female-left/3d-vh-f-ovary-l.glb",
+    "hra-fallopian-tube-female-left/3d-vh-f-fallopian-tube-l.glb",
+    "hra-pelvis-female/3d-vh-f-pelvis.glb"
+  ],
+  "clip": {
+    "parts": [
+      "uterus",
+      "cervix",
+      "right_ovary",
+      "right_fallopian_tube",
+      "left_ovary",
+      "left_fallopian_tube",
+      "right_hip_bone",
+      "left_hip_bone",
+      "sacrum",
+      "coccyx"
+    ],
+    "margin": 4
+  },
+  "parts": [
+    {
+      "key": "uterus",
+      "name": "Uterus (womb)",
+      "system": "uterus",
+      "nodes": [
+        "VH_F_body_of_uterus",
+        "VH_F_fundus_of_uterus",
+        "VH_F_cornua",
+        "VH_F_lower_uterine_segment",
+        "VH_F_posterior_wall_of_uterus",
+        "VH_F_anterior_wall_of_uterus"
+      ],
+      "fma": [
+        "FMA17739",
+        "FMA17561",
+        "FMA77053",
+        "FMA17752",
+        "FMA224878",
+        "FMA224876"
+      ]
+    },
+    {
+      "key": "cervix",
+      "name": "Cervix (neck of the womb)",
+      "system": "cervix",
+      "nodes": [
+        "VH_F_cervicovaginal_junction",
+        "VH_F_cervix",
+        "VH_F_internal_cervical_os",
+        "VH_F_external_cervical_os"
+      ],
+      "fma": ["FMA17740", "FMA17747", "FMA76836"]
+    },
+    {
+      "key": "right_ovary",
+      "name": "Right ovary",
+      "system": "gonad",
+      "nodes": ["VH_F_right_ovary"],
+      "fma": ["FMA7213"]
+    },
+    {
+      "key": "right_fallopian_tube",
+      "name": "Right fallopian tube",
+      "system": "tube",
+      "nodes": [
+        "VH_F_ampulla_of_uterine_tube_R",
+        "VH_F_isthmus_of_fallopian_tube_R",
+        "VH_F_fibria_of_uterine_tube_R",
+        "VH_F_uterine_tube_infundibulum_R"
+      ],
+      "fma": ["FMA18491", "FMA18493", "FMA18497", "FMA18489"]
+    },
+    {
+      "key": "left_ovary",
+      "name": "Left ovary",
+      "system": "gonad",
+      "nodes": ["VH_F_left_ovary"],
+      "fma": ["FMA7214"]
+    },
+    {
+      "key": "left_fallopian_tube",
+      "name": "Left fallopian tube",
+      "system": "tube",
+      "nodes": [
+        "VH_F_uterine_tube_infundibulum_L",
+        "VH_F_fibria_of_uterine_tube_L",
+        "VH_F_isthmus_of_fallopian_tube_L",
+        "VH_F_ampulla_of_uterine_tube_L"
+      ],
+      "fma": ["FMA18490", "FMA18498", "FMA18494", "FMA18492"]
+    },
+    {
+      "key": "right_hip_bone",
+      "name": "Right hip bone",
+      "system": "bone",
+      "nodes": [
+        "VH_F_pubis_compact_bone_R",
+        "VH_F_ilium_compact_bone_R",
+        "VH_F_ischium_compact_bone_R"
+      ],
+      "fma": ["FMA16596", "FMA16590", "FMA16593"]
+    },
+    {
+      "key": "left_hip_bone",
+      "name": "Left hip bone",
+      "system": "bone",
+      "nodes": [
+        "VH_F_pubis_compact_bone_L",
+        "VH_F_ilium_compact_bone_L",
+        "VH_F_ischium_compact_bone_L"
+      ],
+      "fma": ["FMA16597", "FMA16591", "FMA16594"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "nodes": ["VH_F_sacrum"],
+      "fma": ["FMA16202"]
+    },
+    {
+      "key": "coccyx",
+      "name": "Tailbone (coccyx)",
+      "system": "bone",
+      "nodes": ["VH_F_coccyx"],
+      "fma": ["FMA20229"]
+    }
+  ],
+  "regions": ["pelvis"],
+  "systems": ["reproductive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

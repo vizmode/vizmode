@@ -1,0 +1,94 @@
+{
+  "title": "The left eye's tear system, from the front",
+  "view": "front",
+  "clip": {
+    "parts": [
+      "sclera",
+      "cornea",
+      "iris",
+      "upper_tarsal_plate",
+      "lower_tarsal_plate",
+      "lacrimal_gland",
+      "lacrimal_lake",
+      "lacrimal_canaliculus",
+      "lacrimal_sac",
+      "nasolacrimal_duct"
+    ],
+    "margin": 4
+  },
+  "width": 1000,
+  "parts": [
+    {
+      "key": "sclera",
+      "name": "Sclera (the white)",
+      "system": "sclera",
+      "elements": ["FJ1317"],
+      "fma": ["FMA58272"]
+    },
+    {
+      "key": "cornea",
+      "name": "Cornea",
+      "system": "cornea",
+      "elements": ["FJ1289"],
+      "fma": ["FMA58240"]
+    },
+    {
+      "key": "upper_tarsal_plate",
+      "name": "Upper eyelid's plate (tarsus)",
+      "system": "ligament",
+      "elements": ["FJ1324"],
+      "fma": ["FMA59092"]
+    },
+    {
+      "key": "lower_tarsal_plate",
+      "name": "Lower eyelid's plate (tarsus)",
+      "system": "ligament",
+      "elements": ["FJ1328"],
+      "fma": ["FMA59090"]
+    },
+    {
+      "key": "lacrimal_gland",
+      "name": "Tear gland (lacrimal gland)",
+      "system": "gland",
+      "elements": ["FJ1299"],
+      "fma": ["FMA59103"]
+    },
+    {
+      "key": "lacrimal_lake",
+      "name": "Lacrimal lake (where tears pool)",
+      "system": "humor",
+      "elements": ["FJ1301"],
+      "fma": ["FMA59542"]
+    },
+    {
+      "key": "lacrimal_canaliculus",
+      "name": "Tear canals (lacrimal canaliculi)",
+      "system": "urinary",
+      "elements": ["FJ1298"],
+      "fma": ["FMA59583"]
+    },
+    {
+      "key": "lacrimal_sac",
+      "name": "Tear sac (lacrimal sac)",
+      "system": "urinary",
+      "elements": ["FJ1309"],
+      "fma": ["FMA59546"]
+    },
+    {
+      "key": "nasolacrimal_duct",
+      "name": "Tear duct to the nose (nasolacrimal duct)",
+      "system": "urinary",
+      "elements": ["FJ1302"],
+      "fma": ["FMA59556"]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["sensory", "nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

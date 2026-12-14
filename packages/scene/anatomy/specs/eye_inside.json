@@ -1,15 +1,6 @@
 {
   "title": "Inside the eye, from the side",
   "view": "left",
-  "regions": ["head"],
-  "systems": ["sensory", "nervous"],
-  "checked": [
-    {
-      "by": "VizMode's maintainers",
-      "at": "2026-12-13",
-      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
-    }
-  ],
   "clip": {
     "parts": ["sclera"],
     "margin": 9
@@ -18,12 +9,13 @@
     "parts": [
       "sclera",
       "cornea",
+      "anterior_chamber",
+      "iris",
+      "lens",
+      "zonule",
+      "vitreous",
       "choroid",
       "retina",
-      "vitreous",
-      "lens",
-      "iris",
-      "anterior_chamber",
       "eye_muscles"
     ],
     "at": 0.5,
@@ -34,61 +26,92 @@
       "key": "sclera",
       "name": "Sclera (the white)",
       "system": "sclera",
-      "concepts": ["left sclera"]
+      "elements": ["FJ1317"],
+      "fma": ["FMA58272"]
     },
     {
       "key": "cornea",
       "name": "Cornea",
       "system": "cornea",
-      "concepts": ["left cornea"]
+      "elements": ["FJ1289"],
+      "fma": ["FMA58240"]
     },
     {
       "key": "anterior_chamber",
       "name": "Anterior chamber",
       "system": "humor",
-      "concepts": ["anterior chamber of left eyeball"]
+      "elements": ["FJ1282"],
+      "fma": ["FMA58082"]
     },
     {
       "key": "iris",
       "name": "Iris",
       "system": "iris",
-      "concepts": ["left iris"]
+      "elements": ["FJ1297"],
+      "fma": ["FMA58237"]
     },
     {
       "key": "lens",
       "name": "Lens",
       "system": "lens",
-      "concepts": ["left lens"]
+      "elements": ["FJ1305"],
+      "fma": ["FMA58243"]
+    },
+    {
+      "key": "zonule",
+      "name": "Zonule (fibers that hold the lens)",
+      "system": "ligament",
+      "elements": ["FJ1320"],
+      "fma": ["FMA58840"]
     },
     {
       "key": "vitreous",
       "name": "Vitreous body",
       "system": "humor",
-      "concepts": ["left vitreous body"]
+      "elements": ["FJ1331"],
+      "fma": ["FMA58829"]
     },
     {
       "key": "choroid",
       "name": "Choroid",
       "system": "choroid",
-      "concepts": ["left choroid"]
+      "elements": ["FJ1285", "FJ1286"],
+      "fma": ["FMA58300"]
     },
     {
       "key": "retina",
       "name": "Retina",
       "system": "retina",
-      "concepts": ["optic part of left retina"]
+      "elements": ["FJ1316"],
+      "fma": ["FMA58608"]
     },
     {
       "key": "optic_nerve",
       "name": "Optic nerve",
       "system": "nerve",
-      "concepts": ["left optic nerve"]
+      "elements": ["FJ1313", "FJ1772"],
+      "fma": ["FMA50878"]
     },
     {
       "key": "eye_muscles",
       "name": "Eye muscles",
       "system": "muscle",
-      "concepts": ["left superior rectus", "left inferior rectus"]
+      "elements": ["FJ1295", "FJ1323"],
+      "fma": ["FMA49047", "FMA49045"]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["sensory", "nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

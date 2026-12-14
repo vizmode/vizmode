@@ -366,6 +366,182 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - **The whole arm from the side:** its sets keep apart. One warning remains, from the vetting layout: a label 0.9 from the bottom, where captions go.
 - **The hand, front and side:** two hands side by side, with six labels each, did not fit a 16-unit frame. The labels ran off the edge and through the other hand, numbered or not, as a legend needs the room the other hand takes. That is the vetting layout's limit, not the figure's: a story about a hand shows one hand. Each side drawn alone reads cleanly, labels and all.
 
+## 2026-12-14: the brain, spinal cord and eye, from the sources' own trees (#240, step 4)
+
+The skeleton's generator is now general. `scripts/body.ts` (first written as `scripts/systems.ts`, renamed when the organ systems' generator took that name) runs a system at a time (`node packages/scene/scripts/body.ts nervous eye --census --draw --check`). Each system, in `scripts/body/`, gives a census of what its source holds, its figures, and the reason for each structure it leaves out. `--check` fails on a structure left out with no reason, compares each BodyParts3D term with FMA's label, and measures every right/left pair as a mirror.
+- **The census** is every mesh under the system's root concepts, from both of BodyParts3D's trees, named by the concept whose name its file gives (else its most particular), and sided by its term or by where it lies against the model's midline (x = −0.66 mm). Atlas models add their nodes, sided by `_L`/`_R`.
+- **A part's FMA id** comes from BodyParts3D's concept, or for an Atlas node from FMA's exact label in EBI's OLS, kept in the data directory's `fma-search.json` so a figure asks once.
+- **Specs are written formatted** (oxfmt), as the index already was.
+
+**The pipeline learned six things,** none of which changes an existing figure (lungs, liver, heart_inside, eye_inside and brain were redrawn byte for byte before the new figures were made; `eye_inside` was then redrawn with the zonule, a key added):
+- **An Atlas node's transform is applied.** The reader threw on any; the prostate's vas deferens carries translation, rotation and scale.
+- **Several Atlas models in one figure,** `glb` as a list, for one body's organs in its one frame.
+- **`half`,** a part's triangles on one side of the midline, for a mesh that spans both sides (the external ear).
+- **`cut.plane`,** a cut at a depth in mm rather than a fraction, to cut the brain on its midline.
+- **`clip.window`,** a piece of the frame, as fractions of it, to show a detail of a ring (the eye's drainage angle).
+- **A node beneath another, drawn as its own part, leaves the other's.** An Atlas node holds every mesh beneath it, so the retina held the macula, fovea and optic disc. A mesh two parts hold now goes to the part holding fewest.
+
+**The sources' two sides mirror each other, and the skeleton's check missed it.** `--check` measures each pair as surfaces: the right's triangles mirrored about the plane that best fits the pair, then each left vertex's distance to them.
+- **The brain:** 78 of its 89 pairs lie within 0.5 mm of their mirror at the 90th percentile, and the other 11 within 1.3 mm. The halves are one half mirrored and remeshed. The brain's midline structures (cerebellum, pons, medulla, midbrain, hypothalamus) are two halves under one concept, cut flat at the midline.
+- **The eye:** BodyParts3D's two eyes, muscles, eyelid plates, tear ducts and orbit nerves are mirrors too (90% within 0.15 to 1 mm). The Atlas's eyes are mirrors with every part's triangle count the same.
+- **The skeleton:** measured the same way, 61 of its 105 bone, cartilage and tooth pairs lie within 0.5 mm of their mirror (the fifth rib 0.03 mm, the femur 0.30, the patella 0.33, the scapula 0.32); others are distinct (the tibia 1.31, the humerus 1.91, the radius 3.0). The entry above says "None mirrors its right: at most 0.0% of a left's vertices lie on its right's mirrored vertices." That test asked for exact vertices mirrored about x = 0. It misses a mirror about the model's true midline, x ≈ −0.66, and a mirror remeshed, so its claim is wrong. The sided figures still draw each side from its own meshes, which is all the guide promises; whether the skeleton's right and left figures should say that many of their bones are mirrors is the coordinator's call, and nothing here changes them.
+
+### The brain and spinal cord
+
+**The census (nervous):** the source names 219 structures; 145 are drawn in 12 figures, 74 left out.
+- **The brain** is BodyParts3D's, FJ1730 to FJ1843, by gyrus. The lobes come from the part-of tree, with three of the source's slips mended by rule:
+  - the orbital gyrus is filed in no lobe; it is the frontal lobe's;
+  - the superior temporal gyrus's two parts sit under an is-a class only; they are the temporal lobe's;
+  - the parahippocampal gyrus is filed both ways; it is drawn with the limbic lobe (the cingulate gyrus's).
+- **The superior parietal lobule exists** (FJ1835/FJ1836). The entry of 2026-12-13 said it did not, and the `brain` figure drew its place as white matter, labeled so. With it, the parietal lobe is whole, and the lobes' figure from the side has no `white_matter` part. Since figures became assets, a figure's next version keeps every key of the one it follows (notebooks/assets.md), so the corrected figure is an asset of its own, `brain_lobes`, and `brain` stands as it was, mislabeled where its white matter shows. Whether to retire it is the catalog's owner's call; the pipeline has no way yet to write a retired figure.
+- **The spinal cord is the Atlas's.** BodyParts3D holds only the top 36 mm of the cord's central canal. The Atlas's male cord comes by segment, C1 to S5, and its intervertebral disks are in the same frame; FMA names the segments "C5 segment" and so on (FMA71183).
+- **Nerves:** BodyParts3D holds only the orbit's, which are drawn with the eye.
+
+**Figures, each from one source:**
+- **BodyParts3D:**
+  - **`brain_lobes`, `brain_top`, `brain_base`:** by lobe, with the cerebellum and brainstem; from below, the optic nerves, chiasm and tracts, the pituitary, mammillary bodies and pons.
+  - **`brain_inside`:** cut on the midline, the right half seen from the left, with 27 parts.
+  - **`brain_deep`, `brain_deep_top`:** the caudate, putamen, thalamus, hippocampus and amygdala, each its own color as textbooks draw them, with the brainstem.
+  - **`ventricles`, `ventricles_top`, `ventricles_front`:** the fluid spaces and the choroid plexus.
+  - **`visual_pathway`:** from above, eye to occipital lobe.
+- **The Atlas:** `spinal_cord` from behind and `spinal_cord_side` from the left, 30 segments with the disks.
+
+**Changed for reading well:**
+- **`brain_deep`** first drew the internal capsule and lateral ventricles; they wrap the deep structures and hid them, and all of it was one gray-pink. Now each structure has its own color, and the capsule and ventricles are left to their own figures.
+- **`spinal_cord`** from the front put the disks over the cord; it is drawn from behind.
+
+**Left out, and why:**
+- the eye's nerves (32 of the census, both sides), drawn with the eye;
+- the nucleus pulposus (21), inside its disk;
+- 13 structures too small to point at in a figure of the whole brain (the habenula, stria terminalis, medial geniculate body …);
+- the insula, under the opercula in every whole-brain view;
+- the internal capsule, which hides the deep structures;
+- the tentorium;
+- the left fornix (the midline cut shows the right half's);
+- the lowest two lumbar disks, below the cord's end.
+
+### The eye
+
+**Drawn from one side, the left,** since both sources' eyes are mirrors. The census: 97 structures (BodyParts3D's eye and the Atlas's two eyes); 46 drawn in 8 figures, 51 left out, nearly all the right eyes.
+- **BodyParts3D:**
+  - **`eye_inside`:** as before, now with the zonule.
+  - **`eye_muscles`:** from above, without the eyelid's lifting muscle, which would hide the superior rectus.
+  - **`eye_muscles_side`:** from the outer side, with the lifting muscle.
+  - **`eye_nerves`:** the orbit's nerves from above.
+  - **`tear_system`:** from the front, the tear gland, eyelid plates, canals, sac and duct to the nose.
+- **The Atlas,** for what BodyParts3D lacks:
+  - **`eye_front_inside`:** the front of the eye cut through its middle, with the ciliary body, trabecular meshwork, Schlemm's canal, limbus and conjunctiva.
+  - **`eye_angle`:** the drainage angle up close, at the top of that cut.
+  - **`retina`:** the back of the eye from the front, with the macula, fovea and optic disc, the disc on the nose's side.
+- **FMA ids for the Atlas's parts:** found by FMA's own labels ("Left scleral venous sinus" for Schlemm's canal, "Left fovea centralis", "Humor of left vitreous body"). FMA has no trabecular meshwork, and files the ciliary processes by no side, so those carry none.
+- **Left out:**
+  - the right eyes;
+  - the check ligaments, behind the muscles;
+  - the pupil, a hole the iris draws.
+
+**Vetted:** each figure was drawn through the real component in both themes, with eight to fourteen labels, and looked at; the lint was clean on every one. A test checks the left eye from the front has its tear gland outward and its optic disc toward the nose, and a brain from the left its front on the viewer's left.
+
+**As assets** (after merging `integrate-240`): the generator writes each figure through `writeFigure`, filed under its system's regions and systems (the brain and eye under "head"; the cord under "neck" and "back"; the brain's figures "nervous", the eye's "sensory" and "nervous", the visual pathway both). `--checked`, run after the vetting above, records the check on the figures drawn, so all 20 stand as checked; a spec keeps its check across a redraw, as the skeleton's do. Sheets: the scratchpad's `systems-b/nervous_{dark,light}.png` and `eye_{dark,light}.png`.
+
+**Size:**
+- **The brain and cord:** 98 KB of figures and 50 KB of specs.
+- **The eye:** 54 KB and 19 KB.
+- **The index** grew 37 KB.
+
+### The ear
+
+**The census:** one structure. BodyParts3D's ear is a single concept, "external ear" (FJ2811), one mesh holding both auricles (x from −84 to 83 mm). It has no ear canal, eardrum, ossicles or inner ear in either tree, and the Human Reference Atlas has no ear among its 81 reference organs.
+
+**The figure:** `ear`, the left auricle (`half`, the mesh's triangles left of the midline) from the left, on the skull's bones round it: temporal, parietal, occipital, sphenoid, frontal, cheekbone, upper and lower jaw.
+- **Framing:** a box round the ear alone cut the bones square, as the jaw's figure once did, so it frames the whole skull's side.
+- **Vetted** in both themes with eight labels; the lint was clean.
+
+The ear's two halves are one mesh, so they can't be measured as a pair, and the side drawn is the left, as the brain's and the eye's are.
+
+### The reproductive organs
+
+**The census:** 75 structures; 54 drawn in 10 figures, 21 left out.
+- **The male organs are BodyParts3D's,** whose trees file them under no reproductive system, so the census starts from their own kinds: testis, epididymis, deferent duct, seminal vesicle, prostate, the corpora, the glans, and the penis's and testicles' vessels.
+- **The female organs are the Human Reference Atlas's female body** (the Visible Human female). Its uterus, uterine tubes, ovaries, pelvis and mammary glands share one frame: drawn together, the uterus sits behind the pubis and the ovaries by the pelvis's side walls, as they should. BodyParts3D is a man's body and has none.
+- **The prostate by zone is the Atlas's male body's,** with transforms on its vas deferens (the reader now applies them). Its `vas_deferens_L` lies on the body's right and `_R` on the left; the generator now sides an Atlas node by where its middle lies when its name says otherwise, as it does a BodyParts3D mesh (below), and the skeleton's test of both-sided figures caught the swap.
+
+**The sides, measured:** the testes, epididymides and seminal vesicles are near mirrors but not quite (90% within 0.6 to 1.4 mm); the deferent ducts and testicular vessels take paths of their own; the dorsal arteries of the penis are mirrors (0.32 mm). The front figures draw both sides from their own meshes, keyed `right_`/`left_`.
+
+**Figures, each from one source:**
+- **BodyParts3D:** `male_reproductive` from the front on the hip bones and sacrum, and `male_reproductive_side` from the left with the left's own organs and the sacrum's left half.
+- **The Atlas:**
+  - `prostate` from the front and `prostate_side`, by zone, with the seminal vesicles and the vasa deferentia;
+  - `prostate_inside`, cut across from above, the zones as an MRI shows them, though from above (the right on the viewer's right, as every top view here is);
+  - `female_reproductive` from the front, in the whole female pelvis;
+  - `female_reproductive_side`: the uterus, left tube and ovary from the left, without bones, since the hip bone stands in front of them and the sacrum alone floated;
+  - `uterus_inside`, cut down its middle;
+  - `breast`, the left breast from the front with its fat taken away, so its lobes and ducts show; and `breast_inside`, cut down its middle, the nipple and areola whole at the front.
+
+**FMA ids:** by FMA's own labels: "Lower uterine segment", "Internal cervical os", "Fimbria of left uterine tube", "Lobular fat of left breast", "Set of lobes of mammary gland", and the female pelvis's "Left ilium", "Left ischium" and "Left pubis" for each hip bone's three. Every part of every reproductive figure has one.
+
+**Left out:**
+- the penis's and testicles' vessels, thin and behind the organs, left to a figure of vessels;
+- the Atlas prostate's apex and base, drawn as its zones, and its ducts inside them;
+- the pelvis's spongy bone, inside the compact;
+- the tube's abdominal opening, drawn as the tube's end;
+- the right breast (drawn from the left).
+
+**Vetted:** each figure drawn through the component in both themes with eight labels, looked at, and the lint clean. Changed for reading well:
+- the female pelvis was framed round the organs, which cut its bones square; it frames the whole pelvis;
+- the breast from the front drew only its fat; the fat is taken away;
+- the female side view had drawn two parts, the hip bone hiding the rest.
+
+The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's organ, not the reproductive system's, and has no body frame to put it in.
+
+### The muscles
+
+**The census:** 392 structures under the is-a tree's "muscle organ", "zone of muscle organ" and "head of muscle organ" (and the trapezius's two parts, filed as organ zones only); 154 drawn in 21 figures, 238 left out.
+- **The left muscles are mirrors.** Each left mesh is a right file with an M, its vertices the right's mirrored about x = 0, so the muscles are drawn from the right alone, on the right's bones and the midline bones' right halves. Every title says "right".
+- **A muscle the source has only as heads or parts is one part,** keyed and named as a patient names it: the biceps and triceps, deltoid, trapezius, pectoralis major, gastrocnemius, biceps femoris, pronator teres, flexor carpi ulnaris, adductor pollicis and hallucis, flexor pollicis and hallucis brevis. Their FMA ids are the wholes' ("Right biceps brachii", FMA37671). The named muscles of a group stay their own: the quadriceps' rectus femoris and three vasti, the levator ani's three.
+- **Regions come from FMA's is-a tree** ("muscle of forearm", "muscle of pelvic girdle"). The source files a head or zone under none, so those 22 take theirs from a table (`UNFILED`), as any atlas places them.
+- **Two source errors, fixed at the cause in the generator:**
+  - some headers name the wrong side: FJ1469M, a left mirror file, says "Right flexor pollicis brevis", and the middle pharyngeal constrictors' two are swapped. A mesh is now sided by where it lies and given the other side's concept when its header disagrees. It changed no figure of the other systems.
+  - one header names nothing (FJ1450); its mesh is named by its most particular concept.
+
+**Figures,** each on the bones of its own region only. A first draw put every bone in every figure: the foot from below showed the arm, ribs and shoulder blade above it, and the pelvic floor from above showed the skull.
+- **The whole body's right half:** `muscles` (front), `muscles_back` and `muscles_side`, 126 to 160 parts.
+- **By region:**
+  - `shoulder_muscles` and `_back`;
+  - `arm_muscles` and `_back`;
+  - `forearm_muscles` and `_back`;
+  - `hand_muscles` (the palm);
+  - `hip_muscles` (behind) and `_side`;
+  - `thigh_muscles` and `_back`;
+  - `leg_muscles` and `_back`;
+  - `foot_muscles` (the sole);
+  - `neck_muscles` (the right side);
+  - `back_muscles`;
+  - `trunk_muscles`;
+  - `pelvic_floor_muscles`. From above, the sacrum covers the floor's back half and one side alone reads as a scrap, so it is drawn from below, framed on the pelvis's half.
+
+**Left out:**
+- the 195 left muscles;
+- 16 muscles of the larynx, pharynx, tongue and palate, inside the throat and mouth;
+- the eye's 7, drawn with the eye;
+- 20 deep muscles hidden behind others in every figure that draws their region (the rotatores, intertransversarii, semispinalis cervicis, gemelli, obturators …). The generator now records the parts a drawing found hidden (a spec's `hidden`), and the census gives that as the reason, naming the figures.
+- **Missing from BodyParts3D 4.0 altogether:** the rectus abdominis, latissimus dorsi, internal oblique, transversus abdominis, quadratus lumborum, multifidus, the chewing muscles, and the face's but the platysma. The guide says so.
+
+**Vetted:** every figure drawn through the component in both themes with eight labels and looked at on sheets (`systems-b/muscles_{dark,light}.png`); the lint was clean on each.
+
+### Skin
+
+**No figure.** BodyParts3D holds the skin as one surface (FJ2810, "skin"), with the head's hair (FJ2813) and the pubic hair (FJ2815). The Atlas's skin (male and female) is likewise one surface mesh each. Neither has layers (epidermis, dermis, fat) or glands, so there is nothing to part or to point at; a body's outline is all it would draw.
+
+## 2026-12-14: the review of the nervous, sensory, reproductive and muscle figures (#240, step 4)
+
+The coordinator's review of the sheets found three faults.
+
+- **The glans's label ended on the left testicle** in `male_reproductive`. The glans is not hidden in that view: it shows whole between the testicles. The label's dot had been placed off its own shape, the fault step 4a fixed in `src/callouts.ts` (`startOn`). With that merged, the dot lands on the glans in both themes. Where the layout puts the label below, its leader still crosses the left testicle's edge to reach it; that is the label layout's path, not the figure's.
+- **The arm's figures showed a strip of ribs and vertebrae.** The figures were already right: each regional muscle figure draws only its own region's bones (the arm's: the shoulder blade, collarbone, upper arm bone, radius and ulna). The sheet was wrong. After the region fix I redrew only nine of the eighteen regional figures, and built the sheet from the frames I had, so the arm's, shoulder's, forearm's, hip's and others' frames on it were drawn before the fix. Every figure is now drawn again from what is committed, and a test pins the arm's bones.
+- **"brain" is retired.** It labels the superior parietal lobule as white matter. A spec's `retired` (when and why) makes its asset stand "retired": search and a new story's names pass it by, and the version stories drew is kept in `kept/brain/`. `writeFigure` now keeps the version a figure follows across a redraw that changes nothing, which it used to drop, and a new standing, like a new drawing, follows the version it replaces.
+
+**The two generators.** Step 4a's organ systems took `scripts/systems.ts`, so this step's generator is `scripts/body.ts`, with its systems in `scripts/body/`. They find structures in the same trees by different code. One generator for every system is the next step for whoever takes the anatomy on, not part of this review. 4a's stray check (`systems.ts --strays`) covers this step's BodyParts3D specs too, and finds no strays.
+
 ## 2026-12-14: four organ systems, from BodyParts3D's trees (#240, step 4)
 
 The heart and vessels, the lungs and airways, the kidneys and urinary tract, and the digestive tract and liver: 33 figures, 581 parts. `packages/scene/scripts/systems.ts` makes 32 of them, the skeleton's generator made general; `kidney_inside` is the Human Reference Atlas's.

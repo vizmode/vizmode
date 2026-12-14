@@ -1,0 +1,146 @@
+{
+  "title": "The front of the eye, cut through its middle: where its fluid drains",
+  "view": "left",
+  "glb": "hra-eye-male-left/3d-vh-m-eye-l.glb",
+  "width": 1000,
+  "clip": {
+    "parts": ["cornea", "lens", "ciliary_body"],
+    "margin": 2.5
+  },
+  "cut": {
+    "parts": [
+      "cornea",
+      "aqueous_humor",
+      "iris",
+      "lens",
+      "zonule",
+      "ciliary_body",
+      "trabecular_meshwork",
+      "schlemms_canal",
+      "limbus",
+      "sclera",
+      "conjunctiva",
+      "vitreous",
+      "retina",
+      "choroid"
+    ],
+    "at": 0.5
+  },
+  "parts": [
+    {
+      "key": "cornea",
+      "name": "Cornea",
+      "system": "cornea",
+      "nodes": ["VH_M_cornea_L"],
+      "fma": ["FMA58240"]
+    },
+    {
+      "key": "aqueous_humor",
+      "name": "Aqueous humor (the front chamber's fluid)",
+      "system": "humor",
+      "nodes": ["VH_M_aqueous_humor_L"],
+      "fma": ["FMA58821"]
+    },
+    {
+      "key": "iris",
+      "name": "Iris",
+      "system": "iris",
+      "nodes": ["VH_M_iris_L"],
+      "fma": ["FMA58237"]
+    },
+    {
+      "key": "lens",
+      "name": "Lens",
+      "system": "lens",
+      "nodes": ["VH_M_lens_L"],
+      "fma": ["FMA58243"]
+    },
+    {
+      "key": "zonule",
+      "name": "Zonule (fibers that hold the lens)",
+      "system": "ligament",
+      "nodes": ["VH_M_suspensory_ligament_of_lens_L"],
+      "fma": ["FMA58840"]
+    },
+    {
+      "key": "ciliary_body",
+      "name": "Ciliary body (focuses the lens, makes the fluid)",
+      "system": "ciliary",
+      "nodes": [
+        "VH_M_ciliary_body_L",
+        "VH_M_ciliary_muscle_L",
+        "VH_M_ciliary_processes_L"
+      ],
+      "fma": ["FMA58297", "FMA49153"]
+    },
+    {
+      "key": "trabecular_meshwork",
+      "name": "Trabecular meshwork (where fluid drains)",
+      "system": "drain",
+      "nodes": ["VH_M_trabecular_meshwork_L"],
+      "fma": []
+    },
+    {
+      "key": "schlemms_canal",
+      "name": "Schlemm's canal (carries the fluid away)",
+      "system": "csf",
+      "nodes": ["VH_M_schlemms_canal_L"],
+      "fma": ["FMA51875"]
+    },
+    {
+      "key": "limbus",
+      "name": "Limbus (where the cornea meets the white)",
+      "system": "sclera",
+      "nodes": ["VH_M_corneo_scleral_junction_L"],
+      "fma": ["FMA58344"]
+    },
+    {
+      "key": "sclera",
+      "name": "Sclera (the white)",
+      "system": "sclera",
+      "nodes": ["VH_M_sclera_L"],
+      "fma": ["FMA58272"]
+    },
+    {
+      "key": "conjunctiva",
+      "name": "Conjunctiva (the clear lining)",
+      "system": "conjunctiva",
+      "nodes": [
+        "VH_M_palpebral_conjunctiva_of_upper_eyelid_L",
+        "VH_M_palpebral_conjunctiva_of_lower_eyelid_L",
+        "VH_M_bulbar_conjunctiva_L"
+      ],
+      "fma": ["FMA59029", "FMA223078", "FMA223075"]
+    },
+    {
+      "key": "vitreous",
+      "name": "Vitreous humor",
+      "system": "humor",
+      "nodes": ["VH_M_vitreous_humor_L"],
+      "fma": ["FMA261238"]
+    },
+    {
+      "key": "retina",
+      "name": "Retina",
+      "system": "retina",
+      "nodes": ["VH_M_retina_L", "VH_M_ora_serrata_of_retina_L"],
+      "fma": ["FMA58303", "FMA58602"]
+    },
+    {
+      "key": "choroid",
+      "name": "Choroid",
+      "system": "choroid",
+      "nodes": ["VH_M_optic_choroid_L"],
+      "fma": ["FMA58300"]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["sensory", "nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}
