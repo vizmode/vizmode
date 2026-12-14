@@ -1,0 +1,231 @@
+{
+  "title": "The leg's bones, hip to toes, from the front",
+  "view": "front",
+  "sides": true,
+  "height": 2400,
+  "clip": {
+    "concepts": [
+      "{side} hip bone",
+      "{side} patella",
+      "{side} cuboid bone",
+      "{side} lateral cuneiform bone",
+      "{side} intermediate cuneiform bone",
+      "{side} medial cuneiform bone",
+      "navicular bone of {side} foot",
+      "{side} calcaneus",
+      "{side} talus",
+      "middle phalanx of {side} little toe",
+      "distal phalanx of {side} little toe",
+      "proximal phalanx of {side} little toe",
+      "distal phalanx of {side} fourth toe",
+      "middle phalanx of {side} fourth toe",
+      "proximal phalanx of {side} fourth toe",
+      "distal phalanx of {side} third toe",
+      "middle phalanx of {side} third toe",
+      "proximal phalanx of {side} third toe",
+      "distal phalanx of {side} second toe",
+      "middle phalanx of {side} second toe",
+      "proximal phalanx of {side} second toe",
+      "proximal phalanx of {side} big toe",
+      "distal phalanx of {side} big toe",
+      "{side} fifth metatarsal bone",
+      "{side} fourth metatarsal bone",
+      "{side} third metatarsal bone",
+      "{side} second metatarsal bone",
+      "{side} first metatarsal bone",
+      "{side} fibula",
+      "{side} tibia",
+      "{side} femur",
+      "sesamoid bone of {side} foot"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "concepts": ["{side} hip bone"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "concepts": ["{side} patella"]
+    },
+    {
+      "key": "cuboid_bone",
+      "name": "Cuboid",
+      "system": "bone",
+      "concepts": ["{side} cuboid bone"]
+    },
+    {
+      "key": "lateral_cuneiform_bone",
+      "name": "Lateral cuneiform",
+      "system": "bone",
+      "concepts": ["{side} lateral cuneiform bone"]
+    },
+    {
+      "key": "intermediate_cuneiform_bone",
+      "name": "Intermediate cuneiform",
+      "system": "bone",
+      "concepts": ["{side} intermediate cuneiform bone"]
+    },
+    {
+      "key": "medial_cuneiform_bone",
+      "name": "Medial cuneiform",
+      "system": "bone",
+      "concepts": ["{side} medial cuneiform bone"]
+    },
+    {
+      "key": "navicular_bone_of_foot",
+      "name": "Navicular",
+      "system": "bone",
+      "concepts": ["navicular bone of {side} foot"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "concepts": ["{side} calcaneus"]
+    },
+    {
+      "key": "talus",
+      "name": "Ankle bone (talus)",
+      "system": "bone",
+      "concepts": ["{side} talus"]
+    },
+    {
+      "key": "distal_phalanx_of_little_toe",
+      "name": "Tip bone of the little toe (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} little toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_little_toe",
+      "name": "Base bone of the little toe (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} little toe"]
+    },
+    {
+      "key": "distal_phalanx_of_fourth_toe",
+      "name": "Tip bone of the fourth toe (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} fourth toe"]
+    },
+    {
+      "key": "middle_phalanx_of_fourth_toe",
+      "name": "Middle bone of the fourth toe (middle phalanx)",
+      "system": "bone",
+      "concepts": ["middle phalanx of {side} fourth toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_fourth_toe",
+      "name": "Base bone of the fourth toe (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} fourth toe"]
+    },
+    {
+      "key": "distal_phalanx_of_third_toe",
+      "name": "Tip bone of the third toe (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} third toe"]
+    },
+    {
+      "key": "middle_phalanx_of_third_toe",
+      "name": "Middle bone of the third toe (middle phalanx)",
+      "system": "bone",
+      "concepts": ["middle phalanx of {side} third toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_third_toe",
+      "name": "Base bone of the third toe (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} third toe"]
+    },
+    {
+      "key": "distal_phalanx_of_second_toe",
+      "name": "Tip bone of the second toe (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} second toe"]
+    },
+    {
+      "key": "middle_phalanx_of_second_toe",
+      "name": "Middle bone of the second toe (middle phalanx)",
+      "system": "bone",
+      "concepts": ["middle phalanx of {side} second toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_second_toe",
+      "name": "Base bone of the second toe (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} second toe"]
+    },
+    {
+      "key": "proximal_phalanx_of_big_toe",
+      "name": "Base bone of the big toe (proximal phalanx)",
+      "system": "bone",
+      "concepts": ["proximal phalanx of {side} big toe"]
+    },
+    {
+      "key": "distal_phalanx_of_big_toe",
+      "name": "Tip bone of the big toe (distal phalanx)",
+      "system": "bone",
+      "concepts": ["distal phalanx of {side} big toe"]
+    },
+    {
+      "key": "metatarsal_5",
+      "name": "Fifth metatarsal (little toe)",
+      "system": "bone",
+      "concepts": ["{side} fifth metatarsal bone"]
+    },
+    {
+      "key": "metatarsal_4",
+      "name": "Fourth metatarsal (fourth toe)",
+      "system": "bone",
+      "concepts": ["{side} fourth metatarsal bone"]
+    },
+    {
+      "key": "metatarsal_3",
+      "name": "Third metatarsal (third toe)",
+      "system": "bone",
+      "concepts": ["{side} third metatarsal bone"]
+    },
+    {
+      "key": "metatarsal_2",
+      "name": "Second metatarsal (second toe)",
+      "system": "bone",
+      "concepts": ["{side} second metatarsal bone"]
+    },
+    {
+      "key": "metatarsal_1",
+      "name": "First metatarsal (big toe)",
+      "system": "bone",
+      "concepts": ["{side} first metatarsal bone"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "concepts": ["{side} fibula"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "concepts": ["{side} tibia"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "concepts": ["{side} femur"]
+    },
+    {
+      "key": "sesamoid_bone_of_foot",
+      "name": "Sesamoid bones of the big toe",
+      "system": "bone",
+      "concepts": ["sesamoid bone of {side} foot"]
+    }
+  ]
+}
