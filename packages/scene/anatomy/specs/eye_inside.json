@@ -1,0 +1,85 @@
+{
+  "title": "Inside the eye, from the side",
+  "view": "left",
+  "clip": {
+    "parts": ["sclera"],
+    "margin": 9
+  },
+  "cut": {
+    "parts": [
+      "sclera",
+      "cornea",
+      "choroid",
+      "retina",
+      "vitreous",
+      "lens",
+      "iris",
+      "anterior_chamber",
+      "eye_muscles"
+    ],
+    "at": 0.5,
+    "drop": ["optic_nerve"]
+  },
+  "parts": [
+    {
+      "key": "sclera",
+      "name": "Sclera (the white)",
+      "system": "sclera",
+      "concepts": ["left sclera"]
+    },
+    {
+      "key": "cornea",
+      "name": "Cornea",
+      "system": "cornea",
+      "concepts": ["left cornea"]
+    },
+    {
+      "key": "anterior_chamber",
+      "name": "Anterior chamber",
+      "system": "humor",
+      "concepts": ["anterior chamber of left eyeball"]
+    },
+    {
+      "key": "iris",
+      "name": "Iris",
+      "system": "iris",
+      "concepts": ["left iris"]
+    },
+    {
+      "key": "lens",
+      "name": "Lens",
+      "system": "lens",
+      "concepts": ["left lens"]
+    },
+    {
+      "key": "vitreous",
+      "name": "Vitreous body",
+      "system": "humor",
+      "concepts": ["left vitreous body"]
+    },
+    {
+      "key": "choroid",
+      "name": "Choroid",
+      "system": "choroid",
+      "concepts": ["left choroid"]
+    },
+    {
+      "key": "retina",
+      "name": "Retina",
+      "system": "retina",
+      "concepts": ["optic part of left retina"]
+    },
+    {
+      "key": "optic_nerve",
+      "name": "Optic nerve",
+      "system": "nerve",
+      "concepts": ["left optic nerve"]
+    },
+    {
+      "key": "eye_muscles",
+      "name": "Eye muscles",
+      "system": "muscle",
+      "concepts": ["left superior rectus", "left inferior rectus"]
+    }
+  ]
+}

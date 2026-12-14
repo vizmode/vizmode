@@ -238,6 +238,14 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   white_matter: "#efe7dc",
   liver: "#a8513f",
   ligament: "#efe3d0",
+  // The eye's tissues, as an eye's section is drawn.
+  sclera: "#f1ece4",
+  cornea: "#cfe6f2",
+  humor: "#e3eff4",
+  iris: "#5f86b5",
+  lens: "#f3e7bd",
+  choroid: "#7d3b34",
+  retina: "#e8907a",
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */

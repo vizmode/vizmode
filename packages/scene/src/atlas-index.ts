@@ -141,6 +141,65 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  eye_inside: {
+    title: "Inside the eye, from the side",
+    view: "left",
+    width: 1000,
+    height: 1038,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sclera",
+        name: "Sclera (the white)",
+        system: "sclera",
+      },
+      {
+        key: "cornea",
+        name: "Cornea",
+        system: "cornea",
+      },
+      {
+        key: "anterior_chamber",
+        name: "Anterior chamber",
+        system: "humor",
+      },
+      {
+        key: "iris",
+        name: "Iris",
+        system: "iris",
+      },
+      {
+        key: "lens",
+        name: "Lens",
+        system: "lens",
+      },
+      {
+        key: "vitreous",
+        name: "Vitreous body",
+        system: "humor",
+      },
+      {
+        key: "choroid",
+        name: "Choroid",
+        system: "choroid",
+      },
+      {
+        key: "retina",
+        name: "Retina",
+        system: "retina",
+      },
+      {
+        key: "optic_nerve",
+        name: "Optic nerve",
+        system: "nerve",
+      },
+      {
+        key: "eye_muscles",
+        name: "Eye muscles",
+        system: "muscle",
+      },
+    ],
+  },
   heart: {
     title: "The heart, from the front",
     view: "front",

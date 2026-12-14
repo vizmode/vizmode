@@ -76,6 +76,13 @@ export interface FigureSpec {
   readonly cut?: {
     readonly parts: readonly string[];
     readonly at: number;
+    /**
+     * Parts whose half in front of the plane is taken away with no cut
+     * face: a mesh that isn't closed, as a nerve the model ends short,
+     * has no inside to show, and asking for one paints across the
+     * figure.
+     */
+    readonly drop?: readonly string[];
   };
   /**
    * A section's own view, in place of `view`: square to the plane
@@ -147,6 +154,39 @@ function meshNames(
 interface Mesh {
   readonly pos: Float64Array;
   readonly idx: Uint32Array;
+}
+
+/** Every BodyParts3D mesh by the English name in its header, lowercase. */
+let headers: Map<string, { file: string; fma: string }[]> | null = null;
+
+function byHeader(data: string): Map<string, { file: string; fma: string }[]> {
+  if (headers !== null) {
+    return headers;
+  }
+  headers = new Map();
+  for (const sub of [
+    path.join("bp3d-isa", "isa_BP3D_4.0_obj_99"),
+    path.join("bp3d-partof", "partof_BP3D_4.0_obj_99"),
+  ]) {
+    const dir = path.join(data, sub);
+    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".obj"))) {
+      const file = path.join(dir, f);
+      // The header is the file's first lines; read only so far.
+      const fd = fs.openSync(file, "r");
+      const head = Buffer.alloc(1024);
+      fs.readSync(fd, head, 0, 1024, 0);
+      fs.closeSync(fd);
+      const text = head.toString("utf8");
+      const name = /^# English name : (.+)$/m.exec(text)?.[1]?.trim();
+      const fma = /^# Concept ID : (\S+)$/m.exec(text)?.[1] ?? "";
+      if (name === undefined) {
+        continue;
+      }
+      const key = name.toLowerCase();
+      headers.set(key, [...(headers.get(key) ?? []), { file, fma }]);
+    }
+  }
+  return headers;
 }
 
 /** Whose meshes a figure is drawn from: BodyParts3D or the Human Reference Atlas. */
@@ -546,15 +586,25 @@ export function drawFigure(
       });
       return { spec: p, meshes, fma: [] as string[] };
     }
-    const files = (p.concepts ?? []).flatMap((c) => {
+    // A concept is found among the is-a meshes by its most specific
+    // name, or else, by the English name in its header, among either
+    // archive's (the optic nerve and the choroid are part-of meshes).
+    const found = (p.concepts ?? []).flatMap((c) => {
       const els = byConcept.get(c);
-      if (els === undefined) {
+      if (els !== undefined) {
+        return els.map((f) => ({
+          file: path.join(dir, `${f}.obj`),
+          fma: names.get(f)!.fma,
+        }));
+      }
+      const named = byHeader(data).get(c.toLowerCase());
+      if (named === undefined) {
         throw new Error(`${name}: ${p.key}: no mesh is "${c}"`);
       }
-      return els;
+      return named;
     });
-    const meshes = files.map((f) => readObj(path.join(dir, `${f}.obj`)));
-    const fma = [...new Set(files.map((f) => names.get(f)!.fma))];
+    const meshes = found.map((f) => readObj(f.file));
+    const fma = [...new Set(found.map((f) => f.fma))];
     return { spec: p, meshes, fma };
   });
 
@@ -678,6 +728,7 @@ export function drawFigure(
   // The cutaway's plane, as a depth: `at` of the way from the front of
   // the cut parts to their back.
   const cutKeys = new Set(spec.cut?.parts ?? []);
+  const dropKeys = new Set(spec.cut?.drop ?? []);
   let cutD = Infinity;
   if (spec.cut !== undefined) {
     let near = -Infinity;
@@ -705,6 +756,7 @@ export function drawFigure(
   const face = new Uint8Array(W * H);
   parts.forEach((part, id) => {
     const cut = cutKeys.has(part.spec.key);
+    const dropped = dropKeys.has(part.spec.key);
     // Inside is asked of each mesh alone: a part made of several
     // closed meshes, a lobe of its segments, shares faces between them,
     // which would cancel out a count taken over the whole part.
@@ -749,7 +801,7 @@ export function drawFigure(
             const k = y * W + x;
             // In a section, nothing in front of its plane is drawn; a cut
             // part shows its cut face there.
-            if ((parity !== null || frame !== null) && dz > cutD) {
+            if ((parity !== null || dropped || frame !== null) && dz > cutD) {
               if (parity !== null) {
                 parity[k] = parity[k]! ^ 1;
               }

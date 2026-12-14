@@ -191,7 +191,7 @@ const DIAGRAM_PARTS: readonly Part[] = [
   },
   {
     name: "anatomy",
-    when: "the body for patients and students: the heart and its vessels and, inside it, the chambers and valves; the lungs by lobe and the airways; the kidneys and urinary tract; the digestive tract and the liver; the brain by lobe; the leg's bones and the knee from the front and the side; drawn from real 3D anatomy, its parts named, highlighted and labeled",
+    when: "the body for patients and students: the heart and its vessels and, inside it, the chambers and valves; the lungs by lobe and the airways; the kidneys and urinary tract; the digestive tract and the liver; the brain by lobe; the eye in section; the leg's bones and the knee from the front and the side; drawn from real 3D anatomy, its parts named, highlighted and labeled",
     sections: ["ANATOMY"],
     components: ["Anatomy"],
   },

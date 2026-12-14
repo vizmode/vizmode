@@ -166,3 +166,11 @@ Seen in both themes with the lobes labeled.
 - **Color:** dark red-brown.
 
 Seen in both themes, labeled.
+
+**The eye** (`eye_inside`, BodyParts3D, the left eye from the side, cut through its middle):
+- **Parts:** the cornea, anterior chamber, iris, lens, vitreous, retina, choroid and sclera, cut; the optic nerve leaving behind; the superior and inferior rectus muscles, cut.
+- **Finding meshes by name:** the choroid and the optic nerve are part-of meshes only. The pipeline now finds a concept, when the is-a list lacks it, by the English name in each mesh's header in either archive.
+- **Cuts gain `drop`.** The optic nerve's mesh is open, since the model ends the nerve short, so counting crossings painted a cut face across the front of the eye, and the cornea, iris and lens vanished. Cutting the muscles alone, then the nerve alone, found it. A part in `drop` loses its half in front of the plane with no cut face.
+- **Colors:** each of the eye's tissues its own, as a section is drawn.
+
+Seen in both themes with seven labels.
