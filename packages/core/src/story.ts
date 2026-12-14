@@ -22,7 +22,7 @@ import {
   scriptFontsFor,
   scriptsIn,
 } from "@vizmode/scene/font-files";
-import { FIGURE_NAMES } from "@vizmode/scene/atlas-index";
+import { assetFile, storyPins } from "@vizmode/scene/catalog";
 import { runnable } from "./data.ts";
 import type { BeatEntry, LibraryVersion, Session } from "./session.ts";
 
@@ -72,26 +72,32 @@ export interface StoryPageData extends StoryBundle {
    */
   readonly scriptFaces?: Readonly<Record<string, string>>;
   /**
-   * The anatomy figures the story draws (scene's atlas.ts), each as its
-   * figure file holds it, by name. Absent when it draws none.
+   * The assets the story draws (scene's catalog.ts), each version as
+   * its object, by its file ("knee/0c2657e8715e4bbd.json"), so a page
+   * reaches nothing outside itself. Absent when it draws none.
    */
-  readonly figures?: Readonly<Record<string, unknown>>;
+  readonly assets?: Readonly<Record<string, unknown>>;
 }
 
 /**
- * The anatomy figures a story draws, by name: every figure a beat names
- * as a "figure", in a node's props or a step that sets them. A name the
- * library has no figure by is left out, so a story that misspells one
+ * The assets a story draws, each in the version its beats pinned (or,
+ * made before pins, the migration's): every name a beat gives an
+ * asset-drawing component, as a node's props or a step that sets them.
+ * A name with no pin is left out, so a story that misspells a figure
  * still exports, and says so as it plays.
  */
-export function storyFigures(bundle: StoryBundle): string[] {
-  const found = new Set<string>();
-  for (const m of JSON.stringify(bundle).matchAll(/"figure":"([^"]+)"/g)) {
-    if (FIGURE_NAMES.includes(m[1]!)) {
-      found.add(m[1]!);
-    }
-  }
-  return [...found].sort();
+export function storyAssets(bundle: Pick<StoryBundle, "beats">): {
+  readonly name: string;
+  readonly version: string;
+  readonly file: string;
+}[] {
+  return Object.entries(storyPins(bundle.beats))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([name, pin]) => ({
+      name,
+      version: pin.version,
+      file: assetFile(name, pin.version),
+    }));
 }
 
 /** The id of the element in the export template that carries the story. */
@@ -304,7 +310,7 @@ export function storyPage(
   bundle: StoryBundle,
   fonts: Readonly<Record<string, Uint8Array>>,
   scriptFaces: Readonly<Record<string, Uint8Array>> = {},
-  figures: Readonly<Record<string, unknown>> = {},
+  assets: Readonly<Record<string, unknown>> = {},
 ): string {
   // Each place is there exactly once, or the template is not the one
   // this code fills: a mark inside the viewer's own script would
@@ -351,7 +357,7 @@ export function storyPage(
             ]),
           ),
         }),
-    ...(Object.keys(figures).length === 0 ? {} : { figures }),
+    ...(Object.keys(assets).length === 0 ? {} : { assets }),
   };
   // In a script element, "</script>" or "<!--" would end or confuse
   // it; JSON may write "<" as an escape instead, which reads the same.

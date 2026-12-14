@@ -13,8 +13,8 @@
 import { STORY_ELEMENT } from "@vizmode/core/story";
 import type { StoryPageData } from "@vizmode/core/story";
 import type { ScriptFonts } from "@vizmode/scene/font-files";
-import type { Figure } from "@vizmode/scene";
-import { setFigureLoader } from "@vizmode/scene";
+import type { Asset } from "@vizmode/scene";
+import { assetFile, setAssetLoader } from "@vizmode/scene";
 import type { Prefs } from "./prefs.ts";
 import { prefsMessage, readPrefsMessage } from "./prefs.ts";
 import { StaticSource, decode } from "./static-source.ts";
@@ -55,13 +55,16 @@ if (story === null) {
       void font.load().catch(() => undefined);
     }
   }
+  // The assets the story draws, each in the version it pinned, carried
+  // in the page: it reaches nothing outside itself.
+  setAssetLoader(
+    (name, version) =>
+      (story.assets?.[assetFile(name, version)] as Asset | undefined) ??
+      undefined,
+  );
   // The faces of scripts' fonts the story draws from, cut to what it
   // draws (core's storyPage): from a face it does not carry, it draws
   // nothing.
-  // The anatomy figures the story draws, carried in the page.
-  setFigureLoader(
-    (name) => (story.figures?.[name] as Figure | undefined) ?? undefined,
-  );
   const scriptFace = (scriptFonts: ScriptFonts, face: string) => {
     const b64 = story.scriptFaces?.[`${scriptFonts.name}/${face}`];
     return Promise.resolve(b64 === undefined ? null : decode(b64));

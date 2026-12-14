@@ -37,6 +37,7 @@
  */
 
 import type { ViewerEvent, ViewerMessage, ViewerVoice } from "@vizmode/core";
+import { ASSET_FILE, CATALOG_PATH } from "@vizmode/scene/catalog";
 import type { SafeInsets } from "./fullscreen.ts";
 import { safeInsetsOf } from "./fullscreen.ts";
 import { PictureUrls } from "./pictures.ts";
@@ -591,12 +592,17 @@ export class RelaySource implements Source {
 
 /**
  * A chunk's file name as the player's build names them: its family and
- * a digest of its bytes (scripts/build-chunks.ts), and nothing else.
+ * a digest of its bytes (scripts/build-chunks.ts), or an asset's in
+ * the catalog, its name and the digest of its version (scene's
+ * ASSET_FILE); nothing else.
  */
 export function chunkFile(value: unknown): string {
   if (
     typeof value !== "string" ||
-    !/^[a-z][a-z0-9]*-[0-9a-f]{16}\.(?:js|bin)$/.test(value)
+    !(
+      /^[a-z][a-z0-9]*-[0-9a-f]{16}\.(?:js|bin)$/.test(value) ||
+      ASSET_FILE.test(value)
+    )
   ) {
     throw new Error("not a chunk of the player");
   }
@@ -605,6 +611,14 @@ export function chunkFile(value: unknown): string {
 
 /** Where the site serves the player's chunks, beside the player. */
 export const CHUNK_PATH = "/viewer/lib/";
+
+/**
+ * Where the site serves a chunk (under `chunks`, CHUNK_PATH unless
+ * said) or an asset (under CATALOG_PATH), by its file.
+ */
+export function chunkPath(file: string, chunks = CHUNK_PATH): string {
+  return `${ASSET_FILE.test(file) ? CATALOG_PATH : chunks}${file}`;
+}
 
 /**
  * The chunks a page has fetched for its frames, by address: every
@@ -923,7 +937,7 @@ export function serveRelay(
         case "chunk": {
           const file = chunkFile(call.args[0]);
           const kept = await fetchChunk(
-            new URL(`${o.chunks ?? CHUNK_PATH}${file}`, location.href).href,
+            new URL(chunkPath(file, o.chunks), location.href).href,
           );
           // A copy, so the page keeps its own for the next frame.
           const bytes = kept.slice(0);

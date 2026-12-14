@@ -1,6 +1,15 @@
 {
   "title": "The digestive tract, from the front (without the liver)",
   "view": "front",
+  "regions": ["abdomen", "thorax"],
+  "systems": ["digestive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "clip": {
     "parts": ["stomach", "small_intestine", "large_intestine", "rectum"],
     "margin": 15

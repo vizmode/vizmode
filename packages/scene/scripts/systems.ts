@@ -9,7 +9,10 @@
  * named (all unless named): nervous, eye, ear, reproductive, muscles.
  * With --draw it draws them as well (scripts/anatomy.ts), all or the
  * ones named, leaves out of each spec the parts that show nowhere in it,
- * and writes the figures and the index. --census prints each system's
+ * and writes the figures as assets (writeFigure). --checked, after
+ * --draw's figures have been seen as scenes in both themes and labeled,
+ * records that check on those figures. A spec keeps its check across a
+ * redraw, as the skeleton's do. --census prints each system's
  * census: what its source names, which figures draw each structure, and
  * what is left out and why. --check looks every BodyParts3D term up in
  * FMA (EBI's OLS, cached in --data) and measures each paired structure
@@ -23,7 +26,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FigureSpec } from "./anatomy.ts";
-import { drawFigure, unseen, writeIndex } from "./anatomy.ts";
+import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
 import { fmaLabels, readLists } from "./skeleton.ts";
 import type { Context, Figure, System } from "./systems/common.ts";
 import { MIRRORED, censusOf, mirrorStat } from "./systems/common.ts";
@@ -37,6 +40,13 @@ export const ROOT = path.join(
   "..",
   "anatomy",
 );
+
+/** The check --checked records: a figure seen as a story draws it. */
+const CHECKED = {
+  by: "VizMode's maintainers",
+  at: new Date().toISOString().slice(0, 10),
+  how: "seen as a scene in both themes, labeled (notebooks/anatomy.md)",
+};
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
@@ -70,7 +80,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         written.push(fig);
         continue;
       }
-      let spec = fig.spec;
+      const specFile = path.join(ROOT, "specs", `${fig.name}.json`);
+      const had = fs.existsSync(specFile)
+        ? (JSON.parse(fs.readFileSync(specFile, "utf8")) as FigureSpec)
+        : undefined;
+      const checked = args.includes("--checked")
+        ? [...(had?.checked ?? []), CHECKED]
+        : had?.checked;
+      let spec: FigureSpec = {
+        ...fig.spec,
+        regions: fig.spec.regions ?? system.regions,
+        systems: fig.spec.systems ?? system.systems,
+        ...(checked === undefined ? {} : { checked }),
+      };
       if (drawing >= 0) {
         const figure = drawFigure(fig.name, spec, data);
         const hidden = unseen(spec, figure);
@@ -80,20 +102,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
             parts: spec.parts.filter((p) => !hidden.includes(p.key)),
           };
         }
-        const file = path.join(ROOT, "figures", `${fig.name}.json`);
-        fs.writeFileSync(file, `${JSON.stringify(figure)}\n`);
+        const { text, version } = writeFigure(fig.name, figure, spec);
         console.log(
-          `${fig.name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(fs.statSync(file).size / 1024)} KB${hidden.length > 0 ? `; hidden: ${hidden.join(", ")}` : ""}`,
+          `${fig.name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(text.length / 1024)} KB, version ${version}${hidden.length > 0 ? `; hidden: ${hidden.join(", ")}` : ""}`,
         );
-      } else if (fs.existsSync(path.join(ROOT, "specs", `${fig.name}.json`))) {
+      } else if (had !== undefined) {
         // Undrawn, the spec on disk keeps the parts drawing found hidden.
-        const kept = JSON.parse(
-          fs.readFileSync(path.join(ROOT, "specs", `${fig.name}.json`), "utf8"),
-        ) as FigureSpec;
-        const keys = new Set(kept.parts.map((p) => p.key));
+        const keys = new Set(had.parts.map((p) => p.key));
         spec = { ...spec, parts: spec.parts.filter((p) => keys.has(p.key)) };
       }
-      const specFile = path.join(ROOT, "specs", `${fig.name}.json`);
       fs.writeFileSync(specFile, `${JSON.stringify(spec, null, 2)}\n`);
       // Formatted as the repository's check wants it.
       execFileSync("pnpm", ["exec", "oxfmt", specFile], { stdio: "ignore" });
@@ -151,9 +168,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         );
       }
     }
-  }
-  if (drawing >= 0) {
-    writeIndex();
   }
   process.exit(failed ? 1 : 0);
 }

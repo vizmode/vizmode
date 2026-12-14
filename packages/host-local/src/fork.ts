@@ -28,6 +28,8 @@ import {
   readPublicStory,
   transferKeys,
 } from "@vizmode/core";
+import type { AssetPin } from "@vizmode/scene/catalog";
+import { storyPins } from "@vizmode/scene/catalog";
 import { FileStore } from "./store.ts";
 
 /** Where VizMode's stories are shared, unless VIZMODE_SITE says otherwise. */
@@ -82,6 +84,10 @@ export async function forkInto(o: {
   readonly fetch?: typeof fetch;
   /** What scene_new's `library` brings into the copy, checked against it. */
   readonly carried?: Carried;
+  /** Fetches the asset versions the story draws, to draw them here. */
+  readonly catalog?: {
+    fetchAll(pins: Readonly<Record<string, AssetPin>>): Promise<void>;
+  };
 }): Promise<Forked> {
   const link = forkLink(o.request.from, [o.site]);
   const { story, from } = await fetchStory(link, o.site, o.fetch ?? fetch);
@@ -111,6 +117,8 @@ export async function forkInto(o: {
       }
     }
     const { assets: _, ...form } = story;
+    // The figures it draws, in the versions it was made with.
+    await o.catalog?.fetchAll(storyPins(form.beats));
     await store.save(
       forkedRecord(form, {
         id: o.id,

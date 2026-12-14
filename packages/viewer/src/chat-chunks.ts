@@ -24,7 +24,7 @@
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { ChunkGetter } from "./chunks/loader.ts";
 import { isChunk } from "./chunks/parts.ts";
-import { CHUNK_PATH } from "./relay.ts";
+import { chunkPath } from "./relay.ts";
 
 /** The hidden tool that hands out a chunk in pieces (core's tools.ts). */
 export const CHUNK_TOOL = "scene_view_chunk";
@@ -82,7 +82,7 @@ function siteAllowed(app: App, site: string): boolean {
 }
 
 async function fromSite(site: string, file: string): Promise<ArrayBuffer> {
-  const res = await fetch(new URL(`${CHUNK_PATH}${file}`, site), {
+  const res = await fetch(new URL(chunkPath(file), site), {
     priority: "high",
     signal: AbortSignal.timeout(FETCH_FOR),
   });

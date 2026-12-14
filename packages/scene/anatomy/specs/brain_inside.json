@@ -241,5 +241,14 @@
       "elements": ["FJ1806"],
       "fma": ["FMA260791"]
     }
+  ],
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
   ]
 }

@@ -7,19 +7,53 @@ import { halfOf, transformOf } from "../scripts/anatomy.ts";
 import type { Lists } from "../scripts/skeleton.ts";
 import { nodeTerm, structuresUnder } from "../scripts/systems/common.ts";
 import { cordLevel } from "../scripts/systems/nervous.ts";
-import type { Figure, FigureSide } from "../src/atlas.ts";
-import { FIGURES, decodeLoop } from "../src/atlas.ts";
+import type { Figure, FigureDrawing } from "../src/atlas.ts";
+import { decodeLoop } from "../src/atlas.ts";
 
 const DIR = new URL("../anatomy/figures/", import.meta.url);
 
-function read(name: string): Figure {
+/** A figure's asset. */
+function asset(name: string): Figure {
   return JSON.parse(
     fs.readFileSync(new URL(`${name}.json`, DIR), "utf8"),
   ) as Figure;
 }
 
+/** A figure's drawing. */
+function read(name: string): FigureDrawing {
+  return asset(name).body;
+}
+
+/** The figures scripts/systems.ts makes. */
+const FIGURES = {
+  nervous: [
+    "brain_lobes",
+    "brain_top",
+    "brain_base",
+    "brain_inside",
+    "brain_deep",
+    "brain_deep_top",
+    "ventricles",
+    "ventricles_top",
+    "ventricles_front",
+    "visual_pathway",
+    "spinal_cord",
+    "spinal_cord_side",
+  ],
+  eye: [
+    "eye_inside",
+    "eye_muscles",
+    "eye_muscles_side",
+    "eye_nerves",
+    "tear_system",
+    "eye_front_inside",
+    "eye_angle",
+    "retina",
+  ],
+};
+
 /** A part's middle, in its figure's pixels: x to the viewer's right, y down. */
-function middle(side: FigureSide, key: string): [number, number] {
+function middle(side: FigureDrawing, key: string): [number, number] {
   const part = side.parts.find((p) => p.key === key);
   assert.ok(part !== undefined, `no part ${key}`);
   const pts = part.d.flatMap((l) => decodeLoop(l));
@@ -33,7 +67,7 @@ function middle(side: FigureSide, key: string): [number, number] {
 
 void suite("the systems' figures", () => {
   void test("a brain seen from the left has its front on the viewer's left", () => {
-    for (const name of ["brain", "brain_inside"]) {
+    for (const name of ["brain_lobes", "brain_inside"]) {
       const f = read(name);
       assert.ok(
         middle(f, "frontal_lobe")[0] < middle(f, "occipital_lobe")[0],
@@ -87,7 +121,7 @@ void suite("the systems' figures", () => {
       "eye_angle",
       "retina",
     ]) {
-      assert.equal(FIGURES[name]!.source, "hra");
+      assert.equal(asset(name).sources[0]!.id, "hra");
       const f = read(name);
       assert.ok(f.parts.every((p) => p.fma.every((id) => /^FMA\d+$/.test(id))));
       assert.ok(
@@ -96,13 +130,25 @@ void suite("the systems' figures", () => {
       );
     }
     for (const name of [
-      "brain",
+      "brain_lobes",
       "brain_inside",
       "visual_pathway",
       "eye_muscles",
       "tear_system",
     ]) {
-      assert.equal(FIGURES[name]!.source, "bodyparts3d");
+      assert.equal(asset(name).sources[0]!.id, "bodyparts3d");
+    }
+  });
+
+  void test("each is filed by its region and system for search, and was checked", () => {
+    for (const name of [...FIGURES.nervous, ...FIGURES.eye]) {
+      const a = asset(name);
+      assert.ok(a.regions !== undefined && a.regions.length > 0, name);
+      assert.ok(a.systems?.includes("nervous") === true, name);
+      assert.equal(a.standing, "checked", name);
+    }
+    for (const name of FIGURES.eye) {
+      assert.ok(asset(name).systems?.includes("sensory") === true, name);
     }
   });
 });

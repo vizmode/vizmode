@@ -18,6 +18,7 @@
     ],
     "margin": 6
   },
+  "systems": ["nervous", "sensory"],
   "parts": [
     {
       "key": "right_eye",
@@ -95,6 +96,14 @@
       "system": "occipital",
       "elements": ["FJ1791"],
       "fma": ["FMA72976"]
+    }
+  ],
+  "regions": ["head"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

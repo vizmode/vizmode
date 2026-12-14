@@ -303,6 +303,8 @@ async function hraParts(
 export const SYSTEM: System = {
   name: "eye",
   title: "The eye",
+  regions: ["head"],
+  systems: ["sensory", "nervous"],
   census(ctx) {
     return [
       // The source files the retina, the trochlea and the check

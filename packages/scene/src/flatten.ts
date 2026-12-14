@@ -7,6 +7,8 @@
  * the same thing drawn in two frames carries the same key.
  */
 
+import type { AssetTable } from "./catalog.ts";
+import { LEGACY_PINS, pinOf } from "./catalog.ts";
 import { INK, parseColor } from "./color.ts";
 import type { RGBA } from "./color.ts";
 import type {
@@ -217,6 +219,8 @@ export interface FlattenEnv {
   readonly peers?: () => readonly Peer[];
   /** The session's pictures; see `RenderContext.image`. */
   readonly images?: ImageTable;
+  /** The story's assets; see `RenderContext.asset`. */
+  readonly assets?: AssetTable;
   /** Where a set is moving the node from; see `RenderContext.between`. */
   readonly between?: { readonly from: unknown; readonly t: number };
   /** Choices held while clocks run; see `RenderContext.steady`. */
@@ -1380,6 +1384,13 @@ export function contextFor(node: string, env: FlattenEnv): RenderContext {
     image: (src: string) =>
       Object.hasOwn(env.images ?? {}, src) ? env.images![src] : undefined,
     imageNames: () => Object.keys(env.images ?? {}),
+    asset: (name: string) => pinOf(env.assets, name),
+    assetNames: () => [
+      ...new Set([
+        ...Object.keys(env.assets ?? {}),
+        ...Object.keys(LEGACY_PINS),
+      ]),
+    ],
     measure: (r: Rendered) => measure(node, r, env),
     ink: (r: Rendered) => ink(node, r, env),
     steady: <T>(

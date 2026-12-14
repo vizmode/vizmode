@@ -9,6 +9,7 @@
 
 import type { Library } from "@vizmode/scene/fold";
 import type { Shaper } from "@vizmode/scene";
+import type { Catalog } from "./catalog.ts";
 import type { Engine } from "./jobs.ts";
 import type { SeriesKeeper } from "./series.ts";
 import type { Concurrency } from "./speech.ts";
@@ -410,6 +411,14 @@ export interface Host {
    * this is.
    */
   readonly imageFiles?: ImageFileReader;
+  /**
+   * The catalog of assets (catalog.ts), the anatomy figures among them:
+   * where a story finds one by what it shows, and where a name a beat
+   * draws for the first time takes its current version, which the
+   * story then keeps (notebooks/assets.md). Without it, a story draws
+   * the figures this build was made with, and finds none by search.
+   */
+  readonly catalog?: Catalog;
   /**
    * Reads a story's data from a file on the person's own computer, a
    * beat's `"data": {"coasts": {"file": "/abs/coasts.json"}}`, where

@@ -1,0 +1,141 @@
+/**
+ * An anatomy figure as an asset (src/catalog.ts's contract): what
+ * scripts/anatomy.ts writes, and what scripts/migrate-figures.ts makes
+ * of a figure written before assets. The drawing is unchanged; its
+ * name, title, view and source move to the asset's head, its parts'
+ * plain names and systems with them, and each side's parts keep only
+ * their key, their own FMA concepts and their loops.
+ */
+
+import { createHash } from "node:crypto";
+import type { Asset, AssetPart, Provenance, Side } from "../src/catalog.ts";
+import { ASSET_FORMAT, SOURCES, encodeAsset } from "../src/catalog.ts";
+import type { FigureBody, FigureDrawing } from "../src/atlas.ts";
+
+/** A figure as scripts/anatomy.ts wrote it before assets. */
+export interface OldFigure extends OldSide {
+  readonly name: string;
+  readonly title: string;
+  readonly view: string;
+  readonly source: "bodyparts3d" | "hra";
+  readonly left?: OldSide;
+}
+
+interface OldSide {
+  readonly width: number;
+  readonly height: number;
+  readonly parts: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly system: string;
+    readonly fma: readonly string[];
+    readonly d: readonly string[];
+    readonly shadow: readonly string[];
+    readonly light: readonly string[];
+    readonly section?: readonly string[];
+  }[];
+}
+
+/** What a spec says of a figure beyond how to draw it. */
+export interface SpecFacts {
+  readonly view: string;
+  readonly sides?: boolean;
+  /** A cutaway, by a plane (`cut`) or a section's own view. */
+  readonly cut?: unknown;
+  readonly section?: unknown;
+  /** The body's regions and systems it shows, for search. */
+  readonly regions?: readonly string[];
+  readonly systems?: readonly string[];
+  /** Who checked the figure, when and how. */
+  readonly checked?: Provenance["checked"];
+}
+
+/** Whether a figure file is already an asset. */
+export function isAsset(value: unknown): value is Asset<FigureBody> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { format?: unknown }).format === ASSET_FORMAT
+  );
+}
+
+/** Its version: the first 16 hex digits of its bytes' SHA-256. */
+export function versionOf(bytes: string | Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+}
+
+function drawingOf(side: OldSide): FigureDrawing {
+  return {
+    width: side.width,
+    height: side.height,
+    parts: side.parts.map((p) => ({
+      key: p.key,
+      fma: p.fma,
+      d: p.d,
+      shadow: p.shadow,
+      light: p.light,
+      ...(p.section === undefined ? {} : { section: p.section }),
+    })),
+  };
+}
+
+/**
+ * The figure as an asset: its head from the figure and its spec, made
+ * by `made`, and its drawing as the figure has it.
+ */
+export function figureAsset(
+  fig: OldFigure,
+  spec: SpecFacts | undefined,
+  made: Provenance["made"],
+): Asset<FigureBody> {
+  const view = spec?.view ?? fig.view;
+  const cutaway = spec?.cut !== undefined || spec?.section !== undefined;
+  // The parts in order, each side's FMA concepts together.
+  const parts = new Map<string, AssetPart & { fma: string[] }>();
+  for (const side of [fig, ...(fig.left === undefined ? [] : [fig.left])]) {
+    for (const p of side.parts) {
+      const had = parts.get(p.key);
+      if (had === undefined) {
+        parts.set(p.key, {
+          key: p.key,
+          name: p.name,
+          system: p.system,
+          fma: [...p.fma],
+        });
+      } else {
+        had.fma.push(...p.fma.filter((c) => !had.fma.includes(c)));
+      }
+    }
+  }
+  const sides: Side[] | undefined =
+    fig.left === undefined ? undefined : ["right", "left"];
+  const checked = spec?.checked ?? [];
+  return {
+    format: ASSET_FORMAT,
+    name: fig.name,
+    family: "anatomy",
+    kind: "figure",
+    title: fig.title,
+    views: cutaway ? [view, "section"] : [view],
+    ...(sides === undefined ? {} : { sides }),
+    ...(spec?.regions === undefined ? {} : { regions: spec.regions }),
+    ...(spec?.systems === undefined ? {} : { systems: spec.systems }),
+    parts: [...parts.values()].map(({ fma, ...p }) => ({
+      ...p,
+      ...(fma.length === 0 ? {} : { terms: { fma } }),
+    })),
+    sources: [SOURCES[fig.source]!],
+    provenance: { made, ...(checked.length === 0 ? {} : { checked }) },
+    standing: checked.length === 0 ? "draft" : "checked",
+    body: {
+      ...drawingOf(fig),
+      ...(fig.left === undefined ? {} : { left: drawingOf(fig.left) }),
+    },
+  };
+}
+
+/** The asset's file, as hosts store it, and its version. */
+export function assetBytes(asset: Asset): { text: string; version: string } {
+  const text = encodeAsset(asset);
+  return { text, version: versionOf(text) };
+}

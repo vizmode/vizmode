@@ -1,5 +1,6 @@
-The anatomy figures in figures/ are drawn by VizMode's scripts/anatomy.ts
-from two sources, each figure from one, as its "source" says:
+The anatomy figures in figures/ and kept/ are drawn by VizMode's
+scripts/anatomy.ts from two sources, each figure from one, as its
+"sources" say:
 
 - "bodyparts3d": BodyParts3D, © The Database Center for Life Science,
   licensed under CC Attribution 4.0 International

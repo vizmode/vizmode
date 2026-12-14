@@ -75,6 +75,12 @@ export interface Figure {
 export interface System {
   readonly name: string;
   readonly title: string;
+  /**
+   * The body's regions and systems its figures are filed under for
+   * search, unless a figure's spec says its own.
+   */
+  readonly regions: readonly string[];
+  readonly systems: readonly string[];
   census(ctx: Context): Structure[];
   figures(ctx: Context, structures: readonly Structure[]): Promise<Figure[]>;
   /**

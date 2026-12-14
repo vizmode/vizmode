@@ -3,7 +3,10 @@
  *
  *     node packages/scene/scripts/anatomy.ts <figure> [--data <dir>]
  *
- * reads anatomy/specs/<figure>.json and writes anatomy/figures/<figure>.json.
+ * reads anatomy/specs/<figure>.json and writes anatomy/figures/<figure>.json,
+ * an asset object (src/catalog.ts, scripts/figure-asset.ts) that
+ * the catalog publishes (packages/mcp's scripts/catalog.ts); its version
+ * is a digest of its bytes, and a figure redrawn the same keeps it.
  * The meshes stay outside the repository, in --data (by default
  * ~/.vizmode/data/anatomy): BodyParts3D's is-a OBJ archive, unpacked into
  * bp3d-isa/isa_BP3D_4.0_obj_99/, and its concept list,
@@ -31,11 +34,11 @@
  * into the scene.
  */
 
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assetBytes, figureAsset, isAsset } from "./figure-asset.ts";
 
 /** One part of a figure, as its spec names it. */
 export interface PartSpec {
@@ -117,6 +120,19 @@ export interface FigureSpec {
    * left), or medial, its inner face.
    */
   readonly view: View;
+  /** The body's regions it shows, for search: "thorax", "lower limb". */
+  readonly regions?: readonly string[];
+  /** The body's systems it shows, for search: "cardiovascular". */
+  readonly systems?: readonly string[];
+  /**
+   * Who checked the figure, when and how, as its asset's provenance
+   * says (src/catalog.ts); a figure no one has checked is a draft.
+   */
+  readonly checked?: readonly {
+    readonly by: string;
+    readonly at: string;
+    readonly how: string;
+  }[];
   /**
    * Drawn twice, the body's right and its left, each from that side's
    * own meshes ("{side}" in a concept's name), never one mirrored: a
@@ -1576,67 +1592,34 @@ export function unseen(spec: FigureSpec, figure: FigureFile): string[] {
 }
 
 /**
- * src/atlas-index.ts: every figure's name, title, size and parts, which
- * a story may name before any figure has loaded.
+ * Writes a figure as its asset (figure-asset.ts) into anatomy/figures/:
+ * made today, unless the drawing is the one already there, whose making
+ * stands, so the same drawing is the same version; a new version
+ * follows the one it replaces.
  */
-export function writeIndex(): void {
-  const dir = path.join(ROOT, "figures");
-  const all = fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith(".json"))
-    .sort()
-    .map(
-      (f) =>
-        JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as FigureFile,
-    );
-  const entries = all.map((f) => ({
-    title: f.title,
-    view: f.view,
-    width: f.width,
-    height: f.height,
-    source: f.source,
-    ...(f.left === undefined
-      ? {}
-      : { left: { width: f.left.width, height: f.left.height } }),
-    parts: f.parts.map((p) => ({ key: p.key, name: p.name, system: p.system })),
-  }));
-  const body = `/**
- * Every anatomy figure's name, title, size and parts (atlas.ts), which a
- * story may name before any figure has loaded. Written by
- * scripts/anatomy.ts; do not edit by hand.
- */
-
-export interface FigureEntry {
-  readonly title: string;
-  readonly view: string;
-  readonly width: number;
-  readonly height: number;
-  /** Whose meshes it was drawn from, which a story credits. */
-  readonly source: "bodyparts3d" | "hra";
-  /**
-   * A figure drawn for each side: the left's size. The figure's own is
-   * the right's, and both sides have the same parts.
-   */
-  readonly left?: { readonly width: number; readonly height: number };
-  readonly parts: readonly {
-    readonly key: string;
-    readonly name: string;
-    readonly system: string;
-  }[];
-}
-
-export const FIGURES: Readonly<Record<string, FigureEntry>> = ${JSON.stringify(
-    Object.fromEntries(all.map((f, i) => [f.name, entries[i]])),
-    null,
-    2,
-  )};
-
-export const FIGURE_NAMES: readonly string[] = Object.keys(FIGURES);
-`;
-  const index = path.join(HERE, "..", "src", "atlas-index.ts");
-  fs.writeFileSync(index, body);
-  // In the workspace's format, as if written by hand.
-  execFileSync("pnpm", ["exec", "oxfmt", index], { stdio: "ignore" });
+export function writeFigure(
+  name: string,
+  figure: FigureFile,
+  spec: FigureSpec,
+): { readonly text: string; readonly version: string } {
+  fs.mkdirSync(path.join(ROOT, "figures"), { recursive: true });
+  const file = path.join(ROOT, "figures", `${name}.json`);
+  const had: unknown = fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file, "utf8"))
+    : undefined;
+  const today = {
+    by: "VizMode's scripts/anatomy.ts",
+    at: new Date().toISOString().slice(0, 10),
+  };
+  let asset = figureAsset(figure, spec, today);
+  if (isAsset(had) && JSON.stringify(had.body) === JSON.stringify(asset.body)) {
+    asset = figureAsset(figure, spec, had.provenance.made);
+  } else if (isAsset(had)) {
+    asset = { ...asset, follows: assetBytes(had).version };
+  }
+  const written = assetBytes(asset);
+  fs.writeFileSync(file, written.text);
+  return written;
 }
 
 // ----- The command ----------------------------------------------------------------
@@ -1659,13 +1642,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fs.readFileSync(path.join(ROOT, "specs", `${name}.json`), "utf8"),
     ) as FigureSpec;
     const figure = drawFigure(name, spec, data);
-    fs.mkdirSync(path.join(ROOT, "figures"), { recursive: true });
-    const file = path.join(ROOT, "figures", `${name}.json`);
-    fs.writeFileSync(file, `${JSON.stringify(figure)}\n`);
-    writeIndex();
-    const bytes = fs.statSync(file).size;
+    const { text, version } = writeFigure(name, figure, spec);
     console.log(
-      `${name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(bytes / 1024)} KB`,
+      `${name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(text.length / 1024)} KB, version ${version}`,
     );
     const hidden = unseen(spec, figure);
     if (hidden.length > 0) {

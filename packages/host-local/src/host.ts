@@ -1,6 +1,7 @@
 /** Assembles a local host for one session. */
 
 import type {
+  Catalog,
   Host,
   TTSProvider,
   ViewerChannel,
@@ -18,6 +19,7 @@ import {
 } from "@vizmode/core";
 import type { Shaper } from "@vizmode/scene";
 import { viewerBuild } from "./build.ts";
+import { LocalCatalog } from "./catalog.ts";
 import { EsbuildCompiler } from "./compiler.ts";
 import { FileData } from "./data-files.ts";
 import { FileImages } from "./image-files.ts";
@@ -123,6 +125,12 @@ export interface LocalHostOptions {
    */
   readonly tts: TTSProvider | null;
   readonly root?: string;
+  /**
+   * The catalog of assets: `catalogFromEnv()`'s, which fetches from the
+   * site, or, unless given, the seed's alone, so a test reaches no
+   * other computer.
+   */
+  readonly catalog?: Catalog;
   readonly openViewer?: () => Promise<void>;
   readonly log?: (line: string) => void;
   /** The error log a fault in VizMode goes to, stack and all. */
@@ -166,6 +174,7 @@ export function localHost(o: LocalHostOptions): Host {
     images: new WebImages(),
     imageFiles: new FileImages(),
     dataFiles: new FileData(),
+    catalog: o.catalog ?? new LocalCatalog(),
     ...(o.openViewer === undefined ? {} : { openViewer: o.openViewer }),
     ...(o.log === undefined ? {} : { log: o.log }),
     ...(o.fault === undefined ? {} : { fault: o.fault }),

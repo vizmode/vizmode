@@ -136,6 +136,11 @@ export class ViewerStories implements StoryService {
     return Promise.resolve(null);
   }
 
+  /** No catalog: the local server's own window draws from its own. */
+  catalog(): Promise<Response | null> {
+    return Promise.resolve(null);
+  }
+
   /** Nothing is shared or published, so no revision is anyone's to see. */
   revision(): Promise<Response | null> {
     return Promise.resolve(null);

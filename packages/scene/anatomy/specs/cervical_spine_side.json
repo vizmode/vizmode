@@ -99,5 +99,14 @@
       "system": "cartilage",
       "concepts": ["intervertebral disk of third cervical vertebra"]
     }
+  ],
+  "regions": ["neck", "back"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
   ]
 }

@@ -35,6 +35,7 @@ import type {
 } from "@vizmode/core";
 import { RemoteEngine, WorkLimit, tooMuchWork, upTo } from "@vizmode/core";
 import type { ChildAnswer, ChildRequest } from "./engine-protocol.ts";
+import { catalogDir } from "./figures.ts";
 import { MISSING, versionsKey } from "./engine-protocol.ts";
 
 /** Compiled modules by library version, then by name. */
@@ -57,8 +58,10 @@ const ENTRY = fileURLToPath(new URL("./engine-child.ts", import.meta.url));
 
 /**
  * What the process may read: the packages its code is, their modules,
- * and the fonts; never the rest of the repository, where a developer's
- * secrets may lie, nor anything else on the computer.
+ * the fonts and the anatomy figures, and the catalog's cached assets;
+ * never the rest of the repository, where a developer's secrets may
+ * lie, the stories in VizMode's home, nor anything else on the
+ * computer.
  */
 function readable(): string[] {
   const packages = fileURLToPath(new URL("../../", import.meta.url));
@@ -71,6 +74,7 @@ function readable(): string[] {
     path.join(packages, "host-local", "src"),
     path.join(packages, "host-local", "node_modules"),
     path.join(packages, "host-local", "package.json"),
+    path.join(catalogDir(), "objects"),
   ];
 }
 

@@ -25,6 +25,8 @@
  */
 
 import type { Audience, Confidence } from "@vizmode/scene/fold";
+import type { AssetPin, AssetTable } from "@vizmode/scene/catalog";
+import { isAssetTable } from "@vizmode/scene/catalog";
 import {
   AUDIENCES,
   CONFIDENCES,
@@ -177,6 +179,7 @@ export function publicStory(record: SessionRecord): PublicStory {
     committed: b.committed,
     lines: b.lines.map(publicLine),
     ...(b.images === undefined ? {} : { images: b.images }),
+    ...(b.assets === undefined ? {} : { assets: b.assets }),
     ...(b.sources === undefined ? {} : { sources: b.sources }),
     ...(b.sourcesCard === true ? { sourcesCard: true as const } : {}),
     ...(b.audience === undefined ? {} : { audience: b.audience }),
@@ -282,6 +285,15 @@ export function forkedRecord(
       lines: b.lines.map(publicLine),
     })),
     libraries: story.libraries.map((v) => ({ ...v })),
+    // The versions its beats drew, which the copy keeps drawing.
+    ...(story.beats.some((b) => b.assets !== undefined)
+      ? {
+          assets: Object.assign(
+            {},
+            ...story.beats.map((b) => b.assets ?? {}),
+          ) as Record<string, AssetPin>,
+        }
+      : {}),
     eventsSeen: 0,
     edits: [],
     ...(story.title === undefined ? {} : { title: story.title }),
@@ -676,6 +688,10 @@ export function readPublicStory(value: unknown): PublicStory {
         }
       }
       const audience = b["audience"];
+      const pins = b["assets"];
+      if (pins !== undefined && !isAssetTable(pins)) {
+        fail(`${id}'s assets`);
+      }
       return {
         id,
         beat: objectOr(b["beat"], () =>
@@ -688,6 +704,7 @@ export function readPublicStory(value: unknown): PublicStory {
         ...(images === undefined
           ? {}
           : { images: images as NonNullable<BeatEntry["images"]> }),
+        ...(pins === undefined ? {} : { assets: pins as AssetTable }),
         ...(b["sources"] === undefined
           ? {}
           : {

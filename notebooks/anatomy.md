@@ -336,7 +336,7 @@ The skeleton's generator is now general. `scripts/systems.ts` runs a system at a
 - **A part's FMA id** comes from BodyParts3D's concept, or for an Atlas node from FMA's exact label in EBI's OLS, kept in the data directory's `fma-search.json` so a figure asks once.
 - **Specs are written formatted** (oxfmt), as the index already was.
 
-**The pipeline learned six things,** none of which changes an existing figure (lungs, liver, heart_inside, eye_inside and brain were redrawn byte for byte before the new figures were made):
+**The pipeline learned six things,** none of which changes an existing figure (lungs, liver, heart_inside, eye_inside and brain were redrawn byte for byte before the new figures were made; `eye_inside` was then redrawn with the zonule, a key added):
 - **An Atlas node's transform is applied.** The reader threw on any; the prostate's vas deferens carries translation, rotation and scale.
 - **Several Atlas models in one figure,** `glb` as a list, for one body's organs in its one frame.
 - **`half`,** a part's triangles on one side of the midline, for a mesh that spans both sides (the external ear).
@@ -356,13 +356,13 @@ The skeleton's generator is now general. `scripts/systems.ts` runs a system at a
   - the orbital gyrus is filed in no lobe; it is the frontal lobe's;
   - the superior temporal gyrus's two parts sit under an is-a class only; they are the temporal lobe's;
   - the parahippocampal gyrus is filed both ways; it is drawn with the limbic lobe (the cingulate gyrus's).
-- **The superior parietal lobule exists** (FJ1835/FJ1836). The entry of 2026-12-13 said it did not, and the brain figure had drawn its gap as white matter. With it, the parietal lobe is whole and `brain` no longer has a `white_matter` part: its key is gone.
+- **The superior parietal lobule exists** (FJ1835/FJ1836). The entry of 2026-12-13 said it did not, and the `brain` figure drew its place as white matter, labeled so. With it, the parietal lobe is whole, and the lobes' figure from the side has no `white_matter` part. Since figures became assets, a figure's next version keeps every key of the one it follows (notebooks/assets.md), so the corrected figure is an asset of its own, `brain_lobes`, and `brain` stands as it was, mislabeled where its white matter shows. Whether to retire it is the catalog's owner's call; the pipeline has no way yet to write a retired figure.
 - **The spinal cord is the Atlas's.** BodyParts3D holds only the top 36 mm of the cord's central canal. The Atlas's male cord comes by segment, C1 to S5, and its intervertebral disks are in the same frame; FMA names the segments "C5 segment" and so on (FMA71183).
 - **Nerves:** BodyParts3D holds only the orbit's, which are drawn with the eye.
 
 **Figures, each from one source:**
 - **BodyParts3D:**
-  - **`brain`, `brain_top`, `brain_base`:** by lobe, with the cerebellum and brainstem; from below, the optic nerves, chiasm and tracts, the pituitary, mammillary bodies and pons.
+  - **`brain_lobes`, `brain_top`, `brain_base`:** by lobe, with the cerebellum and brainstem; from below, the optic nerves, chiasm and tracts, the pituitary, mammillary bodies and pons.
   - **`brain_inside`:** cut on the midline, the right half seen from the left, with 27 parts.
   - **`brain_deep`, `brain_deep_top`:** the caudate, putamen, thalamus, hippocampus and amygdala, each its own color as textbooks draw them, with the brainstem.
   - **`ventricles`, `ventricles_top`, `ventricles_front`:** the fluid spaces and the choroid plexus.
@@ -402,7 +402,9 @@ The skeleton's generator is now general. `scripts/systems.ts` runs a system at a
   - the check ligaments, behind the muscles;
   - the pupil, a hole the iris draws.
 
-**Vetted:** each figure was drawn through the real component in both themes, with eight to fourteen labels, and looked at; the lint was clean on every one. A test checks the left eye from the front has its tear gland outward and its optic disc toward the nose, and a brain from the left its front on the viewer's left. Sheets: the scratchpad's `systems-b/nervous_{dark,light}.png` and `eye_{dark,light}.png`.
+**Vetted:** each figure was drawn through the real component in both themes, with eight to fourteen labels, and looked at; the lint was clean on every one. A test checks the left eye from the front has its tear gland outward and its optic disc toward the nose, and a brain from the left its front on the viewer's left.
+
+**As assets** (after merging `integrate-240`): the generator writes each figure through `writeFigure`, filed under its system's regions and systems (the brain and eye under "head"; the cord under "neck" and "back"; the brain's figures "nervous", the eye's "sensory" and "nervous", the visual pathway both). `--checked`, run after the vetting above, records the check on the figures drawn, so all 20 stand as checked; a spec keeps its check across a redraw, as the skeleton's do. Sheets: the scratchpad's `systems-b/nervous_{dark,light}.png` and `eye_{dark,light}.png`.
 
 **Size:**
 - **The brain and cord:** 98 KB of figures and 50 KB of specs.

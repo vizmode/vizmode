@@ -34,6 +34,8 @@ import {
   registerTools,
   registerViewTools,
 } from "@vizmode/core/hosted";
+import { parseAssetFile } from "@vizmode/scene/catalog";
+import * as CatalogOps from "../catalog/catalog-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import { videoElsewhere } from "../export/export-ops.ts";
 import type { StoredPage } from "../export/export-r2.ts";
@@ -533,9 +535,15 @@ async function shell(env: Env, sandbox: boolean): Promise<string> {
  * One of the viewer's chunks, its fonts or MathJax, for the view
  * through scene_view_chunk: a static asset of this Worker's, beside the
  * shell (scripts/build.ts), of this build only; the site keeps those of
- * earlier builds, which a view reaches there. Null for one not here.
+ * earlier builds, which a view reaches there. Or an asset of the
+ * catalog a story draws, from R2. Null for one not here.
  */
 async function viewerChunk(env: Env, file: string): Promise<Uint8Array | null> {
+  if (parseAssetFile(file) !== undefined) {
+    // An asset a story draws, from the catalog (catalog-ops.ts).
+    const bytes = await CatalogOps.objectOf(env, file);
+    return bytes === null ? null : new Uint8Array(bytes);
+  }
   if (!CHUNK_FILE.test(file)) {
     return null;
   }

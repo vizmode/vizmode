@@ -6,6 +6,7 @@
     "hra-spinal-cord-male/3d-vh-m-spinal-cord.glb",
     "hra-intervertebral-disk-male/3d-vh-m-intervertebral-disk.glb"
   ],
+  "regions": ["neck", "back"],
   "clip": {
     "parts": [
       "c1_segment",
@@ -391,6 +392,14 @@
       "system": "cartilage",
       "nodes": ["VH_M_intervertebral_disk_of_first_lumbar_vertebra"],
       "fma": ["FMA16033"]
+    }
+  ],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]
 }

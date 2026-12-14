@@ -30,6 +30,7 @@ import {
   narrated,
   recordNarration,
   replay,
+  OWN_TABLES,
   rowsOf,
   seed,
 } from "./narration.ts";
@@ -535,12 +536,7 @@ void suite(
         assert.equal(named.isError, true);
         assert.match(named.text, /no explainer of yours is named/);
         assert.deepEqual(
-          await rowsOf(
-            s,
-            "StoryDomain",
-            empty,
-            "SELECT name FROM sqlite_master WHERE type = 'table'",
-          ),
+          await rowsOf(s, "StoryDomain", empty, OWN_TABLES),
           [],
           "its storage is gone",
         );
@@ -638,12 +634,7 @@ void suite(
         assert.ok(!ids.includes(draft), "the draft is gone");
         assert.ok(ids.includes(committed), "what showed a beat stays");
         assert.deepEqual(
-          await rowsOf(
-            s,
-            "StoryDomain",
-            draft,
-            "SELECT name FROM sqlite_master WHERE type = 'table'",
-          ),
+          await rowsOf(s, "StoryDomain", draft, OWN_TABLES),
           [],
           "its storage is gone",
         );

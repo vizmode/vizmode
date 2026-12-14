@@ -317,10 +317,14 @@ function brainFigures(b: Brain): Figure[] {
       lobes(b, s, lr(s), lrName(s), which),
     );
   const figures: Figure[] = [];
-  // The left hemisphere from its side, by lobe: the keys the first brain
-  // figure gave, kept.
+  // The left hemisphere from its side, by lobe. The first figure of it,
+  // "brain", drew the superior parietal lobule's place as white matter,
+  // as the lobule was missed; the lobe is whole here, so the figure has
+  // no white_matter part, and a figure's next version keeps every key of
+  // the one it follows. So it is an asset of its own, and "brain" stands
+  // as it was.
   figures.push({
-    name: "brain",
+    name: "brain_lobes",
     spec: spec(
       "The brain from the left side, by lobe",
       "left",
@@ -575,6 +579,7 @@ function brainFigures(b: Brain): Figure[] {
           ),
         ),
       ],
+      { systems: ["nervous", "sensory"] },
     ),
   });
   return figures;
@@ -659,6 +664,7 @@ async function cordFigures(
         view,
         height: 2000,
         glb: [CORD, DISKS],
+        regions: ["neck", "back"],
         clip: { parts: parts.map((p) => p.key), margin: 10 },
         parts: [...parts, ...diskParts],
       },
@@ -670,6 +676,8 @@ async function cordFigures(
 export const SYSTEM: System = {
   name: "nervous",
   title: "The brain, spinal cord and nerves",
+  regions: ["head"],
+  systems: ["nervous"],
   census(ctx) {
     return [
       ...structuresUnder(ctx, ROOTS),

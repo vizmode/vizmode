@@ -126,6 +126,8 @@ const CALLS = new Set([
   "neighbors",
   "image",
   "imageNames",
+  "asset",
+  "assetNames",
 ]);
 
 /**

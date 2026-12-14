@@ -233,5 +233,14 @@
       "system": "bone",
       "concepts": ["{side} first metacarpal bone"]
     }
+  ],
+  "regions": ["upper limb"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
   ]
 }
