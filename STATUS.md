@@ -236,11 +236,11 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 - **Moves:** the maintainer moves a published story or series with `review shelve <id> <category> (--dry-run | --yes)`, at once and without review.
 - **Search:** the index rewrites itself when the labels change.
 
-**Docs, 2026-12-13** (notebooks/hosting.md): /docs is a small site, linked from the header.
+**Docs, 2026-12-13, live since 5252b9e0** (notebooks/hosting.md): /docs is a small site, linked from the header.
 - **Using VizMode** comes first: Start here (a question is enough, three prompts above the stories they make), What to ask for, Stories and series, Sharing and publishing, Narration.
 - **Reference** follows: Connecting and sign-in, Tools, Your data, Troubleshooting.
 - **Old links:** `/docs#…` anchors land on their new pages.
-- **Deploy:** 70cbcb72's CI failed on format and the design-system test (a hand-built `<details>` menu); 023b3c4b lists the pages after the article on a phone instead. Its E2E run then found the static pages' one CSP line past Cloudflare's 2,000 characters, so the static CSP now has a rule per page with scripts of its own, and the build fails past Cloudflare's limits (notebooks/hosting.md).
+- **Deploy:** two CI failures on the way were real and fixed: a hand-built `<details>` menu, and the static pages' one CSP line past Cloudflare's 2,000 characters, now a rule per page with scripts of its own (notebooks/hosting.md). 5252b9e0 went out with CI green and one E2E job red: the local narration test, which nothing in the diff reaches and which passes locally (#239).
 
 **From the knee series' report** (notebooks/authoring.md): scene_frame draws a draft that names its beat, and a sweep keeps its region; scene_series gives a hosted series' link; issues #219 to #230.
 
