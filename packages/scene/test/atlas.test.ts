@@ -4,16 +4,19 @@ import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import type { FigureSpec } from "../scripts/anatomy.ts";
 import { encode, sideOf, toTriangle } from "../scripts/anatomy.ts";
+import { versionOf } from "../scripts/figure-asset.ts";
 import type { Figure } from "../src/atlas.ts";
+import { Anatomy, decodeLoop, figureOf } from "../src/atlas.ts";
+import type { AssetTable } from "../src/catalog.ts";
 import {
-  Anatomy,
-  FIGURES,
-  FIGURE_NAMES,
-  decodeLoop,
-  anatomyCredits,
-  figureOf,
-  setFigureLoader,
-} from "../src/atlas.ts";
+  LEGACY_PINS,
+  assetCredits,
+  assetProblems,
+  encodeAsset,
+  pinOf,
+} from "../src/catalog.ts";
+import { setAssetLoader } from "../src/catalog-load.ts";
+import type { RenderContext } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import { transformBox } from "../src/geometry.ts";
 import { pathBounds } from "../src/path.ts";
@@ -25,21 +28,56 @@ import { STANDARD_COMPONENTS } from "../src/std.ts";
 const shaper = await testShaper();
 
 const DIR = new URL("../anatomy/figures/", import.meta.url);
+const KEPT = new URL("../anatomy/kept/", import.meta.url);
 
-function read(name: string): Figure {
+/** A figure's file, as the repository holds its newest version. */
+function file(name: string): Figure {
   return JSON.parse(
     fs.readFileSync(new URL(`${name}.json`, DIR), "utf8"),
   ) as Figure;
 }
 
-function draw(props: Record<string, unknown>): Frame {
+/** Versions a test made, by name and version. */
+const made = new Map<string, Figure>();
+
+/** An asset's version, from the repository or as a test made it. */
+function read(name: string, version: string): Figure | undefined {
+  const own = made.get(`${name}@${version}`);
+  if (own !== undefined) {
+    return own;
+  }
+  for (const url of [
+    new URL(`${name}.json`, DIR),
+    new URL(`${name}/${version}.json`, KEPT),
+  ]) {
+    if (fs.existsSync(url)) {
+      const text = fs.readFileSync(url, "utf8");
+      if (versionOf(text) === version) {
+        return JSON.parse(text) as Figure;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The figure a story made before pins draws. */
+function legacy(name: string): Figure {
+  return read(name, LEGACY_PINS[name]!.version)!;
+}
+
+function draw(props: Record<string, unknown>, assets?: AssetTable): Frame {
   const scene: Scene = {
     name: "t",
     nodes: [{ id: "h", use: "Anatomy", props }],
     params: {},
     camera: {},
   };
-  return evaluateScene(scene, STANDARD_COMPONENTS, shaper);
+  return evaluateScene(
+    scene,
+    STANDARD_COMPONENTS,
+    shaper,
+    assets === undefined ? {} : { assets },
+  );
 }
 
 function errors(f: Frame): string[] {
@@ -51,42 +89,59 @@ function part(f: Frame, key: string): Mark[] {
   return f.marks.filter((m) => m.key.startsWith(`h/${key}/`));
 }
 
+/** A context that knows the story's pins, as a frame's does. */
+function context(assets?: AssetTable): RenderContext {
+  return {
+    asset: (n: string) => pinOf(assets, n),
+    assetNames: () => Object.keys(LEGACY_PINS),
+  } as unknown as RenderContext;
+}
+
 void suite("anatomy figures", () => {
-  void test("the index names every figure on disk, with its parts", () => {
+  void test("every figure is an asset that keeps the contract, its sides with the same parts", () => {
     const files = fs
       .readdirSync(DIR)
       .filter((f) => f.endsWith(".json"))
       .map((f) => f.replace(/\.json$/, ""))
       .sort();
-    assert.deepEqual([...FIGURE_NAMES].sort(), files);
+    assert.ok(files.length >= 15);
     for (const name of files) {
-      const fig = read(name);
-      const entry = FIGURES[name]!;
+      const text = fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
+      const fig = JSON.parse(text) as Figure;
+      assert.deepEqual(assetProblems(fig), [], name);
       assert.equal(fig.name, name);
-      assert.equal(entry.width, fig.width);
-      assert.equal(entry.height, fig.height);
-      assert.deepEqual(
-        entry.parts.map((p) => p.key),
-        fig.parts.map((p) => p.key),
-      );
-      for (const p of fig.parts) {
-        assert.ok(p.d.length > 0, `${name}.${p.key} has an outline`);
+      assert.equal(fig.family, "anatomy");
+      // Its bytes are as hosts store them, so its version is theirs.
+      assert.equal(encodeAsset(fig), text, `${name} is stored as encoded`);
+      const keys = fig.parts.map((p) => p.key);
+      for (const side of [fig.body, fig.body.left]) {
+        if (side === undefined) {
+          continue;
+        }
+        for (const p of side.parts) {
+          assert.ok(keys.includes(p.key), `${name}.${p.key} is in the head`);
+          assert.ok(p.d.length > 0, `${name}.${p.key} has an outline`);
+        }
       }
-      // A figure drawn for each side has the same parts on both.
-      assert.deepEqual(
-        entry.left,
-        fig.left && {
-          width: fig.left.width,
-          height: fig.left.height,
-        },
-      );
-      if (fig.left !== undefined) {
+      if (fig.body.left !== undefined) {
+        assert.deepEqual(fig.sides, ["right", "left"]);
         assert.deepEqual(
-          fig.left.parts.map((p) => p.key),
-          fig.parts.map((p) => p.key),
+          fig.body.left.parts.map((p) => p.key),
+          fig.body.parts.map((p) => p.key),
           name,
         );
       }
+    }
+  });
+
+  void test("every pin a story made before pins draws with is a version the repository holds", () => {
+    for (const [name, pin] of Object.entries(LEGACY_PINS)) {
+      const fig = read(name, pin.version);
+      assert.ok(fig !== undefined, `${name} at ${pin.version}`);
+      assert.deepEqual(
+        pin.sources,
+        fig.sources.map((x) => x.id),
+      );
     }
   });
 
@@ -101,10 +156,10 @@ void suite("anatomy figures", () => {
   });
 
   void test("a figure is drawn as keyed parts, each a fill and an outline", () => {
-    setFigureLoader(read);
+    setAssetLoader(read);
     const f = draw({ figure: "heart" });
     assert.deepEqual(errors(f), []);
-    for (const p of FIGURES.heart!.parts) {
+    for (const p of file("heart").parts) {
       const keys = part(f, p.key).map((m) => m.key.split("/").at(-1));
       assert.ok(keys.includes("fill"), `${p.key} has its fill`);
       assert.ok(keys.includes("outline"), `${p.key} has its outline`);
@@ -112,7 +167,7 @@ void suite("anatomy figures", () => {
   });
 
   void test("highlight fades the other parts, and hide leaves parts out", () => {
-    setFigureLoader(read);
+    setAssetLoader(read);
     const fill = (f: Frame, key: string) =>
       part(f, key).find((m) => m.key.endsWith("/fill"))!.fill;
     const plain = draw({ figure: "heart" });
@@ -124,7 +179,7 @@ void suite("anatomy figures", () => {
   });
 
   void test("a part the figure lacks is refused with the parts it has", () => {
-    setFigureLoader(read);
+    setAssetLoader(read);
     const [e] = errors(draw({ figure: "heart", highlight: ["aortta"] }));
     assert.match(e!, /heart has no part "aortta"/);
     assert.match(e!, /did you mean "aorta"/);
@@ -132,7 +187,7 @@ void suite("anatomy figures", () => {
   });
 
   void test("a part a figure of many parts lacks is answered with the parts like it", () => {
-    setFigureLoader(read);
+    setAssetLoader(read);
     let [e] = errors(draw({ figure: "skeleton", hide: ["right_femr"] }));
     assert.match(e!, /skeleton has no part "right_femr"/);
     assert.match(e!, /did you mean "right_femur"/);
@@ -148,16 +203,47 @@ void suite("anatomy figures", () => {
     assert.ok(e!.length < 600, `${e!.length}`);
   });
 
-  void test("a figure there is none of is refused with the figures there are", () => {
-    setFigureLoader(read);
+  void test("a figure there is none of is refused, with a near name and the search", () => {
+    setAssetLoader(read);
     const [e] = errors(draw({ figure: "hart" }));
     assert.match(e!, /no figure is named "hart"/);
-    assert.match(e!, /the figures are [a-z_, ]*\bheart\b/);
+    assert.match(e!, /did you mean "heart"/);
+    assert.match(e!, /scene_library \{"assets": "hart"\} finds figures/);
+  });
+
+  void test("a story draws the version it pinned, and one made before pins the migration's", () => {
+    setAssetLoader(read);
+    // A later version of the knee, without its fibula.
+    const knee = file("knee");
+    const later: Figure = {
+      ...knee,
+      body: {
+        ...knee.body,
+        parts: knee.body.parts.filter((p) => p.key !== "fibula"),
+      },
+    };
+    const version = versionOf(encodeAsset(later));
+    made.set(`knee@${version}`, later);
+    const pinned = { knee: { version, sources: ["bodyparts3d"] } };
+    const before = draw({ figure: "knee", size: 3.3 });
+    assert.ok(part(before, "fibula").length > 0, "the migration's knee");
+    const after = draw({ figure: "knee", size: 3.3 }, pinned);
+    assert.deepEqual(errors(after), []);
+    assert.equal(part(after, "fibula").length, 0, "the pinned knee");
+    assert.ok(part(after, "tibia").length > 0);
+    // A version no host has is said, never drawn as another.
+    const [e] = errors(
+      draw(
+        { figure: "knee", size: 3.3 },
+        { knee: { version: "0123456789abcdef", sources: [] } },
+      ),
+    );
+    assert.match(e!, /the figure "knee" could not be found/);
   });
 
   void test("the picture waits while a figure comes, then draws it", async () => {
     let arrive!: (f: Figure) => void;
-    setFigureLoader(
+    setAssetLoader(
       () =>
         new Promise<Figure>((done) => {
           arrive = done;
@@ -167,8 +253,11 @@ void suite("anatomy figures", () => {
     // their props, so the same props would give an earlier picture.
     const waiting = draw({ figure: "heart", size: 5.5 });
     assert.ok(waiting.pending !== undefined, "it waits");
-    assert.throws(() => figureOf("heart"), /waiting for the figure "heart"/);
-    arrive(read("heart"));
+    assert.throws(
+      () => figureOf("heart", context()),
+      /waiting for the figure "heart"/,
+    );
+    arrive(legacy("heart"));
     await waiting.pending;
     const drawn = draw({ figure: "heart", size: 5.5 });
     assert.deepEqual(errors(drawn), []);
@@ -176,10 +265,13 @@ void suite("anatomy figures", () => {
   });
 
   void test("a figure that fails to come is said, in words", async () => {
-    setFigureLoader(() => Promise.reject(new Error("offline")));
+    setAssetLoader(() => Promise.reject(new Error("offline")));
     const waiting = draw({ figure: "heart", size: 4.5 });
     await waiting.pending;
-    assert.throws(() => figureOf("heart"), /could not be loaded: offline/);
+    assert.throws(
+      () => figureOf("heart", context()),
+      /could not be loaded: offline/,
+    );
     const [e] = errors(draw({ figure: "heart", size: 4.5 }));
     assert.match(e!, /the figure "heart" could not be loaded: offline/);
   });
@@ -187,12 +279,12 @@ void suite("anatomy figures", () => {
   void test("a figure that failed is asked for again at the next real need", async () => {
     let online = false;
     let asked = 0;
-    setFigureLoader(async (name) => {
+    setAssetLoader(async (name, version) => {
       asked += 1;
       if (!online) {
         throw new Error("offline");
       }
-      return read(name);
+      return read(name, version);
     });
     await draw({ figure: "heart", size: 3.5 }).pending;
     online = true;
@@ -206,7 +298,7 @@ void suite("anatomy figures", () => {
   });
 
   void test("a cutaway draws its cut faces, and every part in its own colors in every theme", () => {
-    setFigureLoader(read);
+    setAssetLoader(read);
     const f = draw({ figure: "heart_inside" });
     assert.deepEqual(errors(f), []);
     assert.ok(
@@ -220,7 +312,7 @@ void suite("anatomy figures", () => {
   });
 
   void test("a figure stands where at puts its middle", () => {
-    setFigureLoader(read);
+    setAssetLoader(read);
     const middle = (f: Frame) => {
       const info = f.marks.filter((m) => m.key.startsWith("h/"));
       let lo = Infinity;
@@ -237,25 +329,50 @@ void suite("anatomy figures", () => {
     assert.ok(Math.abs(there - here - 4) < 1e-6, `${here} → ${there}`);
   });
 
-  void test("a story owes a credit to each source its figures came from", () => {
-    const uses = (...figures: string[]) => [
+  void test("a story owes a credit to each source its figures came from, by their pins", () => {
+    const uses = (assets: AssetTable | undefined, ...figures: string[]) => [
       {
-        script: figures.map((figure, i) => ({
-          add: { id: `a${i}`, use: "Anatomy", props: { figure } },
-        })),
+        beat: {
+          script: figures.map((figure, i) => ({
+            add: { id: `a${i}`, use: "Anatomy", props: { figure } },
+          })),
+        },
+        ...(assets === undefined ? {} : { assets }),
       },
     ];
+    const ids = (e: Parameters<typeof assetCredits>[0]) =>
+      assetCredits(e).map(([id]) => id);
+    assert.deepEqual(ids(uses(undefined, "heart", "knee")), ["bodyparts3d"]);
+    assert.deepEqual(ids(uses(undefined, "heart", "lungs")), [
+      "bodyparts3d",
+      "hra",
+    ]);
+    assert.deepEqual(ids(uses(undefined, "nowhere")), []);
     assert.deepEqual(
-      anatomyCredits(uses("heart", "knee")).map(([id]) => id),
-      ["bodyparts3d"],
+      ids([{ beat: { script: [{ add: { id: "b", use: "Box" } }] } }]),
+      [],
     );
+    // A pin says what its version owes.
     assert.deepEqual(
-      anatomyCredits(uses("heart", "lungs")).map(([id]) => id),
-      ["bodyparts3d", "hra"],
+      ids(
+        uses(
+          { femur: { version: "0123456789abcdef", sources: ["hra"] } },
+          "femur",
+        ),
+      ),
+      ["hra"],
     );
-    assert.deepEqual(anatomyCredits(uses("nowhere")), []);
+    // A prop of that name on a story's own component owes nothing.
     assert.deepEqual(
-      anatomyCredits([{ script: [{ add: { id: "b", use: "Box" } }] }]),
+      ids([
+        {
+          beat: {
+            script: [
+              { add: { id: "m", use: "Mine", props: { figure: "heart" } } },
+            ],
+          },
+        },
+      ]),
       [],
     );
   });
@@ -273,9 +390,9 @@ void suite("anatomy figures", () => {
   };
 
   void test("the knee and the hip come in both sides, each the body's own", () => {
-    setFigureLoader(read);
+    setAssetLoader(read);
     for (const name of ["knee", "knee_side", "hip", "hip_side"]) {
-      assert.ok(FIGURES[name]!.left !== undefined, `${name} has a left`);
+      assert.ok(file(name).body.left !== undefined, `${name} has a left`);
     }
     // From the front, the fibula is on the outer side: the viewer's left
     // for the right knee, the viewer's right for the left.
@@ -299,7 +416,7 @@ void suite("anatomy figures", () => {
   });
 
   void test("the left is drawn from the left's own meshes, never the right's mirrored", () => {
-    const fig = read("knee");
+    const fig = file("knee").body;
     const mirrored = (loops: readonly string[], width: number) =>
       loops.map((enc) =>
         encode(
@@ -314,8 +431,10 @@ void suite("anatomy figures", () => {
   });
 
   void test("a node's side sets its box, and a figure of one side refuses one", () => {
-    setFigureLoader(read);
-    const entry = FIGURES.hip_side!;
+    setAssetLoader(read);
+    const entry = legacy("hip_side").body;
+    // The box is the figure's, once it has come.
+    assert.deepEqual(errors(draw({ figure: "hip_side", size: 4 })), []);
     const box = (side?: string) =>
       Anatomy.bounds!(
         {
@@ -324,7 +443,7 @@ void suite("anatomy figures", () => {
           at: [0, 0],
           ...(side === undefined ? {} : { side }),
         } as never,
-        {} as never,
+        context(),
       );
     const tall = (b: readonly number[]) => b[3]! - b[1]!;
     assert.ok(Math.abs(tall(box()) - (4 * entry.height) / entry.width) < 1e-9);
@@ -335,7 +454,7 @@ void suite("anatomy figures", () => {
     );
     const [e] = errors(draw({ figure: "heart", side: "left" }));
     assert.match(e!, /heart is drawn one way only, so it takes no side/);
-    assert.match(e!, /drawn for each side are .*\bhip\b.*\bknee\b/);
+    assert.match(e!, /scene_library \{"assets": "heart left"\}/);
   });
 
   void test("a spec drawn for each side names each side's meshes and its outer view", () => {

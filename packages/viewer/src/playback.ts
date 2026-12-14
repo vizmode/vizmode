@@ -23,12 +23,14 @@ import type {
   Vec,
 } from "@vizmode/scene";
 import {
+  assetNames,
   ease,
   integrandOf,
   isUnloaded,
   fadeNode,
   isClock,
   lerp,
+  preloadAsset,
   relaxOf,
   relaxed,
   timingFromAlignment,
@@ -640,6 +642,7 @@ export class Playback {
    * never loses a picture, so the tables only grow.
    */
   #pictures(entry: BeatEntry): void {
+    this.#assets(entry);
     if (entry.images === undefined) {
       return;
     }
@@ -656,6 +659,26 @@ export class Playback {
             `picture ${key} could not be loaded: ${err instanceof Error ? err.message : String(err)}`,
           ),
       );
+    }
+  }
+
+  /**
+   * Takes the versions of the assets a beat carries, as the anatomy
+   * figures, and starts fetching those it draws, so they come while
+   * the story loads rather than one by one as it plays. A story's pins
+   * only grow, or all change together (core's "newest"), so the latest
+   * table stands for every beat.
+   */
+  #assets(entry: BeatEntry): void {
+    if (entry.assets === undefined) {
+      return;
+    }
+    this.player.assets = { ...this.player.assets, ...entry.assets };
+    for (const name of assetNames(entry.beat)) {
+      const pin = entry.assets[name];
+      if (pin !== undefined) {
+        void preloadAsset(name, pin.version);
+      }
     }
   }
 

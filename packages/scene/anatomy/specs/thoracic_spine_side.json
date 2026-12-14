@@ -195,5 +195,14 @@
       "elements": ["FJ3211"],
       "fma": ["FMA13509"]
     }
+  ],
+  "regions": ["back", "thorax"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
   ]
 }

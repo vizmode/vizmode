@@ -766,6 +766,15 @@ export interface StoryService {
   ): Promise<Response | null>;
 
   /**
+   * An asset of the catalog, as the anatomy figures, by its file
+   * ("knee/0c2657e8715e4bbd.json"), or the catalog's index of them
+   * ("index.json"): the same for anyone, and read from R2. An asset
+   * version never changes, so it is kept for good; the index is kept a
+   * few minutes. Null for a file there is none of.
+   */
+  catalog(file: string): Promise<Response | null>;
+
+  /**
    * One page of the person's stories: the first, or the one after the
    * page whose `next` is `cursor`, an opaque string the service made.
    * Pages follow one another by the last story shown, never by

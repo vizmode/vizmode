@@ -33,6 +33,7 @@ import {
   narrated,
   recordNarration,
   replay,
+  OWN_TABLES,
   rowsOf,
   seed,
 } from "./narration.ts";
@@ -676,25 +677,13 @@ void suite(
         assert.equal(last.ok, false);
         // A moment later, the studio's alarm has finished it.
         const studioTables = async () =>
-          (
-            await rowsOf(
-              s,
-              "StudioDomain",
-              id,
-              "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
-            )
-          ).length;
+          (await rowsOf(s, "StudioDomain", id, OWN_TABLES)).length;
         for (let i = 0; i < 200 && (await studioTables()) > 0; i++) {
           await new Promise((r) => setTimeout(r, 50));
         }
         assert.equal(await studioTables(), 0, "the studio is empty");
         assert.deepEqual(
-          await rowsOf(
-            s,
-            "StoryDomain",
-            late,
-            "SELECT name FROM sqlite_master WHERE type = 'table'",
-          ),
+          await rowsOf(s, "StoryDomain", late, OWN_TABLES),
           [],
           "what was made late is gone",
         );

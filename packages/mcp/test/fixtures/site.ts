@@ -47,6 +47,7 @@ const STORY_METHODS = new Set([
   "asset",
   "revision",
   "revisionAsset",
+  "catalog",
   // The calls into Durable Objects counted (VIZMODE_COUNT_DO), for the
   // tests that show a visitor's reads reach none.
   "doCalls",

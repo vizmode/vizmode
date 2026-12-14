@@ -33,6 +33,7 @@ import {
   narrated,
   recordNarration,
   replay,
+  OWN_TABLES,
   rowsOf,
   seed,
 } from "./narration.ts";
@@ -376,12 +377,7 @@ void suite(
         "SELECT count(*) AS indexed FROM PublicationSearch",
       )) as [{ indexed: number }];
       assert.equal(indexed, wasIndexed - 1, "its row of the search index");
-      const tables = await rowsOf(
-        s,
-        "StoryDomain",
-        id,
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'",
-      );
+      const tables = await rowsOf(s, "StoryDomain", id, OWN_TABLES);
       assert.deepEqual(tables, [], "the story's storage is empty");
       assert.deepEqual(
         await rowsOf(

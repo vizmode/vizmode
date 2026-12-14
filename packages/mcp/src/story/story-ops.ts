@@ -45,6 +45,7 @@ import {
   CPU_MS,
   loaderTransport,
 } from "../engine/isolates.ts";
+import * as CatalogOps from "../catalog/catalog-ops.ts";
 import * as FeedbackSink from "../feedback/feedback-sink.ts";
 import { CHANGED } from "../freeze/freeze.ts";
 import * as FreezeOps from "../freeze/freeze-ops.ts";
@@ -272,6 +273,9 @@ export function hostOf(
     }),
     compiler: new IsolateCompiler(env.LOADER, undefined, CPU_MS.compiler),
     rasterizer: new IsolateRasterizer(env.LOADER),
+    // The assets a story finds and pins, as the anatomy figures: the
+    // catalog's index in the read model (catalog-ops.ts).
+    catalog: CatalogOps.catalogOf(env),
     engine: new RemoteEngine(
       loaderTransport(env.LOADER, context.entity.studioId, {
         cpuMs: CPU_MS.engine,

@@ -1,0 +1,263 @@
+# Assets
+
+The encyclopedia of visuals (PLAN.md, "The encyclopedia of visuals: a standing program"; issue #240): how VizMode holds assets by the tens of thousands, what each costs, and how a story finds and keeps the ones it draws. Anatomy's figures are the first family; notebooks/anatomy.md has how each was made.
+
+## 2026-12-14: what the figures cost today (steps 1 and 2, measured first)
+
+**What there is.** 15 figures, not the 13 the program's first step names: #228 added `hip` and `hip_side` and gave the knee's two figures a left side. 97 parts in all; 4 figures carry both sides in one file.
+
+**Their weight,** each figure's JSON as `anatomy/figures/` holds it, compressed at the best level:
+
+| figure | raw | gzip | brotli | parts |
+|---|---:|---:|---:|---:|
+| airways | 8,661 | 5,169 | 4,592 | 3 |
+| brain | 6,438 | 3,705 | 3,253 | 6 |
+| digestive | 12,156 | 6,965 | 6,099 | 10 |
+| eye_inside | 5,722 | 2,753 | 2,375 | 10 |
+| heart | 12,172 | 6,393 | 5,581 | 11 |
+| heart_inside | 10,069 | 5,631 | 4,975 | 8 |
+| hip (both sides) | 5,897 | 3,282 | 2,866 | 3 |
+| hip_side (both sides) | 5,874 | 3,127 | 2,712 | 3 |
+| kidneys | 6,106 | 3,469 | 3,062 | 10 |
+| knee (both sides) | 5,255 | 2,738 | 2,386 | 5 |
+| knee_side (both sides) | 5,694 | 2,997 | 2,614 | 5 |
+| leg | 5,231 | 3,013 | 2,676 | 7 |
+| liver | 2,173 | 1,187 | 1,065 | 5 |
+| lungs | 3,540 | 2,032 | 1,805 | 5 |
+| lungs_inside | 11,222 | 5,455 | 4,835 | 6 |
+| **all 15** | **106,210** | **57,916** | **50,896** | **97** |
+
+A figure averages 7.1 KB raw and 3.9 KB gzipped. So 10,000 figures would be about 70 MB raw and 39 MB gzipped: far too much for any bundle or package, and nothing for R2.
+
+**Decoding one** (JSON.parse and every loop's polyline decoded, Node, median of 9): 0.04 to 0.46 ms a figure, 1.9 ms for all 15, which hold 29,865 points. The machine's load average was about 300 while this ran (other worktrees' builds), so these are upper bounds. A figure's draw, with its loops cached, was 1.2 ms (notebooks/anatomy.md).
+
+**What a figure's chunk costs a story's load,** as the players load figures today (`chunks/loader.ts`):
+- one request per figure drawn, 1.2 to 7.0 KB gzipped, which a browser keeps for good since the chunk's name is its digest;
+- **asked for late:** a figure is fetched only when the first evaluation that draws it throws PendingError. So it comes after the player has booted, read the story, loaded the fonts and drawn once: one more round trip on the way to the first picture, in series with the fonts rather than beside them. The picture is then evaluated again.
+- **Not the story's own bytes:** the manifest maps a figure's name to the newest chunk of that name in the player's build. When #228 redrew the knee, every story already made with the knee began to draw the new one, with no word from its author.
+
+**What every player carries for the figures it may never draw.** The index (`FIGURES`, from `src/atlas-index.ts`) and the manifest's entries are compiled into the site's player, the in-chat view, the export template and the local window alike:
+- the `FIGURES` literal is 7,363 bytes minified (1,531 gzipped) for 15 figures;
+- the manifest's `atlas/<figure>` entries are 649 bytes;
+- so about 535 bytes raw, and about 105 gzipped, a figure.
+
+| figures | in every player, raw | gzipped | against the player (2.79 MB, 934 KB gzipped) |
+|---:|---:|---:|---:|
+| 15 | 8 KB | 1.6 KB | 0.2% |
+| 1,000 | 535 KB | 105 KB | 11% |
+| 10,000 | 5.3 MB | 1.05 MB | 112% |
+
+**How the source grows.** `atlas-index.ts` is 13,501 characters of formatted TypeScript for 15 figures. As JSON it is 144 characters a figure plus 63 a part. The scene package compiles it, so `core` (story.ts, guides.ts), every player and the Worker's engine carry it. Every new figure is a commit to the index and a rebuild of every player.
+
+**What listing costs the model.** The anatomy guide (`scene_guide {"topic": "diagrams/anatomy"}`) answers with 5,438 characters, of which its figure list is 2,411: 161 characters a figure, 79 for its name and title and 12.6 for each part's key.
+
+| figures | the list | against GUIDE_ANSWER_BUDGET (25,000) | tokens, about |
+|---:|---:|---:|---:|
+| 15 | 2,411 | 10% | 690 |
+| about 136 | 22,000 | the guide passes its budget | 6,300 |
+| 1,000 | 160,700 | 6.4 times | 46,000 |
+| 10,000 | 1,607,000 | 64 times | 460,000 |
+
+The full skeleton alone (step 3), some 200 bones with whole-skeleton figures, passes the budget. Claude Code keeps a tool result over about 50,000 characters out of the model's context, so past about 300 figures the guide could not be read at all.
+- **The manual** (`MANUAL_BUDGET`, 45,000) is 30,119 characters. It doesn't list figures. Its index line for anatomy is 685 characters, though: a hand-written roll of what the figures cover, which grows with every subject.
+
+**A defect found on the way:** the local window that follows a session in Claude Code sets no figure loader (`viewer/src/main.ts`). Its bundle carries "this host draws no anatomy figures" and no figure chunk names, so any story that draws anatomy fails to draw there. Only the in-chat view, the site's player, exports and the engine's frames had figures.
+
+## 2026-12-14: the design, as built
+
+Each decision in the brief held against the numbers above; the measurements chose some of the details.
+
+**The contract** (`packages/scene/src/catalog.ts`). An asset is one JSON object, `format: 1`, with a head and a body:
+- the head holds:
+  - `name`, `family` ("anatomy") and `kind` ("figure"), and a `title`;
+  - `views`; `sides` where it is drawn for each; `regions` and `systems` for search;
+  - `parts`, each with a stable `key`, a plain `name`, a `system`, and its source `terms` (`{"fma": [...]}`, both sides' concepts for a figure drawn for each);
+  - `anchors` (none yet); `sources`, each with its license and credit; `provenance` (`made: {by, at}`, `checked: [{by, at, how}]`); `standing` ("draft", "checked" or "retired"); and `follows`, the version a redrawn one replaces;
+- the `body` is the family's own: a figure's drawing as it was, each part's loops by key, and the left's drawing beside the right's.
+
+`assetProblems` checks the contract. `encodeAsset` writes it in a fixed key order on one line, so a version is exactly its bytes.
+
+**Versions.** A version is the first 16 hex digits of the SHA-256 of the object's bytes, as the player's chunks are named. An object is immutable and served at `/catalog/<name>/<version>.json`.
+
+**Pins.** A story keeps the version of each asset it draws, `SessionRecord.assets`, by name, and every beat carries the table as it stood when that beat committed, `BeatEntry.assets`, as it carries its pictures.
+- The first time a submission names an asset the story has no pin for, the session resolves it (`#takeAssets`). It takes the catalog's current version (`Host.catalog.resolve`) or, with no catalog, the one this build ships.
+- A name the story's committed beats drew before pins keeps the version they drew.
+- After that the pin stands. A new version in the catalog changes no story until it is told to take it: `{"story": {"assets": "newest"}}` checks the call with the newest version of everything the story draws and, on commit, restamps every beat, as a change of audience does.
+- A call is checked and drawn with pins of its own; the story takes them only in the commit (see the fix below). A draft keeps the versions it was checked with, and its commit takes them.
+- Every engine job carries the table (`assets` beside `images`). The evaluator draws `pinOf(table, name)`, and the memo and the stills cache key on it.
+
+**Stories made before pins** draw what they drew. `scene/src/catalog-legacy.ts`, `LEGACY_PINS`, names the version each figure had when figures became assets. The migration writes it and only ever adds to it. A beat with no table, or a name its table lacks, draws that version.
+- A pin whose version is later redrawn must stay drawable. `scripts/migrate-figures.ts`'s `keepPinned` writes such a version into `anatomy/kept/<name>/<version>.json` from git's history of the figure.
+- The publish script publishes `kept/` as non-current versions.
+
+**Parts keep their keys.** A story names parts by key, and "newest" restamps beats that name them. So the publish refuses a new current version that drops a key of the one it follows, naming the key: a part that goes makes a new asset.
+
+**Credit** stays per asset and per source. A pin carries its version's source ids, and `assetCredits(entries)` gives the sources a story owes by its pins, never by a list compiled into the build. The viewer's sources and every export read it.
+- An id must be one `SOURCES` knows, and the contract check holds an asset's sources to `SOURCES`' entries. So a new source is a change to `scene` first, then its assets.
+
+**Loading.** Each host says once how an asset version reaches it (`setAssetLoader`, `scene/src/catalog-load.ts`). A version asked for before it has come makes the picture wait (PendingError); one that failed is asked again at the next real need, as fonts are. Nothing of the library is in any bundle; `FIGURES` and `atlas-index.ts` are gone.
+
+| where | how a version comes |
+|---|---|
+| the site's player, a view framed by the site | the page around the frame fetches `/catalog/…` (`relay.ts`'s `chunkPath`), checked against the digest in its name |
+| the view in Claude | from the site, or through the hidden `scene_view_chunk`, which takes an asset's file too (`VIEW_FILE`) |
+| the local window | `/catalog/…` from the local server: the defect above, fixed |
+| an exported page | inlined in the page's data by file, `assets["knee/<version>.json"]`; the page reaches nothing |
+| the local engine | the seed and the cache on disk; its process may now read `$VIZMODE_HOME/catalog/objects` and nothing else new |
+| the hosted engine and exporter | R2, through the binding they already get fonts by (`FONTS.asset`) |
+
+Playback merges each beat's table into the player and starts fetching each pinned version its beat draws as the story loads, beside the fonts rather than after the first picture. A name in the table that no beat draws is never fetched (`viewer/test/assets.test.ts`).
+
+**The figures' files** (`scene/anatomy/figures/*.json`) are now the objects themselves. They are both the seed every local install draws offline and the publish script's input.
+- `scripts/anatomy.ts` writes the contract directly, keeps a figure's `made` when a redraw leaves its body the same, and sets `follows` when it does not.
+- Specs gained `regions`, `systems` and `checked`.
+- `scripts/migrate-figures.ts` converts any figure still in the old format, using its spec and its file's last commit date as `made`. It works over whatever `anatomy/figures/` holds and whatever `atlas-index.ts` registered, then deletes the index. It is idempotent: run again after the skeleton's figures merge, it converts those and leaves the rest.
+
+**Search, not listing.** `core/src/catalog.ts` holds the index's schema (`CATALOG_SCHEMA`), its writes (`publishStatements`) and its search (`searchCatalog`), one SQL for D1 and node:sqlite alike.
+- The index has three tables:
+  - `CatalogAsset`: an asset's current version and its entry, as JSON;
+  - `CatalogVersion`: every version published, kept for good;
+  - `CatalogSearch`: a contentless FTS5 table over name, title, parts, places and terms, porter-stemmed, with prefixes 2 and 3, as the gallery's is.
+- A query is read for its words, a side and a view ("side", "lateral" and "profile" are the lateral view; "inside", "cutaway" and "section" a section), with stopwords dropped. Plain words for regions and systems are added: leg to lower limb, chest to thorax, bones to skeletal.
+- FTS5 finds up to 200 candidates. `scoreOf` ranks them by how many of the query's words each has and in which column (name 6, title 5, parts 4, places 3, terms 3). It adds the side and view asked for, a bonus for the exact name, and a small penalty for a draft, and retired assets never come back.
+- `scene_library {"assets": "…"}` answers with up to 5 candidates (at most 12), each with its name, title, views, sides and parts. Parts are capped at 24 unless the query names the asset exactly.
+- The anatomy guide no longer lists figures: it says how to search and names ten to start from. Its `when` line in the manual is a fixed statement of coverage, so neither grows with the catalog.
+
+**Hosted** (`packages/mcp/src/catalog/`). Objects live in the media bucket under `catalog/`, and the index in the read model, `vizmode-reads`.
+- No Durable Object is in the read path:
+  - a session resolves and searches in D1 (`catalogOf(env)`, the StoryDomain host's `catalog`);
+  - the engine reads R2 through its binding;
+  - the site serves `/catalog/<name>/<version>.json` (immutable, any origin) and `/catalog/index.json` (5 minutes) through `SiteRpc.catalog`, from R2.
+- The writer is the publish script, `packages/mcp/scripts/catalog.ts`:
+  - it applies the schema;
+  - it checks every file against the contract and the key rule, with nothing written if any is refused;
+  - it uploads each version not yet in R2, writes the rows and the search words, and writes `catalog/index.json`;
+  - it only adds, can be run again, and a run broken off part way is put right by the next, which rewrites any entry whose words are not indexed.
+- The deploy runs it before it deploys the Workers, and checks it in memory in a dry run, which CI runs on every push. `scripts/dev.ts` publishes into wrangler's local state.
+
+**Local.** `host-local/src/catalog.ts`'s `LocalCatalog` uses the same contract and the same SQL.
+- Its index is the seed's figures with the site's index over them, `<site>/catalog/index.json`, kept for a day in `$VIZMODE_HOME/catalog/index.json`, in SQLite kept on disk (see the startup entry below).
+- Objects come from the seed, then the cache `$VIZMODE_HOME/catalog/objects/<name>/<version>.json`, then the site, checked against the digest and the contract before they are kept.
+- `resolve` fetches each version it pins into the cache, and a copied story fetches its pins (`forkInto`), so the engine's process, which never reaches the network, finds them on disk.
+- Only `vizmode serve` and the CLI make a catalog that reaches the site (`catalogFromEnv`, VIZMODE_SITE as scene_new uses it). `localHost` without one gets the seed's alone, so no test reaches the network. A site out of reach leaves the seed and the cache: it works offline.
+
+## 2026-12-14: what it measures now
+
+**Drawing is unchanged.** Fourteen frames of three stories that draw all 15 figures were drawn before any change, from records committed then:
+- the heart and its cutaway with highlight, hide, colors and Callouts; the chest; the joints, left and right, from the front and the side;
+- at the end, at a step and at a word, in both themes.
+
+Drawn again from the same records after the change, all 14 PNGs are byte-identical (`cmp`). A new story committed after it pins `knee` at `0c2657e8715e4bbd`, the version `LEGACY_PINS` names, in its record and on its beat.
+
+**Search finds the right figures** (`core/test/catalog.test.ts`, over today's 15):
+
+| query | first |
+|---|---|
+| left femur side view | knee_side and hip_side, then hip and knee |
+| heart chambers, heart valves | heart_inside |
+| knee from the side | knee_side |
+| kneecap | knee (and knee_side) |
+| bronchi | airways |
+| lungs inside | lungs_inside |
+| gallbladder | digestive |
+| frontal lobe | brain |
+| retina | eye_inside |
+| FMA24474 (right femur) | the five figures with it |
+
+**Search at scale,** over synthetic entries built from BodyParts3D's part-of lists (each parent concept a figure, its children its parts, in four views), in node:sqlite on this computer. The load average was about 340 while this ran, so the times are upper bounds.
+
+| assets | index built | index on disk | median query | slowest query | longest answer | index.json raw | gzip |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 15 | 10 ms | 64 KB | 0.2 ms | 2 ms | 1,084 chars | 11 KB | 1.6 KB |
+| 1,000 | 1.8 s | 1.4 MB | 3.3 ms | 398 ms | 1,470 chars | 583 KB | 57 KB |
+| 10,000 | 22 s | 13 MB | 11 ms | 600–700 ms | 2,382 chars | 5.8 MB | 567 KB |
+
+- The answer stays near 1 to 2.4 thousand characters whatever the count, against the listing's 160,700 at 1,000 and 1.6 million at 10,000.
+- The slow queries are those whose words match thousands of entries ("bones of the hand", "cranial nerves"): FTS5 orders every match by bm25 before the 200 candidates are ranked. It is within a tool call's time, and D1's own index does the same work at the edge.
+- The local index was built in memory once a process, 22 s at 10,000 on this loaded machine. It is now kept on disk; the entry below has what that saves.
+- The players carry nothing per asset now: the 535 bytes a figure of every player's bundle are gone.
+
+**What the hosted deploy needs.** Nothing to create:
+- the objects go in the existing R2 bucket `vizmode-media` under `catalog/`;
+- the tables go in the existing D1 database `vizmode-reads`, made by the publish script itself the first time it runs (CREATE … IF NOT EXISTS);
+- the deploy runs the publish before the Workers. To publish without a deploy: `node packages/mcp/scripts/catalog.ts publish --production`.
+
+The program's next figures, the skeleton's (step 3), merge in today's format. After they merge, run `node packages/scene/scripts/migrate-figures.ts`: it converts them, pins them in `LEGACY_PINS` (no story draws them yet, so that only names their first version), and deletes the `atlas-index.ts` their branch brings back.
+
+## 2026-12-14: a refused call changes no pins
+
+**The defect:** a call with `{"story": {"assets": "newest"}}` that was refused left the newest versions held (`#repin`) until the next call. In between, every picture, readout and view of the story drew the newest versions it had not taken. A refused beat that named a figure for the first time was worse: `#pinAssets` wrote the pin into the record before the beat was checked, so it stayed for good. A draft did the same. Both broke the rule that a beat commits whole or is rejected.
+
+**Reproduced first** (`host-local/test/pins.test.ts`, against a fixture catalog and a redrawn knee in the run's cache). All three tests failed before the fix:
+- a refused "newest" call leaves the pins, the stored record and every beat's table as they were;
+- a refused beat pins nothing it named;
+- a draft pins nothing until it commits.
+
+**The fix:**
+- The pins a call is checked with are the call's own (`#asked`). Every turn that can check or draw a beat (submit, draft, the `#inTurn` work behind frames, films and sheets of a draft) starts and ends without them (`#call`).
+- The story takes them in the commit itself (`#takeAsked`, in `#submit` and `#commitSet`), after `#kept`. So a save that fails puts them back (`#restore`), and `{"undo": true}` takes them back with the change set.
+- **Drafts keep their own:** a draft keeps the versions it pinned (`Draft.assets`), and its commit, a revision and a picture of it draw those versions, even if the catalog has moved on. A draft stands for what it showed. The third test checks this.
+
+## 2026-12-14: the local index on disk
+
+**What a start cost before:** a first search built the whole index in memory. That is per process, every time: every `vizmode serve`, CLI call and engine start. The site's index was a fixture kept fresh in the catalog's folder, and the seed's 15 figures were added on top. Times are the first search after `new LocalCatalog`, so they include the build, on a machine at load average 250.
+
+| site entries | first search, before | cold build, after | warm start, after |
+|---:|---:|---:|---:|
+| 0 (seed only) | 58 to 437 ms | 108 ms | 63 to 103 ms |
+| 1,000 | 1.3 to 1.4 s | 1.2 s | 19 to 171 ms |
+| 10,000 | 12.6 to 13.9 s | 6.8 s | 230 to 394 ms |
+
+**After:**
+- The index is `index-<key>.sqlite` in the catalog's folder (`$VIZMODE_HOME/catalog`; with no folder given, the seed-only catalog of tests and fallbacks keeps it in the system's temporary folder, never in the home).
+- The key is a digest of:
+  - the index's format (`INDEX_FORMAT` and the schema's text);
+  - the seed's files, their names and bytes;
+  - the site's index as kept.
+- A start opens the index that matches. Only when the seed or the site's index changed does it build a new one, beside it first, then renamed into place, with the old ones removed. A disk that can't keep one gets an index in memory, as before.
+- **The cold build is about twice as fast** because it now runs in one transaction.
+- **What remains of a warm start** is mostly the first query, on a cold page cache: 260 ms for "left femur side view" over 10,000 entries, 42 ms the second time. Reading and hashing the 5.8 MB index.json takes 7.5 ms and opening the database 1 ms.
+- **Keying by the seed's content** means reading every seed file: 84 to 180 ms at 1,000 files of 7 KB, and about 1 s at 10,000. So the seed's digest is kept beside the index (`seed.json`), with the files' names, sizes and times it was taken over, and taken again only when one of those changes. Listing those costs 12 to 120 ms at 1,000 files and 82 to 376 ms at 10,000.
+
+## 2026-12-14: merging with the skeleton
+
+The skeleton (worktree-agent-a18b6c8ca86597307: 57 new figures, hip, hip_side and leg redrawn, still in the old format) **does not merge cleanly** with this branch. It conflicts in 9 files: guides.ts, atlas.ts, atlas.test.ts, anatomy.ts, specs/leg.json, figures/hip.json, figures/hip_side.json, figures/leg.json, and atlas-index.ts (deleted here, regenerated there). The resolution is on the branch `scratch-assets-skeleton`: this branch with the skeleton merged in. Merged into main after the skeleton, it is clean.
+
+**How each conflict was resolved:**
+- **Figures:** the skeleton's redraws, for the migration to convert. `LEGACY_PINS` keeps the versions stories drew, which the migration writes into `kept/` from git's history.
+- **atlas-index.ts:** the skeleton's, for the migration to check and delete.
+- **atlas.ts:** assets, with the skeleton's tooth color and its error for a figure of many parts.
+- **guides.ts:** search, not a list, with the skeleton's paragraphs on how bones are keyed and on views.
+- **anatomy.ts:** one asset writer, `writeFigure`, which `skeleton.ts` now uses in place of `writeIndex`. A spec the skeleton generator writes again keeps its regions, systems and checks.
+- **The 57 new specs** gain:
+  - regions, by figure;
+  - systems, `["skeletal"]`;
+  - `checked`, from the skeleton notebook's vetting: each drawn through the component, labeled, in both themes.
+
+  So they migrate as checked and are filed for search.
+- **skeleton.test.ts and atlas.test.ts** read figures as assets.
+
+**The migration, run in the scratch tree only** (not committed):
+- It converted 60 figures and found 12 already assets.
+- It kept the three versions stories had pinned and the skeleton redrew: `kept/hip/70f07de6a679ad3e.json`, `kept/hip_side/5c5f71d0c09e233a.json` and `kept/leg/b1d9030eeb7bf31d.json`.
+- That first needed a fix: `keepPinned` ran git from its own folder, where a path given after `--` is read from that folder, so it never found a redrawn figure's pinned version.
+- Over the migrated 72 figures, the scene, core, viewer and host-local tests touched pass (125; 35 of them again after the scratch branch was rebuilt on this branch's last commits), and check and lint are clean (the scratch tree's site was not built, so its Astro types were missing).
+
+**Search over the 72**, first results:
+
+| query | first results |
+|---|---|
+| left femur side view | thigh_side, hip_side, knee_side |
+| skull base | skull_base |
+| foot from the inner side | foot_inner |
+| pelvis from above | pelvis_top |
+| left hand | hand, hand_side |
+| lumbar vertebra | lumbar_vertebra |
+| c7 | cervical_spine |
+| ribs | thorax_back, thorax, thorax_side |
+
+- This needed two changes to search:
+  - **New view words:** above, below, base and inner. "Inner" had meant a section; "inside" and "cutaway" still do.
+  - **A tie-break:** with no view asked, the front view wins a tie.
+- **Tests that named today's figures** now say what a result must be: core's catalog test and the hosted catalog test.
+- **Still weak:** "radius and ulna" ranks the elbow before the forearm. Both have both bones, and nothing in the query says which figure is whole.

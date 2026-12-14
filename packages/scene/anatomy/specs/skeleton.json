@@ -1560,5 +1560,23 @@
         "right lower central secondary incisor tooth"
       ]
     }
+  ],
+  "regions": [
+    "head",
+    "neck",
+    "thorax",
+    "abdomen",
+    "pelvis",
+    "back",
+    "upper limb",
+    "lower limb"
+  ],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
   ]
 }

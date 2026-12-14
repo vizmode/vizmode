@@ -1,7 +1,19 @@
 {
   "title": "The kidneys and urinary tract, from the front",
   "view": "front",
-  "clip": { "parts": ["right_kidney", "left_kidney", "bladder"], "margin": 20 },
+  "regions": ["abdomen", "pelvis"],
+  "systems": ["urinary", "endocrine", "cardiovascular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "clip": {
+    "parts": ["right_kidney", "left_kidney", "bladder"],
+    "margin": 20
+  },
   "parts": [
     {
       "key": "right_kidney",

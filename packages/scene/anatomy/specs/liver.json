@@ -1,6 +1,15 @@
 {
   "title": "The liver, from the front",
   "view": "front",
+  "regions": ["abdomen"],
+  "systems": ["digestive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "glb": "hra-liver/3d-vh-m-liver.glb",
   "clip": {
     "parts": ["right_lobe", "left_lobe"],

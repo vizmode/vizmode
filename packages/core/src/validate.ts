@@ -12,6 +12,7 @@ import type {
   FlowStep,
   Folded,
   Frame,
+  AssetTable,
   ImageTable,
   Issue,
   Library,
@@ -194,6 +195,8 @@ export async function validateStates(
     readonly inMotion?: "error" | "warning";
     /** The session's pictures, for Image nodes. */
     readonly images?: ImageTable;
+    /** The versions of the assets the story draws. */
+    readonly assets?: AssetTable;
     /** Who the story is told to: its pace, text size and line length. */
     readonly audience?: Audience;
   } = {},
@@ -203,6 +206,7 @@ export async function validateStates(
   // smallest text the audience reads.
   const base: EvaluateOptions = {
     ...(options.images === undefined ? {} : { images: options.images }),
+    ...(options.assets === undefined ? {} : { assets: options.assets }),
     ...(audience.minText === MIN_TEXT_SIZE
       ? {}
       : { minTextSize: audience.minText }),
@@ -1660,13 +1664,12 @@ export async function warningsAt(
   library: Library,
   shaper: Shaper,
   images?: ImageTable,
+  assets?: AssetTable,
 ): Promise<string[]> {
-  const frame = await settle(
-    scene,
-    library,
-    shaper,
-    images === undefined ? {} : { images },
-  );
+  const frame = await settle(scene, library, shaper, {
+    ...(images === undefined ? {} : { images }),
+    ...(assets === undefined ? {} : { assets }),
+  });
   return frame.issues.filter((i) => i.severity === "warning").map(formatIssue);
 }
 

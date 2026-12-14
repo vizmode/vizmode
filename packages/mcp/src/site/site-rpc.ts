@@ -62,6 +62,7 @@ import type {
   CreditsView,
 } from "@vizmode/site/billing";
 import * as AccountOps from "../account/account-ops.ts";
+import * as CatalogOps from "../catalog/catalog-ops.ts";
 import type { Env } from "../cloudflare.ts";
 import { countedEnv, counting, doCalls } from "../util/do-count.ts";
 import { HttpError } from "../util/http.ts";
@@ -176,6 +177,15 @@ export class SiteRpc
       return null;
     }
     return SiteOps.revisionAsset(this.#env, page, revision, key);
+  }
+
+  /** An asset of the catalog, or its index, by its file (catalog-ops.ts). */
+  async catalog(file: string): Promise<Response | null> {
+    this.#caller();
+    if (typeof file !== "string") {
+      return null;
+    }
+    return CatalogOps.served(this.#env, file);
   }
 
   async media(of: MediaOf, part: MediaPart): Promise<Response | null> {
