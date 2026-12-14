@@ -1,0 +1,82 @@
+{
+  "title": "Inside the kidney: cortex, medulla and papillae, cut open from the front",
+  "view": "front",
+  "glb": "hra-kidney-male-left/3d-vh-m-kidney-l.glb",
+  "clip": {
+    "parts": [
+      "capsule"
+    ],
+    "margin": 6
+  },
+  "cut": {
+    "parts": [
+      "cortex",
+      "pyramids",
+      "papillae",
+      "hilum"
+    ],
+    "at": 0.5,
+    "drop": [
+      "capsule"
+    ]
+  },
+  "parts": [
+    {
+      "key": "capsule",
+      "name": "Renal capsule",
+      "system": "kidney",
+      "nodes": [
+        "VH_M_kidney_capsule_L"
+      ]
+    },
+    {
+      "key": "cortex",
+      "name": "Cortex",
+      "system": "kidney",
+      "nodes": [
+        "VH_M_outer_cortex_of_kidney_L",
+        "VH_M_renal_column_L"
+      ]
+    },
+    {
+      "key": "pyramids",
+      "name": "Renal pyramids (medulla)",
+      "system": "liver",
+      "nodes": [
+        "VH_M_renal_pyramid_L_a",
+        "VH_M_renal_pyramid_L_b",
+        "VH_M_renal_pyramid_L_c",
+        "VH_M_renal_pyramid_L_d",
+        "VH_M_renal_pyramid_L_e",
+        "VH_M_renal_pyramid_L_f",
+        "VH_M_renal_pyramid_L_g",
+        "VH_M_renal_pyramid_L_h",
+        "VH_M_renal_pyramid_L_i"
+      ]
+    },
+    {
+      "key": "papillae",
+      "name": "Renal papillae",
+      "system": "urinary",
+      "nodes": [
+        "VH_M_renal_papilla_L_a",
+        "VH_M_renal_papilla_L_b",
+        "VH_M_renal_papilla_L_c",
+        "VH_M_renal_papilla_L_d",
+        "VH_M_renal_papilla_L_e",
+        "VH_M_renal_papilla_L_f",
+        "VH_M_renal_papilla_L_g",
+        "VH_M_renal_papilla_L_h",
+        "VH_M_renal_papilla_L_i"
+      ]
+    },
+    {
+      "key": "hilum",
+      "name": "Renal sinus, where vessels and the ureter enter",
+      "system": "fat",
+      "nodes": [
+        "VH_M_hilum_of_kidney_L"
+      ]
+    }
+  ]
+}

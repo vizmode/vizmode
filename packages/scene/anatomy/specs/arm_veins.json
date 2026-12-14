@@ -1,0 +1,529 @@
+{
+  "title": "The veins of the arm, from the front",
+  "view": "front",
+  "sides": true,
+  "height": 1600,
+  "clip": {
+    "elements": {
+      "right": [
+        "FJ2265",
+        "FJ2269",
+        "FJ2270",
+        "FJ2272",
+        "FJ2274",
+        "FJ2285",
+        "FJ2286",
+        "FJ2287",
+        "FJ2290",
+        "FJ2296",
+        "FJ2299",
+        "FJ2306",
+        "FJ2312",
+        "FJ2341",
+        "FJ2349",
+        "FJ2350",
+        "FJ2351",
+        "FJ2352",
+        "FJ2353",
+        "FJ2354",
+        "FJ2355",
+        "FJ2356",
+        "FJ2357",
+        "FJ2358",
+        "FJ2359",
+        "FJ2360"
+      ],
+      "left": [
+        "FJ2213",
+        "FJ2217",
+        "FJ2218",
+        "FJ2220",
+        "FJ2222",
+        "FJ2233",
+        "FJ2234",
+        "FJ2235",
+        "FJ2238",
+        "FJ2244",
+        "FJ2247",
+        "FJ2254",
+        "FJ2260",
+        "FJ2313",
+        "FJ2319",
+        "FJ2320",
+        "FJ2321",
+        "FJ2322",
+        "FJ2323",
+        "FJ2324",
+        "FJ2325",
+        "FJ2326",
+        "FJ2327",
+        "FJ2328",
+        "FJ2329",
+        "FJ2340"
+      ]
+    },
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "anterior_circumflex_humeral_vein",
+      "name": "Anterior circumflex humeral vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2265"
+        ],
+        "left": [
+          "FJ2213"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA77954"
+        ],
+        "left": [
+          "FMA77955"
+        ]
+      }
+    },
+    {
+      "key": "axillary_vein",
+      "name": "Axillary vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2269",
+          "FJ2274",
+          "FJ2299"
+        ],
+        "left": [
+          "FJ2217",
+          "FJ2222",
+          "FJ2247"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA13330",
+          "FMA23114",
+          "FMA77949"
+        ],
+        "left": [
+          "FMA13331",
+          "FMA23115",
+          "FMA77950"
+        ]
+      }
+    },
+    {
+      "key": "basilic_vein",
+      "name": "Basilic vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2270"
+        ],
+        "left": [
+          "FJ2218"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22909"
+        ],
+        "left": [
+          "FMA22910"
+        ]
+      }
+    },
+    {
+      "key": "cephalic_vein",
+      "name": "Cephalic vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2272"
+        ],
+        "left": [
+          "FJ2220"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA13325"
+        ],
+        "left": [
+          "FMA13326"
+        ]
+      }
+    },
+    {
+      "key": "lateral_thoracic_vein",
+      "name": "Lateral thoracic vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2285"
+        ],
+        "left": [
+          "FJ2233"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA71211"
+        ],
+        "left": [
+          "FMA71212"
+        ]
+      }
+    },
+    {
+      "key": "medial_brachial_vein",
+      "name": "Medial brachial vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2341"
+        ],
+        "left": [
+          "FJ2313"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22935"
+        ],
+        "left": [
+          "FMA22936"
+        ]
+      }
+    },
+    {
+      "key": "median_antebrachial_vein",
+      "name": "Median antebrachial vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2286"
+        ],
+        "left": [
+          "FJ2234"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22968"
+        ],
+        "left": [
+          "FMA22969"
+        ]
+      }
+    },
+    {
+      "key": "median_cubital_vein",
+      "name": "Median cubital vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2287"
+        ],
+        "left": [
+          "FJ2235"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22964"
+        ],
+        "left": [
+          "FMA22965"
+        ]
+      }
+    },
+    {
+      "key": "palmar_metacarpal_vein",
+      "name": "Palmar metacarpal vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2290",
+          "FJ2350",
+          "FJ2353"
+        ],
+        "left": [
+          "FJ2238",
+          "FJ2320",
+          "FJ2323"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22920"
+        ],
+        "left": [
+          "FMA22921"
+        ]
+      }
+    },
+    {
+      "key": "proper_palmar_digital_vein_of_index_finger",
+      "name": "Proper palmar digital vein of index finger",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2354",
+          "FJ2355"
+        ],
+        "left": [
+          "FJ2324",
+          "FJ2325"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA85096"
+        ],
+        "left": [
+          "FMA85097"
+        ]
+      }
+    },
+    {
+      "key": "proper_palmar_digital_vein_of_little_finger",
+      "name": "Proper palmar digital vein of little finger",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2349",
+          "FJ2351",
+          "FJ2360"
+        ],
+        "left": [
+          "FJ2319",
+          "FJ2321",
+          "FJ2329"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA85102"
+        ],
+        "left": [
+          "FMA85103"
+        ]
+      }
+    },
+    {
+      "key": "proper_palmar_digital_vein_of_middle_finger",
+      "name": "Proper palmar digital vein of middle finger",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2356",
+          "FJ2357"
+        ],
+        "left": [
+          "FJ2326",
+          "FJ2340"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA85098"
+        ],
+        "left": [
+          "FMA85099"
+        ]
+      }
+    },
+    {
+      "key": "proper_palmar_digital_vein_of_ring_finger",
+      "name": "Proper palmar digital vein of ring finger",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2358",
+          "FJ2359"
+        ],
+        "left": [
+          "FJ2327",
+          "FJ2328"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA85100"
+        ],
+        "left": [
+          "FMA85101"
+        ]
+      }
+    },
+    {
+      "key": "radial_vein",
+      "name": "Radial vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2296"
+        ],
+        "left": [
+          "FJ2244"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22948"
+        ],
+        "left": [
+          "FMA22949"
+        ]
+      }
+    },
+    {
+      "key": "superficial_palmar_venous_arch",
+      "name": "Superficial palmar venous arch",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2352"
+        ],
+        "left": [
+          "FJ2322"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22915",
+          "FMA22923"
+        ],
+        "left": [
+          "FMA22916",
+          "FMA22923"
+        ]
+      }
+    },
+    {
+      "key": "thoracodorsal_vein",
+      "name": "Thoracodorsal vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2306"
+        ],
+        "left": [
+          "FJ2254"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA71214"
+        ],
+        "left": [
+          "FMA71215"
+        ]
+      }
+    },
+    {
+      "key": "ulnar_vein",
+      "name": "Ulnar vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2312"
+        ],
+        "left": [
+          "FJ2260"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22951"
+        ],
+        "left": [
+          "FMA22952"
+        ]
+      }
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": {
+        "right": [
+          "FJ3193",
+          "FJ3194",
+          "FJ3196",
+          "FJ3197",
+          "FJ3198",
+          "FJ3292",
+          "FJ3303",
+          "FJ3304",
+          "FJ3306",
+          "FJ3322",
+          "FJ3323",
+          "FJ3325",
+          "FJ3326",
+          "FJ3327",
+          "FJ3349",
+          "FJ3350",
+          "FJ3352",
+          "FJ3354",
+          "FJ3356",
+          "FJ3358",
+          "FJ3361",
+          "FJ3362",
+          "FJ3367",
+          "FJ3368",
+          "FJ3374",
+          "FJ3382",
+          "FJ3383",
+          "FJ3384",
+          "FJ3388",
+          "FJ3389",
+          "FJ3390",
+          "FJ3391"
+        ],
+        "left": [
+          "FJ3183",
+          "FJ3184",
+          "FJ3186",
+          "FJ3187",
+          "FJ3188",
+          "FJ3237",
+          "FJ3240",
+          "FJ3243",
+          "FJ3246",
+          "FJ3249",
+          "FJ3252",
+          "FJ3257",
+          "FJ3261",
+          "FJ3262",
+          "FJ3268",
+          "FJ3276",
+          "FJ3277",
+          "FJ3278",
+          "FJ3279",
+          "FJ3283",
+          "FJ3284",
+          "FJ3285",
+          "FJ3286",
+          "FJ3291",
+          "FJ3296",
+          "FJ3297",
+          "FJ3299",
+          "FJ3313",
+          "FJ3314",
+          "FJ3316",
+          "FJ3317",
+          "FJ3318"
+        ]
+      },
+      "fma": [
+        "FMA23881"
+      ]
+    }
+  ]
+}

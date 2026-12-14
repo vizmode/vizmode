@@ -1,0 +1,260 @@
+{
+  "title": "Inside the liver: its vessels and bile ducts, from the front",
+  "view": "front",
+  "clip": {
+    "elements": [
+      "FJ1883",
+      "FJ1893",
+      "FJ1913",
+      "FJ1914",
+      "FJ1916",
+      "FJ2386",
+      "FJ2404",
+      "FJ2405",
+      "FJ2415",
+      "FJ2416",
+      "FJ2817",
+      "FJ3071",
+      "FJ3072",
+      "FJ3073",
+      "FJ3074",
+      "FJ3075",
+      "FJ3076",
+      "FJ3077",
+      "FJ3079",
+      "FJ3080",
+      "FJ3081",
+      "FJ3083",
+      "FJ3086",
+      "FJ3088",
+      "FJ3089",
+      "FJ3090",
+      "FJ3091",
+      "FJ3092",
+      "FJ3093",
+      "FJ3095",
+      "FJ3096",
+      "FJ3102",
+      "FJ3103",
+      "FJ3104",
+      "FJ3105",
+      "FJ3106",
+      "FJ3107",
+      "FJ3108",
+      "FJ3109",
+      "FJ3110",
+      "FJ3111",
+      "FJ3112",
+      "FJ3113",
+      "FJ3114",
+      "FJ3115",
+      "FJ3116",
+      "FJ3117",
+      "FJ3122",
+      "FJ3123",
+      "FJ3124",
+      "FJ3125",
+      "FJ3126",
+      "FJ3127",
+      "FJ3128"
+    ],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "anterior_inferior_segmental_tributary_of_middle_hepatic_vein",
+      "name": "Anterior inferior segmental tributary of middle hepatic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3083",
+        "FJ3086"
+      ],
+      "fma": [
+        "FMA15800"
+      ]
+    },
+    {
+      "key": "common_hepatic_duct",
+      "name": "Common hepatic duct",
+      "system": "bile",
+      "elements": [
+        "FJ3079"
+      ],
+      "fma": [
+        "FMA14668"
+      ]
+    },
+    {
+      "key": "gallbladder",
+      "name": "Gallbladder",
+      "system": "bile",
+      "elements": [
+        "FJ2817"
+      ],
+      "fma": [
+        "FMA7202"
+      ]
+    },
+    {
+      "key": "left_hepatic_artery",
+      "name": "Left hepatic artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ3077",
+        "FJ3091",
+        "FJ3092",
+        "FJ3093",
+        "FJ3095",
+        "FJ3106",
+        "FJ3107"
+      ],
+      "fma": [
+        "FMA14779",
+        "FMA70449",
+        "FMA70450",
+        "FMA70452",
+        "FMA70453",
+        "FMA70455",
+        "FMA70457"
+      ]
+    },
+    {
+      "key": "left_hepatic_bile_ducts",
+      "name": "Bile ducts of the liver's left half",
+      "system": "bile",
+      "elements": [
+        "FJ1883",
+        "FJ3088",
+        "FJ3089",
+        "FJ3090",
+        "FJ3096",
+        "FJ3103",
+        "FJ3104",
+        "FJ3105"
+      ],
+      "fma": [
+        "FMA14670",
+        "FMA71885",
+        "FMA71886",
+        "FMA71887",
+        "FMA71888",
+        "FMA71889"
+      ]
+    },
+    {
+      "key": "left_hepatic_vein",
+      "name": "Left hepatic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ2415"
+      ],
+      "fma": [
+        "FMA14339"
+      ]
+    },
+    {
+      "key": "left_portal_vein",
+      "name": "Left portal vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ1893",
+        "FJ2404",
+        "FJ3102",
+        "FJ3124",
+        "FJ3125",
+        "FJ3126",
+        "FJ3127",
+        "FJ3128"
+      ],
+      "fma": [
+        "FMA15415",
+        "FMA15425",
+        "FMA15428",
+        "FMA15429",
+        "FMA15431",
+        "FMA15432",
+        "FMA82697"
+      ]
+    },
+    {
+      "key": "right_hepatic_artery",
+      "name": "Right hepatic artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ1916",
+        "FJ2386",
+        "FJ3075",
+        "FJ3076",
+        "FJ3114",
+        "FJ3115",
+        "FJ3116",
+        "FJ3117"
+      ],
+      "fma": [
+        "FMA14778",
+        "FMA70442",
+        "FMA70443",
+        "FMA70445",
+        "FMA70446",
+        "FMA70447",
+        "FMA70456"
+      ]
+    },
+    {
+      "key": "right_hepatic_bile_ducts",
+      "name": "Bile ducts of the liver's right half",
+      "system": "bile",
+      "elements": [
+        "FJ3071",
+        "FJ3072",
+        "FJ3108",
+        "FJ3109",
+        "FJ3110",
+        "FJ3123"
+      ],
+      "fma": [
+        "FMA14669",
+        "FMA71867",
+        "FMA71868",
+        "FMA71869",
+        "FMA71870"
+      ]
+    },
+    {
+      "key": "right_hepatic_vein",
+      "name": "Right hepatic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ2416"
+      ],
+      "fma": [
+        "FMA14338"
+      ]
+    },
+    {
+      "key": "right_portal_vein",
+      "name": "Right portal vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ1913",
+        "FJ1914",
+        "FJ2405",
+        "FJ3073",
+        "FJ3074",
+        "FJ3111",
+        "FJ3112",
+        "FJ3113",
+        "FJ3122"
+      ],
+      "fma": [
+        "FMA15414",
+        "FMA15420",
+        "FMA15421",
+        "FMA15423",
+        "FMA15424",
+        "FMA82695",
+        "FMA82706"
+      ]
+    }
+  ]
+}

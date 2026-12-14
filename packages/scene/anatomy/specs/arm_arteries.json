@@ -1,0 +1,880 @@
+{
+  "title": "The arteries of the arm, from the front",
+  "view": "front",
+  "sides": true,
+  "height": 1600,
+  "clip": {
+    "elements": {
+      "right": [
+        "FJ1938",
+        "FJ2262",
+        "FJ2263",
+        "FJ2264",
+        "FJ2266",
+        "FJ2267",
+        "FJ2268",
+        "FJ2271",
+        "FJ2273",
+        "FJ2275",
+        "FJ2277",
+        "FJ2282",
+        "FJ2283",
+        "FJ2288",
+        "FJ2289",
+        "FJ2291",
+        "FJ2292",
+        "FJ2293",
+        "FJ2294",
+        "FJ2295",
+        "FJ2297",
+        "FJ2298",
+        "FJ2305",
+        "FJ2310",
+        "FJ2311",
+        "FJ2342",
+        "FJ2343",
+        "FJ2344",
+        "FJ2345",
+        "FJ2361",
+        "FJ2362",
+        "FJ2363",
+        "FJ2364",
+        "FJ2365",
+        "FJ2366",
+        "FJ2367",
+        "FJ2368",
+        "FJ2369",
+        "FJ2370",
+        "FJ2371",
+        "FJ2372",
+        "FJ2373"
+      ],
+      "left": [
+        "FJ1976",
+        "FJ2211",
+        "FJ2212",
+        "FJ2214",
+        "FJ2215",
+        "FJ2216",
+        "FJ2219",
+        "FJ2221",
+        "FJ2223",
+        "FJ2225",
+        "FJ2230",
+        "FJ2231",
+        "FJ2236",
+        "FJ2237",
+        "FJ2239",
+        "FJ2240",
+        "FJ2241",
+        "FJ2242",
+        "FJ2243",
+        "FJ2245",
+        "FJ2246",
+        "FJ2253",
+        "FJ2258",
+        "FJ2259",
+        "FJ2261",
+        "FJ2314",
+        "FJ2315",
+        "FJ2316",
+        "FJ2317",
+        "FJ2330",
+        "FJ2331",
+        "FJ2332",
+        "FJ2333",
+        "FJ2334",
+        "FJ2335",
+        "FJ2336",
+        "FJ2337",
+        "FJ2338",
+        "FJ2339",
+        "FJ2374"
+      ]
+    },
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "acromial_branch_of_thoraco_acromial_artery",
+      "name": "Acromial branch of thoraco-acromial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2263"
+        ],
+        "left": [
+          "FJ2211"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA23068"
+        ],
+        "left": [
+          "FMA23069"
+        ]
+      }
+    },
+    {
+      "key": "anterior_circumflex_humeral_artery",
+      "name": "Anterior circumflex humeral artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2264"
+        ],
+        "left": [
+          "FJ2212"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22682"
+        ],
+        "left": [
+          "FMA22683"
+        ]
+      }
+    },
+    {
+      "key": "anterior_interosseous_artery",
+      "name": "Anterior interosseous artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2266"
+        ],
+        "left": [
+          "FJ2214"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22812"
+        ],
+        "left": [
+          "FMA22813"
+        ]
+      }
+    },
+    {
+      "key": "axillary_artery",
+      "name": "Axillary artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2268"
+        ],
+        "left": [
+          "FJ2216"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22655"
+        ],
+        "left": [
+          "FMA22656"
+        ]
+      }
+    },
+    {
+      "key": "brachial_artery",
+      "name": "Brachial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2271"
+        ],
+        "left": [
+          "FJ2219"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22691"
+        ],
+        "left": [
+          "FMA22692"
+        ]
+      }
+    },
+    {
+      "key": "deep_brachial_artery",
+      "name": "Deep brachial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2277"
+        ],
+        "left": [
+          "FJ2225"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22696"
+        ],
+        "left": [
+          "FMA22697"
+        ]
+      }
+    },
+    {
+      "key": "deltoid_branch_of_thoraco_acromial_artery",
+      "name": "Deltoid branch of thoraco-acromial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2282"
+        ],
+        "left": [
+          "FJ2230"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA23072"
+        ],
+        "left": [
+          "FMA23073"
+        ]
+      }
+    },
+    {
+      "key": "dorsal_carpal_branch_of_ulnar_artery",
+      "name": "Dorsal carpal branch of ulnar artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2288"
+        ],
+        "left": [
+          "FJ2236"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22821"
+        ],
+        "left": [
+          "FMA22822"
+        ]
+      }
+    },
+    {
+      "key": "first_common_palmar_digital_artery",
+      "name": "First common palmar digital artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2343"
+        ],
+        "left": [
+          "FJ2315"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22856"
+        ],
+        "left": [
+          "FMA85118"
+        ]
+      }
+    },
+    {
+      "key": "fourth_common_palmar_digital_artery",
+      "name": "Fourth common palmar digital artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2370"
+        ],
+        "left": [
+          "FJ2337"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA85123"
+        ],
+        "left": [
+          "FMA85124"
+        ]
+      }
+    },
+    {
+      "key": "inferior_ulnar_collateral_artery",
+      "name": "Inferior ulnar collateral artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2267"
+        ],
+        "left": [
+          "FJ2215"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22712"
+        ],
+        "left": [
+          "FMA22713"
+        ]
+      }
+    },
+    {
+      "key": "lateral_proper_palmar_digital_artery_of_little_finger",
+      "name": "Lateral proper palmar digital artery of little finger",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2368"
+        ],
+        "left": [
+          "FJ2336"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA23054"
+        ],
+        "left": [
+          "FMA23055"
+        ]
+      }
+    },
+    {
+      "key": "lateral_proper_palmar_digital_artery_of_middle_finger",
+      "name": "Lateral proper palmar digital artery of middle finger",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2365"
+        ],
+        "left": [
+          "FJ2334"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22858"
+        ],
+        "left": [
+          "FMA22860"
+        ]
+      }
+    },
+    {
+      "key": "lateral_proper_palmar_digital_artery_of_ring_finger",
+      "name": "Lateral proper palmar digital artery of ring finger",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2366"
+        ],
+        "left": [
+          "FJ2335"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA85115"
+        ],
+        "left": [
+          "FMA85116"
+        ]
+      }
+    },
+    {
+      "key": "lateral_thoracic_artery",
+      "name": "Lateral thoracic artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ1938"
+        ],
+        "left": [
+          "FJ1976"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22675"
+        ],
+        "left": [
+          "FMA22676"
+        ]
+      }
+    },
+    {
+      "key": "main_artery_of_the_thumb",
+      "name": "Main artery of the thumb",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2371",
+          "FJ2372"
+        ],
+        "left": [
+          "FJ2338",
+          "FJ2339"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22905"
+        ],
+        "left": [
+          "FMA22907"
+        ]
+      }
+    },
+    {
+      "key": "medial_proper_palmar_digital_artery_of_index_finger",
+      "name": "Medial proper palmar digital artery of index finger",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2364"
+        ],
+        "left": [
+          "FJ2333"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA23050"
+        ],
+        "left": [
+          "FMA23051"
+        ]
+      }
+    },
+    {
+      "key": "middle_collateral_branch_of_deep_brachial_artery",
+      "name": "Middle collateral branch of deep brachial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2362"
+        ],
+        "left": [
+          "FJ2331"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA23124"
+        ],
+        "left": [
+          "FMA23125"
+        ]
+      }
+    },
+    {
+      "key": "palmar_metacarpal_artery",
+      "name": "Palmar metacarpal artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2289"
+        ],
+        "left": [
+          "FJ2237"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22864"
+        ],
+        "left": [
+          "FMA22865"
+        ]
+      }
+    },
+    {
+      "key": "pectoral_branch_of_thoraco_acromial_artery",
+      "name": "Pectoral branch of thoraco-acromial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2361"
+        ],
+        "left": [
+          "FJ2330"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA23063"
+        ],
+        "left": [
+          "FMA23064"
+        ]
+      }
+    },
+    {
+      "key": "posterior_circumflex_humeral_artery",
+      "name": "Posterior circumflex humeral artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2291",
+          "FJ2292"
+        ],
+        "left": [
+          "FJ2239",
+          "FJ2240"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22685"
+        ],
+        "left": [
+          "FMA22687"
+        ]
+      }
+    },
+    {
+      "key": "radial_artery",
+      "name": "Radial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2283",
+          "FJ2294"
+        ],
+        "left": [
+          "FJ2231",
+          "FJ2242"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22733",
+          "FMA22772"
+        ],
+        "left": [
+          "FMA22734",
+          "FMA22773"
+        ]
+      }
+    },
+    {
+      "key": "radial_artery_of_the_index_finger",
+      "name": "Radial artery of the index finger",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2342",
+          "FJ2363"
+        ],
+        "left": [
+          "FJ2314",
+          "FJ2332"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22777"
+        ],
+        "left": [
+          "FMA22778"
+        ]
+      }
+    },
+    {
+      "key": "radial_collateral_branch_of_deep_brachial_artery",
+      "name": "Radial collateral branch of deep brachial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2262"
+        ],
+        "left": [
+          "FJ2261"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA23126"
+        ],
+        "left": [
+          "FMA23127"
+        ]
+      }
+    },
+    {
+      "key": "radial_recurrent_artery",
+      "name": "Radial recurrent artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2295"
+        ],
+        "left": [
+          "FJ2243"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22764"
+        ],
+        "left": [
+          "FMA22766"
+        ]
+      }
+    },
+    {
+      "key": "recurrent_interosseous_artery",
+      "name": "Recurrent interosseous artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2297"
+        ],
+        "left": [
+          "FJ2245"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA268667"
+        ],
+        "left": [
+          "FMA268669"
+        ]
+      }
+    },
+    {
+      "key": "second_common_palmar_digital_artery",
+      "name": "Second common palmar digital artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2344",
+          "FJ2367"
+        ],
+        "left": [
+          "FJ2316"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA85119",
+          "FMA85112"
+        ],
+        "left": [
+          "FMA85120"
+        ]
+      }
+    },
+    {
+      "key": "subscapular_artery",
+      "name": "Subscapular artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2273",
+          "FJ2298"
+        ],
+        "left": [
+          "FJ2221",
+          "FJ2246"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22678",
+          "FMA23180"
+        ],
+        "left": [
+          "FMA22679",
+          "FMA23181"
+        ]
+      }
+    },
+    {
+      "key": "superior_ulnar_collateral_artery",
+      "name": "Superior ulnar collateral artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2373"
+        ],
+        "left": [
+          "FJ2374"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22707"
+        ],
+        "left": [
+          "FMA22708"
+        ]
+      }
+    },
+    {
+      "key": "third_common_palmar_digital_artery",
+      "name": "Third common palmar digital artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2345",
+          "FJ2369"
+        ],
+        "left": [
+          "FJ2317"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA85121",
+          "FMA23052"
+        ],
+        "left": [
+          "FMA85122"
+        ]
+      }
+    },
+    {
+      "key": "thoracodorsal_artery",
+      "name": "Thoracodorsal artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2305"
+        ],
+        "left": [
+          "FJ2253"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA66321"
+        ],
+        "left": [
+          "FMA66322"
+        ]
+      }
+    },
+    {
+      "key": "ulnar_artery",
+      "name": "Ulnar artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2275",
+          "FJ2293",
+          "FJ2310",
+          "FJ2311"
+        ],
+        "left": [
+          "FJ2223",
+          "FJ2241",
+          "FJ2258",
+          "FJ2259"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22797",
+          "FMA22801",
+          "FMA22804",
+          "FMA22807"
+        ],
+        "left": [
+          "FMA22798",
+          "FMA22802",
+          "FMA22805",
+          "FMA22808"
+        ]
+      }
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": {
+        "right": [
+          "FJ3193",
+          "FJ3194",
+          "FJ3196",
+          "FJ3197",
+          "FJ3198",
+          "FJ3292",
+          "FJ3303",
+          "FJ3304",
+          "FJ3306",
+          "FJ3322",
+          "FJ3323",
+          "FJ3325",
+          "FJ3326",
+          "FJ3327",
+          "FJ3349",
+          "FJ3350",
+          "FJ3352",
+          "FJ3354",
+          "FJ3356",
+          "FJ3358",
+          "FJ3361",
+          "FJ3362",
+          "FJ3367",
+          "FJ3368",
+          "FJ3374",
+          "FJ3382",
+          "FJ3383",
+          "FJ3384",
+          "FJ3388",
+          "FJ3389",
+          "FJ3390",
+          "FJ3391"
+        ],
+        "left": [
+          "FJ3183",
+          "FJ3184",
+          "FJ3186",
+          "FJ3187",
+          "FJ3188",
+          "FJ3237",
+          "FJ3240",
+          "FJ3243",
+          "FJ3246",
+          "FJ3249",
+          "FJ3252",
+          "FJ3257",
+          "FJ3261",
+          "FJ3262",
+          "FJ3268",
+          "FJ3276",
+          "FJ3277",
+          "FJ3278",
+          "FJ3279",
+          "FJ3283",
+          "FJ3284",
+          "FJ3285",
+          "FJ3286",
+          "FJ3291",
+          "FJ3296",
+          "FJ3297",
+          "FJ3299",
+          "FJ3313",
+          "FJ3314",
+          "FJ3316",
+          "FJ3317",
+          "FJ3318"
+        ]
+      },
+      "fma": [
+        "FMA23881"
+      ]
+    }
+  ]
+}

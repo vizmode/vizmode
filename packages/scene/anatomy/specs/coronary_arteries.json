@@ -1,0 +1,188 @@
+{
+  "title": "The heart's own arteries, from the front",
+  "view": "front",
+  "clip": {
+    "elements": [
+      "FJ2428",
+      "FJ2438",
+      "FJ2439"
+    ],
+    "margin": 12
+  },
+  "parts": [
+    {
+      "key": "anterior_ventricular_branch_of_the_right_coronary_artery",
+      "name": "Anterior ventricular branch of the right coronary artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2671",
+        "FJ2673",
+        "FJ2677"
+      ],
+      "fma": [
+        "FMA3815"
+      ]
+    },
+    {
+      "key": "ascending_aorta",
+      "name": "Ascending aorta",
+      "system": "oxygenated",
+      "elements": [
+        "FJ3413"
+      ],
+      "fma": [
+        "FMA3736"
+      ]
+    },
+    {
+      "key": "branches_of_the_left_anterior_descending_artery_to_the_right_ventricle",
+      "name": "Branches of the left anterior descending artery to the right ventricle",
+      "system": "coronary",
+      "elements": [
+        "FJ2632",
+        "FJ2641",
+        "FJ2645",
+        "FJ2646",
+        "FJ2647"
+      ],
+      "fma": [
+        "FMA3872",
+        "FMA3874",
+        "FMA3876"
+      ]
+    },
+    {
+      "key": "conus_branch_of_the_left_anterior_descending_artery",
+      "name": "Conus branch of the left anterior descending artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2643",
+        "FJ2644"
+      ],
+      "fma": [
+        "FMA3868"
+      ]
+    },
+    {
+      "key": "conus_branch_of_the_right_coronary_artery",
+      "name": "Conus branch of the right coronary artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2670",
+        "FJ2676"
+      ],
+      "fma": [
+        "FMA3807"
+      ]
+    },
+    {
+      "key": "diagonal_arteries",
+      "name": "Diagonal arteries",
+      "system": "coronary",
+      "elements": [
+        "FJ2633",
+        "FJ2634",
+        "FJ2635",
+        "FJ2636",
+        "FJ2637",
+        "FJ2638",
+        "FJ2639",
+        "FJ2640",
+        "FJ2642",
+        "FJ2648"
+      ],
+      "fma": [
+        "FMA3860"
+      ]
+    },
+    {
+      "key": "left_anterior_descending_artery",
+      "name": "Left anterior descending artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2631"
+      ],
+      "fma": [
+        "FMA74912"
+      ]
+    },
+    {
+      "key": "left_atrium",
+      "name": "Left atrium",
+      "system": "muscle",
+      "elements": [
+        "FJ2438"
+      ],
+      "fma": [
+        "FMA9531"
+      ]
+    },
+    {
+      "key": "posterior_descending_artery",
+      "name": "Posterior descending artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2692",
+        "FJ2693",
+        "FJ2694",
+        "FJ2695",
+        "FJ2696",
+        "FJ2697",
+        "FJ2698",
+        "FJ2699",
+        "FJ2700"
+      ],
+      "fma": [
+        "FMA3840"
+      ]
+    },
+    {
+      "key": "right_atrium",
+      "name": "Right atrium",
+      "system": "muscle",
+      "elements": [
+        "FJ2439"
+      ],
+      "fma": [
+        "FMA9457"
+      ]
+    },
+    {
+      "key": "right_coronary_artery",
+      "name": "Right coronary artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2723"
+      ],
+      "fma": [
+        "FMA3802"
+      ]
+    },
+    {
+      "key": "right_marginal_artery",
+      "name": "Right marginal artery",
+      "system": "coronary",
+      "elements": [
+        "FJ2667",
+        "FJ2668",
+        "FJ2672",
+        "FJ2674",
+        "FJ2675"
+      ],
+      "fma": [
+        "FMA3818"
+      ]
+    },
+    {
+      "key": "ventricles",
+      "name": "Ventricles",
+      "system": "muscle",
+      "elements": [
+        "FJ2428"
+      ],
+      "fma": [
+        "FMA13884"
+      ]
+    }
+  ]
+}

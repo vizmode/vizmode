@@ -1,0 +1,282 @@
+{
+  "title": "The portal vein and the veins that feed it, from the front",
+  "view": "front",
+  "clip": {
+    "elements": [
+      "FJ1853",
+      "FJ1893",
+      "FJ1913",
+      "FJ1914",
+      "FJ2404",
+      "FJ2405",
+      "FJ3073",
+      "FJ3074",
+      "FJ3102",
+      "FJ3111",
+      "FJ3112",
+      "FJ3113",
+      "FJ3122",
+      "FJ3124",
+      "FJ3125",
+      "FJ3126",
+      "FJ3127",
+      "FJ3128",
+      "FJ3400",
+      "FJ3415",
+      "FJ3429",
+      "FJ3438",
+      "FJ3440",
+      "FJ3443",
+      "FJ3495",
+      "FJ3500",
+      "FJ3502",
+      "FJ3543",
+      "FJ3545",
+      "FJ3591",
+      "FJ3595",
+      "FJ3597",
+      "FJ3639",
+      "FJ3641",
+      "FJ3646",
+      "FJ3647",
+      "FJ3655",
+      "FJ3657"
+    ],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "ileocolic_vein",
+      "name": "Ileocolic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3415",
+        "FJ3440"
+      ],
+      "fma": [
+        "FMA15408"
+      ]
+    },
+    {
+      "key": "inferior_mesenteric_vein",
+      "name": "Inferior mesenteric vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3443"
+      ],
+      "fma": [
+        "FMA15391"
+      ]
+    },
+    {
+      "key": "left_colic_vein",
+      "name": "Left colic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3400",
+        "FJ3429",
+        "FJ3495"
+      ],
+      "fma": [
+        "FMA15394"
+      ]
+    },
+    {
+      "key": "left_gastric_vein",
+      "name": "Left gastric vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3500"
+      ],
+      "fma": [
+        "FMA15399"
+      ]
+    },
+    {
+      "key": "left_gastroepiploic_vein",
+      "name": "Left gastroepiploic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3502"
+      ],
+      "fma": [
+        "FMA15390"
+      ]
+    },
+    {
+      "key": "left_portal_vein",
+      "name": "Left portal vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ1893",
+        "FJ2404",
+        "FJ3102",
+        "FJ3124",
+        "FJ3125",
+        "FJ3126",
+        "FJ3127",
+        "FJ3128"
+      ],
+      "fma": [
+        "FMA15415",
+        "FMA15425",
+        "FMA15428",
+        "FMA15429",
+        "FMA15431",
+        "FMA15432",
+        "FMA82697"
+      ]
+    },
+    {
+      "key": "middle_colic_vein",
+      "name": "Middle colic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3543"
+      ],
+      "fma": [
+        "FMA15406"
+      ]
+    },
+    {
+      "key": "pancreaticoduodenal_vein",
+      "name": "Pancreaticoduodenal vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3545",
+        "FJ3646",
+        "FJ3655"
+      ],
+      "fma": [
+        "FMA15398"
+      ]
+    },
+    {
+      "key": "portal_vein",
+      "name": "Portal vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ1853"
+      ],
+      "fma": [
+        "FMA50735"
+      ]
+    },
+    {
+      "key": "right_colic_vein",
+      "name": "Right colic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3591"
+      ],
+      "fma": [
+        "FMA15407"
+      ]
+    },
+    {
+      "key": "right_gastroepiploic_vein",
+      "name": "Right gastroepiploic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3597"
+      ],
+      "fma": [
+        "FMA15397"
+      ]
+    },
+    {
+      "key": "right_portal_vein",
+      "name": "Right portal vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ1913",
+        "FJ1914",
+        "FJ2405",
+        "FJ3073",
+        "FJ3074",
+        "FJ3111",
+        "FJ3112",
+        "FJ3113",
+        "FJ3122"
+      ],
+      "fma": [
+        "FMA15414",
+        "FMA15420",
+        "FMA15421",
+        "FMA15423",
+        "FMA15424",
+        "FMA82695",
+        "FMA82706"
+      ]
+    },
+    {
+      "key": "sigmoid_vein",
+      "name": "Sigmoid vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3639"
+      ],
+      "fma": [
+        "FMA15395"
+      ]
+    },
+    {
+      "key": "splenic_vein",
+      "name": "Splenic vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3641"
+      ],
+      "fma": [
+        "FMA14331"
+      ]
+    },
+    {
+      "key": "superior_mesenteric_vein",
+      "name": "Superior mesenteric vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3438",
+        "FJ3595",
+        "FJ3647"
+      ],
+      "fma": [
+        "FMA14332",
+        "FMA15400",
+        "FMA15405"
+      ]
+    },
+    {
+      "key": "superior_rectal_vein",
+      "name": "Superior rectal vein",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3657"
+      ],
+      "fma": [
+        "FMA15393"
+      ]
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": [
+        "FJ3157",
+        "FJ3159",
+        "FJ3162",
+        "FJ3165",
+        "FJ3168",
+        "FJ3212",
+        "FJ3214",
+        "FJ3215",
+        "FJ3216",
+        "FJ3217"
+      ],
+      "fma": [
+        "FMA23881"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "title": "The diaphragm and what passes through it, from the front",
+  "view": "front",
+  "clip": {
+    "elements": [
+      "FJ3131"
+    ],
+    "margin": 30
+  },
+  "parts": [
+    {
+      "key": "abdominal_aorta",
+      "name": "Abdominal aorta",
+      "system": "oxygenated",
+      "elements": [
+        "FJ1932"
+      ],
+      "fma": [
+        "FMA3789"
+      ]
+    },
+    {
+      "key": "descending_thoracic_aorta",
+      "name": "Descending thoracic aorta",
+      "system": "oxygenated",
+      "elements": [
+        "FJ1931"
+      ],
+      "fma": [
+        "FMA87217"
+      ]
+    },
+    {
+      "key": "diaphragm",
+      "name": "Diaphragm",
+      "system": "muscle",
+      "elements": [
+        "FJ3131"
+      ],
+      "fma": [
+        "FMA13295"
+      ]
+    },
+    {
+      "key": "esophagus",
+      "name": "Esophagus",
+      "system": "gut",
+      "elements": [
+        "FJ2563"
+      ],
+      "fma": [
+        "FMA7131"
+      ]
+    },
+    {
+      "key": "inferior_vena_cava",
+      "name": "Inferior vena cava",
+      "system": "deoxygenated",
+      "elements": [
+        "FJ3441",
+        "FJ3659"
+      ],
+      "fma": [
+        "FMA10951"
+      ]
+    },
+    {
+      "key": "stomach",
+      "name": "Stomach",
+      "system": "gut",
+      "elements": [
+        "FJ2564"
+      ],
+      "fma": [
+        "FMA7148"
+      ]
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": [
+        "FJ3153",
+        "FJ3154",
+        "FJ3155",
+        "FJ3156",
+        "FJ3157",
+        "FJ3158",
+        "FJ3159",
+        "FJ3160",
+        "FJ3161",
+        "FJ3162",
+        "FJ3163",
+        "FJ3164",
+        "FJ3165",
+        "FJ3166",
+        "FJ3167",
+        "FJ3168",
+        "FJ3169",
+        "FJ3170",
+        "FJ3171",
+        "FJ3172",
+        "FJ3173",
+        "FJ3174",
+        "FJ3175",
+        "FJ3176",
+        "FJ3177",
+        "FJ3178",
+        "FJ3202",
+        "FJ3203",
+        "FJ3204",
+        "FJ3205",
+        "FJ3206",
+        "FJ3207",
+        "FJ3208",
+        "FJ3209",
+        "FJ3210",
+        "FJ3211",
+        "FJ3212",
+        "FJ3213",
+        "FJ3214",
+        "FJ3215",
+        "FJ3216",
+        "FJ3217",
+        "FJ3218",
+        "FJ3219",
+        "FJ3220",
+        "FJ3221",
+        "FJ3222",
+        "FJ3223",
+        "FJ3224",
+        "FJ3225",
+        "FJ3226",
+        "FJ3227",
+        "FJ3228",
+        "FJ3229",
+        "FJ3230",
+        "FJ3231",
+        "FJ3232",
+        "FJ3233",
+        "FJ3234",
+        "FJ3235",
+        "FJ3236",
+        "FJ3239",
+        "FJ3242",
+        "FJ3245",
+        "FJ3248",
+        "FJ3251",
+        "FJ3254",
+        "FJ3255",
+        "FJ3290",
+        "FJ3330",
+        "FJ3331",
+        "FJ3332",
+        "FJ3333",
+        "FJ3334",
+        "FJ3335",
+        "FJ3336",
+        "FJ3337",
+        "FJ3338",
+        "FJ3339",
+        "FJ3340",
+        "FJ3341",
+        "FJ3342",
+        "FJ3343",
+        "FJ3344",
+        "FJ3345",
+        "FJ3346",
+        "FJ3347",
+        "FJ3348",
+        "FJ3393"
+      ],
+      "fma": [
+        "FMA23881"
+      ]
+    }
+  ]
+}

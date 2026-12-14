@@ -1,0 +1,209 @@
+{
+  "title": "The kidneys and urinary tract, from the right",
+  "view": "right",
+  "clip": {
+    "elements": [
+      "FJ3129",
+      "FJ3130",
+      "FJ3144",
+      "FJ3145",
+      "FJ3146",
+      "FJ3147",
+      "FJ3148",
+      "FJ3149"
+    ],
+    "margin": 20
+  },
+  "parts": [
+    {
+      "key": "bladder",
+      "name": "Bladder",
+      "system": "urinary",
+      "elements": [
+        "FJ3149"
+      ],
+      "fma": [
+        "FMA15900"
+      ]
+    },
+    {
+      "key": "left_adrenal_gland",
+      "name": "Left adrenal gland",
+      "system": "gland",
+      "elements": [
+        "FJ3129"
+      ],
+      "fma": [
+        "FMA15630"
+      ]
+    },
+    {
+      "key": "left_kidney",
+      "name": "Left kidney",
+      "system": "kidney",
+      "elements": [
+        "FJ3145"
+      ],
+      "fma": [
+        "FMA7205"
+      ]
+    },
+    {
+      "key": "left_ureter",
+      "name": "Left ureter",
+      "system": "urinary",
+      "elements": [
+        "FJ3144"
+      ],
+      "fma": [
+        "FMA15572"
+      ]
+    },
+    {
+      "key": "right_adrenal_gland",
+      "name": "Right adrenal gland",
+      "system": "gland",
+      "elements": [
+        "FJ3130"
+      ],
+      "fma": [
+        "FMA15629"
+      ]
+    },
+    {
+      "key": "right_kidney",
+      "name": "Right kidney",
+      "system": "kidney",
+      "elements": [
+        "FJ3147"
+      ],
+      "fma": [
+        "FMA7204"
+      ]
+    },
+    {
+      "key": "right_ureter",
+      "name": "Right ureter",
+      "system": "urinary",
+      "elements": [
+        "FJ3146"
+      ],
+      "fma": [
+        "FMA15571"
+      ]
+    },
+    {
+      "key": "urethra",
+      "name": "Urethra",
+      "system": "urinary",
+      "elements": [
+        "FJ3148"
+      ],
+      "fma": [
+        "FMA19667"
+      ]
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": [
+        "FJ3152",
+        "FJ3153",
+        "FJ3154",
+        "FJ3155",
+        "FJ3156",
+        "FJ3157",
+        "FJ3158",
+        "FJ3159",
+        "FJ3160",
+        "FJ3161",
+        "FJ3162",
+        "FJ3163",
+        "FJ3164",
+        "FJ3165",
+        "FJ3166",
+        "FJ3167",
+        "FJ3168",
+        "FJ3169",
+        "FJ3170",
+        "FJ3171",
+        "FJ3172",
+        "FJ3173",
+        "FJ3174",
+        "FJ3175",
+        "FJ3176",
+        "FJ3177",
+        "FJ3178",
+        "FJ3202",
+        "FJ3203",
+        "FJ3204",
+        "FJ3205",
+        "FJ3206",
+        "FJ3207",
+        "FJ3208",
+        "FJ3209",
+        "FJ3210",
+        "FJ3211",
+        "FJ3212",
+        "FJ3213",
+        "FJ3214",
+        "FJ3215",
+        "FJ3216",
+        "FJ3217",
+        "FJ3218",
+        "FJ3219",
+        "FJ3220",
+        "FJ3221",
+        "FJ3222",
+        "FJ3223",
+        "FJ3224",
+        "FJ3225",
+        "FJ3226",
+        "FJ3227",
+        "FJ3228",
+        "FJ3229",
+        "FJ3230",
+        "FJ3231",
+        "FJ3232",
+        "FJ3233",
+        "FJ3234",
+        "FJ3235",
+        "FJ3236",
+        "FJ3239",
+        "FJ3242",
+        "FJ3245",
+        "FJ3248",
+        "FJ3251",
+        "FJ3254",
+        "FJ3255",
+        "FJ3288",
+        "FJ3290",
+        "FJ3330",
+        "FJ3331",
+        "FJ3332",
+        "FJ3333",
+        "FJ3334",
+        "FJ3335",
+        "FJ3336",
+        "FJ3337",
+        "FJ3338",
+        "FJ3339",
+        "FJ3340",
+        "FJ3341",
+        "FJ3342",
+        "FJ3343",
+        "FJ3344",
+        "FJ3345",
+        "FJ3346",
+        "FJ3347",
+        "FJ3348",
+        "FJ3393"
+      ],
+      "fma": [
+        "FMA23881"
+      ]
+    }
+  ]
+}

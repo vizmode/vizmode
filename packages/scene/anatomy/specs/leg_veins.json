@@ -1,0 +1,453 @@
+{
+  "title": "The veins of the leg, from the front",
+  "view": "front",
+  "sides": true,
+  "height": 1800,
+  "clip": {
+    "elements": {
+      "right": [
+        "FJ2061",
+        "FJ2062",
+        "FJ2129",
+        "FJ2132",
+        "FJ2135",
+        "FJ2144",
+        "FJ2145",
+        "FJ2151",
+        "FJ2153",
+        "FJ2160",
+        "FJ2165",
+        "FJ2171",
+        "FJ2173",
+        "FJ2176",
+        "FJ2181",
+        "FJ2182",
+        "FJ2193",
+        "FJ2199",
+        "FJ2201",
+        "FJ2202",
+        "FJ2207",
+        "FJ3606"
+      ],
+      "left": [
+        "FJ2059",
+        "FJ2060",
+        "FJ2097",
+        "FJ2099",
+        "FJ2102",
+        "FJ2103",
+        "FJ2107",
+        "FJ2108",
+        "FJ2113",
+        "FJ2115",
+        "FJ2117",
+        "FJ2118",
+        "FJ2121",
+        "FJ2124",
+        "FJ2125",
+        "FJ2128",
+        "FJ2183",
+        "FJ2184",
+        "FJ2186",
+        "FJ2187",
+        "FJ2188",
+        "FJ2189",
+        "FJ2191",
+        "FJ3513"
+      ]
+    },
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "anterior_tibial_vein",
+      "name": "Anterior tibial vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2132",
+          "FJ2193"
+        ],
+        "left": [
+          "FJ2097",
+          "FJ2183"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44336"
+        ],
+        "left": [
+          "FMA44337"
+        ]
+      }
+    },
+    {
+      "key": "deep_femoral_vein",
+      "name": "Deep femoral vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2135"
+        ],
+        "left": [
+          "FJ2099"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA51042"
+        ],
+        "left": [
+          "FMA51043"
+        ]
+      }
+    },
+    {
+      "key": "dorsal_venous_arch_of_foot",
+      "name": "Dorsal venous arch of foot",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2061",
+          "FJ2062"
+        ],
+        "left": [
+          "FJ2059",
+          "FJ2060"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44881"
+        ],
+        "left": [
+          "FMA44882"
+        ]
+      }
+    },
+    {
+      "key": "femoral_vein",
+      "name": "Femoral vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2144",
+          "FJ2202"
+        ],
+        "left": [
+          "FJ2102",
+          "FJ2189"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA21188",
+          "FMA44918"
+        ],
+        "left": [
+          "FMA21189",
+          "FMA44919"
+        ]
+      }
+    },
+    {
+      "key": "genicular_vein",
+      "name": "Genicular vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2151",
+          "FJ2153",
+          "FJ2181",
+          "FJ2182"
+        ],
+        "left": [
+          "FJ2107",
+          "FJ2108",
+          "FJ2124",
+          "FJ2125"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44887"
+        ],
+        "left": [
+          "FMA44888"
+        ]
+      }
+    },
+    {
+      "key": "great_saphenous_vein",
+      "name": "Great saphenous vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2145"
+        ],
+        "left": [
+          "FJ2103"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA21379"
+        ],
+        "left": [
+          "FMA21380"
+        ]
+      }
+    },
+    {
+      "key": "inferior_gluteal_vein",
+      "name": "Inferior gluteal vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ3606"
+        ],
+        "left": [
+          "FJ3513"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA18912"
+        ],
+        "left": [
+          "FMA18913"
+        ]
+      }
+    },
+    {
+      "key": "lateral_circumflex_femoral_vein",
+      "name": "Lateral circumflex femoral vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2201"
+        ],
+        "left": [
+          "FJ2188"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44920"
+        ],
+        "left": [
+          "FMA44922"
+        ]
+      }
+    },
+    {
+      "key": "plantar_metatarsal_vein",
+      "name": "Plantar metatarsal vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2207"
+        ],
+        "left": [
+          "FJ2191"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44504"
+        ],
+        "left": [
+          "FMA44504"
+        ]
+      }
+    },
+    {
+      "key": "popliteal_vein",
+      "name": "Popliteal vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2171"
+        ],
+        "left": [
+          "FJ2117",
+          "FJ2184",
+          "FJ2187"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44328"
+        ],
+        "left": [
+          "FMA44329",
+          "FMA44886"
+        ]
+      }
+    },
+    {
+      "key": "posterior_tibial_vein",
+      "name": "Posterior tibial vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2173"
+        ],
+        "left": [
+          "FJ2118"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44338"
+        ],
+        "left": [
+          "FMA44339"
+        ]
+      }
+    },
+    {
+      "key": "small_saphenous_vein",
+      "name": "Small saphenous vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2176"
+        ],
+        "left": [
+          "FJ2121"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44334"
+        ],
+        "left": [
+          "FMA44335"
+        ]
+      }
+    },
+    {
+      "key": "tributary_of_deep_palmar_venous_arch",
+      "name": "Tributary of deep palmar venous arch",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2199"
+        ],
+        "left": [
+          "FJ2186"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA62504"
+        ],
+        "left": [
+          "FMA62504"
+        ]
+      }
+    },
+    {
+      "key": "tributary_of_plantar_venous_arch",
+      "name": "Tributary of plantar venous arch",
+      "system": "deoxygenated",
+      "elements": {
+        "right": [
+          "FJ2160",
+          "FJ2165"
+        ],
+        "left": [
+          "FJ2113",
+          "FJ2115"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44499"
+        ],
+        "left": [
+          "FMA44499"
+        ]
+      }
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": {
+        "right": [
+          "FJ3152",
+          "FJ3189",
+          "FJ3190",
+          "FJ3191",
+          "FJ3192",
+          "FJ3195",
+          "FJ3300",
+          "FJ3301",
+          "FJ3302",
+          "FJ3305",
+          "FJ3308",
+          "FJ3310",
+          "FJ3319",
+          "FJ3320",
+          "FJ3321",
+          "FJ3324",
+          "FJ3351",
+          "FJ3353",
+          "FJ3355",
+          "FJ3357",
+          "FJ3359",
+          "FJ3360",
+          "FJ3364",
+          "FJ3365",
+          "FJ3366",
+          "FJ3370",
+          "FJ3373",
+          "FJ3377",
+          "FJ3381",
+          "FJ3385",
+          "FJ3387"
+        ],
+        "left": [
+          "FJ3179",
+          "FJ3180",
+          "FJ3181",
+          "FJ3182",
+          "FJ3185",
+          "FJ3241",
+          "FJ3244",
+          "FJ3247",
+          "FJ3250",
+          "FJ3253",
+          "FJ3256",
+          "FJ3258",
+          "FJ3259",
+          "FJ3260",
+          "FJ3264",
+          "FJ3267",
+          "FJ3271",
+          "FJ3275",
+          "FJ3280",
+          "FJ3282",
+          "FJ3288",
+          "FJ3293",
+          "FJ3294",
+          "FJ3295",
+          "FJ3298",
+          "FJ3307",
+          "FJ3311",
+          "FJ3312",
+          "FJ3315",
+          "FJ3328",
+          "FJ3329"
+        ]
+      },
+      "fma": [
+        "FMA23881"
+      ]
+    }
+  ]
+}

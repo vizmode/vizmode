@@ -1,0 +1,98 @@
+{
+  "title": "The liver's eight segments, from the front",
+  "view": "front",
+  "clip": {
+    "elements": [
+      "FJ2409",
+      "FJ2816",
+      "FJ2818",
+      "FJ2819",
+      "FJ2820",
+      "FJ2821",
+      "FJ2822",
+      "FJ2823",
+      "FJ2824"
+    ],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "liver_segment_ii",
+      "name": "Liver segment II",
+      "system": "liver",
+      "elements": [
+        "FJ2818"
+      ],
+      "fma": [
+        "FMA15739"
+      ]
+    },
+    {
+      "key": "liver_segment_iii",
+      "name": "Liver segment III",
+      "system": "liver",
+      "elements": [
+        "FJ2819"
+      ],
+      "fma": [
+        "FMA15741"
+      ]
+    },
+    {
+      "key": "liver_segment_iv",
+      "name": "Liver segment IV",
+      "system": "liver",
+      "elements": [
+        "FJ2820"
+      ],
+      "fma": [
+        "FMA15742"
+      ]
+    },
+    {
+      "key": "liver_segment_v",
+      "name": "Liver segment V",
+      "system": "liver",
+      "elements": [
+        "FJ2821"
+      ],
+      "fma": [
+        "FMA15743"
+      ]
+    },
+    {
+      "key": "liver_segment_vi",
+      "name": "Liver segment VI",
+      "system": "liver",
+      "elements": [
+        "FJ2822"
+      ],
+      "fma": [
+        "FMA15744"
+      ]
+    },
+    {
+      "key": "liver_segment_vii",
+      "name": "Liver segment VII",
+      "system": "liver",
+      "elements": [
+        "FJ2409"
+      ],
+      "fma": [
+        "FMA15745"
+      ]
+    },
+    {
+      "key": "liver_segment_viii",
+      "name": "Liver segment VIII",
+      "system": "liver",
+      "elements": [
+        "FJ2823",
+        "FJ2824"
+      ],
+      "fma": [
+        "FMA15746"
+      ]
+    }
+  ]
+}

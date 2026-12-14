@@ -1,0 +1,137 @@
+{
+  "title": "The gallbladder and bile ducts, from the front",
+  "view": "front",
+  "clip": {
+    "elements": [
+      "FJ1883",
+      "FJ1895",
+      "FJ1896",
+      "FJ2573",
+      "FJ2629",
+      "FJ2630",
+      "FJ2817",
+      "FJ3071",
+      "FJ3072",
+      "FJ3079",
+      "FJ3080",
+      "FJ3088",
+      "FJ3089",
+      "FJ3090",
+      "FJ3096",
+      "FJ3103",
+      "FJ3104",
+      "FJ3105",
+      "FJ3108",
+      "FJ3109",
+      "FJ3110",
+      "FJ3123"
+    ],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "bile_ducts_in_liver",
+      "name": "Bile ducts inside the liver",
+      "system": "bile",
+      "elements": [
+        "FJ1883",
+        "FJ3071",
+        "FJ3072",
+        "FJ3088",
+        "FJ3089",
+        "FJ3090",
+        "FJ3096",
+        "FJ3103",
+        "FJ3104",
+        "FJ3105",
+        "FJ3108",
+        "FJ3109",
+        "FJ3110",
+        "FJ3123"
+      ],
+      "fma": [
+        "FMA14669",
+        "FMA14670",
+        "FMA71867",
+        "FMA71868",
+        "FMA71869",
+        "FMA71870",
+        "FMA71885",
+        "FMA71886",
+        "FMA71887",
+        "FMA71888",
+        "FMA71889"
+      ]
+    },
+    {
+      "key": "common_hepatic_duct",
+      "name": "Common hepatic duct",
+      "system": "bile",
+      "elements": [
+        "FJ3079"
+      ],
+      "fma": [
+        "FMA14668"
+      ]
+    },
+    {
+      "key": "cystic_duct",
+      "name": "Cystic duct",
+      "system": "bile",
+      "elements": [
+        "FJ3080"
+      ],
+      "fma": [
+        "FMA14539"
+      ]
+    },
+    {
+      "key": "duodenum",
+      "name": "Duodenum",
+      "system": "gut",
+      "elements": [
+        "FJ2573"
+      ],
+      "fma": [
+        "FMA7206"
+      ]
+    },
+    {
+      "key": "gallbladder",
+      "name": "Gallbladder",
+      "system": "bile",
+      "elements": [
+        "FJ2817"
+      ],
+      "fma": [
+        "FMA7202"
+      ]
+    },
+    {
+      "key": "pancreas",
+      "name": "Pancreas",
+      "system": "gland",
+      "elements": [
+        "FJ1895",
+        "FJ1896",
+        "FJ2629"
+      ],
+      "fma": [
+        "FMA7198",
+        "FMA10419",
+        "FMA63120"
+      ]
+    },
+    {
+      "key": "pancreatic_duct_tree",
+      "name": "Pancreatic duct tree",
+      "system": "gland",
+      "elements": [
+        "FJ2630"
+      ],
+      "fma": [
+        "FMA63103"
+      ]
+    }
+  ]
+}

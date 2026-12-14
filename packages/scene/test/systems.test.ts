@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { suite, test } from "node:test";
+import type { Lists } from "../scripts/skeleton.ts";
+import {
+  FIGURES as DEFS,
+  colorOf,
+  naming,
+  sided,
+  tissueOf,
+  wholeOf,
+} from "../scripts/systems.ts";
+import type { Figure } from "../src/atlas.ts";
+import { FIGURES } from "../src/atlas.ts";
+
+const DIR = new URL("../anatomy/figures/", import.meta.url);
+
+function read(name: string): Figure {
+  return JSON.parse(
+    fs.readFileSync(new URL(`${name}.json`, DIR), "utf8"),
+  ) as Figure;
+}
+
+/** Lists of a few concepts, by name: is-a children and part-of wholes. */
+function listsOf(
+  isa: Record<string, string[]>,
+  partof: Record<string, string[]>,
+): Lists {
+  const names = new Set([
+    ...Object.keys(isa),
+    ...Object.values(isa).flat(),
+    ...Object.keys(partof),
+    ...Object.values(partof).flat(),
+  ]);
+  const id = new Map([...names].map((n, i) => [n, `FMA${i + 1}`]));
+  const of = (n: string) => id.get(n)!;
+  return {
+    name: new Map([...id].map(([n, i]) => [i, n])),
+    id,
+    kids: new Map(Object.entries(isa).map(([p, cs]) => [of(p), cs.map(of)])),
+    wholes: new Map(
+      Object.entries(partof).map(([c, ws]) => [of(c), ws.map(of)]),
+    ),
+    isa: new Map(),
+    partof: new Map(),
+  };
+}
+
+void suite("the organ systems' figures", () => {
+  void test("a term's tissue reads the whole term, not a word in it", () => {
+    assert.equal(tissueOf("gallbladder"), "bile");
+    assert.equal(tissueOf("urinary bladder"), "urinary");
+    assert.equal(tissueOf("mesentery of small intestine"), "mesentery");
+    assert.equal(tissueOf("hepatovenous segment iv"), "liver");
+    assert.equal(tissueOf("right hepatic vein"), "vein");
+    assert.equal(tissueOf("arteria princeps pollicis"), "artery");
+    assert.equal(tissueOf("great cardiac vein"), "cardiac_vein");
+    assert.equal(tissueOf("cavity of left ventricle"), undefined);
+  });
+
+  void test("blood's color is what it carries: the lungs' vessels the other way", () => {
+    assert.equal(colorOf("artery", false), "oxygenated");
+    assert.equal(colorOf("artery", true), "deoxygenated");
+    assert.equal(colorOf("vein", false), "deoxygenated");
+    assert.equal(colorOf("vein", true), "oxygenated");
+  });
+
+  void test("a side that names part of one organ is not the body's side", () => {
+    assert.deepEqual(sided("right femoral artery"), {
+      side: "right",
+      kind: "femoral artery",
+    });
+    assert.deepEqual(
+      sided("lateral branch of right superior cerebellar artery").side,
+      "right",
+    );
+    assert.equal(sided("left coronary artery").side, null);
+    assert.equal(sided("circumflex branch of left coronary artery").side, null);
+    assert.equal(sided("right portal vein").side, null);
+    assert.equal(sided("wall of right atrium").side, null);
+  });
+
+  void test("a lay name replaces a term a patient would misread", () => {
+    assert.deepEqual(naming("hepatovenous segment vii"), {
+      key: "liver_segment_vii",
+      name: "Liver segment VII",
+    });
+    assert.equal(
+      naming("right apical segmental bronchial tree").name,
+      "Right apical segmental bronchus",
+    );
+    assert.equal(naming("urinary bladder").name, "Bladder");
+    assert.equal(naming("right ureter").key, "right_ureter");
+  });
+
+  void test("a whole is the nearest of the same tissue, by part-of, else by the class that names it, on its side", () => {
+    const lists = listsOf(
+      {
+        "tributary of popliteal vein": ["genicular vein"],
+        "genicular vein": ["right genicular vein", "left genicular vein"],
+        vein: ["popliteal vein"],
+        "popliteal vein": ["right popliteal vein", "left popliteal vein"],
+      },
+      {
+        "trunk of right coronary artery": ["right coronary artery"],
+        "right coronary artery": ["coronary arterial tree"],
+      },
+    );
+    const id = (n: string) => lists.id.get(n)!;
+    assert.equal(
+      wholeOf(lists, id("trunk of right coronary artery"), null),
+      id("right coronary artery"),
+    );
+    // A tree every vessel is part of is no whole.
+    assert.equal(wholeOf(lists, id("right coronary artery"), null), null);
+    assert.equal(
+      wholeOf(lists, id("right genicular vein"), "right"),
+      id("right popliteal vein"),
+    );
+    assert.equal(
+      wholeOf(lists, id("left genicular vein"), "left"),
+      id("left popliteal vein"),
+    );
+  });
+
+  void test("every figure is registered, its parts keyed and named, each with its FMA concepts", () => {
+    for (const def of DEFS) {
+      assert.ok(def.name in FIGURES, `${def.name} is not in the index`);
+      const f = read(def.name);
+      assert.equal(f.source, "bodyparts3d");
+      for (const side of f.left === undefined ? [f] : [f, f.left]) {
+        const keys = side.parts.map((p) => p.key);
+        assert.equal(
+          new Set(keys).size,
+          keys.length,
+          `${def.name}: a key twice`,
+        );
+        for (const p of side.parts) {
+          assert.match(p.key, /^[a-z0-9_]+$/, `${def.name}.${p.key}`);
+          assert.match(p.name, /^[A-Z]/, `${def.name}.${p.key}`);
+          assert.ok(p.fma.length > 0, `${def.name}.${p.key} has no concept`);
+        }
+      }
+      if (f.left !== undefined) {
+        assert.deepEqual(
+          f.left.parts.map((p) => p.key),
+          f.parts.map((p) => p.key),
+          `${def.name}: the sides' keys differ`,
+        );
+      }
+    }
+  });
+
+  void test("a figure with the skeleton behind it draws it as one faint context part", () => {
+    for (const def of DEFS.filter((d) => d.context !== undefined)) {
+      const ctx = read(def.name).parts.filter((p) => p.system === "context");
+      assert.equal(ctx.length, 1, def.name);
+      assert.equal(ctx[0]!.key, "skeleton");
+    }
+  });
+});

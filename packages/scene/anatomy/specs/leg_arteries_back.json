@@ -1,0 +1,555 @@
+{
+  "title": "The arteries of the leg, from behind",
+  "view": "back",
+  "sides": true,
+  "height": 1800,
+  "clip": {
+    "elements": {
+      "right": [
+        "FJ2055",
+        "FJ2057",
+        "FJ2058",
+        "FJ2130",
+        "FJ2131",
+        "FJ2133",
+        "FJ2137",
+        "FJ2141",
+        "FJ2143",
+        "FJ2150",
+        "FJ2152",
+        "FJ2158",
+        "FJ2159",
+        "FJ2162",
+        "FJ2163",
+        "FJ2164",
+        "FJ2166",
+        "FJ2167",
+        "FJ2169",
+        "FJ2170",
+        "FJ2172",
+        "FJ2179",
+        "FJ2206"
+      ],
+      "left": [
+        "FJ2063",
+        "FJ2064",
+        "FJ2065",
+        "FJ2066",
+        "FJ2067",
+        "FJ2069",
+        "FJ2072",
+        "FJ2073",
+        "FJ2074",
+        "FJ2076",
+        "FJ2077",
+        "FJ2078",
+        "FJ2079",
+        "FJ2080",
+        "FJ2081",
+        "FJ2082",
+        "FJ2083",
+        "FJ2084",
+        "FJ2085",
+        "FJ2086",
+        "FJ2087",
+        "FJ2089",
+        "FJ2096"
+      ]
+    },
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "anterior_tibial_artery",
+      "name": "Anterior tibial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2130"
+        ],
+        "left": [
+          "FJ2065"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43896"
+        ],
+        "left": [
+          "FMA43897"
+        ]
+      }
+    },
+    {
+      "key": "anterior_tibial_recurrent_artery",
+      "name": "Anterior tibial recurrent artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2131"
+        ],
+        "left": [
+          "FJ2066"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43907"
+        ],
+        "left": [
+          "FMA43908"
+        ]
+      }
+    },
+    {
+      "key": "arcuate_artery",
+      "name": "Arcuate artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2133"
+        ],
+        "left": [
+          "FJ2067"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA69494"
+        ],
+        "left": [
+          "FMA69495"
+        ]
+      }
+    },
+    {
+      "key": "descending_branch_of_lateral_circumflex_femoral_artery",
+      "name": "Descending branch of lateral circumflex femoral artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2057"
+        ],
+        "left": [
+          "FJ2063"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA21422"
+        ],
+        "left": [
+          "FMA21423"
+        ]
+      }
+    },
+    {
+      "key": "descending_genicular_artery",
+      "name": "Descending genicular artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2137"
+        ],
+        "left": [
+          "FJ2069"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22507"
+        ],
+        "left": [
+          "FMA22508"
+        ]
+      }
+    },
+    {
+      "key": "dorsal_digital_artery_of_foot",
+      "name": "Dorsal digital artery of foot",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2141"
+        ],
+        "left": [
+          "FJ2072"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA44660"
+        ],
+        "left": [
+          "FMA44660"
+        ]
+      }
+    },
+    {
+      "key": "dorsalis_pedis_artery",
+      "name": "Dorsalis pedis artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2055"
+        ],
+        "left": [
+          "FJ2073"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43916"
+        ],
+        "left": [
+          "FMA43917"
+        ]
+      }
+    },
+    {
+      "key": "femoral_artery",
+      "name": "Femoral artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2143",
+          "FJ2158"
+        ],
+        "left": [
+          "FJ2074",
+          "FJ2078"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA70249",
+          "FMA20801"
+        ],
+        "left": [
+          "FMA70250",
+          "FMA20802"
+        ]
+      }
+    },
+    {
+      "key": "inferior_lateral_genicular_artery",
+      "name": "Inferior lateral genicular artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2150"
+        ],
+        "left": [
+          "FJ2076"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43892"
+        ],
+        "left": [
+          "FMA43893"
+        ]
+      }
+    },
+    {
+      "key": "inferior_medial_genicular_artery",
+      "name": "Inferior medial genicular artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2152"
+        ],
+        "left": [
+          "FJ2077"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43890"
+        ],
+        "left": [
+          "FMA43891"
+        ]
+      }
+    },
+    {
+      "key": "lateral_plantar_artery",
+      "name": "Lateral plantar artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2159"
+        ],
+        "left": [
+          "FJ2079"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43931"
+        ],
+        "left": [
+          "FMA43932"
+        ]
+      }
+    },
+    {
+      "key": "lateral_superior_genicular_artery",
+      "name": "Lateral superior genicular artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2162"
+        ],
+        "left": [
+          "FJ2080"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22588"
+        ],
+        "left": [
+          "FMA22589"
+        ]
+      }
+    },
+    {
+      "key": "lateral_tarsal_artery",
+      "name": "Lateral tarsal artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2163"
+        ],
+        "left": [
+          "FJ2081"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA69490"
+        ],
+        "left": [
+          "FMA69491"
+        ]
+      }
+    },
+    {
+      "key": "medial_superior_genicular_artery",
+      "name": "Medial superior genicular artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2166"
+        ],
+        "left": [
+          "FJ2083"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22586"
+        ],
+        "left": [
+          "FMA22587"
+        ]
+      }
+    },
+    {
+      "key": "middle_genicular_artery",
+      "name": "Middle genicular artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2167"
+        ],
+        "left": [
+          "FJ2084"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA22562"
+        ],
+        "left": [
+          "FMA22563"
+        ]
+      }
+    },
+    {
+      "key": "plantar_arch",
+      "name": "Plantar arch",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2169"
+        ],
+        "left": [
+          "FJ2085"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43943"
+        ],
+        "left": [
+          "FMA43944"
+        ]
+      }
+    },
+    {
+      "key": "plantar_metatarsal_artery",
+      "name": "Plantar metatarsal artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2206"
+        ],
+        "left": [
+          "FJ2096"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43956"
+        ],
+        "left": [
+          "FMA43956"
+        ]
+      }
+    },
+    {
+      "key": "popliteal_artery",
+      "name": "Popliteal artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2170"
+        ],
+        "left": [
+          "FJ2086"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA77380"
+        ],
+        "left": [
+          "FMA77381"
+        ]
+      }
+    },
+    {
+      "key": "posterior_tibial_artery",
+      "name": "Posterior tibial artery",
+      "system": "oxygenated",
+      "elements": {
+        "right": [
+          "FJ2058",
+          "FJ2164",
+          "FJ2172",
+          "FJ2179"
+        ],
+        "left": [
+          "FJ2064",
+          "FJ2082",
+          "FJ2087",
+          "FJ2089"
+        ]
+      },
+      "fma": {
+        "right": [
+          "FMA43898",
+          "FMA43929",
+          "FMA43937",
+          "FMA43940"
+        ],
+        "left": [
+          "FMA43899",
+          "FMA43930",
+          "FMA43938",
+          "FMA43940"
+        ]
+      }
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": {
+        "right": [
+          "FJ3152",
+          "FJ3189",
+          "FJ3190",
+          "FJ3191",
+          "FJ3192",
+          "FJ3195",
+          "FJ3300",
+          "FJ3301",
+          "FJ3302",
+          "FJ3305",
+          "FJ3308",
+          "FJ3310",
+          "FJ3319",
+          "FJ3320",
+          "FJ3321",
+          "FJ3324",
+          "FJ3351",
+          "FJ3353",
+          "FJ3355",
+          "FJ3357",
+          "FJ3359",
+          "FJ3360",
+          "FJ3364",
+          "FJ3365",
+          "FJ3366",
+          "FJ3370",
+          "FJ3373",
+          "FJ3377",
+          "FJ3381",
+          "FJ3385",
+          "FJ3387"
+        ],
+        "left": [
+          "FJ3179",
+          "FJ3180",
+          "FJ3181",
+          "FJ3182",
+          "FJ3185",
+          "FJ3241",
+          "FJ3244",
+          "FJ3247",
+          "FJ3250",
+          "FJ3253",
+          "FJ3256",
+          "FJ3258",
+          "FJ3259",
+          "FJ3260",
+          "FJ3264",
+          "FJ3267",
+          "FJ3271",
+          "FJ3275",
+          "FJ3280",
+          "FJ3282",
+          "FJ3288",
+          "FJ3293",
+          "FJ3294",
+          "FJ3295",
+          "FJ3298",
+          "FJ3307",
+          "FJ3311",
+          "FJ3312",
+          "FJ3315",
+          "FJ3328",
+          "FJ3329"
+        ]
+      },
+      "fma": [
+        "FMA23881"
+      ]
+    }
+  ]
+}

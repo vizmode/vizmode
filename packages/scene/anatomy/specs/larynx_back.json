@@ -1,0 +1,133 @@
+{
+  "title": "The larynx (voice box), from behind",
+  "view": "back",
+  "clip": {
+    "elements": [
+      "FJ2440",
+      "FJ2769",
+      "FJ2773",
+      "FJ2775",
+      "FJ2776",
+      "FJ2792",
+      "FJ2793",
+      "FJ2795",
+      "FJ2808"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "cricoid_cartilage",
+      "name": "Cricoid cartilage",
+      "system": "cartilage",
+      "elements": [
+        "FJ2440",
+        "FJ2769"
+      ],
+      "fma": [
+        "FMA9615"
+      ]
+    },
+    {
+      "key": "left_arytenoid_cartilage",
+      "name": "Left arytenoid cartilage",
+      "system": "cartilage",
+      "elements": [
+        "FJ2775"
+      ],
+      "fma": [
+        "FMA55114"
+      ]
+    },
+    {
+      "key": "left_corniculate_cartilage",
+      "name": "Left corniculate cartilage",
+      "system": "cartilage",
+      "elements": [
+        "FJ2776"
+      ],
+      "fma": [
+        "FMA55116"
+      ]
+    },
+    {
+      "key": "left_cuneiform_cartilage",
+      "name": "Left cuneiform cartilage",
+      "system": "cartilage",
+      "elements": [
+        "FJ2773"
+      ],
+      "fma": [
+        "FMA55118"
+      ]
+    },
+    {
+      "key": "right_arytenoid_cartilage",
+      "name": "Right arytenoid cartilage",
+      "system": "cartilage",
+      "elements": [
+        "FJ2792"
+      ],
+      "fma": [
+        "FMA55113"
+      ]
+    },
+    {
+      "key": "right_corniculate_cartilage",
+      "name": "Right corniculate cartilage",
+      "system": "cartilage",
+      "elements": [
+        "FJ2793"
+      ],
+      "fma": [
+        "FMA55115"
+      ]
+    },
+    {
+      "key": "right_cuneiform_cartilage",
+      "name": "Right cuneiform cartilage",
+      "system": "cartilage",
+      "elements": [
+        "FJ2795"
+      ],
+      "fma": [
+        "FMA55117"
+      ]
+    },
+    {
+      "key": "thyroid_cartilage",
+      "name": "Thyroid cartilage",
+      "system": "cartilage",
+      "elements": [
+        "FJ2808"
+      ],
+      "fma": [
+        "FMA55099"
+      ]
+    },
+    {
+      "key": "trachea",
+      "name": "Trachea",
+      "system": "airway",
+      "elements": [
+        "FJ2541"
+      ],
+      "fma": [
+        "FMA7394"
+      ]
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": [
+        "FJ2772",
+        "FJ3201"
+      ],
+      "fma": [
+        "FMA23881"
+      ]
+    }
+  ]
+}
