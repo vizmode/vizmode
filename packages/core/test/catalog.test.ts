@@ -125,6 +125,24 @@ void suite("the catalog", () => {
     ]);
     assert.equal((await names("humerus"))[0], "upper_arm");
     assert.equal((await names("femur"))[0], "thigh");
+    // A system asked for alone: the figure of it alone, and of the most
+    // of the body.
+    assert.equal((await names("skeletal system"))[0], "skeleton");
+    for (const name of await names("circulatory system", 2)) {
+      assert.deepEqual(entry(name).systems, ["cardiovascular"], name);
+    }
+    assert.equal((await names("bones"))[0], "skeleton");
+    // A system's word is met by a figure of that system, never by its
+    // parts' names alone.
+    for (const name of await names("bones of the back", 3)) {
+      assert.ok(entry(name).systems?.includes("skeletal") === true, name);
+    }
+    // "Of the back" is a place; "from the back" is a view.
+    const ofBack = await names("bones of the back", 3);
+    assert.ok(
+      ofBack.every((n) => entry(n).regions?.includes("back") === true),
+      ofBack.join(", "),
+    );
     // By a source's term for a part: every figure with the right femur.
     const withFemur = figures().filter((e) => e.terms.includes("FMA24474"));
     assert.ok(withFemur.length >= 5);
