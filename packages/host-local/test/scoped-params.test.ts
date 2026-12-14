@@ -164,6 +164,49 @@ void suite("params scoped to scenes", () => {
     assert.equal(kept.ok, false);
   });
 
+  void test("a node called back from an earlier scene brings back the param it reads, and the answer says so (#226)", async () => {
+    const s = await session();
+    ok(
+      await s.submit({
+        scene: { name: "front" },
+        params: { angle: range(0) },
+        script: [
+          { say: "The joint from the front." },
+          {
+            add: { id: "arm", use: "Dot", props: { at: [{ $: "angle" }, 0] } },
+          },
+          { animate: "angle", to: 1.5, over: "line" },
+        ],
+      }),
+    );
+    ok(
+      await s.submit({
+        scene: { name: "side" },
+        params: { angle: null },
+        script: [
+          { say: "From the side, where nothing reads the angle." },
+          { add: { id: "box", use: "Box", props: { label: "side" } } },
+        ],
+      }),
+    );
+    assert.equal("angle" in s.scene().params, false);
+    const r = ok(
+      await s.submit({
+        scene: { name: "front again", carry: ["arm"] },
+        script: [{ say: "And the front again, where it was." }],
+      }),
+    );
+    assert.match(
+      (r.notes ?? []).join("\n"),
+      /"arm", called back from scene "front", brings back the param it reads as that scene ended: "angle" at 1\.5/,
+    );
+    const params = (await s.snapshot())
+      .split("\n")
+      .find((l) => l.startsWith("params:"))!;
+    assert.match(params, /\bangle\b/);
+    assert.ok(Math.abs(centerAt(s, 2, 0, "arm") - 1.5) < 1e-6);
+  });
+
   void test("one animate sets several params at once on a word, without a warning", async () => {
     const s = await session();
     ok(

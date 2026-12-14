@@ -490,6 +490,18 @@ export interface BeatIssue {
   readonly message: string;
 }
 
+/**
+ * A word a step's "at" or "over" names that its line does not say,
+ * though another form of it is said there, which it bound to: "reads"
+ * where the line says "read" (#235).
+ */
+export interface InexactWord extends BeatIssue {
+  /** The step that names it. */
+  readonly step: number;
+  /** The step that says its line. */
+  readonly say: number;
+}
+
 /** What folding a beat over a scene produced. */
 export interface Folded {
   /** The beat's script, which `states` follows step by step. */
@@ -510,6 +522,18 @@ export interface Folded {
    * the warnings a check holds count: where an anchor said twice bound.
    */
   readonly notes?: readonly BeatIssue[];
+  /**
+   * What the beat is told, on a check and a commit alike, of the params
+   * a node called back from an earlier scene brought back (#226).
+   */
+  readonly restored?: readonly BeatIssue[];
+  /**
+   * The words steps name that their lines say only in another form,
+   * which a check refuses (#235). Folding binds each to that form, as
+   * beats committed before the check was made did, so they play as
+   * they did.
+   */
+  readonly inexact?: readonly InexactWord[];
   /**
    * For an opening that zooms through a node: the name, and the scene
    * it must be drawn in, so the check can find a part the fold cannot
@@ -637,37 +661,65 @@ export function animateTargets(step: ParamMove): readonly (number | boolean)[] {
 }
 
 /**
+ * A param a node called back from an earlier scene brought back with
+ * it (#226): its name, as that scene ended, and the node and the scene.
+ */
+export interface Restored {
+  readonly name: string;
+  readonly def: ParamDef;
+  readonly node: string;
+  readonly scene: string;
+}
+
+/**
  * Applies a beat's opening:
  * a new scene keeps only carried nodes and the params.
  * Carrying a layout carries the nodes it arranges, and theirs in turn,
  * since a Row without its items has nothing to lay out; carrying a
  * holder, a Bundle, carries what it holds. `library` says which
  * components are layouts and holders.
+ *
+ * A node called back from an earlier scene brings back the params it
+ * reads, and those they read in turn, as that scene ended (#226), each
+ * listed in `restored`: one removed since, or declared afresh for
+ * another use and dropped again, is as the node last drew with it. A
+ * param the scene being left still reads never left, so it stays as it
+ * is there; and the story's measure, which only rises, stays too.
  */
 export function openScene(
   prev: Scene,
   opening: SceneOpening | undefined,
   issues: BeatIssue[],
   library: Library = standardLibrary(),
+  restored: Restored[] = [],
 ): Scene {
   if (opening === undefined) {
     return prev;
   }
   const carried: SceneNode[] = [];
   const seen = new Set<string>();
+  // The nodes called back from an earlier scene, with that scene.
+  const recalled: [SceneNode, PastScene][] = [];
   // A node and what it arranges come from the same scene: the one being
   // left, or the earlier one it is recalled from.
-  const carry = (node: SceneNode, from: readonly SceneNode[]): void => {
+  const carry = (
+    node: SceneNode,
+    from: readonly SceneNode[],
+    earlier?: PastScene,
+  ): void => {
     if (seen.has(node.id)) {
       return;
     }
     seen.add(node.id);
     carried.push(node);
+    if (earlier !== undefined) {
+      recalled.push([node, earlier]);
+    }
     const items = memberItems(library.get(node.use), node.props);
     for (const item of items ?? []) {
       const found = from.find((n) => n.id === item);
       if (found !== undefined) {
-        carry(found, from);
+        carry(found, from, earlier);
       }
     }
   };
@@ -690,7 +742,27 @@ export function openScene(
       carry(
         earlier.nodes.find((n) => n.id === id)!,
         earlier.nodes,
+        earlier,
       );
+    }
+  }
+  const params = { ...prev.params };
+  const dropped = new Set(prev.dropped ?? []);
+  const back = new Set<string>();
+  for (const [node, earlier] of recalled) {
+    for (const name of withSources(namesIn(node), earlier.params)) {
+      const def = earlier.params[name];
+      if (
+        def === undefined ||
+        back.has(name) ||
+        isScrub(def) ||
+        (name in prev.params && !dropped.has(name))
+      ) {
+        continue;
+      }
+      back.add(name);
+      params[name] = def;
+      restored.push({ name, def, node: node.id, scene: earlier.name });
     }
   }
   const zoom = zoomOf(opening);
@@ -761,17 +833,44 @@ export function openScene(
   return {
     name: opening.name,
     nodes,
-    params: prev.params,
+    params,
     camera: {},
     // The scene being left joins the earlier ones, so a later scene can
-    // still call back to what it showed.
+    // still call back to what it showed, and the params it drew with.
     past:
       prev.nodes.length === 0
         ? past
-        : [...past, { name: prev.name, nodes: prev.nodes }],
+        : [
+            ...past,
+            { name: prev.name, nodes: prev.nodes, params: prev.params },
+          ],
     ...(titled ? { titled: true as const } : {}),
     ...(unchanged ? { titleCarried: true as const } : {}),
   };
+}
+
+/**
+ * What a beat is told of the params its nodes called back brought back
+ * with them (#226), but those it declares itself: one note a node.
+ */
+function restoredNotes(restored: readonly Restored[], beat: Beat): BeatIssue[] {
+  const declared = beat.params ?? {};
+  const byNode = new Map<string, Restored[]>();
+  for (const r of restored) {
+    if (!(r.name in declared)) {
+      byNode.set(r.node, [...(byNode.get(r.node) ?? []), r]);
+    }
+  }
+  return [...byNode].map(([node, list]) => {
+    const values = list.map(({ name, def }) =>
+      isDerived(def)
+        ? `"${name}" as ${def.$}`
+        : `"${name}" at ${JSON.stringify(paramValue(def))}`,
+    );
+    return {
+      message: `scene: "${node}", called back from scene "${list[0]!.scene}", brings back the ${list.length === 1 ? "param it reads" : "params it reads"} as that scene ended: ${values.join(", ")}; declare ${list.length === 1 ? "it" : "one"} in this beat's "params" to start it otherwise`,
+    };
+  });
 }
 
 /**
@@ -1027,7 +1126,8 @@ export function foldBeat(
       "add" in step &&
       asList(step.add).some((n) => typeof n === "object" && n?.id === TITLE),
   );
-  let scene = openScene(prev, beat.scene, issues, library);
+  const restored: Restored[] = [];
+  let scene = openScene(prev, beat.scene, issues, library, restored);
   // A story committed before titles carried added a "title" of its own
   // where the title now carries in unchanged: the carried one goes as
   // the beat starts, so the beat plays as it was committed.
@@ -1077,6 +1177,8 @@ export function foldBeat(
   const start = scene;
   const lines: Line[] = [];
   const lineIds = new Set<string>();
+  // The step that says each line, by its id.
+  const sayAt = new Map<string, number>();
   // Where each node is added, so that a step naming a node before the
   // step that adds it can say which step that is.
   const adds: { step: number; id: string }[] = [];
@@ -1091,6 +1193,7 @@ export function foldBeat(
         });
       }
       lineIds.add(id);
+      sayAt.set(id, i);
       const cite = citationOf(step.cite, step.confidence);
       // The words a step's "at" names are the caption's, whatever the
       // markup says of how they sound.
@@ -1221,6 +1324,7 @@ export function foldBeat(
     });
   }
   const zoom = zoomScene(beat, prev, states, scene, issues);
+  const inexact = inexactWords(beat.script, cues, lineById, sayAt);
   return {
     script: beat.script,
     start,
@@ -1234,9 +1338,83 @@ export function foldBeat(
       ...leftBehind(scene, leftBy, beat.script, library),
     ],
     notes: ambiguousWords(beat.script, cues, lines),
+    ...(restored.length === 0
+      ? {}
+      : { restored: restoredNotes(restored, beat) }),
+    ...(inexact.length === 0 ? {} : { inexact }),
     ...(zoom === undefined ? {} : { zoom }),
     ...(beat.scene === undefined ? {} : { opens: true as const }),
   };
+}
+
+/**
+ * The words steps name in "at" and "over" that their lines do not say,
+ * each bound to another form the line does say (#235): a line reworded
+ * from "reads" to "read" under a step still timed at "reads". A word
+ * names its line's word in any case, with the punctuation around it or
+ * a possessive's 's ("Nvidia" for "Nvidia's,"), and nothing looser: an
+ * ending added or taken away makes another word.
+ */
+function inexactWords(
+  script: readonly Step[],
+  cues: readonly Cue[],
+  lines: ReadonlyMap<string, Line>,
+  sayAt: ReadonlyMap<string, number>,
+): InexactWord[] {
+  const out: InexactWord[] = [];
+  for (const cue of cues) {
+    const step = script[cue.step] as ChangeStep;
+    const named: [key: "at" | "over", ref: string, anchor: Anchor | Span][] =
+      [];
+    if (typeof step.at === "string") {
+      named.push(["at", step.at, cue.start]);
+    } else if (Array.isArray(step.at)) {
+      const starts = cue.stagger?.starts ?? cue.stages?.starts ?? [];
+      (step.at as readonly string[]).forEach((ref, k) => {
+        const anchor = starts[k];
+        if (anchor !== undefined) {
+          named.push(["at", ref, anchor]);
+        }
+      });
+    }
+    if (typeof step.over === "string") {
+      named.push(["over", step.over, cue.span]);
+    }
+    for (const [key, ref, anchor] of named) {
+      if (anchor.kind !== "word") {
+        continue;
+      }
+      const line = lines.get(anchor.line);
+      const said = line?.words[anchor.word]?.text;
+      if (line === undefined || said === undefined) {
+        continue;
+      }
+      const word = namedWord(ref);
+      if (word === undefined || plainWord(word) === plainWord(said)) {
+        continue;
+      }
+      const words = [...new Set(line.words.map((w) => w.text))];
+      out.push({
+        step: cue.step,
+        say: sayAt.get(line.id) ?? cue.step,
+        message: `${describeStep(step, cue.step)}: "${key}": "${ref}" is not a word of line ${line.id}, which says "${said}" there; name a word as its line says it. Its words: ${words.join(", ")}`,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * The word a reference names, without its line ("l3:") or occurrence
+ * ("#2"); for a phrase, its first word, at which it is anchored.
+ */
+function namedWord(ref: string): string | undefined {
+  const colon = ref.indexOf(":");
+  const text = bare(colon > 0 ? ref.slice(colon + 1) : ref);
+  return text
+    .split(/\s+/)
+    .map((p) => p.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""))
+    .find((p) => p !== "");
 }
 
 /**
@@ -3367,7 +3545,9 @@ function findAmong(
   const hint = suggest(target, words);
   const one = /\s/.test(text.trim())
     ? " An anchor is one word, or a phrase its line says word for word; name the first word of the phrase."
-    : "";
+    : /\d,\d/.test(text)
+      ? ` A number's commas part it into words: "${text}" is ${quoteWords(text.split(",")).replace(/ and (?=[^,]*$)/, " then ")}; name the first.`
+      : "";
   throw new BeatError(
     `"${text}" is not a word of ${where}${hint}.${one} Its words: ${words.join(", ")}`,
   );

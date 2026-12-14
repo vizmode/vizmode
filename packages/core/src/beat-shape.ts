@@ -552,7 +552,11 @@ export function checkBeatShape(
   }
   if (input.scene !== undefined) {
     const s = input.scene;
-    if (!isObject(s) || typeof s.name !== "string") {
+    if (s === null) {
+      errors.push(
+        `scene: "scene": null drops the scene of the beat a "replace" names, so it goes on in the scene before; a beat that opens no scene leaves "scene" out`,
+      );
+    } else if (!isObject(s) || typeof s.name !== "string") {
       errors.push(
         `scene: {"name": "…", "title"?: "…", "transition"?: "fade" | "slide" | "zoom" | "cut" | {"zoom": "node", "out"?: true}, "carry"?: ["id", …]}`,
       );

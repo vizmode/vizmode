@@ -1855,6 +1855,15 @@ export class Session {
         return edited;
       }
       beat = edited.value;
+      // Edits that take a replacement's scene out drop it: without
+      // "scene", it would keep the one its beat opened.
+      if (
+        replace !== undefined &&
+        isPlainObject(body.scene) &&
+        !("scene" in beat)
+      ) {
+        beat = { ...beat, scene: null };
+      }
     }
     const story =
       sent.story === undefined
@@ -2694,6 +2703,15 @@ export class Session {
       replace = target;
       body = rest;
     }
+    // A replacement that gives no "scene" keeps the one its beat opened,
+    // so a beat sent whole to fix its script never falls silently into
+    // the scene before; "scene": null drops it (#235).
+    let dropsScene = false;
+    if (replace !== undefined && isPlainObject(body) && body.scene === null) {
+      const { scene: _, ...rest } = body;
+      body = rest;
+      dropsScene = true;
+    }
     // Carried components join the beat, and edits to committed or
     // carried components become whole sources, before anything else
     // looks at it; see #keep and resolveEdits.
@@ -2808,8 +2826,14 @@ export class Session {
       sure === shape.beat.script
         ? shape.beat
         : { ...shape.beat, script: sure as Beat["script"] };
+    const kept: string[] = [];
     if (replaced !== undefined) {
       beat = keepComponents(beat, replaced.beat);
+      const scene = replaced.beat.scene;
+      if (!dropsScene && beat.scene === undefined && scene !== undefined) {
+        beat = { ...beat, scene };
+        kept.push(keptScene(replaced.id, scene));
+      }
     }
     const dropping = await this.#dropping(beat, index, over);
     if (dropping.length > 0) {
@@ -2851,7 +2875,10 @@ export class Session {
       () => foldBeat(this.#sceneBefore(index, over), beat, library),
       fresh,
     );
-    const errors = folded.issues.map((i) => i.message);
+    const errors = [
+      ...folded.issues.map((i) => i.message),
+      ...inexactWords(folded, replaced),
+    ];
     const audience = audienceOf(body) ?? this.record.audience;
     const checked = await this.#engine.validate(
       {
@@ -2909,6 +2936,8 @@ export class Session {
       dropped,
       warnings: [...checked.warnings],
       notes: [
+        ...kept,
+        ...(folded.restored ?? []).map((n) => n.message),
         ...(early === undefined ? [] : early.notes),
         ...(ahead
           ? [
@@ -9284,6 +9313,34 @@ function notJson(err: unknown): string {
   const place = /line (\d+) column (\d+)/.exec(message);
   const at = /position (\d+)/.exec(message);
   return `is not JSON${place !== null ? `: it breaks at line ${place[1]}, column ${place[2]}` : at !== null ? `: it breaks at character ${at[1]}` : ""}; data is read as one JSON value`;
+}
+
+/**
+ * The words the beat's steps name that their lines say only in another
+ * form, refused (#235). A replacement may keep one its beat was
+ * committed with, before the check refused them, while the step and
+ * the line that says its word are both as they were: the beat plays as
+ * it always has. A change to either brings it in anew.
+ */
+function inexactWords(
+  folded: Folded,
+  replaced: BeatEntry | undefined,
+): string[] {
+  const had = new Set(
+    (replaced?.beat.script ?? []).map((step) => JSON.stringify(step)),
+  );
+  const kept = (i: number) => had.has(JSON.stringify(folded.script[i]));
+  return (folded.inexact ?? [])
+    .filter((w) => !(kept(w.step) && kept(w.say)))
+    .map((w) => w.message);
+}
+
+/**
+ * What a replacement that gave no "scene" is told: that its beat kept
+ * the scene it opened, and how to drop it instead.
+ */
+function keptScene(id: string, scene: NonNullable<Beat["scene"]>): string {
+  return `scene: ${id} keeps the scene it opened, "${scene.name}" (${JSON.stringify(scene)}), since this replacement gives no "scene"; "scene": null beside "replace" drops it, and ${id} goes on in the scene of the beat before`;
 }
 
 /**

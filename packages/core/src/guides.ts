@@ -884,7 +884,7 @@ Make something interactive only where moving it teaches: the user tries a learni
 
 PARAMS
 Declare params in the beat with a range: {"params": {"lr": {"value": 0.3, "min": 0, "max": 1.2, "label": "learning rate"}}}. Anything may read them through {"$": "…"}.
-A param belongs to the scene that reads it. A beat that opens a scene drops every param nothing in the new scene reads: no node it carries, no step of that beat, no derived param those read. The readout's scene line names them, and its params line leaves them out. To use one again, declare it in a later beat, afresh, at the value you give. A param that scrubs the story belongs to the story and is never dropped.
+A param belongs to the scene that reads it. A beat that opens a scene drops every param nothing in the new scene reads: no node it carries, no step of that beat, no derived param those read. The readout's scene line names them, and its params line leaves them out. To use one again, declare it in a later beat, afresh, at the value you give. A node "carry" calls back from an earlier scene brings back the params it reads, at their values as that scene ended, even one removed since; the beat's own declaration starts one otherwise, and one the scene being left still reads stays as it is. A param that scrubs the story belongs to the story and is never dropped.
 null removes a param as its beat ends, so the beat's steps may first take away what reads it: {"params": {"lr": null}, "script": [{"say": "…"}, {"remove": ["plot", "lrSlider"]}]}. Anything that still reads it at the end, a node carried into the scene or added by a step, is an error naming it.
 Several params change in one step, each to its value: {"animate": {"lr": 0.1, "steps": 0, "fast": false}, "at": "reset", "ease": "snap"} sets them together on "reset", and without the snap they move together over the line.
 
@@ -1162,6 +1162,7 @@ An add, set, remove or pulse of a list can go through its items in turn. "stagge
   {"add": [{"id": "dread", …}, {"id": "body", …}, {"id": "home", …}, {"id": "loop", "use": "Grid", "props": {"items": ["dread", "body", "home"], …}}],
    "at": ["dread", "body", "home"]}
 A layout in the list (Row, Column, Grid) takes no word: it comes with the first item, and every item is in its place from the start.
+Every word "at" and "over" name is one its line says, as it says it, in any case: "reads" is not "read", and commas part a number, so "38,563" is "38" then "563".
 
 CAMERA
 {"camera": {"focus": ["eq", "plot"], "zoom"?: 1.5, "pad"?: 0.4}} frames nodes; {"camera": {}} returns to the whole frame. Use it to look closer at something already on screen, not to show new things.
@@ -1169,7 +1170,7 @@ A close-up crops what lies around its subject, and the check names what it crops
 
 SCENES
 "scene": {"name": "…", "title"?: "…", "transition": "fade"|"slide"|"zoom"|"cut", "carry": [ids]} opens a new scene with only the carried nodes. Carrying a layout, Group or Bundle carries what it holds. A carried node comes in where it stood: to place it anew, as below the new title, set it in a step before the first line, which plays as the scene opens. Open one for a new subject; for the next step of the same one, keep building on the scene that is there.
-"carry" also brings back a node from a scene before the one being left, as that scene ended, fading in with the cut; it keeps its id, so what you then do to it moves and morphs it. The readout lists the earlier scenes' nodes. Two scenes after the hourglass, the abstract's sentences fly into its bands:
+"carry" also brings back a node from a scene before the one being left, as that scene ended, fading in with the cut; it keeps its id, so what you then do to it moves and morphs it. It brings back the params it reads too, at their values then, unless the beat declares them or the scene being left still reads them: a story that turns between views of one drawing carries it back rather than adding and declaring it again. The readout lists the earlier scenes' nodes. Two scenes after the hourglass, the abstract's sentences fly into its bands:
   "scene": {"name": "miniature", "carry": ["s1", "s2", "hourglass"]}   ← s1 and s2 on screen now, the hourglass from two scenes back
   {"set": "s1", "place": {"inside": "hourglass.top"}, "at": "question"}
   {"set": "s2", "place": {"inside": "hourglass.waist"}, "at": "method"}
@@ -1592,7 +1593,7 @@ Each beat draws with its components as they were when it was committed. A change
 Components first used in different beats go in one change set, a replace of each. A replacement keeps the components its beat had unless it sends them, and its answer says when they are older than the current ones; {"replace": "gears"} alone brings it and the beats after it to the current ones, as the readout's "versions:" line suggests. A beat inserted before a component's first use may use it without sending it: it comes in with that beat as it first came, and the beats after draw as before.
 
 SHARED CODE
-Code several components need, a palette, a projection, a helper, goes in a module of its own: a library entry with a camelCase name, which exports what it likes and is imported as "./name". It runs once per library version, shared by every component that imports it, and changing it changes them all from that beat on. A module may import "vizmode" and other modules, but not components: draw those with use("Name", props).
+Code several components need, a palette, a projection, a helper, goes in a module of its own: a library entry with a camelCase name, which exports what it likes and is imported as "./name", never the bare "name". It runs once per library version, shared by every component that imports it, and changing it changes them all from that beat on. A module may import "vizmode" and other modules, but not components: draw those with use("Name", props).
   "library": {
     "palette": "import { mix } from 'vizmode'; export const SKY = '#4a90d9'; export const shade = (t: number) => mix('#1d2e33', SKY, t);",
     "Cloud": "import { component, z, blob } from 'vizmode'; import { shade } from './palette'; export default component({ props: z.object({ t: z.number().default(0.5) }), render: (p) => blob(1.2, 0.6, { key: 'body', fill: shade(p.t) }) });"

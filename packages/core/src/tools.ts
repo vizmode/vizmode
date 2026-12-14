@@ -457,8 +457,11 @@ const beatInput = (pronounce: string) =>
       params: z.record(z.string(), z.unknown()).optional(),
       scene: z
         .record(z.string(), z.unknown())
+        .nullable()
         .optional()
-        .describe("Present only to open a new scene."),
+        .describe(
+          'Present only to open a new scene. Beside "replace", left out keeps the scene the replaced beat opened, and null drops it.',
+        ),
       story: z
         .object({
           title: z

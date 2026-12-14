@@ -185,30 +185,149 @@ void suite("a param's removal goes as its beat ends", () => {
       ],
     );
   });
+});
 
-  void test("a node called back from an earlier scene cannot read a param removed since", () => {
-    const gone = story(
-      ONE,
-      { scene: { name: "two" }, script: [{ say: "Elsewhere." }] },
-      { params: { x: null }, script: [{ say: "x goes." }] },
-    );
+void suite("a node called back brings back the params it reads (#226)", () => {
+  /** A first scene, "front": an arm at an angle, moved to 0.8, and a curve. */
+  const FRONT: Beat = {
+    scene: { name: "front" },
+    params: { angle: range(0.2), day: range(0.3), g: { $: "day * 2" } },
+    script: [
+      { say: "An arm, seen from the front." },
+      {
+        add: [
+          { id: "arm", use: "Dot", props: { at: [{ $: "angle" }, 0] } },
+          { id: "grow", use: "Dot", props: { r: { $: "0.1 + g / 10" } } },
+        ],
+      },
+      { animate: "angle", to: 0.8 },
+    ],
+  };
+  const SIDE: Beat = {
+    scene: { name: "side" },
+    script: [
+      { say: "From the side." },
+      { add: { id: "side", use: "Dot", props: { at: [1, 1] } } },
+    ],
+  };
+  const notes = (f: ReturnType<typeof fold>) =>
+    (f.restored ?? []).map((n) => n.message);
+
+  void test("a param removed since comes back as the scene it is called back from ended", () => {
+    const gone = story(FRONT, SIDE, {
+      params: { angle: null },
+      script: [{ say: "The angle goes." }],
+    });
+    assert.equal("angle" in gone.params, false);
     const f = fold(gone, {
-      scene: { name: "three", carry: ["d"] },
-      script: [{ say: "The dot returns." }],
+      scene: { name: "front again", carry: ["arm"] },
+      script: [{ say: "The arm returns." }],
     });
-    assert.deepEqual(
-      f.issues.map((i) => i.message),
-      [
-        'scene: "d", carried into this scene, reads param "x", which a beat since removed ("x": null); declare "x" again in this beat\'s "params", or leave "d" out of "carry"',
-      ],
+    assert.deepEqual(f.issues, []);
+    assert.deepEqual(f.start.params["angle"], range(0.8));
+    assert.equal(f.start.dropped?.includes("angle") ?? false, false);
+    assert.deepEqual(notes(f), [
+      'scene: "arm", called back from scene "front", brings back the param it reads as that scene ended: "angle" at 0.8; declare it in this beat\'s "params" to start it otherwise',
+    ]);
+  });
+
+  void test("a param declared afresh since, and dropped again, comes back at its old value", () => {
+    const f = fold(
+      story(
+        FRONT,
+        {
+          scene: { name: "side" },
+          params: { angle: range(0.1) },
+          script: [
+            { say: "Another angle, from the side." },
+            {
+              add: {
+                id: "side",
+                use: "Dot",
+                props: { at: [{ $: "angle" }, 1] },
+              },
+            },
+          ],
+        },
+        { scene: { name: "top" }, script: [{ say: "From the top." }] },
+      ),
+      {
+        scene: { name: "front again", carry: ["arm"] },
+        script: [{ say: "The arm returns." }],
+      },
     );
-    // Declared again, it carries.
-    const back = fold(gone, {
-      scene: { name: "three", carry: ["d"] },
-      params: { x: range(0.1) },
-      script: [{ say: "The dot returns." }],
-    });
-    assert.deepEqual(back.issues, []);
+    assert.deepEqual(f.issues, []);
+    assert.deepEqual(f.start.params["angle"], range(0.8));
+  });
+
+  void test("with what the params it reads read in turn", () => {
+    const f = fold(
+      story(FRONT, SIDE, {
+        params: { g: null, day: null },
+        script: [{ say: "They go." }],
+      }),
+      {
+        scene: { name: "front again", carry: ["grow"] },
+        script: [{ say: "It grows again." }],
+      },
+    );
+    assert.deepEqual(f.issues, []);
+    assert.deepEqual(f.start.params["g"], FRONT.params!["g"]);
+    assert.deepEqual(f.start.params["day"], FRONT.params!["day"]);
+  });
+
+  void test("a param the scene being left still reads stays as it is there", () => {
+    const f = fold(
+      story(FRONT, {
+        scene: { name: "side" },
+        script: [
+          { say: "The same arm, from the side." },
+          {
+            add: { id: "side", use: "Dot", props: { at: [{ $: "angle" }, 1] } },
+          },
+          { animate: "angle", to: 0.3 },
+        ],
+      }),
+      {
+        scene: { name: "front again", carry: ["arm"] },
+        script: [{ say: "And from the front." }],
+      },
+    );
+    assert.deepEqual(f.issues, []);
+    assert.deepEqual(f.start.params["angle"], range(0.3));
+    assert.deepEqual(notes(f), []);
+  });
+
+  void test("a param the new scene declares is its own", () => {
+    const f = fold(
+      story(FRONT, SIDE, {
+        params: { angle: null },
+        script: [{ say: "The angle goes." }],
+      }),
+      {
+        scene: { name: "front again", carry: ["arm"] },
+        params: { angle: range(0.5) },
+        script: [{ say: "The arm returns." }],
+      },
+    );
+    assert.deepEqual(f.issues, []);
+    assert.deepEqual(f.start.params["angle"], range(0.5));
+    assert.deepEqual(notes(f), []);
+  });
+
+  void test("what is not carried stays dropped", () => {
+    const f = fold(
+      story(FRONT, SIDE, {
+        params: { angle: null },
+        script: [{ say: "The angle goes." }],
+      }),
+      {
+        scene: { name: "front again", carry: ["grow"] },
+        script: [{ say: "Only the dot returns." }],
+      },
+    );
+    assert.deepEqual(f.issues, []);
+    assert.equal("angle" in f.start.params, false);
   });
 });
 
