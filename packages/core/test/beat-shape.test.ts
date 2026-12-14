@@ -22,6 +22,39 @@ void suite("beat shape", () => {
     ]);
   });
 
+  void test("a line's rest is true or false, never a length, and only on a line (#219)", () => {
+    const check = (script: unknown[]): string[] => {
+      const result = checkBeatShape({ script });
+      return "errors" in result ? result.errors : [];
+    };
+    assert.deepEqual(check([{ say: "Drag it.", rest: true }]), []);
+    assert.deepEqual(check([{ say: "Drag it.", rest: false }]), []);
+    const length =
+      '"rest": true leaves a short quiet after the line, for the user to try the control it invites them to; the player sets how long, since beats have no seconds';
+    assert.deepEqual(check([{ say: "Drag it.", rest: 4 }]), [
+      `script[0].rest: true or false, not 4. ${length}`,
+    ]);
+    assert.deepEqual(check([{ say: "Drag it.", rest: "long" }]), [
+      `script[0].rest: true or false, not "long". ${length}`,
+    ]);
+    assert.deepEqual(check([{ say: "Drag it.", rest: null }]), [
+      `script[0].rest: true or false, not null. ${length}`,
+    ]);
+    const elsewhere =
+      '(a short quiet after a line, for the user to try the control it invites them to, is "rest": true on that say step; the player sets how long, since beats have no seconds)';
+    // The session that asked for it wrote {"hold": 4}.
+    assert.deepEqual(check([{ say: "Drag it.", hold: 4 }]), [
+      `script[0] (say): unknown key "hold" ${elsewhere}`,
+    ]);
+    assert.deepEqual(
+      check([
+        { say: "Drag it." },
+        { add: { id: "a", use: "Dot" }, rest: true },
+      ]),
+      [`script[1] (add): unknown key "rest" ${elsewhere}`],
+    );
+  });
+
   void test("play is a step of its own, timed like the others, never in seconds", () => {
     const check = (script: unknown[]): string[] => {
       const result = checkBeatShape({ script });

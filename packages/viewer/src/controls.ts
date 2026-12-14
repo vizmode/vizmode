@@ -52,9 +52,10 @@ export interface ControlActions {
   /** The param settled: the end of a drag, a key press, a flip. */
   commit(name: string, value: number | boolean): void;
   /**
-   * A control taken in hand, or let go: a slider or node pressed and
-   * dragged, a drawing being turned. While one is in hand, the story
-   * never takes it away (playback.ts's inHand).
+   * A control taken in hand, or let go: a pointer down on a slider, a
+   * switch, a button or a dragged node, a drawing being turned, but not
+   * on a key, an instrument played along with the story. While one is
+   * in hand, the story holds (playback.ts's inHand).
    */
   hold?(inHand: boolean): void;
   /**
@@ -141,6 +142,11 @@ interface Live {
   start: Vec;
   end: Vec;
   dragging: boolean;
+  /**
+   * Whether a pointer is down on it, from the press until it lifts:
+   * the story holds meanwhile (ControlActions.hold).
+   */
+  gripped: boolean;
   last: number | boolean;
   /**
    * The value the control last set, until a frame shows it, so that two
@@ -325,7 +331,7 @@ export class SceneControls {
       }
     }
     for (const [id, live] of this.#live) {
-      if (!seen.has(id) && !live.dragging) {
+      if (!seen.has(id) && !live.dragging && !live.gripped) {
         live.release?.();
         live.el.remove();
         this.#live.delete(id);
@@ -659,6 +665,7 @@ export class SceneControls {
       start: [0, 0],
       end: [0, 0],
       dragging: false,
+      gripped: false,
       last: control.kind === "key" ? false : control.value,
       pending: null,
       release: null,
@@ -763,10 +770,25 @@ export class SceneControls {
       e.stopPropagation();
       flip();
     });
+    /**
+     * A pointer down on the control holds the story until it lifts,
+     * wherever it lifts: captured, its release comes here.
+     */
+    const grip = (e: PointerEvent) => {
+      el.setPointerCapture(e.pointerId);
+      if (!live.gripped) {
+        live.gripped = true;
+        this.#actions.hold?.(true);
+      }
+    };
     el.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
       const c = live.control;
       if (c.kind === "toggle") {
+        // Thrown by the click that follows; a tap holds only for the press.
+        if (e.button === 0) {
+          grip(e);
+        }
         return;
       }
       if (c.kind === "key") {
@@ -786,16 +808,14 @@ export class SceneControls {
         e.preventDefault();
         focusByPointer(el);
         if (e.button === 0) {
+          grip(e);
           press();
         }
         return;
       }
       e.preventDefault();
       focusByPointer(el);
-      el.setPointerCapture(e.pointerId);
-      if (!live.dragging) {
-        this.#actions.hold?.(true);
-      }
+      grip(e);
       live.dragging = true;
       if (live.control.kind === "drag") {
         // Grabbed where it is: the handle keeps its offset from the pointer.
@@ -817,7 +837,6 @@ export class SceneControls {
       const c = live.control;
       if (live.dragging && c.kind !== "key") {
         live.dragging = false;
-        this.#actions.hold?.(false);
         live.path = null;
         if (
           c.kind === "slider" &&
@@ -836,6 +855,11 @@ export class SceneControls {
         if (c.kind === "slider" && typeof live.last === "number") {
           live.landed = live.last;
         }
+      }
+      // Its value settled, the story goes on from here.
+      if (live.gripped) {
+        live.gripped = false;
+        this.#actions.hold?.(false);
       }
     };
     el.addEventListener("pointerup", release);

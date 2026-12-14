@@ -45,7 +45,11 @@ function harness() {
       narration.voices.push(lines.map((l) => l.audio));
       return Promise.resolve(null);
     },
-    stop: () => undefined,
+    /** How often the narration was stopped. */
+    stopped: 0,
+    stop: () => {
+      narration.stopped++;
+    },
     load: () => Promise.resolve(),
     ready: () => Promise.resolve(),
     settled: () => true,
@@ -315,38 +319,120 @@ void suite("Playback, on the story's timeline", () => {
     );
   });
 
-  void test("a control in hand is never taken from it: the next turn waits for it to be let go (#219)", async () => {
-    const { p, clock, sent, statuses, tick } = harness();
+  void test("a control in hand holds the story where it is, and it goes on from there when let go (#219)", async () => {
+    const { p, clock, sent, states, positions, narration, tick } = harness();
     p.add(B1, undefined);
     p.add(B2, undefined);
     await p.play(0, 1);
     clock.now = 0.5;
     tick();
+    const stops = narration.stopped;
     p.inHand(true);
-    // Long past b1's end, the hand still on the control.
+    // The narration stops where it is.
+    assert.equal(narration.stopped, stops + 1);
+    const at = positions.at(-1)!;
+    // Long past b1's end, the hand still on the control: nothing moves.
     clock.now = p.duration(0) + 6;
     tick();
     tick();
-    assert.equal(p.current, 0, "held at b1's end while in hand");
+    assert.equal(p.current, 0, "still b1");
+    assert.ok(Math.abs(positions.at(-1)! - at) < 1e-9, "where it was held");
+    // No pause: the run plays on, and Claude hears of nothing.
     assert.ok(p.playing);
-    // It waits in silence: no voice is on its way.
-    assert.ok(!statuses.includes("narration is on its way…"));
+    assert.ok(!p.paused);
+    assert.ok(
+      states.every((s) => s === "playing"),
+      states.join(),
+    );
     assert.deepEqual(
       sent.map((e) => `${e.kind} ${e.beat}`),
-      ["play b1", "ended b1"],
+      ["play b1"],
     );
+    // A second hand, then the first let go: still held.
+    p.inHand(true);
     p.inHand(false);
+    clock.now += 1;
+    tick();
+    assert.ok(Math.abs(positions.at(-1)! - at) < 1e-9, "held by the other");
+    // Let go: the narration goes on from that moment, not from b1's
+    // start, nor from where the clock got to meanwhile.
+    p.inHand(false);
+    assert.equal(narration.played.at(-1), clock.now - 0.5);
+    clock.now += 0.25;
+    tick();
+    assert.ok(
+      Math.abs(positions.at(-1)! - (at + 0.25)) < 1e-9,
+      "a quarter second on",
+    );
+    // And on into b2 as it would have, once b1 ends.
+    clock.now += p.duration(0);
     tick();
     await settle();
-    assert.equal(p.current, 1, "b2 once let go");
+    tick();
+    assert.equal(p.current, 1);
     assert.deepEqual(
       sent.map((e) => `${e.kind} ${e.beat}`),
       ["play b1", "ended b1", "play b2"],
     );
-    // b2 starts from when it was let go, not from b1's end long ago.
+    // Let go more often than taken, the count never goes below none.
+    p.inHand(false);
+    p.inHand(true);
+    clock.now += 0.1;
     tick();
-    assert.ok(p.duration(1) > 1, "b2 is long enough to see where it is");
-    assert.equal(p.current, 1, "and plays on from its start");
+    const held = positions.at(-1)!;
+    clock.now += 1;
+    tick();
+    assert.ok(Math.abs(positions.at(-1)! - held) < 1e-9, "held again");
+    p.inHand(false);
+  });
+
+  void test("a play begun while a control is in hand begins held, as a seek a slider makes does (#219)", async () => {
+    const { p, clock, positions, narration, tick } = harness();
+    p.add(B1, undefined);
+    p.add(B2, undefined);
+    p.inHand(true);
+    await p.play(0, 1);
+    const plays = narration.played.length;
+    clock.now = 3;
+    tick();
+    assert.ok(p.playing);
+    assert.ok(positions.at(-1)! < 1e-9, "held at its start");
+    // A slider that scrubs the story seeks while in hand: it rests at
+    // the moment sought, held.
+    const tl = p.timeline();
+    p.seek(tl.spans[1]!.start + 1);
+    clock.now = 10;
+    tick();
+    assert.ok(Math.abs(positions.at(-1)! - (tl.spans[1]!.start + 1)) < 1e-6);
+    assert.equal(narration.played.length, plays, "nothing sounded while held");
+    p.inHand(false);
+    assert.equal(narration.played.length, plays + 1, "sounded once let go");
+    clock.now = 10.5;
+    tick();
+    assert.ok(
+      Math.abs(positions.at(-1)! - (tl.spans[1]!.start + 1.5)) < 1e-6,
+      "and goes on from there",
+    );
+  });
+
+  void test("paused while a control is in hand, it stays paused when let go", async () => {
+    const { p, clock, sent, tick } = harness();
+    p.add(B1, undefined);
+    await p.play(0);
+    clock.now = 0.5;
+    tick();
+    p.inHand(true);
+    clock.now = 2;
+    p.pause();
+    p.inHand(false);
+    clock.now = 3;
+    tick();
+    assert.ok(p.paused);
+    assert.ok(Math.abs(p.head.t - 0.5) < 1e-9, "paused where it was held");
+    assert.deepEqual(
+      sent.map((e) => e.kind),
+      ["play", "pause"],
+    );
   });
 
   void test("a seek while at rest rests there, and play goes on through the story", async () => {
