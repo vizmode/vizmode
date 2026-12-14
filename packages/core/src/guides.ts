@@ -191,7 +191,7 @@ const DIAGRAM_PARTS: readonly Part[] = [
   },
   {
     name: "anatomy",
-    when: "the body for patients and students: the heart and its vessels and, inside it, the chambers and valves; the lungs by lobe and the airways; the kidneys and urinary tract; the digestive tract and the liver; the brain by lobe; the eye in section; the leg's bones; the knee and the hip, right or left, from the front and the side, their bones and where each joint meets; drawn from real 3D anatomy, its parts named, highlighted and labeled",
+    when: "the body for patients and students: the heart and its vessels and, inside it, the chambers and valves; the lungs by lobe and the airways; the kidneys and urinary tract; the digestive tract and the liver; the brain by lobe; the eye in section; the skeleton, every bone, whole and by region, the skull, spine, a vertebra, chest, pelvis, shoulder to hand and hip to foot, right or left; the knee and the hip; where each joint meets; drawn from real 3D anatomy, its parts named, highlighted and labeled",
     sections: ["ANATOMY"],
     components: ["Anatomy"],
   },
@@ -300,13 +300,45 @@ const FIGURE_PARTS: readonly Part[] = [
   },
 ];
 
-/** Every anatomy figure with its parts' keys, for the anatomy guide. */
+/**
+ * Every anatomy figure, for the anatomy guide: a subject's views on one
+ * line ("skull", "skull_side", …), with their parts' keys where they are
+ * few. The skeleton's figures have up to a few hundred parts each, keyed
+ * as the guide says bones are, so listing every key would not fit the
+ * guide; search (PLAN.md, the encyclopedia of visuals) is what will make
+ * every part findable.
+ */
 function figureList(): string {
-  return Object.entries(FIGURES)
-    .map(
-      ([name, f]) =>
-        `  "${name}", ${f.title.replace(/^The /, "the ")}${f.left === undefined ? "" : ', right or left ("side")'}: ${f.parts.map((p) => p.key).join(", ")}`,
-    )
+  const views = /_(side|back|top|base|inner)$/;
+  const groups = new Map<string, string[]>();
+  for (const name of Object.keys(FIGURES)) {
+    const stem = name.replace(views, "");
+    groups.set(stem, [...(groups.get(stem) ?? []), name]);
+  }
+  return [...groups]
+    .map(([stem, names]) => {
+      const first = FIGURES[stem] ?? FIGURES[names[0]!]!;
+      const title =
+        `${first.title[0]!.toLowerCase()}${first.title.slice(1)}`.replace(
+          /, from (the front|above|the outer side)$/,
+          "",
+        );
+      const keys = [
+        ...new Set(names.flatMap((n) => FIGURES[n]!.parts.map((p) => p.key))),
+      ];
+      const sided = first.left === undefined ? "" : ', right or left ("side")';
+      const most = Math.max(...names.map((n) => FIGURES[n]!.parts.length));
+      const bony = names.every((n) =>
+        FIGURES[n]!.parts.every((p) =>
+          ["bone", "cartilage", "tooth"].includes(p.system),
+        ),
+      );
+      const parts =
+        keys.length <= 12
+          ? keys.join(", ")
+          : `${most} parts${bony ? ", keyed as bones are" : ""}`;
+      return `  ${names.map((n) => `"${n}"`).join(", ")}: ${title}${sided}: ${parts}`;
+    })
     .join("\n");
 }
 
@@ -466,7 +498,9 @@ The body is an Anatomy, never shapes of your own: each figure is drawn from real
   {"set": "heart", "props": {"highlight": ["left_coronary_artery", "right_coronary_artery"]}, "at": "feed"}
 "size" is its width in scene units and "at" its middle; two views of one part side by side are two Anatomy nodes, as a knee from the front and from the side. "highlight" draws the parts it names in full and fades the rest back, the way to say "this one"; set it, and the parts cross-fade. "hide" leaves parts out; "colors": {"aorta": "purple"} gives a part another color. Each part is keyed, so Callouts, focus and pulse reach it ("heart.aorta"); a part a figure does not have is refused with the parts it has.
 A cutaway, "heart_inside", is the heart opened along its length: the four chambers, the septum between the ventricles, and the valves with the cords and papillary muscles that hold them, where it is cut drawn paler. Labels to parts inside cross the walls round them, so give its Callouts "open": ["heart"] (the node's id).
-The knee and the hip come right and left: "side": "left" draws the left, each side from its own anatomy, never the other mirrored; the right unless said, so say which whenever the story is about one person's. From the front, the patient's right is on the viewer's left, as a doctor facing them sees it; "knee_side" and "hip_side" are seen from the outer side, the knee's front toward the viewer's right for the right and the left for the left. Their "joint" is where the bones meet across the gap their cartilage fills, drawn pearl: from the front, the knee's rims the kneecap and runs along the joint line, and the hip's is a crescent at the socket's rim; from the side, the hip's caps the ball in its socket. The models have no ligaments, menisci or joint capsule.
+The knee, the hip and every figure of a limb come right and left: "side": "left" draws the left, each side from its own anatomy, never the other mirrored; the right unless said, so say which whenever the story is about one person's. From the front, the patient's right is on the viewer's left, as a doctor facing them sees it; "knee_side" and "hip_side" are seen from the outer side, the knee's front toward the viewer's right for the right and the left for the left. Their "joint" is where the bones meet across the gap their cartilage fills, drawn pearl: from the front, the knee's rims the kneecap and runs along the joint line, and the hip's is a crescent at the socket's rim; from the side, the hip's caps the ball in its socket. The models have no ligaments, menisci or joint capsule.
+The skeleton has every bone BodyParts3D models, 201, each a part of every figure it shows in, with the disks between the vertebrae, the ribs' cartilage and the teeth; the arm's and the leg's figures come right and left as the knee's do. A bone's key is its anatomical name in snake case: "femur", "hip_bone", "frontal_bone", "mandible", "scaphoid", "navicular_bone_of_foot", "proximal_phalanx_of_index_finger". Numbered bones are keyed as clinicians number them: vertebrae "c1" to "c7", "t1" to "t12", "l1" to "l5", and the "sacrum"; disks by the vertebrae either side, "disk_l4_l5", "disk_l5_s1"; "rib_1" to "rib_12" and "costal_cartilage_1" to "costal_cartilage_7"; "metacarpal_1" to "metacarpal_5" and "metatarsal_1" to "metatarsal_5", 1 the thumb's or the big toe's. The sternum is three parts, "manubrium", "body_of_sternum" and "xiphoid_process"; the teeth are "upper_teeth" and "lower_teeth". In a figure of both sides, as the whole skeleton, a paired bone's key starts with its side: "right_femur", "left_rib_3". A bone hidden in a view is not one of its parts.
+Views: "_side" is a whole body's figure from its left side, a limb's from its outer side; "_back" from behind; "_top" from above, the front up and the patient's right on the viewer's right; "skull_base" is the skull from below without the lower jaw. "foot" is the foot from above, "foot_side" and "foot_inner" from its outer and inner side. A figure's "joint", pearl, is where its bones meet, at the shoulder, elbow, wrist, ankle and jaw as at the knee; disks and the ribs' cartilage are pearl too. BodyParts3D has no coccyx and no ear bones.
 A cutaway of the lungs, "lungs_inside", shows the airways branching inside the lobes. A story that draws a figure lists its source among the story's sources by itself, as the license asks.
 The figures, with their parts:
 ${figureList()}

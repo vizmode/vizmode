@@ -48,6 +48,161 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  ankle: {
+    title: "The ankle's bones, from the front",
+    view: "front",
+    width: 1000,
+    height: 832,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 839,
+    },
+    parts: [
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Ankle joint",
+        system: "cartilage",
+      },
+    ],
+  },
+  ankle_side: {
+    title: "The ankle's bones, from the outer side",
+    view: "lateral",
+    width: 1000,
+    height: 938,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 918,
+    },
+    parts: [
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "cuboid_bone",
+        name: "Cuboid",
+        system: "bone",
+      },
+      {
+        key: "lateral_cuneiform_bone",
+        name: "Lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "intermediate_cuneiform_bone",
+        name: "Intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "navicular_bone_of_foot",
+        name: "Navicular",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_5",
+        name: "Fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_4",
+        name: "Fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_3",
+        name: "Third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_2",
+        name: "Second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Ankle joint",
+        system: "cartilage",
+      },
+    ],
+  },
+  atlas_axis: {
+    title: "The top two vertebrae, atlas (C1) and axis (C2), from above",
+    view: "top",
+    width: 1000,
+    height: 673,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+    ],
+  },
+  atlas_axis_side: {
+    title:
+      "The top two vertebrae, atlas (C1) and axis (C2), from the left side",
+    view: "left",
+    width: 1000,
+    height: 957,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+    ],
+  },
   brain: {
     title: "The brain from the left side, by lobe",
     view: "left",
@@ -84,6 +239,208 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "white_matter",
         name: "White matter",
         system: "white_matter",
+      },
+    ],
+  },
+  cervical_spine: {
+    title: "The cervical spine (C1 to C7), from the front",
+    view: "front",
+    width: 1029,
+    height: 1400,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "c6",
+        name: "Sixth cervical vertebra (C6)",
+        system: "bone",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "c3",
+        name: "Third cervical vertebra (C3)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c2_c3",
+        name: "Disk between C2 and C3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c3_c4",
+        name: "Disk between C3 and C4",
+        system: "cartilage",
+      },
+    ],
+  },
+  cervical_spine_side: {
+    title: "The cervical spine (C1 to C7), from the left side",
+    view: "left",
+    width: 911,
+    height: 1400,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "c6",
+        name: "Sixth cervical vertebra (C6)",
+        system: "bone",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "c3",
+        name: "Third cervical vertebra (C3)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c2_c3",
+        name: "Disk between C2 and C3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c3_c4",
+        name: "Disk between C3 and C4",
+        system: "cartilage",
+      },
+    ],
+  },
+  cervical_vertebra: {
+    title: "A cervical vertebra (C5) and the disk on it, from above",
+    view: "top",
+    width: 1000,
+    height: 952,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+    ],
+  },
+  cervical_vertebra_side: {
+    title:
+      "Two cervical vertebrae (C4 and C5) and the disk between, from the left side",
+    view: "left",
+    width: 1000,
+    height: 750,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
       },
     ],
   },
@@ -146,6 +503,72 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  elbow: {
+    title: "The elbow's bones, from the front",
+    view: "front",
+    width: 1000,
+    height: 913,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 900,
+    },
+    parts: [
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Elbow joint",
+        system: "cartilage",
+      },
+    ],
+  },
+  elbow_side: {
+    title: "The elbow's bones, from the outer side",
+    view: "lateral",
+    width: 1000,
+    height: 1017,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1014,
+    },
+    parts: [
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Elbow joint",
+        system: "cartilage",
+      },
+    ],
+  },
   eye_inside: {
     title: "Inside the eye, from the side",
     view: "left",
@@ -202,6 +625,897 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "eye_muscles",
         name: "Eye muscles",
         system: "muscle",
+      },
+    ],
+  },
+  foot: {
+    title: "The foot's bones, from above",
+    view: "top",
+    width: 1000,
+    height: 1606,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1605,
+    },
+    parts: [
+      {
+        key: "cuboid_bone",
+        name: "Cuboid",
+        system: "bone",
+      },
+      {
+        key: "lateral_cuneiform_bone",
+        name: "Lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "intermediate_cuneiform_bone",
+        name: "Intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "medial_cuneiform_bone",
+        name: "Medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "navicular_bone_of_foot",
+        name: "Navicular",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_little_toe",
+        name: "Middle bone of the little toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_toe",
+        name: "Tip bone of the little toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_toe",
+        name: "Base bone of the little toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_fourth_toe",
+        name: "Tip bone of the fourth toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_fourth_toe",
+        name: "Middle bone of the fourth toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_fourth_toe",
+        name: "Base bone of the fourth toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_third_toe",
+        name: "Tip bone of the third toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_third_toe",
+        name: "Middle bone of the third toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_third_toe",
+        name: "Base bone of the third toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_second_toe",
+        name: "Tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_second_toe",
+        name: "Middle bone of the second toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_second_toe",
+        name: "Base bone of the second toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_big_toe",
+        name: "Base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_big_toe",
+        name: "Tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_5",
+        name: "Fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_4",
+        name: "Fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_3",
+        name: "Third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_2",
+        name: "Second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_1",
+        name: "First metatarsal (big toe)",
+        system: "bone",
+      },
+    ],
+  },
+  foot_inner: {
+    title: "The foot's bones, from the inner side",
+    view: "medial",
+    width: 1000,
+    height: 403,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 404,
+    },
+    parts: [
+      {
+        key: "cuboid_bone",
+        name: "Cuboid",
+        system: "bone",
+      },
+      {
+        key: "lateral_cuneiform_bone",
+        name: "Lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "intermediate_cuneiform_bone",
+        name: "Intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "medial_cuneiform_bone",
+        name: "Medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "navicular_bone_of_foot",
+        name: "Navicular",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_little_toe",
+        name: "Middle bone of the little toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_toe",
+        name: "Tip bone of the little toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_toe",
+        name: "Base bone of the little toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_fourth_toe",
+        name: "Tip bone of the fourth toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_fourth_toe",
+        name: "Middle bone of the fourth toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_fourth_toe",
+        name: "Base bone of the fourth toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_third_toe",
+        name: "Tip bone of the third toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_third_toe",
+        name: "Middle bone of the third toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_third_toe",
+        name: "Base bone of the third toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_second_toe",
+        name: "Tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_big_toe",
+        name: "Base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_big_toe",
+        name: "Tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_5",
+        name: "Fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_4",
+        name: "Fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_3",
+        name: "Third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_1",
+        name: "First metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "sesamoid_bone_of_foot",
+        name: "Sesamoid bones of the big toe",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+    ],
+  },
+  foot_side: {
+    title: "The foot's bones, from the outer side",
+    view: "lateral",
+    width: 1000,
+    height: 403,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 404,
+    },
+    parts: [
+      {
+        key: "cuboid_bone",
+        name: "Cuboid",
+        system: "bone",
+      },
+      {
+        key: "lateral_cuneiform_bone",
+        name: "Lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "intermediate_cuneiform_bone",
+        name: "Intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "medial_cuneiform_bone",
+        name: "Medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "navicular_bone_of_foot",
+        name: "Navicular",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_little_toe",
+        name: "Middle bone of the little toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_toe",
+        name: "Tip bone of the little toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_toe",
+        name: "Base bone of the little toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_fourth_toe",
+        name: "Tip bone of the fourth toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_fourth_toe",
+        name: "Middle bone of the fourth toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_fourth_toe",
+        name: "Base bone of the fourth toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_third_toe",
+        name: "Tip bone of the third toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_third_toe",
+        name: "Middle bone of the third toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_third_toe",
+        name: "Base bone of the third toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_second_toe",
+        name: "Tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_second_toe",
+        name: "Middle bone of the second toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_second_toe",
+        name: "Base bone of the second toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_big_toe",
+        name: "Base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_big_toe",
+        name: "Tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_5",
+        name: "Fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_4",
+        name: "Fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_3",
+        name: "Third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_2",
+        name: "Second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_1",
+        name: "First metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+    ],
+  },
+  forearm: {
+    title: "The forearm's bones, from the front",
+    view: "front",
+    width: 650,
+    height: 1600,
+    source: "bodyparts3d",
+    left: {
+      width: 647,
+      height: 1600,
+    },
+    parts: [
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "hamate",
+        name: "Hamate",
+        system: "bone",
+      },
+      {
+        key: "capitate",
+        name: "Capitate",
+        system: "bone",
+      },
+      {
+        key: "trapezoid",
+        name: "Trapezoid",
+        system: "bone",
+      },
+      {
+        key: "trapezium",
+        name: "Trapezium",
+        system: "bone",
+      },
+      {
+        key: "pisiform",
+        name: "Pisiform",
+        system: "bone",
+      },
+      {
+        key: "triquetral",
+        name: "Triquetrum (triquetral bone)",
+        system: "bone",
+      },
+      {
+        key: "lunate",
+        name: "Lunate",
+        system: "bone",
+      },
+      {
+        key: "scaphoid",
+        name: "Scaphoid",
+        system: "bone",
+      },
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_1",
+        name: "First metacarpal (thumb)",
+        system: "bone",
+      },
+    ],
+  },
+  forearm_side: {
+    title: "The forearm's bones, from the outer side",
+    view: "lateral",
+    width: 647,
+    height: 1600,
+    source: "bodyparts3d",
+    left: {
+      width: 650,
+      height: 1600,
+    },
+    parts: [
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "hamate",
+        name: "Hamate",
+        system: "bone",
+      },
+      {
+        key: "capitate",
+        name: "Capitate",
+        system: "bone",
+      },
+      {
+        key: "trapezoid",
+        name: "Trapezoid",
+        system: "bone",
+      },
+      {
+        key: "trapezium",
+        name: "Trapezium",
+        system: "bone",
+      },
+      {
+        key: "pisiform",
+        name: "Pisiform",
+        system: "bone",
+      },
+      {
+        key: "lunate",
+        name: "Lunate",
+        system: "bone",
+      },
+      {
+        key: "scaphoid",
+        name: "Scaphoid",
+        system: "bone",
+      },
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_1",
+        name: "First metacarpal (thumb)",
+        system: "bone",
+      },
+    ],
+  },
+  hand: {
+    title: "The wrist's and hand's bones, from the front",
+    view: "front",
+    width: 1000,
+    height: 1430,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1426,
+    },
+    parts: [
+      {
+        key: "hamate",
+        name: "Hamate",
+        system: "bone",
+      },
+      {
+        key: "capitate",
+        name: "Capitate",
+        system: "bone",
+      },
+      {
+        key: "trapezoid",
+        name: "Trapezoid",
+        system: "bone",
+      },
+      {
+        key: "trapezium",
+        name: "Trapezium",
+        system: "bone",
+      },
+      {
+        key: "pisiform",
+        name: "Pisiform",
+        system: "bone",
+      },
+      {
+        key: "triquetral",
+        name: "Triquetrum (triquetral bone)",
+        system: "bone",
+      },
+      {
+        key: "lunate",
+        name: "Lunate",
+        system: "bone",
+      },
+      {
+        key: "scaphoid",
+        name: "Scaphoid",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_finger",
+        name: "Tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_little_finger",
+        name: "Middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_finger",
+        name: "Base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_ring_finger",
+        name: "Tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_ring_finger",
+        name: "Middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_ring_finger",
+        name: "Base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_middle_finger",
+        name: "Tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_middle_finger",
+        name: "Middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_middle_finger",
+        name: "Base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_index_finger",
+        name: "Tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_index_finger",
+        name: "Middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_index_finger",
+        name: "Base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_thumb",
+        name: "Tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_thumb",
+        name: "Base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_5",
+        name: "Fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_4",
+        name: "Fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_3",
+        name: "Third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_2",
+        name: "Second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_1",
+        name: "First metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+    ],
+  },
+  hand_side: {
+    title: "The wrist's and hand's bones, from the outer side",
+    view: "lateral",
+    width: 1000,
+    height: 1704,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1706,
+    },
+    parts: [
+      {
+        key: "hamate",
+        name: "Hamate",
+        system: "bone",
+      },
+      {
+        key: "capitate",
+        name: "Capitate",
+        system: "bone",
+      },
+      {
+        key: "trapezoid",
+        name: "Trapezoid",
+        system: "bone",
+      },
+      {
+        key: "trapezium",
+        name: "Trapezium",
+        system: "bone",
+      },
+      {
+        key: "pisiform",
+        name: "Pisiform",
+        system: "bone",
+      },
+      {
+        key: "lunate",
+        name: "Lunate",
+        system: "bone",
+      },
+      {
+        key: "scaphoid",
+        name: "Scaphoid",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_finger",
+        name: "Tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_little_finger",
+        name: "Middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_finger",
+        name: "Base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_ring_finger",
+        name: "Tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_ring_finger",
+        name: "Middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_ring_finger",
+        name: "Base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_middle_finger",
+        name: "Tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_middle_finger",
+        name: "Middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_middle_finger",
+        name: "Base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_index_finger",
+        name: "Tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_index_finger",
+        name: "Middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_index_finger",
+        name: "Base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_thumb",
+        name: "Tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_thumb",
+        name: "Base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_5",
+        name: "Fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_4",
+        name: "Fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_3",
+        name: "Third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_2",
+        name: "Second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_1",
+        name: "First metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
       },
     ],
   },
@@ -374,6 +1688,99 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  jaw: {
+    title: "The jaw and its joint (TMJ), from the outer side",
+    view: "lateral",
+    width: 1000,
+    height: 1026,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1032,
+    },
+    parts: [
+      {
+        key: "hyoid_bone",
+        name: "Hyoid bone",
+        system: "bone",
+      },
+      {
+        key: "mandible",
+        name: "Lower jaw (mandible)",
+        system: "bone",
+      },
+      {
+        key: "zygomatic_bone",
+        name: "Cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "palatine_bone",
+        name: "Palatine bone",
+        system: "bone",
+      },
+      {
+        key: "lacrimal_bone",
+        name: "Lacrimal bone",
+        system: "bone",
+      },
+      {
+        key: "ethmoid",
+        name: "Ethmoid bone",
+        system: "bone",
+      },
+      {
+        key: "temporal_bone",
+        name: "Temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "sphenoid_bone",
+        name: "Sphenoid bone",
+        system: "bone",
+      },
+      {
+        key: "maxilla",
+        name: "Upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "nasal_bone",
+        name: "Nasal bone",
+        system: "bone",
+      },
+      {
+        key: "occipital_bone",
+        name: "Back of the skull (occipital bone)",
+        system: "bone",
+      },
+      {
+        key: "frontal_bone",
+        name: "Forehead bone (frontal bone)",
+        system: "bone",
+      },
+      {
+        key: "parietal_bone",
+        name: "Parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "upper_teeth",
+        name: "Upper teeth",
+        system: "tooth",
+      },
+      {
+        key: "lower_teeth",
+        name: "Lower teeth",
+        system: "tooth",
+      },
+      {
+        key: "joint",
+        name: "Jaw joint (temporomandibular joint)",
+        system: "cartilage",
+      },
+    ],
+  },
   kidneys: {
     title: "The kidneys and urinary tract, from the front",
     view: "front",
@@ -510,11 +1917,15 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
     ],
   },
   leg: {
-    title: "The right leg's bones, from the front",
+    title: "The leg's bones, from the front",
     view: "front",
     width: 600,
     height: 3574,
     source: "bodyparts3d",
+    left: {
+      width: 600,
+      height: 3572,
+    },
     parts: [
       {
         key: "hip_bone",
@@ -584,6 +1995,700 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "round_ligament",
         name: "Round ligament",
         system: "ligament",
+      },
+    ],
+  },
+  lower_leg: {
+    title: "The lower leg's bones, from the front",
+    view: "front",
+    width: 429,
+    height: 1600,
+    source: "bodyparts3d",
+    left: {
+      width: 429,
+      height: 1600,
+    },
+    parts: [
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "lateral_cuneiform_bone",
+        name: "Lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "intermediate_cuneiform_bone",
+        name: "Intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "medial_cuneiform_bone",
+        name: "Medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "navicular_bone_of_foot",
+        name: "Navicular",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_4",
+        name: "Fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_3",
+        name: "Third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_2",
+        name: "Second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_1",
+        name: "First metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+    ],
+  },
+  lower_leg_side: {
+    title: "The lower leg's bones, from the outer side",
+    view: "lateral",
+    width: 359,
+    height: 1600,
+    source: "bodyparts3d",
+    left: {
+      width: 358,
+      height: 1600,
+    },
+    parts: [
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "cuboid_bone",
+        name: "Cuboid",
+        system: "bone",
+      },
+      {
+        key: "lateral_cuneiform_bone",
+        name: "Lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "intermediate_cuneiform_bone",
+        name: "Intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "medial_cuneiform_bone",
+        name: "Medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "navicular_bone_of_foot",
+        name: "Navicular",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_4",
+        name: "Fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_3",
+        name: "Third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_2",
+        name: "Second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+    ],
+  },
+  lower_limb: {
+    title: "The leg's bones, hip to toes, from the front",
+    view: "front",
+    width: 420,
+    height: 2400,
+    source: "bodyparts3d",
+    left: {
+      width: 420,
+      height: 2400,
+    },
+    parts: [
+      {
+        key: "hip_bone",
+        name: "Hip bone",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "cuboid_bone",
+        name: "Cuboid",
+        system: "bone",
+      },
+      {
+        key: "lateral_cuneiform_bone",
+        name: "Lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "intermediate_cuneiform_bone",
+        name: "Intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "medial_cuneiform_bone",
+        name: "Medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "navicular_bone_of_foot",
+        name: "Navicular",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_toe",
+        name: "Tip bone of the little toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_toe",
+        name: "Base bone of the little toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_fourth_toe",
+        name: "Tip bone of the fourth toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_fourth_toe",
+        name: "Middle bone of the fourth toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_fourth_toe",
+        name: "Base bone of the fourth toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_third_toe",
+        name: "Tip bone of the third toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_third_toe",
+        name: "Middle bone of the third toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_third_toe",
+        name: "Base bone of the third toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_second_toe",
+        name: "Tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_second_toe",
+        name: "Middle bone of the second toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_second_toe",
+        name: "Base bone of the second toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_big_toe",
+        name: "Base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_big_toe",
+        name: "Tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_5",
+        name: "Fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_4",
+        name: "Fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_3",
+        name: "Third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_2",
+        name: "Second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_1",
+        name: "First metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "sesamoid_bone_of_foot",
+        name: "Sesamoid bones of the big toe",
+        system: "bone",
+      },
+    ],
+  },
+  lower_limb_side: {
+    title: "The leg's bones, hip to toes, from the outer side",
+    view: "lateral",
+    width: 577,
+    height: 2400,
+    source: "bodyparts3d",
+    left: {
+      width: 576,
+      height: 2400,
+    },
+    parts: [
+      {
+        key: "hip_bone",
+        name: "Hip bone",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "cuboid_bone",
+        name: "Cuboid",
+        system: "bone",
+      },
+      {
+        key: "lateral_cuneiform_bone",
+        name: "Lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "intermediate_cuneiform_bone",
+        name: "Intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "medial_cuneiform_bone",
+        name: "Medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "navicular_bone_of_foot",
+        name: "Navicular",
+        system: "bone",
+      },
+      {
+        key: "calcaneus",
+        name: "Heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "talus",
+        name: "Ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_little_toe",
+        name: "Middle bone of the little toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_toe",
+        name: "Tip bone of the little toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_toe",
+        name: "Base bone of the little toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_fourth_toe",
+        name: "Tip bone of the fourth toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_fourth_toe",
+        name: "Middle bone of the fourth toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_fourth_toe",
+        name: "Base bone of the fourth toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_third_toe",
+        name: "Tip bone of the third toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_third_toe",
+        name: "Middle bone of the third toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_third_toe",
+        name: "Base bone of the third toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_second_toe",
+        name: "Tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_second_toe",
+        name: "Middle bone of the second toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_second_toe",
+        name: "Base bone of the second toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_big_toe",
+        name: "Base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_big_toe",
+        name: "Tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_5",
+        name: "Fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_4",
+        name: "Fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_3",
+        name: "Third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_2",
+        name: "Second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "metatarsal_1",
+        name: "First metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+    ],
+  },
+  lumbar_spine: {
+    title: "The lumbar spine (L1 to L5), from the front",
+    view: "front",
+    width: 890,
+    height: 1400,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "l3",
+        name: "Third lumbar vertebra (L3)",
+        system: "bone",
+      },
+      {
+        key: "l2",
+        name: "Second lumbar vertebra (L2)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "disk_l5_s1",
+        name: "Disk between L5 and S1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l3_l4",
+        name: "Disk between L3 and L4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  lumbar_spine_side: {
+    title: "The lumbar spine (L1 to L5), from the left side",
+    view: "left",
+    width: 863,
+    height: 1400,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "l3",
+        name: "Third lumbar vertebra (L3)",
+        system: "bone",
+      },
+      {
+        key: "l2",
+        name: "Second lumbar vertebra (L2)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "disk_l5_s1",
+        name: "Disk between L5 and S1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l3_l4",
+        name: "Disk between L3 and L4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  lumbar_vertebra: {
+    title: "A lumbar vertebra (L5) and the disk on it, from above",
+    view: "top",
+    width: 1000,
+    height: 825,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+    ],
+  },
+  lumbar_vertebra_side: {
+    title:
+      "Two lumbar vertebrae (L4 and L5) and the disk between, from the left side",
+    view: "left",
+    width: 1000,
+    height: 872,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
       },
     ],
   },
@@ -657,6 +2762,5925 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "airways",
         name: "Windpipe and bronchi",
         system: "airway",
+      },
+    ],
+  },
+  pelvis: {
+    title: "The pelvis, from the front",
+    view: "front",
+    width: 1000,
+    height: 727,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "left_hip_bone",
+        name: "Left hip bone",
+        system: "bone",
+      },
+      {
+        key: "right_hip_bone",
+        name: "Right hip bone",
+        system: "bone",
+      },
+    ],
+  },
+  pelvis_side: {
+    title: "The pelvis, from the left side",
+    view: "left",
+    width: 1000,
+    height: 1368,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "left_hip_bone",
+        name: "Left hip bone",
+        system: "bone",
+      },
+      {
+        key: "right_hip_bone",
+        name: "Right hip bone",
+        system: "bone",
+      },
+    ],
+  },
+  pelvis_top: {
+    title: "The pelvis, from above",
+    view: "top",
+    width: 1000,
+    height: 531,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "left_hip_bone",
+        name: "Left hip bone",
+        system: "bone",
+      },
+      {
+        key: "right_hip_bone",
+        name: "Right hip bone",
+        system: "bone",
+      },
+    ],
+  },
+  shoulder: {
+    title: "The shoulder's bones, from the front",
+    view: "front",
+    width: 1000,
+    height: 956,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 948,
+    },
+    parts: [
+      {
+        key: "scapula",
+        name: "Shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "clavicle",
+        name: "Collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Shoulder joint",
+        system: "cartilage",
+      },
+    ],
+  },
+  shoulder_back: {
+    title: "The shoulder's bones, from behind",
+    view: "back",
+    width: 1000,
+    height: 1079,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1070,
+    },
+    parts: [
+      {
+        key: "scapula",
+        name: "Shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "clavicle",
+        name: "Collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Shoulder joint",
+        system: "cartilage",
+      },
+    ],
+  },
+  shoulder_side: {
+    title: "The shoulder's bones, from the outer side",
+    view: "lateral",
+    width: 1000,
+    height: 1107,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1105,
+    },
+    parts: [
+      {
+        key: "scapula",
+        name: "Shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "clavicle",
+        name: "Collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Shoulder joint",
+        system: "cartilage",
+      },
+    ],
+  },
+  skeleton: {
+    title: "The skeleton, from the front",
+    view: "front",
+    width: 1000,
+    height: 2586,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "left_inferior_nasal_concha",
+        name: "Left inferior nasal concha",
+        system: "bone",
+      },
+      {
+        key: "right_inferior_nasal_concha",
+        name: "Right inferior nasal concha",
+        system: "bone",
+      },
+      {
+        key: "mandible",
+        name: "Lower jaw (mandible)",
+        system: "bone",
+      },
+      {
+        key: "left_zygomatic_bone",
+        name: "Left cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "right_zygomatic_bone",
+        name: "Right cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "left_lacrimal_bone",
+        name: "Left lacrimal bone",
+        system: "bone",
+      },
+      {
+        key: "right_lacrimal_bone",
+        name: "Right lacrimal bone",
+        system: "bone",
+      },
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "l3",
+        name: "Third lumbar vertebra (L3)",
+        system: "bone",
+      },
+      {
+        key: "l2",
+        name: "Second lumbar vertebra (L2)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "c6",
+        name: "Sixth cervical vertebra (C6)",
+        system: "bone",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "vomer",
+        name: "Vomer",
+        system: "bone",
+      },
+      {
+        key: "ethmoid",
+        name: "Ethmoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_temporal_bone",
+        name: "Left temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "right_temporal_bone",
+        name: "Right temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "sphenoid_bone",
+        name: "Sphenoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_maxilla",
+        name: "Left upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "right_maxilla",
+        name: "Right upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "left_nasal_bone",
+        name: "Left nasal bone",
+        system: "bone",
+      },
+      {
+        key: "right_nasal_bone",
+        name: "Right nasal bone",
+        system: "bone",
+      },
+      {
+        key: "occipital_bone",
+        name: "Back of the skull (occipital bone)",
+        system: "bone",
+      },
+      {
+        key: "frontal_bone",
+        name: "Forehead bone (frontal bone)",
+        system: "bone",
+      },
+      {
+        key: "left_hip_bone",
+        name: "Left hip bone",
+        system: "bone",
+      },
+      {
+        key: "right_hip_bone",
+        name: "Right hip bone",
+        system: "bone",
+      },
+      {
+        key: "left_scapula",
+        name: "Left shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "right_scapula",
+        name: "Right shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "left_parietal_bone",
+        name: "Left parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "right_parietal_bone",
+        name: "Right parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "left_patella",
+        name: "Left kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "right_patella",
+        name: "Right kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "left_cuboid_bone",
+        name: "Left cuboid",
+        system: "bone",
+      },
+      {
+        key: "right_cuboid_bone",
+        name: "Right cuboid",
+        system: "bone",
+      },
+      {
+        key: "left_lateral_cuneiform_bone",
+        name: "Left lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "right_lateral_cuneiform_bone",
+        name: "Right lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "left_intermediate_cuneiform_bone",
+        name: "Left intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "right_intermediate_cuneiform_bone",
+        name: "Right intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "left_medial_cuneiform_bone",
+        name: "Left medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "right_medial_cuneiform_bone",
+        name: "Right medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "left_navicular_bone_of_foot",
+        name: "Left navicular",
+        system: "bone",
+      },
+      {
+        key: "right_navicular_bone_of_foot",
+        name: "Right navicular",
+        system: "bone",
+      },
+      {
+        key: "left_calcaneus",
+        name: "Left heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "right_calcaneus",
+        name: "Right heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "left_talus",
+        name: "Left ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "right_talus",
+        name: "Right ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "left_hamate",
+        name: "Left hamate",
+        system: "bone",
+      },
+      {
+        key: "right_hamate",
+        name: "Right hamate",
+        system: "bone",
+      },
+      {
+        key: "left_capitate",
+        name: "Left capitate",
+        system: "bone",
+      },
+      {
+        key: "right_capitate",
+        name: "Right capitate",
+        system: "bone",
+      },
+      {
+        key: "left_trapezoid",
+        name: "Left trapezoid",
+        system: "bone",
+      },
+      {
+        key: "right_trapezoid",
+        name: "Right trapezoid",
+        system: "bone",
+      },
+      {
+        key: "left_trapezium",
+        name: "Left trapezium",
+        system: "bone",
+      },
+      {
+        key: "right_trapezium",
+        name: "Right trapezium",
+        system: "bone",
+      },
+      {
+        key: "left_pisiform",
+        name: "Left pisiform",
+        system: "bone",
+      },
+      {
+        key: "right_pisiform",
+        name: "Right pisiform",
+        system: "bone",
+      },
+      {
+        key: "left_triquetral",
+        name: "Left triquetrum (triquetral bone)",
+        system: "bone",
+      },
+      {
+        key: "right_triquetral",
+        name: "Right triquetrum (triquetral bone)",
+        system: "bone",
+      },
+      {
+        key: "left_lunate",
+        name: "Left lunate",
+        system: "bone",
+      },
+      {
+        key: "right_lunate",
+        name: "Right lunate",
+        system: "bone",
+      },
+      {
+        key: "left_scaphoid",
+        name: "Left scaphoid",
+        system: "bone",
+      },
+      {
+        key: "right_scaphoid",
+        name: "Right scaphoid",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_little_toe",
+        name: "Left tip bone of the little toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_little_toe",
+        name: "Right tip bone of the little toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_fourth_toe",
+        name: "Left tip bone of the fourth toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_fourth_toe",
+        name: "Right tip bone of the fourth toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_fourth_toe",
+        name: "Left middle bone of the fourth toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_fourth_toe",
+        name: "Right middle bone of the fourth toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_fourth_toe",
+        name: "Left base bone of the fourth toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_fourth_toe",
+        name: "Right base bone of the fourth toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_third_toe",
+        name: "Left tip bone of the third toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_third_toe",
+        name: "Right tip bone of the third toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_third_toe",
+        name: "Left middle bone of the third toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_third_toe",
+        name: "Right middle bone of the third toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_third_toe",
+        name: "Left base bone of the third toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_third_toe",
+        name: "Right base bone of the third toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_second_toe",
+        name: "Left tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_second_toe",
+        name: "Right tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_second_toe",
+        name: "Left middle bone of the second toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_second_toe",
+        name: "Right middle bone of the second toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_second_toe",
+        name: "Left base bone of the second toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_second_toe",
+        name: "Right base bone of the second toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_big_toe",
+        name: "Left base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_big_toe",
+        name: "Right base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_big_toe",
+        name: "Left tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_big_toe",
+        name: "Right tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_5",
+        name: "Left fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_5",
+        name: "Right fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_4",
+        name: "Left fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_4",
+        name: "Right fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_3",
+        name: "Left third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_3",
+        name: "Right third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_2",
+        name: "Left second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_2",
+        name: "Right second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_1",
+        name: "Left first metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_1",
+        name: "Right first metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "left_fibula",
+        name: "Left fibula",
+        system: "bone",
+      },
+      {
+        key: "right_fibula",
+        name: "Right fibula",
+        system: "bone",
+      },
+      {
+        key: "left_tibia",
+        name: "Left shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "right_tibia",
+        name: "Right shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_little_finger",
+        name: "Right tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_little_finger",
+        name: "Left tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_little_finger",
+        name: "Right middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_little_finger",
+        name: "Left middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_little_finger",
+        name: "Left base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_little_finger",
+        name: "Right base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_ring_finger",
+        name: "Right tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_ring_finger",
+        name: "Left tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_ring_finger",
+        name: "Right middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_ring_finger",
+        name: "Left middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_ring_finger",
+        name: "Left base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_ring_finger",
+        name: "Right base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_middle_finger",
+        name: "Right tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_middle_finger",
+        name: "Left tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_middle_finger",
+        name: "Right middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_middle_finger",
+        name: "Left middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_middle_finger",
+        name: "Left base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_middle_finger",
+        name: "Right base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_index_finger",
+        name: "Right tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_index_finger",
+        name: "Left tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_index_finger",
+        name: "Right middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_index_finger",
+        name: "Left middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_index_finger",
+        name: "Left base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_index_finger",
+        name: "Right base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_thumb",
+        name: "Right tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_thumb",
+        name: "Left tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_thumb",
+        name: "Left base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_thumb",
+        name: "Right base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_ulna",
+        name: "Left ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "right_ulna",
+        name: "Right ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "left_radius",
+        name: "Left radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "right_radius",
+        name: "Right radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "left_clavicle",
+        name: "Left collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "right_clavicle",
+        name: "Right collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "left_humerus",
+        name: "Left upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "right_humerus",
+        name: "Right upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_5",
+        name: "Left fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_5",
+        name: "Right fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_4",
+        name: "Left fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_4",
+        name: "Right fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_3",
+        name: "Left third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_3",
+        name: "Right third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_2",
+        name: "Left second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_2",
+        name: "Right second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_1",
+        name: "Left first metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_1",
+        name: "Right first metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "left_femur",
+        name: "Left thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "right_femur",
+        name: "Right thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "left_rib_10",
+        name: "Left tenth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_10",
+        name: "Right tenth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_9",
+        name: "Left ninth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_9",
+        name: "Right ninth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_8",
+        name: "Left eighth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_8",
+        name: "Right eighth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_12",
+        name: "Left twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_12",
+        name: "Right twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_11",
+        name: "Left eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_11",
+        name: "Right eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_2",
+        name: "Left second rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_2",
+        name: "Right second rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_1",
+        name: "Left first rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_1",
+        name: "Right first rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_6",
+        name: "Left sixth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_6",
+        name: "Right sixth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_7",
+        name: "Left seventh rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_7",
+        name: "Right seventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_5",
+        name: "Left fifth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_5",
+        name: "Right fifth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_4",
+        name: "Left fourth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_4",
+        name: "Right fourth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_3",
+        name: "Left third rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_3",
+        name: "Right third rib",
+        system: "bone",
+      },
+      {
+        key: "body_of_sternum",
+        name: "Breastbone (body of the sternum)",
+        system: "bone",
+      },
+      {
+        key: "manubrium",
+        name: "Top of the breastbone (manubrium)",
+        system: "bone",
+      },
+      {
+        key: "xiphoid_process",
+        name: "Tip of the breastbone (xiphoid process)",
+        system: "bone",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l5_s1",
+        name: "Disk between L5 and S1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l3_l4",
+        name: "Disk between L3 and L4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_7",
+        name: "Left cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_7",
+        name: "Right cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_6",
+        name: "Left cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_6",
+        name: "Right cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_5",
+        name: "Left cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_5",
+        name: "Right cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_4",
+        name: "Left cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_4",
+        name: "Right cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_3",
+        name: "Left cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_3",
+        name: "Right cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_2",
+        name: "Left cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_2",
+        name: "Right cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_1",
+        name: "Left cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_1",
+        name: "Right cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+      {
+        key: "upper_teeth",
+        name: "Upper teeth",
+        system: "tooth",
+      },
+      {
+        key: "lower_teeth",
+        name: "Lower teeth",
+        system: "tooth",
+      },
+    ],
+  },
+  skeleton_back: {
+    title: "The skeleton, from behind",
+    view: "back",
+    width: 1000,
+    height: 2586,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "mandible",
+        name: "Lower jaw (mandible)",
+        system: "bone",
+      },
+      {
+        key: "left_zygomatic_bone",
+        name: "Left cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "right_zygomatic_bone",
+        name: "Right cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "left_palatine_bone",
+        name: "Left palatine bone",
+        system: "bone",
+      },
+      {
+        key: "right_palatine_bone",
+        name: "Right palatine bone",
+        system: "bone",
+      },
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "l3",
+        name: "Third lumbar vertebra (L3)",
+        system: "bone",
+      },
+      {
+        key: "l2",
+        name: "Second lumbar vertebra (L2)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "c6",
+        name: "Sixth cervical vertebra (C6)",
+        system: "bone",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "c3",
+        name: "Third cervical vertebra (C3)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "left_temporal_bone",
+        name: "Left temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "right_temporal_bone",
+        name: "Right temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "left_maxilla",
+        name: "Left upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "right_maxilla",
+        name: "Right upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "occipital_bone",
+        name: "Back of the skull (occipital bone)",
+        system: "bone",
+      },
+      {
+        key: "left_hip_bone",
+        name: "Left hip bone",
+        system: "bone",
+      },
+      {
+        key: "right_hip_bone",
+        name: "Right hip bone",
+        system: "bone",
+      },
+      {
+        key: "left_scapula",
+        name: "Left shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "right_scapula",
+        name: "Right shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "left_parietal_bone",
+        name: "Left parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "right_parietal_bone",
+        name: "Right parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "left_sesamoid_bone_of_foot",
+        name: "Left sesamoid bones of the big toe",
+        system: "bone",
+      },
+      {
+        key: "right_sesamoid_bone_of_foot",
+        name: "Right sesamoid bones of the big toe",
+        system: "bone",
+      },
+      {
+        key: "left_patella",
+        name: "Left kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "right_patella",
+        name: "Right kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "left_cuboid_bone",
+        name: "Left cuboid",
+        system: "bone",
+      },
+      {
+        key: "right_cuboid_bone",
+        name: "Right cuboid",
+        system: "bone",
+      },
+      {
+        key: "left_lateral_cuneiform_bone",
+        name: "Left lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "right_lateral_cuneiform_bone",
+        name: "Right lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "left_navicular_bone_of_foot",
+        name: "Left navicular",
+        system: "bone",
+      },
+      {
+        key: "right_navicular_bone_of_foot",
+        name: "Right navicular",
+        system: "bone",
+      },
+      {
+        key: "left_calcaneus",
+        name: "Left heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "right_calcaneus",
+        name: "Right heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "left_talus",
+        name: "Left ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "right_talus",
+        name: "Right ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "left_hamate",
+        name: "Left hamate",
+        system: "bone",
+      },
+      {
+        key: "right_hamate",
+        name: "Right hamate",
+        system: "bone",
+      },
+      {
+        key: "left_capitate",
+        name: "Left capitate",
+        system: "bone",
+      },
+      {
+        key: "right_capitate",
+        name: "Right capitate",
+        system: "bone",
+      },
+      {
+        key: "left_trapezoid",
+        name: "Left trapezoid",
+        system: "bone",
+      },
+      {
+        key: "right_trapezoid",
+        name: "Right trapezoid",
+        system: "bone",
+      },
+      {
+        key: "left_trapezium",
+        name: "Left trapezium",
+        system: "bone",
+      },
+      {
+        key: "right_trapezium",
+        name: "Right trapezium",
+        system: "bone",
+      },
+      {
+        key: "left_triquetral",
+        name: "Left triquetrum (triquetral bone)",
+        system: "bone",
+      },
+      {
+        key: "right_triquetral",
+        name: "Right triquetrum (triquetral bone)",
+        system: "bone",
+      },
+      {
+        key: "left_lunate",
+        name: "Left lunate",
+        system: "bone",
+      },
+      {
+        key: "right_lunate",
+        name: "Right lunate",
+        system: "bone",
+      },
+      {
+        key: "left_scaphoid",
+        name: "Left scaphoid",
+        system: "bone",
+      },
+      {
+        key: "right_scaphoid",
+        name: "Right scaphoid",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_little_toe",
+        name: "Left base bone of the little toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_little_toe",
+        name: "Right base bone of the little toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_second_toe",
+        name: "Left tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_second_toe",
+        name: "Right tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_big_toe",
+        name: "Left base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_big_toe",
+        name: "Right base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_big_toe",
+        name: "Left tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_big_toe",
+        name: "Right tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_5",
+        name: "Left fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_5",
+        name: "Right fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_4",
+        name: "Left fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_4",
+        name: "Right fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_3",
+        name: "Left third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_3",
+        name: "Right third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_2",
+        name: "Left second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_2",
+        name: "Right second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_1",
+        name: "Left first metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "right_metatarsal_1",
+        name: "Right first metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "left_fibula",
+        name: "Left fibula",
+        system: "bone",
+      },
+      {
+        key: "right_fibula",
+        name: "Right fibula",
+        system: "bone",
+      },
+      {
+        key: "left_tibia",
+        name: "Left shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "right_tibia",
+        name: "Right shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_little_finger",
+        name: "Right tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_little_finger",
+        name: "Left tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_little_finger",
+        name: "Right middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_little_finger",
+        name: "Left middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_little_finger",
+        name: "Left base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_little_finger",
+        name: "Right base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_ring_finger",
+        name: "Right tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_ring_finger",
+        name: "Left tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_ring_finger",
+        name: "Right middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_ring_finger",
+        name: "Left middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_ring_finger",
+        name: "Left base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_ring_finger",
+        name: "Right base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_middle_finger",
+        name: "Right tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_middle_finger",
+        name: "Left tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_middle_finger",
+        name: "Right middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_middle_finger",
+        name: "Left middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_middle_finger",
+        name: "Left base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_middle_finger",
+        name: "Right base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_index_finger",
+        name: "Right tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_index_finger",
+        name: "Left tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_middle_phalanx_of_index_finger",
+        name: "Right middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_index_finger",
+        name: "Left middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_index_finger",
+        name: "Left base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_index_finger",
+        name: "Right base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_distal_phalanx_of_thumb",
+        name: "Right tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_thumb",
+        name: "Left tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_thumb",
+        name: "Left base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "right_proximal_phalanx_of_thumb",
+        name: "Right base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_ulna",
+        name: "Left ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "right_ulna",
+        name: "Right ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "left_radius",
+        name: "Left radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "right_radius",
+        name: "Right radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "left_clavicle",
+        name: "Left collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "right_clavicle",
+        name: "Right collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "left_humerus",
+        name: "Left upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "right_humerus",
+        name: "Right upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_5",
+        name: "Left fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_5",
+        name: "Right fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_4",
+        name: "Left fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_4",
+        name: "Right fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_3",
+        name: "Left third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_3",
+        name: "Right third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_2",
+        name: "Left second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_2",
+        name: "Right second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_1",
+        name: "Left first metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "right_metacarpal_1",
+        name: "Right first metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "left_femur",
+        name: "Left thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "right_femur",
+        name: "Right thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "left_rib_10",
+        name: "Left tenth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_10",
+        name: "Right tenth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_9",
+        name: "Left ninth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_9",
+        name: "Right ninth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_8",
+        name: "Left eighth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_8",
+        name: "Right eighth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_12",
+        name: "Left twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_12",
+        name: "Right twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_11",
+        name: "Left eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_11",
+        name: "Right eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_2",
+        name: "Left second rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_2",
+        name: "Right second rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_1",
+        name: "Left first rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_1",
+        name: "Right first rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_6",
+        name: "Left sixth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_6",
+        name: "Right sixth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_7",
+        name: "Left seventh rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_7",
+        name: "Right seventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_5",
+        name: "Left fifth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_5",
+        name: "Right fifth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_4",
+        name: "Left fourth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_4",
+        name: "Right fourth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_3",
+        name: "Left third rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_3",
+        name: "Right third rib",
+        system: "bone",
+      },
+      {
+        key: "body_of_sternum",
+        name: "Breastbone (body of the sternum)",
+        system: "bone",
+      },
+      {
+        key: "manubrium",
+        name: "Top of the breastbone (manubrium)",
+        system: "bone",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l5_s1",
+        name: "Disk between L5 and S1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_7",
+        name: "Left cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_7",
+        name: "Right cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_6",
+        name: "Left cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_6",
+        name: "Right cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_5",
+        name: "Left cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_5",
+        name: "Right cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_4",
+        name: "Left cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_4",
+        name: "Right cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_3",
+        name: "Left cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_3",
+        name: "Right cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_2",
+        name: "Left cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_2",
+        name: "Right cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_1",
+        name: "Left cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_1",
+        name: "Right cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+      {
+        key: "upper_teeth",
+        name: "Upper teeth",
+        system: "tooth",
+      },
+      {
+        key: "lower_teeth",
+        name: "Lower teeth",
+        system: "tooth",
+      },
+    ],
+  },
+  skeleton_side: {
+    title: "The skeleton, from the left side",
+    view: "left",
+    width: 413,
+    height: 2600,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "hyoid_bone",
+        name: "Hyoid bone",
+        system: "bone",
+      },
+      {
+        key: "mandible",
+        name: "Lower jaw (mandible)",
+        system: "bone",
+      },
+      {
+        key: "left_zygomatic_bone",
+        name: "Left cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "left_palatine_bone",
+        name: "Left palatine bone",
+        system: "bone",
+      },
+      {
+        key: "left_lacrimal_bone",
+        name: "Left lacrimal bone",
+        system: "bone",
+      },
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "l3",
+        name: "Third lumbar vertebra (L3)",
+        system: "bone",
+      },
+      {
+        key: "l2",
+        name: "Second lumbar vertebra (L2)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "c6",
+        name: "Sixth cervical vertebra (C6)",
+        system: "bone",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "c3",
+        name: "Third cervical vertebra (C3)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "ethmoid",
+        name: "Ethmoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_temporal_bone",
+        name: "Left temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "sphenoid_bone",
+        name: "Sphenoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_maxilla",
+        name: "Left upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "left_nasal_bone",
+        name: "Left nasal bone",
+        system: "bone",
+      },
+      {
+        key: "occipital_bone",
+        name: "Back of the skull (occipital bone)",
+        system: "bone",
+      },
+      {
+        key: "frontal_bone",
+        name: "Forehead bone (frontal bone)",
+        system: "bone",
+      },
+      {
+        key: "left_hip_bone",
+        name: "Left hip bone",
+        system: "bone",
+      },
+      {
+        key: "left_scapula",
+        name: "Left shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "left_parietal_bone",
+        name: "Left parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "left_patella",
+        name: "Left kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "left_cuboid_bone",
+        name: "Left cuboid",
+        system: "bone",
+      },
+      {
+        key: "left_lateral_cuneiform_bone",
+        name: "Left lateral cuneiform",
+        system: "bone",
+      },
+      {
+        key: "left_intermediate_cuneiform_bone",
+        name: "Left intermediate cuneiform",
+        system: "bone",
+      },
+      {
+        key: "left_medial_cuneiform_bone",
+        name: "Left medial cuneiform",
+        system: "bone",
+      },
+      {
+        key: "left_navicular_bone_of_foot",
+        name: "Left navicular",
+        system: "bone",
+      },
+      {
+        key: "left_calcaneus",
+        name: "Left heel bone (calcaneus)",
+        system: "bone",
+      },
+      {
+        key: "left_talus",
+        name: "Left ankle bone (talus)",
+        system: "bone",
+      },
+      {
+        key: "left_hamate",
+        name: "Left hamate",
+        system: "bone",
+      },
+      {
+        key: "left_capitate",
+        name: "Left capitate",
+        system: "bone",
+      },
+      {
+        key: "left_trapezoid",
+        name: "Left trapezoid",
+        system: "bone",
+      },
+      {
+        key: "left_trapezium",
+        name: "Left trapezium",
+        system: "bone",
+      },
+      {
+        key: "left_pisiform",
+        name: "Left pisiform",
+        system: "bone",
+      },
+      {
+        key: "left_lunate",
+        name: "Left lunate",
+        system: "bone",
+      },
+      {
+        key: "left_scaphoid",
+        name: "Left scaphoid",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_little_toe",
+        name: "Left middle bone of the little toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_little_toe",
+        name: "Left tip bone of the little toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_little_toe",
+        name: "Left base bone of the little toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_fourth_toe",
+        name: "Left tip bone of the fourth toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_fourth_toe",
+        name: "Left middle bone of the fourth toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_fourth_toe",
+        name: "Left base bone of the fourth toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_third_toe",
+        name: "Left tip bone of the third toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_third_toe",
+        name: "Left middle bone of the third toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_third_toe",
+        name: "Left base bone of the third toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_second_toe",
+        name: "Left tip bone of the second toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_second_toe",
+        name: "Left middle bone of the second toe (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_second_toe",
+        name: "Left base bone of the second toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_big_toe",
+        name: "Left base bone of the big toe (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_big_toe",
+        name: "Left tip bone of the big toe (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_5",
+        name: "Left fifth metatarsal (little toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_4",
+        name: "Left fourth metatarsal (fourth toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_3",
+        name: "Left third metatarsal (third toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_2",
+        name: "Left second metatarsal (second toe)",
+        system: "bone",
+      },
+      {
+        key: "left_metatarsal_1",
+        name: "Left first metatarsal (big toe)",
+        system: "bone",
+      },
+      {
+        key: "left_fibula",
+        name: "Left fibula",
+        system: "bone",
+      },
+      {
+        key: "left_tibia",
+        name: "Left shin bone (tibia)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_little_finger",
+        name: "Left tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_little_finger",
+        name: "Left middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_little_finger",
+        name: "Left base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_ring_finger",
+        name: "Left tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_ring_finger",
+        name: "Left middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_ring_finger",
+        name: "Left base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_middle_finger",
+        name: "Left tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_middle_finger",
+        name: "Left middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_middle_finger",
+        name: "Left base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_index_finger",
+        name: "Left tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_middle_phalanx_of_index_finger",
+        name: "Left middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_index_finger",
+        name: "Left base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_distal_phalanx_of_thumb",
+        name: "Left tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_proximal_phalanx_of_thumb",
+        name: "Left base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "left_ulna",
+        name: "Left ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "left_radius",
+        name: "Left radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "left_clavicle",
+        name: "Left collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "left_humerus",
+        name: "Left upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_5",
+        name: "Left fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_4",
+        name: "Left fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_3",
+        name: "Left third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_2",
+        name: "Left second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "left_metacarpal_1",
+        name: "Left first metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "left_femur",
+        name: "Left thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "left_rib_10",
+        name: "Left tenth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_9",
+        name: "Left ninth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_8",
+        name: "Left eighth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_12",
+        name: "Left twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_11",
+        name: "Left eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_2",
+        name: "Left second rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_1",
+        name: "Left first rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_6",
+        name: "Left sixth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_7",
+        name: "Left seventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_5",
+        name: "Left fifth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_4",
+        name: "Left fourth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_3",
+        name: "Left third rib",
+        system: "bone",
+      },
+      {
+        key: "body_of_sternum",
+        name: "Breastbone (body of the sternum)",
+        system: "bone",
+      },
+      {
+        key: "manubrium",
+        name: "Top of the breastbone (manubrium)",
+        system: "bone",
+      },
+      {
+        key: "disk_c2_c3",
+        name: "Disk between C2 and C3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c3_c4",
+        name: "Disk between C3 and C4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l3_l4",
+        name: "Disk between L3 and L4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t7_t8",
+        name: "Disk between T7 and T8",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t5_t6",
+        name: "Disk between T5 and T6",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_7",
+        name: "Left cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_6",
+        name: "Left cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_5",
+        name: "Left cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_4",
+        name: "Left cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_3",
+        name: "Left cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_2",
+        name: "Left cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_1",
+        name: "Left cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+      {
+        key: "upper_teeth",
+        name: "Upper teeth",
+        system: "tooth",
+      },
+      {
+        key: "lower_teeth",
+        name: "Lower teeth",
+        system: "tooth",
+      },
+    ],
+  },
+  skull: {
+    title: "The skull, from the front",
+    view: "front",
+    width: 1000,
+    height: 1390,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "left_inferior_nasal_concha",
+        name: "Left inferior nasal concha",
+        system: "bone",
+      },
+      {
+        key: "right_inferior_nasal_concha",
+        name: "Right inferior nasal concha",
+        system: "bone",
+      },
+      {
+        key: "mandible",
+        name: "Lower jaw (mandible)",
+        system: "bone",
+      },
+      {
+        key: "left_zygomatic_bone",
+        name: "Left cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "right_zygomatic_bone",
+        name: "Right cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "left_palatine_bone",
+        name: "Left palatine bone",
+        system: "bone",
+      },
+      {
+        key: "right_palatine_bone",
+        name: "Right palatine bone",
+        system: "bone",
+      },
+      {
+        key: "left_lacrimal_bone",
+        name: "Left lacrimal bone",
+        system: "bone",
+      },
+      {
+        key: "right_lacrimal_bone",
+        name: "Right lacrimal bone",
+        system: "bone",
+      },
+      {
+        key: "vomer",
+        name: "Vomer",
+        system: "bone",
+      },
+      {
+        key: "ethmoid",
+        name: "Ethmoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_temporal_bone",
+        name: "Left temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "right_temporal_bone",
+        name: "Right temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "sphenoid_bone",
+        name: "Sphenoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_maxilla",
+        name: "Left upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "right_maxilla",
+        name: "Right upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "left_nasal_bone",
+        name: "Left nasal bone",
+        system: "bone",
+      },
+      {
+        key: "right_nasal_bone",
+        name: "Right nasal bone",
+        system: "bone",
+      },
+      {
+        key: "occipital_bone",
+        name: "Back of the skull (occipital bone)",
+        system: "bone",
+      },
+      {
+        key: "frontal_bone",
+        name: "Forehead bone (frontal bone)",
+        system: "bone",
+      },
+      {
+        key: "left_parietal_bone",
+        name: "Left parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "right_parietal_bone",
+        name: "Right parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "upper_teeth",
+        name: "Upper teeth",
+        system: "tooth",
+      },
+      {
+        key: "lower_teeth",
+        name: "Lower teeth",
+        system: "tooth",
+      },
+    ],
+  },
+  skull_base: {
+    title: "The skull, from below, without the lower jaw",
+    view: "bottom",
+    width: 1000,
+    height: 1354,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "right_inferior_nasal_concha",
+        name: "Right inferior nasal concha",
+        system: "bone",
+      },
+      {
+        key: "left_zygomatic_bone",
+        name: "Left cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "right_zygomatic_bone",
+        name: "Right cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "left_palatine_bone",
+        name: "Left palatine bone",
+        system: "bone",
+      },
+      {
+        key: "right_palatine_bone",
+        name: "Right palatine bone",
+        system: "bone",
+      },
+      {
+        key: "vomer",
+        name: "Vomer",
+        system: "bone",
+      },
+      {
+        key: "ethmoid",
+        name: "Ethmoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_temporal_bone",
+        name: "Left temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "right_temporal_bone",
+        name: "Right temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "sphenoid_bone",
+        name: "Sphenoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_maxilla",
+        name: "Left upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "right_maxilla",
+        name: "Right upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "left_nasal_bone",
+        name: "Left nasal bone",
+        system: "bone",
+      },
+      {
+        key: "right_nasal_bone",
+        name: "Right nasal bone",
+        system: "bone",
+      },
+      {
+        key: "occipital_bone",
+        name: "Back of the skull (occipital bone)",
+        system: "bone",
+      },
+      {
+        key: "frontal_bone",
+        name: "Forehead bone (frontal bone)",
+        system: "bone",
+      },
+      {
+        key: "left_parietal_bone",
+        name: "Left parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "right_parietal_bone",
+        name: "Right parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "upper_teeth",
+        name: "Upper teeth",
+        system: "tooth",
+      },
+    ],
+  },
+  skull_side: {
+    title: "The skull, from the left side",
+    view: "left",
+    width: 1000,
+    height: 1026,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "hyoid_bone",
+        name: "Hyoid bone",
+        system: "bone",
+      },
+      {
+        key: "mandible",
+        name: "Lower jaw (mandible)",
+        system: "bone",
+      },
+      {
+        key: "left_zygomatic_bone",
+        name: "Left cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "left_palatine_bone",
+        name: "Left palatine bone",
+        system: "bone",
+      },
+      {
+        key: "left_lacrimal_bone",
+        name: "Left lacrimal bone",
+        system: "bone",
+      },
+      {
+        key: "ethmoid",
+        name: "Ethmoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_temporal_bone",
+        name: "Left temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "sphenoid_bone",
+        name: "Sphenoid bone",
+        system: "bone",
+      },
+      {
+        key: "left_maxilla",
+        name: "Left upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "right_maxilla",
+        name: "Right upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "left_nasal_bone",
+        name: "Left nasal bone",
+        system: "bone",
+      },
+      {
+        key: "right_nasal_bone",
+        name: "Right nasal bone",
+        system: "bone",
+      },
+      {
+        key: "occipital_bone",
+        name: "Back of the skull (occipital bone)",
+        system: "bone",
+      },
+      {
+        key: "frontal_bone",
+        name: "Forehead bone (frontal bone)",
+        system: "bone",
+      },
+      {
+        key: "left_parietal_bone",
+        name: "Left parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "right_parietal_bone",
+        name: "Right parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "upper_teeth",
+        name: "Upper teeth",
+        system: "tooth",
+      },
+      {
+        key: "lower_teeth",
+        name: "Lower teeth",
+        system: "tooth",
+      },
+    ],
+  },
+  skull_top: {
+    title: "The skull, from above",
+    view: "top",
+    width: 1000,
+    height: 1354,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "left_zygomatic_bone",
+        name: "Left cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "right_zygomatic_bone",
+        name: "Right cheekbone (zygomatic bone)",
+        system: "bone",
+      },
+      {
+        key: "left_temporal_bone",
+        name: "Left temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "right_temporal_bone",
+        name: "Right temporal bone (around the ear)",
+        system: "bone",
+      },
+      {
+        key: "left_maxilla",
+        name: "Left upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "right_maxilla",
+        name: "Right upper jaw (maxilla)",
+        system: "bone",
+      },
+      {
+        key: "left_nasal_bone",
+        name: "Left nasal bone",
+        system: "bone",
+      },
+      {
+        key: "right_nasal_bone",
+        name: "Right nasal bone",
+        system: "bone",
+      },
+      {
+        key: "occipital_bone",
+        name: "Back of the skull (occipital bone)",
+        system: "bone",
+      },
+      {
+        key: "frontal_bone",
+        name: "Forehead bone (frontal bone)",
+        system: "bone",
+      },
+      {
+        key: "left_parietal_bone",
+        name: "Left parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "right_parietal_bone",
+        name: "Right parietal bone (side and top of the skull)",
+        system: "bone",
+      },
+      {
+        key: "upper_teeth",
+        name: "Upper teeth",
+        system: "tooth",
+      },
+    ],
+  },
+  spine: {
+    title: "The spine, from the front",
+    view: "front",
+    width: 374,
+    height: 2000,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "l3",
+        name: "Third lumbar vertebra (L3)",
+        system: "bone",
+      },
+      {
+        key: "l2",
+        name: "Second lumbar vertebra (L2)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "c6",
+        name: "Sixth cervical vertebra (C6)",
+        system: "bone",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "c3",
+        name: "Third cervical vertebra (C3)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c2_c3",
+        name: "Disk between C2 and C3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c3_c4",
+        name: "Disk between C3 and C4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l5_s1",
+        name: "Disk between L5 and S1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l3_l4",
+        name: "Disk between L3 and L4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t7_t8",
+        name: "Disk between T7 and T8",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t5_t6",
+        name: "Disk between T5 and T6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t3_t4",
+        name: "Disk between T3 and T4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  spine_back: {
+    title: "The spine, from behind",
+    view: "back",
+    width: 374,
+    height: 2000,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "l3",
+        name: "Third lumbar vertebra (L3)",
+        system: "bone",
+      },
+      {
+        key: "l2",
+        name: "Second lumbar vertebra (L2)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "c6",
+        name: "Sixth cervical vertebra (C6)",
+        system: "bone",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "c3",
+        name: "Third cervical vertebra (C3)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l5_s1",
+        name: "Disk between L5 and S1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  spine_side: {
+    title: "The spine, from the left side",
+    view: "left",
+    width: 388,
+    height: 2000,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sacrum",
+        name: "Sacrum",
+        system: "bone",
+      },
+      {
+        key: "l5",
+        name: "Fifth lumbar vertebra (L5)",
+        system: "bone",
+      },
+      {
+        key: "l4",
+        name: "Fourth lumbar vertebra (L4)",
+        system: "bone",
+      },
+      {
+        key: "l3",
+        name: "Third lumbar vertebra (L3)",
+        system: "bone",
+      },
+      {
+        key: "l2",
+        name: "Second lumbar vertebra (L2)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "c6",
+        name: "Sixth cervical vertebra (C6)",
+        system: "bone",
+      },
+      {
+        key: "c5",
+        name: "Fifth cervical vertebra (C5)",
+        system: "bone",
+      },
+      {
+        key: "c4",
+        name: "Fourth cervical vertebra (C4)",
+        system: "bone",
+      },
+      {
+        key: "c3",
+        name: "Third cervical vertebra (C3)",
+        system: "bone",
+      },
+      {
+        key: "c2",
+        name: "Axis, the second cervical vertebra (C2)",
+        system: "bone",
+      },
+      {
+        key: "c1",
+        name: "Atlas, the first cervical vertebra (C1)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c2_c3",
+        name: "Disk between C2 and C3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c3_c4",
+        name: "Disk between C3 and C4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l5_s1",
+        name: "Disk between L5 and S1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l4_l5",
+        name: "Disk between L4 and L5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l3_l4",
+        name: "Disk between L3 and L4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t7_t8",
+        name: "Disk between T7 and T8",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t5_t6",
+        name: "Disk between T5 and T6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t3_t4",
+        name: "Disk between T3 and T4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  thigh: {
+    title: "The thigh's bone (femur), from the front",
+    view: "front",
+    width: 478,
+    height: 1600,
+    source: "bodyparts3d",
+    left: {
+      width: 478,
+      height: 1600,
+    },
+    parts: [
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "hip_bone",
+        name: "Hip bone",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+    ],
+  },
+  thigh_side: {
+    title: "The thigh's bone (femur), from the outer side",
+    view: "lateral",
+    width: 299,
+    height: 1600,
+    source: "bodyparts3d",
+    left: {
+      width: 299,
+      height: 1600,
+    },
+    parts: [
+      {
+        key: "femur",
+        name: "Thigh bone (femur)",
+        system: "bone",
+      },
+      {
+        key: "hip_bone",
+        name: "Hip bone",
+        system: "bone",
+      },
+      {
+        key: "patella",
+        name: "Kneecap (patella)",
+        system: "bone",
+      },
+      {
+        key: "fibula",
+        name: "Fibula",
+        system: "bone",
+      },
+      {
+        key: "tibia",
+        name: "Shin bone (tibia)",
+        system: "bone",
+      },
+    ],
+  },
+  thoracic_spine: {
+    title: "The thoracic spine (T1 to T12), from the front",
+    view: "front",
+    width: 366,
+    height: 1400,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t7_t8",
+        name: "Disk between T7 and T8",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t5_t6",
+        name: "Disk between T5 and T6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t3_t4",
+        name: "Disk between T3 and T4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  thoracic_spine_side: {
+    title: "The thoracic spine (T1 to T12), from the left side",
+    view: "left",
+    width: 479,
+    height: 1400,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "c7",
+        name: "Seventh cervical vertebra (C7)",
+        system: "bone",
+      },
+      {
+        key: "l1",
+        name: "First lumbar vertebra (L1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t7_t8",
+        name: "Disk between T7 and T8",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t5_t6",
+        name: "Disk between T5 and T6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t3_t4",
+        name: "Disk between T3 and T4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  thoracic_vertebra: {
+    title: "A thoracic vertebra (T7) and the disk on it, from above",
+    view: "top",
+    width: 1000,
+    height: 915,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+    ],
+  },
+  thoracic_vertebra_side: {
+    title:
+      "Two thoracic vertebrae (T6 and T7) and the disk between, from the left side",
+    view: "left",
+    width: 1000,
+    height: 1300,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+    ],
+  },
+  thorax: {
+    title: "The chest's bones (rib cage), from the front",
+    view: "front",
+    width: 1000,
+    height: 1332,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "left_rib_10",
+        name: "Left tenth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_10",
+        name: "Right tenth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_9",
+        name: "Left ninth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_9",
+        name: "Right ninth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_8",
+        name: "Left eighth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_8",
+        name: "Right eighth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_12",
+        name: "Left twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_12",
+        name: "Right twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_11",
+        name: "Left eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_11",
+        name: "Right eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_2",
+        name: "Left second rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_2",
+        name: "Right second rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_1",
+        name: "Left first rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_1",
+        name: "Right first rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_6",
+        name: "Left sixth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_6",
+        name: "Right sixth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_7",
+        name: "Left seventh rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_7",
+        name: "Right seventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_5",
+        name: "Left fifth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_5",
+        name: "Right fifth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_4",
+        name: "Left fourth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_4",
+        name: "Right fourth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_3",
+        name: "Left third rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_3",
+        name: "Right third rib",
+        system: "bone",
+      },
+      {
+        key: "body_of_sternum",
+        name: "Breastbone (body of the sternum)",
+        system: "bone",
+      },
+      {
+        key: "manubrium",
+        name: "Top of the breastbone (manubrium)",
+        system: "bone",
+      },
+      {
+        key: "xiphoid_process",
+        name: "Tip of the breastbone (xiphoid process)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_7",
+        name: "Left cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_7",
+        name: "Right cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_6",
+        name: "Left cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_6",
+        name: "Right cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_5",
+        name: "Left cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_5",
+        name: "Right cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_4",
+        name: "Left cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_4",
+        name: "Right cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_3",
+        name: "Left cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_3",
+        name: "Right cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_2",
+        name: "Left cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_2",
+        name: "Right cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_1",
+        name: "Left cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_1",
+        name: "Right cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  thorax_back: {
+    title: "The chest's bones (rib cage), from behind",
+    view: "back",
+    width: 1000,
+    height: 1332,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "left_rib_10",
+        name: "Left tenth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_10",
+        name: "Right tenth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_9",
+        name: "Left ninth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_9",
+        name: "Right ninth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_8",
+        name: "Left eighth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_8",
+        name: "Right eighth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_12",
+        name: "Left twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_12",
+        name: "Right twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_11",
+        name: "Left eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_11",
+        name: "Right eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_2",
+        name: "Left second rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_2",
+        name: "Right second rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_1",
+        name: "Left first rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_1",
+        name: "Right first rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_6",
+        name: "Left sixth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_6",
+        name: "Right sixth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_7",
+        name: "Left seventh rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_7",
+        name: "Right seventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_5",
+        name: "Left fifth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_5",
+        name: "Right fifth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_4",
+        name: "Left fourth rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_4",
+        name: "Right fourth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_3",
+        name: "Left third rib",
+        system: "bone",
+      },
+      {
+        key: "right_rib_3",
+        name: "Right third rib",
+        system: "bone",
+      },
+      {
+        key: "body_of_sternum",
+        name: "Breastbone (body of the sternum)",
+        system: "bone",
+      },
+      {
+        key: "manubrium",
+        name: "Top of the breastbone (manubrium)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_7",
+        name: "Left cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_7",
+        name: "Right cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_6",
+        name: "Left cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_6",
+        name: "Right cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_5",
+        name: "Left cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_5",
+        name: "Right cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_4",
+        name: "Left cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_4",
+        name: "Right cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_3",
+        name: "Left cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_3",
+        name: "Right cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_2",
+        name: "Left cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_2",
+        name: "Right cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_1",
+        name: "Left cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "right_costal_cartilage_1",
+        name: "Right cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  thorax_side: {
+    title: "The chest's bones (rib cage), from the left side",
+    view: "left",
+    width: 1000,
+    height: 1674,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "left_rib_10",
+        name: "Left tenth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_9",
+        name: "Left ninth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_8",
+        name: "Left eighth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_12",
+        name: "Left twelfth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_11",
+        name: "Left eleventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_2",
+        name: "Left second rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_1",
+        name: "Left first rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_6",
+        name: "Left sixth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_7",
+        name: "Left seventh rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_5",
+        name: "Left fifth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_4",
+        name: "Left fourth rib",
+        system: "bone",
+      },
+      {
+        key: "left_rib_3",
+        name: "Left third rib",
+        system: "bone",
+      },
+      {
+        key: "body_of_sternum",
+        name: "Breastbone (body of the sternum)",
+        system: "bone",
+      },
+      {
+        key: "manubrium",
+        name: "Top of the breastbone (manubrium)",
+        system: "bone",
+      },
+      {
+        key: "xiphoid_process",
+        name: "Tip of the breastbone (xiphoid process)",
+        system: "bone",
+      },
+      {
+        key: "t12",
+        name: "Twelfth thoracic vertebra (T12)",
+        system: "bone",
+      },
+      {
+        key: "t11",
+        name: "Eleventh thoracic vertebra (T11)",
+        system: "bone",
+      },
+      {
+        key: "t10",
+        name: "Tenth thoracic vertebra (T10)",
+        system: "bone",
+      },
+      {
+        key: "t9",
+        name: "Ninth thoracic vertebra (T9)",
+        system: "bone",
+      },
+      {
+        key: "t8",
+        name: "Eighth thoracic vertebra (T8)",
+        system: "bone",
+      },
+      {
+        key: "t7",
+        name: "Seventh thoracic vertebra (T7)",
+        system: "bone",
+      },
+      {
+        key: "t6",
+        name: "Sixth thoracic vertebra (T6)",
+        system: "bone",
+      },
+      {
+        key: "t5",
+        name: "Fifth thoracic vertebra (T5)",
+        system: "bone",
+      },
+      {
+        key: "t4",
+        name: "Fourth thoracic vertebra (T4)",
+        system: "bone",
+      },
+      {
+        key: "t3",
+        name: "Third thoracic vertebra (T3)",
+        system: "bone",
+      },
+      {
+        key: "t2",
+        name: "Second thoracic vertebra (T2)",
+        system: "bone",
+      },
+      {
+        key: "t1",
+        name: "First thoracic vertebra (T1)",
+        system: "bone",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t7_t8",
+        name: "Disk between T7 and T8",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t5_t6",
+        name: "Disk between T5 and T6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t3_t4",
+        name: "Disk between T3 and T4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_7",
+        name: "Left cartilage of the seventh rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_6",
+        name: "Left cartilage of the sixth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_5",
+        name: "Left cartilage of the fifth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_4",
+        name: "Left cartilage of the fourth rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_3",
+        name: "Left cartilage of the third rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_2",
+        name: "Left cartilage of the second rib",
+        system: "cartilage",
+      },
+      {
+        key: "left_costal_cartilage_1",
+        name: "Left cartilage of the first rib",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+    ],
+  },
+  upper_arm: {
+    title: "The upper arm's bone (humerus), from the front",
+    view: "front",
+    width: 620,
+    height: 1600,
+    source: "bodyparts3d",
+    left: {
+      width: 620,
+      height: 1600,
+    },
+    parts: [
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "scapula",
+        name: "Shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "clavicle",
+        name: "Collarbone (clavicle)",
+        system: "bone",
+      },
+    ],
+  },
+  upper_arm_side: {
+    title: "The upper arm's bone (humerus), from the outer side",
+    view: "lateral",
+    width: 376,
+    height: 1600,
+    source: "bodyparts3d",
+    left: {
+      width: 376,
+      height: 1600,
+    },
+    parts: [
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "scapula",
+        name: "Shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "clavicle",
+        name: "Collarbone (clavicle)",
+        system: "bone",
+      },
+    ],
+  },
+  upper_limb: {
+    title: "The arm's bones, shoulder to fingertips, from the front",
+    view: "front",
+    width: 919,
+    height: 2000,
+    source: "bodyparts3d",
+    left: {
+      width: 924,
+      height: 2000,
+    },
+    parts: [
+      {
+        key: "scapula",
+        name: "Shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "hamate",
+        name: "Hamate",
+        system: "bone",
+      },
+      {
+        key: "capitate",
+        name: "Capitate",
+        system: "bone",
+      },
+      {
+        key: "trapezoid",
+        name: "Trapezoid",
+        system: "bone",
+      },
+      {
+        key: "trapezium",
+        name: "Trapezium",
+        system: "bone",
+      },
+      {
+        key: "pisiform",
+        name: "Pisiform",
+        system: "bone",
+      },
+      {
+        key: "triquetral",
+        name: "Triquetrum (triquetral bone)",
+        system: "bone",
+      },
+      {
+        key: "lunate",
+        name: "Lunate",
+        system: "bone",
+      },
+      {
+        key: "scaphoid",
+        name: "Scaphoid",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_finger",
+        name: "Tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_little_finger",
+        name: "Middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_finger",
+        name: "Base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_ring_finger",
+        name: "Tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_ring_finger",
+        name: "Middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_ring_finger",
+        name: "Base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_middle_finger",
+        name: "Tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_middle_finger",
+        name: "Middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_middle_finger",
+        name: "Base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_index_finger",
+        name: "Tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_index_finger",
+        name: "Middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_index_finger",
+        name: "Base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_thumb",
+        name: "Tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_thumb",
+        name: "Base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "clavicle",
+        name: "Collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_5",
+        name: "Fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_4",
+        name: "Fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_3",
+        name: "Third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_2",
+        name: "Second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_1",
+        name: "First metacarpal (thumb)",
+        system: "bone",
+      },
+    ],
+  },
+  upper_limb_side: {
+    title: "The arm's bones, shoulder to fingertips, from the outer side",
+    view: "lateral",
+    width: 603,
+    height: 2000,
+    source: "bodyparts3d",
+    left: {
+      width: 602,
+      height: 2000,
+    },
+    parts: [
+      {
+        key: "scapula",
+        name: "Shoulder blade (scapula)",
+        system: "bone",
+      },
+      {
+        key: "hamate",
+        name: "Hamate",
+        system: "bone",
+      },
+      {
+        key: "capitate",
+        name: "Capitate",
+        system: "bone",
+      },
+      {
+        key: "trapezoid",
+        name: "Trapezoid",
+        system: "bone",
+      },
+      {
+        key: "trapezium",
+        name: "Trapezium",
+        system: "bone",
+      },
+      {
+        key: "pisiform",
+        name: "Pisiform",
+        system: "bone",
+      },
+      {
+        key: "lunate",
+        name: "Lunate",
+        system: "bone",
+      },
+      {
+        key: "scaphoid",
+        name: "Scaphoid",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_little_finger",
+        name: "Tip bone of the little finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_little_finger",
+        name: "Middle bone of the little finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_little_finger",
+        name: "Base bone of the little finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_ring_finger",
+        name: "Tip bone of the ring finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_ring_finger",
+        name: "Middle bone of the ring finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_ring_finger",
+        name: "Base bone of the ring finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_middle_finger",
+        name: "Tip bone of the middle finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_middle_finger",
+        name: "Middle bone of the middle finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_middle_finger",
+        name: "Base bone of the middle finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_index_finger",
+        name: "Tip bone of the index finger (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "middle_phalanx_of_index_finger",
+        name: "Middle bone of the index finger (middle phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_index_finger",
+        name: "Base bone of the index finger (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "distal_phalanx_of_thumb",
+        name: "Tip bone of the thumb (distal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "proximal_phalanx_of_thumb",
+        name: "Base bone of the thumb (proximal phalanx)",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "clavicle",
+        name: "Collarbone (clavicle)",
+        system: "bone",
+      },
+      {
+        key: "humerus",
+        name: "Upper arm bone (humerus)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_5",
+        name: "Fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_4",
+        name: "Fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_3",
+        name: "Third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_2",
+        name: "Second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_1",
+        name: "First metacarpal (thumb)",
+        system: "bone",
+      },
+    ],
+  },
+  wrist: {
+    title: "The wrist's bones, from the front",
+    view: "front",
+    width: 1000,
+    height: 739,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 736,
+    },
+    parts: [
+      {
+        key: "hamate",
+        name: "Hamate",
+        system: "bone",
+      },
+      {
+        key: "capitate",
+        name: "Capitate",
+        system: "bone",
+      },
+      {
+        key: "trapezoid",
+        name: "Trapezoid",
+        system: "bone",
+      },
+      {
+        key: "trapezium",
+        name: "Trapezium",
+        system: "bone",
+      },
+      {
+        key: "pisiform",
+        name: "Pisiform",
+        system: "bone",
+      },
+      {
+        key: "triquetral",
+        name: "Triquetrum (triquetral bone)",
+        system: "bone",
+      },
+      {
+        key: "lunate",
+        name: "Lunate",
+        system: "bone",
+      },
+      {
+        key: "scaphoid",
+        name: "Scaphoid",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_5",
+        name: "Fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_4",
+        name: "Fourth metacarpal (ring finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_3",
+        name: "Third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_2",
+        name: "Second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_1",
+        name: "First metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Wrist joint",
+        system: "cartilage",
+      },
+    ],
+  },
+  wrist_side: {
+    title: "The wrist's bones, from the outer side",
+    view: "lateral",
+    width: 1000,
+    height: 1066,
+    source: "bodyparts3d",
+    left: {
+      width: 1000,
+      height: 1067,
+    },
+    parts: [
+      {
+        key: "hamate",
+        name: "Hamate",
+        system: "bone",
+      },
+      {
+        key: "capitate",
+        name: "Capitate",
+        system: "bone",
+      },
+      {
+        key: "trapezoid",
+        name: "Trapezoid",
+        system: "bone",
+      },
+      {
+        key: "trapezium",
+        name: "Trapezium",
+        system: "bone",
+      },
+      {
+        key: "pisiform",
+        name: "Pisiform",
+        system: "bone",
+      },
+      {
+        key: "lunate",
+        name: "Lunate",
+        system: "bone",
+      },
+      {
+        key: "scaphoid",
+        name: "Scaphoid",
+        system: "bone",
+      },
+      {
+        key: "ulna",
+        name: "Ulna (forearm bone, little-finger side)",
+        system: "bone",
+      },
+      {
+        key: "radius",
+        name: "Radius (forearm bone, thumb side)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_5",
+        name: "Fifth metacarpal (little finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_3",
+        name: "Third metacarpal (middle finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_2",
+        name: "Second metacarpal (index finger)",
+        system: "bone",
+      },
+      {
+        key: "metacarpal_1",
+        name: "First metacarpal (thumb)",
+        system: "bone",
+      },
+      {
+        key: "joint",
+        name: "Wrist joint",
+        system: "cartilage",
       },
     ],
   },
