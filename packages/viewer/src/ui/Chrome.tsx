@@ -621,6 +621,7 @@ export function PlayerBar({
                   : "Play (space)"
             }
             tipSide="top"
+            className="play-button"
             onClick={() => actions.togglePlay()}
           >
             {s.face === "pause" ? (

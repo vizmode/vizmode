@@ -594,6 +594,28 @@ void suite(
       }
     });
 
+    // While the story loads, a click or Enter is held as Play only on
+    // the scene, Play or the scrubber (Space, which plays anywhere, is
+    // held anywhere): the bar's other controls work then, and a press
+    // on them is never turned into Play. Captions pressed then once
+    // opened nothing, on a runner slow enough to press before the story
+    // was in (#239).
+    void test("while the story loads, captions open from the bar and no press is held, in Chromium and WebKit", async () => {
+      const story = `${SITE}/story/${publishedPage}`;
+      const chrome = await launchChromium();
+      try {
+        await captionsBeforeLoad(chrome, story);
+      } finally {
+        await chrome.close();
+      }
+      const webkit = await launchWebkit();
+      try {
+        await captionsBeforeLoad(webkit, story, { keys: true });
+      } finally {
+        await webkit.close();
+      }
+    });
+
     // The changelog, paged from first to last at a desktop's width, a
     // tablet's and a phone's: each day's date and its dot on the line
     // pinned together while its changes scroll by, and pushed out
@@ -1228,6 +1250,57 @@ async function pressBeforeLoad(
       0,
       "no Play asks for sound",
     );
+  } finally {
+    release();
+    await context.close();
+  }
+}
+
+/**
+ * Opens the captions popover from a story page's player while the view
+ * is still opening, its bar up but its fonts held back until the
+ * popover is open, and checks the press opened it and was not held as
+ * Play: the page says nothing is starting, and the story, once in,
+ * waits on its Play. With `keys`, the press is Enter on the button, as
+ * a person at a keyboard presses.
+ */
+async function captionsBeforeLoad(
+  b: Chrome,
+  url: string,
+  o: { readonly keys?: boolean } = {},
+): Promise<void> {
+  const context = await b.newContext({
+    viewport: { width: 1280, height: 900 },
+  });
+  let release!: () => void;
+  const opened = new Promise<void>((resolve) => (release = resolve));
+  await context.route(
+    // The fonts the view draws in, which the page fetches for its frame.
+    (u) => /^\/viewer\/lib\/fonts-[\da-f]+\.bin$/.test(u.pathname),
+    async (route) => {
+      await opened;
+      await route.continue();
+    },
+  );
+  try {
+    const tab = await context.newPage();
+    await tab.goto(url);
+    await tab.locator(".player.framed").waitFor({ timeout: 30_000 });
+    const frame = tab.frameLocator(".player iframe");
+    const button = frame.locator(".captions-button");
+    await (o.keys === true
+      ? button.press("Enter", { timeout: 30_000 })
+      : button.click({ timeout: 30_000 }));
+    await frame
+      .getByRole("dialog", { name: /^Captions( and narration)?$/ })
+      .waitFor({ timeout: 5000 });
+    assert.equal(await tab.locator(".player-loading.pressed").count(), 0);
+    release();
+    await tab.locator(".player.loaded").waitFor({ timeout: 60_000 });
+    await frame
+      .locator('.transport .play-button[aria-label^="Play"]')
+      .waitFor({ timeout: 30_000 });
+    assert.equal(await tab.locator(".player-loading.pressed").count(), 0);
   } finally {
     release();
     await context.close();

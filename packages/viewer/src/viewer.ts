@@ -438,6 +438,18 @@ export function startViewer(o: ViewerOptions): void {
   };
   addEventListener("online", retryFailed);
   /**
+   * Whether a click or Enter on `target` asks the story to play: one on
+   * the scene, or on Play or the scrubber, and not on the bar's other
+   * controls (captions, sound, chapters, sources, Share, fullscreen),
+   * which work while the view opens and are never turned into Play.
+   * Space plays wherever it is pressed (the keydown below), so it is
+   * held wherever it is pressed.
+   */
+  const playing = (target: EventTarget | null): boolean =>
+    !(target instanceof Element) ||
+    target.closest(".strip-host") === null ||
+    target.closest(".play-button, .scrubber") !== null;
+  /**
    * A press on the view before it could take one, while it opens: held,
    * never dropped, and played once it is ready (`open`). It is the
    * person's own gesture, here, so sound is let start at once.
@@ -459,12 +471,20 @@ export function startViewer(o: ViewerOptions): void {
       o.onHeld?.();
     }
   };
-  root.addEventListener("click", hold, true);
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (playing(e.target)) {
+        hold(e);
+      }
+    },
+    true,
+  );
   // Space or Enter, as the play button takes them, from the keyboard.
   window.addEventListener(
     "keydown",
     (e) => {
-      if (e.key === " " || e.key === "Enter") {
+      if (e.key === " " || (e.key === "Enter" && playing(e.target))) {
         hold(e);
       }
     },
