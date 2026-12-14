@@ -1,0 +1,56 @@
+{
+  "title": "The elbow's bones, from the front",
+  "view": "front",
+  "sides": true,
+  "width": 1000,
+  "clip": {
+    "parts": ["joint"],
+    "margin": 30
+  },
+  "parts": [
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "concepts": ["{side} humerus"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "concepts": ["{side} radius"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "concepts": ["{side} ulna"]
+    },
+    {
+      "key": "joint",
+      "name": "Elbow joint",
+      "system": "cartilage",
+      "fma": {
+        "right": ["FMA35294"],
+        "left": ["FMA35295"]
+      },
+      "meet": {
+        "parts": ["humerus", "radius", "ulna"],
+        "within": 6,
+        "pairs": [
+          ["humerus", "radius"],
+          ["humerus", "ulna"]
+        ]
+      }
+    }
+  ],
+  "regions": ["upper limb"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

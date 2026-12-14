@@ -8,7 +8,7 @@
   - **The player:**
     - a bar below the scene: one play/pause/replay button, a scrubber, captions, mute, fullscreen, and a chapters menu that marks the current chapter;
     - light and dark themes, following Claude's theme or the system's.
-  - **Controls are scene nodes** (`Slider`, `Toggle`), placed and scripted like any other node. Any node can also be dragged directly (`"drag"`), following the path its props trace, such as a point along a curve. Moving any of them doesn't pause playback.
+  - **Controls are scene nodes** (`Slider`, `Toggle`), placed and scripted like any other node. Any node can also be dragged directly (`"drag"`), following the path its props trace, such as a point along a curve. While the viewer holds one, the story holds, and goes on from there when they let go; it never pauses. A line before one can rest (`"rest": true`), leaving a short quiet to reach it.
   - **Sessions survive restarts.** Every scene readout names its session, and `scene_open` reopens one by name.
   - **Feedback:** `scene_feedback` writes a Claude session's report to the server log.
   - **Diagrams and code**, from vizmode-test-2's report:

@@ -580,7 +580,7 @@ const COLLIDE = 0.1;
  * between them, so two captions do not read as one paragraph.
  */
 const RUN_ON = 0.5;
-const STACKED = 0.4;
+export const STACKED = 0.4;
 
 /**
  * Warns where text overlaps other text, or crowds it. Two measures of

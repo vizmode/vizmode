@@ -442,6 +442,26 @@ void suite("player", () => {
     );
   });
 
+  void test("keeps a line's caption through its rest, and no other's past its end (#219)", () => {
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: STANDARD_COMPONENTS,
+      beat: {
+        script: [{ say: "Drag it and see.", rest: true }, { say: "There." }],
+      },
+    });
+    const [rests, next] = p.schedule(0).lines;
+    const quiet = (rests!.end + next!.start) / 2;
+    assert.ok(next!.start - rests!.end > 2, "a rest lies between");
+    assert.deepEqual(p.frame(0, quiet, "alone").caption, {
+      line: "l1",
+      text: "Drag it and see.",
+      word: 3,
+    });
+    assert.equal(p.frame(0, next!.end + 0.05, "alone").caption, null);
+  });
+
   void test("captions the line being spoken and its current word", () => {
     const p = player();
     const line = p.schedule(1).lines[0]!;

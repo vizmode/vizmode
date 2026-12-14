@@ -1,0 +1,105 @@
+{
+  "title": "The lower leg's bones, from the outer side",
+  "view": "lateral",
+  "sides": true,
+  "height": 1600,
+  "clip": {
+    "concepts": ["{side} fibula", "{side} tibia"],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "concepts": ["{side} fibula"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "concepts": ["{side} tibia"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "concepts": ["{side} patella"]
+    },
+    {
+      "key": "cuboid_bone",
+      "name": "Cuboid",
+      "system": "bone",
+      "concepts": ["{side} cuboid bone"]
+    },
+    {
+      "key": "lateral_cuneiform_bone",
+      "name": "Lateral cuneiform",
+      "system": "bone",
+      "concepts": ["{side} lateral cuneiform bone"]
+    },
+    {
+      "key": "intermediate_cuneiform_bone",
+      "name": "Intermediate cuneiform",
+      "system": "bone",
+      "concepts": ["{side} intermediate cuneiform bone"]
+    },
+    {
+      "key": "medial_cuneiform_bone",
+      "name": "Medial cuneiform",
+      "system": "bone",
+      "concepts": ["{side} medial cuneiform bone"]
+    },
+    {
+      "key": "navicular_bone_of_foot",
+      "name": "Navicular",
+      "system": "bone",
+      "concepts": ["navicular bone of {side} foot"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "concepts": ["{side} calcaneus"]
+    },
+    {
+      "key": "talus",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
+      "system": "bone",
+      "concepts": ["{side} talus"]
+    },
+    {
+      "key": "metatarsal_4",
+      "name": "Fourth toe's foot bone (fourth metatarsal)",
+      "system": "bone",
+      "concepts": ["{side} fourth metatarsal bone"]
+    },
+    {
+      "key": "metatarsal_3",
+      "name": "Third toe's foot bone (third metatarsal)",
+      "system": "bone",
+      "concepts": ["{side} third metatarsal bone"]
+    },
+    {
+      "key": "metatarsal_2",
+      "name": "Second toe's foot bone (second metatarsal)",
+      "system": "bone",
+      "concepts": ["{side} second metatarsal bone"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "concepts": ["{side} femur"]
+    }
+  ],
+  "regions": ["lower limb"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

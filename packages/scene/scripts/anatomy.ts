@@ -55,6 +55,12 @@ export interface PartSpec {
    */
   readonly concepts?: readonly string[];
   /**
+   * BodyParts3D meshes by their file ids ("FJ3211"), for a mesh its
+   * lists name only by its class ("intervertebral disk"): its FMA
+   * concept is then given (`fma`).
+   */
+  readonly elements?: readonly string[];
+  /**
    * For a figure drawn from a glTF model (FigureSpec's `glb`), the
    * model's nodes this part is, each with every mesh beneath it.
    */
@@ -76,17 +82,38 @@ export interface PartSpec {
   readonly meet?: {
     readonly parts: readonly string[];
     readonly within: number;
+    /**
+     * Only these pairs of its parts meet here, where its parts touch
+     * elsewhere too: the ankle is the talus against the tibia and the
+     * fibula, not the two against each other. Every pair unless said.
+     */
+    readonly pairs?: readonly (readonly [string, string])[];
   };
 }
+
+/** The views a figure is drawn from (FigureSpec's view). */
+export type View =
+  | "front"
+  | "back"
+  | "left"
+  | "right"
+  | "top"
+  | "bottom"
+  | "lateral"
+  | "medial";
 
 export interface FigureSpec {
   readonly title: string;
   /**
-   * front, back, left (the body's left toward the viewer) or right; or,
-   * in a figure drawn for each side, lateral, that side's outer face
-   * toward the viewer (right for the right knee, left for the left).
+   * front, back, left (the body's left toward the viewer), right, or
+   * top, from above with the body's front up the image, as a skull or a
+   * vertebra is drawn from above, and its right on the viewer's right;
+   * bottom, from below, front up, its right on the viewer's left, as the
+   * skull's base is drawn; or, in a figure drawn for each side, lateral, that side's outer
+   * face toward the viewer (right for the right knee, left for the
+   * left), or medial, its inner face.
    */
-  readonly view: "front" | "back" | "left" | "right" | "lateral";
+  readonly view: View;
   /** The body's regions it shows, for search: "thorax", "lower limb". */
   readonly regions?: readonly string[];
   /** The body's systems it shows, for search: "cardiovascular". */
@@ -108,13 +135,24 @@ export interface FigureSpec {
    */
   readonly sides?: boolean;
   readonly parts: readonly PartSpec[];
-  /** Cut the figure to the box round these parts, widened by margin (mm). */
+  /**
+   * Cut the figure to the box round these parts, widened by margin (mm).
+   * A joint's part (`meet`) frames where its parts meet; `concepts`
+   * frame the box by meshes the figure doesn't draw, as the eye frames
+   * its socket.
+   */
   readonly clip?: {
-    readonly parts: readonly string[];
+    readonly parts?: readonly string[];
+    readonly concepts?: readonly string[];
     readonly margin: number;
   };
   /** The image's width in pixels; 1000 unless said. */
   readonly width?: number;
+  /**
+   * The image's height in pixels, in place of its width, for a figure
+   * much taller than it is wide, as a skeleton from the side.
+   */
+  readonly height?: number;
   /**
    * A Human Reference Atlas glTF model to draw from instead of
    * BodyParts3D, by its path under the data directory
@@ -217,6 +255,40 @@ function meshNames(
 interface Mesh {
   readonly pos: Float64Array;
   readonly idx: Uint32Array;
+}
+
+/**
+ * Every concept BodyParts3D's element lists name, is-a and part-of
+ * (bp3d-lists/partof_element_parts.txt, where it has been downloaded),
+ * with its FMA id and every mesh it has. Every part-of mesh is also in
+ * the is-a archive.
+ */
+let concepts: Map<string, { fma: string; els: string[] }> | null = null;
+
+function listed(data: string): Map<string, { fma: string; els: string[] }> {
+  if (concepts !== null) {
+    return concepts;
+  }
+  concepts = new Map();
+  for (const list of ["isa_element_parts.txt", "partof_element_parts.txt"]) {
+    const file = path.join(data, "bp3d-lists", list);
+    if (!fs.existsSync(file)) {
+      continue;
+    }
+    for (const line of fs
+      .readFileSync(file, "utf8")
+      .trim()
+      .split("\n")
+      .slice(1)) {
+      const [fma, name, el] = line.split("\t") as [string, string, string];
+      const c = concepts.get(name) ?? { fma, els: [] };
+      if (!c.els.includes(el)) {
+        c.els.push(el);
+      }
+      concepts.set(name, c);
+    }
+  }
+  return concepts;
 }
 
 /** Every BodyParts3D mesh by the English name in its header, lowercase. */
@@ -385,8 +457,23 @@ function readGlb(file: string): Map<string, Mesh[]> {
   return out;
 }
 
+/**
+ * Every mesh read so far, by its file: a skeleton's figures draw the
+ * same bones many times over, and a mesh never changes.
+ */
+const meshes = new Map<string, Mesh>();
+
 /** An OBJ file's vertices and triangles. Its faces may come before its vertices. */
 function readObj(file: string): Mesh {
+  let mesh = meshes.get(file);
+  if (mesh === undefined) {
+    mesh = parseObj(file);
+    meshes.set(file, mesh);
+  }
+  return mesh;
+}
+
+function parseObj(file: string): Mesh {
   const lines = fs.readFileSync(file, "utf8").split("\n");
   const pos: number[] = [];
   for (const line of lines) {
@@ -604,15 +691,18 @@ export function encode(loop: readonly Pt[]): string {
 
 /**
  * A mask's loops of at least `minArea` pixels, simplified and encoded;
- * the component smooths them as it draws.
+ * the component smooths them as it draws. The mask is a box of the
+ * image whose corner is `at`.
  */
 function traced(
   mask: Uint8Array,
   W: number,
   H: number,
   minArea: number,
+  at: Pt,
 ): string[] {
   return contours(mask, W, H)
+    .map((l) => l.map(([x, y]): Pt => [x + at[0], y + at[1]]))
     .filter((l) => area(l) >= minArea)
     .map((l) => simplifyClosed(l, 1.2))
     .filter((l) => l.length >= 3)
@@ -623,10 +713,26 @@ function traced(
 
 /** A figure drawn for each side, as one side's spec: its concepts and view. */
 export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
+  const other = side === "right" ? "left" : "right";
   return {
     ...spec,
     sides: false,
-    view: spec.view === "lateral" ? side : spec.view,
+    view:
+      spec.view === "lateral"
+        ? side
+        : spec.view === "medial"
+          ? other
+          : spec.view,
+    ...(spec.clip?.concepts === undefined
+      ? {}
+      : {
+          clip: {
+            ...spec.clip,
+            concepts: spec.clip.concepts.map((c) =>
+              c.replaceAll("{side}", side),
+            ),
+          },
+        }),
     parts: spec.parts.map((p) => ({
       ...p,
       ...(p.fma === undefined || Array.isArray(p.fma)
@@ -650,8 +756,10 @@ export function drawFigure(
   data: string,
 ): FigureFile {
   if (spec.sides !== true) {
-    if (spec.view === "lateral") {
-      throw new Error(`${name}: a lateral view is a side's, and needs "sides"`);
+    if (spec.view === "lateral" || spec.view === "medial") {
+      throw new Error(
+        `${name}: a ${spec.view} view is a side's, and needs "sides"`,
+      );
     }
     for (const p of spec.parts) {
       if ((p.concepts ?? []).some((c) => c.includes("{side}"))) {
@@ -787,6 +895,33 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   }
   const model =
     spec.glb === undefined ? null : readGlb(path.join(data, spec.glb));
+  // A concept is found among the is-a meshes by its most specific
+  // name; or else as a concept either list names, every mesh it has
+  // (the manubrium is a mesh whose most specific name is "zone of
+  // sternum"); or else, by the English name in its header, among
+  // either archive's (the optic nerve and the choroid are part-of
+  // meshes).
+  const find = (c: string, what: string): { file: string; fma: string }[] => {
+    const els = byConcept.get(c);
+    if (els !== undefined) {
+      return els.map((f) => ({
+        file: path.join(dir, `${f}.obj`),
+        fma: names.get(f)!.fma,
+      }));
+    }
+    const concept = listed(data).get(c);
+    if (concept !== undefined) {
+      return concept.els.map((f) => ({
+        file: path.join(dir, `${f}.obj`),
+        fma: concept.fma,
+      }));
+    }
+    const named = byHeader(data).get(c.toLowerCase());
+    if (named === undefined) {
+      throw new Error(`${name}: ${what}: no mesh is "${c}"`);
+    }
+    return named;
+  };
   const parts = spec.parts.map((p) => {
     if (model !== null) {
       const meshes = (p.nodes ?? []).flatMap((n) => {
@@ -798,23 +933,17 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
       });
       return { spec: p, meshes, fma: [] as string[] };
     }
-    // A concept is found among the is-a meshes by its most specific
-    // name, or else, by the English name in its header, among either
-    // archive's (the optic nerve and the choroid are part-of meshes).
-    const found = (p.concepts ?? []).flatMap((c) => {
-      const els = byConcept.get(c);
-      if (els !== undefined) {
-        return els.map((f) => ({
-          file: path.join(dir, `${f}.obj`),
-          fma: names.get(f)!.fma,
-        }));
-      }
-      const named = byHeader(data).get(c.toLowerCase());
-      if (named === undefined) {
-        throw new Error(`${name}: ${p.key}: no mesh is "${c}"`);
-      }
-      return named;
-    });
+    const found = [
+      ...(p.concepts ?? []).flatMap((c) => find(c, p.key)),
+      ...(p.elements ?? []).map((el) => {
+        const file = path.join(dir, `${el}.obj`);
+        if (!fs.existsSync(file)) {
+          throw new Error(`${name}: ${p.key}: no mesh is ${el}`);
+        }
+        // Its concept is the one the spec gives.
+        return { file, fma: (p.fma as string[] | undefined)?.[0] ?? "" };
+      }),
+    ];
     const meshes = found.map((f) => readObj(f.file));
     if (p.fma !== undefined && !Array.isArray(p.fma)) {
       throw new Error(
@@ -823,7 +952,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     }
     const fma = [
       ...new Set([...found.map((f) => f.fma), ...((p.fma ?? []) as string[])]),
-    ];
+    ].filter((f) => f !== "");
     return { spec: p, meshes, fma };
   });
 
@@ -905,39 +1034,110 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
         return [y, z, x];
       case "right":
         return [-y, z, -x];
+      case "top":
+        return [-x, -y, z];
+      case "bottom":
+        return [x, -y, -z];
       default:
         return [x, z, -y];
     }
   };
 
+  // A joint's parts, and which pairs of them meet there.
+  const meeting = (meet: NonNullable<PartSpec["meet"]>, key: string) => {
+    const ids = meet.parts.map((k) => {
+      const at = parts.findIndex((q) => q.spec.key === k);
+      if (at < 0) {
+        throw new Error(
+          `${name}: ${key} meets "${k}", which it has no part for`,
+        );
+      }
+      return at;
+    });
+    const pairs = (meet.pairs ?? []).map(
+      ([a, b]) =>
+        new Set([ids[meet.parts.indexOf(a)], ids[meet.parts.indexOf(b)]]),
+    );
+    for (const [i, pair] of (meet.pairs ?? []).entries()) {
+      if (pair.some((k) => !meet.parts.includes(k)) || pairs[i]!.size !== 2) {
+        throw new Error(
+          `${name}: ${key} pairs ${pair.join(" and ")}, which are not two of its parts`,
+        );
+      }
+    }
+    const meets = (a: number, b: number) =>
+      a !== b &&
+      (meet.pairs === undefined || pairs.some((s) => s.has(a) && s.has(b)));
+    return { ids, meets };
+  };
+
   // The frame: the clip parts' outline as projected, widened by the
-  // margin (mm).
+  // margin (mm). A joint's part frames the points of its parts that lie
+  // within its distance of each other; concepts frame by their meshes.
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
   let maxY = -Infinity;
-  const boxOf = spec.clip?.parts ?? spec.parts.map((p) => p.key);
+  const widen = (x: number, y: number, z: number) => {
+    const [u, v] = project(x, y, z);
+    minX = Math.min(minX, u);
+    maxX = Math.max(maxX, u);
+    minY = Math.min(minY, v);
+    maxY = Math.max(maxY, v);
+  };
+  const boxOf =
+    spec.clip?.parts ??
+    (spec.clip?.concepts === undefined ? spec.parts.map((p) => p.key) : []);
   for (const part of parts) {
     if (!boxOf.includes(part.spec.key)) {
       continue;
     }
+    const meet = part.spec.meet;
+    if (meet !== undefined) {
+      const { ids, meets } = meeting(meet, part.spec.key);
+      const near = ids.map((i) => nearness(parts[i]!.meshes, meet.within));
+      for (const i of ids) {
+        for (const m of parts[i]!.meshes) {
+          for (let k = 0; k < m.pos.length; k += 3) {
+            const p = [m.pos[k]!, m.pos[k + 1]!, m.pos[k + 2]!];
+            if (ids.some((j, b) => meets(i, j) && near[b]!(p) <= meet.within)) {
+              widen(p[0]!, p[1]!, p[2]!);
+            }
+          }
+        }
+      }
+      continue;
+    }
     for (const m of part.meshes) {
       for (let i = 0; i < m.pos.length; i += 3) {
-        const [u, v] = project(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!);
-        minX = Math.min(minX, u);
-        maxX = Math.max(maxX, u);
-        minY = Math.min(minY, v);
-        maxY = Math.max(maxY, v);
+        widen(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!);
       }
     }
+  }
+  for (const c of spec.clip?.concepts ?? []) {
+    for (const f of find(c, "clip")) {
+      const m = readObj(f.file);
+      for (let i = 0; i < m.pos.length; i += 3) {
+        widen(m.pos[i]!, m.pos[i + 1]!, m.pos[i + 2]!);
+      }
+    }
+  }
+  if (minX === Infinity) {
+    throw new Error(`${name}: nothing frames the figure`);
   }
   const margin = spec.clip?.margin ?? 0;
   minX -= margin;
   maxX += margin;
   minY -= margin;
   maxY += margin;
-  const W = spec.width ?? 1000;
-  const unit = (maxX - minX) / W;
+  const unit =
+    spec.height === undefined
+      ? (maxX - minX) / (spec.width ?? 1000)
+      : (maxY - minY) / spec.height;
+  const W =
+    spec.height === undefined
+      ? (spec.width ?? 1000)
+      : Math.round((maxX - minX) / unit);
   const H = Math.round((maxY - minY) / unit);
   const toPx = (u: number, v: number): [number, number] => [
     (u - minX) / unit,
@@ -1064,6 +1264,8 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
         back: { right: [-1, 0, 0], up: [0, 0, 1], n: [0, 1, 0] },
         left: { right: [0, 1, 0], up: [0, 0, 1], n: [1, 0, 0] },
         right: { right: [0, -1, 0], up: [0, 0, 1], n: [-1, 0, 0] },
+        top: { right: [-1, 0, 0], up: [0, -1, 0], n: [0, 0, 1] },
+        bottom: { right: [1, 0, 0], up: [0, -1, 0], n: [0, 0, -1] },
       }[spec.view as string] ?? {
         right: [1, 0, 0],
         up: [0, 0, 1],
@@ -1075,15 +1277,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     if (meet === undefined) {
       return;
     }
-    const ids = meet.parts.map((k) => {
-      const at = parts.findIndex((q) => q.spec.key === k);
-      if (at < 0) {
-        throw new Error(
-          `${name}: ${part.spec.key} meets "${k}", which it has no part for`,
-        );
-      }
-      return at;
-    });
+    const { ids, meets } = meeting(meet, part.spec.key);
     const near = ids.map((i) => nearness(parts[i]!.meshes, meet.within));
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
@@ -1099,7 +1293,11 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
           (c) =>
             axes.o[c]! + u * axes.right[c]! + v * axes.up[c]! + d * axes.n[c]!,
         );
-        if (near.some((f, j) => j !== which && f(p) <= meet.within)) {
+        if (
+          near.some(
+            (f, j) => meets(ids[which]!, ids[j]!) && f(p) <= meet.within,
+          )
+        ) {
           label[k] = id;
         }
       }
@@ -1167,34 +1365,58 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     }
   }
 
-  const out = parts.map((part, id) => {
-    const mask = new Uint8Array(W * H);
-    const shadow = new Uint8Array(W * H);
-    const light = new Uint8Array(W * H);
-    const section = new Uint8Array(W * H);
-    for (let k = 0; k < W * H; k++) {
-      if (label[k] !== id) {
+  // Each part is traced within the box round its pixels: a skeleton's
+  // two hundred parts each scanned the whole image four times over.
+  const box = parts.map(() => [W, H, -1, -1]);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const id = label[y * W + x]!;
+      if (id < 0) {
         continue;
       }
-      mask[k] = 1;
-      if (face[k] === 1) {
-        section[k] = 1;
-      } else if (lit[k]! < 0.45) {
-        shadow[k] = 1;
-      } else if (lit[k]! > 0.88) {
-        light[k] = 1;
+      const b = box[id]!;
+      b[0] = Math.min(b[0]!, x);
+      b[1] = Math.min(b[1]!, y);
+      b[2] = Math.max(b[2]!, x);
+      b[3] = Math.max(b[3]!, y);
+    }
+  }
+  const out = parts.map((part, id) => {
+    const [x0, y0, x1, y1] = box[id]! as [number, number, number, number];
+    const bw = Math.max(0, x1 - x0 + 1);
+    const bh = Math.max(0, y1 - y0 + 1);
+    const mask = new Uint8Array(bw * bh);
+    const shadow = new Uint8Array(bw * bh);
+    const light = new Uint8Array(bw * bh);
+    const section = new Uint8Array(bw * bh);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const k = y * W + x;
+        if (label[k] !== id) {
+          continue;
+        }
+        const j = (y - y0) * bw + (x - x0);
+        mask[j] = 1;
+        if (face[k] === 1) {
+          section[j] = 1;
+        } else if (lit[k]! < 0.45) {
+          shadow[j] = 1;
+        } else if (lit[k]! > 0.88) {
+          light[j] = 1;
+        }
       }
     }
+    const at: Pt = [x0, y0];
     return {
       key: part.spec.key,
       name: part.spec.name,
       system: part.spec.system,
       fma: part.fma,
-      d: traced(mask, W, H, 25),
-      shadow: traced(shadow, W, H, 60),
-      light: traced(light, W, H, 60),
+      d: traced(mask, bw, bh, 25, at),
+      shadow: traced(shadow, bw, bh, 60, at),
+      light: traced(light, bw, bh, 60, at),
       ...(cutKeys.has(part.spec.key)
-        ? { section: traced(section, W, H, 25) }
+        ? { section: traced(section, bw, bh, 25, at) }
         : {}),
     };
   });
@@ -1207,6 +1429,46 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     source: spec.glb === undefined ? "bodyparts3d" : "hra",
     parts: out.filter((p) => p.d.length > 0),
   };
+}
+
+/**
+ * The parts a spec names that drew nothing, hidden behind others or
+ * outside the frame, which the figure leaves out.
+ */
+export function unseen(spec: FigureSpec, figure: FigureFile): string[] {
+  const drawn = new Set(figure.parts.map((p) => p.key));
+  return spec.parts.map((p) => p.key).filter((k) => !drawn.has(k));
+}
+
+/**
+ * Writes a figure as its asset (figure-asset.ts) into anatomy/figures/:
+ * made today, unless the drawing is the one already there, whose making
+ * stands, so the same drawing is the same version; a new version
+ * follows the one it replaces.
+ */
+export function writeFigure(
+  name: string,
+  figure: FigureFile,
+  spec: FigureSpec,
+): { readonly text: string; readonly version: string } {
+  fs.mkdirSync(path.join(ROOT, "figures"), { recursive: true });
+  const file = path.join(ROOT, "figures", `${name}.json`);
+  const had: unknown = fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file, "utf8"))
+    : undefined;
+  const today = {
+    by: "VizMode's scripts/anatomy.ts",
+    at: new Date().toISOString().slice(0, 10),
+  };
+  let asset = figureAsset(figure, spec, today);
+  if (isAsset(had) && JSON.stringify(had.body) === JSON.stringify(asset.body)) {
+    asset = figureAsset(figure, spec, had.provenance.made);
+  } else if (isAsset(had)) {
+    asset = { ...asset, follows: assetBytes(had).version };
+  }
+  const written = assetBytes(asset);
+  fs.writeFileSync(file, written.text);
+  return written;
 }
 
 // ----- The command ----------------------------------------------------------------
@@ -1229,31 +1491,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fs.readFileSync(path.join(ROOT, "specs", `${name}.json`), "utf8"),
     ) as FigureSpec;
     const figure = drawFigure(name, spec, data);
-    fs.mkdirSync(path.join(ROOT, "figures"), { recursive: true });
-    const file = path.join(ROOT, "figures", `${name}.json`);
-    // Made today, unless the drawing is the one already there, whose
-    // making stands, so the same drawing is the same version.
-    const had: unknown = fs.existsSync(file)
-      ? JSON.parse(fs.readFileSync(file, "utf8"))
-      : undefined;
-    const today = {
-      by: "VizMode's scripts/anatomy.ts",
-      at: new Date().toISOString().slice(0, 10),
-    };
-    let asset = figureAsset(figure, spec, today);
-    if (
-      isAsset(had) &&
-      JSON.stringify(had.body) === JSON.stringify(asset.body)
-    ) {
-      asset = figureAsset(figure, spec, had.provenance.made);
-    } else if (isAsset(had)) {
-      // A new version follows the one it replaces.
-      asset = { ...asset, follows: assetBytes(had).version };
-    }
-    const { text, version } = assetBytes(asset);
-    fs.writeFileSync(file, text);
+    const { text, version } = writeFigure(name, figure, spec);
     console.log(
       `${name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(text.length / 1024)} KB, version ${version}`,
     );
+    const hidden = unseen(spec, figure);
+    if (hidden.length > 0) {
+      console.log(`  nothing shows of ${hidden.join(", ")}`);
+    }
   }
 }

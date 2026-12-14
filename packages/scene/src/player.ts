@@ -111,6 +111,7 @@ import {
 } from "./cutaway.ts";
 import { viewBox } from "./lint.ts";
 import type { Schedule, ScheduledChange } from "./schedule.ts";
+import { REST } from "./schedule.ts";
 import type { ToneState } from "./sound.ts";
 import { noteNumber } from "./sound.ts";
 import { canonicalNote, pitchClassName } from "./music.ts";
@@ -1749,9 +1750,14 @@ function lerpView(a: View, b: View, t: number): View {
   };
 }
 
+/**
+ * The line captioned at `t`: the one being said, or one that rests,
+ * through its rest, so the invitation stays to read while the viewer
+ * tries what it invites them to.
+ */
 function captionAt(s: Schedule, t: number): PlayFrame["caption"] {
   for (const line of s.lines) {
-    if (t >= line.start && t < line.end) {
+    if (t >= line.start && t < line.end + (line.rest === true ? REST : 0)) {
       let word = 0;
       for (let i = 0; i < line.words.length; i++) {
         if (line.words[i]! <= t) {

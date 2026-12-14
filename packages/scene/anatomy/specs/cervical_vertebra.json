@@ -1,0 +1,32 @@
+{
+  "title": "A cervical vertebra (C5) and the disk on it, from above",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "concepts": ["fifth cervical vertebra"],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "c5",
+      "name": "Fifth cervical vertebra (C5)",
+      "system": "bone",
+      "concepts": ["fifth cervical vertebra"]
+    },
+    {
+      "key": "disk_c4_c5",
+      "name": "Disk between C4 and C5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth cervical vertebra"]
+    }
+  ],
+  "regions": ["neck", "back"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

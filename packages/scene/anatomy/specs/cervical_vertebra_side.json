@@ -1,0 +1,42 @@
+{
+  "title": "Two cervical vertebrae (C4 and C5) and the disk between, from the left side",
+  "view": "left",
+  "width": 1000,
+  "clip": {
+    "concepts": [
+      "fourth cervical vertebra",
+      "intervertebral disk of fourth cervical vertebra",
+      "fifth cervical vertebra"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "c4",
+      "name": "Fourth cervical vertebra (C4)",
+      "system": "bone",
+      "concepts": ["fourth cervical vertebra"]
+    },
+    {
+      "key": "disk_c4_c5",
+      "name": "Disk between C4 and C5",
+      "system": "cartilage",
+      "concepts": ["intervertebral disk of fourth cervical vertebra"]
+    },
+    {
+      "key": "c5",
+      "name": "Fifth cervical vertebra (C5)",
+      "system": "bone",
+      "concepts": ["fifth cervical vertebra"]
+    }
+  ],
+  "regions": ["neck", "back"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

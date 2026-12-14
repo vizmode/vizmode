@@ -43,7 +43,7 @@ const STEP_KINDS = [
 const TIMING_KEYS = ["at", "over", "ease", "style", "stagger"];
 
 const STEP_KEYS: Record<(typeof STEP_KINDS)[number], readonly string[]> = {
-  say: ["say", "id", "cite", "confidence"],
+  say: ["say", "id", "cite", "confidence", "rest"],
   add: ["add", "into", "edges", "overlap", ...TIMING_KEYS],
   set: [
     "set",
@@ -834,7 +834,10 @@ function checkStep(step: Json, i: number, errors: string[]): void {
             ? ` (it belongs inside the node: {"add": {"id": …, "use": …, "${key}": …}})`
             : key === "duration" || key === "seconds" || key === "delay"
               ? ` (beats have no seconds; use "at" a word of the line and "over" a span)`
-              : "";
+              : key === "rest" ||
+                  (kind === "say" && ["hold", "pause", "wait"].includes(key))
+                ? ` (a short quiet after a line, for the user to try the control it invites them to, is "rest": true on that say step; the player sets how long, since beats have no seconds)`
+                : "";
       errors.push(`${where} (${kind}): unknown key "${key}"${hint}`);
     }
   }
@@ -875,6 +878,11 @@ function checkStep(step: Json, i: number, errors: string[]): void {
         errors.push(`${where}.say: the line to speak, as non-empty text`);
       }
       errors.push(...citeShapeErrors(step.cite, step.confidence, where, false));
+      if (step.rest !== undefined && typeof step.rest !== "boolean") {
+        errors.push(
+          `${where}.rest: true or false, not ${JSON.stringify(step.rest)}. "rest": true leaves a short quiet after the line, for the user to try the control it invites them to; the player sets how long, since beats have no seconds`,
+        );
+      }
       break;
     case "add": {
       const nodes = Array.isArray(step.add) ? step.add : [step.add];

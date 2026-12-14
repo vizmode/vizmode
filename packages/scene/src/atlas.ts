@@ -112,6 +112,7 @@ const LUNG_CUT = "#f8d2cd";
 const URINARY = "#ecd9a8";
 // A joint's cartilage, pearly blue-white, as anatomy plates paint it.
 const CARTILAGE = "#c9dfe6";
+const TOOTH = "#f4f0e4";
 
 /** Each system's color, from the palette. */
 export const SYSTEMS: Readonly<Record<string, string>> = {
@@ -121,6 +122,8 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   coronary: PALETTE.orange!,
   vein: PALETTE["blue-dark"]!,
   bone: PALETTE["gold-light"]!,
+  // Enamel, whiter than bone.
+  tooth: TOOTH,
   cartilage: CARTILAGE,
   nerve: PALETTE.yellow!,
   organ: PALETTE.pink!,
@@ -248,7 +251,7 @@ const props = z.object({
   at: z.tuple([z.number(), z.number()]).default([0, 0]),
   /**
    * Which of the body's sides, for a figure drawn for each (a knee, a
-   * hip): the right unless said. A figure there is one of refuses it.
+   * hand, a foot): the right unless said. A figure there is one of refuses it.
    */
   side: z.enum(["right", "left"]).optional(),
   /** Parts drawn in full while the rest fade back, by key. */
@@ -278,6 +281,26 @@ function sideOf(fig: Figure, side: Props["side"], name: string): FigureDrawing {
   return side === "left" ? fig.body.left! : fig.body;
 }
 
+/**
+ * A figure's parts for an error: all of them where they are few, and
+ * those sharing a word with the key asked for where they are many, as
+ * the skeleton's 220.
+ */
+function partsLike(key: string, keys: readonly string[]): string {
+  if (keys.length <= 30) {
+    return `its parts are ${keys.join(", ")}`;
+  }
+  const common = new Set(["right", "left", "of", "bone"]);
+  const words = key.split("_").filter((w) => !common.has(w));
+  const like = keys
+    .filter((k) => words.some((w) => k.split("_").includes(w)))
+    .sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  const count = `its ${keys.length} parts are too many to list here; the anatomy guide says how they are keyed`;
+  return like.length === 0
+    ? count
+    : `${count}; those like it are ${like.slice(0, 16).join(", ")}${like.length > 16 ? `, and ${like.length - 16} more` : ""}`;
+}
+
 function draw(p: Props, ctx: RenderContext): Element[] {
   const whole = figureOf(p.figure, ctx);
   const fig = sideOf(whole, p.side, p.figure);
@@ -291,7 +314,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
     for (const key of list ?? []) {
       if (!keys.includes(key)) {
         throw new RenderError(
-          `${p.figure} has no part "${key}"${suggest(key, keys)}; its parts are ${keys.join(", ")}`,
+          `${p.figure} has no part "${key}"${suggest(key, keys)}; ${partsLike(key, keys)}`,
           prop,
         );
       }
@@ -391,7 +414,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee or a hip, each from that side's own anatomy; the right unless said. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
   props,
   render: (p: Props, ctx) => draw(p, ctx),
   // Asked only once the figure has drawn, so it has come; a figure that

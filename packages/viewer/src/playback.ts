@@ -120,6 +120,11 @@ interface Run {
   now: boolean;
   /** Whether the run holds at a boundary while a control is in hand. */
   handed: boolean;
+  /**
+   * While a control is in hand, the seconds into its chapter where the
+   * run holds (inHand); null while it runs.
+   */
+  holdAt: number | null;
 }
 
 export class Playback {
@@ -340,13 +345,14 @@ export class Playback {
       this.#timer = null;
     }
     const run = this.#run;
-    if (this.#visible || run === null) {
+    // Held, nothing comes due until the hand lets go.
+    if (this.#visible || run?.holdAt !== null) {
       return;
     }
     const left = run.waiting
       ? VOICE_LOOK
       : this.player.duration(run.index, this.#modeOf(run.index)) -
-        (this.#narration.now() - run.origin);
+        this.#at(run);
     this.#timer = setTimeout(
       () => {
         this.#timer = null;
@@ -363,12 +369,20 @@ export class Playback {
       return;
     }
     const mode = this.#modeOf(run.index);
-    const t = this.#narration.now() - run.origin;
+    const t = this.#at(run);
     const duration = this.player.duration(run.index, mode);
     if (t >= duration) {
       this.#past(run, t, duration);
     }
     this.#follow();
+  }
+
+  /**
+   * Seconds into its chapter a run is: by the audio clock, or where it
+   * holds while a control is in hand.
+   */
+  #at(run: Run): number {
+    return run.holdAt ?? this.#narration.now() - run.origin;
   }
 
   get playing(): boolean {
@@ -403,15 +417,34 @@ export class Playback {
   }
 
   /**
-   * A control taken in hand, or let go: a slider or a node pressed and
-   * dragged (controls.ts). While one is in hand, the story never takes
-   * it away: the next chapter, whose script takes the params back and
-   * may leave the control out, waits at the end of this one, its last
-   * picture still answering the hand, and starts when it is let go.
-   * Within a chapter the user's value already holds over the script's.
+   * A control taken in hand, or let go: a pointer down on a slider, a
+   * switch, a button or a dragged node, or a drawing being turned
+   * (controls.ts). While one is in hand the story holds where it is:
+   * its narration stops and nothing in its script moves on, so it never
+   * moves a param in the hand or takes the control away, while the
+   * picture still answers the hand. Let go, it goes on from that moment.
+   * It is no pause: the run plays on, so Play/Pause shows as before and
+   * Claude hears of nothing, and a play begun while a control is in
+   * hand begins held. A run already waiting at a chapter's end, for the
+   * next one's voice, waits there until the hand lets go as well.
    */
   inHand(taken: boolean): void {
+    const before = this.#inHand;
     this.#inHand = Math.max(0, this.#inHand + (taken ? 1 : -1));
+    const run = this.#run;
+    if (run === null) {
+      return;
+    }
+    if (before === 0 && this.#inHand > 0 && run.holdAt === null) {
+      run.holdAt = this.#narration.now() - run.origin;
+      this.#narration.stop();
+      this.#follow();
+    } else if (before > 0 && this.#inHand === 0 && run.holdAt !== null) {
+      run.origin = this.#narration.now() - run.holdAt;
+      run.holdAt = null;
+      this.#sound(run);
+      this.#follow();
+    }
   }
 
   /** How many controls are in hand now (inHand). */
@@ -535,7 +568,7 @@ export class Playback {
     if (run !== null) {
       return {
         turn: run.index,
-        t: Math.max(0, this.#narration.now() - run.origin),
+        t: Math.max(0, this.#at(run)),
         end: false,
       };
     }
@@ -784,7 +817,7 @@ export class Playback {
         // from the same moment, or its end if it is shorter.
         const mode = this.#modeOf(edited);
         const t = Math.min(
-          Math.max(0, this.#narration.now() - run.origin),
+          Math.max(0, this.#at(run)),
           this.player.duration(edited, mode),
         );
         const last = run.last;
@@ -964,6 +997,9 @@ export class Playback {
       waiting: false,
       handed: false,
       now: false,
+      // A control still in hand holds a play begun meanwhile, as a seek
+      // its slider scrubs to, from the start (inHand).
+      holdAt: this.#inHand > 0 ? at : null,
     };
     this.#startChapter();
   }
@@ -991,7 +1027,7 @@ export class Playback {
       return;
     }
     if (run !== null) {
-      this.#pausedAt = this.#narration.now() - run.origin;
+      this.#pausedAt = this.#at(run);
       this.#pausedLast = run.last;
       this.#pausedMode = this.#modeOf(run.index);
       this.#stop();
@@ -1115,8 +1151,7 @@ export class Playback {
     }
     const run = this.#run;
     const mode = this.#modeOf(index);
-    const t =
-      run !== null ? this.#narration.now() - run.origin : this.#pausedAt;
+    const t = run !== null ? this.#at(run) : this.#pausedAt;
     const holds = this.#holdsNow();
     const user = this.#user(index, local);
     return values.map((v) => {
@@ -1287,7 +1322,7 @@ export class Playback {
     }
     const run = this.#run;
     if (run !== null) {
-      return this.#narration.now() - run.origin - this.#cutOf(index);
+      return this.#at(run) - this.#cutOf(index);
     }
     if (this.#pausedAt !== null) {
       return this.#pausedAt - this.#cutOf(index);
@@ -1417,13 +1452,6 @@ export class Playback {
   #startChapter(): void {
     const run = this.#run!;
     const entry = this.entries[run.index]!;
-    const mode = this.#modeOf(run.index);
-    const cut =
-      mode === "sequence" && this.player.opens(run.index)
-        ? this.player.duration(run.index, "sequence") -
-          this.player.duration(run.index, "alone")
-        : 0;
-    const sched = this.player.schedule(run.index);
     // Lines without audio as it begins play with captions to its end,
     // and so do lines whose timing was put off when their audio came
     // while it played them so (#deferred), until it is left.
@@ -1435,8 +1463,35 @@ export class Playback {
         )
         .map((l) => `${entry.id}/${l.id}`),
     );
-    const note = { beat: entry.id, sent: false };
-    this.#announcing = note;
+    this.#announcing = { beat: entry.id, sent: false };
+    if (run.holdAt === null) {
+      this.#sound(run);
+    } else {
+      // Begun held, it sounds once the hand lets go; Claude hears it
+      // began now, as it did, before how it sounds is known.
+      this.#announce(this.#announcing, null);
+    }
+    this.#view.chapter(run.index, true);
+    // Unseen, the chapter's end is the next thing to do.
+    this.#follow();
+  }
+
+  /**
+   * Sounds the run's chapter from where it is: its lines and notes on
+   * the audio clock from the run's origin, those under way part-way
+   * through. Its "play" goes to Claude once this is known, the first
+   * time only.
+   */
+  #sound(run: Run): void {
+    const entry = this.entries[run.index]!;
+    const mode = this.#modeOf(run.index);
+    const cut =
+      mode === "sequence" && this.player.opens(run.index)
+        ? this.player.duration(run.index, "sequence") -
+          this.player.duration(run.index, "alone")
+        : 0;
+    const sched = this.player.schedule(run.index);
+    const note = this.#announcing ?? { beat: entry.id, sent: true };
     // Whether the narration sounds is known once its lines are
     // scheduled, and goes with the "play" Claude hears of, so it can
     // tell the user why a turn was silent. A session without speech
@@ -1463,9 +1518,6 @@ export class Playback {
         (sounding) => this.#announce(note, voiced ? (sounding ?? null) : null),
         () => this.#announce(note, null),
       );
-    this.#view.chapter(run.index, true);
-    // Unseen, the chapter's end is the next thing to do.
-    this.#follow();
   }
 
   /** Sends a chapter's "play", once, with how it sounded where known. */
@@ -1614,7 +1666,7 @@ export class Playback {
     let frame: PlayFrame | null = null;
     if (run !== null) {
       const mode = this.#modeOf(run.index);
-      const t = this.#narration.now() - run.origin;
+      const t = this.#at(run);
       const duration = this.player.duration(run.index, mode);
       const user = this.#user(run.index, t - this.#cutOf(run.index));
       if (t >= duration) {
