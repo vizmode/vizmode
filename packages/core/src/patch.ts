@@ -37,7 +37,7 @@ import {
 } from "./edits.ts";
 
 /** What a patch may carry beside its edits and the beat it replaces. */
-const BESIDE = ["library", "story"];
+const BESIDE = ["library", "story", "reach"];
 
 /**
  * The text a patch's edits apply to: the beat's JSON as committed,

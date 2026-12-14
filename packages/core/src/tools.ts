@@ -38,7 +38,9 @@ import type { FeedbackSink, SessionStore, ViewerVoice } from "./host.ts";
 import type {
   BeatEntry,
   Behind,
+  DiscardResult,
   DraftBasis,
+  DraftShown,
   DraftResult,
   FromDraft,
   SetDone,
@@ -448,6 +450,12 @@ const beatInput = (pronounce: string) =>
         .describe(
           'New or changed components: name to TypeScript source, or to {"edits": [{"old", "new"}]} to change a committed one in place, or, beside a draft\'s id, the draft\'s own; null drops one. A draft\'s components are its own until it commits.',
         ),
+      reach: z
+        .string()
+        .optional()
+        .describe(
+          '"story", beside "library": what the call changes in a component reaches every beat that has it, each redrawn as if replaced and checked again, the call refused whole if one would fail. Without it, a change holds from this beat on. For a fix to a component; leave it out for a change the story shows.',
+        ),
       data: z
         .record(z.string(), z.unknown())
         .optional()
@@ -561,6 +569,12 @@ const beatInput = (pronounce: string) =>
         .describe(
           'A draft\'s id, instead of a beat: commits exactly that draft, "edits" beside it changing it first; never send again edits it holds. A draft the story changed under since (a beat committed, replaced or removed) is checked again, and refused with the reasons if it no longer holds, or if the commit brings a warning the draft did not show.',
         ),
+      discard: z
+        .union([z.string(), z.array(z.string()).min(1)])
+        .optional()
+        .describe(
+          "Alone: a draft's id, or a list of them, to drop drafts no longer wanted, such as one a rewrite replaced. The user never saw them, so nothing else changes, and the readout stops listing them.",
+        ),
     })
     // Unknown keys go through to the beat's own check, which names them
     // and says what a beat has. Stripped here, they would vanish silently.
@@ -623,6 +637,37 @@ function draftedAgainst(basis: DraftBasis): string {
       ? "; the latest scene_beat was rejected, so none of it is in the scene"
       : "";
   return `checked ${where}${lost}`;
+}
+
+/**
+ * scene_beat's answer to `{"discard": …}` (#220): the drafts it dropped,
+ * and those left, or why none was dropped.
+ */
+function discardAnswer(r: DiscardResult): {
+  isError?: true;
+  content: Content[];
+} {
+  if (!r.ok) {
+    return {
+      isError: true,
+      content: [
+        text(
+          [
+            "rejected; no draft was discarded. Fix these and resubmit:",
+            ...r.errors.map((e) => `error: ${e}`),
+          ].join("\n"),
+        ),
+      ],
+    };
+  }
+  const one = r.discarded.length === 1;
+  return {
+    content: [
+      text(
+        `ok: discarded ${one ? "draft" : "drafts"} ${r.discarded.join(" · ")}. The story's beats are as they were, and the user saw nothing.\n${r.drafts === "" ? "The story has no draft now." : r.drafts}`,
+      ),
+    ],
+  };
 }
 
 /** A draft's id, with the edits this call made to it, for a readout. */
@@ -973,6 +1018,9 @@ export function registerTools(
       },
     },
     async (args) => {
+      if (args.discard !== undefined) {
+        return discardAnswer(await sessions.current.discard(args));
+      }
       if (args.draft !== undefined) {
         return draftAnswer(
           sessions.current,
@@ -1074,7 +1122,7 @@ export function registerTools(
           .string()
           .optional()
           .describe(
-            'A committed beat, such as "fetch": read its JSON as committed, which "edits" change, instead of the scene.',
+            'A committed beat, such as "fetch", or a draft by its id, "d3f9a2b": read its JSON as stored, which "edits" change, instead of the scene.',
           ),
       }),
       annotations: {
@@ -1995,19 +2043,34 @@ function committedBeat(
   id: string,
 ): { isError?: true; content: Content[] } {
   const beats = s.record.beats;
-  const entry = beats.find((b) => b.id === id);
+  const shown = s.draftShown(id);
+  if (shown !== undefined && shown.committed === undefined) {
+    return draftRead(shown);
+  }
+  // A draft committed is the beat it became.
+  const entry = beats.find((b) => b.id === (shown?.committed ?? id));
   if (entry === undefined) {
+    const drafts = s
+      .drafts()
+      .filter((d) => d.committed === undefined)
+      .map((d) => d.id);
+    const open =
+      drafts.length === 0 ? "" : `; the drafts are ${drafts.join(", ")}`;
     return {
       isError: true,
       content: [
         text(
           beats.length === 0
-            ? `beat: nothing has been committed yet, so there is no beat "${id}"`
-            : `beat: there is no beat "${id}"; the beats are ${beats.map((b) => b.id).join(", ")}`,
+            ? `beat: nothing has been committed yet, so there is no beat "${id}"${open}`
+            : `beat: there is no beat or draft "${id}"; the beats are ${beats.map((b) => b.id).join(", ")}${open}`,
         ),
       ],
     };
   }
+  const became =
+    shown === undefined
+      ? ""
+      : `Draft ${id} is committed already, as ${entry.id}. `;
   const sent = Object.keys(entry.beat.library ?? {});
   const own = sent.filter((n) => !isDataName(n));
   const data = sent.filter(isDataName).map((n) => n.slice("data:".length));
@@ -2021,10 +2084,45 @@ function committedBeat(
   return {
     content: [
       text(
-        `${id} as committed, one step per line, steps counted from 1. To change it, send scene_beat "replace": "${id}" with "edits": [{"old", "new"}] to this text.${components}\n\n${beatText(entry.beat)}`,
+        `${became}${entry.id} as committed, one step per line, steps counted from 1. To change it, send scene_beat "replace": "${entry.id}" with "edits": [{"old", "new"}] to this text.${components}\n\n${beatText(entry.beat)}`,
       ),
     ],
   };
+}
+
+/**
+ * scene_get's answer for a draft (#220): its JSON as stored, the text
+ * the edits beside its id change, then its own components' sources,
+ * which no other tool reads, since a draft's components are its own
+ * until it commits.
+ */
+function draftRead(d: DraftShown): { content: Content[] } {
+  const names = Object.keys(d.components);
+  const how = d.text.startsWith("beats[")
+    ? `To change it, send scene_beat {"draft": "${d.id}", "edits": [{"old", "new"}]} to this text, each edit going to the operation that holds it`
+    : `To change it, send scene_beat {"draft": "${d.id}", "edits": [{"old", "new"}]} to this text, or {"commit": "${d.id}", "edits": [...]} to commit it changed`;
+  const data =
+    d.data.length === 0
+      ? ""
+      : ` Its data (${d.data.join(", ")}) is kept with it, and not shown.`;
+  const own =
+    names.length === 0
+      ? ""
+      : ` Its own ${names.length === 1 ? "component follows" : "components follow"} it, ${listed(names)}; "library": {"${names[0]}": {"edits": [...]}} beside its id changes ${names.length === 1 ? "it" : "one"}.`;
+  return {
+    content: [
+      text(
+        `draft ${d.label} as stored, one step per line, steps counted from 1; the user has not seen it. ${how}; {"discard": "${d.id}"} drops it.${own}${data}\n\n${d.text}${names.map((n) => `\n\n${n}:\n${d.components[n]}`).join("")}`,
+      ),
+    ],
+  };
+}
+
+/** Names as a sentence lists them: "a", "a and b", "a, b and c". */
+function listed(names: readonly string[]): string {
+  return names.length < 2
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 /**

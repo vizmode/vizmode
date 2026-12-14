@@ -1179,6 +1179,81 @@ void suite(
       assert.deepEqual(refused(s.server), []);
     });
 
+    void test("a draft reads back and is discarded as on a local server, and stays discarded after its story's eviction (#220)", async () => {
+      const { client } = await person(s, "ada@example.com", true);
+      try {
+        const id = sessionOf((await call(client, "scene_get")).text);
+        const drafted = await call(client, "scene_beat", {
+          session: id,
+          library: { Ring: RING },
+          script: [
+            { say: "Three rings." },
+            {
+              add: { id: "r", use: "Ring", props: { names: ["x", "y", "z"] } },
+            },
+          ],
+          draft: true,
+        });
+        assert.equal(drafted.isError, false, drafted.text);
+        const draft = draftOf(drafted.text);
+        await s.server.getWorker().evictDurableObject("StoryDomain", {
+          name: id,
+          webSockets: "close",
+        });
+        // Read back from storage: the beat as its edits see it, then its
+        // own component, which nothing else reads.
+        const read = await call(client, "scene_get", {
+          session: id,
+          beat: draft,
+        });
+        assert.equal(read.isError, false, read.text);
+        assert.ok(
+          read.text.startsWith(
+            `draft ${draft} ("Three rings.", as the first beat) as stored, one step per line`,
+          ),
+          read.text,
+        );
+        assert.ok(
+          read.text.includes('\n  {"say":"Three rings."},\n'),
+          read.text,
+        );
+        assert.ok(read.text.includes(`\n\nRing:\n${RING}`), read.text);
+        const gone = await call(client, "scene_beat", {
+          session: id,
+          discard: draft,
+        });
+        assert.equal(gone.isError, false, gone.text);
+        assert.ok(
+          gone.text.startsWith(
+            `ok: discarded draft ${draft} ("Three rings.", as the first beat).`,
+          ),
+          gone.text,
+        );
+        await s.server.getWorker().evictDurableObject("StoryDomain", {
+          name: id,
+          webSockets: "close",
+        });
+        assert.doesNotMatch(
+          (await call(client, "scene_get", { session: id })).text,
+          /\ndrafts \(the user sees none\)/,
+        );
+        const commit = await call(client, "scene_beat", {
+          session: id,
+          commit: draft,
+        });
+        assert.equal(commit.isError, true);
+        assert.ok(
+          commit.text.includes(
+            `error: commit: this story has no draft "${draft}": a story keeps its latest 8 drafts, so an older one is gone, as is one discarded`,
+          ),
+          commit.text,
+        );
+      } finally {
+        await client.close();
+      }
+      assert.deepEqual(refused(s.server), []);
+    });
+
     void test("a change set, hosted: beats inserted, moved and removed as one, by name, and undone after the object's eviction, what they displaced kept in storage", async () => {
       const { client } = await person(s, "ada@example.com", true);
       try {

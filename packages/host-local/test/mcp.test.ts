@@ -746,7 +746,7 @@ void suite("vizmode serve over MCP", () => {
       assert.equal(missing.isError, true);
       assert.equal(
         textOf(missing),
-        'beat: there is no beat "b4"; the beats are b1',
+        'beat: there is no beat or draft "b4"; the beats are b1',
       );
       // Drafted, then committed with the same edits sent again.
       const patch = {

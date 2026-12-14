@@ -112,7 +112,7 @@ export default component({
     assert.ok(passing.ok);
     assert.deepEqual(passing.warnings, []);
     assert.deepEqual(passing.notes, [
-      `Staged changes in b4, and b1 would look different with the new one, so it keeps the Staged it was committed with. To bring every beat from Staged's first use to the new one, send the change with a "replace" of the beat that first uses it`,
+      `Staged changes in b4, and b1 would look different with the new one, so it keeps the Staged it was committed with. To bring it to the new one too, send "reach": "story" beside the change, or, once it is committed, {"replace": "b1"} alone`,
     ]);
     assert.equal(s.record.beats[0]!.library, b3!.library);
   });
@@ -175,7 +175,7 @@ export default component({
     assert.deepEqual(r.warnings, []);
     assert.equal(
       r.notes?.[0],
-      `Disc changes in b3, and b1–b2 would look different with the new one, so they keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition. To bring every beat from Disc's first use to the new one, send the change with a "replace" of the beat that first uses it`,
+      `Disc changes in b3, and b1–b2 would look different with the new one, so they keep the Disc they were committed with, and "a", on screen as b3 begins, switches to the new Disc at its start, with no transition. To bring them to the new one too, send "reach": "story" beside the change, or, once it is committed, {"replace": "b1"} alone`,
     );
     // They do: b1's end draws the disc at its old size, b3's at the new.
     const width = async (beat: string) => {
@@ -218,7 +218,7 @@ export default component({
       return r.notes ?? [];
     };
     const told = (beat: string) =>
-      `Disc changes in ${beat}, and b1–b2 would look different with the new one, so they keep the Disc they were committed with. To bring every beat from Disc's first use to the new one, send the change with a "replace" of the beat that first uses it`;
+      `Disc changes in ${beat}, and b1–b2 would look different with the new one, so they keep the Disc they were committed with. To bring them to the new one too, send "reach": "story" beside the change, or, once it is committed, {"replace": "b1"} alone`;
     assert.deepEqual(await notes(2), [told("b3")]);
     // b1 and b2 were out of step already, and were told so; the beats
     // since, which draw no disc, take each new Disc without a word.

@@ -161,7 +161,7 @@ void suite("component edits reaching earlier beats", () => {
     assert.equal(r.beat, "b2");
     assert.deepEqual(r.warnings, []);
     assert.deepEqual(r.notes, [
-      `Water changes in b2, and b1 would look different with the new one, so it keeps the Water it was committed with, and "w", on screen as b2 begins, switches to the new Water at its start, with no transition. To bring every beat from Water's first use to the new one, send the change with a "replace" of the beat that first uses it`,
+      `Water changes in b2, and b1 would look different with the new one, so it keeps the Water it was committed with, and "w", on screen as b2 begins, switches to the new Water at its start, with no transition. To bring it to the new one too, send "reach": "story" beside the change, or, once it is committed, {"replace": "b1"} alone`,
     ]);
     assert.deepEqual(
       sources(s).map((w) => /fill: "(\w+)"/.exec(w!)?.[1]),
@@ -363,6 +363,317 @@ export default component({
       water({ fill: "gold" }),
       water({ fill: "gold" }),
     ]);
+  });
+});
+
+/** Where each beat's viewers were sent it, as "replace b1 b2" or "beat". */
+function told(channel: NullChannel): string[] {
+  return channel.sent.flatMap((m) =>
+    m.type === "replace"
+      ? [`replace ${m.entries.map((e) => e.id).join(" ")}`]
+      : m.type === "beat"
+        ? ["beat"]
+        : [],
+  );
+}
+
+const ICE = {
+  add: { id: "i", use: "Ice", props: { r: 0.4, at: [2, 0] } },
+};
+
+void suite('a change with "reach": "story" (#231)', () => {
+  void test("sent with a new beat, it redraws every earlier beat that has the component, ids, keys, lines and commit times as they were", async () => {
+    const { s, channel } = await session();
+    ok(
+      await s.submit({
+        library: { Water: water() },
+        script: [{ say: "A drop." }, DROP],
+      }),
+    );
+    ok(await s.submit({ script: [{ say: "It waits." }] }));
+    const before = identity(s);
+    channel.sent.length = 0;
+    const r = ok(
+      await s.submit({
+        library: {
+          Water: { edits: [{ old: 'fill: "teal"', new: 'fill: "gold"' }] },
+        },
+        reach: "story",
+        script: [{ say: "Gold." }],
+      }),
+    );
+    assert.equal(r.beat, "b3");
+    assert.deepEqual(r.warnings, []);
+    assert.deepEqual(r.notes, [
+      "reach: Water as b3 has it reached b1–b2, every beat before b3 that had an older one; each was checked again with it, as if replaced, and still works",
+    ]);
+    const gold = water({ fill: "gold" });
+    assert.deepEqual(sources(s), [gold, gold, gold]);
+    // b1 brought Water in, so its own copy is the new one.
+    assert.equal(s.record.beats[0]!.beat.library?.Water, gold);
+    assert.deepEqual(identity(s).slice(0, 2), before);
+    assert.doesNotMatch(r.snapshot, /\nversions:/);
+    assert.deepEqual(told(channel), ["replace b1 b2", "beat"]);
+    // Undo takes the reach back with the beat.
+    ok(await s.submit({ undo: true }));
+    assert.deepEqual(sources(s), [water(), water()]);
+  });
+
+  void test("sent with a replacement, it reaches the beats before as the beats after", async () => {
+    const { s, channel } = await session();
+    ok(
+      await s.submit({
+        library: { Water: water() },
+        script: [{ say: "A drop." }, DROP],
+      }),
+    );
+    ok(await s.submit({ script: [{ say: "It waits." }] }));
+    ok(await s.submit({ script: [{ say: "And waits." }] }));
+    channel.sent.length = 0;
+    const r = ok(
+      await s.submit({
+        replace: "b2",
+        library: {
+          Water: { edits: [{ old: 'fill: "teal"', new: 'fill: "red"' }] },
+        },
+        reach: "story",
+      }),
+    );
+    assert.equal(r.beat, "b2");
+    assert.deepEqual(r.replaced?.later, ["b3"]);
+    assert.match(
+      (r.notes ?? []).join("\n"),
+      /^reach: Water as b2 has it reached b1, every beat before b2 that had an older one/,
+    );
+    const red = water({ fill: "red" });
+    assert.deepEqual(sources(s), [red, red, red]);
+    assert.deepEqual(told(channel), ["replace b2 b1 b3"]);
+  });
+
+  void test("sent with the library alone, it goes as the latest beat that has the component, replaced as committed", async () => {
+    const { s } = await session();
+    ok(
+      await s.submit({
+        library: { Water: water() },
+        script: [{ say: "A drop." }, DROP],
+      }),
+    );
+    ok(await s.submit({ script: [{ say: "It waits." }] }));
+    const r = ok(
+      await s.submit({
+        library: {
+          Water: { edits: [{ old: 'fill: "teal"', new: 'fill: "gold"' }] },
+        },
+        reach: "story",
+      }),
+    );
+    assert.equal(r.beat, "b2");
+    assert.ok(r.replaced !== undefined);
+    assert.match(
+      (r.notes ?? []).join("\n"),
+      /^reach: Water as b2 has it reached b1, /,
+    );
+    assert.equal(s.record.beats.length, 2);
+    assert.deepEqual(s.record.beats[1]!.beat.script, [{ say: "It waits." }]);
+    const gold = water({ fill: "gold" });
+    assert.deepEqual(sources(s), [gold, gold]);
+    // A component no beat has has nowhere to reach.
+    assert.match(
+      errorsOf(await s.submit({ library: { Ice: water() }, reach: "story" })),
+      /^reach: no committed beat has Ice, so a change to it alone has nowhere to reach; send it with the beat that first uses it$/,
+    );
+  });
+
+  void test("an earlier beat that fails with the new version refuses the call whole, naming the beat, node and prop", async () => {
+    const { s } = await session();
+    ok(
+      await s.submit({
+        library: { Water: water() },
+        script: [{ say: "A drop." }, DROP],
+      }),
+    );
+    ok(await s.submit({ script: [{ say: "It goes." }, { remove: "w" }] }));
+    const record = JSON.stringify(s.record);
+    const large = water().replace(
+      "r: z.number().positive()",
+      "r: z.number().min(1)",
+    );
+    const refused = errorsOf(
+      await s.submit({
+        library: { Water: large },
+        reach: "story",
+        script: [
+          { say: "A big drop." },
+          { add: { id: "big", use: "Water", props: { r: 1.2, at: [3, 0] } } },
+        ],
+      }),
+    );
+    assert.match(
+      refused,
+      /^b1, as committed: after step 2 \(add "w"\): node "w": Water: prop "r": Too small/m,
+    );
+    assert.match(
+      refused,
+      /\nreach: "story" brings Water as b3 has it to b1–b2, and each must still work with it, as if replaced; nothing was committed\. Change it so they do, or leave "reach" out for the change to hold from b3 on only$/,
+    );
+    assert.equal(JSON.stringify(s.record), record);
+    // Without "reach", the change holds from b3 on, and b1 keeps its own.
+    ok(
+      await s.submit({
+        library: { Water: large },
+        script: [
+          { say: "A big drop." },
+          { add: { id: "big", use: "Water", props: { r: 1.2, at: [3, 0] } } },
+        ],
+      }),
+    );
+    assert.deepEqual(sources(s), [water(), water(), large]);
+  });
+
+  void test("components first used in different beats each reach from their own first use", async () => {
+    const { s } = await session();
+    ok(
+      await s.submit({
+        library: { Water: water() },
+        script: [{ say: "A drop." }, DROP],
+      }),
+    );
+    ok(
+      await s.submit({
+        library: { Ice: water({ fill: "white" }) },
+        script: [{ say: "Ice." }, ICE],
+      }),
+    );
+    const gold = water({ fill: "gold" });
+    const blue = water({ fill: "blue" });
+    ok(
+      await s.submit({
+        library: { Water: gold, Ice: blue },
+        reach: "story",
+        script: [{ say: "Both change." }],
+      }),
+    );
+    assert.deepEqual(sources(s), [gold, gold, gold]);
+    const ice = (i: number) =>
+      s.record.libraries[s.record.beats[i]!.library - 1]?.sources.Ice;
+    // Ice never comes into b1, which never had it.
+    assert.deepEqual([ice(0), ice(1), ice(2)], [undefined, blue, blue]);
+    assert.equal(s.record.beats[0]!.beat.library?.Ice, undefined);
+  });
+
+  void test("a beat that dropped the component keeps its drop, with reach or a replacement", async () => {
+    const { s } = await session();
+    ok(
+      await s.submit({
+        library: { Water: water() },
+        script: [{ say: "A drop." }, DROP],
+      }),
+    );
+    ok(await s.submit({ script: [{ say: "It goes." }, { remove: "w" }] }));
+    ok(
+      await s.submit({
+        library: { Water: null },
+        script: [{ say: "Its drawing too." }],
+      }),
+    );
+    const has = (i: number) =>
+      s.library(s.record.beats[i]!.library).has("Water");
+    assert.deepEqual([has(0), has(1), has(2)], [true, true, false]);
+    const red = water({ fill: "red" });
+    ok(await s.submit({ replace: "b1", library: { Water: red } }));
+    assert.deepEqual([has(0), has(1), has(2)], [true, true, false]);
+    assert.equal(s.record.beats[2]!.beat.library?.Water, null);
+    // A later beat brings Water back, and reaches the beats before it
+    // that have it, past the drop.
+    const gold = water({ fill: "gold" });
+    ok(
+      await s.submit({
+        library: { Water: gold },
+        reach: "story",
+        script: [{ say: "Back, in gold." }, DROP],
+      }),
+    );
+    assert.deepEqual(sources(s), [gold, gold, undefined, gold]);
+    assert.equal(s.record.beats[2]!.beat.library?.Water, null);
+  });
+
+  void test("a draft keeps its reach, shows it, and commits it", async () => {
+    const { s } = await session();
+    ok(
+      await s.submit({
+        library: { Water: water() },
+        script: [{ say: "A drop." }, DROP],
+      }),
+    );
+    const d = await s.draft({
+      draft: true,
+      library: {
+        Water: { edits: [{ old: 'fill: "teal"', new: 'fill: "gold"' }] },
+      },
+      reach: "story",
+      script: [{ say: "Gold." }],
+    });
+    assert.ok(d.ok, d.ok ? "" : d.errors.join("\n"));
+    assert.match(
+      (d.notes ?? []).join("\n"),
+      /^reach: Water as b2 has it reached b1, /,
+    );
+    // Nothing reached the story yet.
+    assert.deepEqual(sources(s), [water()]);
+    assert.equal(
+      s.draftShown(d.draft!.id)?.text.includes('"reach": "story"'),
+      true,
+    );
+    const r = ok(await s.submit({ commit: d.draft!.id }));
+    assert.equal(r.beat, "b2");
+    const gold = water({ fill: "gold" });
+    assert.deepEqual(sources(s), [gold, gold]);
+    // "reach" beside a draft's id joins it.
+    const e = await s.draft({
+      draft: true,
+      library: {
+        Water: { edits: [{ old: 'fill: "gold"', new: 'fill: "red"' }] },
+      },
+      script: [{ say: "Red." }],
+    });
+    assert.ok(e.ok);
+    const revised = await s.draft({ draft: e.draft!.id, reach: "story" });
+    assert.ok(revised.ok, revised.ok ? "" : revised.errors.join("\n"));
+    ok(await s.submit({ commit: e.draft!.id }));
+    const red = water({ fill: "red" });
+    assert.deepEqual(sources(s), [red, red, red]);
+  });
+
+  void test(`its own refusals: a reach but "story", no change to carry, and a list`, async () => {
+    const { s } = await session();
+    ok(
+      await s.submit({
+        library: { Water: water() },
+        script: [{ say: "A drop." }, DROP],
+      }),
+    );
+    assert.match(
+      errorsOf(await s.submit({ reach: "beat", script: [{ say: "Again." }] })),
+      /^reach: "story" is the one reach there is/,
+    );
+    assert.match(
+      errorsOf(await s.submit({ reach: "story", script: [{ say: "Again." }] })),
+      /^reach: "story" carries a change to a component to every beat that uses it, and this call changes none/,
+    );
+    assert.match(
+      errorsOf(
+        await s.submit({
+          beats: [
+            {
+              library: { Water: water({ fill: "gold" }) },
+              reach: "story",
+              script: [{ say: "Gold." }],
+            },
+          ],
+        }),
+      ),
+      /reach: "story" goes on a beat sent alone, or a \{"replace"\}, not in a "beats" list/,
+    );
   });
 });
 
