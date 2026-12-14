@@ -716,6 +716,11 @@ export interface Draft {
   readonly beats: readonly string[];
   /** The warnings it had then, which its commit may not add to. */
   readonly warnings: readonly string[];
+  /**
+   * The version of each asset it drew that the story had no pin for
+   * then, which its commit pins, so it commits what it showed.
+   */
+  readonly assets?: AssetTable;
   /** The beat it was committed as, once it was. */
   readonly committed?: string;
 }
@@ -1289,11 +1294,22 @@ export class Session {
    */
   #seriesPlan: SeriesPlan | undefined;
   /**
-   * The newest version of every asset the story draws, while a call
-   * that asked for them (`{"story": {"assets": "newest"}}`) is checked;
-   * the story's own once it commits (#name).
+   * The pins the call in hand is checked and drawn with: the story's,
+   * with each asset it names for the first time (#takeAssets), and the
+   * newest version of everything when it asks for them (`{"story":
+   * {"assets": "newest"}}`, then #newest). They are the story's only
+   * when the call commits (#takeAsked); a call refused, a draft and a
+   * picture leave the story's as they were. Undefined between calls
+   * (#call).
    */
-  #repin: Record<string, AssetPin> | undefined;
+  #asked: Record<string, AssetPin> | undefined;
+  /** Whether #asked holds the newest versions the call asked for. */
+  #newest = false;
+  /**
+   * The pins of the draft the call in hand commits or draws (Draft's
+   * assets), which it takes for the assets they name.
+   */
+  #shown: AssetTable | undefined;
   #seriesDone: SeriesDone | undefined;
 
   private constructor(host: Host, record: SessionRecord) {
@@ -1589,7 +1605,7 @@ export class Session {
       const was = new Map(this.record.beats.map((b) => [b.id, b.committed]));
       try {
         return this.#behind(
-          this.#stamped(await this.#submitInTurn(input), was),
+          this.#stamped(await this.#call(() => this.#submitInTurn(input)), was),
         );
       } finally {
         this.#before = undefined;
@@ -1652,6 +1668,7 @@ export class Session {
     // applied, once its edits are known to apply (#plan).
     let resolved: Record<string, unknown> | undefined;
     this.#committing = commit?.was.id;
+    this.#shown = commit?.was.assets;
     try {
       const result =
         "set" in routed
@@ -1738,6 +1755,7 @@ export class Session {
       ok: this.#heldBack.has(result),
       beats: this.#beatsNow(),
       warnings: result.warnings,
+      ...this.#draftPins(),
     });
     const line = firstLine(resolved);
     const { line: _, ...rest } = committedFrom(commit);
@@ -1771,7 +1789,9 @@ export class Session {
     this.#waiting.add(waiting);
     const run = this.#queue.then(async (): Promise<DraftResult> => {
       this.#waiting.delete(waiting);
-      return this.#behind(await this.#draftInTurn(input, options));
+      return this.#behind(
+        await this.#call(() => this.#draftInTurn(input, options)),
+      );
     });
     this.#queue = run.catch(() => undefined);
     return run;
@@ -1809,6 +1829,8 @@ export class Session {
         return rejected(found.errors);
       }
       was = found.draft;
+      // Revised, it keeps the versions it was drawn with.
+      this.#shown = was.assets;
       const listed = isPlainObject(was.beat) && "beats" in was.beat;
       if (listed || "beats" in sent) {
         // A list is revised by edits to its JSON, or sent again whole.
@@ -1858,6 +1880,7 @@ export class Session {
         ok: result.ok,
         beats: this.#beatsNow(),
         warnings: result.warnings,
+        ...this.#draftPins(),
       };
       let id: string;
       if (was === undefined) {
@@ -1897,6 +1920,7 @@ export class Session {
       ok: result.ok,
       beats: this.#beatsNow(),
       warnings: result.warnings,
+      ...this.#draftPins(),
     };
     let id: string;
     if (was === undefined) {
@@ -2562,6 +2586,8 @@ export class Session {
         error: "errors" in found ? found.errors.join("; ") : `no draft "${id}"`,
       };
     }
+    // Drawn with the versions it was checked with, as its commit is.
+    this.#shown = d.assets;
     const read = isPlainObject(d.beat) ? readOps(d.beat) : undefined;
     const single =
       read !== undefined &&
@@ -2569,6 +2595,12 @@ export class Session {
       !read.listed &&
       (read.ops[0]!.kind === "append" || read.ops[0]!.kind === "replace");
     if (read === undefined || "errors" in read || single) {
+      const pinned = await this.#takeAssets(d.beat);
+      if (pinned !== null) {
+        return {
+          error: `draft ${id} cannot be drawn now: ${pinned.errors.join("; ")}`,
+        };
+      }
       // A beat's slug ("id") names it in the story; the beat itself has
       // no such key, so it is planned without it, as its commit does.
       const planned = await this.#plan(
@@ -4920,8 +4952,10 @@ export class Session {
         this.#unkept.delete(name);
       }
       // The story is named first, so the readout the commit returns
-      // shows the title, description and poster this beat set.
-      named = this.#name(input, plan.id);
+      // shows the title, description and poster this beat set, and
+      // takes the pins the beat was checked with.
+      const repinned = this.#takeAsked();
+      named = { ...this.#name(input, plan.id), repinned };
       result =
         plan.replaced === undefined
           ? await this.#append(plan, was)
@@ -5588,6 +5622,9 @@ export class Session {
       named = plan.stories.map((s) => this.#name(s.input, s.id));
       this.#forgetPoster(plan.beats);
       r.beats = plan.beats;
+      // The pins the change was checked with, every beat restamped
+      // when it asked for the newest; #tellBeats sends each changed.
+      this.#takeAsked();
       this.#remapReplies(before, plan.beats);
       this.#remember(before, was, replies, did);
       const at = new Date().toISOString();
@@ -6024,6 +6061,7 @@ export class Session {
         sourcesCard: r.sourcesCard,
         audience: r.audience,
         category: r.category,
+        assets: r.assets,
       },
       beats: [...r.beats],
       libraries: r.libraries.length,
@@ -6198,7 +6236,6 @@ export class Session {
    * person chose stays theirs.
    */
   #name(input: unknown, committed: string): Named {
-    const repinned = this.#takeNewest(input);
     const story = (
       input as {
         story?: {
@@ -6280,28 +6317,34 @@ export class Session {
         );
       }
     }
-    return { story: true, respeak, retold, carded, repinned, warnings };
+    return { story: true, respeak, retold, carded, warnings };
   }
 
   /**
-   * The story takes the newest version of every asset it draws, as the
-   * call committing now was checked with (#takeAssets): every committed
-   * beat is restamped, so a view draws them all the same. A new version
-   * keeps every part key of the one it follows (the catalog's publish
-   * refuses one that does not), so no beat names a part that is gone.
+   * The story takes the pins the call committing now was checked with
+   * (#asked), in the commit, so a commit that fails puts them back
+   * (#restore). With the newest versions it asked for, every committed
+   * beat is restamped, so a view draws them all the same, and it says
+   * so. A new version keeps every part key of the one it follows (the
+   * catalog's publish refuses one that does not), so no beat names a
+   * part that is gone.
    */
-  #takeNewest(input: unknown): boolean {
-    const repin = this.#repin;
-    this.#repin = undefined;
-    if (repin === undefined || !newestAsked(input)) {
+  #takeAsked(): boolean {
+    const asked = this.#asked;
+    if (asked === undefined) {
       return false;
     }
-    this.record.assets = repin;
+    if (Object.keys(asked).length > 0) {
+      this.record.assets = asked;
+    }
+    if (!this.#newest) {
+      return false;
+    }
     this.record.beats = this.record.beats.map((entry) => {
       const { assets: _, ...rest } = entry;
-      return Object.keys(repin).length === 0
+      return Object.keys(asked).length === 0
         ? rest
-        : { ...rest, assets: repin };
+        : { ...rest, assets: asked };
     });
     return true;
   }
@@ -6548,28 +6591,28 @@ export class Session {
 
   /** The version of each asset the story draws, by name. */
   assets(): AssetTable {
-    return this.#repin ?? this.record.assets ?? {};
+    return this.#asked ?? this.record.assets ?? {};
   }
 
   /**
    * Pins each asset a submission names that the story has no version
-   * of yet: one its committed beats drew before stories pinned assets
-   * keeps the version they drew (LEGACY_PINS), and a new one takes the
-   * catalog's current version, or, with no catalog or none there, the
-   * one this build was made with. The pins are the story's from then
-   * on, as its pictures are. A name nothing has is left for the beat's
-   * checks to refuse, with the near names and the search.
+   * of yet, for this call (#asked): one its committed beats drew before
+   * stories pinned assets keeps the version they drew (LEGACY_PINS), a
+   * draft being committed the version it was drawn with, and a new one
+   * takes the catalog's current version, or, with no catalog or none
+   * there, the one this build was made with. The pins are the story's
+   * from its commit on, as its pictures are. A name nothing has is left
+   * for the beat's checks to refuse, with the near names and the search.
+   * With `{"story": {"assets": "newest"}}`, every asset the story draws
+   * is checked in its newest version, which the commit takes.
    */
   async #takeAssets(input: unknown): Promise<{ errors: string[] } | null> {
-    this.#repin = undefined;
     const pinned = await this.#pinAssets(input);
     if (pinned !== null || !newestAsked(input)) {
       return pinned;
     }
-    // Every asset the story draws, in its newest version, for this call
-    // to be checked with; the story takes them when it commits.
     const catalog = this.host.catalog;
-    const held = this.record.assets ?? {};
+    const held = this.assets();
     const drawn = assetNames([input, ...this.record.beats.map((e) => e.beat)]);
     if (catalog === undefined || drawn.length === 0) {
       return null;
@@ -6584,25 +6627,29 @@ export class Session {
         ],
       };
     }
-    this.#repin = { ...held, ...found };
+    this.#asked = { ...held, ...found };
+    this.#newest = true;
     return null;
   }
 
   /** Pins the assets a submission names for the first time (#takeAssets). */
   async #pinAssets(input: unknown): Promise<{ errors: string[] } | null> {
-    const held = this.record.assets ?? {};
+    const held = this.assets();
     const named = assetNames(input).filter((n) => !Object.hasOwn(held, n));
     if (named.length === 0) {
       return null;
     }
     const drawn = new Set(assetNames(this.record.beats.map((e) => e.beat)));
+    const shown = this.#shown;
     const pins: Record<string, AssetPin> = {};
     const fresh: string[] = [];
     for (const name of named) {
       const legacy = Object.hasOwn(LEGACY_PINS, name)
         ? LEGACY_PINS[name]
         : undefined;
-      if (drawn.has(name) && legacy !== undefined) {
+      if (shown !== undefined && Object.hasOwn(shown, name)) {
+        pins[name] = shown[name]!;
+      } else if (drawn.has(name) && legacy !== undefined) {
         pins[name] = legacy;
       } else {
         fresh.push(name);
@@ -6632,9 +6679,21 @@ export class Session {
       }
     }
     if (Object.keys(pins).length > 0) {
-      this.record.assets = { ...held, ...pins };
+      this.#asked = { ...held, ...pins };
     }
     return null;
+  }
+
+  /**
+   * The pins a draft keeps (Draft.assets): those this call took for
+   * assets the story has no pin for, so its commit draws what it showed.
+   */
+  #draftPins(): { assets?: AssetTable } {
+    const held = this.record.assets ?? {};
+    const own = Object.entries(this.#asked ?? {}).filter(
+      ([name]) => !Object.hasOwn(held, name),
+    );
+    return own.length === 0 ? {} : { assets: Object.fromEntries(own) };
   }
 
   /**
@@ -8438,9 +8497,27 @@ export class Session {
     });
   }
 
+  /**
+   * Runs one call's work in its turn: the pins it is checked with
+   * (#asked) are its own, from none, and go with it, whatever it came
+   * to, so nothing after it is checked or drawn with them.
+   */
+  async #call<T>(work: () => Promise<T>): Promise<T> {
+    this.#asked = undefined;
+    this.#newest = false;
+    this.#shown = undefined;
+    try {
+      return await work();
+    } finally {
+      this.#asked = undefined;
+      this.#newest = false;
+      this.#shown = undefined;
+    }
+  }
+
   /** Runs `work` in the session's turn, after every change before it. */
   #inTurn<T>(work: () => Promise<T>): Promise<T> {
-    const run = this.#queue.then(work);
+    const run = this.#queue.then(() => this.#call(work));
     this.#queue = run.catch(() => undefined);
     return run;
   }
@@ -9748,6 +9825,7 @@ interface Kept {
         | "sourcesCard"
         | "audience"
         | "category"
+        | "assets"
     ]: SessionRecord[K] | undefined;
   };
   readonly beats: BeatEntry[];
