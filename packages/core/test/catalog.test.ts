@@ -55,6 +55,13 @@ async function names(query: string, limit = 3): Promise<string[]> {
   return (await catalog.search(query, { limit })).map((c) => c.name);
 }
 
+/** A figure's entry, by name. */
+function entry(name: string): CatalogEntry {
+  const found = figures().find((e) => e.name === name);
+  assert.ok(found !== undefined, name);
+  return found;
+}
+
 void suite("the catalog", () => {
   void test("reads a query's side and view apart from its words", () => {
     const q = parseQuery("the left femur, side view");
@@ -76,8 +83,18 @@ void suite("the catalog", () => {
   });
 
   void test("finds the figures a query describes, best first", async () => {
+    // Whatever figures there are, the first are side views with a left
+    // and a femur: today the hip's and the knee's.
     const femur = await names("left femur side view");
-    assert.deepEqual(femur.slice(0, 2).sort(), ["hip_side", "knee_side"]);
+    for (const name of femur.slice(0, 2)) {
+      const e = entry(name);
+      assert.ok(e.views.includes("lateral"), name);
+      assert.ok(e.sides?.includes("left") === true, name);
+      assert.ok(
+        e.parts.some((p) => p.key === "femur"),
+        name,
+      );
+    }
     assert.equal((await names("heart chambers"))[0], "heart_inside");
     assert.equal((await names("heart valves"))[0], "heart_inside");
     assert.equal((await names("heart"))[0], "heart");
@@ -92,14 +109,14 @@ void suite("the catalog", () => {
     assert.equal((await names("retina"))[0], "eye_inside");
     assert.equal((await names("bladder"))[0], "kidneys");
     assert.ok((await names("leg bones", 5)).includes("leg"));
-    // By a source's term for a part: the right femur is in four.
-    assert.deepEqual((await names("FMA24474", 12)).sort(), [
-      "hip",
-      "hip_side",
-      "knee",
-      "knee_side",
-      "leg",
-    ]);
+    // By a source's term for a part: every figure with the right femur.
+    const withFemur = figures().filter((e) => e.terms.includes("FMA24474"));
+    assert.ok(withFemur.length >= 5);
+    const byTerm = await names("FMA24474", 12);
+    assert.equal(byTerm.length, Math.min(12, withFemur.length));
+    for (const name of byTerm) {
+      assert.ok(entry(name).terms.includes("FMA24474"), name);
+    }
   });
 
   void test("finds nothing for what it has nothing of", async () => {
@@ -125,7 +142,7 @@ void suite("the catalog", () => {
     const found = await catalog.search("left femur side view");
     const answer = searchAnswer("left femur side view", found);
     assert.match(answer, /^Assets for "left femur side view", best first\./);
-    assert.match(answer, /"props": \{"figure": "(knee|hip)_side"\}/);
+    assert.match(answer, /"props": \{"figure": "\w+_side"\}/);
     assert.match(
       answer,
       /sides: right, left \("side": "left" draws the left\)/,

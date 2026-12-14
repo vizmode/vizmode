@@ -482,6 +482,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       v === "left" || v === "right" ? [v, "lateral"] : [v],
     );
     score += views.includes(q.view) ? 6 : -3;
+  } else if (e.views.includes("front")) {
+    // Asked for no view, the front, as a figure is first drawn, before
+    // its other views.
+    score += 0.5;
   }
   if (e.standing === "draft") {
     score -= 1;
