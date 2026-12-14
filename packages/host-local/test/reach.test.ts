@@ -409,7 +409,7 @@ void suite("component edits reaching earlier beats, over MCP", () => {
         script: [{ say: "Gold." }],
       });
       assert.equal(gold.isError, false, gold.text);
-      assert.match(gold.text, /^ok: committed b2\./);
+      assert.match(gold.text, /^ok: committed b2 at \d\d:\d\d:\d\d\./);
       assert.match(
         gold.text,
         /\nnote: Water changes in b2, and b1 would look different with the new one/,
@@ -419,7 +419,7 @@ void suite("component edits reaching earlier beats, over MCP", () => {
       assert.equal(all.isError, false, all.text);
       assert.match(
         all.text,
-        /^ok: replaced b1, which keeps its id\. b2 was checked again after it and still works, and its component changes carry on into it/,
+        /^ok: replaced b1 at \d\d:\d\d:\d\d, which keeps its id\. b2 was checked again after it and still works, and its component changes carry on into it/,
       );
       assert.doesNotMatch(all.text, /\nversions:/);
     } finally {

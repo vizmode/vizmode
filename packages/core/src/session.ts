@@ -538,6 +538,17 @@ export function playedBeats(
 }
 
 /**
+ * A beat's version as answers name it: the time of day it was committed,
+ * in UTC, to the second, "14:05:40". A commit's answer says it ("committed
+ * b3 at 14:05:40"), and every picture names the version of each beat it
+ * drew by it, so a picture drawn while a change was on its way shows
+ * which side of it it is.
+ */
+export function versionName(entry: Pick<BeatEntry, "committed">): string {
+  return /T(\d\d:\d\d:\d\d)/.exec(entry.committed)?.[1] ?? entry.committed;
+}
+
+/**
  * A short digest of the beats and how much of their narration has
  * arrived. It changes whenever a viewer has something to catch up on:
  * a beat committed, replaced or removed, or a line's audio made. A view
@@ -775,6 +786,12 @@ export type SubmitResult = (
       /** Present for a change set other than one beat added or replaced. */
       readonly set?: SetDone;
       /**
+       * The version of the beats it wrote, as pictures name them
+       * (versionName); absent when it wrote none, as a change only to
+       * the story's fields or a removal.
+       */
+      readonly at?: string;
+      /**
        * What it did besides, for the model: the pictures from files or
        * data it stored under a name, and what its "story": {"series"}
        * did, a series made, joined or left (applySeries).
@@ -922,6 +939,13 @@ export interface Still {
   readonly labels?: readonly string[];
   /** For a sweep, what only some of its values show, by value. */
   readonly warnings?: readonly string[];
+  /**
+   * The version of each beat it drew, the beat drawn and every one
+   * before it: "b1 of 14:01:02, b2 of 14:05:40" (versionName).
+   */
+  readonly versions?: string;
+  /** In words, when a change committed while it drew. */
+  readonly changed?: string;
 }
 
 /**
@@ -971,7 +995,71 @@ export interface Film {
    * the way into the first entrance, where it shows.
    */
   readonly opens?: number;
+  /** As a still names them (Still.versions). */
+  readonly versions?: string;
+  readonly changed?: string;
 }
+
+export interface StorySheetOptions {
+  /** The first beat to draw; the story's first by default. */
+  readonly from?: string;
+  /**
+   * The last beat to draw; the story's last by default. A sheet draws
+   * at most `per` beats from `from`, and says where the next begins.
+   */
+  readonly to?: string;
+  /** How many beats one sheet draws; STORY_SHEET by default. */
+  readonly per?: number;
+  readonly columns?: number;
+  /** The sheet's width in pixels. */
+  readonly width?: number;
+  /** Draws each frame as the viewer's light theme shows it, on white. */
+  readonly light?: boolean;
+  /**
+   * A draft's id: the story as it would stand if the draft committed
+   * now, as scene_frame draws a draft.
+   */
+  readonly draft?: string;
+}
+
+/** One beat of a story's sheet, and what it says. */
+export interface SheetBeat {
+  readonly id: string;
+  /** Its version (versionName), or "as draft d3f9a2b writes it". */
+  readonly version: string;
+  /** The scene it opens, when it opens one. */
+  readonly opens?: string;
+  /** Its narration, each line as captioned. */
+  readonly lines: readonly { readonly id: string; readonly text: string }[];
+}
+
+/**
+ * A story reviewed at once: every beat's end in order, each labeled with
+ * its place and id, with its version and narration beside the picture.
+ */
+export interface StorySheet {
+  readonly png: Uint8Array;
+  /** The beats drawn, in the story's order. */
+  readonly beats: readonly SheetBeat[];
+  /** The place in the story of the first beat drawn, from 1. */
+  readonly first: number;
+  /** How many beats the story has (as the draft would leave it). */
+  readonly count: number;
+  /** The beat after the last drawn, where the next sheet begins. */
+  readonly next?: string;
+  /** In words, when a change committed while it drew. */
+  readonly changed?: string;
+  /** The draft it was drawn as, when it was. */
+  readonly draft?: string;
+}
+
+/**
+ * How many beats a story's sheet draws: four to a row in three rows,
+ * each about 400 pixels wide at the sheet's 1600, where a scene's
+ * labels and titles still read once the picture reaches the model. A
+ * sheet of more is cut to fit a model's picture and its text blurs.
+ */
+export const STORY_SHEET = 12;
 
 /**
  * How far the estimate of a line's length is off, measured over 935
@@ -1434,14 +1522,38 @@ export class Session {
     const run = this.#queue.then(async (): Promise<SubmitResult> => {
       this.#waiting.delete(waiting);
       this.#before = this.#found();
+      const was = new Map(this.record.beats.map((b) => [b.id, b.committed]));
       try {
-        return this.#behind(await this.#submitInTurn(input));
+        return this.#behind(
+          this.#stamped(await this.#submitInTurn(input), was),
+        );
       } finally {
         this.#before = undefined;
       }
     });
     this.#queue = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * A change's answer with the version it made, still in its turn: the
+   * time its beats were committed, by which pictures name them. Beats a
+   * change only moved to new components keep their commit time.
+   */
+  #stamped(
+    result: SubmitResult,
+    was: ReadonlyMap<string, string>,
+  ): SubmitResult {
+    if (!result.ok) {
+      return result;
+    }
+    const made = this.record.beats
+      .filter((b) => was.get(b.id) !== b.committed)
+      .map((b) => b.committed)
+      .sort();
+    return made.length === 0
+      ? result
+      : { ...result, at: versionName({ committed: made.at(-1)! }) };
   }
 
   /** A beat's commit, in its turn in the queue; see submit. */
@@ -7770,10 +7882,14 @@ export class Session {
         return {
           ...still,
           label: `draft ${options.beat}: ${still.label}, as it would commit now`,
+          versions: this.#versionsDrawn(d.over, d.focus, options.beat),
         };
       });
     }
-    return this.#frameOver(options, this.#story());
+    return this.#asItStands(async (over) => {
+      const still = await this.#frameOver(options, over);
+      return { ...still, ...this.#drawnFrom(over, options.beat) };
+    });
   }
 
   /** Runs `work` in the session's turn, after every change before it. */
@@ -7781,6 +7897,90 @@ export class Session {
     const run = this.#queue.then(work);
     this.#queue = run.catch(() => undefined);
     return run;
+  }
+
+  /**
+   * Runs `work` over the story as it stands once every change sent
+   * before it is done, committed or refused: a picture asked for after
+   * a beat shows that beat, and never a change still being stored,
+   * which a failed store would take back. The beats are taken whole at
+   * that moment, so a change sent after it, which runs while it draws,
+   * never mixes into the picture; and it holds up no change, since it
+   * changes nothing.
+   */
+  #asItStands<T>(work: (over: Over) => Promise<T>): Promise<T> {
+    // Reactions to one promise run in the order they were added, so this
+    // takes the beats before any change sent after it starts.
+    return this.#queue
+      .then((): Over => ({ beats: [...this.record.beats], fresh: [] }))
+      .then(work);
+  }
+
+  /**
+   * What a picture of the story's own beats says of the versions it
+   * drew, the beat asked for (the latest by default) and every one
+   * before it, and of a change that came in while it drew.
+   */
+  #drawnFrom(
+    over: Over,
+    beat: string | undefined,
+  ): { versions?: string; changed?: string } {
+    if (over.beats.length === 0) {
+      return {};
+    }
+    const index =
+      beat === undefined
+        ? over.beats.length - 1
+        : over.beats.findIndex((b) => b.id === beat);
+    if (index < 0) {
+      return {};
+    }
+    const changed = this.#changedSince(over, index);
+    return {
+      versions: this.#versionsDrawn(over, index),
+      ...(changed === undefined ? {} : { changed }),
+    };
+  }
+
+  /**
+   * The versions of the beats a picture of the beat at `index` drew: it
+   * and every one before it, each by the time it was committed, as a
+   * commit's answer names it, or as the draft writes it.
+   */
+  #versionsDrawn(over: Over, index: number, draft?: string): string {
+    // Only a draft's plan holds a beat with no commit time.
+    return over.beats
+      .slice(0, index + 1)
+      .map((b) =>
+        b.committed === ""
+          ? `${b.id} as draft ${draft} writes it`
+          : `${b.id} of ${versionName(b)}`,
+      )
+      .join(", ");
+  }
+
+  /**
+   * Which of the first `index + 1` beats a picture drew are no longer
+   * the story's as it now stands, in words, when a change committed
+   * while it drew; undefined when none is.
+   */
+  #changedSince(over: Over, index: number): string | undefined {
+    const now = this.record.beats;
+    const gone: string[] = [];
+    over.beats.slice(0, index + 1).forEach((b, i) => {
+      const n = now[i];
+      if (
+        n === undefined ||
+        n.id !== b.id ||
+        n.committed !== b.committed ||
+        n.library !== b.library
+      ) {
+        gone.push(b.id);
+      }
+    });
+    return gone.length === 0
+      ? undefined
+      : `the story changed while this was drawn, from ${gone.join(", ")} on, so it shows the beats as they stood before: draw it again to see them as they are`;
   }
 
   /** A frame of the beats `over` holds (frame). */
@@ -8054,10 +8254,131 @@ export class Session {
           { ...options, beat: d.over.beats[d.focus]!.id },
           d.over,
         );
-        return { ...film, draft: options.beat! };
+        return {
+          ...film,
+          draft: options.beat!,
+          versions: this.#versionsDrawn(d.over, d.focus, options.beat),
+        };
       });
     }
-    return this.#filmOver(options, this.#story());
+    return this.#asItStands(async (over) => {
+      const film = await this.#filmOver(options, over);
+      return { ...film, ...this.#drawnFrom(over, film.beat) };
+    });
+  }
+
+  /**
+   * Draws a story at once: each beat's end, as scene_frame draws it, in
+   * the story's order, a sheet of up to `per` beats from `from`, with
+   * each beat's version and lines, to review a whole story in one look
+   * rather than a picture a beat.
+   */
+  async storySheet(options: StorySheetOptions = {}): Promise<StorySheet> {
+    if (options.draft !== undefined) {
+      const draft = options.draft;
+      if (!isDraftHandle(draft)) {
+        throw new Error(
+          `beat: with "story", "beat" takes only a draft's id, such as "d3f9a2b", to draw the story as it would stand if that draft committed; "from" and "to" choose the beats ("from": "${draft}")`,
+        );
+      }
+      return this.#inTurn(async () => {
+        const d = await this.#overDraft(draft);
+        if ("error" in d) {
+          throw new Error(d.error);
+        }
+        return { ...(await this.#sheetOver(options, d.over, draft)), draft };
+      });
+    }
+    return this.#asItStands(async (over) => {
+      const sheet = await this.#sheetOver(options, over);
+      const changed = this.#changedSince(
+        over,
+        sheet.first - 1 + sheet.beats.length - 1,
+      );
+      return changed === undefined ? sheet : { ...sheet, changed };
+    });
+  }
+
+  /** A story's sheet of the beats `over` holds (storySheet). */
+  async #sheetOver(
+    options: StorySheetOptions,
+    over: Over,
+    draft?: string,
+  ): Promise<StorySheet> {
+    const count = over.beats.length;
+    if (count === 0) {
+      throw new Error(
+        "nothing has been committed yet, so there is no story to draw",
+      );
+    }
+    const per = Math.max(1, options.per ?? STORY_SHEET);
+    const first =
+      options.from === undefined ? 0 : this.#beatIndex(options.from, over);
+    const last =
+      options.to === undefined ? count - 1 : this.#beatIndex(options.to, over);
+    if (last < first) {
+      throw new Error(
+        `"from" must come before "to" in the story: ${over.beats[first]!.id} is beat ${first + 1} and ${over.beats[last]!.id} is beat ${last + 1}`,
+      );
+    }
+    const end = Math.min(last, first + per - 1);
+    // Each beat folded once over the one before, not each from the
+    // story's start, as a frame of one beat folds it.
+    const { ends, timeline } = await this.#folding(() => {
+      let scene = EMPTY_SCENE;
+      const ends: Folded[] = [];
+      for (let i = 0; i <= end; i++) {
+        const entry = over.beats[i]!;
+        const folded = foldBeat(
+          scene,
+          entry.beat,
+          this.#libraryOf(entry.library, over.fresh),
+        );
+        if (i >= first) {
+          ends.push(folded);
+        }
+        scene = folded.end;
+      }
+      return { ends, timeline: this.#timeline(end + 1, over) };
+    }, over.fresh);
+    const beats: SheetBeat[] = [];
+    const tiles: DrawTile[] = ends.map((folded, k) => {
+      const i = first + k;
+      const entry = over.beats[i]!;
+      const opens = entry.beat.scene?.name;
+      beats.push({
+        id: entry.id,
+        version:
+          entry.committed === ""
+            ? `as draft ${draft} writes it`
+            : versionName(entry),
+        ...(opens === undefined ? {} : { opens }),
+        lines: entry.lines.map((l) => ({ id: l.id, text: l.text })),
+      });
+      return {
+        state: folded.end,
+        library: entry.library,
+        // Clocks read as at the beat's end, as its end frame shows them.
+        params: timeline.timed(i, timeline.schedule(i).duration),
+        label: `${i + 1}. ${entry.id}${opens === undefined ? "" : ` · scene ${opens}`}`,
+      };
+    });
+    const drawing = await this.#draw(
+      tiles,
+      {
+        width: options.width ?? 1600,
+        columns: options.columns ?? sheetColumns(tiles.length),
+        ...(options.light === true ? { light: true } : {}),
+      },
+      over,
+    );
+    return {
+      png: await this.#png(drawing.svg, "the story's sheet"),
+      beats,
+      first: first + 1,
+      count,
+      ...(end < last ? { next: over.beats[end + 1]!.id } : {}),
+    };
   }
 
   /** A film of a beat of those `over` holds (film). */

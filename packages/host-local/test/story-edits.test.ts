@@ -890,7 +890,7 @@ void suite("change sets over MCP", () => {
       assert.equal(undone.isError, false, undone.text);
       assert.match(
         undone.text,
-        /^ok: took back the change set that removed adc, as one change\. beats: chip, fetch, load, adc, store, memory-map, stack\. Nothing is left to undo\./,
+        /^ok: took back the change set that removed adc, as one change at \d\d:\d\d:\d\d\. beats: chip, fetch, load, adc, store, memory-map, stack\. Nothing is left to undo\./,
       );
       const series = await call("scene_series_change", {
         series: "x",

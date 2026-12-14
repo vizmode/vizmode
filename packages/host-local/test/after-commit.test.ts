@@ -420,7 +420,7 @@ void suite("the tools say a stored change is stored", () => {
     const r = await call(client, "scene_beat", BEAT);
     assert.equal(r.isError, false, r.text);
     clean(r.text);
-    assert.match(r.text, /^ok: committed b1\./);
+    assert.match(r.text, /^ok: committed b1 at \d\d:\d\d:\d\d\./);
     assert.ok(
       r.text.includes(
         "note: b1 is committed, but after that VizMode failed at the readout's params. That is a fault in VizMode, not in the beat: do not send it again. scene_get reads the scene, and scene_feedback reports the fault.",

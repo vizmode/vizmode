@@ -77,7 +77,7 @@ void suite(
         script: [{ say: LINE }],
       });
       assert.equal(r.isError, false, r.text);
-      assert.match(r.text, /^ok: committed b1\./);
+      assert.match(r.text, /^ok: committed b1 at \d\d:\d\d:\d\d\./);
       const id = sessionOf(r.text);
       const readout = () =>
         call(p.client, "scene_get", { session: id }).then((g) => g.text);

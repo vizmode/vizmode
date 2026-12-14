@@ -89,7 +89,10 @@ void suite(
         });
         assert.equal(beat.isError, false, beat.text);
         assert.equal(sessionOf(beat.text), viewed);
-        assert.match(beat.text, /^ok: committed b1\. It plays in the view/);
+        assert.match(
+          beat.text,
+          /^ok: committed b1 at \d\d:\d\d:\d\d\. It plays in the view/,
+        );
 
         // A later reply's scene_show with the session continues it;
         // without one, it starts a new story, as it says it will.
@@ -113,7 +116,7 @@ void suite(
       try {
         const beat = await call(p.client, "scene_beat", BEAT);
         assert.equal(beat.isError, false, beat.text);
-        assert.match(beat.text, /^ok: committed b1\./);
+        assert.match(beat.text, /^ok: committed b1 at \d\d:\d\d:\d\d\./);
       } finally {
         await p.client.close();
       }
