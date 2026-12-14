@@ -703,6 +703,11 @@ export interface Scene {
 export interface PastScene {
   readonly name: string;
   readonly nodes: readonly SceneNode[];
+  /**
+   * Its params as it ended, which a node called back from it brings
+   * back (#226).
+   */
+  readonly params: Readonly<Record<string, ParamDef>>;
 }
 
 export const EMPTY_SCENE: Scene = {

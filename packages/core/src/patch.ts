@@ -107,7 +107,13 @@ export function resolvePatch(
   if ("errors" in edited) {
     return edited;
   }
-  return { input: { ...edited.value, ...rest, replace } };
+  // Edits that take the beat's scene out drop it: a replacement with no
+  // "scene" would keep it.
+  const dropped =
+    entry.beat.scene !== undefined && !("scene" in edited.value)
+      ? { scene: null }
+      : {};
+  return { input: { ...edited.value, ...dropped, ...rest, replace } };
 }
 
 /** What names a beat's JSON in the errors of edits to it. */
