@@ -410,6 +410,15 @@ export interface ComponentSpec<P> {
    */
   readonly neighbors?: boolean;
   /**
+   * With `neighbors`, places the node after the nodes of its own
+   * component that come before it in the scene too, unless they depend
+   * on it, and lists them, so two of them keep clear of each other, the
+   * later giving way: two sets of Callouts beside each other. Without
+   * it, two such nodes see neither, as two Bubbles do, which keep clear
+   * of each other only by "avoid".
+   */
+  readonly ownKind?: boolean;
+  /**
    * Lists, through `ctx.peers`, the other nodes of this component that
    * name a node this one names, and places the node after every node
    * they name, so it can share with them what they share: Connectors

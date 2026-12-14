@@ -1297,20 +1297,32 @@ function evaluatePass(
   // A node that keeps clear of its neighbors comes after every node
   // that does not depend on it. That orders it only: a neighbor that
   // fails leaves it to draw without that neighbor, rather than failing
-  // as a node it reads would make it. Two such nodes, two sets of
-  // Callouts, cannot each come after the other, so neither sees the
-  // other; the lint holds them apart instead.
+  // as a node it reads would make it. Two such nodes cannot each come
+  // after the other. Of a component that declares `ownKind`, two sets
+  // of Callouts, the later in the scene comes after the earlier and
+  // keeps clear of it, as a label keeps clear of those listed before
+  // it in its own set: which gives way depends on the scene alone,
+  // never on the order the nodes happened to be drawn in. Others, two
+  // Bubbles, see neither.
   const after = new Map(reads);
   const neighborsOf = new Map<string, string[]>();
   const keepsClear = (n: SceneNode) => library.get(n.use)?.neighbors === true;
-  for (const node of scene.nodes) {
+  for (const [at, node] of scene.nodes.entries()) {
     if (!keepsClear(node)) {
       continue;
     }
     const dependents = dependentsOf(node.id, scene.nodes, reads, placedBy);
     // A holder draws nothing to keep clear of.
     const others = scene.nodes
-      .filter((n) => n.id !== node.id && !keepsClear(n) && !held.has(n.id))
+      .filter(
+        (n, k) =>
+          n.id !== node.id &&
+          !held.has(n.id) &&
+          (!keepsClear(n) ||
+            (k < at &&
+              n.use === node.use &&
+              library.get(node.use)?.ownKind === true)),
+      )
       .map((n) => n.id)
       .filter((id) => !dependents.has(id));
     neighborsOf.set(node.id, others);
