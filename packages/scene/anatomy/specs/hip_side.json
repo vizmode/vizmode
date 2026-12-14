@@ -1,0 +1,37 @@
+{
+  "title": "The hip's bones, from the outer side",
+  "view": "lateral",
+  "sides": true,
+  "width": 1000,
+  "clip": {
+    "parts": ["hip_bone"],
+    "margin": 40
+  },
+  "parts": [
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "concepts": ["{side} hip bone"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "concepts": ["{side} femur"]
+    },
+    {
+      "key": "joint",
+      "name": "Hip joint",
+      "system": "cartilage",
+      "fma": {
+        "right": ["FMA35179"],
+        "left": ["FMA35180"]
+      },
+      "meet": {
+        "parts": ["hip_bone", "femur"],
+        "within": 7
+      }
+    }
+  ]
+}
