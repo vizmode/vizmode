@@ -1006,7 +1006,7 @@ void suite("answers of drafts and commits, over MCP", () => {
       assert.match(
         committed.text,
         new RegExp(
-          `^ok: committed b2\\. It is draft ${id}, which begins "The next dot\\."\\. `,
+          `^ok: committed b2 at \\d\\d:\\d\\d:\\d\\d\\. It is draft ${id}, which begins "The next dot\\."\\. `,
         ),
       );
       assert.doesNotMatch(committed.text, /^drafts/m);
@@ -1017,7 +1017,7 @@ void suite("answers of drafts and commits, over MCP", () => {
       });
       assert.match(
         replaced.text,
-        /^ok: replaced b1, which keeps its id\. b2 was checked again after it and still works\. beats: b1, b2\. /,
+        /^ok: replaced b1 at \d\d:\d\d:\d\d, which keeps its id\. b2 was checked again after it and still works\. beats: b1, b2\. /,
       );
       assert.doesNotMatch(replaced.text, /^note: /m);
       // A refused commit says what its draft holds now: this one adds a
@@ -1151,7 +1151,7 @@ void suite("answers of drafts and commits, over MCP", () => {
       assert.match(
         commit.text,
         new RegExp(
-          `^ok: committed b1\\. It is draft ${id}, which begins "In December\\."`,
+          `^ok: committed b1 at \\d\\d:\\d\\d:\\d\\d\\. It is draft ${id}, which begins "In December\\."`,
         ),
       );
       const note =
@@ -1173,7 +1173,7 @@ void suite("answers of drafts and commits, over MCP", () => {
       assert.match(
         (await call("scene_beat", { commit: day })).text,
         new RegExp(
-          `^ok: committed b2\\. It is draft ${day}, which begins "Day length\\."`,
+          `^ok: committed b2 at \\d\\d:\\d\\d:\\d\\d\\. It is draft ${day}, which begins "Day length\\."`,
         ),
       );
     } finally {

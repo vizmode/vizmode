@@ -84,7 +84,7 @@ void suite(
           assert.equal(r.isError, false, r.text);
           assert.doesNotMatch(r.text, /internal error|nothing was committed/);
           assert.doesNotMatch(r.text, /\n\s+at |\.(ts|js):\d+/);
-          assert.match(r.text, /^ok: committed b1\./);
+          assert.match(r.text, /^ok: committed b1 at \d\d:\d\d:\d\d\./);
           const failed = [
             ...set.after,
             ...set.shown.map((p) => `the readout's ${p}`),

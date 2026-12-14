@@ -3743,3 +3743,65 @@ Two decisions from triage, implemented together because both live in scene_beat'
 - `host-local/test/drafts.test.ts`, a suite for #220 (4) and one over MCP: the text read back and an edit copied from it, a list's operations, discards stored and all-or-none, the refusals; over MCP scene_get's answer and scene_beat's discard, word for word.
 - `mcp/test/worker.test.ts`: a hosted draft read back after its object's eviction, its component after it, discarded, and still gone after a second eviction.
 - The notes' new wording in `session.test.ts`, `refresh.test.ts` and `reach.test.ts`; the guides' in `guides.test.ts`.
+
+## Reviewing a story: every beat's end in one sheet, with its lines and the versions drawn (#237; 2026-12-14)
+
+Reported by githost's lead, reviewing a seven-story series, and by the knee series' session: a story cost one scene_frame call a beat to review, its narration was read apart from its pictures, and a frame drawn during a commit could show the story from before it.
+
+**1. The story's sheet is a form of scene_film.** Decided with the owner: no new tool. `"story": true` draws each beat's end, as scene_frame draws it, in the story's order, each tile labeled with its place and id, and the scene a beat opens ("9. b9 · scene incubation"). The argument shape follows the tool's own:
+- `"from"` and `"to"` already narrow a film; with `"story"` they name beats instead of words. Paging needs nothing new.
+- `"beat"` already takes a draft's id; with `"story"` it takes only that, and draws the story as the draft would leave it (a change set's whole outline, the beats it writes marked "as draft d… writes it"). A slug there is refused, naming `"from"`.
+- `"large"` keeps its meaning: two to a row.
+- `"frames"`, `"cut"` and `"params"` are a film's, and are refused with `"story"`, by name. Params differ from scene to scene, so one override across a story would fail on most beats.
+- Considered: `"beats": "all" | [slugs]`. It names a subset the range already reaches, and adds a field the description has to teach.
+- Considered: a `beat` of `"story"`. A slug may be "story".
+
+**How many beats fit.** 12 to a sheet, four to a row in three rows, each tile about 400 pixels wide at the sheet's 1600 (`STORY_SHEET`). A picture reaches the model at about 1.15 megapixels; 12 tiles is about 96,000 pixels each, where a scene's titles and labels still read (`hen-1.png` below). With `"large"`, 6 in two columns, about 550 pixels each once scaled. The answer says where the next sheet begins: `"from": "b13" draws the next`. 24, a film's most, is 262 pixels a tile, which shows motion but not text.
+
+**2. The narration beside the picture.** The sheet's answer lists each beat as numbered on its tile, with its version, the scene it opens, and every line as captioned:
+```
+The story, beats 1 to 6 of 8, each at its end, left to right and top to bottom, labeled with its place and id. "from": "b7" draws the next. Each beat's version, the time it was committed, and its lines:
+1. b1 of 04:15:53
+  l1: Here is a five-line Rust program that the compiler refuses to build.
+  …
+3. b3 of 04:17:41, opening scene "pipeline"
+```
+scene_frame of one beat does not list its lines: frames are taken while writing, when the model has just written them.
+
+**3. Which version was drawn: the race was real, twice over.** Reproduced before any change (the test's first two cases):
+- **A frame sent after a change drew the story from before it.** A frame or film of committed beats ran beside the queue of changes, not after it. Only a draft's frame waited its turn. `submit` of a replacement and then `frame` of that beat, with the submit not yet awaited, drew "b1 at its end, after all 2 steps": the replaced beat.
+- **A frame drawn while a change was being stored could show a change that never committed.** A change puts its beat in `record.beats` in place, then awaits the store. A frame meanwhile drew it, "after all 4 steps"; the store failed, the change was taken back, and the session said nothing was committed. That broke "never show a broken state".
+- **The cause, and the fix.** Pictures of committed beats now run `#asItStands`: after every change sent before them is done, committed or refused, over a copy of the beats taken at that moment. They hold up no change, since they change nothing, so a frame at a word waiting for its narration delays no commit. A change sent after a picture runs while it draws but never mixes into it, since the picture draws from its copy. Promise reactions run in the order they were added, so the copy is taken before any later change starts.
+- **Naming the versions.** A beat's version is the time of day it was committed, UTC, to the second (`versionName`). It is already the identity a beat's version has (`BeatEntry.committed`), and a time also says which of two came first. A commit's answer says it: "committed b3 at 14:05:40.", "replaced b3 at 14:05:40, which keeps its id.", "…, as one change at 14:05:40." when a change set wrote or restored beats. Every frame and film says `versions drawn: b1 of 14:01:02, b2 of 14:05:40.`: the beat drawn and every beat before it, since each one's end is drawn on what the ones before it leave. A draft's own beat is "b2 as draft d3f9a2b writes it". The sheet gives each beat's version on its line.
+  - Considered: a hash of each version. It is as exact, but says nothing about order, and is a new token to teach.
+  - Considered: a story revision counter. Exact and short, but a new persisted field that every path that changes beats must keep (append, replace, change sets, undo), where commit times are already kept.
+  - Beats a change only moved to new components keep their commit time (#187's carried edits). The beat whose change moved them is drawn too, with its new time, so the picture still tells.
+- **Not in scene_frame's description:** it is at 885 of its 900 characters, and the line `versions drawn: b1 of 14:01:02` beside "committed b1 at 14:01:02" says itself.
+- **A change that lands while a picture draws** is said: `note: the story changed while this was drawn, from b1 on, so it shows the beats as they stood before: draw it again to see them as they are.`
+
+**Both hosts.** The hosted service runs the same Session and the same registerTools in each story's Durable Object, so the fix and the form are the same there.
+
+**Pictures** (scratchpad `i237/`, copies of two local sessions in a temporary home, `cli.ts film --story`; I looked at each):
+- `hen-1.png`, `hen-2.png`: "From hen to egg to chick", 14 beats, as two sheets. Titles, part labels, the hour readout and the slider read at 400 pixels a tile; the two scenes start at tiles 1 and 9.
+- `rust-large.png`: "How Rust's borrow checker works", 6 beats two to a row, as `"large"` draws them. Code and MIR are legible.
+- `rust-light.png`: the same story's 8 beats in the light theme.
+
+**The manual and the site:** the manual's line on scene_frame and scene_film names the story's sheet, and /docs/tools says scene_film reviews a whole story too.
+
+**The CLI:** `film --story [--from b13] [--to b20] [--frames 12] [--beat <draft>] [--light]` prints each beat's version and lines beside the sheet's path; `frame` prints the versions drawn.
+
+**Tests:** `host-local/test/story-sheet.test.ts` (8):
+- a frame and a film sent after a replacement, before it is done, draw it, and name its version;
+- a frame drawn while a store fails shows the beat as it stands;
+- a change committed while a frame draws stays out of it, and the frame says so;
+- over MCP, the version a commit's answer names is the one scene_frame, scene_film and the sheet name, and `"frames"` and `"cut"` beside `"story"` are refused by name;
+- the sheet: every beat's end in order, with its version, scene and lines; a tile drawn as scene_frame draws the beat;
+- paging with `"from"`, `"to"` and a page's size, and the errors for a range backwards, a missing beat, and a slug as `"beat"`;
+- a draft's story, and a draft's frame naming its own beat;
+- an empty story.
+
+Tests that matched a commit's answer word for word now allow its time; model-text's comparison of hosted and local answers sets commit times aside, as it does sessions' names.
+
+Run: the new file with host-local's drafts, mcp, story-edits, reach, after-commit, series, pictures, check-moments and fork tests and core's guides, and mcp's clients, first-reply, after-commit, narration-retry, pictures, worker and model-text: all pass. One worker test's request timed out once at 60 s while other sessions loaded the computer, and passed when run again. `pnpm check` and `pnpm lint` are clean.
+
+**Fixed on the way:** `committedWhat`'s doc comment sat above `setWhat`.

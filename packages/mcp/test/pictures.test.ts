@@ -270,7 +270,7 @@ void suite(
         ...showing(`${WEB}/to-dot.png`),
       });
       assert.equal(r.isError, false, r.text);
-      assert.match(r.text, /^ok: committed b1\./);
+      assert.match(r.text, /^ok: committed b1 at \d\d:\d\d:\d\d\./);
       const id = sessionOf(r.text);
       // Stored with the story under a name, which the beat gives.
       const stored = `the picture ${WEB}/to-dot.png is stored as "to-dot", and the beat names it so`;

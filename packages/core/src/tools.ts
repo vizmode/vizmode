@@ -49,6 +49,7 @@ import type {
 } from "./session.ts";
 import {
   ESTIMATE_ERROR,
+  STORY_SHEET,
   beatsStamp,
   playbackTimes,
   playedBeats,
@@ -1057,7 +1058,7 @@ export function registerTools(
       try {
         const id = sessions.current.record.id;
         const url = options.viewerUrl(id, r.beat);
-        const committed = `${r.set === undefined ? `${committedWhat(r.beat, r.replaced)}${storyNow(r.replaced?.beats)}` : setWhat(r.set)}${committedDraftNote(r.draft)}${carriedNote(r.carried, "it took")}`;
+        const committed = `${r.set === undefined ? `${committedWhat(r.beat, r.replaced, r.at)}${storyNow(r.replaced?.beats)}` : setWhat(r.set, r.at)}${committedDraftNote(r.draft)}${carriedNote(r.carried, "it took")}`;
         const link = options.storyLink?.(id);
         // Where views render, the beat plays in the view scene_show
         // opened. A reply that forgot to open one has its beats played
@@ -1465,6 +1466,7 @@ export function registerTools(
             text(
               [
                 `${still.label}.`,
+                ...drawnLines(still),
                 ...(still.warnings ?? []).map((w) => `warning: ${w}`),
                 ...(still.parts === undefined ? [] : [still.parts]),
               ].join("\n"),
@@ -1503,11 +1505,17 @@ export function registerTools(
           .optional()
           .describe("How many frames, spread evenly. Defaults to 8."),
         from: WORD.optional().describe(
-          'Begin the film at this word ("chirp", "l3:chirp"). Defaults to the beat\'s start.',
+          'Begin the film at this word ("chirp", "l3:chirp"). Defaults to the beat\'s start. With "story", the first beat to draw.',
         ),
         to: WORD.optional().describe(
-          "End it at this word. Defaults to the beat's end.",
+          'End it at this word. Defaults to the beat\'s end. With "story", the last beat.',
         ),
+        story: z
+          .boolean()
+          .optional()
+          .describe(
+            `true to draw the whole story instead, to review it: each beat's end in order, ${STORY_SHEET} to a sheet (${STORY_SHEET / 2} with "large"), with each beat's lines beside it.`,
+          ),
         cut: z
           .boolean()
           .optional()
@@ -1523,7 +1531,18 @@ export function registerTools(
         openWorldHint: false,
       },
     },
-    async ({ beat, frames, from, to, cut, params, large }) => {
+    async ({ beat, frames, from, to, cut, params, large, story }) => {
+      if (story === true) {
+        return storySheetAnswer(sessions.current, {
+          beat,
+          frames,
+          from,
+          to,
+          cut,
+          params,
+          large,
+        });
+      }
       try {
         const film = await sessions.current.film({
           ...(large === true ? { columns: 2 } : {}),
@@ -1544,7 +1563,10 @@ export function registerTools(
         return {
           content: [
             text(
-              `${film.beat}: ${film.times.length} frames from ${film.times[0]!.toFixed(2)} to ${film.times.at(-1)!.toFixed(2)} s of ${film.duration.toFixed(2)} s, ${timing}.${film.opens === undefined ? "" : ` The frame is empty before its first entrance, so the film starts where that shows; "from": "start" films from 0.`}`,
+              [
+                `${film.beat}: ${film.times.length} frames from ${film.times[0]!.toFixed(2)} to ${film.times.at(-1)!.toFixed(2)} s of ${film.duration.toFixed(2)} s, ${timing}.${film.opens === undefined ? "" : ` The frame is empty before its first entrance, so the film starts where that shows; "from": "start" films from 0.`}`,
+                ...drawnLines(film),
+              ].join("\n"),
             ),
             image(film.png),
           ],
@@ -2162,12 +2184,102 @@ function carriedNote(
     : ` It took ${list} as carried from the story before.`;
 }
 
-/** What a commit did, as its result opens: "committed b3." */
+/**
+ * What a picture says of the beats it drew: each one's version, as a
+ * commit's answer names it, and a change that came in while it drew.
+ */
+function drawnLines(drawn: {
+  readonly versions?: string;
+  readonly changed?: string;
+}): string[] {
+  return [
+    ...(drawn.versions === undefined
+      ? []
+      : [`versions drawn: ${drawn.versions}.`]),
+    ...(drawn.changed === undefined ? [] : [`note: ${drawn.changed}.`]),
+  ];
+}
+
+/**
+ * scene_film's "story": every beat's end in one sheet, and beside it
+ * each beat's version and lines, so what a beat says and what it shows
+ * are checked together.
+ */
+async function storySheetAnswer(
+  s: Session,
+  ask: {
+    readonly beat?: string | undefined;
+    readonly frames?: number | undefined;
+    readonly from?: string | undefined;
+    readonly to?: string | undefined;
+    readonly cut?: boolean | undefined;
+    readonly params?: Record<string, unknown> | undefined;
+    readonly large?: boolean | undefined;
+  },
+): Promise<{ isError?: true; content: Content[] }> {
+  const filmOnly = (["frames", "cut", "params"] as const).filter(
+    (k) => ask[k] !== undefined,
+  );
+  if (filmOnly.length > 0) {
+    return {
+      isError: true,
+      content: [
+        text(
+          `${filmOnly.join(", ")}: "story" draws each beat's end, as committed; ${filmOnly.length === 1 ? "it is" : "they are"} for a film of one beat, without "story"`,
+        ),
+      ],
+    };
+  }
+  try {
+    const sheet = await s.storySheet({
+      ...(ask.large === true
+        ? { per: STORY_SHEET / 2, columns: 2 }
+        : { per: STORY_SHEET }),
+      ...(ask.beat === undefined ? {} : { draft: ask.beat }),
+      ...(ask.from === undefined ? {} : { from: ask.from }),
+      ...(ask.to === undefined ? {} : { to: ask.to }),
+    });
+    const last = sheet.first + sheet.beats.length - 1;
+    const which =
+      sheet.count === 1
+        ? "its one beat"
+        : sheet.beats.length === sheet.count
+          ? `all ${sheet.count} beats`
+          : `beats ${sheet.first} to ${last} of ${sheet.count}`;
+    const head = `${sheet.draft === undefined ? "The story" : `The story as it would stand if draft ${sheet.draft} committed now`}, ${which}, ${sheet.beats.length === 1 ? "at its end" : "each at its end, left to right and top to bottom"}, labeled with its place and id.${sheet.next === undefined ? "" : ` "from": "${sheet.next}" draws the next.`} Each beat's version, the time it was committed, and its lines:`;
+    const beats = sheet.beats.map((b, k) =>
+      [
+        `${sheet.first + k}. ${b.id} ${b.version.startsWith("as ") ? b.version : `of ${b.version}`}${b.opens === undefined ? "" : `, opening scene "${b.opens}"`}`,
+        ...(b.lines.length === 0
+          ? ["  (no lines)"]
+          : b.lines.map((l) => `  ${l.id}: ${l.text}`)),
+      ].join("\n"),
+    );
+    return {
+      content: [
+        text(
+          [
+            head,
+            ...beats,
+            ...(sheet.changed === undefined ? [] : [`note: ${sheet.changed}.`]),
+          ].join("\n"),
+        ),
+        image(sheet.png),
+      ],
+    };
+  } catch (err) {
+    return {
+      isError: true,
+      content: [text(toModel(err, "drawing the story", s.host))],
+    };
+  }
+}
+
 /**
  * What a change set's answer says it did: the operations, the beats it
  * checked again, the story's outline now, and what is left to undo.
  */
-function setWhat(set: SetDone): string {
+function setWhat(set: SetDone, at: string | undefined): string {
   const again =
     set.rechecked.length === 0
       ? ""
@@ -2176,21 +2288,27 @@ function setWhat(set: SetDone): string {
     set.undone === true
       ? ` ${set.left === 0 ? "Nothing is left to undo." : `${set.left} more ${set.left === 1 ? "change set" : "change sets"} can be undone, one a call.`}`
       : "";
-  return `${set.did}, as one change.${again} beats: ${set.beats.length === 0 ? "none" : set.beats.join(", ")}.${left}`;
+  return `${set.did}, as one change${at === undefined ? "" : ` at ${at}`}.${again} beats: ${set.beats.length === 0 ? "none" : set.beats.join(", ")}.${left}`;
 }
 
+/**
+ * What a commit did, as its result opens: "committed b3 at 14:05:40.",
+ * the time naming the version pictures draw (versionName).
+ */
 function committedWhat(
   beat: string,
   replaced:
     | { readonly later: readonly string[]; readonly carried: boolean }
     | undefined,
+  at: string | undefined,
 ): string {
+  const when = at === undefined ? "" : ` at ${at}`;
   if (replaced === undefined) {
-    return `committed ${beat}.`;
+    return `committed ${beat}${when}.`;
   }
   const later = replaced.later;
   if (later.length === 0) {
-    return `replaced ${beat}, which keeps its id.`;
+    return `replaced ${beat}${when}, which keeps its id.`;
   }
   const one = later.length === 1;
   const which = one
@@ -2199,7 +2317,7 @@ function committedWhat(
   const carried = replaced.carried
     ? `, and its component changes carry on into ${one ? "it" : "them"}, as if ${beat} had been committed this way`
     : "";
-  return `replaced ${beat}, which keeps its id. ${which}${carried}.`;
+  return `replaced ${beat}${when}, which keeps its id. ${which}${carried}.`;
 }
 
 /**

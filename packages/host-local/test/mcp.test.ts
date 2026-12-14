@@ -336,7 +336,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(committed),
-        /^ok: committed b1\. The user is watching it play now/,
+        /^ok: committed b1 at \d\d:\d\d:\d\d\. The user is watching it play now/,
       );
       assert.match(
         textOf(await client.callTool({ name: "scene_get", arguments: {} })),
@@ -402,7 +402,7 @@ void suite("vizmode serve over MCP", () => {
       assert.equal(warned.structuredContent, undefined);
       assert.match(
         textOf(warned),
-        /^ok: committed b2\. The user is watching it play now[^\n]*\nwarning: node "wide": extends .* past the left edge[\s\S]*\n\nsession: mcp\n/,
+        /^ok: committed b2 at \d\d:\d\d:\d\d\. The user is watching it play now[^\n]*\nwarning: node "wide": extends .* past the left edge[\s\S]*\n\nsession: mcp\n/,
       );
       assert.deepEqual(Object.keys(warned._meta ?? {}), [BEAT_META]);
       assert.equal(committedOf(warned).beat, "b2");
@@ -454,8 +454,11 @@ void suite("vizmode serve over MCP", () => {
         name: "scene_frame",
         arguments: { beat: "b1" },
       });
-      // What it drew is said beside the picture.
-      assert.equal(textOf(frame), "b1 at its end, after all 2 steps.");
+      // What it drew is said beside the picture, and which version.
+      assert.match(
+        textOf(frame),
+        /^b1 at its end, after all 2 steps\.\nversions drawn: b1 of \d\d:\d\d:\d\d\.$/,
+      );
       assert.equal(((frame.content ?? []) as Content[])[1]?.type, "image");
 
       const lib = textOf(
@@ -537,7 +540,7 @@ void suite("vizmode serve over MCP", () => {
       assert.equal(at.isError ?? false, false, textOf(at));
       assert.match(
         textOf(at),
-        /^b1 at "slowly" \(\d+\.\d\d s of \d+\.\d\d s, timed by an estimate until its narration has audio\), with x = -2\.$/,
+        /^b1 at "slowly" \(\d+\.\d\d s of \d+\.\d\d s, timed by an estimate until its narration has audio\), with x = -2\.\nversions drawn: b1 of \d\d:\d\d:\d\d\.$/,
       );
       assert.equal(((at.content ?? []) as Content[])[1]?.type, "image");
 
@@ -545,9 +548,9 @@ void suite("vizmode serve over MCP", () => {
         name: "scene_frame",
         arguments: { step: 1 },
       });
-      assert.equal(
+      assert.match(
         textOf(step),
-        'b1 after step 1 of 3 (say "A dot rolls to the right, slowly.").',
+        /^b1 after step 1 of 3 \(say "A dot rolls to the right, slowly\."\)\.\nversions drawn: b1 of \d\d:\d\d:\d\d\.$/,
       );
 
       const miss = await client.callTool({
@@ -658,7 +661,7 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.match(
         textOf(replaced),
-        /^ok: replaced b2, which keeps its id\. b3, b4 were checked again after it and still work\. beats: b1, b2, b3, b4\. The user is watching it play now/,
+        /^ok: replaced b2 at \d\d:\d\d:\d\d, which keeps its id\. b3, b4 were checked again after it and still work\. beats: b1, b2, b3, b4\. The user is watching it play now/,
       );
       assert.equal(committedOf(replaced).beat, "b2");
       assert.match(textOf(replaced), /d2 +Dot at:\[4,0\]/);
@@ -768,7 +771,10 @@ void suite("vizmode serve over MCP", () => {
         name: "scene_beat",
         arguments: patch,
       });
-      assert.match(textOf(committed), /^ok: replaced b1, which keeps its id\./);
+      assert.match(
+        textOf(committed),
+        /^ok: replaced b1 at \d\d:\d\d:\d\d, which keeps its id\./,
+      );
       assert.match(textOf(committed), /r2 +Box .*width:1\.6/);
       const refused = await client.callTool({
         name: "scene_beat",

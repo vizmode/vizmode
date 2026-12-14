@@ -60,6 +60,9 @@
  *                  [--from word] [--to word] [--sequence] [--columns 6]
  *                  [--param name=value ...] [--light] [-s session]
  *         a contact sheet of a beat's frames over time, to check motion
+ *     vizmode film --story [-o sheet.png] [--from b1] [--to b12]
+ *                  [--frames 12] [--columns 4] [--beat <draft>] [--light]
+ *         every beat's end in order, 12 to a sheet, with its lines
  *     vizmode export html [-o story.html] [-s session]
  *         the whole story as one web page that plays with no server
  *     vizmode export video [-o story.mp4] [--width 1920] [--fps 30]
@@ -137,6 +140,7 @@ const { values, positionals } = parseArgs({
     region: { type: "string" },
     yes: { type: "boolean" },
     light: { type: "boolean" },
+    story: { type: "boolean" },
     title: { type: "string" },
     description: { type: "string" },
   },
@@ -312,6 +316,9 @@ async function runCommand(): Promise<void> {
       const out = await outPath("frame.png");
       await fs.writeFile(out, still.png);
       console.log(`${out}: ${still.label}`);
+      if (still.versions !== undefined) {
+        console.log(`versions drawn: ${still.versions}`);
+      }
       if (still.parts !== undefined) {
         console.log(still.parts);
       }
@@ -408,6 +415,37 @@ async function runCommand(): Promise<void> {
     }
     case "film": {
       const session = await open();
+      if (values.story === true) {
+        // Each beat's end, as scene_film's "story" draws them, four to
+        // a row unless told.
+        const columns = Number(values.columns ?? 4);
+        const sheet = await orFail(
+          session.storySheet({
+            ...(values.beat === undefined ? {} : { draft: values.beat }),
+            ...(values.from === undefined ? {} : { from: values.from }),
+            ...(values.to === undefined ? {} : { to: values.to }),
+            ...(values.frames === undefined
+              ? {}
+              : { per: Number(values.frames) }),
+            columns,
+            width: Number(values.width ?? columns * 400),
+            ...(values.light === true ? { light: true } : {}),
+          }),
+        );
+        const out = await outPath("story.png");
+        await fs.writeFile(out, sheet.png);
+        const last = sheet.first + sheet.beats.length - 1;
+        console.log(
+          `${out}: beats ${sheet.first} to ${last} of ${sheet.count}${sheet.next === undefined ? "" : `; --from ${sheet.next} draws the next`}`,
+        );
+        for (const [k, b] of sheet.beats.entries()) {
+          console.log(`${sheet.first + k}. ${b.id} ${b.version}`);
+          for (const l of b.lines) {
+            console.log(`  ${l.id}: ${l.text}`);
+          }
+        }
+        break;
+      }
       const columns = Number(values.columns ?? 6);
       // Without --frames the CLI keeps its way: four frames a second.
       const film = await orFail(

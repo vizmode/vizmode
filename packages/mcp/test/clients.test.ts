@@ -123,7 +123,7 @@ void suite(
             if (views) {
               assert.match(
                 noteOf(first.text),
-                /^ok: committed b1\. It plays in the view this reply's scene_show opened;/,
+                /^ok: committed b1 at \d\d:\d\d:\d\d\. It plays in the view this reply's scene_show opened;/,
               );
               assert.doesNotMatch(first.text, /The link:|\/s\//);
               return;
@@ -131,7 +131,7 @@ void suite(
             // The story's page, last on the note's line, so nothing
             // after it reads as part of it.
             assert.equal(
-              noteOf(first.text),
+              noteOf(first.text).replace(/ at \d\d:\d\d:\d\d\./, "."),
               `ok: committed b1. ${NO_VIEW} In chat, write one short sentence that gives the user its link, once in this conversation, and nothing else: no recap of the scene or its narration, no mention of drafts, no list of next steps. The link: ${link}`,
             );
             // No structured result: a client that has one shows the
@@ -145,7 +145,7 @@ void suite(
             });
             assert.equal(second.isError, false, second.text);
             assert.equal(
-              noteOf(second.text),
+              noteOf(second.text).replace(/ at \d\d:\d\d:\d\d\./, "."),
               "ok: committed b2. It plays on the story's page, at the link the user was given, and it says everything. In chat, write at most one short sentence, or nothing: no recap, no mention of drafts, viewers or links, no next steps.",
             );
             const replaced = await call(p.client, "scene_beat", {

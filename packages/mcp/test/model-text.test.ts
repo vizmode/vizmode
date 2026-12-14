@@ -175,7 +175,8 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
 
 /**
  * An answer without the explainers' names (the conversation's, and any
- * other a readout names, as a new story's) and the viewer's address.
+ * other a readout names, as a new story's), the viewer's address, and
+ * the times beats were committed, which name their versions.
  */
 function normalized(text: string, session: string | undefined): string {
   const named =
@@ -183,7 +184,8 @@ function normalized(text: string, session: string | undefined): string {
   return named
     .replace(/^session: (?!<session>)[\w-]+$/gm, "session: <other>")
     .replace(/https?:\/\/(localhost|127\.0\.0\.1):\d+/g, "<origin>")
-    .replace(/https:\/\/vizmode\.ai/g, "<origin>");
+    .replace(/https:\/\/vizmode\.ai/g, "<origin>")
+    .replace(/\b(at|of) \d\d:\d\d:\d\d\b/g, "$1 <time>");
 }
 
 type Schema = {

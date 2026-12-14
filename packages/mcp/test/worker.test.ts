@@ -1122,9 +1122,11 @@ void suite(
         });
         assert.equal(committed.isError, false, committed.text);
         assert.ok(
-          committed.text.includes(
-            `committed b1. It is draft ${draft}, which begins "Three rings.".`,
-          ),
+          committed.text
+            .replace(/ at \d\d:\d\d:\d\d\./, ".")
+            .includes(
+              `committed b1. It is draft ${draft}, which begins "Three rings.".`,
+            ),
           committed.text,
         );
         // The first beat's readout names every standard component, from
@@ -1287,7 +1289,7 @@ void suite(
         assert.equal(set.isError, false, set.text);
         assert.match(
           set.text,
-          /^ok: inserted intro before one; moved three before two, as one change\. beats: intro, one, three, two\./,
+          /^ok: inserted intro before one; moved three before two, as one change at \d\d:\d\d:\d\d\. beats: intro, one, three, two\./,
         );
         assert.match(
           set.text,
@@ -1367,9 +1369,11 @@ void suite(
         assert.notEqual(day, december);
         assert.equal(sent.isError, false, sent.text);
         assert.ok(
-          sent.text.includes(
-            `committed b1. It is draft ${december}, which begins "In December."`,
-          ),
+          sent.text
+            .replace(/ at \d\d:\d\d:\d\d\./, ".")
+            .includes(
+              `committed b1. It is draft ${december}, which begins "In December."`,
+            ),
           sent.text,
         );
         const b1 = await call(client, "scene_get", { session: id, beat: "b1" });
@@ -1396,9 +1400,11 @@ void suite(
         });
         assert.equal(second.isError, false, second.text);
         assert.ok(
-          second.text.includes(
-            `committed b2. It is draft ${april}, which begins "In April."`,
-          ),
+          second.text
+            .replace(/ at \d\d:\d\d:\d\d\./, ".")
+            .includes(
+              `committed b2. It is draft ${april}, which begins "In April."`,
+            ),
           second.text,
         );
         const after = (await call(client, "scene_get", { session: id })).text;
