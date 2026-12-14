@@ -23,6 +23,8 @@ import type {
 // Types only: the session folds and schedules here, and leaves drawing
 // to its engine, so that it loads without the evaluator.
 import type { Frame, Player } from "@vizmode/scene";
+import type { AssetPin, AssetTable } from "@vizmode/scene/catalog";
+import { LEGACY_PINS, assetNames } from "@vizmode/scene/catalog";
 import {
   BeatError,
   EMPTY_SCENE,
@@ -226,6 +228,14 @@ export interface BeatEntry {
    */
   readonly images?: ImageTable;
   /**
+   * The version of each asset the story drew when this version of the
+   * beat was committed (scene's catalog.ts), by its name, so a view
+   * draws the version the story was made with. Absent when the story
+   * pinned none, as before assets were: then a figure draws as it did
+   * when figures became assets (LEGACY_PINS).
+   */
+  readonly assets?: AssetTable;
+  /**
    * The story's sources when this version of the beat was committed,
    * so a view can name what its lines and nodes cite. Absent when it
    * had none.
@@ -397,6 +407,14 @@ export interface SessionRecord {
    */
   images?: Record<string, ImageEntry>;
   /**
+   * The version of each asset the story draws, by name: taken from the
+   * catalog the first time a beat names the asset, and kept, so a new
+   * version never changes a story already made unless it is told to
+   * take it (`{"story": {"assets": "newest"}}`). Absent in records made
+   * before assets.
+   */
+  assets?: Record<string, AssetPin>;
+  /**
    * How the narration says words it would guess at, for the whole
    * story: a word or phrase as written, to its spoken form. Captions
    * show the words as written; see pronounce.ts.
@@ -439,6 +457,15 @@ export interface SessionRecord {
 export interface StoryCategory {
   readonly id: CategoryId;
   readonly by: "model" | "person";
+}
+
+/** Whether a beat's "story" asks for the newest version of its assets. */
+function newestAsked(input: unknown): boolean {
+  return (
+    isPlainObject(input) &&
+    isPlainObject(input["story"]) &&
+    input["story"]["assets"] === "newest"
+  );
 }
 
 /** The audience a beat's "story" names, if it names one. */
@@ -689,6 +716,11 @@ export interface Draft {
   readonly beats: readonly string[];
   /** The warnings it had then, which its commit may not add to. */
   readonly warnings: readonly string[];
+  /**
+   * The version of each asset it drew that the story had no pin for
+   * then, which its commit pins, so it commits what it showed.
+   */
+  readonly assets?: AssetTable;
   /** The beat it was committed as, once it was. */
   readonly committed?: string;
 }
@@ -1261,6 +1293,23 @@ export class Session {
    * stored, weighed before (planSeries), and what doing it came to.
    */
   #seriesPlan: SeriesPlan | undefined;
+  /**
+   * The pins the call in hand is checked and drawn with: the story's,
+   * with each asset it names for the first time (#takeAssets), and the
+   * newest version of everything when it asks for them (`{"story":
+   * {"assets": "newest"}}`, then #newest). They are the story's only
+   * when the call commits (#takeAsked); a call refused, a draft and a
+   * picture leave the story's as they were. Undefined between calls
+   * (#call).
+   */
+  #asked: Record<string, AssetPin> | undefined;
+  /** Whether #asked holds the newest versions the call asked for. */
+  #newest = false;
+  /**
+   * The pins of the draft the call in hand commits or draws (Draft's
+   * assets), which it takes for the assets they name.
+   */
+  #shown: AssetTable | undefined;
   #seriesDone: SeriesDone | undefined;
 
   private constructor(host: Host, record: SessionRecord) {
@@ -1556,7 +1605,7 @@ export class Session {
       const was = new Map(this.record.beats.map((b) => [b.id, b.committed]));
       try {
         return this.#behind(
-          this.#stamped(await this.#submitInTurn(input), was),
+          this.#stamped(await this.#call(() => this.#submitInTurn(input)), was),
         );
       } finally {
         this.#before = undefined;
@@ -1619,6 +1668,7 @@ export class Session {
     // applied, once its edits are known to apply (#plan).
     let resolved: Record<string, unknown> | undefined;
     this.#committing = commit?.was.id;
+    this.#shown = commit?.was.assets;
     try {
       const result =
         "set" in routed
@@ -1705,6 +1755,7 @@ export class Session {
       ok: this.#heldBack.has(result),
       beats: this.#beatsNow(),
       warnings: result.warnings,
+      ...this.#draftPins(),
     });
     const line = firstLine(resolved);
     const { line: _, ...rest } = committedFrom(commit);
@@ -1738,7 +1789,9 @@ export class Session {
     this.#waiting.add(waiting);
     const run = this.#queue.then(async (): Promise<DraftResult> => {
       this.#waiting.delete(waiting);
-      return this.#behind(await this.#draftInTurn(input, options));
+      return this.#behind(
+        await this.#call(() => this.#draftInTurn(input, options)),
+      );
     });
     this.#queue = run.catch(() => undefined);
     return run;
@@ -1776,6 +1829,8 @@ export class Session {
         return rejected(found.errors);
       }
       was = found.draft;
+      // Revised, it keeps the versions it was drawn with.
+      this.#shown = was.assets;
       const listed = isPlainObject(was.beat) && "beats" in was.beat;
       if (listed || "beats" in sent) {
         // A list is revised by edits to its JSON, or sent again whole.
@@ -1825,6 +1880,7 @@ export class Session {
         ok: result.ok,
         beats: this.#beatsNow(),
         warnings: result.warnings,
+        ...this.#draftPins(),
       };
       let id: string;
       if (was === undefined) {
@@ -1864,6 +1920,7 @@ export class Session {
       ok: result.ok,
       beats: this.#beatsNow(),
       warnings: result.warnings,
+      ...this.#draftPins(),
     };
     let id: string;
     if (was === undefined) {
@@ -2529,6 +2586,8 @@ export class Session {
         error: "errors" in found ? found.errors.join("; ") : `no draft "${id}"`,
       };
     }
+    // Drawn with the versions it was checked with, as its commit is.
+    this.#shown = d.assets;
     const read = isPlainObject(d.beat) ? readOps(d.beat) : undefined;
     const single =
       read !== undefined &&
@@ -2536,6 +2595,12 @@ export class Session {
       !read.listed &&
       (read.ops[0]!.kind === "append" || read.ops[0]!.kind === "replace");
     if (read === undefined || "errors" in read || single) {
+      const pinned = await this.#takeAssets(d.beat);
+      if (pinned !== null) {
+        return {
+          error: `draft ${id} cannot be drawn now: ${pinned.errors.join("; ")}`,
+        };
+      }
       // A beat's slug ("id") names it in the story; the beat itself has
       // no such key, so it is planned without it, as its commit does.
       const planned = await this.#plan(
@@ -3202,6 +3267,7 @@ export class Session {
         folded,
         library: version,
         images: this.images(),
+        assets: this.assets(),
         ...(audience === undefined ? {} : { audience }),
       },
       this.#jobLibraries(fresh),
@@ -3624,6 +3690,7 @@ export class Session {
           library: v,
           inMotion: "warning",
           images: this.images(),
+          assets: this.assets(),
           ...(this.record.audience === undefined
             ? {}
             : { audience: this.record.audience }),
@@ -3650,6 +3717,7 @@ export class Session {
               { scene: folded.end, library: v },
             ],
             images: this.images(),
+            assets: this.assets(),
           },
           this.#jobLibraries(fresh),
         );
@@ -3703,6 +3771,7 @@ export class Session {
           })),
           library: version,
           images: this.images(),
+          assets: this.assets(),
           exact: true,
         },
         this.#jobLibraries(fresh),
@@ -3829,6 +3898,7 @@ export class Session {
           states: b.states.map((scene) => ({ scene, library: b.library })),
           library,
           images,
+          assets: this.assets(),
         },
         libraries,
       );
@@ -3858,6 +3928,7 @@ export class Session {
             states: [{ scene: prior.states.at(-1)!, library: prior.library }],
             library: version,
             images,
+            assets: this.assets(),
           },
           libraries,
         )) >= 0;
@@ -3921,6 +3992,7 @@ export class Session {
           param: step.animate,
           name: (step.to as string).slice(1),
           images: this.images(),
+          assets: this.assets(),
         },
         this.#jobLibraries(fresh),
       );
@@ -3986,6 +4058,7 @@ export class Session {
           library: version,
           nodes: touched(steps[i]!),
           images: this.images(),
+          assets: this.assets(),
         },
         this.#jobLibraries(fresh),
       );
@@ -4610,6 +4683,7 @@ export class Session {
       tiles,
       ...layout,
       images: this.images(),
+      assets: this.assets(),
     };
     return this.#engine.draw(job, this.#jobLibraries(over.fresh));
   }
@@ -4878,8 +4952,10 @@ export class Session {
         this.#unkept.delete(name);
       }
       // The story is named first, so the readout the commit returns
-      // shows the title, description and poster this beat set.
-      named = this.#name(input, plan.id);
+      // shows the title, description and poster this beat set, and
+      // takes the pins the beat was checked with.
+      const repinned = this.#takeAsked();
+      named = { ...this.#name(input, plan.id), repinned };
       result =
         plan.replaced === undefined
           ? await this.#append(plan, was)
@@ -4903,7 +4979,7 @@ export class Session {
     // so a viewer not told is only a fault.
     const own = result.ok ? result.beat : undefined;
     const restamped =
-      named.retold || named.carded
+      named.retold || named.carded || named.repinned === true
         ? this.record.beats.filter((e) => e.id !== own)
         : [];
     if (restamped.length > 0) {
@@ -5310,6 +5386,7 @@ export class Session {
         library: v,
         inMotion: "warning",
         images: this.images(),
+        assets: this.assets(),
         ...(this.record.audience === undefined
           ? {}
           : { audience: this.record.audience }),
@@ -5332,6 +5409,7 @@ export class Session {
             { scene: folded.end, library: v },
           ],
           images: this.images(),
+          assets: this.assets(),
         },
         this.#jobLibraries(fresh),
       );
@@ -5544,6 +5622,9 @@ export class Session {
       named = plan.stories.map((s) => this.#name(s.input, s.id));
       this.#forgetPoster(plan.beats);
       r.beats = plan.beats;
+      // The pins the change was checked with, every beat restamped
+      // when it asked for the newest; #tellBeats sends each changed.
+      this.#takeAsked();
       this.#remapReplies(before, plan.beats);
       this.#remember(before, was, replies, did);
       const at = new Date().toISOString();
@@ -5980,6 +6061,7 @@ export class Session {
         sourcesCard: r.sourcesCard,
         audience: r.audience,
         category: r.category,
+        assets: r.assets,
       },
       beats: [...r.beats],
       libraries: r.libraries.length,
@@ -6239,6 +6321,35 @@ export class Session {
   }
 
   /**
+   * The story takes the pins the call committing now was checked with
+   * (#asked), in the commit, so a commit that fails puts them back
+   * (#restore). With the newest versions it asked for, every committed
+   * beat is restamped, so a view draws them all the same, and it says
+   * so. A new version keeps every part key of the one it follows (the
+   * catalog's publish refuses one that does not), so no beat names a
+   * part that is gone.
+   */
+  #takeAsked(): boolean {
+    const asked = this.#asked;
+    if (asked === undefined) {
+      return false;
+    }
+    if (Object.keys(asked).length > 0) {
+      this.record.assets = asked;
+    }
+    if (!this.#newest) {
+      return false;
+    }
+    this.record.beats = this.record.beats.map((entry) => {
+      const { assets: _, ...rest } = entry;
+      return Object.keys(asked).length === 0
+        ? rest
+        : { ...rest, assets: asked };
+    });
+    return true;
+  }
+
+  /**
    * Closes the story on a card of its sources, or no longer: every
    * committed beat is restamped, so whichever a view ends on says so.
    */
@@ -6469,9 +6580,120 @@ export class Session {
   }
 
   /** The pictures a beat committed now carries, when there are any. */
-  #imagesNow(): { images?: ImageTable } {
+  #imagesNow(): { images?: ImageTable; assets?: AssetTable } {
     const images = this.images();
-    return Object.keys(images).length === 0 ? {} : { images };
+    const assets = this.assets();
+    return {
+      ...(Object.keys(images).length === 0 ? {} : { images }),
+      ...(Object.keys(assets).length === 0 ? {} : { assets }),
+    };
+  }
+
+  /** The version of each asset the story draws, by name. */
+  assets(): AssetTable {
+    return this.#asked ?? this.record.assets ?? {};
+  }
+
+  /**
+   * Pins each asset a submission names that the story has no version
+   * of yet, for this call (#asked): one its committed beats drew before
+   * stories pinned assets keeps the version they drew (LEGACY_PINS), a
+   * draft being committed the version it was drawn with, and a new one
+   * takes the catalog's current version, or, with no catalog or none
+   * there, the one this build was made with. The pins are the story's
+   * from its commit on, as its pictures are. A name nothing has is left
+   * for the beat's checks to refuse, with the near names and the search.
+   * With `{"story": {"assets": "newest"}}`, every asset the story draws
+   * is checked in its newest version, which the commit takes.
+   */
+  async #takeAssets(input: unknown): Promise<{ errors: string[] } | null> {
+    const pinned = await this.#pinAssets(input);
+    if (pinned !== null || !newestAsked(input)) {
+      return pinned;
+    }
+    const catalog = this.host.catalog;
+    const held = this.assets();
+    const drawn = assetNames([input, ...this.record.beats.map((e) => e.beat)]);
+    if (catalog === undefined || drawn.length === 0) {
+      return null;
+    }
+    let found: Readonly<Record<string, AssetPin>>;
+    try {
+      found = await catalog.resolve(drawn);
+    } catch (err) {
+      return {
+        errors: [
+          `story.assets: the catalog could not be reached for the newest figures (${(err as Error).message}); try again, or leave "assets" out to keep the versions the story has`,
+        ],
+      };
+    }
+    this.#asked = { ...held, ...found };
+    this.#newest = true;
+    return null;
+  }
+
+  /** Pins the assets a submission names for the first time (#takeAssets). */
+  async #pinAssets(input: unknown): Promise<{ errors: string[] } | null> {
+    const held = this.assets();
+    const named = assetNames(input).filter((n) => !Object.hasOwn(held, n));
+    if (named.length === 0) {
+      return null;
+    }
+    const drawn = new Set(assetNames(this.record.beats.map((e) => e.beat)));
+    const shown = this.#shown;
+    const pins: Record<string, AssetPin> = {};
+    const fresh: string[] = [];
+    for (const name of named) {
+      const legacy = Object.hasOwn(LEGACY_PINS, name)
+        ? LEGACY_PINS[name]
+        : undefined;
+      if (shown !== undefined && Object.hasOwn(shown, name)) {
+        pins[name] = shown[name]!;
+      } else if (drawn.has(name) && legacy !== undefined) {
+        pins[name] = legacy;
+      } else {
+        fresh.push(name);
+      }
+    }
+    const catalog = this.host.catalog;
+    if (fresh.length > 0 && catalog !== undefined) {
+      let found: Readonly<Record<string, AssetPin>>;
+      try {
+        found = await catalog.resolve(fresh);
+      } catch (err) {
+        const lost = fresh.filter((n) => !Object.hasOwn(LEGACY_PINS, n));
+        if (lost.length > 0) {
+          return {
+            errors: [
+              `the catalog could not be reached to find ${lost.map((n) => `"${n}"`).join(", ")} (${(err as Error).message}); try the beat again, or draw a figure this server has with it already`,
+            ],
+          };
+        }
+        found = {};
+      }
+      Object.assign(pins, found);
+    }
+    for (const name of fresh) {
+      if (!Object.hasOwn(pins, name) && Object.hasOwn(LEGACY_PINS, name)) {
+        pins[name] = LEGACY_PINS[name]!;
+      }
+    }
+    if (Object.keys(pins).length > 0) {
+      this.#asked = { ...held, ...pins };
+    }
+    return null;
+  }
+
+  /**
+   * The pins a draft keeps (Draft.assets): those this call took for
+   * assets the story has no pin for, so its commit draws what it showed.
+   */
+  #draftPins(): { assets?: AssetTable } {
+    const held = this.record.assets ?? {};
+    const own = Object.entries(this.#asked ?? {}).filter(
+      ([name]) => !Object.hasOwn(held, name),
+    );
+    return own.length === 0 ? {} : { assets: Object.fromEntries(own) };
   }
 
   /**
@@ -6654,6 +6876,11 @@ export class Session {
     | { readonly input: unknown; readonly notes: readonly string[] }
     | { readonly errors: readonly string[] }
   > {
+    // The assets it names are pinned first, as its pictures are taken.
+    const assets = await this.#takeAssets(input);
+    if (assets !== null) {
+      return assets;
+    }
     const given = imageUrls(input);
     const files = this.host.imageFiles;
     const how = pictureHow(pictureReach(this.host));
@@ -8112,6 +8339,7 @@ export class Session {
                 events: "value" in events ? events.value : [],
                 edits: this.record.edits ?? [],
                 images: this.images(),
+                assets: this.assets(),
                 ...(full ? { full: true } : {}),
                 ...(against === undefined
                   ? {}
@@ -8234,6 +8462,7 @@ export class Session {
     return this.#engine.evaluate(scene, this.library(), {
       ...(params === undefined ? {} : { params }),
       images: this.images(),
+      assets: this.assets(),
     });
   }
 
@@ -8268,9 +8497,27 @@ export class Session {
     });
   }
 
+  /**
+   * Runs one call's work in its turn: the pins it is checked with
+   * (#asked) are its own, from none, and go with it, whatever it came
+   * to, so nothing after it is checked or drawn with them.
+   */
+  async #call<T>(work: () => Promise<T>): Promise<T> {
+    this.#asked = undefined;
+    this.#newest = false;
+    this.#shown = undefined;
+    try {
+      return await work();
+    } finally {
+      this.#asked = undefined;
+      this.#newest = false;
+      this.#shown = undefined;
+    }
+  }
+
   /** Runs `work` in the session's turn, after every change before it. */
   #inTurn<T>(work: () => Promise<T>): Promise<T> {
-    const run = this.#queue.then(work);
+    const run = this.#queue.then(() => this.#call(work));
     this.#queue = run.catch(() => undefined);
     return run;
   }
@@ -8924,6 +9171,7 @@ export class Session {
       this.#chapters(count),
       (version) => this.library(version),
       this.images(),
+      this.assets(),
     );
   }
 
@@ -8942,6 +9190,7 @@ export class Session {
         chapters: this.#chapters(this.record.beats.length),
         beats: this.record.beats,
         images: this.images(),
+        assets: this.assets(),
         hrefs: Object.fromEntries(
           keys.flatMap((k) => {
             const href = hrefs(k);
@@ -9450,6 +9699,8 @@ interface Rejected {
 interface Named {
   /** Whether the beat carried a "story" at all. */
   readonly story: boolean;
+  /** The story took the newest version of its assets, restamping every beat. */
+  readonly repinned?: boolean;
   /** A change to the lexicon took audio from committed lines. */
   readonly respeak: boolean;
   /** A new audience took audio from committed lines. */
@@ -9574,6 +9825,7 @@ interface Kept {
         | "sourcesCard"
         | "audience"
         | "category"
+        | "assets"
     ]: SessionRecord[K] | undefined;
   };
   readonly beats: BeatEntry[];

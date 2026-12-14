@@ -4,16 +4,49 @@ import { suite, test } from "node:test";
 import { encode } from "../scripts/anatomy.ts";
 import type { FigureDef, Lists } from "../scripts/skeleton.ts";
 import { census, naming, sided, specOf } from "../scripts/skeleton.ts";
-import type { Figure, FigurePart, FigureSide } from "../src/atlas.ts";
-import { FIGURES, decodeLoop } from "../src/atlas.ts";
+import type { Figure, FigureDrawing, FigurePart } from "../src/atlas.ts";
+import { decodeLoop } from "../src/atlas.ts";
 
 const DIR = new URL("../anatomy/figures/", import.meta.url);
 
-function read(name: string): Figure {
-  return JSON.parse(
+/** One side's drawing, each part with its plain name from the head. */
+interface FigureSide {
+  readonly width: number;
+  readonly height: number;
+  readonly parts: readonly (FigurePart & { readonly name: string })[];
+}
+
+/** A figure as these checks read it: its view, source and sides. */
+interface Read extends FigureSide {
+  readonly view: string;
+  readonly source: string;
+  readonly left?: FigureSide;
+}
+
+function read(name: string): Read {
+  const a = JSON.parse(
     fs.readFileSync(new URL(`${name}.json`, DIR), "utf8"),
   ) as Figure;
+  const names = new Map(a.parts.map((p) => [p.key, p.name]));
+  const side = (d: FigureDrawing): FigureSide => ({
+    width: d.width,
+    height: d.height,
+    parts: d.parts.map((p) => ({ ...p, name: names.get(p.key) ?? "" })),
+  });
+  return {
+    ...side(a.body),
+    view: a.views[0]!,
+    source: a.sources[0]!.id,
+    ...(a.body.left === undefined ? {} : { left: side(a.body.left) }),
+  };
 }
+
+/** Every figure there is, by name, as read. */
+const FIGURES: readonly (readonly [string, Read])[] = fs
+  .readdirSync(DIR)
+  .filter((f) => f.endsWith(".json"))
+  .sort()
+  .map((f) => [f.slice(0, -".json".length), read(f.slice(0, -".json".length))]);
 
 /** A part's middle across, in its figure's pixels, x to the viewer's right. */
 function across(side: FigureSide, key: string): number {
@@ -23,7 +56,7 @@ function across(side: FigureSide, key: string): number {
   return (Math.min(...xs) + Math.max(...xs)) / 2;
 }
 
-const sidesOf = (f: Figure): [string, FigureSide][] =>
+const sidesOf = (f: Read): [string, FigureSide][] =>
   f.left === undefined
     ? [["", f]]
     : [
@@ -42,7 +75,7 @@ void suite("the skeleton's figures", () => {
       top: false,
     };
     let pairs = 0;
-    for (const [name, entry] of Object.entries(FIGURES)) {
+    for (const [name, entry] of FIGURES) {
       const rightLeft = toTheLeft[entry.view];
       if (rightLeft === undefined) {
         continue;
@@ -107,7 +140,7 @@ void suite("the skeleton's figures", () => {
           decodeLoop(enc).map(([x, y]) => [width - x, y] as [number, number]),
         ),
       );
-    for (const [name, entry] of Object.entries(FIGURES)) {
+    for (const [name, entry] of FIGURES) {
       if (entry.left === undefined) {
         continue;
       }
@@ -121,7 +154,7 @@ void suite("the skeleton's figures", () => {
   });
 
   void test("every part of every figure is keyed and named, each with its FMA concepts", () => {
-    for (const name of Object.keys(FIGURES)) {
+    for (const [name] of FIGURES) {
       const f = read(name);
       for (const [side, s] of sidesOf(f)) {
         const keys = s.parts.map((p) => p.key);

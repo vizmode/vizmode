@@ -1,6 +1,8 @@
 {
   "title": "The arteries of the arm, from the front",
   "view": "front",
+  "regions": ["upper limb"],
+  "systems": ["cardiovascular"],
   "sides": true,
   "height": 1600,
   "clip": {
@@ -100,20 +102,12 @@
       "name": "Acromial branch of thoraco-acromial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2263"
-        ],
-        "left": [
-          "FJ2211"
-        ]
+        "right": ["FJ2263"],
+        "left": ["FJ2211"]
       },
       "fma": {
-        "right": [
-          "FMA23068"
-        ],
-        "left": [
-          "FMA23069"
-        ]
+        "right": ["FMA23068"],
+        "left": ["FMA23069"]
       }
     },
     {
@@ -121,20 +115,12 @@
       "name": "Anterior circumflex humeral artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2264"
-        ],
-        "left": [
-          "FJ2212"
-        ]
+        "right": ["FJ2264"],
+        "left": ["FJ2212"]
       },
       "fma": {
-        "right": [
-          "FMA22682"
-        ],
-        "left": [
-          "FMA22683"
-        ]
+        "right": ["FMA22682"],
+        "left": ["FMA22683"]
       }
     },
     {
@@ -142,20 +128,12 @@
       "name": "Anterior interosseous artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2266"
-        ],
-        "left": [
-          "FJ2214"
-        ]
+        "right": ["FJ2266"],
+        "left": ["FJ2214"]
       },
       "fma": {
-        "right": [
-          "FMA22812"
-        ],
-        "left": [
-          "FMA22813"
-        ]
+        "right": ["FMA22812"],
+        "left": ["FMA22813"]
       }
     },
     {
@@ -163,20 +141,12 @@
       "name": "Axillary artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2268"
-        ],
-        "left": [
-          "FJ2216"
-        ]
+        "right": ["FJ2268"],
+        "left": ["FJ2216"]
       },
       "fma": {
-        "right": [
-          "FMA22655"
-        ],
-        "left": [
-          "FMA22656"
-        ]
+        "right": ["FMA22655"],
+        "left": ["FMA22656"]
       }
     },
     {
@@ -184,20 +154,12 @@
       "name": "Brachial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2271"
-        ],
-        "left": [
-          "FJ2219"
-        ]
+        "right": ["FJ2271"],
+        "left": ["FJ2219"]
       },
       "fma": {
-        "right": [
-          "FMA22691"
-        ],
-        "left": [
-          "FMA22692"
-        ]
+        "right": ["FMA22691"],
+        "left": ["FMA22692"]
       }
     },
     {
@@ -205,20 +167,12 @@
       "name": "Deep brachial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2277"
-        ],
-        "left": [
-          "FJ2225"
-        ]
+        "right": ["FJ2277"],
+        "left": ["FJ2225"]
       },
       "fma": {
-        "right": [
-          "FMA22696"
-        ],
-        "left": [
-          "FMA22697"
-        ]
+        "right": ["FMA22696"],
+        "left": ["FMA22697"]
       }
     },
     {
@@ -226,20 +180,12 @@
       "name": "Deltoid branch of thoraco-acromial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2282"
-        ],
-        "left": [
-          "FJ2230"
-        ]
+        "right": ["FJ2282"],
+        "left": ["FJ2230"]
       },
       "fma": {
-        "right": [
-          "FMA23072"
-        ],
-        "left": [
-          "FMA23073"
-        ]
+        "right": ["FMA23072"],
+        "left": ["FMA23073"]
       }
     },
     {
@@ -247,20 +193,12 @@
       "name": "Dorsal carpal branch of ulnar artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2288"
-        ],
-        "left": [
-          "FJ2236"
-        ]
+        "right": ["FJ2288"],
+        "left": ["FJ2236"]
       },
       "fma": {
-        "right": [
-          "FMA22821"
-        ],
-        "left": [
-          "FMA22822"
-        ]
+        "right": ["FMA22821"],
+        "left": ["FMA22822"]
       }
     },
     {
@@ -268,20 +206,12 @@
       "name": "First common palmar digital artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2343"
-        ],
-        "left": [
-          "FJ2315"
-        ]
+        "right": ["FJ2343"],
+        "left": ["FJ2315"]
       },
       "fma": {
-        "right": [
-          "FMA22856"
-        ],
-        "left": [
-          "FMA85118"
-        ]
+        "right": ["FMA22856"],
+        "left": ["FMA85118"]
       }
     },
     {
@@ -289,20 +219,12 @@
       "name": "Fourth common palmar digital artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2370"
-        ],
-        "left": [
-          "FJ2337"
-        ]
+        "right": ["FJ2370"],
+        "left": ["FJ2337"]
       },
       "fma": {
-        "right": [
-          "FMA85123"
-        ],
-        "left": [
-          "FMA85124"
-        ]
+        "right": ["FMA85123"],
+        "left": ["FMA85124"]
       }
     },
     {
@@ -310,20 +232,12 @@
       "name": "Inferior ulnar collateral artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2267"
-        ],
-        "left": [
-          "FJ2215"
-        ]
+        "right": ["FJ2267"],
+        "left": ["FJ2215"]
       },
       "fma": {
-        "right": [
-          "FMA22712"
-        ],
-        "left": [
-          "FMA22713"
-        ]
+        "right": ["FMA22712"],
+        "left": ["FMA22713"]
       }
     },
     {
@@ -331,20 +245,12 @@
       "name": "Lateral proper palmar digital artery of little finger",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2368"
-        ],
-        "left": [
-          "FJ2336"
-        ]
+        "right": ["FJ2368"],
+        "left": ["FJ2336"]
       },
       "fma": {
-        "right": [
-          "FMA23054"
-        ],
-        "left": [
-          "FMA23055"
-        ]
+        "right": ["FMA23054"],
+        "left": ["FMA23055"]
       }
     },
     {
@@ -352,20 +258,12 @@
       "name": "Lateral proper palmar digital artery of middle finger",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2365"
-        ],
-        "left": [
-          "FJ2334"
-        ]
+        "right": ["FJ2365"],
+        "left": ["FJ2334"]
       },
       "fma": {
-        "right": [
-          "FMA22858"
-        ],
-        "left": [
-          "FMA22860"
-        ]
+        "right": ["FMA22858"],
+        "left": ["FMA22860"]
       }
     },
     {
@@ -373,20 +271,12 @@
       "name": "Lateral proper palmar digital artery of ring finger",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2366"
-        ],
-        "left": [
-          "FJ2335"
-        ]
+        "right": ["FJ2366"],
+        "left": ["FJ2335"]
       },
       "fma": {
-        "right": [
-          "FMA85115"
-        ],
-        "left": [
-          "FMA85116"
-        ]
+        "right": ["FMA85115"],
+        "left": ["FMA85116"]
       }
     },
     {
@@ -394,20 +284,12 @@
       "name": "Lateral thoracic artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ1938"
-        ],
-        "left": [
-          "FJ1976"
-        ]
+        "right": ["FJ1938"],
+        "left": ["FJ1976"]
       },
       "fma": {
-        "right": [
-          "FMA22675"
-        ],
-        "left": [
-          "FMA22676"
-        ]
+        "right": ["FMA22675"],
+        "left": ["FMA22676"]
       }
     },
     {
@@ -415,22 +297,12 @@
       "name": "Main artery of the thumb",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2371",
-          "FJ2372"
-        ],
-        "left": [
-          "FJ2338",
-          "FJ2339"
-        ]
+        "right": ["FJ2371", "FJ2372"],
+        "left": ["FJ2338", "FJ2339"]
       },
       "fma": {
-        "right": [
-          "FMA22905"
-        ],
-        "left": [
-          "FMA22907"
-        ]
+        "right": ["FMA22905"],
+        "left": ["FMA22907"]
       }
     },
     {
@@ -438,20 +310,12 @@
       "name": "Medial proper palmar digital artery of index finger",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2364"
-        ],
-        "left": [
-          "FJ2333"
-        ]
+        "right": ["FJ2364"],
+        "left": ["FJ2333"]
       },
       "fma": {
-        "right": [
-          "FMA23050"
-        ],
-        "left": [
-          "FMA23051"
-        ]
+        "right": ["FMA23050"],
+        "left": ["FMA23051"]
       }
     },
     {
@@ -459,20 +323,12 @@
       "name": "Middle collateral branch of deep brachial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2362"
-        ],
-        "left": [
-          "FJ2331"
-        ]
+        "right": ["FJ2362"],
+        "left": ["FJ2331"]
       },
       "fma": {
-        "right": [
-          "FMA23124"
-        ],
-        "left": [
-          "FMA23125"
-        ]
+        "right": ["FMA23124"],
+        "left": ["FMA23125"]
       }
     },
     {
@@ -480,20 +336,12 @@
       "name": "Palmar metacarpal artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2289"
-        ],
-        "left": [
-          "FJ2237"
-        ]
+        "right": ["FJ2289"],
+        "left": ["FJ2237"]
       },
       "fma": {
-        "right": [
-          "FMA22864"
-        ],
-        "left": [
-          "FMA22865"
-        ]
+        "right": ["FMA22864"],
+        "left": ["FMA22865"]
       }
     },
     {
@@ -501,20 +349,12 @@
       "name": "Pectoral branch of thoraco-acromial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2361"
-        ],
-        "left": [
-          "FJ2330"
-        ]
+        "right": ["FJ2361"],
+        "left": ["FJ2330"]
       },
       "fma": {
-        "right": [
-          "FMA23063"
-        ],
-        "left": [
-          "FMA23064"
-        ]
+        "right": ["FMA23063"],
+        "left": ["FMA23064"]
       }
     },
     {
@@ -522,22 +362,12 @@
       "name": "Posterior circumflex humeral artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2291",
-          "FJ2292"
-        ],
-        "left": [
-          "FJ2239",
-          "FJ2240"
-        ]
+        "right": ["FJ2291", "FJ2292"],
+        "left": ["FJ2239", "FJ2240"]
       },
       "fma": {
-        "right": [
-          "FMA22685"
-        ],
-        "left": [
-          "FMA22687"
-        ]
+        "right": ["FMA22685"],
+        "left": ["FMA22687"]
       }
     },
     {
@@ -545,24 +375,12 @@
       "name": "Radial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2283",
-          "FJ2294"
-        ],
-        "left": [
-          "FJ2231",
-          "FJ2242"
-        ]
+        "right": ["FJ2283", "FJ2294"],
+        "left": ["FJ2231", "FJ2242"]
       },
       "fma": {
-        "right": [
-          "FMA22733",
-          "FMA22772"
-        ],
-        "left": [
-          "FMA22734",
-          "FMA22773"
-        ]
+        "right": ["FMA22733", "FMA22772"],
+        "left": ["FMA22734", "FMA22773"]
       }
     },
     {
@@ -570,22 +388,12 @@
       "name": "Radial artery of the index finger",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2342",
-          "FJ2363"
-        ],
-        "left": [
-          "FJ2314",
-          "FJ2332"
-        ]
+        "right": ["FJ2342", "FJ2363"],
+        "left": ["FJ2314", "FJ2332"]
       },
       "fma": {
-        "right": [
-          "FMA22777"
-        ],
-        "left": [
-          "FMA22778"
-        ]
+        "right": ["FMA22777"],
+        "left": ["FMA22778"]
       }
     },
     {
@@ -593,20 +401,12 @@
       "name": "Radial collateral branch of deep brachial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2262"
-        ],
-        "left": [
-          "FJ2261"
-        ]
+        "right": ["FJ2262"],
+        "left": ["FJ2261"]
       },
       "fma": {
-        "right": [
-          "FMA23126"
-        ],
-        "left": [
-          "FMA23127"
-        ]
+        "right": ["FMA23126"],
+        "left": ["FMA23127"]
       }
     },
     {
@@ -614,20 +414,12 @@
       "name": "Radial recurrent artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2295"
-        ],
-        "left": [
-          "FJ2243"
-        ]
+        "right": ["FJ2295"],
+        "left": ["FJ2243"]
       },
       "fma": {
-        "right": [
-          "FMA22764"
-        ],
-        "left": [
-          "FMA22766"
-        ]
+        "right": ["FMA22764"],
+        "left": ["FMA22766"]
       }
     },
     {
@@ -635,20 +427,12 @@
       "name": "Recurrent interosseous artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2297"
-        ],
-        "left": [
-          "FJ2245"
-        ]
+        "right": ["FJ2297"],
+        "left": ["FJ2245"]
       },
       "fma": {
-        "right": [
-          "FMA268667"
-        ],
-        "left": [
-          "FMA268669"
-        ]
+        "right": ["FMA268667"],
+        "left": ["FMA268669"]
       }
     },
     {
@@ -656,22 +440,12 @@
       "name": "Second common palmar digital artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2344",
-          "FJ2367"
-        ],
-        "left": [
-          "FJ2316"
-        ]
+        "right": ["FJ2344", "FJ2367"],
+        "left": ["FJ2316"]
       },
       "fma": {
-        "right": [
-          "FMA85119",
-          "FMA85112"
-        ],
-        "left": [
-          "FMA85120"
-        ]
+        "right": ["FMA85119", "FMA85112"],
+        "left": ["FMA85120"]
       }
     },
     {
@@ -679,24 +453,12 @@
       "name": "Subscapular artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2273",
-          "FJ2298"
-        ],
-        "left": [
-          "FJ2221",
-          "FJ2246"
-        ]
+        "right": ["FJ2273", "FJ2298"],
+        "left": ["FJ2221", "FJ2246"]
       },
       "fma": {
-        "right": [
-          "FMA22678",
-          "FMA23180"
-        ],
-        "left": [
-          "FMA22679",
-          "FMA23181"
-        ]
+        "right": ["FMA22678", "FMA23180"],
+        "left": ["FMA22679", "FMA23181"]
       }
     },
     {
@@ -704,20 +466,12 @@
       "name": "Superior ulnar collateral artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2373"
-        ],
-        "left": [
-          "FJ2374"
-        ]
+        "right": ["FJ2373"],
+        "left": ["FJ2374"]
       },
       "fma": {
-        "right": [
-          "FMA22707"
-        ],
-        "left": [
-          "FMA22708"
-        ]
+        "right": ["FMA22707"],
+        "left": ["FMA22708"]
       }
     },
     {
@@ -725,22 +479,12 @@
       "name": "Third common palmar digital artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2345",
-          "FJ2369"
-        ],
-        "left": [
-          "FJ2317"
-        ]
+        "right": ["FJ2345", "FJ2369"],
+        "left": ["FJ2317"]
       },
       "fma": {
-        "right": [
-          "FMA85121",
-          "FMA23052"
-        ],
-        "left": [
-          "FMA85122"
-        ]
+        "right": ["FMA85121", "FMA23052"],
+        "left": ["FMA85122"]
       }
     },
     {
@@ -748,20 +492,12 @@
       "name": "Thoracodorsal artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2305"
-        ],
-        "left": [
-          "FJ2253"
-        ]
+        "right": ["FJ2305"],
+        "left": ["FJ2253"]
       },
       "fma": {
-        "right": [
-          "FMA66321"
-        ],
-        "left": [
-          "FMA66322"
-        ]
+        "right": ["FMA66321"],
+        "left": ["FMA66322"]
       }
     },
     {
@@ -769,32 +505,12 @@
       "name": "Ulnar artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2275",
-          "FJ2293",
-          "FJ2310",
-          "FJ2311"
-        ],
-        "left": [
-          "FJ2223",
-          "FJ2241",
-          "FJ2258",
-          "FJ2259"
-        ]
+        "right": ["FJ2275", "FJ2293", "FJ2310", "FJ2311"],
+        "left": ["FJ2223", "FJ2241", "FJ2258", "FJ2259"]
       },
       "fma": {
-        "right": [
-          "FMA22797",
-          "FMA22801",
-          "FMA22804",
-          "FMA22807"
-        ],
-        "left": [
-          "FMA22798",
-          "FMA22802",
-          "FMA22805",
-          "FMA22808"
-        ]
+        "right": ["FMA22797", "FMA22801", "FMA22804", "FMA22807"],
+        "left": ["FMA22798", "FMA22802", "FMA22805", "FMA22808"]
       }
     },
     {
@@ -872,9 +588,14 @@
           "FJ3318"
         ]
       },
-      "fma": [
-        "FMA23881"
-      ]
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

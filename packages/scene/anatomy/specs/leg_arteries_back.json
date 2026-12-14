@@ -1,6 +1,8 @@
 {
   "title": "The arteries of the leg, from behind",
   "view": "back",
+  "regions": ["lower limb"],
+  "systems": ["cardiovascular"],
   "sides": true,
   "height": 1800,
   "clip": {
@@ -64,20 +66,12 @@
       "name": "Anterior tibial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2130"
-        ],
-        "left": [
-          "FJ2065"
-        ]
+        "right": ["FJ2130"],
+        "left": ["FJ2065"]
       },
       "fma": {
-        "right": [
-          "FMA43896"
-        ],
-        "left": [
-          "FMA43897"
-        ]
+        "right": ["FMA43896"],
+        "left": ["FMA43897"]
       }
     },
     {
@@ -85,20 +79,12 @@
       "name": "Anterior tibial recurrent artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2131"
-        ],
-        "left": [
-          "FJ2066"
-        ]
+        "right": ["FJ2131"],
+        "left": ["FJ2066"]
       },
       "fma": {
-        "right": [
-          "FMA43907"
-        ],
-        "left": [
-          "FMA43908"
-        ]
+        "right": ["FMA43907"],
+        "left": ["FMA43908"]
       }
     },
     {
@@ -106,20 +92,12 @@
       "name": "Arcuate artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2133"
-        ],
-        "left": [
-          "FJ2067"
-        ]
+        "right": ["FJ2133"],
+        "left": ["FJ2067"]
       },
       "fma": {
-        "right": [
-          "FMA69494"
-        ],
-        "left": [
-          "FMA69495"
-        ]
+        "right": ["FMA69494"],
+        "left": ["FMA69495"]
       }
     },
     {
@@ -127,20 +105,12 @@
       "name": "Descending branch of lateral circumflex femoral artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2057"
-        ],
-        "left": [
-          "FJ2063"
-        ]
+        "right": ["FJ2057"],
+        "left": ["FJ2063"]
       },
       "fma": {
-        "right": [
-          "FMA21422"
-        ],
-        "left": [
-          "FMA21423"
-        ]
+        "right": ["FMA21422"],
+        "left": ["FMA21423"]
       }
     },
     {
@@ -148,20 +118,12 @@
       "name": "Descending genicular artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2137"
-        ],
-        "left": [
-          "FJ2069"
-        ]
+        "right": ["FJ2137"],
+        "left": ["FJ2069"]
       },
       "fma": {
-        "right": [
-          "FMA22507"
-        ],
-        "left": [
-          "FMA22508"
-        ]
+        "right": ["FMA22507"],
+        "left": ["FMA22508"]
       }
     },
     {
@@ -169,20 +131,12 @@
       "name": "Dorsal digital artery of foot",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2141"
-        ],
-        "left": [
-          "FJ2072"
-        ]
+        "right": ["FJ2141"],
+        "left": ["FJ2072"]
       },
       "fma": {
-        "right": [
-          "FMA44660"
-        ],
-        "left": [
-          "FMA44660"
-        ]
+        "right": ["FMA44660"],
+        "left": ["FMA44660"]
       }
     },
     {
@@ -190,20 +144,12 @@
       "name": "Dorsalis pedis artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2055"
-        ],
-        "left": [
-          "FJ2073"
-        ]
+        "right": ["FJ2055"],
+        "left": ["FJ2073"]
       },
       "fma": {
-        "right": [
-          "FMA43916"
-        ],
-        "left": [
-          "FMA43917"
-        ]
+        "right": ["FMA43916"],
+        "left": ["FMA43917"]
       }
     },
     {
@@ -211,24 +157,12 @@
       "name": "Femoral artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2143",
-          "FJ2158"
-        ],
-        "left": [
-          "FJ2074",
-          "FJ2078"
-        ]
+        "right": ["FJ2143", "FJ2158"],
+        "left": ["FJ2074", "FJ2078"]
       },
       "fma": {
-        "right": [
-          "FMA70249",
-          "FMA20801"
-        ],
-        "left": [
-          "FMA70250",
-          "FMA20802"
-        ]
+        "right": ["FMA70249", "FMA20801"],
+        "left": ["FMA70250", "FMA20802"]
       }
     },
     {
@@ -236,20 +170,12 @@
       "name": "Inferior lateral genicular artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2150"
-        ],
-        "left": [
-          "FJ2076"
-        ]
+        "right": ["FJ2150"],
+        "left": ["FJ2076"]
       },
       "fma": {
-        "right": [
-          "FMA43892"
-        ],
-        "left": [
-          "FMA43893"
-        ]
+        "right": ["FMA43892"],
+        "left": ["FMA43893"]
       }
     },
     {
@@ -257,20 +183,12 @@
       "name": "Inferior medial genicular artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2152"
-        ],
-        "left": [
-          "FJ2077"
-        ]
+        "right": ["FJ2152"],
+        "left": ["FJ2077"]
       },
       "fma": {
-        "right": [
-          "FMA43890"
-        ],
-        "left": [
-          "FMA43891"
-        ]
+        "right": ["FMA43890"],
+        "left": ["FMA43891"]
       }
     },
     {
@@ -278,20 +196,12 @@
       "name": "Lateral plantar artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2159"
-        ],
-        "left": [
-          "FJ2079"
-        ]
+        "right": ["FJ2159"],
+        "left": ["FJ2079"]
       },
       "fma": {
-        "right": [
-          "FMA43931"
-        ],
-        "left": [
-          "FMA43932"
-        ]
+        "right": ["FMA43931"],
+        "left": ["FMA43932"]
       }
     },
     {
@@ -299,20 +209,12 @@
       "name": "Lateral superior genicular artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2162"
-        ],
-        "left": [
-          "FJ2080"
-        ]
+        "right": ["FJ2162"],
+        "left": ["FJ2080"]
       },
       "fma": {
-        "right": [
-          "FMA22588"
-        ],
-        "left": [
-          "FMA22589"
-        ]
+        "right": ["FMA22588"],
+        "left": ["FMA22589"]
       }
     },
     {
@@ -320,20 +222,12 @@
       "name": "Lateral tarsal artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2163"
-        ],
-        "left": [
-          "FJ2081"
-        ]
+        "right": ["FJ2163"],
+        "left": ["FJ2081"]
       },
       "fma": {
-        "right": [
-          "FMA69490"
-        ],
-        "left": [
-          "FMA69491"
-        ]
+        "right": ["FMA69490"],
+        "left": ["FMA69491"]
       }
     },
     {
@@ -341,20 +235,12 @@
       "name": "Medial superior genicular artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2166"
-        ],
-        "left": [
-          "FJ2083"
-        ]
+        "right": ["FJ2166"],
+        "left": ["FJ2083"]
       },
       "fma": {
-        "right": [
-          "FMA22586"
-        ],
-        "left": [
-          "FMA22587"
-        ]
+        "right": ["FMA22586"],
+        "left": ["FMA22587"]
       }
     },
     {
@@ -362,20 +248,12 @@
       "name": "Middle genicular artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2167"
-        ],
-        "left": [
-          "FJ2084"
-        ]
+        "right": ["FJ2167"],
+        "left": ["FJ2084"]
       },
       "fma": {
-        "right": [
-          "FMA22562"
-        ],
-        "left": [
-          "FMA22563"
-        ]
+        "right": ["FMA22562"],
+        "left": ["FMA22563"]
       }
     },
     {
@@ -383,20 +261,12 @@
       "name": "Plantar arch",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2169"
-        ],
-        "left": [
-          "FJ2085"
-        ]
+        "right": ["FJ2169"],
+        "left": ["FJ2085"]
       },
       "fma": {
-        "right": [
-          "FMA43943"
-        ],
-        "left": [
-          "FMA43944"
-        ]
+        "right": ["FMA43943"],
+        "left": ["FMA43944"]
       }
     },
     {
@@ -404,20 +274,12 @@
       "name": "Plantar metatarsal artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2206"
-        ],
-        "left": [
-          "FJ2096"
-        ]
+        "right": ["FJ2206"],
+        "left": ["FJ2096"]
       },
       "fma": {
-        "right": [
-          "FMA43956"
-        ],
-        "left": [
-          "FMA43956"
-        ]
+        "right": ["FMA43956"],
+        "left": ["FMA43956"]
       }
     },
     {
@@ -425,20 +287,12 @@
       "name": "Popliteal artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2170"
-        ],
-        "left": [
-          "FJ2086"
-        ]
+        "right": ["FJ2170"],
+        "left": ["FJ2086"]
       },
       "fma": {
-        "right": [
-          "FMA77380"
-        ],
-        "left": [
-          "FMA77381"
-        ]
+        "right": ["FMA77380"],
+        "left": ["FMA77381"]
       }
     },
     {
@@ -446,32 +300,12 @@
       "name": "Posterior tibial artery",
       "system": "oxygenated",
       "elements": {
-        "right": [
-          "FJ2058",
-          "FJ2164",
-          "FJ2172",
-          "FJ2179"
-        ],
-        "left": [
-          "FJ2064",
-          "FJ2082",
-          "FJ2087",
-          "FJ2089"
-        ]
+        "right": ["FJ2058", "FJ2164", "FJ2172", "FJ2179"],
+        "left": ["FJ2064", "FJ2082", "FJ2087", "FJ2089"]
       },
       "fma": {
-        "right": [
-          "FMA43898",
-          "FMA43929",
-          "FMA43937",
-          "FMA43940"
-        ],
-        "left": [
-          "FMA43899",
-          "FMA43930",
-          "FMA43938",
-          "FMA43940"
-        ]
+        "right": ["FMA43898", "FMA43929", "FMA43937", "FMA43940"],
+        "left": ["FMA43899", "FMA43930", "FMA43938", "FMA43940"]
       }
     },
     {
@@ -547,9 +381,14 @@
           "FJ3329"
         ]
       },
-      "fma": [
-        "FMA23881"
-      ]
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

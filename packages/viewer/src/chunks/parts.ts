@@ -83,7 +83,9 @@ export async function isChunk(
   file: string,
   bytes: ArrayBuffer,
 ): Promise<boolean> {
-  const digest = /-([0-9a-f]{16})\.\w+$/.exec(file)?.[1];
+  // A chunk's digest follows its family ("fonts-…"), an asset's its
+  // name ("knee/…").
+  const digest = /[-/]([0-9a-f]{16})\.\w+$/.exec(file)?.[1];
   if (digest === undefined) {
     return false;
   }

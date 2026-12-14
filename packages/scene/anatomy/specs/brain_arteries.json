@@ -1,6 +1,8 @@
 {
   "title": "The arteries of the brain, from below",
   "view": "bottom",
+  "regions": ["head"],
+  "systems": ["cardiovascular"],
   "clip": {
     "elements": [
       "FJ1655",
@@ -20,47 +22,28 @@
       "key": "anterior_inferior_cerebellar_artery",
       "name": "Anterior inferior cerebellar artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1656",
-        "FJ1656M"
-      ],
-      "fma": [
-        "FMA50544"
-      ]
+      "elements": ["FJ1656", "FJ1656M"],
+      "fma": ["FMA50544"]
     },
     {
       "key": "branch_of_left_middle_cerebral_artery_to_left_angular_gyrus",
       "name": "Branch of left middle cerebral artery to left angular gyrus",
       "system": "oxygenated",
-      "elements": [
-        "FJ1673M"
-      ],
-      "fma": [
-        "FMA50477"
-      ]
+      "elements": ["FJ1673M"],
+      "fma": ["FMA50477"]
     },
     {
       "key": "branch_of_right_middle_cerebral_artery_to_right_angular_gyrus",
       "name": "Branch of right middle cerebral artery to right angular gyrus",
       "system": "oxygenated",
-      "elements": [
-        "FJ1673"
-      ],
-      "fma": [
-        "FMA50476"
-      ]
+      "elements": ["FJ1673"],
+      "fma": ["FMA50476"]
     },
     {
       "key": "circle_of_willis",
       "name": "Circle of Willis",
       "system": "oxygenated",
-      "elements": [
-        "FJ1655",
-        "FJ1679",
-        "FJ1679M",
-        "FJ1713",
-        "FJ1713M"
-      ],
+      "elements": ["FJ1655", "FJ1679", "FJ1679M", "FJ1713", "FJ1713M"],
       "fma": [
         "FMA50454",
         "FMA50085",
@@ -101,18 +84,8 @@
       "key": "left_internal_carotid_artery",
       "name": "Left internal carotid artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1658M",
-        "FJ1674M",
-        "FJ1682M",
-        "FJ1695M"
-      ],
-      "fma": [
-        "FMA4062",
-        "FMA49870",
-        "FMA50089",
-        "FMA50147"
-      ]
+      "elements": ["FJ1658M", "FJ1674M", "FJ1682M", "FJ1695M"],
+      "fma": ["FMA4062", "FMA49870", "FMA50089", "FMA50147"]
     },
     {
       "key": "left_middle_cerebral_artery",
@@ -205,9 +178,7 @@
         "FJ1711M",
         "FJ1715M"
       ],
-      "fma": [
-        "FMA50520"
-      ]
+      "fma": ["FMA50520"]
     },
     {
       "key": "left_superior_cerebellar_artery",
@@ -234,14 +205,8 @@
       "key": "left_vertebral_artery",
       "name": "Left vertebral artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1657M",
-        "FJ1725M"
-      ],
-      "fma": [
-        "FMA4066",
-        "FMA50533"
-      ]
+      "elements": ["FJ1657M", "FJ1725M"],
+      "fma": ["FMA4066", "FMA50533"]
     },
     {
       "key": "right_anterior_cerebral_artery",
@@ -274,18 +239,8 @@
       "key": "right_internal_carotid_artery",
       "name": "Right internal carotid artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1658",
-        "FJ1674",
-        "FJ1682",
-        "FJ1695"
-      ],
-      "fma": [
-        "FMA3949",
-        "FMA49869",
-        "FMA50088",
-        "FMA50146"
-      ]
+      "elements": ["FJ1658", "FJ1674", "FJ1682", "FJ1695"],
+      "fma": ["FMA3949", "FMA49869", "FMA50088", "FMA50146"]
     },
     {
       "key": "right_middle_cerebral_artery",
@@ -380,22 +335,13 @@
         "FJ1711",
         "FJ1715"
       ],
-      "fma": [
-        "FMA50519"
-      ]
+      "fma": ["FMA50519"]
     },
     {
       "key": "right_superior_cerebellar_artery",
       "name": "Right superior cerebellar artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1683",
-        "FJ1684",
-        "FJ1688",
-        "FJ1689",
-        "FJ1726",
-        "FJ1728"
-      ],
+      "elements": ["FJ1683", "FJ1684", "FJ1688", "FJ1689", "FJ1726", "FJ1728"],
       "fma": [
         "FMA50566",
         "FMA50568",
@@ -409,17 +355,15 @@
       "key": "right_vertebral_artery",
       "name": "Right vertebral artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1657",
-        "FJ1672",
-        "FJ1725",
-        "FJ1844"
-      ],
-      "fma": [
-        "FMA3958",
-        "FMA50532",
-        "FMA50542"
-      ]
+      "elements": ["FJ1657", "FJ1672", "FJ1725", "FJ1844"],
+      "fma": ["FMA3958", "FMA50532", "FMA50542"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

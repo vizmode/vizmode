@@ -1,6 +1,8 @@
 {
   "title": "The veins of the leg, from the front",
   "view": "front",
+  "regions": ["lower limb"],
+  "systems": ["cardiovascular"],
   "sides": true,
   "height": 1800,
   "clip": {
@@ -64,22 +66,12 @@
       "name": "Anterior tibial vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2132",
-          "FJ2193"
-        ],
-        "left": [
-          "FJ2097",
-          "FJ2183"
-        ]
+        "right": ["FJ2132", "FJ2193"],
+        "left": ["FJ2097", "FJ2183"]
       },
       "fma": {
-        "right": [
-          "FMA44336"
-        ],
-        "left": [
-          "FMA44337"
-        ]
+        "right": ["FMA44336"],
+        "left": ["FMA44337"]
       }
     },
     {
@@ -87,20 +79,12 @@
       "name": "Deep femoral vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2135"
-        ],
-        "left": [
-          "FJ2099"
-        ]
+        "right": ["FJ2135"],
+        "left": ["FJ2099"]
       },
       "fma": {
-        "right": [
-          "FMA51042"
-        ],
-        "left": [
-          "FMA51043"
-        ]
+        "right": ["FMA51042"],
+        "left": ["FMA51043"]
       }
     },
     {
@@ -108,22 +92,12 @@
       "name": "Dorsal venous arch of foot",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2061",
-          "FJ2062"
-        ],
-        "left": [
-          "FJ2059",
-          "FJ2060"
-        ]
+        "right": ["FJ2061", "FJ2062"],
+        "left": ["FJ2059", "FJ2060"]
       },
       "fma": {
-        "right": [
-          "FMA44881"
-        ],
-        "left": [
-          "FMA44882"
-        ]
+        "right": ["FMA44881"],
+        "left": ["FMA44882"]
       }
     },
     {
@@ -131,24 +105,12 @@
       "name": "Femoral vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2144",
-          "FJ2202"
-        ],
-        "left": [
-          "FJ2102",
-          "FJ2189"
-        ]
+        "right": ["FJ2144", "FJ2202"],
+        "left": ["FJ2102", "FJ2189"]
       },
       "fma": {
-        "right": [
-          "FMA21188",
-          "FMA44918"
-        ],
-        "left": [
-          "FMA21189",
-          "FMA44919"
-        ]
+        "right": ["FMA21188", "FMA44918"],
+        "left": ["FMA21189", "FMA44919"]
       }
     },
     {
@@ -156,26 +118,12 @@
       "name": "Genicular vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2151",
-          "FJ2153",
-          "FJ2181",
-          "FJ2182"
-        ],
-        "left": [
-          "FJ2107",
-          "FJ2108",
-          "FJ2124",
-          "FJ2125"
-        ]
+        "right": ["FJ2151", "FJ2153", "FJ2181", "FJ2182"],
+        "left": ["FJ2107", "FJ2108", "FJ2124", "FJ2125"]
       },
       "fma": {
-        "right": [
-          "FMA44887"
-        ],
-        "left": [
-          "FMA44888"
-        ]
+        "right": ["FMA44887"],
+        "left": ["FMA44888"]
       }
     },
     {
@@ -183,20 +131,12 @@
       "name": "Great saphenous vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2145"
-        ],
-        "left": [
-          "FJ2103"
-        ]
+        "right": ["FJ2145"],
+        "left": ["FJ2103"]
       },
       "fma": {
-        "right": [
-          "FMA21379"
-        ],
-        "left": [
-          "FMA21380"
-        ]
+        "right": ["FMA21379"],
+        "left": ["FMA21380"]
       }
     },
     {
@@ -204,20 +144,12 @@
       "name": "Inferior gluteal vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ3606"
-        ],
-        "left": [
-          "FJ3513"
-        ]
+        "right": ["FJ3606"],
+        "left": ["FJ3513"]
       },
       "fma": {
-        "right": [
-          "FMA18912"
-        ],
-        "left": [
-          "FMA18913"
-        ]
+        "right": ["FMA18912"],
+        "left": ["FMA18913"]
       }
     },
     {
@@ -225,20 +157,12 @@
       "name": "Lateral circumflex femoral vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2201"
-        ],
-        "left": [
-          "FJ2188"
-        ]
+        "right": ["FJ2201"],
+        "left": ["FJ2188"]
       },
       "fma": {
-        "right": [
-          "FMA44920"
-        ],
-        "left": [
-          "FMA44922"
-        ]
+        "right": ["FMA44920"],
+        "left": ["FMA44922"]
       }
     },
     {
@@ -246,20 +170,12 @@
       "name": "Plantar metatarsal vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2207"
-        ],
-        "left": [
-          "FJ2191"
-        ]
+        "right": ["FJ2207"],
+        "left": ["FJ2191"]
       },
       "fma": {
-        "right": [
-          "FMA44504"
-        ],
-        "left": [
-          "FMA44504"
-        ]
+        "right": ["FMA44504"],
+        "left": ["FMA44504"]
       }
     },
     {
@@ -267,23 +183,12 @@
       "name": "Popliteal vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2171"
-        ],
-        "left": [
-          "FJ2117",
-          "FJ2184",
-          "FJ2187"
-        ]
+        "right": ["FJ2171"],
+        "left": ["FJ2117", "FJ2184", "FJ2187"]
       },
       "fma": {
-        "right": [
-          "FMA44328"
-        ],
-        "left": [
-          "FMA44329",
-          "FMA44886"
-        ]
+        "right": ["FMA44328"],
+        "left": ["FMA44329", "FMA44886"]
       }
     },
     {
@@ -291,20 +196,12 @@
       "name": "Posterior tibial vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2173"
-        ],
-        "left": [
-          "FJ2118"
-        ]
+        "right": ["FJ2173"],
+        "left": ["FJ2118"]
       },
       "fma": {
-        "right": [
-          "FMA44338"
-        ],
-        "left": [
-          "FMA44339"
-        ]
+        "right": ["FMA44338"],
+        "left": ["FMA44339"]
       }
     },
     {
@@ -312,20 +209,12 @@
       "name": "Small saphenous vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2176"
-        ],
-        "left": [
-          "FJ2121"
-        ]
+        "right": ["FJ2176"],
+        "left": ["FJ2121"]
       },
       "fma": {
-        "right": [
-          "FMA44334"
-        ],
-        "left": [
-          "FMA44335"
-        ]
+        "right": ["FMA44334"],
+        "left": ["FMA44335"]
       }
     },
     {
@@ -333,20 +222,12 @@
       "name": "Tributary of deep palmar venous arch",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2199"
-        ],
-        "left": [
-          "FJ2186"
-        ]
+        "right": ["FJ2199"],
+        "left": ["FJ2186"]
       },
       "fma": {
-        "right": [
-          "FMA62504"
-        ],
-        "left": [
-          "FMA62504"
-        ]
+        "right": ["FMA62504"],
+        "left": ["FMA62504"]
       }
     },
     {
@@ -354,22 +235,12 @@
       "name": "Tributary of plantar venous arch",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2160",
-          "FJ2165"
-        ],
-        "left": [
-          "FJ2113",
-          "FJ2115"
-        ]
+        "right": ["FJ2160", "FJ2165"],
+        "left": ["FJ2113", "FJ2115"]
       },
       "fma": {
-        "right": [
-          "FMA44499"
-        ],
-        "left": [
-          "FMA44499"
-        ]
+        "right": ["FMA44499"],
+        "left": ["FMA44499"]
       }
     },
     {
@@ -445,9 +316,14 @@
           "FJ3329"
         ]
       },
-      "fma": [
-        "FMA23881"
-      ]
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

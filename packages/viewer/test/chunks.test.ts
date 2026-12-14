@@ -3,7 +3,12 @@ import { createHash } from "node:crypto";
 import { mock, suite, test } from "node:test";
 import { packFonts, unpackFonts } from "../src/chunks/fonts.ts";
 import { isChunk, loadOnce } from "../src/chunks/parts.ts";
-import { chunkFile, chunksArrived, fetchChunk } from "../src/relay.ts";
+import {
+  chunkFile,
+  chunkPath,
+  chunksArrived,
+  fetchChunk,
+} from "../src/relay.ts";
 
 void suite("the player's chunks", () => {
   void test("are named only by a family and a digest", () => {
@@ -29,6 +34,34 @@ void suite("the player's chunks", () => {
     }
   });
 
+  void test("and the catalog's assets by their name and version, each from its own place", () => {
+    assert.equal(
+      chunkFile("knee_side/0123456789abcdef.json"),
+      "knee_side/0123456789abcdef.json",
+    );
+    for (const bad of [
+      "../knee/0123456789abcdef.json",
+      "knee/0123456789abcdef.bin",
+      "Knee/0123456789abcdef.json",
+      "knee/0123456789abcde.json",
+      "a/b/0123456789abcdef.json",
+    ]) {
+      assert.throws(() => chunkFile(bad), /not a chunk/, bad);
+    }
+    assert.equal(
+      chunkPath("knee/0123456789abcdef.json"),
+      "/catalog/knee/0123456789abcdef.json",
+    );
+    assert.equal(
+      chunkPath("math-0123456789abcdef.js"),
+      "/viewer/lib/math-0123456789abcdef.js",
+    );
+    assert.equal(
+      chunkPath("math-0123456789abcdef.js", "/lib/"),
+      "/lib/math-0123456789abcdef.js",
+    );
+  });
+
   void test("are checked against the digest in their name", async () => {
     const bytes = new TextEncoder().encode("var x = 1;");
     const digest = createHash("sha256")
@@ -39,6 +72,9 @@ void suite("the player's chunks", () => {
     assert.equal(await isChunk(`math-${digest}.js`, buf), true);
     assert.equal(await isChunk("math-0000000000000000.js", buf), false);
     assert.equal(await isChunk("math.js", buf), false);
+    // An asset's version is the same digest of its bytes.
+    assert.equal(await isChunk(`knee/${digest}.json`, buf), true);
+    assert.equal(await isChunk("knee/0000000000000000.json", buf), false);
   });
 
   void test("the fonts pack and unpack, and a cut-short file is refused", () => {

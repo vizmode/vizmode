@@ -34,7 +34,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodeLoop } from "../src/atlas.ts";
 import type { FigureFile, FigureSpec, PartSpec, View } from "./anatomy.ts";
-import { drawFigure, unseen, writeIndex } from "./anatomy.ts";
+import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
 import type { Bone, Lists } from "./skeleton.ts";
 import { bounds, census as bones, checkTerms, readLists } from "./skeleton.ts";
 
@@ -612,7 +612,10 @@ const snake = (s: string) =>
  * Every other structure is named by its term, which for a vessel or an
  * airway is what a doctor says too.
  */
-export const LAY: readonly (readonly [RegExp, string])[] = [
+export const LAY: readonly (
+  | readonly [RegExp, string]
+  | readonly [RegExp, string, string]
+)[] = [
   [/^wall of ventricle$/, "Ventricles"],
   [/^wall of (right|left) atrium$/, "$1 atrium"],
   [/^(right|left) main bronchus proper$/, "$1 main bronchus"],
@@ -649,6 +652,8 @@ export const LAY: readonly (readonly [RegExp, string])[] = [
   [
     /^(first|second|third) right anterior branch of anterior interventricular branch of left coronary artery$/,
     "Branches of the left anterior descending artery to the right ventricle",
+    // A key is at most 64 characters (src/catalog.ts).
+    "lad_right_ventricular_branches",
   ],
   [
     /^conus branch of anterior interventricular branch of left coronary artery$/,
@@ -666,14 +671,22 @@ export const LAY: readonly (readonly [RegExp, string])[] = [
 /** A term's key and lay name: the name in snake case, and the name. */
 export function naming(term: string): { key: string; name: string } {
   let name = term;
-  for (const [re, lay] of LAY) {
+  let key: string | undefined;
+  for (const [re, lay, k] of LAY) {
     if (re.test(term)) {
       name = term.replace(re, lay);
+      key = k;
       break;
     }
   }
   name = name.replace(/\b(i|ii|iii|iv|v|vi|vii|viii)$/, (r) => r.toUpperCase());
-  return { key: snake(name.toLowerCase()), name: capital(name) };
+  key ??= snake(name.toLowerCase());
+  if (key.length > 64) {
+    throw new Error(
+      `"${term}" makes the key ${key}, past 64 characters: give it a shorter one in LAY`,
+    );
+  }
+  return { key, name: capital(name) };
 }
 
 // ----- The figures ---------------------------------------------------------------
@@ -683,6 +696,8 @@ export interface FigureDef {
   readonly name: string;
   readonly title: string;
   readonly view: View;
+  /** The body's regions it shows, for search: "thorax", "lower limb". */
+  readonly regions: readonly string[];
   /** Drawn for each side, from that side's meshes ("{side}"). */
   readonly sides?: true;
   /** The systems whose structures it draws (SYSTEMS's names). */
@@ -1379,6 +1394,8 @@ export function specOf(def: FigureDef, src: Source): FigureSpec {
   return {
     title: def.title,
     view: def.view,
+    regions: def.regions,
+    systems: [...new Set(def.systems.map((n) => FILED[n]!))],
     ...(def.sides === true ? { sides: true } : {}),
     ...(def.width === undefined ? {} : { width: def.width }),
     ...(def.height === undefined ? {} : { height: def.height }),
@@ -1392,6 +1409,14 @@ export function specOf(def: FigureDef, src: Source): FigureSpec {
     parts: [...parts, ...(context === null ? [] : [context])],
   };
 }
+
+/** The word search files each system under (core's catalog.ts). */
+const FILED: Readonly<Record<string, string>> = {
+  "heart and vessels": "cardiovascular",
+  "lungs and airways": "respiratory",
+  "kidneys and urinary tract": "urinary",
+  "digestive tract and liver": "digestive",
+};
 
 /** The heart itself: its walls, valves and own vessels. */
 const HEART = ["heart", "wall of cardiac chamber"];
@@ -1531,6 +1556,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "heart_back",
     title: "The heart, from behind",
     view: "back",
+    regions: ["thorax"],
     systems: ["heart and vessels"],
     include: [...HEART, ...GREAT_VESSELS.slice(0, 10)],
     tissues: ["heart", "artery", "vein", "coronary", "cardiac_vein"],
@@ -1545,6 +1571,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "coronary_arteries",
     title: "The heart's own arteries, from the front",
     view: "front",
+    regions: ["thorax"],
     systems: ["heart and vessels"],
     include: [...HEART, "ascending aorta"],
     tissues: ["heart", "coronary", "artery"],
@@ -1557,6 +1584,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "coronary_arteries_back",
     title: "The heart's own arteries, from behind",
     view: "back",
+    regions: ["thorax"],
     systems: ["heart and vessels"],
     include: [...HEART, "ascending aorta"],
     tissues: ["heart", "coronary", "artery"],
@@ -1569,6 +1597,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "cardiac_veins",
     title: "The heart's own veins, from behind",
     view: "back",
+    regions: ["thorax"],
     systems: ["heart and vessels"],
     include: [...HEART],
     tissues: ["heart", "cardiac_vein"],
@@ -1581,6 +1610,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "great_vessels",
     title: "The heart and the great vessels, from the front",
     view: "front",
+    regions: ["thorax"],
     systems: ["heart and vessels"],
     include: [...HEART, ...GREAT_VESSELS],
     tissues: ["heart", "artery", "vein"],
@@ -1598,6 +1628,15 @@ export const FIGURES: readonly FigureDef[] = [
     name: "arteries",
     title: "The body's arteries, from the front",
     view: "front",
+    regions: [
+      "head",
+      "neck",
+      "thorax",
+      "abdomen",
+      "pelvis",
+      "upper limb",
+      "lower limb",
+    ],
     systems: ["heart and vessels"],
     include: ["*"],
     tissues: ["artery"],
@@ -1611,6 +1650,15 @@ export const FIGURES: readonly FigureDef[] = [
     name: "veins",
     title: "The body's veins, from the front",
     view: "front",
+    regions: [
+      "head",
+      "neck",
+      "thorax",
+      "abdomen",
+      "pelvis",
+      "upper limb",
+      "lower limb",
+    ],
     systems: ["heart and vessels"],
     include: ["*"],
     tissues: ["vein"],
@@ -1625,6 +1673,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "neck_arteries",
     title: "The arteries of the neck and head, from the right",
     view: "right",
+    regions: ["neck", "head"],
     systems: ["heart and vessels"],
     include: [
       "brachiocephalic artery",
@@ -1643,6 +1692,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "brain_arteries",
     title: "The arteries of the brain, from below",
     view: "bottom",
+    regions: ["head"],
     systems: ["heart and vessels"],
     include: ["*"],
     tissues: ["artery"],
@@ -1656,6 +1706,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "arm_arteries",
     title: "The arteries of the arm, from the front",
     view: "front",
+    regions: ["upper limb"],
     sides: true,
     systems: ["heart and vessels"],
     include: ["*"],
@@ -1670,6 +1721,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "arm_veins",
     title: "The veins of the arm, from the front",
     view: "front",
+    regions: ["upper limb"],
     sides: true,
     systems: ["heart and vessels"],
     include: ["*"],
@@ -1684,6 +1736,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "leg_arteries",
     title: "The arteries of the leg, from the front",
     view: "front",
+    regions: ["lower limb"],
     sides: true,
     systems: ["heart and vessels"],
     include: ["*"],
@@ -1699,6 +1752,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "leg_arteries_back",
     title: "The arteries of the leg, from behind",
     view: "back",
+    regions: ["lower limb"],
     sides: true,
     systems: ["heart and vessels"],
     include: ["*"],
@@ -1714,6 +1768,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "leg_veins",
     title: "The veins of the leg, from the front",
     view: "front",
+    regions: ["lower limb"],
     sides: true,
     systems: ["heart and vessels"],
     include: ["*"],
@@ -1729,6 +1784,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "abdominal_arteries",
     title: "The aorta in the abdomen and its branches, from the front",
     view: "front",
+    regions: ["abdomen", "pelvis"],
     systems: ["heart and vessels"],
     include: [
       "abdominal aorta",
@@ -1755,6 +1811,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "portal_vein",
     title: "The portal vein and the veins that feed it, from the front",
     view: "front",
+    regions: ["abdomen"],
     systems: ["heart and vessels", "digestive tract and liver"],
     include: [
       "hepatic portal vein",
@@ -1773,6 +1830,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "bronchial_tree",
     title: "The windpipe and the bronchi, from the front",
     view: "front",
+    regions: ["thorax", "neck"],
     systems: ["lungs and airways"],
     include: ["*"],
     tissues: ["airway", "cartilage"],
@@ -1795,6 +1853,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "segmental_bronchi",
     title: "The bronchi of each lung segment, from the front",
     view: "front",
+    regions: ["thorax"],
     systems: ["lungs and airways"],
     include: ["*"],
     tissues: ["airway"],
@@ -1803,8 +1862,9 @@ export const FIGURES: readonly FigureDef[] = [
   },
   {
     name: "pulmonary_vessels",
-    title: "The lungs' arteries and veins, from the front",
+    title: "The lungs' blood vessels, their arteries and veins, from the front",
     view: "front",
+    regions: ["thorax"],
     systems: ["lungs and airways", "heart and vessels"],
     include: [
       "pulmonary arterial trunk",
@@ -1836,6 +1896,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "larynx",
     title: "The larynx (voice box), from the front",
     view: "front",
+    regions: ["neck"],
     systems: ["lungs and airways"],
     include: ["laryngeal cartilage", "epiglottis", "trachea"],
     tissues: ["cartilage", "airway"],
@@ -1848,6 +1909,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "larynx_back",
     title: "The larynx (voice box), from behind",
     view: "back",
+    regions: ["neck"],
     systems: ["lungs and airways"],
     include: ["laryngeal cartilage", "epiglottis", "trachea"],
     tissues: ["cartilage", "airway"],
@@ -1860,6 +1922,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "diaphragm",
     title: "The diaphragm and what passes through it, from the front",
     view: "front",
+    regions: ["thorax", "abdomen"],
     systems: [
       "lungs and airways",
       "digestive tract and liver",
@@ -1884,6 +1947,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "urinary_tract_side",
     title: "The kidneys and urinary tract, from the right",
     view: "right",
+    regions: ["abdomen", "pelvis"],
     systems: ["kidneys and urinary tract"],
     include: ["*"],
     margin: 20,
@@ -1894,6 +1958,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "kidneys_back",
     title: "The kidneys from behind, under the lowest ribs",
     view: "back",
+    regions: ["abdomen"],
     systems: ["kidneys and urinary tract"],
     include: ["*"],
     exclude: ["urinary bladder", "urethra"],
@@ -1905,6 +1970,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "kidney_vessels",
     title: "The kidneys and their blood vessels, from the front",
     view: "front",
+    regions: ["abdomen"],
     systems: ["kidneys and urinary tract", "heart and vessels"],
     include: [
       "{side} kidney",
@@ -1925,6 +1991,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "digestive_system",
     title: "The digestive system with the liver, from the front",
     view: "front",
+    regions: ["abdomen", "thorax", "pelvis"],
     systems: ["digestive tract and liver"],
     include: ["*"],
     tissues: ["gut", "colon", "liver", "bile", "gland", "spleen"],
@@ -1938,6 +2005,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "intestines",
     title: "The small and large intestines, from the front",
     view: "front",
+    regions: ["abdomen", "pelvis"],
     systems: ["digestive tract and liver"],
     include: ["small intestine", "large intestine", "appendix"],
     tissues: ["gut", "colon"],
@@ -1950,6 +2018,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "liver_segments",
     title: "The liver's eight segments, from the front",
     view: "front",
+    regions: ["abdomen"],
     systems: ["digestive tract and liver"],
     include: ["liver"],
     tissues: ["liver"],
@@ -1960,6 +2029,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "liver_segments_back",
     title: "The liver's eight segments, from behind",
     view: "back",
+    regions: ["abdomen"],
     systems: ["digestive tract and liver"],
     include: ["liver"],
     tissues: ["liver"],
@@ -1970,6 +2040,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "liver_vessels",
     title: "Inside the liver: its vessels and bile ducts, from the front",
     view: "front",
+    regions: ["abdomen"],
     systems: ["digestive tract and liver"],
     include: ["liver", "biliary tree", "hepatic portal vein", "gallbladder"],
     tissues: ["artery", "vein", "bile"],
@@ -1996,6 +2067,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "bile_ducts",
     title: "The gallbladder and bile ducts, from the front",
     view: "front",
+    regions: ["abdomen"],
     systems: ["digestive tract and liver"],
     include: ["biliary tree", "gallbladder", "duodenum", "pancreas"],
     tissues: ["bile", "gut", "gland"],
@@ -2013,6 +2085,7 @@ export const FIGURES: readonly FigureDef[] = [
     name: "pancreas",
     title: "The pancreas, with the duodenum and spleen, from the front",
     view: "front",
+    regions: ["abdomen"],
     systems: ["digestive tract and liver", "heart and vessels"],
     include: [
       "pancreas",
@@ -2122,6 +2195,24 @@ export async function check(src: Source): Promise<string[]> {
   return out;
 }
 
+/**
+ * A spec made again keeps what the generator does not know of a figure
+ * from the one already there: who checked it, when and how; or is
+ * checked now, where it says none.
+ */
+function withFacts(
+  spec: FigureSpec,
+  file: string,
+  checking?: { by: string; at: string; how: string },
+): FigureSpec {
+  const had = fs.existsSync(file)
+    ? (JSON.parse(fs.readFileSync(file, "utf8")) as FigureSpec)
+    : undefined;
+  const checked =
+    had?.checked ?? (checking === undefined ? undefined : [checking]);
+  return { ...spec, ...(checked === undefined ? {} : { checked }) };
+}
+
 const ROOT = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
@@ -2138,10 +2229,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       ? args[at + 1]!
       : path.join(os.homedir(), ".vizmode", "data", "anatomy");
   const drawing = args.indexOf("--draw");
+  // Who checked the figures drawn, and how, where they say none yet.
+  const checkedAt = args.indexOf("--checked");
+  const checking =
+    checkedAt < 0
+      ? undefined
+      : {
+          by: "VizMode's maintainers",
+          at: new Date().toISOString().slice(0, 10),
+          how: args[checkedAt + 1]!,
+        };
   const only =
     drawing < 0
       ? []
-      : args.slice(drawing + 1).filter((a) => !a.startsWith("--"));
+      : args
+          .slice(drawing + 1)
+          .filter(
+            (a, i, all) => !a.startsWith("--") && all[i - 1] !== "--checked",
+          );
   const src = sourceOf(data);
   if (args.includes("--census")) {
     for (const [name, c] of src.census) {
@@ -2161,7 +2266,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (only.length > 0 && !only.includes(def.name)) {
       continue;
     }
-    let spec = specOf(def, src);
+    const file = path.join(ROOT, "specs", `${def.name}.json`);
+    let spec = withFacts(specOf(def, src), file, checking);
     if (drawing >= 0) {
       const figure = drawFigure(def.name, spec, data);
       const hidden = unseen(spec, figure);
@@ -2171,18 +2277,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           parts: spec.parts.filter((p) => !hidden.includes(p.key)),
         };
       }
-      const file = path.join(ROOT, "figures", `${def.name}.json`);
-      fs.writeFileSync(file, `${JSON.stringify(figure)}\n`);
+      const { text, version } = writeFigure(def.name, figure, spec);
       console.log(
-        `${def.name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(fs.statSync(file).size / 1024)} KB${hidden.length > 0 ? `; hidden: ${hidden.join(", ")}` : ""}`,
+        `${def.name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(text.length / 1024)} KB, version ${version}${hidden.length > 0 ? `; hidden: ${hidden.join(", ")}` : ""}`,
       );
     }
-    fs.writeFileSync(
-      path.join(ROOT, "specs", `${def.name}.json`),
-      `${JSON.stringify(spec, null, 2)}\n`,
-    );
-  }
-  if (drawing >= 0) {
-    writeIndex();
+    fs.writeFileSync(file, `${JSON.stringify(spec, null, 2)}\n`);
   }
 }

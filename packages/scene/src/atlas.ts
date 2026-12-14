@@ -8,63 +8,63 @@
  * an outline in the same hue, darker; all palette colors and their
  * mixes, so a light theme restates them as it does a Box.
  *
- * Figures are data, loaded only when a story draws one: each host says
- * once how a figure reaches it (setFigureLoader), as it does a script's
- * fonts, and a figure asked for before it has come makes the picture
- * wait (PendingError), never draw without it.
+ * Figures are assets (catalog.ts), the anatomy family's: data in the
+ * catalog, never in the build, each version immutable and named by its
+ * digest. A story draws the version it pinned, loaded only when it
+ * draws it (catalog-load.ts), and a figure asked for before it has come
+ * makes the picture wait (PendingError), never draw without it.
  *
  * The figures are CC BY 4.0 (anatomy/NOTICE): BodyParts3D, © The
- * Database Center for Life Science. A story that draws one carries the
- * credit (CREDITS), by its source.
+ * Database Center for Life Science, and the Human Reference Atlas. A
+ * story that draws one credits its source by the figure's pin
+ * (catalog.ts's assetCredits).
  *
  * Part keys and figure names are identity: a committed story names
  * them, and transitions match on them, so they never change.
  */
 
 import { tonesOf } from "./anatomy.ts";
-import { FIGURES, FIGURE_NAMES } from "./atlas-index.ts";
+import type { Asset } from "./catalog.ts";
+import { assetOf } from "./catalog-load.ts";
 import { PALETTE } from "./color.ts";
+import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { edgeOf, group, path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
-import { PendingError, onRetryFailed } from "./shape.ts";
 import { suggest } from "./suggest.ts";
 
-export { FIGURES, FIGURE_NAMES };
+/**
+ * A figure: an asset of the anatomy family (catalog.ts), whose head
+ * names its parts, their plain names and systems and FMA concepts, and
+ * whose body is its drawing, as scripts/anatomy.ts writes it.
+ */
+export type Figure = Asset<FigureBody>;
 
-/** A figure, as scripts/anatomy.ts writes it. */
-export interface Figure extends FigureSide {
-  readonly name: string;
-  readonly title: string;
-  readonly view: string;
-  /** Whose meshes it was drawn from (CREDITS). */
-  readonly source: "bodyparts3d" | "hra";
+/** A figure's drawing: the right's or its only one, and the left's. */
+export interface FigureBody extends FigureDrawing {
   /**
    * A figure drawn for each side of the body, as a knee: the left, from
-   * the left's own meshes, with the same parts by key. The figure's own
+   * the left's own meshes, with the same parts by key. The body's own
    * size and parts are the right's.
    */
-  readonly left?: FigureSide;
+  readonly left?: FigureDrawing;
 }
 
 /** One side's drawing of a figure, or a figure's only one. */
-export interface FigureSide {
+export interface FigureDrawing {
   /** Its image's size, in the pixels its loops are drawn in, y down. */
   readonly width: number;
   readonly height: number;
   readonly parts: readonly FigurePart[];
 }
 
+/** A part as one side draws it, by the key the figure's head names it by. */
 export interface FigurePart {
   readonly key: string;
-  /** What a patient calls it. */
-  readonly name: string;
-  /** Which color it takes (SYSTEMS). */
-  readonly system: string;
-  /** Its FMA concepts, for whoever wants the anatomist's term. */
+  /** This side's FMA concepts for it. */
   readonly fma: readonly string[];
   /** Its outline's loops, encoded; holes are loops wound the other way. */
   readonly d: readonly string[];
@@ -75,136 +75,33 @@ export interface FigurePart {
 }
 
 /**
- * What a story that draws a figure credits, by CC BY 4.0's terms, as a
- * source of its own (core's SourceEntry), by the source the figure was
- * drawn from: the player lists it among the story's sources, by its id
- * here, whether or not the story cites it.
+ * The figure a node names, in the version its story draws (its pin, or
+ * the migration's for a story made before pins); throws PendingError
+ * while it comes, and a RenderError, in words, for a name the story has
+ * no figure by, or one that could not be loaded.
  */
-export const CREDITS = {
-  bodyparts3d: {
-    title: "BodyParts3D",
-    by: "The Database Center for Life Science",
-    url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
-    note: "the anatomy figures, adapted; CC BY 4.0",
-  },
-  hra: {
-    title: "Human Reference Atlas, 3D reference organs",
-    by: "HuBMAP, NIH Common Fund",
-    url: "https://humanatlas.io/3d-reference-library",
-    note: "the anatomy figures, adapted; CC BY 4.0",
-  },
-} as const;
-
-/**
- * The credits a story's beats owe, by source id: one for each source of
- * a figure they name. A name with no figure owes nothing.
- */
-export function anatomyCredits(
-  beats: readonly unknown[],
-): [keyof typeof CREDITS, (typeof CREDITS)[keyof typeof CREDITS]][] {
-  const json = JSON.stringify(beats);
-  if (!json.includes('"use":"Anatomy"')) {
-    return [];
+export function figureOf(name: string, ctx: RenderContext): Figure {
+  const pin = ctx.asset(name);
+  if (pin === undefined) {
+    const known = ctx.assetNames();
+    throw new RenderError(
+      `no figure is named "${name}"${suggest(name, known)}; scene_library {"assets": "${name.replace(/_/g, " ")}"} finds figures by what they show`,
+      "figure",
+    );
   }
-  const owed = new Set<keyof typeof CREDITS>();
-  for (const m of json.matchAll(/"figure":"([^"]+)"/g)) {
-    const source = FIGURES[m[1]!]?.source;
-    if (source !== undefined) {
-      owed.add(source);
-    }
-  }
-  return [...owed].sort().map((id) => [id, CREDITS[id]]);
+  return assetOf(name, pin.version, `the figure "${name}"`, "figure") as Figure;
 }
 
-// ----- Loading -----------------------------------------------------------------
+/** Each figure's systems, by part key, from its head. */
+const systemsOf = new WeakMap<Figure, ReadonlyMap<string, string>>();
 
-/** How a host gets a figure by its name: undefined for none by that name. */
-export type FigureLoader = (
-  name: string,
-) => Figure | undefined | Promise<Figure | undefined>;
-
-type FigureState =
-  | { readonly figure: Figure }
-  | { readonly loading: Promise<unknown> }
-  | { readonly missing: true }
-  | { readonly failed: string };
-
-let loader: FigureLoader | null = null;
-const figures = new Map<string, FigureState>();
-
-/** Says how this host gets figures, and forgets what came before. */
-export function setFigureLoader(load: FigureLoader): void {
-  loader = load;
-  figures.clear();
-}
-
-// A figure that failed to come is asked for again at the next real need
-// for it, as a font is (Shaper's retryFailed): until then the story
-// says it could not be loaded.
-onRetryFailed(() => {
-  let any = false;
-  for (const [name, state] of figures) {
-    if ("failed" in state) {
-      figures.delete(name);
-      any = true;
-    }
+function systemOf(fig: Figure, key: string): string | undefined {
+  let systems = systemsOf.get(fig);
+  if (systems === undefined) {
+    systems = new Map(fig.parts.map((p) => [p.key, p.system ?? ""]));
+    systemsOf.set(fig, systems);
   }
-  return any;
-});
-
-/**
- * The figure by its name, if it has come; throws PendingError while it
- * comes, and a RenderError, in words, for a name with no figure or one
- * that failed to come.
- */
-export function figureOf(name: string): Figure {
-  let state = figures.get(name);
-  if (state === undefined) {
-    if (!FIGURE_NAMES.includes(name)) {
-      throw new RenderError(
-        `no figure is named "${name}"${suggest(name, FIGURE_NAMES)}; the figures are ${FIGURE_NAMES.join(", ")}`,
-        "figure",
-      );
-    }
-    if (loader === null) {
-      throw new RenderError("this host draws no anatomy figures", "figure");
-    }
-    try {
-      const got = loader(name);
-      if (got instanceof Promise) {
-        const loading = got.then(
-          (figure) =>
-            figures.set(
-              name,
-              figure === undefined ? { missing: true } : { figure },
-            ),
-          (err: unknown) =>
-            figures.set(name, {
-              failed: err instanceof Error ? err.message : String(err),
-            }),
-        );
-        state = { loading };
-      } else {
-        state = got === undefined ? { missing: true } : { figure: got };
-      }
-    } catch (err) {
-      state = { failed: err instanceof Error ? err.message : String(err) };
-    }
-    figures.set(name, state);
-  }
-  if ("figure" in state) {
-    return state.figure;
-  }
-  if ("loading" in state) {
-    throw new PendingError(state.loading, `the figure "${name}"`);
-  }
-  if ("missing" in state) {
-    throw new RenderError(`the figure "${name}" could not be found`, "figure");
-  }
-  throw new RenderError(
-    `the figure "${name}" could not be loaded: ${state.failed}`,
-    "figure",
-  );
+  return systems.get(key);
 }
 
 // ----- Drawing -------------------------------------------------------------------
@@ -385,21 +282,18 @@ const FADED = 0.38;
  */
 const CONTEXT = 0.22;
 
-/** The figures drawn for each side, by name, for an error to list. */
-const SIDED = FIGURE_NAMES.filter((n) => FIGURES[n]!.left !== undefined);
-
 /**
  * The side of a figure a node draws: the left's own drawing, or the
  * figure's, which is the right's or its only one.
  */
-function sideOf(fig: Figure, side: Props["side"], name: string): FigureSide {
-  if (side !== undefined && fig.left === undefined) {
+function sideOf(fig: Figure, side: Props["side"], name: string): FigureDrawing {
+  if (side !== undefined && fig.body.left === undefined) {
     throw new RenderError(
-      `${name} is drawn one way only, so it takes no side; the figures drawn for each side are ${SIDED.join(", ")}`,
+      `${name} is drawn one way only, so it takes no side; scene_library {"assets": "${name.replace(/_/g, " ")} left"} finds the figures drawn for each side, which say "sides right, left"`,
       "side",
     );
   }
-  return side === "left" ? fig.left! : fig;
+  return side === "left" ? fig.body.left! : fig.body;
 }
 
 /**
@@ -422,8 +316,8 @@ function partsLike(key: string, keys: readonly string[]): string {
     : `${count}; those like it are ${like.slice(0, 16).join(", ")}${like.length > 16 ? `, and ${like.length - 16} more` : ""}`;
 }
 
-function draw(p: Props): Element[] {
-  const whole = figureOf(p.figure);
+function draw(p: Props, ctx: RenderContext): Element[] {
+  const whole = figureOf(p.figure, ctx);
   const fig = sideOf(whole, p.side, p.figure);
   const keys = fig.parts.map((part) => part.key);
   const named: [string, readonly string[] | undefined][] = [
@@ -471,14 +365,15 @@ function draw(p: Props): Element[] {
     if (hidden.has(part.key)) {
       continue;
     }
+    const system = systemOf(whole, part.key) ?? "";
     const asked = p.colors?.[part.key];
     const base =
       asked !== undefined
         ? (PALETTE[asked] ?? asked)
-        : (SYSTEMS[part.system] ?? PALETTE.red!);
+        : (SYSTEMS[system] ?? PALETTE.red!);
     const faded = lit !== null && !lit.has(part.key);
     const opacity =
-      part.system === "context" && lit?.has(part.key) !== true
+      system === "context" && lit?.has(part.key) !== true
         ? CONTEXT
         : faded
           ? FADED
@@ -518,7 +413,7 @@ function draw(p: Props): Element[] {
               path(shape(part.section), {
                 key: "section",
                 ...own,
-                fill: SECTIONS[part.system] ?? tones.lit,
+                fill: SECTIONS[system] ?? tones.lit,
                 stroke: edgeOf(tones.base),
                 width: width * 0.6,
               }),
@@ -537,12 +432,19 @@ function draw(p: Props): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names one of the figures the anatomy guide lists, with its parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. A story that draws a figure credits BodyParts3D, © DBCLS, CC BY 4.0, by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
   props,
-  render: (p: Props) => draw(p),
-  bounds: (p: Props) => {
-    const figure = FIGURES[p.figure];
-    const entry = p.side === "left" ? (figure?.left ?? figure) : figure;
+  render: (p: Props, ctx) => draw(p, ctx),
+  // Asked only once the figure has drawn, so it has come; a figure that
+  // could not be drawn holds a square.
+  bounds: (p: Props, ctx) => {
+    let entry: FigureDrawing | undefined;
+    try {
+      const body = figureOf(p.figure, ctx).body;
+      entry = p.side === "left" ? (body.left ?? body) : body;
+    } catch {
+      entry = undefined;
+    }
     const h =
       entry === undefined ? p.size : (p.size * entry.height) / entry.width;
     const [x, y] = p.at;

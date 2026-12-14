@@ -1,6 +1,8 @@
 {
   "title": "The kidneys and urinary tract, from the right",
   "view": "right",
+  "regions": ["abdomen", "pelvis"],
+  "systems": ["urinary"],
   "clip": {
     "elements": [
       "FJ3129",
@@ -19,89 +21,57 @@
       "key": "bladder",
       "name": "Bladder",
       "system": "urinary",
-      "elements": [
-        "FJ3149"
-      ],
-      "fma": [
-        "FMA15900"
-      ]
+      "elements": ["FJ3149"],
+      "fma": ["FMA15900"]
     },
     {
       "key": "left_adrenal_gland",
       "name": "Left adrenal gland",
       "system": "gland",
-      "elements": [
-        "FJ3129"
-      ],
-      "fma": [
-        "FMA15630"
-      ]
+      "elements": ["FJ3129"],
+      "fma": ["FMA15630"]
     },
     {
       "key": "left_kidney",
       "name": "Left kidney",
       "system": "kidney",
-      "elements": [
-        "FJ3145"
-      ],
-      "fma": [
-        "FMA7205"
-      ]
+      "elements": ["FJ3145"],
+      "fma": ["FMA7205"]
     },
     {
       "key": "left_ureter",
       "name": "Left ureter",
       "system": "urinary",
-      "elements": [
-        "FJ3144"
-      ],
-      "fma": [
-        "FMA15572"
-      ]
+      "elements": ["FJ3144"],
+      "fma": ["FMA15572"]
     },
     {
       "key": "right_adrenal_gland",
       "name": "Right adrenal gland",
       "system": "gland",
-      "elements": [
-        "FJ3130"
-      ],
-      "fma": [
-        "FMA15629"
-      ]
+      "elements": ["FJ3130"],
+      "fma": ["FMA15629"]
     },
     {
       "key": "right_kidney",
       "name": "Right kidney",
       "system": "kidney",
-      "elements": [
-        "FJ3147"
-      ],
-      "fma": [
-        "FMA7204"
-      ]
+      "elements": ["FJ3147"],
+      "fma": ["FMA7204"]
     },
     {
       "key": "right_ureter",
       "name": "Right ureter",
       "system": "urinary",
-      "elements": [
-        "FJ3146"
-      ],
-      "fma": [
-        "FMA15571"
-      ]
+      "elements": ["FJ3146"],
+      "fma": ["FMA15571"]
     },
     {
       "key": "urethra",
       "name": "Urethra",
       "system": "urinary",
-      "elements": [
-        "FJ3148"
-      ],
-      "fma": [
-        "FMA19667"
-      ]
+      "elements": ["FJ3148"],
+      "fma": ["FMA19667"]
     },
     {
       "key": "skeleton",
@@ -201,9 +171,14 @@
         "FJ3348",
         "FJ3393"
       ],
-      "fma": [
-        "FMA23881"
-      ]
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

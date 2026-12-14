@@ -1,6 +1,8 @@
 {
   "title": "The veins of the arm, from the front",
   "view": "front",
+  "regions": ["upper limb"],
+  "systems": ["cardiovascular"],
   "sides": true,
   "height": 1600,
   "clip": {
@@ -70,20 +72,12 @@
       "name": "Anterior circumflex humeral vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2265"
-        ],
-        "left": [
-          "FJ2213"
-        ]
+        "right": ["FJ2265"],
+        "left": ["FJ2213"]
       },
       "fma": {
-        "right": [
-          "FMA77954"
-        ],
-        "left": [
-          "FMA77955"
-        ]
+        "right": ["FMA77954"],
+        "left": ["FMA77955"]
       }
     },
     {
@@ -91,28 +85,12 @@
       "name": "Axillary vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2269",
-          "FJ2274",
-          "FJ2299"
-        ],
-        "left": [
-          "FJ2217",
-          "FJ2222",
-          "FJ2247"
-        ]
+        "right": ["FJ2269", "FJ2274", "FJ2299"],
+        "left": ["FJ2217", "FJ2222", "FJ2247"]
       },
       "fma": {
-        "right": [
-          "FMA13330",
-          "FMA23114",
-          "FMA77949"
-        ],
-        "left": [
-          "FMA13331",
-          "FMA23115",
-          "FMA77950"
-        ]
+        "right": ["FMA13330", "FMA23114", "FMA77949"],
+        "left": ["FMA13331", "FMA23115", "FMA77950"]
       }
     },
     {
@@ -120,20 +98,12 @@
       "name": "Basilic vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2270"
-        ],
-        "left": [
-          "FJ2218"
-        ]
+        "right": ["FJ2270"],
+        "left": ["FJ2218"]
       },
       "fma": {
-        "right": [
-          "FMA22909"
-        ],
-        "left": [
-          "FMA22910"
-        ]
+        "right": ["FMA22909"],
+        "left": ["FMA22910"]
       }
     },
     {
@@ -141,20 +111,12 @@
       "name": "Cephalic vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2272"
-        ],
-        "left": [
-          "FJ2220"
-        ]
+        "right": ["FJ2272"],
+        "left": ["FJ2220"]
       },
       "fma": {
-        "right": [
-          "FMA13325"
-        ],
-        "left": [
-          "FMA13326"
-        ]
+        "right": ["FMA13325"],
+        "left": ["FMA13326"]
       }
     },
     {
@@ -162,20 +124,12 @@
       "name": "Lateral thoracic vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2285"
-        ],
-        "left": [
-          "FJ2233"
-        ]
+        "right": ["FJ2285"],
+        "left": ["FJ2233"]
       },
       "fma": {
-        "right": [
-          "FMA71211"
-        ],
-        "left": [
-          "FMA71212"
-        ]
+        "right": ["FMA71211"],
+        "left": ["FMA71212"]
       }
     },
     {
@@ -183,20 +137,12 @@
       "name": "Medial brachial vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2341"
-        ],
-        "left": [
-          "FJ2313"
-        ]
+        "right": ["FJ2341"],
+        "left": ["FJ2313"]
       },
       "fma": {
-        "right": [
-          "FMA22935"
-        ],
-        "left": [
-          "FMA22936"
-        ]
+        "right": ["FMA22935"],
+        "left": ["FMA22936"]
       }
     },
     {
@@ -204,20 +150,12 @@
       "name": "Median antebrachial vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2286"
-        ],
-        "left": [
-          "FJ2234"
-        ]
+        "right": ["FJ2286"],
+        "left": ["FJ2234"]
       },
       "fma": {
-        "right": [
-          "FMA22968"
-        ],
-        "left": [
-          "FMA22969"
-        ]
+        "right": ["FMA22968"],
+        "left": ["FMA22969"]
       }
     },
     {
@@ -225,20 +163,12 @@
       "name": "Median cubital vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2287"
-        ],
-        "left": [
-          "FJ2235"
-        ]
+        "right": ["FJ2287"],
+        "left": ["FJ2235"]
       },
       "fma": {
-        "right": [
-          "FMA22964"
-        ],
-        "left": [
-          "FMA22965"
-        ]
+        "right": ["FMA22964"],
+        "left": ["FMA22965"]
       }
     },
     {
@@ -246,24 +176,12 @@
       "name": "Palmar metacarpal vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2290",
-          "FJ2350",
-          "FJ2353"
-        ],
-        "left": [
-          "FJ2238",
-          "FJ2320",
-          "FJ2323"
-        ]
+        "right": ["FJ2290", "FJ2350", "FJ2353"],
+        "left": ["FJ2238", "FJ2320", "FJ2323"]
       },
       "fma": {
-        "right": [
-          "FMA22920"
-        ],
-        "left": [
-          "FMA22921"
-        ]
+        "right": ["FMA22920"],
+        "left": ["FMA22921"]
       }
     },
     {
@@ -271,22 +189,12 @@
       "name": "Proper palmar digital vein of index finger",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2354",
-          "FJ2355"
-        ],
-        "left": [
-          "FJ2324",
-          "FJ2325"
-        ]
+        "right": ["FJ2354", "FJ2355"],
+        "left": ["FJ2324", "FJ2325"]
       },
       "fma": {
-        "right": [
-          "FMA85096"
-        ],
-        "left": [
-          "FMA85097"
-        ]
+        "right": ["FMA85096"],
+        "left": ["FMA85097"]
       }
     },
     {
@@ -294,24 +202,12 @@
       "name": "Proper palmar digital vein of little finger",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2349",
-          "FJ2351",
-          "FJ2360"
-        ],
-        "left": [
-          "FJ2319",
-          "FJ2321",
-          "FJ2329"
-        ]
+        "right": ["FJ2349", "FJ2351", "FJ2360"],
+        "left": ["FJ2319", "FJ2321", "FJ2329"]
       },
       "fma": {
-        "right": [
-          "FMA85102"
-        ],
-        "left": [
-          "FMA85103"
-        ]
+        "right": ["FMA85102"],
+        "left": ["FMA85103"]
       }
     },
     {
@@ -319,22 +215,12 @@
       "name": "Proper palmar digital vein of middle finger",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2356",
-          "FJ2357"
-        ],
-        "left": [
-          "FJ2326",
-          "FJ2340"
-        ]
+        "right": ["FJ2356", "FJ2357"],
+        "left": ["FJ2326", "FJ2340"]
       },
       "fma": {
-        "right": [
-          "FMA85098"
-        ],
-        "left": [
-          "FMA85099"
-        ]
+        "right": ["FMA85098"],
+        "left": ["FMA85099"]
       }
     },
     {
@@ -342,22 +228,12 @@
       "name": "Proper palmar digital vein of ring finger",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2358",
-          "FJ2359"
-        ],
-        "left": [
-          "FJ2327",
-          "FJ2328"
-        ]
+        "right": ["FJ2358", "FJ2359"],
+        "left": ["FJ2327", "FJ2328"]
       },
       "fma": {
-        "right": [
-          "FMA85100"
-        ],
-        "left": [
-          "FMA85101"
-        ]
+        "right": ["FMA85100"],
+        "left": ["FMA85101"]
       }
     },
     {
@@ -365,20 +241,12 @@
       "name": "Radial vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2296"
-        ],
-        "left": [
-          "FJ2244"
-        ]
+        "right": ["FJ2296"],
+        "left": ["FJ2244"]
       },
       "fma": {
-        "right": [
-          "FMA22948"
-        ],
-        "left": [
-          "FMA22949"
-        ]
+        "right": ["FMA22948"],
+        "left": ["FMA22949"]
       }
     },
     {
@@ -386,22 +254,12 @@
       "name": "Superficial palmar venous arch",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2352"
-        ],
-        "left": [
-          "FJ2322"
-        ]
+        "right": ["FJ2352"],
+        "left": ["FJ2322"]
       },
       "fma": {
-        "right": [
-          "FMA22915",
-          "FMA22923"
-        ],
-        "left": [
-          "FMA22916",
-          "FMA22923"
-        ]
+        "right": ["FMA22915", "FMA22923"],
+        "left": ["FMA22916", "FMA22923"]
       }
     },
     {
@@ -409,20 +267,12 @@
       "name": "Thoracodorsal vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2306"
-        ],
-        "left": [
-          "FJ2254"
-        ]
+        "right": ["FJ2306"],
+        "left": ["FJ2254"]
       },
       "fma": {
-        "right": [
-          "FMA71214"
-        ],
-        "left": [
-          "FMA71215"
-        ]
+        "right": ["FMA71214"],
+        "left": ["FMA71215"]
       }
     },
     {
@@ -430,20 +280,12 @@
       "name": "Ulnar vein",
       "system": "deoxygenated",
       "elements": {
-        "right": [
-          "FJ2312"
-        ],
-        "left": [
-          "FJ2260"
-        ]
+        "right": ["FJ2312"],
+        "left": ["FJ2260"]
       },
       "fma": {
-        "right": [
-          "FMA22951"
-        ],
-        "left": [
-          "FMA22952"
-        ]
+        "right": ["FMA22951"],
+        "left": ["FMA22952"]
       }
     },
     {
@@ -521,9 +363,14 @@
           "FJ3318"
         ]
       },
-      "fma": [
-        "FMA23881"
-      ]
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

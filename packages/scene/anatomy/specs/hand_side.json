@@ -204,5 +204,14 @@
       "system": "bone",
       "concepts": ["{side} radius"]
     }
+  ],
+  "regions": ["upper limb"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
   ]
 }

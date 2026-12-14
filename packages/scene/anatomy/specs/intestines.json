@@ -1,6 +1,8 @@
 {
   "title": "The small and large intestines, from the front",
   "view": "front",
+  "regions": ["abdomen", "pelvis"],
+  "systems": ["digestive"],
   "clip": {
     "elements": [
       "FJ2565",
@@ -72,45 +74,29 @@
       "key": "appendix",
       "name": "Appendix",
       "system": "colon",
-      "elements": [
-        "FJ2565"
-      ],
-      "fma": [
-        "FMA14542"
-      ]
+      "elements": ["FJ2565"],
+      "fma": ["FMA14542"]
     },
     {
       "key": "ascending_colon",
       "name": "Ascending colon",
       "system": "colon",
-      "elements": [
-        "FJ2566"
-      ],
-      "fma": [
-        "FMA14545"
-      ]
+      "elements": ["FJ2566"],
+      "fma": ["FMA14545"]
     },
     {
       "key": "descending_colon",
       "name": "Descending colon",
       "system": "colon",
-      "elements": [
-        "FJ2567"
-      ],
-      "fma": [
-        "FMA14547"
-      ]
+      "elements": ["FJ2567"],
+      "fma": ["FMA14547"]
     },
     {
       "key": "duodenum",
       "name": "Duodenum",
       "system": "gut",
-      "elements": [
-        "FJ2573"
-      ],
-      "fma": [
-        "FMA7206"
-      ]
+      "elements": ["FJ2573"],
+      "fma": ["FMA7206"]
     },
     {
       "key": "ileum",
@@ -150,13 +136,7 @@
         "FJ2604",
         "FJ2605"
       ],
-      "fma": [
-        "FMA7208",
-        "FMA11338",
-        "FMA14964",
-        "FMA14965",
-        "FMA14966"
-      ]
+      "fma": ["FMA7208", "FMA11338", "FMA14964", "FMA14965", "FMA14966"]
     },
     {
       "key": "jejunum",
@@ -187,34 +167,28 @@
         "FJ2627",
         "FJ2628"
       ],
-      "fma": [
-        "FMA7207",
-        "FMA16981",
-        "FMA16982",
-        "FMA16983"
-      ]
+      "fma": ["FMA7207", "FMA16981", "FMA16982", "FMA16983"]
     },
     {
       "key": "rectum",
       "name": "Rectum",
       "system": "colon",
-      "elements": [
-        "FJ2571"
-      ],
-      "fma": [
-        "FMA14544"
-      ]
+      "elements": ["FJ2571"],
+      "fma": ["FMA14544"]
     },
     {
       "key": "transverse_colon",
       "name": "Transverse colon",
       "system": "colon",
-      "elements": [
-        "FJ2572"
-      ],
-      "fma": [
-        "FMA14546"
-      ]
+      "elements": ["FJ2572"],
+      "fma": ["FMA14546"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

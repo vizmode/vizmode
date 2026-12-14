@@ -20,7 +20,7 @@ import {
   sourceByline,
 } from "@vizmode/core/sources";
 import type { Citation, Confidence } from "@vizmode/scene";
-import { anatomyCredits, captionOf, citationOf } from "@vizmode/scene";
+import { assetCredits, captionOf, citationOf } from "@vizmode/scene";
 
 /** A claim the story makes, as the sources list names it. */
 export interface Claim {
@@ -114,11 +114,15 @@ function nodeText(node: Json): string {
 /** The story's sources and the claims that cite them, from its beats. */
 export function storySources(entries: readonly BeatEntry[]): StorySources {
   const { numbers, table: declared } = footnotes(entries);
-  // A story that draws an anatomy figure credits where each came from,
-  // as their license asks, unless it already names that source itself.
-  const owed = anatomyCredits(entries.map((e) => e.beat)).filter(
-    ([id]) => !(id in declared),
-  );
+  // A story that draws an asset, as an anatomy figure, credits where
+  // each version it pinned came from, as their license asks, unless it
+  // already names that source itself.
+  const owed = assetCredits(entries)
+    .filter(([id]) => !(id in declared))
+    .map(([id, s]): [string, SourceEntry] => [
+      id,
+      { title: s.title, by: s.by, url: s.url, note: s.note },
+    ]);
   const table: Readonly<Record<string, SourceEntry>> =
     owed.length === 0 ? declared : { ...declared, ...Object.fromEntries(owed) };
   // The whole story closes one way, which every beat carries as it

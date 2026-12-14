@@ -1,6 +1,8 @@
 {
   "title": "The larynx (voice box), from the front",
   "view": "front",
+  "regions": ["neck"],
+  "systems": ["respiratory"],
   "clip": {
     "elements": [
       "FJ2440",
@@ -20,48 +22,37 @@
       "key": "cricoid_cartilage",
       "name": "Cricoid cartilage",
       "system": "cartilage",
-      "elements": [
-        "FJ2440",
-        "FJ2769"
-      ],
-      "fma": [
-        "FMA9615"
-      ]
+      "elements": ["FJ2440", "FJ2769"],
+      "fma": ["FMA9615"]
     },
     {
       "key": "thyroid_cartilage",
       "name": "Thyroid cartilage",
       "system": "cartilage",
-      "elements": [
-        "FJ2808"
-      ],
-      "fma": [
-        "FMA55099"
-      ]
+      "elements": ["FJ2808"],
+      "fma": ["FMA55099"]
     },
     {
       "key": "trachea",
       "name": "Trachea",
       "system": "airway",
-      "elements": [
-        "FJ2541"
-      ],
-      "fma": [
-        "FMA7394"
-      ]
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
     },
     {
       "key": "skeleton",
       "name": "Skeleton",
       "system": "context",
       "behind": true,
-      "elements": [
-        "FJ2772",
-        "FJ3201"
-      ],
-      "fma": [
-        "FMA23881"
-      ]
+      "elements": ["FJ2772", "FJ3201"],
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

@@ -3,7 +3,9 @@
  * session, /s/<session>?beat=b3 is pinned to one turn.
  */
 
-import { FONT_FILES } from "@vizmode/scene";
+import type { Asset } from "@vizmode/scene";
+import { FONT_FILES, assetFile, setAssetLoader } from "@vizmode/scene";
+import { CATALOG_PATH } from "@vizmode/scene/catalog";
 import { Connection } from "./connection.ts";
 import { pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
@@ -25,6 +27,19 @@ const pinned = query.get("beat");
 // Only the server that served this page: a story is code, and this
 // window runs it unsandboxed, so a link may not name another server's.
 const connection = new Connection(location.origin, session);
+
+// The assets a story draws, as the anatomy figures, each version from
+// the server that served this page, the first time it is drawn.
+setAssetLoader(async (name, version) => {
+  const res = await fetch(`${CATALOG_PATH}${assetFile(name, version)}`);
+  if (res.status === 404) {
+    return undefined;
+  }
+  if (!res.ok) {
+    throw new Error(`this computer's VizMode answered ${res.status}`);
+  }
+  return (await res.json()) as Asset;
+});
 
 startViewer({
   mount: document.body,

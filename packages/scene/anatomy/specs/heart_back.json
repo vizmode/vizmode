@@ -1,12 +1,10 @@
 {
   "title": "The heart, from behind",
   "view": "back",
+  "regions": ["thorax"],
+  "systems": ["cardiovascular"],
   "clip": {
-    "elements": [
-      "FJ2428",
-      "FJ2438",
-      "FJ2439"
-    ],
+    "elements": ["FJ2428", "FJ2438", "FJ2439"],
     "margin": 25
   },
   "parts": [
@@ -14,68 +12,43 @@
       "key": "aortic_arch",
       "name": "Aortic arch",
       "system": "oxygenated",
-      "elements": [
-        "FJ3411"
-      ],
-      "fma": [
-        "FMA3768"
-      ]
+      "elements": ["FJ3411"],
+      "fma": ["FMA3768"]
     },
     {
       "key": "coronary_sinus",
       "name": "Coronary sinus",
       "system": "vein",
-      "elements": [
-        "FJ2655"
-      ],
-      "fma": [
-        "FMA4706"
-      ]
+      "elements": ["FJ2655"],
+      "fma": ["FMA4706"]
     },
     {
       "key": "descending_thoracic_aorta",
       "name": "Descending thoracic aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ1931"
-      ],
-      "fma": [
-        "FMA87217"
-      ]
+      "elements": ["FJ1931"],
+      "fma": ["FMA87217"]
     },
     {
       "key": "great_cardiac_vein",
       "name": "Great cardiac vein",
       "system": "vein",
-      "elements": [
-        "FJ2656"
-      ],
-      "fma": [
-        "FMA4707"
-      ]
+      "elements": ["FJ2656"],
+      "fma": ["FMA4707"]
     },
     {
       "key": "inferior_vena_cava",
       "name": "Inferior vena cava",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3441",
-        "FJ3659"
-      ],
-      "fma": [
-        "FMA10951"
-      ]
+      "elements": ["FJ3441", "FJ3659"],
+      "fma": ["FMA10951"]
     },
     {
       "key": "left_atrium",
       "name": "Left atrium",
       "system": "muscle",
-      "elements": [
-        "FJ2438"
-      ],
-      "fma": [
-        "FMA9531"
-      ]
+      "elements": ["FJ2438"],
+      "fma": ["FMA9531"]
     },
     {
       "key": "left_brachiocephalic_vein",
@@ -147,48 +120,29 @@
       "key": "left_inferior_pulmonary_vein",
       "name": "Left inferior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ2944",
-        "FJ2950",
-        "FJ2955"
-      ],
-      "fma": [
-        "FMA49913"
-      ]
+      "elements": ["FJ2944", "FJ2950", "FJ2955"],
+      "fma": ["FMA49913"]
     },
     {
       "key": "left_pulmonary_artery",
       "name": "Left pulmonary artery",
       "system": "deoxygenated",
-      "elements": [
-        "FJ2924"
-      ],
-      "fma": [
-        "FMA50873"
-      ]
+      "elements": ["FJ2924"],
+      "fma": ["FMA50873"]
     },
     {
       "key": "left_superior_pulmonary_vein",
       "name": "Left superior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ2925",
-        "FJ2933"
-      ],
-      "fma": [
-        "FMA49916"
-      ]
+      "elements": ["FJ2925", "FJ2933"],
+      "fma": ["FMA49916"]
     },
     {
       "key": "right_atrium",
       "name": "Right atrium",
       "system": "muscle",
-      "elements": [
-        "FJ2439"
-      ],
-      "fma": [
-        "FMA9457"
-      ]
+      "elements": ["FJ2439"],
+      "fma": ["FMA9457"]
     },
     {
       "key": "right_brachiocephalic_vein",
@@ -288,56 +242,43 @@
       "key": "right_inferior_pulmonary_vein",
       "name": "Right inferior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ3040"
-      ],
-      "fma": [
-        "FMA49911"
-      ]
+      "elements": ["FJ3040"],
+      "fma": ["FMA49911"]
     },
     {
       "key": "right_pulmonary_artery",
       "name": "Right pulmonary artery",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3019"
-      ],
-      "fma": [
-        "FMA50872"
-      ]
+      "elements": ["FJ3019"],
+      "fma": ["FMA50872"]
     },
     {
       "key": "right_superior_pulmonary_vein",
       "name": "Right superior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ3020"
-      ],
-      "fma": [
-        "FMA49914"
-      ]
+      "elements": ["FJ3020"],
+      "fma": ["FMA49914"]
     },
     {
       "key": "superior_vena_cava",
       "name": "Superior vena cava",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3645"
-      ],
-      "fma": [
-        "FMA4720"
-      ]
+      "elements": ["FJ3645"],
+      "fma": ["FMA4720"]
     },
     {
       "key": "ventricles",
       "name": "Ventricles",
       "system": "muscle",
-      "elements": [
-        "FJ2428"
-      ],
-      "fma": [
-        "FMA13884"
-      ]
+      "elements": ["FJ2428"],
+      "fma": ["FMA13884"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

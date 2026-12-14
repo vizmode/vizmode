@@ -110,14 +110,18 @@ function sameDraft(r: DraftResult): DraftResult {
     : { ...r, draft: { ...r.draft, id: "d······" } };
 }
 
-/** Submits to both and requires the same verdict, warnings and readout. */
+/**
+ * Submits to both and requires the same verdict, warnings and readout.
+ * The time each committed at is set aside: the two commit moments apart.
+ */
 async function submitBoth(p: Pair, beat: unknown): Promise<boolean> {
   const a = await p.here.submit(beat);
   const b = await p.there.submit(beat);
-  assert.deepEqual(
-    JSON.parse(same(JSON.stringify(b), p)),
-    JSON.parse(same(JSON.stringify(a), p)),
-  );
+  const timeless = (r: object) => {
+    const { at: _, ...rest } = r as { at?: string };
+    return JSON.parse(same(JSON.stringify(rest), p)) as unknown;
+  };
+  assert.deepEqual(timeless(b), timeless(a));
   return a.ok;
 }
 

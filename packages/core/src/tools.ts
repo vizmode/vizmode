@@ -64,6 +64,7 @@ import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
 import { beatText } from "./patch.ts";
 import { GUIDE_PAGES, guidePage, guidePageFor, localGuide } from "./guides.ts";
+import { searchAnswer } from "./catalog.ts";
 import { SEARCH_MAX, searchGuides } from "./search.ts";
 import { unvoicedText } from "./unvoiced.ts";
 import { MAX_ARGUMENTS, MAX_PICTURE_ARGUMENTS } from "./arguments.ts";
@@ -1588,6 +1589,14 @@ export function registerTools(
       title: "List the components",
       description: LIBRARY_PRIMER,
       inputSchema: z.object({
+        assets: z
+          .string()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe(
+            'Finds assets, as the figures an Anatomy draws, by what they show: "left femur side view", "heart chambers", "knee". A few come back, best first, each with its name, views, sides and parts.',
+          ),
         name: z
           .string()
           .optional()
@@ -1626,8 +1635,40 @@ export function registerTools(
         openWorldHint: false,
       },
     },
-    ({ name, names, props, lines, find }) => {
+    async ({ assets, name, names, props, lines, find }) => {
       const s = sessions.current;
+      if (assets !== undefined) {
+        if ([name, names, props, lines, find].some((v) => v !== undefined)) {
+          return {
+            isError: true,
+            content: [
+              text(
+                '"assets" searches the assets alone: send it without "name", "names", "props", "lines" or "find"',
+              ),
+            ],
+          };
+        }
+        const catalog = s.host.catalog;
+        if (catalog === undefined) {
+          return {
+            isError: true,
+            content: [text("this server keeps no catalog of assets to search")],
+          };
+        }
+        try {
+          const found = await catalog.search(assets);
+          return { content: [text(searchAnswer(assets, found))] };
+        } catch (err) {
+          return {
+            isError: true,
+            content: [
+              text(
+                `the catalog could not be searched (${(err as Error).message}); try again`,
+              ),
+            ],
+          };
+        }
+      }
       const own = s.record.libraries[s.libraryVersion - 1]?.sources ?? {};
       const lib = s.library();
       // The source edits go to: carried, as scene_new brought it, or
@@ -2488,8 +2529,18 @@ const ASSET_CHUNK = 96 * 1024;
 export const CHUNK_FILE = /^[a-z][a-z0-9]*-[0-9a-f]{16}\.(?:js|bin)$/;
 
 /**
- * Where a host reads the viewer's chunks for its in-chat view
- * (scene_view_chunk), by file name: null for one it does not have.
+ * What a view may ask scene_view_chunk for: one of the viewer's chunks,
+ * or an asset version a story draws, by its file in the catalog
+ * (scene's ASSET_FILE, "knee/0c2657e8715e4bbd.json"); each named by a
+ * digest of its bytes.
+ */
+export const VIEW_FILE =
+  /^(?:[a-z][a-z0-9]*-[0-9a-f]{16}\.(?:js|bin)|[a-z][a-z0-9_]{0,63}\/[0-9a-f]{16}\.json)$/;
+
+/**
+ * Where a host reads the viewer's chunks, and the catalog's assets, for
+ * its in-chat view (scene_view_chunk), by file name (VIEW_FILE): null
+ * for one it does not have.
  */
 export type ViewerChunks = (file: string) => Promise<Uint8Array | null>;
 
@@ -2739,9 +2790,10 @@ export function registerViewTools(
       "scene_view_chunk",
       {
         title: "Read fonts and MathJax",
-        description: "A piece of the viewer's fonts or MathJax, base64.",
+        description:
+          "A piece of the viewer's fonts or MathJax, or of a figure a story draws, base64.",
         inputSchema: z.object({
-          file: z.string().regex(CHUNK_FILE),
+          file: z.string().regex(VIEW_FILE),
           offset: z.number().int().nonnegative().default(0),
           encoding: z.enum(["gzip", "identity"]).default("gzip"),
         }),

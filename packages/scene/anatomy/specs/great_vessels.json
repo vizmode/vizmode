@@ -1,14 +1,10 @@
 {
   "title": "The heart and the great vessels, from the front",
   "view": "front",
+  "regions": ["thorax"],
+  "systems": ["cardiovascular"],
   "clip": {
-    "elements": [
-      "FJ2428",
-      "FJ2438",
-      "FJ2439",
-      "FJ3411",
-      "FJ3645"
-    ],
+    "elements": ["FJ2428", "FJ2438", "FJ2439", "FJ3411", "FJ3645"],
     "margin": 30
   },
   "parts": [
@@ -16,87 +12,50 @@
       "key": "aortic_arch",
       "name": "Aortic arch",
       "system": "oxygenated",
-      "elements": [
-        "FJ3411"
-      ],
-      "fma": [
-        "FMA3768"
-      ]
+      "elements": ["FJ3411"],
+      "fma": ["FMA3768"]
     },
     {
       "key": "ascending_aorta",
       "name": "Ascending aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ3413"
-      ],
-      "fma": [
-        "FMA3736"
-      ]
+      "elements": ["FJ3413"],
+      "fma": ["FMA3736"]
     },
     {
       "key": "brachiocephalic_artery",
       "name": "Brachiocephalic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3417"
-      ],
-      "fma": [
-        "FMA3932"
-      ]
+      "elements": ["FJ3417"],
+      "fma": ["FMA3932"]
     },
     {
       "key": "descending_thoracic_aorta",
       "name": "Descending thoracic aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ1931"
-      ],
-      "fma": [
-        "FMA87217"
-      ]
+      "elements": ["FJ1931"],
+      "fma": ["FMA87217"]
     },
     {
       "key": "heart",
       "name": "Heart",
       "system": "muscle",
-      "elements": [
-        "FJ2428",
-        "FJ2438",
-        "FJ2439"
-      ],
-      "fma": [
-        "FMA13884",
-        "FMA9457",
-        "FMA9531"
-      ]
+      "elements": ["FJ2428", "FJ2438", "FJ2439"],
+      "fma": ["FMA13884", "FMA9457", "FMA9531"]
     },
     {
       "key": "inferior_vena_cava",
       "name": "Inferior vena cava",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3441",
-        "FJ3659"
-      ],
-      "fma": [
-        "FMA10951"
-      ]
+      "elements": ["FJ3441", "FJ3659"],
+      "fma": ["FMA10951"]
     },
     {
       "key": "left_brachiocephalic_vein",
       "name": "Left brachiocephalic vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3482",
-        "FJ3485",
-        "FJ3530"
-      ],
-      "fma": [
-        "FMA4761",
-        "FMA4762",
-        "FMA4785"
-      ]
+      "elements": ["FJ3482", "FJ3485", "FJ3530"],
+      "fma": ["FMA4761", "FMA4762", "FMA4785"]
     },
     {
       "key": "left_common_carotid_artery",
@@ -168,12 +127,8 @@
       "key": "left_pulmonary_artery",
       "name": "Left pulmonary artery",
       "system": "deoxygenated",
-      "elements": [
-        "FJ2924"
-      ],
-      "fma": [
-        "FMA50873"
-      ]
+      "elements": ["FJ2924"],
+      "fma": ["FMA50873"]
     },
     {
       "key": "left_subclavian_artery",
@@ -222,48 +177,29 @@
       "key": "left_subclavian_vein",
       "name": "Left subclavian vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3486"
-      ],
-      "fma": [
-        "FMA4763"
-      ]
+      "elements": ["FJ3486"],
+      "fma": ["FMA4763"]
     },
     {
       "key": "left_superior_pulmonary_vein",
       "name": "Left superior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ2925",
-        "FJ2933"
-      ],
-      "fma": [
-        "FMA49916"
-      ]
+      "elements": ["FJ2925", "FJ2933"],
+      "fma": ["FMA49916"]
     },
     {
       "key": "pulmonary_trunk",
       "name": "Pulmonary trunk",
       "system": "deoxygenated",
-      "elements": [
-        "FJ2966"
-      ],
-      "fma": [
-        "FMA8615"
-      ]
+      "elements": ["FJ2966"],
+      "fma": ["FMA8615"]
     },
     {
       "key": "right_brachiocephalic_vein",
       "name": "Right brachiocephalic vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3583",
-        "FJ3585"
-      ],
-      "fma": [
-        "FMA4751",
-        "FMA4754"
-      ]
+      "elements": ["FJ3583", "FJ3585"],
+      "fma": ["FMA4751", "FMA4754"]
     },
     {
       "key": "right_common_carotid_artery",
@@ -327,12 +263,8 @@
       "key": "right_pulmonary_artery",
       "name": "Right pulmonary artery",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3019"
-      ],
-      "fma": [
-        "FMA50872"
-      ]
+      "elements": ["FJ3019"],
+      "fma": ["FMA50872"]
     },
     {
       "key": "right_subclavian_artery",
@@ -488,34 +420,29 @@
       "key": "right_subclavian_vein",
       "name": "Right subclavian vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3587"
-      ],
-      "fma": [
-        "FMA4755"
-      ]
+      "elements": ["FJ3587"],
+      "fma": ["FMA4755"]
     },
     {
       "key": "right_superior_pulmonary_vein",
       "name": "Right superior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ3020"
-      ],
-      "fma": [
-        "FMA49914"
-      ]
+      "elements": ["FJ3020"],
+      "fma": ["FMA49914"]
     },
     {
       "key": "superior_vena_cava",
       "name": "Superior vena cava",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3645"
-      ],
-      "fma": [
-        "FMA4720"
-      ]
+      "elements": ["FJ3645"],
+      "fma": ["FMA4720"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

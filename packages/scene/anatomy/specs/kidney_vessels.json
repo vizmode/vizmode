@@ -1,13 +1,10 @@
 {
   "title": "The kidneys and their blood vessels, from the front",
   "view": "front",
+  "regions": ["abdomen"],
+  "systems": ["urinary", "cardiovascular"],
   "clip": {
-    "elements": [
-      "FJ3129",
-      "FJ3130",
-      "FJ3145",
-      "FJ3147"
-    ],
+    "elements": ["FJ3129", "FJ3130", "FJ3145", "FJ3147"],
     "margin": 20
   },
   "parts": [
@@ -15,46 +12,29 @@
       "key": "abdominal_aorta",
       "name": "Abdominal aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ1932"
-      ],
-      "fma": [
-        "FMA3789"
-      ]
+      "elements": ["FJ1932"],
+      "fma": ["FMA3789"]
     },
     {
       "key": "inferior_vena_cava",
       "name": "Inferior vena cava",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3441",
-        "FJ3659"
-      ],
-      "fma": [
-        "FMA10951"
-      ]
+      "elements": ["FJ3441", "FJ3659"],
+      "fma": ["FMA10951"]
     },
     {
       "key": "left_adrenal_gland",
       "name": "Left adrenal gland",
       "system": "gland",
-      "elements": [
-        "FJ3129"
-      ],
-      "fma": [
-        "FMA15630"
-      ]
+      "elements": ["FJ3129"],
+      "fma": ["FMA15630"]
     },
     {
       "key": "left_kidney",
       "name": "Left kidney",
       "system": "kidney",
-      "elements": [
-        "FJ3145"
-      ],
-      "fma": [
-        "FMA7205"
-      ]
+      "elements": ["FJ3145"],
+      "fma": ["FMA7205"]
     },
     {
       "key": "left_renal_artery",
@@ -95,46 +75,29 @@
       "key": "left_renal_vein",
       "name": "Left renal vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3477",
-        "FJ3478"
-      ],
-      "fma": [
-        "FMA14336"
-      ]
+      "elements": ["FJ3477", "FJ3478"],
+      "fma": ["FMA14336"]
     },
     {
       "key": "left_ureter",
       "name": "Left ureter",
       "system": "urinary",
-      "elements": [
-        "FJ3144"
-      ],
-      "fma": [
-        "FMA15572"
-      ]
+      "elements": ["FJ3144"],
+      "fma": ["FMA15572"]
     },
     {
       "key": "right_adrenal_gland",
       "name": "Right adrenal gland",
       "system": "gland",
-      "elements": [
-        "FJ3130"
-      ],
-      "fma": [
-        "FMA15629"
-      ]
+      "elements": ["FJ3130"],
+      "fma": ["FMA15629"]
     },
     {
       "key": "right_kidney",
       "name": "Right kidney",
       "system": "kidney",
-      "elements": [
-        "FJ3147"
-      ],
-      "fma": [
-        "FMA7204"
-      ]
+      "elements": ["FJ3147"],
+      "fma": ["FMA7204"]
     },
     {
       "key": "right_renal_artery",
@@ -175,24 +138,22 @@
       "key": "right_renal_vein",
       "name": "Right renal vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3577",
-        "FJ3578"
-      ],
-      "fma": [
-        "FMA14335"
-      ]
+      "elements": ["FJ3577", "FJ3578"],
+      "fma": ["FMA14335"]
     },
     {
       "key": "right_ureter",
       "name": "Right ureter",
       "system": "urinary",
-      "elements": [
-        "FJ3146"
-      ],
-      "fma": [
-        "FMA15571"
-      ]
+      "elements": ["FJ3146"],
+      "fma": ["FMA15571"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

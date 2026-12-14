@@ -8,6 +8,7 @@
 import type {
   Component,
   Frame,
+  AssetTable,
   ImageTable,
   Issue,
   Library,
@@ -92,8 +93,8 @@ export function inProcessEngine(shaper: Shaper, loader: ModuleLoader): Engine {
     readout: (job, libraries) =>
       runReadout(job, (v) => libraries.library(v), shaper),
     draw: (job, libraries) => runDraw(job, (v) => libraries.library(v), shaper),
-    player: (chapters, library, images) =>
-      playerOf(chapters, library, shaper, images),
+    player: (chapters, library, images, assets) =>
+      playerOf(chapters, library, shaper, images, assets),
     evaluate: (scene, library, options) =>
       evaluateScene(scene, library, shaper, options),
   };
@@ -184,6 +185,17 @@ export async function runCall<M extends keyof EngineCalls>(
   }
 }
 
+/** What a job's drawing draws from beyond its scene: pictures and assets. */
+function drawsFrom(job: {
+  readonly images?: ImageTable;
+  readonly assets?: AssetTable;
+}): { images?: ImageTable; assets?: AssetTable } {
+  return {
+    ...(job.images === undefined ? {} : { images: job.images }),
+    ...(job.assets === undefined ? {} : { assets: job.assets }),
+  };
+}
+
 /** A warnings job's work, wherever it runs. */
 export async function runWarnings(
   job: WarningsJob,
@@ -192,7 +204,15 @@ export async function runWarnings(
 ): Promise<string[][]> {
   const out: string[][] = [];
   for (const s of job.states) {
-    out.push(await warningsAt(s.scene, library(s.library), shaper, job.images));
+    out.push(
+      await warningsAt(
+        s.scene,
+        library(s.library),
+        shaper,
+        job.images,
+        job.assets,
+      ),
+    );
   }
   return out;
 }
@@ -209,7 +229,7 @@ export async function runDiffers(
   library: (version: number) => Library,
   shaper: Shaper,
 ): Promise<number> {
-  const options = job.images === undefined ? {} : { images: job.images };
+  const options = drawsFrom(job);
   const frame = (scene: Scene, version: number): Promise<Frame> =>
     settle(scene, library(version), shaper, options);
   const drawn = async (scene: Scene, version: number): Promise<string> =>
@@ -362,7 +382,7 @@ export async function runNearest(
     job.scene,
     library(job.library),
     shaper,
-    job.images === undefined ? {} : { images: job.images },
+    drawsFrom(job),
   );
   const found = nearestAlong(job.scene, frame, job.param, job.name);
   return typeof found === "string" ? { error: found } : found;
@@ -375,12 +395,7 @@ export async function runPicks(
   shaper: Shaper,
 ): Promise<Picks> {
   const lib = library(job.library);
-  const frame = await settle(
-    job.scene,
-    lib,
-    shaper,
-    job.images === undefined ? {} : { images: job.images },
-  );
+  const frame = await settle(job.scene, lib, shaper, drawsFrom(job));
   return picksIn(job.scene, frame, lib, job.nodes);
 }
 
@@ -403,7 +418,7 @@ export async function runReadout(
       job.scene,
       library(job.library.version),
       shaper,
-      job.images === undefined ? {} : { images: job.images },
+      drawsFrom(job),
     );
   } catch {
     frame = undefined;
@@ -421,7 +436,7 @@ export async function runReadout(
                 job.against.scene,
                 library(job.against.library.version),
                 shaper,
-                job.images === undefined ? {} : { images: job.images },
+                drawsFrom(job),
               );
             } catch {
               return undefined;
@@ -454,7 +469,7 @@ export async function runValidate(
   const { folded } = job;
   const checked = await validateStates(folded, lib, shaper, {
     ...(job.inMotion === undefined ? {} : { inMotion: job.inMotion }),
-    ...(job.images === undefined ? {} : { images: job.images }),
+    ...drawsFrom(job),
     ...(job.audience === undefined ? {} : { audience: job.audience }),
   });
   return {
@@ -482,11 +497,17 @@ export async function runDraw(
     if ("state" in tile) {
       frame = await settle(tile.state, library(tile.library), shaper, {
         params: tile.params ?? {},
-        ...(job.images === undefined ? {} : { images: job.images }),
+        ...drawsFrom(job),
       });
       label = tile.label ?? "";
     } else {
-      player ??= playerOf(job.chapters ?? [], library, shaper, job.images);
+      player ??= playerOf(
+        job.chapters ?? [],
+        library,
+        shaper,
+        job.images,
+        job.assets,
+      );
       const p = player;
       const t =
         "share" in tile
@@ -567,9 +588,11 @@ export function playerOf(
   library: (version: number) => Library,
   shaper: Shaper,
   images: ImageTable = {},
+  assets: AssetTable = {},
 ): Player {
   const player = new Player(shaper);
   player.images = images;
+  player.assets = assets;
   for (const c of chapters) {
     player.push({
       id: c.id,

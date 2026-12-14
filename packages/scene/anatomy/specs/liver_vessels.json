@@ -1,6 +1,8 @@
 {
   "title": "Inside the liver: its vessels and bile ducts, from the front",
   "view": "front",
+  "regions": ["abdomen"],
+  "systems": ["digestive"],
   "clip": {
     "elements": [
       "FJ1883",
@@ -65,35 +67,22 @@
       "key": "anterior_inferior_segmental_tributary_of_middle_hepatic_vein",
       "name": "Anterior inferior segmental tributary of middle hepatic vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3083",
-        "FJ3086"
-      ],
-      "fma": [
-        "FMA15800"
-      ]
+      "elements": ["FJ3083", "FJ3086"],
+      "fma": ["FMA15800"]
     },
     {
       "key": "common_hepatic_duct",
       "name": "Common hepatic duct",
       "system": "bile",
-      "elements": [
-        "FJ3079"
-      ],
-      "fma": [
-        "FMA14668"
-      ]
+      "elements": ["FJ3079"],
+      "fma": ["FMA14668"]
     },
     {
       "key": "gallbladder",
       "name": "Gallbladder",
       "system": "bile",
-      "elements": [
-        "FJ2817"
-      ],
-      "fma": [
-        "FMA7202"
-      ]
+      "elements": ["FJ2817"],
+      "fma": ["FMA7202"]
     },
     {
       "key": "left_hepatic_artery",
@@ -145,12 +134,8 @@
       "key": "left_hepatic_vein",
       "name": "Left hepatic vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ2415"
-      ],
-      "fma": [
-        "FMA14339"
-      ]
+      "elements": ["FJ2415"],
+      "fma": ["FMA14339"]
     },
     {
       "key": "left_portal_vein",
@@ -204,32 +189,15 @@
       "key": "right_hepatic_bile_ducts",
       "name": "Bile ducts of the liver's right half",
       "system": "bile",
-      "elements": [
-        "FJ3071",
-        "FJ3072",
-        "FJ3108",
-        "FJ3109",
-        "FJ3110",
-        "FJ3123"
-      ],
-      "fma": [
-        "FMA14669",
-        "FMA71867",
-        "FMA71868",
-        "FMA71869",
-        "FMA71870"
-      ]
+      "elements": ["FJ3071", "FJ3072", "FJ3108", "FJ3109", "FJ3110", "FJ3123"],
+      "fma": ["FMA14669", "FMA71867", "FMA71868", "FMA71869", "FMA71870"]
     },
     {
       "key": "right_hepatic_vein",
       "name": "Right hepatic vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ2416"
-      ],
-      "fma": [
-        "FMA14338"
-      ]
+      "elements": ["FJ2416"],
+      "fma": ["FMA14338"]
     },
     {
       "key": "right_portal_vein",
@@ -255,6 +223,13 @@
         "FMA82695",
         "FMA82706"
       ]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

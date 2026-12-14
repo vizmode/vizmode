@@ -25,5 +25,14 @@
       "system": "bone",
       "concepts": ["right hip bone"]
     }
+  ],
+  "regions": ["pelvis"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
   ]
 }

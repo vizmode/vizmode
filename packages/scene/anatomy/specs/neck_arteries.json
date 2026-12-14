@@ -1,6 +1,8 @@
 {
   "title": "The arteries of the neck and head, from the right",
   "view": "right",
+  "regions": ["neck", "head"],
+  "systems": ["cardiovascular"],
   "clip": {
     "elements": [
       "FJ1654",
@@ -101,16 +103,8 @@
       "key": "basilar_artery",
       "name": "Basilar artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1656",
-        "FJ1656M",
-        "FJ1672",
-        "FJ1844"
-      ],
-      "fma": [
-        "FMA50542",
-        "FMA50544"
-      ]
+      "elements": ["FJ1656", "FJ1656M", "FJ1672", "FJ1844"],
+      "fma": ["FMA50542", "FMA50544"]
     },
     {
       "key": "right_anterior_cerebral_artery",
@@ -143,29 +137,15 @@
       "key": "right_deep_cervical_artery",
       "name": "Right deep cervical artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2278"
-      ],
-      "fma": [
-        "FMA10660"
-      ]
+      "elements": ["FJ2278"],
+      "fma": ["FMA10660"]
     },
     {
       "key": "right_internal_carotid_artery",
       "name": "Right internal carotid artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1658",
-        "FJ1674",
-        "FJ1682",
-        "FJ1695"
-      ],
-      "fma": [
-        "FMA3949",
-        "FMA49869",
-        "FMA50088",
-        "FMA50146"
-      ]
+      "elements": ["FJ1658", "FJ1674", "FJ1682", "FJ1695"],
+      "fma": ["FMA3949", "FMA49869", "FMA50088", "FMA50146"]
     },
     {
       "key": "right_middle_cerebral_artery",
@@ -258,22 +238,13 @@
         "FJ1711",
         "FJ1715"
       ],
-      "fma": [
-        "FMA50519"
-      ]
+      "fma": ["FMA50519"]
     },
     {
       "key": "right_superior_cerebellar_artery",
       "name": "Right superior cerebellar artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1683",
-        "FJ1684",
-        "FJ1688",
-        "FJ1689",
-        "FJ1726",
-        "FJ1728"
-      ],
+      "elements": ["FJ1683", "FJ1684", "FJ1688", "FJ1689", "FJ1726", "FJ1728"],
       "fma": [
         "FMA50566",
         "FMA50568",
@@ -287,14 +258,8 @@
       "key": "right_vertebral_artery",
       "name": "Right vertebral artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1657",
-        "FJ1725"
-      ],
-      "fma": [
-        "FMA3958",
-        "FMA50532"
-      ]
+      "elements": ["FJ1657", "FJ1725"],
+      "fma": ["FMA3958", "FMA50532"]
     },
     {
       "key": "skeleton",
@@ -340,9 +305,14 @@
         "FJ3394",
         "FJ3395"
       ],
-      "fma": [
-        "FMA23881"
-      ]
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

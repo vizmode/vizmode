@@ -1,42 +1,37 @@
 {
   "title": "Inside the kidney: cortex, medulla and papillae, cut open from the front",
   "view": "front",
+  "regions": ["abdomen"],
+  "systems": ["urinary"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ],
   "glb": "hra-kidney-male-left/3d-vh-m-kidney-l.glb",
   "clip": {
-    "parts": [
-      "capsule"
-    ],
+    "parts": ["capsule"],
     "margin": 6
   },
   "cut": {
-    "parts": [
-      "cortex",
-      "pyramids",
-      "papillae",
-      "hilum"
-    ],
+    "parts": ["cortex", "pyramids", "papillae", "hilum"],
     "at": 0.5,
-    "drop": [
-      "capsule"
-    ]
+    "drop": ["capsule"]
   },
   "parts": [
     {
       "key": "capsule",
       "name": "Renal capsule",
       "system": "kidney",
-      "nodes": [
-        "VH_M_kidney_capsule_L"
-      ]
+      "nodes": ["VH_M_kidney_capsule_L"]
     },
     {
       "key": "cortex",
       "name": "Cortex",
       "system": "kidney",
-      "nodes": [
-        "VH_M_outer_cortex_of_kidney_L",
-        "VH_M_renal_column_L"
-      ]
+      "nodes": ["VH_M_outer_cortex_of_kidney_L", "VH_M_renal_column_L"]
     },
     {
       "key": "pyramids",
@@ -74,9 +69,7 @@
       "key": "hilum",
       "name": "Renal sinus, where vessels and the ureter enter",
       "system": "fat",
-      "nodes": [
-        "VH_M_hilum_of_kidney_L"
-      ]
+      "nodes": ["VH_M_hilum_of_kidney_L"]
     }
   ]
 }

@@ -1,10 +1,10 @@
 {
   "title": "The diaphragm and what passes through it, from the front",
   "view": "front",
+  "regions": ["thorax", "abdomen"],
+  "systems": ["respiratory", "digestive", "cardiovascular"],
   "clip": {
-    "elements": [
-      "FJ3131"
-    ],
+    "elements": ["FJ3131"],
     "margin": 30
   },
   "parts": [
@@ -12,68 +12,43 @@
       "key": "abdominal_aorta",
       "name": "Abdominal aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ1932"
-      ],
-      "fma": [
-        "FMA3789"
-      ]
+      "elements": ["FJ1932"],
+      "fma": ["FMA3789"]
     },
     {
       "key": "descending_thoracic_aorta",
       "name": "Descending thoracic aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ1931"
-      ],
-      "fma": [
-        "FMA87217"
-      ]
+      "elements": ["FJ1931"],
+      "fma": ["FMA87217"]
     },
     {
       "key": "diaphragm",
       "name": "Diaphragm",
       "system": "muscle",
-      "elements": [
-        "FJ3131"
-      ],
-      "fma": [
-        "FMA13295"
-      ]
+      "elements": ["FJ3131"],
+      "fma": ["FMA13295"]
     },
     {
       "key": "esophagus",
       "name": "Esophagus",
       "system": "gut",
-      "elements": [
-        "FJ2563"
-      ],
-      "fma": [
-        "FMA7131"
-      ]
+      "elements": ["FJ2563"],
+      "fma": ["FMA7131"]
     },
     {
       "key": "inferior_vena_cava",
       "name": "Inferior vena cava",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3441",
-        "FJ3659"
-      ],
-      "fma": [
-        "FMA10951"
-      ]
+      "elements": ["FJ3441", "FJ3659"],
+      "fma": ["FMA10951"]
     },
     {
       "key": "stomach",
       "name": "Stomach",
       "system": "gut",
-      "elements": [
-        "FJ2564"
-      ],
-      "fma": [
-        "FMA7148"
-      ]
+      "elements": ["FJ2564"],
+      "fma": ["FMA7148"]
     },
     {
       "key": "skeleton",
@@ -171,9 +146,14 @@
         "FJ3348",
         "FJ3393"
       ],
-      "fma": [
-        "FMA23881"
-      ]
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

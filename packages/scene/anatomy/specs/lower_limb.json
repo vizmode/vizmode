@@ -227,5 +227,14 @@
       "system": "bone",
       "concepts": ["sesamoid bone of {side} foot"]
     }
+  ],
+  "regions": ["lower limb", "pelvis"],
+  "systems": ["skeletal"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
   ]
 }

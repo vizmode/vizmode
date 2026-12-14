@@ -11,7 +11,6 @@ import {
   wholeOf,
 } from "../scripts/systems.ts";
 import type { Figure } from "../src/atlas.ts";
-import { FIGURES } from "../src/atlas.ts";
 
 const DIR = new URL("../anatomy/figures/", import.meta.url);
 
@@ -123,29 +122,30 @@ void suite("the organ systems' figures", () => {
     );
   });
 
-  void test("every figure is registered, its parts keyed and named, each with its FMA concepts", () => {
+  void test("every figure is an asset filed for search, its parts keyed and named, each with its FMA concepts", () => {
     for (const def of DEFS) {
-      assert.ok(def.name in FIGURES, `${def.name} is not in the index`);
       const f = read(def.name);
-      assert.equal(f.source, "bodyparts3d");
-      for (const side of f.left === undefined ? [f] : [f, f.left]) {
-        const keys = side.parts.map((p) => p.key);
-        assert.equal(
-          new Set(keys).size,
-          keys.length,
-          `${def.name}: a key twice`,
+      assert.equal(f.name, def.name);
+      assert.equal(f.sources[0]!.id, "bodyparts3d");
+      assert.ok((f.regions ?? []).length > 0, `${def.name} has no region`);
+      assert.ok((f.systems ?? []).length > 0, `${def.name} has no system`);
+      const keys = f.parts.map((p) => p.key);
+      assert.equal(new Set(keys).size, keys.length, `${def.name}: a key twice`);
+      for (const p of f.parts) {
+        assert.match(p.key, /^[a-z0-9_]+$/, `${def.name}.${p.key}`);
+        assert.match(p.name, /^[A-Z]/, `${def.name}.${p.key}`);
+        assert.ok(
+          (p.terms?.fma ?? []).length > 0,
+          `${def.name}.${p.key} has no concept`,
         );
-        for (const p of side.parts) {
-          assert.match(p.key, /^[a-z0-9_]+$/, `${def.name}.${p.key}`);
-          assert.match(p.name, /^[A-Z]/, `${def.name}.${p.key}`);
-          assert.ok(p.fma.length > 0, `${def.name}.${p.key} has no concept`);
-        }
       }
-      if (f.left !== undefined) {
+      for (const d of f.body.left === undefined
+        ? [f.body]
+        : [f.body, f.body.left]) {
         assert.deepEqual(
-          f.left.parts.map((p) => p.key),
-          f.parts.map((p) => p.key),
-          `${def.name}: the sides' keys differ`,
+          d.parts.map((p) => p.key).sort(),
+          [...keys].sort(),
+          `${def.name}: a drawing's keys differ from its head's`,
         );
       }
     }

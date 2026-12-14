@@ -31,7 +31,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FigureSpec, PartSpec, View } from "./anatomy.ts";
-import { drawFigure, unseen, writeIndex } from "./anatomy.ts";
+import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
 
 type Side = "right" | "left";
 
@@ -954,6 +954,24 @@ function lookedUp(bone: Bone): boolean {
 }
 
 /** A figure's spec: its bones, cartilage, teeth and joint, from the trees. */
+/**
+ * A spec made again keeps what the generator does not know of a figure
+ * from the one already there: the regions and systems it is filed under
+ * for search, and who checked it, when and how.
+ */
+function withFacts(spec: FigureSpec, file: string): FigureSpec {
+  if (!fs.existsSync(file)) {
+    return spec;
+  }
+  const had = JSON.parse(fs.readFileSync(file, "utf8")) as FigureSpec;
+  return {
+    ...spec,
+    ...(had.regions === undefined ? {} : { regions: had.regions }),
+    ...(had.systems === undefined ? {} : { systems: had.systems }),
+    ...(had.checked === undefined ? {} : { checked: had.checked }),
+  };
+}
+
 export function specOf(
   def: FigureDef,
   lists: Lists,
@@ -1316,8 +1334,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (only.length > 0 && !only.includes(def.name)) {
       continue;
     }
-    let spec = specOf(def, lists, bones);
     const file = path.join(ROOT, "specs", `${def.name}.json`);
+    let spec = withFacts(specOf(def, lists, bones), file);
     if (drawing >= 0) {
       const figure = drawFigure(def.name, spec, data);
       // A part that shows nowhere is left out of the spec: hidden behind
@@ -1329,20 +1347,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           parts: spec.parts.filter((p) => !hidden.includes(p.key)),
         };
       }
-      fs.writeFileSync(
-        path.join(ROOT, "figures", `${def.name}.json`),
-        `${JSON.stringify(figure)}\n`,
-      );
-      const bytes = fs.statSync(
-        path.join(ROOT, "figures", `${def.name}.json`),
-      ).size;
+      const bytes = writeFigure(def.name, figure, spec).text.length;
       console.log(
         `${def.name}: ${figure.parts.length} parts, ${figure.width}×${figure.height}, ${Math.round(bytes / 1024)} KB${hidden.length > 0 ? `; hidden: ${hidden.join(", ")}` : ""}`,
       );
     }
     fs.writeFileSync(file, `${JSON.stringify(spec, null, 2)}\n`);
-  }
-  if (drawing >= 0) {
-    writeIndex();
   }
 }

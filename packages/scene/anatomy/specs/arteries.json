@@ -1,6 +1,16 @@
 {
   "title": "The body's arteries, from the front",
   "view": "front",
+  "regions": [
+    "head",
+    "neck",
+    "thorax",
+    "abdomen",
+    "pelvis",
+    "upper limb",
+    "lower limb"
+  ],
+  "systems": ["cardiovascular"],
   "height": 2600,
   "clip": {
     "elements": [
@@ -457,61 +467,36 @@
       "key": "abdominal_aorta",
       "name": "Abdominal aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ1932"
-      ],
-      "fma": [
-        "FMA3789"
-      ]
+      "elements": ["FJ1932"],
+      "fma": ["FMA3789"]
     },
     {
       "key": "aortic_arch",
       "name": "Aortic arch",
       "system": "oxygenated",
-      "elements": [
-        "FJ3411"
-      ],
-      "fma": [
-        "FMA3768"
-      ]
+      "elements": ["FJ3411"],
+      "fma": ["FMA3768"]
     },
     {
       "key": "ascending_aorta",
       "name": "Ascending aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ3413"
-      ],
-      "fma": [
-        "FMA3736"
-      ]
+      "elements": ["FJ3413"],
+      "fma": ["FMA3736"]
     },
     {
       "key": "brachiocephalic_artery",
       "name": "Brachiocephalic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3417"
-      ],
-      "fma": [
-        "FMA3932"
-      ]
+      "elements": ["FJ3417"],
+      "fma": ["FMA3932"]
     },
     {
       "key": "celiac_trunk",
       "name": "Celiac trunk",
       "system": "oxygenated",
-      "elements": [
-        "FJ1846",
-        "FJ2013",
-        "FJ3421",
-        "FJ3499"
-      ],
-      "fma": [
-        "FMA50737",
-        "FMA14768",
-        "FMA14812"
-      ]
+      "elements": ["FJ1846", "FJ2013", "FJ3421", "FJ3499"],
+      "fma": ["FMA50737", "FMA14768", "FMA14812"]
     },
     {
       "key": "common_hepatic_artery",
@@ -540,58 +525,35 @@
       "key": "descending_aorta",
       "name": "Descending aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ3427"
-      ],
-      "fma": [
-        "FMA3784"
-      ]
+      "elements": ["FJ3427"],
+      "fma": ["FMA3784"]
     },
     {
       "key": "descending_branch_of_left_lateral_circumflex_femoral_artery",
       "name": "Descending branch of left lateral circumflex femoral artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2063"
-      ],
-      "fma": [
-        "FMA21423"
-      ]
+      "elements": ["FJ2063"],
+      "fma": ["FMA21423"]
     },
     {
       "key": "descending_branch_of_right_lateral_circumflex_femoral_artery",
       "name": "Descending branch of right lateral circumflex femoral artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2057"
-      ],
-      "fma": [
-        "FMA21422"
-      ]
+      "elements": ["FJ2057"],
+      "fma": ["FMA21422"]
     },
     {
       "key": "descending_thoracic_aorta",
       "name": "Descending thoracic aorta",
       "system": "oxygenated",
-      "elements": [
-        "FJ1931"
-      ],
-      "fma": [
-        "FMA87217"
-      ]
+      "elements": ["FJ1931"],
+      "fma": ["FMA87217"]
     },
     {
       "key": "ileocolic_artery",
       "name": "Ileocolic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2034",
-        "FJ3406",
-        "FJ3410",
-        "FJ3414",
-        "FJ3439",
-        "FJ3553"
-      ],
+      "elements": ["FJ2034", "FJ3406", "FJ3410", "FJ3414", "FJ3439", "FJ3553"],
       "fma": [
         "FMA14815",
         "FMA14816",
@@ -605,188 +567,106 @@
       "key": "inferior_mesenteric_artery",
       "name": "Inferior mesenteric artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3442",
-        "FJ3534",
-        "FJ3656"
-      ],
-      "fma": [
-        "FMA14750",
-        "FMA14831",
-        "FMA14832"
-      ]
+      "elements": ["FJ3442", "FJ3534", "FJ3656"],
+      "fma": ["FMA14750", "FMA14831", "FMA14832"]
     },
     {
       "key": "left_anterior_interosseous_artery",
       "name": "Left anterior interosseous artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2214"
-      ],
-      "fma": [
-        "FMA22813"
-      ]
+      "elements": ["FJ2214"],
+      "fma": ["FMA22813"]
     },
     {
       "key": "left_anterior_tibial_artery",
       "name": "Left anterior tibial artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2065",
-        "FJ2067",
-        "FJ2072",
-        "FJ2073",
-        "FJ2081"
-      ],
-      "fma": [
-        "FMA43897",
-        "FMA43917",
-        "FMA44660",
-        "FMA69491",
-        "FMA69495"
-      ]
+      "elements": ["FJ2065", "FJ2067", "FJ2072", "FJ2073", "FJ2081"],
+      "fma": ["FMA43897", "FMA43917", "FMA44660", "FMA69491", "FMA69495"]
     },
     {
       "key": "left_anterior_tibial_recurrent_artery",
       "name": "Left anterior tibial recurrent artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2066"
-      ],
-      "fma": [
-        "FMA43908"
-      ]
+      "elements": ["FJ2066"],
+      "fma": ["FMA43908"]
     },
     {
       "key": "left_axillary_artery",
       "name": "Left axillary artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2216"
-      ],
-      "fma": [
-        "FMA22656"
-      ]
+      "elements": ["FJ2216"],
+      "fma": ["FMA22656"]
     },
     {
       "key": "left_brachial_artery",
       "name": "Left brachial artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2219"
-      ],
-      "fma": [
-        "FMA22692"
-      ]
+      "elements": ["FJ2219"],
+      "fma": ["FMA22692"]
     },
     {
       "key": "left_colic_artery",
       "name": "Left colic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3399",
-        "FJ3428",
-        "FJ3494"
-      ],
-      "fma": [
-        "FMA14826",
-        "FMA14828",
-        "FMA14829"
-      ]
+      "elements": ["FJ3399", "FJ3428", "FJ3494"],
+      "fma": ["FMA14826", "FMA14828", "FMA14829"]
     },
     {
       "key": "left_common_carotid_artery",
       "name": "Left common carotid artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3483"
-      ],
-      "fma": [
-        "FMA4058"
-      ]
+      "elements": ["FJ3483"],
+      "fma": ["FMA4058"]
     },
     {
       "key": "left_common_iliac_artery",
       "name": "Left common iliac artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3464"
-      ],
-      "fma": [
-        "FMA14766"
-      ]
+      "elements": ["FJ3464"],
+      "fma": ["FMA14766"]
     },
     {
       "key": "left_deep_brachial_artery",
       "name": "Left deep brachial artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2225",
-        "FJ2261",
-        "FJ2331"
-      ],
-      "fma": [
-        "FMA22697",
-        "FMA23125",
-        "FMA23127"
-      ]
+      "elements": ["FJ2225", "FJ2261", "FJ2331"],
+      "fma": ["FMA22697", "FMA23125", "FMA23127"]
     },
     {
       "key": "left_descending_genicular_artery",
       "name": "Left descending genicular artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2069"
-      ],
-      "fma": [
-        "FMA22508"
-      ]
+      "elements": ["FJ2069"],
+      "fma": ["FMA22508"]
     },
     {
       "key": "left_dorsal_scapular_artery",
       "name": "Left dorsal scapular artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2232"
-      ],
-      "fma": [
-        "FMA10552"
-      ]
+      "elements": ["FJ2232"],
+      "fma": ["FMA10552"]
     },
     {
       "key": "left_external_iliac_artery",
       "name": "Left external iliac artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3466"
-      ],
-      "fma": [
-        "FMA18807"
-      ]
+      "elements": ["FJ3466"],
+      "fma": ["FMA18807"]
     },
     {
       "key": "left_femoral_artery",
       "name": "Left femoral artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2074",
-        "FJ2078"
-      ],
-      "fma": [
-        "FMA70250",
-        "FMA20802"
-      ]
+      "elements": ["FJ2074", "FJ2078"],
+      "fma": ["FMA70250", "FMA20802"]
     },
     {
       "key": "left_inferior_epigastric_artery",
       "name": "Left inferior epigastric artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3511"
-      ],
-      "fma": [
-        "FMA20689"
-      ]
+      "elements": ["FJ3511"],
+      "fma": ["FMA20689"]
     },
     {
       "key": "left_inferior_phrenic_artery",
@@ -801,9 +681,7 @@
         "FJ3519",
         "FJ3520"
       ],
-      "fma": [
-        "FMA14747"
-      ]
+      "fma": ["FMA14747"]
     },
     {
       "key": "left_internal_carotid_artery",
@@ -897,59 +775,36 @@
       "key": "left_internal_iliac_artery",
       "name": "Left internal iliac artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3468",
-        "FJ3496",
-        "FJ3497"
-      ],
-      "fma": [
-        "FMA18810",
-        "FMA20819"
-      ]
+      "elements": ["FJ3468", "FJ3496", "FJ3497"],
+      "fma": ["FMA18810", "FMA20819"]
     },
     {
       "key": "left_internal_thoracic_artery",
       "name": "Left internal thoracic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1972"
-      ],
-      "fma": [
-        "FMA4068"
-      ]
+      "elements": ["FJ1972"],
+      "fma": ["FMA4068"]
     },
     {
       "key": "left_lateral_thoracic_artery",
       "name": "Left lateral thoracic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1976"
-      ],
-      "fma": [
-        "FMA22676"
-      ]
+      "elements": ["FJ1976"],
+      "fma": ["FMA22676"]
     },
     {
       "key": "left_musculophrenic_artery",
       "name": "Left musculophrenic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1979"
-      ],
-      "fma": [
-        "FMA4077"
-      ]
+      "elements": ["FJ1979"],
+      "fma": ["FMA4077"]
     },
     {
       "key": "left_popliteal_artery",
       "name": "Left popliteal artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2086"
-      ],
-      "fma": [
-        "FMA77381"
-      ]
+      "elements": ["FJ2086"],
+      "fma": ["FMA77381"]
     },
     {
       "key": "left_posterior_tibial_artery",
@@ -987,13 +842,7 @@
         "FJ2338",
         "FJ2339"
       ],
-      "fma": [
-        "FMA22734",
-        "FMA22766",
-        "FMA22773",
-        "FMA22778",
-        "FMA22907"
-      ]
+      "fma": ["FMA22734", "FMA22766", "FMA22773", "FMA22778", "FMA22907"]
     },
     {
       "key": "left_renal_artery",
@@ -1076,12 +925,8 @@
       "key": "left_superficial_epigastric_artery",
       "name": "Left superficial epigastric artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3529"
-      ],
-      "fma": [
-        "FMA20736"
-      ]
+      "elements": ["FJ3529"],
+      "fma": ["FMA20736"]
     },
     {
       "key": "left_superficial_palmar_arterial_arch",
@@ -1113,54 +958,28 @@
       "key": "left_superior_epigastric_artery",
       "name": "Left superior epigastric artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1971"
-      ],
-      "fma": [
-        "FMA4083"
-      ]
+      "elements": ["FJ1971"],
+      "fma": ["FMA4083"]
     },
     {
       "key": "left_testicular_artery",
       "name": "Left testicular artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3532"
-      ],
-      "fma": [
-        "FMA14760"
-      ]
+      "elements": ["FJ3532"],
+      "fma": ["FMA14760"]
     },
     {
       "key": "left_thoraco_acromial_artery",
       "name": "Left thoraco-acromial artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2211",
-        "FJ2230",
-        "FJ2252",
-        "FJ2330"
-      ],
-      "fma": [
-        "FMA22673",
-        "FMA23064",
-        "FMA23069",
-        "FMA23073",
-        "FMA66564"
-      ]
+      "elements": ["FJ2211", "FJ2230", "FJ2252", "FJ2330"],
+      "fma": ["FMA22673", "FMA23064", "FMA23069", "FMA23073", "FMA66564"]
     },
     {
       "key": "left_ulnar_artery",
       "name": "Left ulnar artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2223",
-        "FJ2236",
-        "FJ2241",
-        "FJ2245",
-        "FJ2258",
-        "FJ2259"
-      ],
+      "elements": ["FJ2223", "FJ2236", "FJ2241", "FJ2245", "FJ2258", "FJ2259"],
       "fma": [
         "FMA22798",
         "FMA22802",
@@ -1191,195 +1010,112 @@
         "FJ1715M",
         "FJ1725M"
       ],
-      "fma": [
-        "FMA4066",
-        "FMA50520",
-        "FMA50533"
-      ]
+      "fma": ["FMA4066", "FMA50520", "FMA50533"]
     },
     {
       "key": "lumbar_artery",
       "name": "Lumbar artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3632",
-        "FJ3636"
-      ],
-      "fma": [
-        "FMA14735"
-      ]
+      "elements": ["FJ3632", "FJ3636"],
+      "fma": ["FMA14735"]
     },
     {
       "key": "right_anterior_interosseous_artery",
       "name": "Right anterior interosseous artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2266"
-      ],
-      "fma": [
-        "FMA22812"
-      ]
+      "elements": ["FJ2266"],
+      "fma": ["FMA22812"]
     },
     {
       "key": "right_anterior_tibial_artery",
       "name": "Right anterior tibial artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2055",
-        "FJ2130",
-        "FJ2133",
-        "FJ2141",
-        "FJ2163"
-      ],
-      "fma": [
-        "FMA43896",
-        "FMA43916",
-        "FMA44660",
-        "FMA69490",
-        "FMA69494"
-      ]
+      "elements": ["FJ2055", "FJ2130", "FJ2133", "FJ2141", "FJ2163"],
+      "fma": ["FMA43896", "FMA43916", "FMA44660", "FMA69490", "FMA69494"]
     },
     {
       "key": "right_anterior_tibial_recurrent_artery",
       "name": "Right anterior tibial recurrent artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2131"
-      ],
-      "fma": [
-        "FMA43907"
-      ]
+      "elements": ["FJ2131"],
+      "fma": ["FMA43907"]
     },
     {
       "key": "right_axillary_artery",
       "name": "Right axillary artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2268"
-      ],
-      "fma": [
-        "FMA22655"
-      ]
+      "elements": ["FJ2268"],
+      "fma": ["FMA22655"]
     },
     {
       "key": "right_brachial_artery",
       "name": "Right brachial artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2267",
-        "FJ2271",
-        "FJ2373"
-      ],
-      "fma": [
-        "FMA22691",
-        "FMA22707",
-        "FMA22712"
-      ]
+      "elements": ["FJ2267", "FJ2271", "FJ2373"],
+      "fma": ["FMA22691", "FMA22707", "FMA22712"]
     },
     {
       "key": "right_colic_artery",
       "name": "Right colic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3590"
-      ],
-      "fma": [
-        "FMA14811"
-      ]
+      "elements": ["FJ3590"],
+      "fma": ["FMA14811"]
     },
     {
       "key": "right_common_carotid_artery",
       "name": "Right common carotid artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3564"
-      ],
-      "fma": [
-        "FMA3941"
-      ]
+      "elements": ["FJ3564"],
+      "fma": ["FMA3941"]
     },
     {
       "key": "right_common_iliac_artery",
       "name": "Right common iliac artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3565"
-      ],
-      "fma": [
-        "FMA14765"
-      ]
+      "elements": ["FJ3565"],
+      "fma": ["FMA14765"]
     },
     {
       "key": "right_deep_brachial_artery",
       "name": "Right deep brachial artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2262",
-        "FJ2277",
-        "FJ2362"
-      ],
-      "fma": [
-        "FMA22696",
-        "FMA23124",
-        "FMA23126"
-      ]
+      "elements": ["FJ2262", "FJ2277", "FJ2362"],
+      "fma": ["FMA22696", "FMA23124", "FMA23126"]
     },
     {
       "key": "right_descending_genicular_artery",
       "name": "Right descending genicular artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2137"
-      ],
-      "fma": [
-        "FMA22507"
-      ]
+      "elements": ["FJ2137"],
+      "fma": ["FMA22507"]
     },
     {
       "key": "right_dorsal_scapular_artery",
       "name": "Right dorsal scapular artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2284"
-      ],
-      "fma": [
-        "FMA4057"
-      ]
+      "elements": ["FJ2284"],
+      "fma": ["FMA4057"]
     },
     {
       "key": "right_external_iliac_artery",
       "name": "Right external iliac artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3567"
-      ],
-      "fma": [
-        "FMA18806"
-      ]
+      "elements": ["FJ3567"],
+      "fma": ["FMA18806"]
     },
     {
       "key": "right_femoral_artery",
       "name": "Right femoral artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2143",
-        "FJ2158"
-      ],
-      "fma": [
-        "FMA70249",
-        "FMA20801"
-      ]
+      "elements": ["FJ2143", "FJ2158"],
+      "fma": ["FMA70249", "FMA20801"]
     },
     {
       "key": "right_inferior_epigastric_artery",
       "name": "Right inferior epigastric artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3604"
-      ],
-      "fma": [
-        "FMA20688"
-      ]
+      "elements": ["FJ3604"],
+      "fma": ["FMA20688"]
     },
     {
       "key": "right_inferior_phrenic_artery",
@@ -1395,9 +1131,7 @@
         "FJ3625",
         "FJ3626"
       ],
-      "fma": [
-        "FMA14746"
-      ]
+      "fma": ["FMA14746"]
     },
     {
       "key": "right_internal_carotid_artery",
@@ -1438,37 +1172,22 @@
       "key": "right_internal_iliac_artery",
       "name": "Right internal iliac artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3569",
-        "FJ3592",
-        "FJ3593"
-      ],
-      "fma": [
-        "FMA18809",
-        "FMA20818"
-      ]
+      "elements": ["FJ3569", "FJ3592", "FJ3593"],
+      "fma": ["FMA18809", "FMA20818"]
     },
     {
       "key": "right_internal_thoracic_artery",
       "name": "Right internal thoracic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1937"
-      ],
-      "fma": [
-        "FMA3969"
-      ]
+      "elements": ["FJ1937"],
+      "fma": ["FMA3969"]
     },
     {
       "key": "right_lateral_thoracic_artery",
       "name": "Right lateral thoracic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1938"
-      ],
-      "fma": [
-        "FMA22675"
-      ]
+      "elements": ["FJ1938"],
+      "fma": ["FMA22675"]
     },
     {
       "key": "right_middle_cerebral_artery",
@@ -1521,23 +1240,15 @@
       "key": "right_musculophrenic_artery",
       "name": "Right musculophrenic artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1969"
-      ],
-      "fma": [
-        "FMA10692"
-      ]
+      "elements": ["FJ1969"],
+      "fma": ["FMA10692"]
     },
     {
       "key": "right_popliteal_artery",
       "name": "Right popliteal artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2170"
-      ],
-      "fma": [
-        "FMA77380"
-      ]
+      "elements": ["FJ2170"],
+      "fma": ["FMA77380"]
     },
     {
       "key": "right_posterior_tibial_artery",
@@ -1575,13 +1286,7 @@
         "FJ2371",
         "FJ2372"
       ],
-      "fma": [
-        "FMA22733",
-        "FMA22764",
-        "FMA22772",
-        "FMA22777",
-        "FMA22905"
-      ]
+      "fma": ["FMA22733", "FMA22764", "FMA22772", "FMA22777", "FMA22905"]
     },
     {
       "key": "right_renal_artery",
@@ -1660,12 +1365,8 @@
       "key": "right_superficial_epigastric_artery",
       "name": "Right superficial epigastric artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3614"
-      ],
-      "fma": [
-        "FMA20735"
-      ]
+      "elements": ["FJ3614"],
+      "fma": ["FMA20735"]
     },
     {
       "key": "right_superficial_palmar_arterial_arch",
@@ -1701,54 +1402,28 @@
       "key": "right_superior_epigastric_artery",
       "name": "Right superior epigastric artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ1936"
-      ],
-      "fma": [
-        "FMA3988"
-      ]
+      "elements": ["FJ1936"],
+      "fma": ["FMA3988"]
     },
     {
       "key": "right_testicular_artery",
       "name": "Right testicular artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3617"
-      ],
-      "fma": [
-        "FMA14759"
-      ]
+      "elements": ["FJ3617"],
+      "fma": ["FMA14759"]
     },
     {
       "key": "right_thoraco_acromial_artery",
       "name": "Right thoraco-acromial artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2263",
-        "FJ2282",
-        "FJ2304",
-        "FJ2361"
-      ],
-      "fma": [
-        "FMA22672",
-        "FMA23063",
-        "FMA23068",
-        "FMA23072",
-        "FMA66563"
-      ]
+      "elements": ["FJ2263", "FJ2282", "FJ2304", "FJ2361"],
+      "fma": ["FMA22672", "FMA23063", "FMA23068", "FMA23072", "FMA66563"]
     },
     {
       "key": "right_ulnar_artery",
       "name": "Right ulnar artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ2275",
-        "FJ2288",
-        "FJ2293",
-        "FJ2297",
-        "FJ2310",
-        "FJ2311"
-      ],
+      "elements": ["FJ2275", "FJ2288", "FJ2293", "FJ2297", "FJ2310", "FJ2311"],
       "fma": [
         "FMA22797",
         "FMA22801",
@@ -1853,12 +1528,8 @@
       "key": "sigmoid_artery",
       "name": "Sigmoid artery",
       "system": "oxygenated",
-      "elements": [
-        "FJ3638"
-      ],
-      "fma": [
-        "FMA14830"
-      ]
+      "elements": ["FJ3638"],
+      "fma": ["FMA14830"]
     },
     {
       "key": "splenic_artery",
@@ -2158,9 +1829,14 @@
         "FJ3394",
         "FJ3395"
       ],
-      "fma": [
-        "FMA23881"
-      ]
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

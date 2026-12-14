@@ -10,7 +10,7 @@
     "./fold": "./src/fold.ts",
     "./math-engine": "./src/math-engine.ts",
     "./font-files": "./src/font-files.ts",
-    "./atlas-index": "./src/atlas-index.ts"
+    "./catalog": "./src/catalog.ts"
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p test/tsconfig.json"

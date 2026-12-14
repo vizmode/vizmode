@@ -1,6 +1,8 @@
 {
-  "title": "The lungs' arteries and veins, from the front",
+  "title": "The lungs' blood vessels, their arteries and veins, from the front",
   "view": "front",
+  "regions": ["thorax"],
+  "systems": ["respiratory", "cardiovascular"],
   "clip": {
     "elements": [
       "FJ2881",
@@ -201,14 +203,8 @@
       "key": "left_inferior_pulmonary_vein",
       "name": "Left inferior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ2944",
-        "FJ2950",
-        "FJ2955"
-      ],
-      "fma": [
-        "FMA49913"
-      ]
+      "elements": ["FJ2944", "FJ2950", "FJ2955"],
+      "fma": ["FMA49913"]
     },
     {
       "key": "left_lower_lobe_arteries",
@@ -238,13 +234,7 @@
         "FJ2922",
         "FJ2923"
       ],
-      "fma": [
-        "FMA8642",
-        "FMA8644",
-        "FMA8645",
-        "FMA8646",
-        "FMA8647"
-      ]
+      "fma": ["FMA8642", "FMA8644", "FMA8645", "FMA8646", "FMA8647"]
     },
     {
       "key": "left_lower_lobe_veins",
@@ -264,34 +254,21 @@
         "FJ2959",
         "FJ2960"
       ],
-      "fma": [
-        "FMA8678",
-        "FMA9450",
-        "FMA9451"
-      ]
+      "fma": ["FMA8678", "FMA9450", "FMA9451"]
     },
     {
       "key": "left_pulmonary_artery",
       "name": "Left pulmonary artery",
       "system": "deoxygenated",
-      "elements": [
-        "FJ2924"
-      ],
-      "fma": [
-        "FMA50873"
-      ]
+      "elements": ["FJ2924"],
+      "fma": ["FMA50873"]
     },
     {
       "key": "left_superior_pulmonary_vein",
       "name": "Left superior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ2925",
-        "FJ2933"
-      ],
-      "fma": [
-        "FMA49916"
-      ]
+      "elements": ["FJ2925", "FJ2933"],
+      "fma": ["FMA49916"]
     },
     {
       "key": "left_upper_lobe_arteries",
@@ -320,13 +297,7 @@
         "FJ2917",
         "FJ2918"
       ],
-      "fma": [
-        "FMA13279",
-        "FMA8634",
-        "FMA8635",
-        "FMA8639",
-        "FMA8640"
-      ]
+      "fma": ["FMA13279", "FMA8634", "FMA8635", "FMA8639", "FMA8640"]
     },
     {
       "key": "left_upper_lobe_veins",
@@ -358,35 +329,21 @@
         "FJ2964",
         "FJ2965"
       ],
-      "fma": [
-        "FMA8667",
-        "FMA8668",
-        "FMA8669",
-        "FMA9437",
-        "FMA9438"
-      ]
+      "fma": ["FMA8667", "FMA8668", "FMA8669", "FMA9437", "FMA9438"]
     },
     {
       "key": "pulmonary_trunk",
       "name": "Pulmonary trunk",
       "system": "deoxygenated",
-      "elements": [
-        "FJ2966"
-      ],
-      "fma": [
-        "FMA8615"
-      ]
+      "elements": ["FJ2966"],
+      "fma": ["FMA8615"]
     },
     {
       "key": "right_inferior_pulmonary_vein",
       "name": "Right inferior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ3040"
-      ],
-      "fma": [
-        "FMA49911"
-      ]
+      "elements": ["FJ3040"],
+      "fma": ["FMA49911"]
     },
     {
       "key": "right_lower_lobe_arteries",
@@ -457,13 +414,7 @@
         "FJ3065",
         "FJ3066"
       ],
-      "fma": [
-        "FMA8670",
-        "FMA8673",
-        "FMA9422",
-        "FMA9425",
-        "FMA9428"
-      ]
+      "fma": ["FMA8670", "FMA8673", "FMA9422", "FMA9425", "FMA9428"]
     },
     {
       "key": "right_middle_lobe_arteries",
@@ -479,12 +430,7 @@
         "FJ2988",
         "FJ2990"
       ],
-      "fma": [
-        "FMA68690",
-        "FMA68691",
-        "FMA68693",
-        "FMA68694"
-      ]
+      "fma": ["FMA68690", "FMA68691", "FMA68693", "FMA68694"]
     },
     {
       "key": "right_middle_lobe_veins",
@@ -501,34 +447,21 @@
         "FJ3038",
         "FJ3039"
       ],
-      "fma": [
-        "FMA68944",
-        "FMA68945",
-        "FMA68982",
-        "FMA68983"
-      ]
+      "fma": ["FMA68944", "FMA68945", "FMA68982", "FMA68983"]
     },
     {
       "key": "right_pulmonary_artery",
       "name": "Right pulmonary artery",
       "system": "deoxygenated",
-      "elements": [
-        "FJ3019"
-      ],
-      "fma": [
-        "FMA50872"
-      ]
+      "elements": ["FJ3019"],
+      "fma": ["FMA50872"]
     },
     {
       "key": "right_superior_pulmonary_vein",
       "name": "Right superior pulmonary vein",
       "system": "oxygenated",
-      "elements": [
-        "FJ3020"
-      ],
-      "fma": [
-        "FMA49914"
-      ]
+      "elements": ["FJ3020"],
+      "fma": ["FMA49914"]
     },
     {
       "key": "right_upper_lobe_arteries",
@@ -600,6 +533,13 @@
         "FMA8663",
         "FMA8681"
       ]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

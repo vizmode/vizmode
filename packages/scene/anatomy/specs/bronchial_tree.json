@@ -1,6 +1,8 @@
 {
   "title": "The windpipe and the bronchi, from the front",
   "view": "front",
+  "regions": ["thorax", "neck"],
+  "systems": ["respiratory"],
   "clip": {
     "elements": [
       "FJ2440",
@@ -171,24 +173,14 @@
         "FJ2537",
         "FJ2538"
       ],
-      "fma": [
-        "FMA68228",
-        "FMA68230",
-        "FMA68231",
-        "FMA68232",
-        "FMA68233"
-      ]
+      "fma": ["FMA68228", "FMA68230", "FMA68231", "FMA68232", "FMA68233"]
     },
     {
       "key": "left_main_bronchus",
       "name": "Left main bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2450"
-      ],
-      "fma": [
-        "FMA7396"
-      ]
+      "elements": ["FJ2450"],
+      "fma": ["FMA7396"]
     },
     {
       "key": "left_upper_lobe_bronchi",
@@ -219,13 +211,7 @@
         "FJ2478",
         "FJ2540"
       ],
-      "fma": [
-        "FMA68222",
-        "FMA68223",
-        "FMA68225",
-        "FMA68226",
-        "FMA68227"
-      ]
+      "fma": ["FMA68222", "FMA68223", "FMA68225", "FMA68226", "FMA68227"]
     },
     {
       "key": "right_lower_lobe_bronchi",
@@ -257,24 +243,14 @@
         "FJ2501",
         "FJ2502"
       ],
-      "fma": [
-        "FMA68216",
-        "FMA68218",
-        "FMA68220",
-        "FMA68221",
-        "FMA68321"
-      ]
+      "fma": ["FMA68216", "FMA68218", "FMA68220", "FMA68221", "FMA68321"]
     },
     {
       "key": "right_main_bronchus",
       "name": "Right main bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2539"
-      ],
-      "fma": [
-        "FMA68418"
-      ]
+      "elements": ["FJ2539"],
+      "fma": ["FMA68418"]
     },
     {
       "key": "right_middle_lobe_bronchi",
@@ -290,10 +266,7 @@
         "FJ2507",
         "FJ2508"
       ],
-      "fma": [
-        "FMA68214",
-        "FMA68215"
-      ]
+      "fma": ["FMA68214", "FMA68215"]
     },
     {
       "key": "right_upper_lobe_bronchi",
@@ -322,22 +295,21 @@
         "FJ2525",
         "FJ2526"
       ],
-      "fma": [
-        "FMA68211",
-        "FMA68212",
-        "FMA68213"
-      ]
+      "fma": ["FMA68211", "FMA68212", "FMA68213"]
     },
     {
       "key": "trachea",
       "name": "Trachea",
       "system": "airway",
-      "elements": [
-        "FJ2541"
-      ],
-      "fma": [
-        "FMA7394"
-      ]
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

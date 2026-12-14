@@ -1,6 +1,8 @@
 {
   "title": "The bronchi of each lung segment, from the front",
   "view": "front",
+  "regions": ["thorax"],
+  "systems": ["respiratory"],
   "clip": {
     "elements": [
       "FJ2441",
@@ -112,40 +114,22 @@
       "key": "inferior_lingular_bronchus",
       "name": "Inferior lingular bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2441",
-        "FJ2475"
-      ],
-      "fma": [
-        "FMA68227"
-      ]
+      "elements": ["FJ2441", "FJ2475"],
+      "fma": ["FMA68227"]
     },
     {
       "key": "lateral_segmental_bronchus",
       "name": "Lateral segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2449",
-        "FJ2503",
-        "FJ2504",
-        "FJ2505"
-      ],
-      "fma": [
-        "FMA68215"
-      ]
+      "elements": ["FJ2449", "FJ2503", "FJ2504", "FJ2505"],
+      "fma": ["FMA68215"]
     },
     {
       "key": "left_anterior_basal_segmental_bronchus",
       "name": "Left anterior basal segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2535",
-        "FJ2536",
-        "FJ2538"
-      ],
-      "fma": [
-        "FMA68231"
-      ]
+      "elements": ["FJ2535", "FJ2536", "FJ2538"],
+      "fma": ["FMA68231"]
     },
     {
       "key": "left_anterior_segmental_bronchus",
@@ -161,91 +145,49 @@
         "FJ2473",
         "FJ2474"
       ],
-      "fma": [
-        "FMA68222"
-      ]
+      "fma": ["FMA68222"]
     },
     {
       "key": "left_apical_segmental_bronchus",
       "name": "Left apical segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2444",
-        "FJ2460",
-        "FJ2461",
-        "FJ2462",
-        "FJ2463",
-        "FJ2464"
-      ],
-      "fma": [
-        "FMA68223"
-      ]
+      "elements": ["FJ2444", "FJ2460", "FJ2461", "FJ2462", "FJ2463", "FJ2464"],
+      "fma": ["FMA68223"]
     },
     {
       "key": "left_lateral_basal_segmental_bronchus",
       "name": "Left lateral basal segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2445",
-        "FJ2532",
-        "FJ2533",
-        "FJ2534"
-      ],
-      "fma": [
-        "FMA68232"
-      ]
+      "elements": ["FJ2445", "FJ2532", "FJ2533", "FJ2534"],
+      "fma": ["FMA68232"]
     },
     {
       "key": "left_main_bronchus",
       "name": "Left main bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2450"
-      ],
-      "fma": [
-        "FMA7396"
-      ]
+      "elements": ["FJ2450"],
+      "fma": ["FMA7396"]
     },
     {
       "key": "left_medial_basal_segmental_bronchus",
       "name": "Left medial basal segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2442",
-        "FJ2537"
-      ],
-      "fma": [
-        "FMA68230"
-      ]
+      "elements": ["FJ2442", "FJ2537"],
+      "fma": ["FMA68230"]
     },
     {
       "key": "left_posterior_basal_segmental_bronchus",
       "name": "Left posterior basal segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2446",
-        "FJ2527",
-        "FJ2528",
-        "FJ2529",
-        "FJ2530",
-        "FJ2531"
-      ],
-      "fma": [
-        "FMA68233"
-      ]
+      "elements": ["FJ2446", "FJ2527", "FJ2528", "FJ2529", "FJ2530", "FJ2531"],
+      "fma": ["FMA68233"]
     },
     {
       "key": "left_posterior_segmental_bronchus",
       "name": "Left posterior segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2447",
-        "FJ2465",
-        "FJ2466"
-      ],
-      "fma": [
-        "FMA68225"
-      ]
+      "elements": ["FJ2447", "FJ2465", "FJ2466"],
+      "fma": ["FMA68225"]
     },
     {
       "key": "left_superior_segmental_bronchus",
@@ -260,36 +202,21 @@
         "FJ2484",
         "FJ2485"
       ],
-      "fma": [
-        "FMA68228"
-      ]
+      "fma": ["FMA68228"]
     },
     {
       "key": "medial_segmental_bronchus",
       "name": "Medial segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2451",
-        "FJ2506",
-        "FJ2507",
-        "FJ2508"
-      ],
-      "fma": [
-        "FMA68214"
-      ]
+      "elements": ["FJ2451", "FJ2506", "FJ2507", "FJ2508"],
+      "fma": ["FMA68214"]
     },
     {
       "key": "right_anterior_basal_segmental_bronchus",
       "name": "Right anterior basal segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2452",
-        "FJ2493",
-        "FJ2494"
-      ],
-      "fma": [
-        "FMA68321"
-      ]
+      "elements": ["FJ2452", "FJ2493", "FJ2494"],
+      "fma": ["FMA68321"]
     },
     {
       "key": "right_anterior_segmental_bronchus",
@@ -304,9 +231,7 @@
         "FJ2513",
         "FJ2514"
       ],
-      "fma": [
-        "FMA68212"
-      ]
+      "fma": ["FMA68212"]
     },
     {
       "key": "right_apical_segmental_bronchus",
@@ -322,78 +247,42 @@
         "FJ2525",
         "FJ2526"
       ],
-      "fma": [
-        "FMA68211"
-      ]
+      "fma": ["FMA68211"]
     },
     {
       "key": "right_lateral_basal_segmental_bronchus",
       "name": "Right lateral basal segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2455",
-        "FJ2490",
-        "FJ2491",
-        "FJ2492"
-      ],
-      "fma": [
-        "FMA68220"
-      ]
+      "elements": ["FJ2455", "FJ2490", "FJ2491", "FJ2492"],
+      "fma": ["FMA68220"]
     },
     {
       "key": "right_main_bronchus",
       "name": "Right main bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2539"
-      ],
-      "fma": [
-        "FMA68418"
-      ]
+      "elements": ["FJ2539"],
+      "fma": ["FMA68418"]
     },
     {
       "key": "right_medial_basal_segmental_bronchus",
       "name": "Right medial basal segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2456",
-        "FJ2488"
-      ],
-      "fma": [
-        "FMA68218"
-      ]
+      "elements": ["FJ2456", "FJ2488"],
+      "fma": ["FMA68218"]
     },
     {
       "key": "right_posterior_basal_segmental_bronchus",
       "name": "Right posterior basal segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2457",
-        "FJ2470",
-        "FJ2481",
-        "FJ2486",
-        "FJ2487",
-        "FJ2489"
-      ],
-      "fma": [
-        "FMA68221"
-      ]
+      "elements": ["FJ2457", "FJ2470", "FJ2481", "FJ2486", "FJ2487", "FJ2489"],
+      "fma": ["FMA68221"]
     },
     {
       "key": "right_posterior_segmental_bronchus",
       "name": "Right posterior segmental bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2458",
-        "FJ2515",
-        "FJ2516",
-        "FJ2517",
-        "FJ2518",
-        "FJ2519"
-      ],
-      "fma": [
-        "FMA68213"
-      ]
+      "elements": ["FJ2458", "FJ2515", "FJ2516", "FJ2517", "FJ2518", "FJ2519"],
+      "fma": ["FMA68213"]
     },
     {
       "key": "right_superior_segmental_bronchus",
@@ -410,34 +299,28 @@
         "FJ2501",
         "FJ2502"
       ],
-      "fma": [
-        "FMA68216"
-      ]
+      "fma": ["FMA68216"]
     },
     {
       "key": "superior_lingular_bronchus",
       "name": "Superior lingular bronchus",
       "system": "airway",
-      "elements": [
-        "FJ2476",
-        "FJ2477",
-        "FJ2478",
-        "FJ2540"
-      ],
-      "fma": [
-        "FMA68226"
-      ]
+      "elements": ["FJ2476", "FJ2477", "FJ2478", "FJ2540"],
+      "fma": ["FMA68226"]
     },
     {
       "key": "trachea",
       "name": "Trachea",
       "system": "airway",
-      "elements": [
-        "FJ2541"
-      ],
-      "fma": [
-        "FMA7394"
-      ]
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
     }
   ]
 }

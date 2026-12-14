@@ -1,6 +1,15 @@
 {
   "title": "Inside the heart: the four chambers",
   "view": "front",
+  "regions": ["thorax"],
+  "systems": ["cardiovascular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-13",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
   "clip": {
     "parts": ["ventricles", "left_atrium", "right_atrium"],
     "margin": 25
