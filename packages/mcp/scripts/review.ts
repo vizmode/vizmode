@@ -93,6 +93,10 @@
  *         them. --dry-run says what would change (beats, title,
  *         description, lines voiced, category, license) and writes
  *         nothing. A story not of the curated studio is refused.
+ *     pnpm --filter @vizmode/mcp review shelve <gallery id | series page> <category> (--dry-run | --yes)
+ *         a published story or series moved to another of the gallery's
+ *         shelves, at once, as its owner would move it; a series moves
+ *         each of its stories so.
  *     pnpm --filter @vizmode/mcp review assets [status] [--json]
  *     pnpm --filter @vizmode/mcp review assets backfill --yes
  *     pnpm --filter @vizmode/mcp review assets seal [--no-backfill] --yes
@@ -369,6 +373,7 @@ const USAGE = `usage: review [list] [--state in-review|held|published|declined] 
        review decline <id> [--story] [--withdrawn] --reason "…" --yes
 ${SERIES_USAGE}       review import <session> [--category <id>] [--license <id>] [--credit "…"] [--again] --yes
        review import <session> --into <gallery id> [--category <id>] [--license <id>] [--credit "…"] (--dry-run | --yes)
+       review shelve <gallery id | series page> <category> (--dry-run | --yes)
        review assets [status] [--json]
        review assets backfill --yes
        review assets seal [--no-backfill] --yes
@@ -498,6 +503,9 @@ export async function runReview(
   }
   if (command === "import") {
     return importSession(id, values, io);
+  }
+  if (command === "shelve") {
+    return shelve(id, positionals[2], values, io);
   }
   if (command === "assets") {
     return assets(id, values, io);
@@ -1554,6 +1562,63 @@ async function members(
  * `person`, never an email); with `--grant <minutes>`, minutes given by
  * hand, which never expire, as bought ones don't.
  */
+/**
+ * `review shelve <gallery id | series page> <category> (--dry-run | --yes)`:
+ * a published story or series moved to another shelf (the service's
+ * review-shelve.ts), at once: a shelf is no part of what review
+ * approves.
+ */
+async function shelve(
+  id: string | undefined,
+  category: string | undefined,
+  values: ReturnType<typeof parse>["values"],
+  io: ReviewIo,
+): Promise<number> {
+  if (id === undefined || !/^[\w-]{1,64}$/.test(id)) {
+    io.err(`a story's gallery id or a series' page id\n${USAGE}`);
+    return 2;
+  }
+  if (category === undefined) {
+    io.err(`the category to move it to\n${USAGE}`);
+    return 2;
+  }
+  const dryRun = values["dry-run"] === true;
+  if (!dryRun && values.yes !== true) {
+    io.err(
+      "moving a published story changes the gallery: add --yes, or --dry-run to see what would move\n",
+    );
+    return 2;
+  }
+  const r = await io.fetch(`${io.origin}/review/shelve`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${io.token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ id, category, dryRun }),
+  });
+  if (!r.ok) {
+    io.err(`refused (${r.status}): ${(await r.text()).trim()}\n`);
+    return 1;
+  }
+  const { moved } = (await r.json()) as {
+    moved: {
+      id: string;
+      kind: string;
+      title: string | null;
+      from: string;
+      to: string;
+      outcome: string;
+    }[];
+  };
+  for (const m of moved) {
+    io.out(
+      `${m.kind} ${m.id} "${m.title ?? "untitled"}": ${m.from} → ${m.to}: ${m.outcome}\n`,
+    );
+  }
+  return 0;
+}
+
 async function minutes(
   personId: string | undefined,
   values: ReturnType<typeof parse>["values"],

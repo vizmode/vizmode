@@ -538,16 +538,19 @@ export function profile(
 }
 
 /**
- * Indexes the published stories the gallery's index has no row for,
- * as those published before it was made; answers how many there were.
+ * Indexes the published stories the gallery's index has no row for:
+ * those published before it was made, and all of them when the
+ * categories' labels it holds have changed (PublicationSql.relabel).
+ * Answers their story ids, for the read model to be written again.
  */
-export function reindex(access: PublicationContextAccess): number {
+export function reindex(access: PublicationContextAccess): string[] {
   const { sql } = access.context;
+  PublicationSql.relabel(sql);
   const missing = PublicationSql.selectUnindexed(sql);
   for (const val of missing) {
     PublicationSql.indexSearch(sql, val);
   }
-  return missing.length;
+  return missing.map((val) => val.storyId);
 }
 
 /** An approved story's card, or null for any other id. */

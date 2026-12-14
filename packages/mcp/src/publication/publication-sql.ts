@@ -4,7 +4,7 @@
  * the gallery's pages are read from.
  */
 
-import { categoryOf } from "@vizmode/core/categories";
+import { CATEGORIES, categoryOf } from "@vizmode/core/categories";
 import type { CategoryId } from "@vizmode/core/categories";
 import { FIELD_WEIGHTS } from "@vizmode/site/search";
 import migration0001 from "../../migrations/publication/0001-initial.sql";
@@ -15,6 +15,7 @@ import migration0005 from "../../migrations/publication/0005-license.sql";
 import migration0006 from "../../migrations/publication/0006-profile.sql";
 import migration0007 from "../../migrations/publication/0007-change.sql";
 import migration0008 from "../../migrations/publication/0008-prepared.sql";
+import migration0009 from "../../migrations/publication/0009-search-labels.sql";
 import { ftsColumnQuery, ftsMatch, prepareFtsContent } from "../util/fts.ts";
 import type { Migration } from "../util/migrations.ts";
 import { first, one, rows } from "../util/sql.ts";
@@ -34,6 +35,12 @@ const publicationMigrations: readonly Migration[] = [
   { aspect: "publication", version: 6, name: "profile", sql: migration0006 },
   { aspect: "publication", version: 7, name: "change", sql: migration0007 },
   { aspect: "publication", version: 8, name: "prepared", sql: migration0008 },
+  {
+    aspect: "publication",
+    version: 9,
+    name: "search-labels",
+    sql: migration0009,
+  },
 ];
 
 const COLUMNS =
@@ -418,6 +425,33 @@ function searchText(
     ),
     prepareFtsContent(val.entry.narration.join(" ")),
   ];
+}
+
+/**
+ * The categories' labels as the index holds them (searchText), one
+ * text: when it differs from what the index was written with, the
+ * index is written again (relabel).
+ */
+const LABELS = CATEGORIES.map((c) => `${c.id} ${c.label}`).join("\n");
+
+/**
+ * Empties the index if it was written with other labels than today's,
+ * and records today's, so that every published story is indexed again
+ * (selectUnindexed).
+ */
+function relabel(sql: SqlStorage): void {
+  const had = rows<{ labels: string }>(
+    sql,
+    "SELECT labels FROM PublicationSearchLabels WHERE only = 1",
+  )[0]?.labels;
+  if (had === LABELS) {
+    return;
+  }
+  sql.exec("DELETE FROM PublicationSearch");
+  sql.exec(
+    "INSERT OR REPLACE INTO PublicationSearchLabels (only, labels) VALUES (1, ?)",
+    LABELS,
+  );
 }
 
 /** Deletes the story's row of the index, if it has one. */
@@ -917,6 +951,7 @@ export {
   CHANGE_COLUMNS,
   unindexSearch,
   selectUnindexed,
+  relabel,
   selectGalleryPage,
   galleryPageQuery,
   countGallery,

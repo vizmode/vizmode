@@ -60,7 +60,7 @@ interface Ops {
       license: unknown;
     } | null;
   } | null;
-  reindex(access: Access): number;
+  reindex(access: Access): string[];
   submissions(
     access: Access,
     state: Publication.State,
@@ -126,8 +126,8 @@ function submit(told: Told = {}, storyId?: string): string {
 }
 
 /** Submits and approves a story; answers its gallery id. */
-function publish(told: Told = {}): string {
-  const id = submit(told);
+function publish(told: Told = {}, storyId?: string): string {
+  const id = submit(told, storyId);
   assert.ok(PublicationOps.decide(access, id, "approve", null).ok);
   return id;
 }
@@ -280,9 +280,26 @@ void suite("the index follows every decision", () => {
     const id = publish({ title: "Anatomy of a cell" });
     sql.exec("DELETE FROM PublicationSearch");
     assert.deepEqual(ids({ q: "cell" }), []);
-    assert.equal(PublicationOps.reindex(access), 1);
+    assert.equal(PublicationOps.reindex(access).length, 1);
     assert.deepEqual(ids({ q: "cell" }), [id]);
-    assert.equal(PublicationOps.reindex(access), 0, "once");
+    assert.deepEqual(PublicationOps.reindex(access), [], "once");
+  });
+
+  void test("the index is written again when the categories' labels change, so a search finds a story by its shelf's name", () => {
+    const id = publish(
+      { title: "Valves of the heart", category: "health" },
+      "valves",
+    );
+    PublicationOps.reindex(access);
+    assert.deepEqual(ids({ q: "medicine" }), [id], "by its shelf's label");
+    // As though it were written with labels since changed: the index
+    // holds the old words until the object wakes.
+    sql.exec("DELETE FROM PublicationSearch");
+    sql.exec("UPDATE PublicationSearchLabels SET labels = 'health Health'");
+    assert.deepEqual(ids({ q: "medicine" }), []);
+    assert.deepEqual(PublicationOps.reindex(access), ["valves"]);
+    assert.deepEqual(ids({ q: "medicine" }), [id]);
+    assert.deepEqual(PublicationOps.reindex(access), [], "once");
   });
 
   void test("nothing private is found: not review's, not a held or declined story's", () => {

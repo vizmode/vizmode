@@ -44,6 +44,10 @@
  *       a story from the maintainer's computer, into review, or `into`
  *       a curated story as its new revision (review-ops.ts); a dry run
  *       answers what would change
+ *   POST /review/shelve       {"id", "category", "dryRun"?}
+ *       a published story (by gallery id) or series (by page id) moved
+ *       to another shelf at once, as its owner would move it
+ *       (review-shelve.ts)
  *   GET  /review/assets                         the asset registry's counts
  *   POST /review/assets/backfill                {"objects": [StoryDomain ids]}
  *   POST /review/assets/seal
@@ -98,6 +102,7 @@
  * answered to that token and to nothing else.
  */
 
+import { shelve } from "./review-shelve.ts";
 import * as AssetClient from "../asset/asset-client.ts";
 import type { Env } from "../cloudflare.ts";
 import * as Feedback from "../feedback/feedback.ts";
@@ -272,6 +277,7 @@ function agentSummary(v: Verdict.Val) {
 }
 
 const IMPORT_PATH = "/review/import";
+const SHELVE_PATH = "/review/shelve";
 
 /**
  * The maintainer's import (review-ops.ts): a story's public form with
@@ -675,6 +681,25 @@ export async function serve(env: Env, request: Request): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === IMPORT_PATH) {
     return importRoute(env, request);
+  }
+  if (url.pathname === SHELVE_PATH) {
+    if (request.method !== "POST") {
+      throw new HttpError(405, "shelve with POST");
+    }
+    const body = (await request.json().catch(() => null)) as {
+      id?: unknown;
+      category?: unknown;
+      dryRun?: unknown;
+    } | null;
+    const done = await shelve(
+      env,
+      body?.id,
+      body?.category,
+      body?.dryRun === true,
+    );
+    return done.ok
+      ? Response.json({ moved: done.moved })
+      : Response.json({ error: done.error }, { status: done.status });
   }
   if (
     url.pathname === FEEDBACK_PREFIX ||

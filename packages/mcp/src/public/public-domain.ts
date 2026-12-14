@@ -1472,8 +1472,10 @@ function migrations() {
 /**
  * The context, made on first use: the object has no row of its own.
  * Stories published before the gallery's index was made are indexed
- * then, as their text can't be prepared in a migration, and everyone
- * with a story here before there were handles is given one.
+ * then, as their text can't be prepared in a migration, and so are all
+ * of them when the categories' labels change, each mirrored again so
+ * the read model's index follows; and everyone with a story here
+ * before there were handles is given one.
  */
 function contextOf(domain: PublicDomain): Public.Context {
   if (domain.context === undefined) {
@@ -1484,7 +1486,14 @@ function contextOf(domain: PublicDomain): Public.Context {
       storage: domain.ctx.storage,
       sql: domain.ctx.storage.sql,
     };
-    PublicationOps.reindex({ context });
+    const indexed = PublicationOps.reindex({ context });
+    if (indexed.length > 0) {
+      MirrorSql.mark(
+        context.sql,
+        indexed.map((storyId) => keyText({ kind: "story", storyId })),
+      );
+      void alarmBy(context.storage, Date.now() + 1000);
+    }
     while (HandleOps.backfill({ context }) > 0) {
       // A batch at a time, until everyone owed a handle has one.
     }

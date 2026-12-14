@@ -55,7 +55,7 @@ import {
   savePrefs,
   sharedTransport,
 } from "./session.ts";
-import { CATEGORY_IDS } from "./categories.ts";
+import { CATEGORIES } from "./categories.ts";
 import { STORY_DESCRIPTION_LIMIT, STORY_TITLE_LIMIT } from "./naming.ts";
 import type { Carried } from "./fork.ts";
 import { carriedLine, originLabel } from "./fork.ts";
@@ -477,7 +477,7 @@ const beatInput = (pronounce: string) =>
             .string()
             .optional()
             .describe(
-              `The shelf the story belongs on, set on the first beat as the title is, whether or not it is ever shared: ${CATEGORY_IDS.join(", ")}.`,
+              `The shelf the story belongs on, set on the first beat as the title is, whether or not it is ever shared: ${CATEGORIES.map((c) => `${c.id} (${c.label})`).join(", ")}.`,
             ),
           poster: z
             .object({ beat: z.string().optional(), at: z.string().optional() })

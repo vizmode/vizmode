@@ -446,5 +446,54 @@ void suite(
       );
       assert.deepEqual(refused(s.server), []);
     });
+
+    void test("the maintainer moves a published series, and its stories, to another shelf at once; a dry run moves nothing", async () => {
+      const ids = [await lesson(eve, "five"), await lesson(eve, "six")];
+      const page = okSeries(
+        await stories("createSeries", eve.id, {
+          title: "Two lessons",
+          description: "Two lessons, in order.",
+          category: "math",
+          stories: ids,
+        }),
+      ).page;
+      okSeries(await stories("publishSeries", eve.id, page, LICENSED));
+      const gids = [await galleryIdOf(ids[0]!), await galleryIdOf(ids[1]!)];
+      await review("approve", page, "--yes");
+      for (const g of gids) {
+        await review("approve", g, "--yes");
+      }
+      const shelf = async (category: string) =>
+        (await stories<GalleryPage>("listGallery", { category })).stories.map(
+          (c) => c.id,
+        );
+      assert.ok((await shelf("math")).includes(page));
+
+      const dry = await review("shelve", page, "science", "--dry-run");
+      assert.match(
+        dry,
+        /^series \S+ "Two lessons": math → science: would move$/m,
+      );
+      assert.equal(dry.match(/: would move$/gm)?.length, 3, dry);
+      assert.ok(
+        (await shelf("math")).includes(page),
+        "a dry run moves nothing",
+      );
+
+      const done = await review("shelve", page, "science", "--yes");
+      assert.equal(done.match(/: math → science: moved$/gm)?.length, 3, done);
+      assert.ok((await shelf("science")).includes(page));
+      assert.ok(!(await shelf("math")).includes(page));
+      for (const id of ids) {
+        const story = await mine(eve, id);
+        assert.equal(story.category, "science");
+        assert.equal(story.publication?.state, "published", "no review");
+      }
+      assert.match(
+        await review("shelve", gids[0]!, "science", "--yes"),
+        /: science → science: already there$/m,
+      );
+      assert.deepEqual(refused(s.server), []);
+    });
   },
 );

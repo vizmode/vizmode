@@ -343,7 +343,7 @@ Merged `bf51a09` (`packages/site`, Astro 7.4 on Workers; `packages/ui`, the shar
 
 - **Prerendered:** home (a reconstructed conversation of three real story turns, "How a cell makes a protein"), `/mcp` (adding VizMode to any assistant), `/privacy` and `/terms`.
 - **Server-rendered:**
-  - the gallery (nine categories, weighted search over title, description, category, sources and narration);
+  - the gallery (eleven categories since 2026-12-13, weighted search over title, description, category, sources and narration);
   - a person's stories (`/mine`);
   - shared stories (`/shared/<id>`) and embeds (`/embed/<id>`, with oEmbed);
   - the owner's player (`/s/<id>`);
@@ -2236,3 +2236,38 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 - **The player:** it opens its captions popover by itself once it knows the person is the owner, through the same path as a press on the button, so on a phone the page opens its sheet. A visitor's player never opens it. Nothing is narrated until the owner presses "Narrate this story" there, with its cost shown.
 
 **Checked:** unit tests at each layer (viewer's siteLinkOf, the service's tool, auth's destinations). sandbox.e2e: the button is there and opens `/mine/<id>?narrate`, and there is still no Narrate action in the sandbox. narration.e2e: arriving with `?narrate` opens the Narrate choice in every browser and setting, and nothing is spent until the press.
+
+## 2026-12-13: The gallery's shelves revisited (coordinator)
+
+**Asked:** whether the categories are the right organization, with every published story the owner's, so any may be moved in place.
+
+**What the gallery held** (45 cards, read from `gallery.json`):
+- Science 11, four of them medical: the knee alignment story, the TKA series, scoliosis, the heart;
+- Computing 12;
+- Food, home and craft 5;
+- Language and writing 4, three of them book reports;
+- Math 4;
+- How things work 3;
+- History 3, one of them the Nightly's news of December 6;
+- News and society 2;
+- People and minds 1;
+- Music and art 0.
+
+**Decided:**
+- **"Health and medicine" (`health`) is the eleventh shelf.** Doctors make patient explainers, which is where the anatomy library and the Copilot work lead. A patient looks for "health", not "science". Medicine was already more than a third of Science.
+- **Science is relabeled "Science and nature",** for the animals and the Earth left on it.
+- **"Language and writing" is relabeled "Books and writing",** since book reports fill it.
+- **Ids stay,** since stories and links carry them.
+- **Considered and kept:**
+  - Computing at 12, including four series, still reads as one subject.
+  - Music and art, empty, stays in the list and is hidden by the gallery until a story lands there (GallerySearch shows only shelves with stories).
+
+**The cause of the misfiled news story:** the model saw only the ids (`"world-and-society"`), in the primer and in the tool's schema, never the labels, so nothing told it that shelf holds the news. The tool's schema, always in the model's context, now shows each id with its label, as the reviewer's prompt already did. The primer keeps the bare ids: with the labels it ran 192 characters past its 45,000 budget.
+
+**Moving published stories:** `review shelve <gallery id | series page> <category> (--dry-run | --yes)` (review-shelve.ts).
+- A story moves as its owner would move it, submitted again under the license, credit and word on its pictures it last gave.
+- A shelf is no part of what review approves (publication.ts's `submitted`), so a story the same as the gallery shows moves at once.
+- One whose story changed since moves too, and its change waits in review, which the command reports.
+- A series moves at once (updateSeries) and moves each of its published stories.
+
+**The search index holds labels, not ids** (searchText), so a relabel left old words in it. The index now records the labels it was written with (publication migration 0009). When the object wakes with other labels, it writes its index again and marks those stories for the mirror, which writes the read model's index from them. That makes a relabel need no step of its own. The first wake after this deploy does it once for every published story.

@@ -29,6 +29,14 @@
  * in its name, the AI and the reader both find it. The id kept its
  * first name, since stories and links carry it.
  *
+ * Revisited on 2026-12-13, with 45 cards published: "Health and
+ * medicine" came eleventh. Doctors make patient explainers, and four of
+ * Science's eleven cards were medical (knee replacement, scoliosis, the
+ * heart), where a patient looks for "health", not "science". Science was
+ * relabeled "Science and nature", for the animals and the Earth left on
+ * it, and "Language and writing" "Books and writing", since book reports
+ * filled it. Their ids stay.
+ *
  * One category a story, not tags: a filter of ten is read at a glance
  * and every story sits on exactly one shelf, while tags need curating
  * and leave most of them unused. Search covers what a category can't.
@@ -39,8 +47,13 @@
 export const CATEGORIES = [
   {
     id: "science",
-    label: "Science",
-    blurb: "Life, matter, the Earth and the sky.",
+    label: "Science and nature",
+    blurb: "Life, animals, matter, the Earth and the sky.",
+  },
+  {
+    id: "health",
+    label: "Health and medicine",
+    blurb: "The body, illness, treatment and care.",
   },
   {
     id: "how-things-work",
@@ -79,8 +92,8 @@ export const CATEGORIES = [
   },
   {
     id: "language-and-writing",
-    label: "Language and writing",
-    blurb: "Words, grammar and how to write well.",
+    label: "Books and writing",
+    blurb: "Books, language and how to write well.",
   },
   {
     id: "food-home-and-craft",
