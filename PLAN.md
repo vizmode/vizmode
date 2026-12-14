@@ -820,9 +820,11 @@ Decided by the coordinator after review (2026-12-08). The first draft had no too
 
 **Not now:** female anatomy beyond the reproductive organs (BodyParts3D is a male body), children, and other languages' lay terms.
 
-## Toward an encyclopedia of visuals (direction, not yet a step)
+## The encyclopedia of visuals: a standing program
 
-**The owner, 2026-12-13:** in the limit, "an encyclopedia of visuals that matches the encyclopedias of knowledge": thousands of AI-made, agent-vetted assets, 2D and 3D, each with structure and layers, so a story points at a part by name, highlights it, hides it and animates it procedurally. A library of two or three animals stays wrong; one of two or three thousand, each excellent, would be right. Not to be built now. Its accuracy is best effort, never vouched for.
+**The owner, 2026-12-13:** in the limit, "an encyclopedia of visuals that matches the encyclopedias of knowledge": thousands of AI-made, agent-vetted assets, 2D and 3D, each with structure and layers, so a story points at a part by name, highlights it, hides it and animates it procedurally. A library of two or three animals stays wrong; one of two or three thousand, each excellent, would be right. Its accuracy is best effort, never vouched for.
+
+**The owner, 2026-12-14:** a systematic, long-running program, not a rush and not on demand: every bone, full skeletons, every body system, and VizMode architected to hold encyclopedia numbers of assets efficiently. Earlier text here said "not to be built now"; that misread the direction as a someday, and the #228 triage then narrowed anatomy to what one story asked for. Neither holds: the library's coverage is set by this program, never by which stories happened to ask. It runs alongside other work, at its own pace, and never stops for lack of a story that needs it.
 
 **How it fits the rules above:** the standard components stay forms ("What belongs in the standard library"). Subjects become *assets*, data that a form draws by name: Anatomy draws figures; the rigs would draw species, an articulated whale as a parameterization of a body plan, not a component. That is the second tier the anatomy figures already are.
 
@@ -843,7 +845,14 @@ Decided by the coordinator after review (2026-12-08). The first draft had no too
 - **Rigs that share a vocabulary** within a body plan, so a walk cycle, a breath or a turn of the head transfers across species.
 - **3D kept with 3D.** Where an asset has a 3D source, it keeps it, so new views and cutaways can be made later, and 3D drawing can grow into it.
 
-**Next, when it is a step:** the asset contract and store, with anatomy moved onto them as the first family, then search in scene_library, then a second family (body-plan rigs) made by a fleet of agents.
+**The sequence, each step checked in both themes and by its own measurements before the next:**
+1. **The asset contract and store.** Measure first: what the 13 figures weigh, what a figure's chunk costs a story's load, what an index of 10,000 entries costs the model to search. Then the contract above, assets as immutable, content-addressed objects in R2 with the index in D1 (no Durable Object in the read path), fetched by name and version by every host, local included, and anatomy moved onto it as the first family, with stories already made drawing exactly as before.
+2. **Search, not listing.** scene_library and the anatomy guide answer a query with a few candidates, each with its parts, views and a thumbnail, so the manual and guides stay the same size whatever the library holds.
+3. **The full skeleton,** every bone BodyParts3D names, front and side, left and right from their own meshes, each bone also as a part of whole-skeleton figures (full body, skull, spine, hand, foot, thorax, pelvis), made by the existing pipeline from specs generated over BodyParts3D's own part-of tree, and vetted by agents: both themes, a clean lint, names against FMA, laterality checked against the meshes.
+4. **Every body system in turn,** PLAN's anatomy order: heart and vessels, lungs, kidneys and urinary tract, digestive tract and liver, brain and spine, eye and ear, reproductive organs, muscles (BodyParts3D's left muscles are mirrors of the right, so muscles are drawn one side and stated so), skin. The Human Reference Atlas where it holds what BodyParts3D lacks (cartilage, menisci, tissue-scale units), as figures of its own.
+5. **Then a second family** (body-plan rigs) made by a fleet of agents on the same contract.
+
+Each step is tracked as a GitHub issue under the program, and STATUS.md says where the program stands.
 
 ## What this will not build (for now)
 
