@@ -206,6 +206,19 @@ export function lintContrast(
 
 const GROUND: RGBA = parseColor(BACKGROUND);
 
+/**
+ * Whether a mark is a patch of the background's own color with no
+ * stroke: the ground showing through, as a Table's backing hides what
+ * lies beneath it, not a part to be seen apart from that.
+ */
+function ground(m: Mark): boolean {
+  return (
+    m.fill !== null &&
+    (m.stroke === null || m.stroke[3] === 0 || m.width === 0) &&
+    m.fill.every((v, k) => Math.abs(v - GROUND[k]!) < 1e-3)
+  );
+}
+
 /** Whether a mark is a part this check judges. */
 function judged(
   m: Mark,
@@ -221,7 +234,8 @@ function judged(
     m.opening !== undefined ||
     backdrops.has(m.node) ||
     POINTERS.has(infos.get(m.node)?.component ?? "") ||
-    Math.max(b.x1 - b.x0, b.y1 - b.y0) < SPECK
+    Math.max(b.x1 - b.x0, b.y1 - b.y0) < SPECK ||
+    ground(m)
   ) {
     return false;
   }

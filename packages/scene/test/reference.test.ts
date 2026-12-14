@@ -231,4 +231,62 @@ void suite("the element reference", () => {
       "the box holds its label",
     );
   });
+
+  void test("ctx.measure gives one text's wrapped lines and their height, as the guide stacks rows with them", () => {
+    const got: Partial<
+      Record<"one" | "wrapped" | "group", ReturnType<RenderContext["measure"]>>
+    > = {};
+    const items = [
+      "short",
+      "a much longer row of words that has to wrap onto more than one line",
+      "two",
+    ];
+    const f = draw((ctx) => {
+      got.one = ctx.measure(text("one line"));
+      got.wrapped = ctx.measure(text(items[1]!, { maxWidth: 3 }));
+      got.group = ctx.measure([text("a"), text("b")]);
+      // As the guide writes it.
+      let y = 0;
+      return items.map((s, i) => {
+        const t = text(s, { key: "r" + i, maxWidth: 3, valign: "top" });
+        const m = ctx.measure(t);
+        const at: [number, number] = [0, y];
+        y -= m.height! + 0.2;
+        return { ...t, at };
+      });
+    });
+    const { one, wrapped, group } = got;
+    assert.ok(one !== undefined && wrapped !== undefined);
+    assert.deepEqual(one.lines, ["one line"]);
+    near(one.height!, one.y1 - one.y0);
+    // Each line as written, a space between words, and none lost.
+    const lines = wrapped.lines!;
+    assert.ok(lines.length >= 3, JSON.stringify(lines));
+    assert.equal(lines.join(" "), items[1]);
+    near(wrapped.height!, wrapped.y1 - wrapped.y0);
+    assert.ok(wrapped.height! > 2.5 * one.height!);
+    // A list or group is measured as a box alone.
+    assert.equal(group?.lines, undefined);
+    // The stacked rows do not overlap: each starts below the last's end.
+    const rows = [0, 1, 2].map((i) =>
+      f.marks.filter((m) => m.key.startsWith(`d/r${i}/`)).map(markBox),
+    );
+    for (const i of [1, 2]) {
+      const above = Math.min(...rows[i - 1]!.map((b) => b.y0));
+      const top = Math.max(...rows[i]!.map((b) => b.y1));
+      assert.ok(top < above, `row ${i} starts below row ${i - 1}`);
+    }
+  });
+
+  void test("ctx.measure's lines keep a line break and wrap a right-to-left text in reading order", () => {
+    let lines: readonly string[] | undefined;
+    let arabic: readonly string[] | undefined;
+    draw((ctx) => {
+      lines = ctx.measure(text("first\nsecond line")).lines;
+      arabic = ctx.measure(text("مرحبا بالعالم", { maxWidth: 0.5 })).lines;
+      return [];
+    });
+    assert.deepEqual(lines, ["first", "second line"]);
+    assert.deepEqual(arabic, ["مرحبا", "بالعالم"]);
+  });
 });

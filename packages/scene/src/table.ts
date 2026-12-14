@@ -64,6 +64,11 @@ const tableProps = z.object({
   line: z.string().default("gray-dark"),
   /** A band of this color behind the header, its words in ink. */
   header: z.string().optional(),
+  /**
+   * A panel in the background's color behind the whole table, so a
+   * drawing beneath it does not show through its unstriped rows.
+   */
+  backing: z.boolean().default(false),
 });
 
 type TableProps = z.infer<typeof tableProps>;
@@ -333,7 +338,7 @@ function wrappedCells(
 
 export const Table = component({
   describe:
-    'A table, its header in "columns" and its cells in "rows". A column is a heading ("Rust", or {"label", "align": left | center | right, "width"}), and "rows" lists rows of cells (a string, a number, or {"text", "color", "bold", "fill"}, fill a tint behind it, as a status badge). Columns are as wide as their widest cell; a table wider than the frame, or than its "width", narrows its widest columns, wrapping their cells; "width": "fill" spans the frame. A column of numbers aligns right, others left. Parts, for focus, pulse and Connectors: "table.header", "table.row2" (body rows counted from 1), "table.col3", "table.r2c3" (a cell), "table.h3" (a header cell). "stripes": true tints every other row; "header": a color bands the header. Each row can arrive on its own word.',
+    'A table, its header in "columns" and its cells in "rows". A column is a heading ("Rust", or {"label", "align": left | center | right, "width"}), and "rows" lists rows of cells (a string, a number, or {"text", "color", "bold", "fill"}, fill a tint behind it, as a status badge). Columns are as wide as their widest cell; a table wider than the frame, or than its "width", narrows its widest columns, wrapping their cells; "width": "fill" spans the frame. A column of numbers aligns right, others left. Parts, for focus, pulse and Connectors: "table.header", "table.row2" (body rows counted from 1), "table.col3", "table.r2c3" (a cell), "table.h3" (a header cell). "stripes": true tints every other row; "header": a color bands the header; "backing": true sets the table on a panel of the background\'s color, so a drawing behind it does not show through. Each row can arrive on its own word.',
   props: tableProps,
   arrivals: (props) => {
     const rows = (props as { rows?: unknown } | undefined)?.rows;
@@ -341,7 +346,24 @@ export const Table = component({
       ? ["header", ...rows.map((_, r) => `row${r + 1}`)]
       : undefined;
   },
-  render: (p, ctx) => drawTable(p, layOut(p, ctx)),
+  render: (p, ctx) => {
+    const t = layOut(p, ctx);
+    const rows = drawTable(p, t);
+    // The panel goes first, beneath every row, and holds to the table's
+    // box, so nothing it paints lies outside where the table is placed.
+    return p.backing
+      ? [
+          {
+            kind: "path",
+            key: "backing",
+            d: P.rect(-t.width / 2, -t.height / 2, t.width, t.height, 0.06),
+            fill: "background",
+            stroke: null,
+          },
+          ...rows,
+        ]
+      : rows;
+  },
   bounds: (p, ctx) => {
     const t = layOut(p, ctx);
     return [-t.width / 2, -t.height / 2, t.width / 2, t.height / 2];

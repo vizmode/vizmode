@@ -9,6 +9,12 @@ import { EDGE_ROOM } from "../src/lint.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
+import {
+  BACKGROUND,
+  LIGHT_BACKGROUND,
+  onLight,
+  parseColor,
+} from "../src/color.ts";
 import type { SceneNode } from "../src/scene.ts";
 import { EMPTY_SCENE } from "../src/scene.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
@@ -68,6 +74,73 @@ void suite("Table colors", () => {
     assert.equal(
       f.marks.some((m) => m.key === "t/row1/c1/fill"),
       false,
+    );
+  });
+});
+
+void suite("Table backing", () => {
+  // A line drawn first, beneath the table, through its first row's words.
+  const under: SceneNode = {
+    id: "figure",
+    use: "Line",
+    props: { from: [-4, 0.02], to: [4, 0.02], width: 0.05 },
+  };
+  const placed = (props: Record<string, unknown>): SceneNode => ({
+    ...table({ ...COMPARE, ...props }),
+    place: { center: [0, 0] },
+  });
+
+  void test('"backing" sets the table on a panel of the background\'s color, over what is drawn beneath it', () => {
+    const plain = run(under, placed({}));
+    // Without one, the line shows through a row's words, and the
+    // warning says what a table takes for it.
+    assert.match(
+      warnings(plain).join("\n"),
+      /node "figure": a line of it runs through the text "Who frees it" of "t".*give "t" "backing": true/,
+    );
+    assert.equal(
+      plain.marks.some((m) => m.key === "t/backing"),
+      false,
+    );
+    const backed = run(under, placed({ backing: true }));
+    assert.deepEqual(errors(backed), []);
+    assert.deepEqual(warnings(backed), []);
+    const panel = backed.marks.find((m) => m.key === "t/backing")!;
+    assert.ok(panel !== undefined, "a panel");
+    // Beneath every row, and exactly the table's box, so nothing it
+    // paints lies outside where the table is placed.
+    const first = backed.marks.findIndex((m) => m.node === "t");
+    assert.equal(backed.marks[first], panel);
+    const box = backed.nodes.get("t")!.box;
+    const b = drawn([panel]);
+    for (const k of ["x0", "y0", "x1", "y1"] as const) {
+      assert.ok(Math.abs(b[k] - box[k]) < 1e-6, `${k}: ${b[k]} vs ${box[k]}`);
+    }
+    // Over a filled drawing too: the panel is the ground showing
+    // through, not a part to tell apart from what lies beneath it.
+    const field: SceneNode = {
+      id: "field",
+      use: "Blob",
+      props: { rx: 4, ry: 2, fill: "#1f3a37", color: "teal" },
+      place: { center: [0, 0] },
+    };
+    assert.deepEqual(warnings(run(field, placed({ backing: true }))), []);
+    // And over a bright one, whose rows a plain table's words lose.
+    const bright: SceneNode = {
+      ...field,
+      props: { rx: 4, ry: 2, fill: "teal" },
+    };
+    assert.match(
+      warnings(run(bright, placed({}))).join("\n"),
+      /"t.row1" is drawn over "field.outline"/,
+    );
+    assert.deepEqual(warnings(run(bright, placed({ backing: true }))), []);
+    // Opaque, in the background's color, which the light theme makes white.
+    assert.deepEqual(panel.fill, parseColor(BACKGROUND));
+    assert.equal(panel.opacity, 1);
+    const white = parseColor(LIGHT_BACKGROUND);
+    onLight(panel.fill).forEach((v, i) =>
+      assert.ok(Math.abs(v - white[i]!) < 1e-6),
     );
   });
 });

@@ -14,6 +14,7 @@ import type {
   ImageTable,
   Ink,
   Library,
+  MeasuredBox,
   Peer,
   RenderContext,
 } from "./component.ts";
@@ -1275,9 +1276,22 @@ function strikePath(
   return b.build();
 }
 
-/** The layout box an element tree would occupy, for `ctx.measure`. */
-export function measure(node: string, r: Rendered, env: FlattenEnv): Box {
-  return flatten(node, r, env).box;
+/**
+ * The layout box an element tree would occupy, for `ctx.measure`, and
+ * for one text element, the lines it wraps to and their height.
+ */
+export function measure(
+  node: string,
+  r: Rendered,
+  env: FlattenEnv,
+): MeasuredBox {
+  const box = flatten(node, r, env).box;
+  const el = Array.isArray(r) ? undefined : (r as Element | null | undefined);
+  if (el?.kind !== "text") {
+    return box;
+  }
+  const lines = shape(el, env.shaper).lines ?? [];
+  return { ...box, lines, height: box.y1 - box.y0 };
 }
 
 /** The box an element tree's paint covers, for `ctx.ink`. */

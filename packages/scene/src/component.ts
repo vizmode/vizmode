@@ -196,8 +196,12 @@ export interface RenderContext {
    * but for one placed against this node.
    */
   peers(): readonly Peer[];
-  /** The layout box an element tree would occupy, before placement. */
-  measure(r: Rendered): Box;
+  /**
+   * The layout box an element tree would occupy, before placement. For
+   * one text element, also the lines it wraps to at its `maxWidth` and
+   * their height together, so rows of real text can be laid out.
+   */
+  measure(r: Rendered): MeasuredBox;
   /**
    * The box an element tree's paint covers, before placement: text by
    * its letters' outlines rather than their advances, which run a
@@ -245,6 +249,18 @@ export interface RenderContext {
    * frame. Absent for every other node.
    */
   readonly arrangement?: Arrangement;
+}
+
+/** What `RenderContext.measure` gives. */
+export interface MeasuredBox extends Box {
+  /**
+   * For one text element: each of its lines as it wraps, the words as
+   * written, a space between them; one line where it has no maxWidth
+   * and no line break.
+   */
+  readonly lines?: readonly string[];
+  /** For one text element: its lines' height together, y1 - y0. */
+  readonly height?: number;
 }
 
 /** Another node of a component's own kind; see `RenderContext.peers`. */

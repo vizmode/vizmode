@@ -203,7 +203,7 @@ const DIAGRAM_PARTS: readonly Part[] = [
   },
   {
     name: "labels",
-    when: "naming parts of a node, labeling a drawing's parts with leaders, labeled points, notes beside a figure, text over lines, measurements",
+    when: "naming parts of a node, labeling a drawing's parts with leaders, labeled points, notes beside a figure, text over lines, measurements of lengths and angles",
     sections: [
       "PARTS OF A NODE",
       "LABELING PARTS",
@@ -212,7 +212,7 @@ const DIAGRAM_PARTS: readonly Part[] = [
       "TEXT OVER LINES",
       "MEASUREMENTS",
     ],
-    components: ["Callouts", "Dots", "Notes", "Dimension"],
+    components: ["Callouts", "Dots", "Notes", "Dimension", "Angle"],
   },
   {
     name: "drawings",
@@ -345,6 +345,7 @@ const GUIDES: Record<Topic, Guide> = {
       "Blob",
       "Scatter",
       "Dimension",
+      "Angle",
       "Arc",
       "Layers",
       "Magnifier",
@@ -410,6 +411,8 @@ A comparison, a truth table or a record's fields is a Table, not a Grid of Texts
   {"add": {"id": "cmp", "use": "Table", "props": {"columns": ["", "C", "Rust"],
     "rows": [["Who frees it", "you", "the compiler"], ["Use after free", {"text": "possible", "color": "red"}, "rejected"]]}}}
 "cmp.row2", "cmp.col3" and "cmp.r2c3" (rows counted from 1 below the header) are parts for focus, pulse and Connectors; a word per row brings the header, then the rows, in one by one.
+A table beside a figure goes in a Row with it, or a Column for one above the other: the layout sets them apart by its gap, never overlapping, and {"fit": true} on the layout's place shrinks both into the room there is. There is no need to predict a table's size: the readout gives each node's box after the beat. A table that must lie over a drawing takes "backing": true, a panel of the background's color behind it, so the drawing does not show through its rows.
+  {"add": {"id": "side", "use": "Row", "props": {"items": ["knee", "cmp"], "gap": 0.6}, "place": [{"at": "center"}, {"fit": true}]}}
 
 WHO SENDS WHAT TO WHOM
 An exchange over time, each party's messages to the others in order, is a Sequence, not Boxes and Arrows: the participants stand side by side, each a head over a dashed lifeline, and each message is an arrow from one lifeline to another, a row of its own, read down.
@@ -626,6 +629,8 @@ Each note is keyed by its part's own key, its "to" without the node ("page.l2" i
 MEASUREMENTS
 A depth, a spacing or a length is a Dimension, not a double Arrow: it ends in slashes and keeps its label upright beside the line at any angle, where an Arrow's label crosses an upright shaft. Its ends are points or named points, and it follows them; offset stands it off what it measures, with extension lines.
   {"add": {"id": "depth", "use": "Dimension", "props": {"from": "soil.top", "to": "seed.center", "label": "2 in", "offset": 0.8}}}
+An angle is an Angle, Dimension's sibling: an arc at "vertex" between the sides out to "from" and "to", each a point or a named point, which it follows. "readout": true sets the angle the points make, in degrees, after any label, and keeps it true as they move; "right": true draws a square mark instead of an arc, and warns where the points do not make 90°. A small angle is never widened to show: its arc grows longer, up to the shorter side, and its label moves outside the angle beside the arc. "sides": true draws the sides, for bare points.
+  {"add": {"id": "bend", "use": "Angle", "props": {"from": "sam.shoulderR", "vertex": "sam.elbowR", "to": "sam.handR", "readout": true}}}
 
 DRAWINGS AROUND A POINT OF THEIR OWN
 A component drawn around its own 0,0 (an ER curving around where the nucleus is) is placed by that point, not by its box's center:
@@ -1533,6 +1538,9 @@ Helpers:
     const label = text(p.label, { key: "label", align: "center", valign: "middle" });
     const b = ctx.measure(label);
     return [rect(b.x1 - b.x0 + 0.5, b.y1 - b.y0 + 0.3, { key: "box", radius: 0.1 }), label];
+  For one text(), it also gives lines, the text of each line as it wraps at the text's maxWidth, and height, theirs together, so rows of real text stack without guessing:
+    let y = 0;
+    const rows = p.items.map((s, i) => { const t = text(s, { key: "r" + i, maxWidth: 3, valign: "top" }); const m = ctx.measure(t); const at = [0, y]; y -= m.height + 0.2; return { ...t, at }; });
   textWidth(ctx, s, {size, font, …}) is how wide text() would set it; fitText(ctx, s, width, {size, minSize, …}) is a text() no wider than width, at its size where it fits and smaller in proportion where it does not, on one line (maxWidth wraps instead): fitText(ctx, p.name, 2.6, { key: "name", align: "center", minSize: 0.25 })
   raster(rows of values, {width, height?, colormap?: "viridis" | "magma" | "diverging", colors?, range?: [lo, hi], smooth?, key?, at?, opacity?}) draws values as colored cells, rows from the top, width by height (the rows' proportions unless given) about its at, colored over range (the values' own unless given), or by colors as a Raster takes them. It is one element with no parts: key it to name it. A Raster node's parts are "field" and "border" (guide: math)
   camera3d({yaw, pitch, dist, scale}) projects 3D points, with a depth for each element, and scaleAt(depth) sizes things by distance (guide: 3d)
@@ -1598,6 +1606,7 @@ Code several components need, a palette, a projection, a helper, goes in a modul
     "Cloud": "import { component, z, blob } from 'vizmode'; import { shade } from './palette'; export default component({ props: z.object({ t: z.number().default(0.5) }), render: (p) => blob(1.2, 0.6, { key: 'body', fill: shade(p.t) }) });"
   }
 Edits, drafts and scene_library work on modules as on components.
+A long component goes in parts: its geometry, its palette, a part drawn many times, each a module of its own, and the component that draws them short. One very long source sent whole is easily cut off on the way and arrives as JSON that does not parse; modules also let a later fix send one small part, by edits.
 
 DATA
 What a component draws from, a coastline's coordinates, a dataset, a table of values, goes beside "library" in "data", never pasted into a source: "data": {"coasts": [[[-70.1, 41.2], …], …]}, which a component imports as frozen JSON, import coasts from "data:coasts". It is stored with the story, so send it once: a fix to the drawing sends only the code, by edits. Sent again, it replaces the data from that beat on, as a changed component does, and the beats before keep theirs unless it is sent with a replace of an earlier beat; null removes it; beside a draft's id it joins the draft's own. Where the server runs on the user's computer, {"coasts": {"file": "/abs/coasts.json"}} reads a file, whose bytes never pass through you. The readout lists each by name, size and a mark of its content, and scene_library what a component imports. Up to 8 MB.
