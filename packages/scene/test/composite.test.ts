@@ -13,7 +13,14 @@ import { FOCUS_DIM, evaluateScene } from "../src/evaluate.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { Frame, Layer, Mark } from "../src/mark.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS, circle, line } from "../src/std.ts";
+import {
+  STANDARD_COMPONENTS,
+  circle,
+  group,
+  line,
+  rect,
+  use,
+} from "../src/std.ts";
 import { frameToSvg } from "../src/svg.ts";
 import { MorphCache, morphMark } from "../src/tween.ts";
 
@@ -37,10 +44,41 @@ const Pole = component({
   ],
 });
 
+/**
+ * Two solids drawn as one, an outline pass under a fill pass, in a group
+ * at the opacity `fade` (#222).
+ */
+const Solid = component({
+  props: z.object({ fade: z.number().default(1) }),
+  render: (p) => {
+    const shapes = (o: Record<string, unknown>) => [
+      circle(1, { at: [-0.6, 0], ...o }),
+      rect(2, 1.4, { at: [0.8, 0], ...o }),
+    ];
+    return [
+      group({ key: "solid", opacity: p.fade }, [
+        group(
+          { key: "outline" },
+          shapes({ fill: null, stroke: "red", width: 0.3 }),
+        ),
+        group({ key: "body" }, shapes({ fill: "blue", stroke: null })),
+      ]),
+    ];
+  },
+});
+
+/** A Pair used inside another component at half opacity. */
+const Nested = component({
+  props: z.object({}),
+  render: () => [use("Pair", {}, { key: "inner", opacity: 0.5 })],
+});
+
 const library = new Map([
   ...STANDARD_COMPONENTS,
   ["Pair", Pair],
   ["Pole", Pole],
+  ["Solid", Solid],
+  ["Nested", Nested],
 ]);
 
 function run(nodes: SceneNode[], extra: Partial<Scene> = {}): Frame {
@@ -234,6 +272,103 @@ void suite("layer groups", () => {
     assert.equal(groups[0], null);
     assert.equal(groups[1]!.opacity, 0.22);
     assert.equal(groups[2], groups[1]);
+  });
+});
+
+void suite("translucent elements (#222)", () => {
+  const pixels = (f: Frame) =>
+    new Resvg(frameToSvg(f), { fitTo: { mode: "width", value: 160 } }).render()
+      .pixels;
+
+  void test("a group's opacity fades what it holds as one picture", () => {
+    const f = run([{ id: "s", use: "Solid", props: { fade: 0.5 } }]);
+    const marks = of(f, "s");
+    assert.equal(marks.length, 4);
+    for (const m of marks) {
+      assert.deepEqual(m.layers, [
+        { id: "s", opacity: 1 },
+        { id: "s/solid", opacity: 0.5 },
+      ]);
+      assert.equal(m.opacity, 0.5);
+    }
+    const svg = frameToSvg(f);
+    assert.deepEqual(groupsIn(svg), ["0.5"]);
+    assert.doesNotMatch(svg, /fill-opacity|stroke-opacity/);
+    // Where the rectangle's outline crosses the circle's body, at scene
+    // (-0.2, 0), the fill covers it: only the fill shows, made fainter,
+    // and no red shows through.
+    const png = pixels(f);
+    const solid = pixels(run([{ id: "s", use: "Solid" }]));
+    const back = pixels(run([]));
+    const i = (45 * 160 + 78) * 4;
+    for (let c = 0; c < 3; c++) {
+      const want = back[i + c]! + 0.5 * (solid[i + c]! - back[i + c]!);
+      assert.ok(
+        Math.abs(png[i + c]! - want) <= 2,
+        `channel ${c}: ${png[i + c]} against ${want}`,
+      );
+    }
+  });
+
+  void test("a group at full opacity makes no layer", () => {
+    const f = run([{ id: "s", use: "Solid" }]);
+    for (const m of of(f, "s")) {
+      assert.deepEqual(m.layers, [{ id: "s", opacity: 1 }]);
+    }
+    assert.deepEqual(groupsIn(frameToSvg(f)), []);
+  });
+
+  void test("a group inside a faded node is a layer inside the node's", () => {
+    const f = run([
+      { id: "s", use: "Solid", props: { fade: 0.5 }, opacity: 0.4 },
+    ]);
+    const marks = of(f, "s");
+    const groups = layerGroups(marks);
+    marks.forEach((m, i) => {
+      assert.deepEqual(m.layers, [
+        { id: "s", opacity: 0.4 },
+        { id: "s/solid", opacity: 0.5 },
+      ]);
+      assert.ok(Math.abs(m.opacity - 0.2) < 1e-9);
+      // Inside both groups, each part is solid.
+      assert.ok(Math.abs(opacityWithin(m, groupChain(groups[i]!)) - 1) < 1e-9);
+    });
+    const svg = frameToSvg(f);
+    assert.deepEqual(groupsIn(svg), ["0.4", "0.5"]);
+  });
+
+  void test("a component used at an opacity is one picture inside its user", () => {
+    const f = run([{ id: "n", use: "Nested" }]);
+    for (const m of of(f, "n")) {
+      assert.deepEqual(m.layers, [
+        { id: "n", opacity: 1 },
+        { id: "n/inner", opacity: 0.5 },
+      ]);
+    }
+    assert.deepEqual(groupsIn(frameToSvg(f)), ["0.5"]);
+  });
+
+  void test("a node fading out keeps its groups inside its own layer", () => {
+    const f = run([{ id: "s", use: "Solid", props: { fade: 0.5 } }]);
+    const m = fadeNode(of(f, "s")[0]!, 0.4);
+    assert.deepEqual(m.layers, [
+      { id: "s", opacity: 0.4 },
+      { id: "s/solid", opacity: 0.5 },
+    ]);
+  });
+
+  void test("a group turning translucent blends its layer from opaque", () => {
+    const a = run([{ id: "s", use: "Solid" }]);
+    const b = run([{ id: "s", use: "Solid", props: { fade: 0.2 } }]);
+    const m = morphMark(of(a, "s")[0]!, of(b, "s")[0]!, 0.5, new MorphCache());
+    assert.deepEqual(m.layers, [
+      { id: "s", opacity: 1 },
+      { id: "s/solid", opacity: 0.6 },
+    ]);
+    assert.ok(Math.abs(m.opacity - 0.6) < 1e-9);
+    // Back the other way, too.
+    const r = morphMark(of(b, "s")[0]!, of(a, "s")[0]!, 0.25, new MorphCache());
+    assert.ok(Math.abs(r.layers![1]!.opacity - 0.4) < 1e-9);
   });
 });
 

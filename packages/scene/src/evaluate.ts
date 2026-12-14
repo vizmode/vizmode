@@ -3278,6 +3278,25 @@ function layerMarks(
     // The layers by how much a focus dims the mark itself, shared by
     // the marks that share it.
     const stacks = new Map<number, readonly Layer[]>();
+    // A stack and the element layers inside it, one list for the marks
+    // that share both, so they draw as one run (`layerGroups`).
+    const joined = new Map<readonly Layer[], Map<readonly Layer[], Layer[]>>();
+    const withinStack = (
+      stack: readonly Layer[],
+      inner: readonly Layer[],
+    ): readonly Layer[] => {
+      let byInner = joined.get(stack);
+      if (byInner === undefined) {
+        byInner = new Map();
+        joined.set(stack, byInner);
+      }
+      let l = byInner.get(inner);
+      if (l === undefined) {
+        l = [...stack, ...inner];
+        byInner.set(inner, l);
+      }
+      return l;
+    };
     const stackFor = (dim: number): readonly Layer[] => {
       let s = stacks.get(dim);
       if (s === undefined) {
@@ -3299,11 +3318,15 @@ function layerMarks(
         if (b === undefined) {
           return m;
         }
-        const layers = stackFor(b.dim);
+        const stack = stackFor(b.dim);
         let all = b.opacity;
-        for (const l of layers) {
+        for (const l of stack) {
           all *= l.opacity;
         }
+        // The translucent elements of the node's own drawing are layers
+        // inside its own, their opacity already in the mark's.
+        const layers =
+          m.layers === undefined ? stack : withinStack(stack, m.layers);
         const out: Mark = { ...m, opacity: all, layers };
         if (dimmed.delete(m) || shaded) {
           dimmed.set(out, FOCUS_DIM);
