@@ -5,29 +5,17 @@
  * the only writer (catalog-publish.ts).
  */
 
-import type { Catalog, CatalogDb } from "@vizmode/core/catalog";
+import type { Catalog } from "@vizmode/core/catalog";
 import { sqlCatalog } from "@vizmode/core/catalog";
 import { parseAssetFile } from "@vizmode/scene/catalog";
 import type { Env } from "../cloudflare.ts";
 import { INDEX_MAX_AGE, OBJECT_CACHE } from "./catalog.ts";
+import * as CatalogD1 from "./catalog-d1.ts";
 import * as CatalogR2 from "./catalog-r2.ts";
-
-/** The read model as the catalog's SQL reads it. */
-export function catalogDb(db: D1Database): CatalogDb {
-  return {
-    all: async (sql, params) =>
-      (
-        await db
-          .prepare(sql)
-          .bind(...params)
-          .all<Record<string, unknown>>()
-      ).results,
-  };
-}
 
 /** The catalog a session searches and pins from: the index in D1. */
 export function catalogOf(env: Pick<Env, "reads">): Catalog {
-  return sqlCatalog(catalogDb(env.reads));
+  return sqlCatalog(CatalogD1.db(env.reads));
 }
 
 /**

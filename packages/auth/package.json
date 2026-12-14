@@ -17,15 +17,15 @@
     "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json"
   },
   "dependencies": {
-    "@cloudflare/workers-oauth-provider": "^1.4.0",
+    "@cloudflare/workers-oauth-provider": "catalog:",
     "@noble/hashes": "^2.5.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261203.1",
-    "@types/node": "^26.6.11",
-    "axe-core": "^4.14.1",
-    "playwright-core": "^1.65.2",
-    "subset-font": "^2.10.0",
-    "wrangler": "^4.171.0"
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "axe-core": "catalog:",
+    "playwright-core": "catalog:",
+    "subset-font": "catalog:",
+    "wrangler": "catalog:"
   }
 }

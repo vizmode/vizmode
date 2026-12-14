@@ -251,4 +251,3 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 ## Tree
 
 - **Committed** on `main`, pushed to `origin` (github.com/vizmode/vizmode).
-- **Local only:** `packages/host-cf/`, the first Cloudflare spike, ignored by git and outside the workspace; superseded by `packages/mcp`.

@@ -80,8 +80,26 @@ void suite(
         entries: { name: string; version: string }[];
       };
       assert.equal(index.format, 1);
-      assert.equal(index.entries.length, assetFiles().length);
+      // The index names each asset's current version; kept ones are
+      // served but never listed.
+      assert.equal(
+        index.entries.length,
+        assetFiles().filter((f) => f.current).length,
+      );
       assert.equal(index.entries.find((e) => e.name === "knee")?.version, knee);
+      // A version kept for the stories that pin it is served as well,
+      // though the index names only the current one.
+      const kept = assetFiles().find((f) => !f.current)!;
+      const [, name, version] = /kept\/([^/]+)\/([0-9a-f]+)\.json$/.exec(
+        kept.from,
+      )!;
+      const old = await site("catalog", `${name}/${version}.json`);
+      assert.equal(old.status, 200);
+      assert.equal(await versionOf(await old.text()), version);
+      assert.notEqual(
+        index.entries.find((e) => e.name === name)?.version,
+        version,
+      );
       // A version there is none of, or a file that names none.
       assert.equal(
         await (await site("catalog", "knee/0123456789abcdef.json")).json(),

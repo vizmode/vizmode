@@ -259,7 +259,7 @@ Read on 2026-12-08 through the API:
 **Supply chain.**
 - All 700 lockfile packages carry an integrity hash and resolve from registry.npmjs.org. There are no git, GitHub or tarball URLs.
 - pnpm 12.4.2 reports that the lockfile passes its supply-chain policies.
-- `minimumReleaseAgeExclude` names one deliberate exception, `lucide-react@1.88.0`.
+- `minimumReleaseAgeExclude` names no exception since 2026-12-14: lucide-react moved past 1.88.0, the one it named.
 - The direct dependencies are the expected publishers' packages, with no look-alike names: Cloudflare, the MCP SDKs, Anthropic, Astro, React, Radix, Vite, esbuild, zod, acorn, fontkit, harfbuzzjs, resvg, mathjax, playwright-core, axe-core, ws.
 
 **GitHub Actions.**
