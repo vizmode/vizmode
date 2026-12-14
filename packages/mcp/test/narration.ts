@@ -213,6 +213,15 @@ export async function narrated(
 }
 
 /** A Durable Object's rows, read in place, as the harness lets a test. */
+/**
+ * A Durable Object's own tables, for a test that its storage is gone:
+ * never the runtime's (`_cf_…`), nor the one miniflare writes into
+ * every named object it constructs (`__miniflare_do_name`), which
+ * rowsOf's own look makes again.
+ */
+export const OWN_TABLES =
+  "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT LIKE '\\_\\_miniflare\\_%' ESCAPE '\\'";
+
 export async function rowsOf(
   s: Stack,
   binding: string,
