@@ -1,0 +1,422 @@
+{
+  "title": "The neck's muscles, its right side, from the right",
+  "view": "right",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "digastric",
+      "geniohyoid",
+      "mylohyoid",
+      "omohyoid",
+      "platysma",
+      "scalenus_anterior",
+      "scalenus_medius",
+      "scalenus_posterior",
+      "sternocleidomastoid",
+      "sternohyoid",
+      "sternothyroid",
+      "stylohyoid",
+      "thyrohyoid",
+      "inferior_pharyngeal_constrictor",
+      "middle_pharyngeal_constrictor",
+      "palatopharyngeus",
+      "salpingopharyngeus",
+      "stylopharyngeus",
+      "superior_pharyngeal_constrictor",
+      "lateral_crico_arytenoid",
+      "oblique_arytenoid",
+      "posterior_crico_arytenoid",
+      "thyro_arytenoid",
+      "vocalis",
+      "transverse_arytenoid"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "digastric",
+      "name": "Digastric",
+      "system": "muscle",
+      "elements": ["FJ1556", "FJ1579"],
+      "fma": ["FMA46292"]
+    },
+    {
+      "key": "omohyoid",
+      "name": "Omohyoid",
+      "system": "muscle",
+      "elements": ["FJ1586"],
+      "fma": ["FMA13348"]
+    },
+    {
+      "key": "platysma",
+      "name": "Platysma",
+      "system": "muscle",
+      "elements": ["FJ1587"],
+      "fma": ["FMA45739"]
+    },
+    {
+      "key": "scalenus_anterior",
+      "name": "Scalenus anterior",
+      "system": "muscle",
+      "elements": ["FJ1592"],
+      "fma": ["FMA13392"]
+    },
+    {
+      "key": "scalenus_medius",
+      "name": "Scalenus medius",
+      "system": "muscle",
+      "elements": ["FJ1593"],
+      "fma": ["FMA13390"]
+    },
+    {
+      "key": "scalenus_posterior",
+      "name": "Scalenus posterior",
+      "system": "muscle",
+      "elements": ["FJ1594"],
+      "fma": ["FMA13388"]
+    },
+    {
+      "key": "sternocleidomastoid",
+      "name": "Sternocleidomastoid",
+      "system": "muscle",
+      "elements": ["FJ1595"],
+      "fma": ["FMA13408"]
+    },
+    {
+      "key": "sternohyoid",
+      "name": "Sternohyoid",
+      "system": "muscle",
+      "elements": ["FJ1596"],
+      "fma": ["FMA13346"]
+    },
+    {
+      "key": "sternothyroid",
+      "name": "Sternothyroid",
+      "system": "muscle",
+      "elements": ["FJ1597"],
+      "fma": ["FMA13350"]
+    },
+    {
+      "key": "stylohyoid",
+      "name": "Stylohyoid",
+      "system": "muscle",
+      "elements": ["FJ1598"],
+      "fma": ["FMA45826"]
+    },
+    {
+      "key": "middle_pharyngeal_constrictor",
+      "name": "Middle pharyngeal constrictor",
+      "system": "muscle",
+      "elements": ["FJ2754"],
+      "fma": ["FMA46633"]
+    },
+    {
+      "key": "stylopharyngeus",
+      "name": "Stylopharyngeus",
+      "system": "muscle",
+      "elements": ["FJ2758"],
+      "fma": ["FMA46667"]
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"],
+      "half": "right"
+    },
+    {
+      "key": "zygomatic_bone",
+      "name": "Cheekbone (zygomatic bone)",
+      "system": "bone",
+      "elements": ["FJ3392"],
+      "fma": ["FMA52892"]
+    },
+    {
+      "key": "palatine_bone",
+      "name": "Palatine bone",
+      "system": "bone",
+      "elements": ["FJ3379"],
+      "fma": ["FMA53655"]
+    },
+    {
+      "key": "lacrimal_bone",
+      "name": "Lacrimal bone",
+      "system": "bone",
+      "elements": ["FJ3371"],
+      "fma": ["FMA53645"]
+    },
+    {
+      "key": "c7",
+      "name": "Seventh cervical vertebra (C7)",
+      "system": "bone",
+      "elements": ["FJ3172"],
+      "fma": ["FMA12525"],
+      "half": "right"
+    },
+    {
+      "key": "c6",
+      "name": "Sixth cervical vertebra (C6)",
+      "system": "bone",
+      "elements": ["FJ3170"],
+      "fma": ["FMA12524"],
+      "half": "right"
+    },
+    {
+      "key": "c5",
+      "name": "Fifth cervical vertebra (C5)",
+      "system": "bone",
+      "elements": ["FJ3167"],
+      "fma": ["FMA12523"],
+      "half": "right"
+    },
+    {
+      "key": "c4",
+      "name": "Fourth cervical vertebra (C4)",
+      "system": "bone",
+      "elements": ["FJ3164"],
+      "fma": ["FMA12522"],
+      "half": "right"
+    },
+    {
+      "key": "c3",
+      "name": "Third cervical vertebra (C3)",
+      "system": "bone",
+      "elements": ["FJ3161"],
+      "fma": ["FMA12521"],
+      "half": "right"
+    },
+    {
+      "key": "c2",
+      "name": "Axis, the second cervical vertebra (C2)",
+      "system": "bone",
+      "elements": ["FJ3177"],
+      "fma": ["FMA12520"],
+      "half": "right"
+    },
+    {
+      "key": "c1",
+      "name": "Atlas, the first cervical vertebra (C1)",
+      "system": "bone",
+      "elements": ["FJ3176"],
+      "fma": ["FMA12519"],
+      "half": "right"
+    },
+    {
+      "key": "t3",
+      "name": "Third thoracic vertebra (T3)",
+      "system": "bone",
+      "elements": ["FJ3163"],
+      "fma": ["FMA9209"],
+      "half": "right"
+    },
+    {
+      "key": "t2",
+      "name": "Second thoracic vertebra (T2)",
+      "system": "bone",
+      "elements": ["FJ3160"],
+      "fma": ["FMA9187"],
+      "half": "right"
+    },
+    {
+      "key": "t1",
+      "name": "First thoracic vertebra (T1)",
+      "system": "bone",
+      "elements": ["FJ3158"],
+      "fma": ["FMA9165"],
+      "half": "right"
+    },
+    {
+      "key": "ethmoid",
+      "name": "Ethmoid bone",
+      "system": "bone",
+      "elements": ["FJ3199"],
+      "fma": ["FMA52740"],
+      "half": "right"
+    },
+    {
+      "key": "temporal_bone",
+      "name": "Temporal bone (around the ear)",
+      "system": "bone",
+      "elements": ["FJ3386"],
+      "fma": ["FMA52738"]
+    },
+    {
+      "key": "sphenoid_bone",
+      "name": "Sphenoid bone",
+      "system": "bone",
+      "elements": ["FJ3394"],
+      "fma": ["FMA52736"],
+      "half": "right"
+    },
+    {
+      "key": "maxilla",
+      "name": "Upper jaw (maxilla)",
+      "system": "bone",
+      "elements": ["FJ3375"],
+      "fma": ["FMA53649"]
+    },
+    {
+      "key": "nasal_bone",
+      "name": "Nasal bone",
+      "system": "bone",
+      "elements": ["FJ3378"],
+      "fma": ["FMA53647"]
+    },
+    {
+      "key": "occipital_bone",
+      "name": "Back of the skull (occipital bone)",
+      "system": "bone",
+      "elements": ["FJ3309"],
+      "fma": ["FMA52735"],
+      "half": "right"
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "elements": ["FJ3384"],
+      "fma": ["FMA13395"]
+    },
+    {
+      "key": "clavicle",
+      "name": "Collarbone (clavicle)",
+      "system": "bone",
+      "elements": ["FJ3362"],
+      "fma": ["FMA13322"]
+    },
+    {
+      "key": "rib_2",
+      "name": "Second rib",
+      "system": "bone",
+      "elements": ["FJ3336"],
+      "fma": ["FMA7882"]
+    },
+    {
+      "key": "rib_1",
+      "name": "First rib",
+      "system": "bone",
+      "elements": ["FJ3334"],
+      "fma": ["FMA7857"]
+    },
+    {
+      "key": "rib_3",
+      "name": "Third rib",
+      "system": "bone",
+      "elements": ["FJ3338"],
+      "fma": ["FMA7909"]
+    },
+    {
+      "key": "manubrium",
+      "name": "Top of the breastbone (manubrium)",
+      "system": "bone",
+      "elements": ["FJ3290"],
+      "fma": ["FMA7486"],
+      "half": "right"
+    },
+    {
+      "key": "disk_c2_c3",
+      "name": "Disk between C2 and C3",
+      "system": "cartilage",
+      "elements": ["FJ3202"],
+      "fma": ["FMA25058"],
+      "half": "right"
+    },
+    {
+      "key": "disk_c5_c6",
+      "name": "Disk between C5 and C6",
+      "system": "cartilage",
+      "elements": ["FJ3219"],
+      "fma": ["FMA13898"],
+      "half": "right"
+    },
+    {
+      "key": "disk_c4_c5",
+      "name": "Disk between C4 and C5",
+      "system": "cartilage",
+      "elements": ["FJ3218"],
+      "fma": ["FMA13897"],
+      "half": "right"
+    },
+    {
+      "key": "costal_cartilage_1",
+      "name": "Cartilage of the first rib",
+      "system": "cartilage",
+      "elements": ["FJ3333"],
+      "fma": ["FMA7875"]
+    }
+  ],
+  "regions": ["neck"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": [
+    "FJ1580",
+    "FJ1583",
+    "FJ1599",
+    "FJ2752",
+    "FJ2755",
+    "FJ2757",
+    "FJ2759",
+    "FJ2796",
+    "FJ2798",
+    "FJ2800",
+    "FJ2802",
+    "FJ2803",
+    "FJ2806",
+    "FJ2809",
+    "FJ3369",
+    "FJ2772",
+    "FJ3201",
+    "FJ3156",
+    "FJ3155",
+    "FJ3154",
+    "FJ3175",
+    "FJ3174",
+    "FJ3173",
+    "FJ3171",
+    "FJ3169",
+    "FJ3166",
+    "FJ3395",
+    "FJ3200",
+    "FJ3380",
+    "FJ3330",
+    "FJ3348",
+    "FJ3347",
+    "FJ3332",
+    "FJ3331",
+    "FJ3344",
+    "FJ3346",
+    "FJ3342",
+    "FJ3340",
+    "FJ3178",
+    "FJ3153",
+    "FJ3221",
+    "FJ3220",
+    "FJ3213",
+    "FJ3210",
+    "FJ3209",
+    "FJ3208",
+    "FJ3207",
+    "FJ3206",
+    "FJ3205",
+    "FJ3204",
+    "FJ3203",
+    "FJ3224",
+    "FJ3223",
+    "FJ3222",
+    "FJ3345",
+    "FJ3343",
+    "FJ3341",
+    "FJ3339",
+    "FJ3337",
+    "FJ3335",
+    "FJ3211"
+  ]
+}

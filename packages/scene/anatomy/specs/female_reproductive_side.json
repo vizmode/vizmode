@@ -1,0 +1,77 @@
+{
+  "title": "The uterus, left tube and ovary, from the left side",
+  "view": "left",
+  "width": 1000,
+  "glb": [
+    "hra-uterus-female/3d-vh-f-uterus.glb",
+    "hra-ovary-female-left/3d-vh-f-ovary-l.glb",
+    "hra-fallopian-tube-female-left/3d-vh-f-fallopian-tube-l.glb"
+  ],
+  "clip": {
+    "parts": ["uterus", "cervix", "ovary", "fallopian_tube"],
+    "margin": 4
+  },
+  "parts": [
+    {
+      "key": "uterus",
+      "name": "Uterus (womb)",
+      "system": "uterus",
+      "nodes": [
+        "VH_F_body_of_uterus",
+        "VH_F_fundus_of_uterus",
+        "VH_F_cornua",
+        "VH_F_lower_uterine_segment",
+        "VH_F_posterior_wall_of_uterus",
+        "VH_F_anterior_wall_of_uterus"
+      ],
+      "fma": [
+        "FMA17739",
+        "FMA17561",
+        "FMA77053",
+        "FMA17752",
+        "FMA224878",
+        "FMA224876"
+      ]
+    },
+    {
+      "key": "cervix",
+      "name": "Cervix (neck of the womb)",
+      "system": "cervix",
+      "nodes": [
+        "VH_F_cervicovaginal_junction",
+        "VH_F_cervix",
+        "VH_F_internal_cervical_os",
+        "VH_F_external_cervical_os"
+      ],
+      "fma": ["FMA17740", "FMA17747", "FMA76836"]
+    },
+    {
+      "key": "ovary",
+      "name": "Ovary",
+      "system": "gonad",
+      "nodes": ["VH_F_left_ovary"],
+      "fma": ["FMA7214"]
+    },
+    {
+      "key": "fallopian_tube",
+      "name": "Fallopian tube (uterine tube)",
+      "system": "tube",
+      "nodes": [
+        "VH_F_uterine_tube_infundibulum_L",
+        "VH_F_fibria_of_uterine_tube_L",
+        "VH_F_isthmus_of_fallopian_tube_L",
+        "VH_F_ampulla_of_uterine_tube_L"
+      ],
+      "fma": ["FMA18490", "FMA18498", "FMA18494", "FMA18492"]
+    }
+  ],
+  "regions": ["pelvis"],
+  "systems": ["reproductive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

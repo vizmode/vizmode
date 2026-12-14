@@ -1,0 +1,550 @@
+{
+  "title": "The back's muscles, its right side, from behind",
+  "view": "back",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "psoas_major",
+      "trapezius",
+      "lumbar_rotator",
+      "cervical_rotator",
+      "thoracic_rotator",
+      "iliocostalis_cervicis",
+      "iliocostalis_lumborum",
+      "iliocostalis_thoracis",
+      "longissimus_capitis",
+      "longissimus_cervicis",
+      "longissimus_thoracis",
+      "semispinalis_capitis",
+      "semispinalis_cervicis",
+      "semispinalis_thoracis",
+      "serratus_posterior_inferior",
+      "serratus_posterior_superior",
+      "spinalis",
+      "spinalis_thoracis",
+      "splenius_capitis",
+      "splenius_cervicis",
+      "lateral_lumbar_intertransversarius",
+      "medial_lumbar_intertransversarius",
+      "interspinalis_thoracis",
+      "longus_capitis",
+      "obliquus_capitis_inferior",
+      "obliquus_capitis_superior",
+      "rectus_capitis_anterior",
+      "rectus_capitis_posterior_major",
+      "rectus_capitis_posterior_minor",
+      "rectus_capitis_lateralis"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "psoas_major",
+      "name": "Psoas major (hip flexor)",
+      "system": "muscle",
+      "elements": ["FJ1431"],
+      "fma": ["FMA22342"]
+    },
+    {
+      "key": "trapezius",
+      "name": "Trapezius",
+      "system": "muscle",
+      "elements": ["FJ1520", "FJ1521", "FJ1554"],
+      "fma": ["FMA13419"]
+    },
+    {
+      "key": "lumbar_rotator",
+      "name": "Lumbar rotator",
+      "system": "muscle",
+      "elements": ["FJ1522"],
+      "fma": ["FMA23089"]
+    },
+    {
+      "key": "thoracic_rotator",
+      "name": "Thoracic rotator",
+      "system": "muscle",
+      "elements": ["FJ1525", "FJ1525M"],
+      "fma": ["FMA23083"],
+      "half": "right"
+    },
+    {
+      "key": "iliocostalis_lumborum",
+      "name": "Iliocostalis lumborum",
+      "system": "muscle",
+      "elements": ["FJ1527"],
+      "fma": ["FMA22740"]
+    },
+    {
+      "key": "iliocostalis_thoracis",
+      "name": "Iliocostalis thoracis",
+      "system": "muscle",
+      "elements": ["FJ1528"],
+      "fma": ["FMA22742"]
+    },
+    {
+      "key": "longissimus_thoracis",
+      "name": "Longissimus thoracis",
+      "system": "muscle",
+      "elements": ["FJ1535"],
+      "fma": ["FMA22751"]
+    },
+    {
+      "key": "semispinalis_capitis",
+      "name": "Semispinalis capitis",
+      "system": "muscle",
+      "elements": ["FJ1538"],
+      "fma": ["FMA22876"]
+    },
+    {
+      "key": "semispinalis_thoracis",
+      "name": "Semispinalis thoracis",
+      "system": "muscle",
+      "elements": ["FJ1540"],
+      "fma": ["FMA22872"]
+    },
+    {
+      "key": "serratus_posterior_inferior",
+      "name": "Serratus posterior inferior",
+      "system": "muscle",
+      "elements": ["FJ1541"],
+      "fma": ["FMA13405"]
+    },
+    {
+      "key": "spinalis_thoracis",
+      "name": "Spinalis thoracis",
+      "system": "muscle",
+      "elements": ["FJ1544"],
+      "fma": ["FMA22779"]
+    },
+    {
+      "key": "splenius_capitis",
+      "name": "Splenius capitis",
+      "system": "muscle",
+      "elements": ["FJ1545"],
+      "fma": ["FMA22728"]
+    },
+    {
+      "key": "splenius_cervicis",
+      "name": "Splenius cervicis",
+      "system": "muscle",
+      "elements": ["FJ1546"],
+      "fma": ["FMA22726"]
+    },
+    {
+      "key": "obliquus_capitis_superior",
+      "name": "Obliquus capitis superior",
+      "system": "muscle",
+      "elements": ["FJ1585"],
+      "fma": ["FMA32534"]
+    },
+    {
+      "key": "rectus_capitis_posterior_major",
+      "name": "Rectus capitis posterior major",
+      "system": "muscle",
+      "elements": ["FJ1589"],
+      "fma": ["FMA32530"]
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"],
+      "half": "right"
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"],
+      "half": "right"
+    },
+    {
+      "key": "l5",
+      "name": "Fifth lumbar vertebra (L5)",
+      "system": "bone",
+      "elements": ["FJ3168"],
+      "fma": ["FMA13076"],
+      "half": "right"
+    },
+    {
+      "key": "l4",
+      "name": "Fourth lumbar vertebra (L4)",
+      "system": "bone",
+      "elements": ["FJ3165"],
+      "fma": ["FMA13075"],
+      "half": "right"
+    },
+    {
+      "key": "l3",
+      "name": "Third lumbar vertebra (L3)",
+      "system": "bone",
+      "elements": ["FJ3162"],
+      "fma": ["FMA13074"],
+      "half": "right"
+    },
+    {
+      "key": "l2",
+      "name": "Second lumbar vertebra (L2)",
+      "system": "bone",
+      "elements": ["FJ3159"],
+      "fma": ["FMA13073"],
+      "half": "right"
+    },
+    {
+      "key": "l1",
+      "name": "First lumbar vertebra (L1)",
+      "system": "bone",
+      "elements": ["FJ3157"],
+      "fma": ["FMA13072"],
+      "half": "right"
+    },
+    {
+      "key": "c7",
+      "name": "Seventh cervical vertebra (C7)",
+      "system": "bone",
+      "elements": ["FJ3172"],
+      "fma": ["FMA12525"],
+      "half": "right"
+    },
+    {
+      "key": "c6",
+      "name": "Sixth cervical vertebra (C6)",
+      "system": "bone",
+      "elements": ["FJ3170"],
+      "fma": ["FMA12524"],
+      "half": "right"
+    },
+    {
+      "key": "c5",
+      "name": "Fifth cervical vertebra (C5)",
+      "system": "bone",
+      "elements": ["FJ3167"],
+      "fma": ["FMA12523"],
+      "half": "right"
+    },
+    {
+      "key": "c4",
+      "name": "Fourth cervical vertebra (C4)",
+      "system": "bone",
+      "elements": ["FJ3164"],
+      "fma": ["FMA12522"],
+      "half": "right"
+    },
+    {
+      "key": "c2",
+      "name": "Axis, the second cervical vertebra (C2)",
+      "system": "bone",
+      "elements": ["FJ3177"],
+      "fma": ["FMA12520"],
+      "half": "right"
+    },
+    {
+      "key": "t12",
+      "name": "Twelfth thoracic vertebra (T12)",
+      "system": "bone",
+      "elements": ["FJ3156"],
+      "fma": ["FMA10081"],
+      "half": "right"
+    },
+    {
+      "key": "t11",
+      "name": "Eleventh thoracic vertebra (T11)",
+      "system": "bone",
+      "elements": ["FJ3155"],
+      "fma": ["FMA10059"],
+      "half": "right"
+    },
+    {
+      "key": "t9",
+      "name": "Ninth thoracic vertebra (T9)",
+      "system": "bone",
+      "elements": ["FJ3175"],
+      "fma": ["FMA10014"],
+      "half": "right"
+    },
+    {
+      "key": "t8",
+      "name": "Eighth thoracic vertebra (T8)",
+      "system": "bone",
+      "elements": ["FJ3174"],
+      "fma": ["FMA9991"],
+      "half": "right"
+    },
+    {
+      "key": "t7",
+      "name": "Seventh thoracic vertebra (T7)",
+      "system": "bone",
+      "elements": ["FJ3173"],
+      "fma": ["FMA9968"],
+      "half": "right"
+    },
+    {
+      "key": "t4",
+      "name": "Fourth thoracic vertebra (T4)",
+      "system": "bone",
+      "elements": ["FJ3166"],
+      "fma": ["FMA9248"],
+      "half": "right"
+    },
+    {
+      "key": "t3",
+      "name": "Third thoracic vertebra (T3)",
+      "system": "bone",
+      "elements": ["FJ3163"],
+      "fma": ["FMA9209"],
+      "half": "right"
+    },
+    {
+      "key": "t1",
+      "name": "First thoracic vertebra (T1)",
+      "system": "bone",
+      "elements": ["FJ3158"],
+      "fma": ["FMA9165"],
+      "half": "right"
+    },
+    {
+      "key": "temporal_bone",
+      "name": "Temporal bone (around the ear)",
+      "system": "bone",
+      "elements": ["FJ3386"],
+      "fma": ["FMA52738"]
+    },
+    {
+      "key": "occipital_bone",
+      "name": "Back of the skull (occipital bone)",
+      "system": "bone",
+      "elements": ["FJ3309"],
+      "fma": ["FMA52735"],
+      "half": "right"
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone (one half of the pelvis)",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "elements": ["FJ3384"],
+      "fma": ["FMA13395"]
+    },
+    {
+      "key": "clavicle",
+      "name": "Collarbone (clavicle)",
+      "system": "bone",
+      "elements": ["FJ3362"],
+      "fma": ["FMA13322"]
+    },
+    {
+      "key": "rib_10",
+      "name": "Tenth rib",
+      "system": "bone",
+      "elements": ["FJ3330"],
+      "fma": ["FMA8445"]
+    },
+    {
+      "key": "rib_9",
+      "name": "Ninth rib",
+      "system": "bone",
+      "elements": ["FJ3348"],
+      "fma": ["FMA8364"]
+    },
+    {
+      "key": "rib_8",
+      "name": "Eighth rib",
+      "system": "bone",
+      "elements": ["FJ3347"],
+      "fma": ["FMA8283"]
+    },
+    {
+      "key": "rib_12",
+      "name": "Twelfth rib",
+      "system": "bone",
+      "elements": ["FJ3332"],
+      "fma": ["FMA8533"]
+    },
+    {
+      "key": "rib_11",
+      "name": "Eleventh rib",
+      "system": "bone",
+      "elements": ["FJ3331"],
+      "fma": ["FMA8531"]
+    },
+    {
+      "key": "rib_6",
+      "name": "Sixth rib",
+      "system": "bone",
+      "elements": ["FJ3344"],
+      "fma": ["FMA8175"]
+    },
+    {
+      "key": "rib_7",
+      "name": "Seventh rib",
+      "system": "bone",
+      "elements": ["FJ3346"],
+      "fma": ["FMA8229"]
+    },
+    {
+      "key": "rib_5",
+      "name": "Fifth rib",
+      "system": "bone",
+      "elements": ["FJ3342"],
+      "fma": ["FMA8066"]
+    },
+    {
+      "key": "body_of_sternum",
+      "name": "Main part of the breastbone (body of the sternum)",
+      "system": "bone",
+      "elements": ["FJ3178"],
+      "fma": ["FMA7487"],
+      "half": "right"
+    },
+    {
+      "key": "manubrium",
+      "name": "Top of the breastbone (manubrium)",
+      "system": "bone",
+      "elements": ["FJ3290"],
+      "fma": ["FMA7486"],
+      "half": "right"
+    },
+    {
+      "key": "disk_c7_t1",
+      "name": "Disk between C7 and T1",
+      "system": "cartilage",
+      "elements": ["FJ3221"],
+      "fma": ["FMA13900"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l5_s1",
+      "name": "Disk between L5 and S1",
+      "system": "cartilage",
+      "elements": ["FJ3217"],
+      "fma": ["FMA16037"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l4_l5",
+      "name": "Disk between L4 and L5",
+      "system": "cartilage",
+      "elements": ["FJ3216"],
+      "fma": ["FMA16036"],
+      "half": "right"
+    },
+    {
+      "key": "disk_l3_l4",
+      "name": "Disk between L3 and L4",
+      "system": "cartilage",
+      "elements": ["FJ3215"],
+      "fma": ["FMA16035"],
+      "half": "right"
+    },
+    {
+      "key": "disk_t6_t7",
+      "name": "Disk between T6 and T7",
+      "system": "cartilage",
+      "elements": ["FJ3205"],
+      "fma": ["FMA13503"],
+      "half": "right"
+    },
+    {
+      "key": "costal_cartilage_7",
+      "name": "Cartilage of the seventh rib",
+      "system": "cartilage",
+      "elements": ["FJ3345"],
+      "fma": ["FMA8248"]
+    },
+    {
+      "key": "costal_cartilage_6",
+      "name": "Cartilage of the sixth rib",
+      "system": "cartilage",
+      "elements": ["FJ3343"],
+      "fma": ["FMA8194"]
+    },
+    {
+      "key": "costal_cartilage_5",
+      "name": "Cartilage of the fifth rib",
+      "system": "cartilage",
+      "elements": ["FJ3341"],
+      "fma": ["FMA8070"]
+    }
+  ],
+  "regions": ["back"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ],
+  "hidden": [
+    "FJ1524",
+    "FJ1526",
+    "FJ1533",
+    "FJ1534",
+    "FJ1539",
+    "FJ1542",
+    "FJ1543",
+    "FJ1547",
+    "FJ1548",
+    "FJ1551",
+    "FJ1582",
+    "FJ1584",
+    "FJ1588",
+    "FJ1590",
+    "FJ1591",
+    "FJ3369",
+    "FJ2772",
+    "FJ3201",
+    "FJ3392",
+    "FJ3379",
+    "FJ3371",
+    "FJ3161",
+    "FJ3176",
+    "FJ3154",
+    "FJ3171",
+    "FJ3169",
+    "FJ3160",
+    "FJ3395",
+    "FJ3199",
+    "FJ3394",
+    "FJ3375",
+    "FJ3378",
+    "FJ3200",
+    "FJ3380",
+    "FJ3336",
+    "FJ3334",
+    "FJ3340",
+    "FJ3338",
+    "FJ3153",
+    "FJ3202",
+    "FJ3220",
+    "FJ3219",
+    "FJ3218",
+    "FJ3213",
+    "FJ3214",
+    "FJ3212",
+    "FJ3210",
+    "FJ3209",
+    "FJ3208",
+    "FJ3207",
+    "FJ3206",
+    "FJ3204",
+    "FJ3203",
+    "FJ3224",
+    "FJ3223",
+    "FJ3222",
+    "FJ3339",
+    "FJ3337",
+    "FJ3335",
+    "FJ3333",
+    "FJ3211"
+  ]
+}

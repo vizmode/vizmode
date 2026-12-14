@@ -30,7 +30,7 @@ import { PALETTE } from "./color.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
-import { edgeOf, group, mix, path } from "./draw.ts";
+import { edgeOf, group, path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
@@ -122,6 +122,11 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   coronary: PALETTE.orange!,
   vein: PALETTE["blue-dark"]!,
   bone: PALETTE["gold-light"]!,
+  // The skeleton behind an organ system, to place it by, drawn faint
+  // (CONTEXT): a neutral gray, never bone's cream, which at low opacity
+  // over a dark page reads olive. A neutral shows the page through it in
+  // either theme.
+  context: PALETTE["gray-light"]!,
   // Enamel, whiter than bone.
   tooth: TOOTH,
   cartilage: CARTILAGE,
@@ -158,6 +163,45 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   lens: "#f3e7bd",
   choroid: "#7d3b34",
   retina: "#e8907a",
+  // The reproductive organs.
+  gonad: PALETTE["purple-light"]!,
+  duct: PALETTE["yellow-light"]!,
+  prostate: PALETTE["pink-light"]!,
+  erectile: PALETTE["red-light"]!,
+  erectile_spongy: PALETTE["pink"]!,
+  zone_peripheral: PALETTE["blue-light"]!,
+  zone_transition: PALETTE["green-light"]!,
+  zone_central: PALETTE["orange-light"]!,
+  uterus: PALETTE["pink-light"]!,
+  uterus_lower: PALETTE.pink!,
+  cervix: PALETTE["pink-dark"]!,
+  os: PALETTE["purple-dark"]!,
+  tube: PALETTE["orange-light"]!,
+  breast_lobe: PALETTE["pink-light"]!,
+  milk_duct: PALETTE.orange!,
+  areola: "#b9786a",
+  nipple: "#9c5a4e",
+  // Skin, as the outer ear is.
+  skin: "#e7b49c",
+  // The front of the eye and the back, as the Atlas parts them.
+  ciliary: PALETTE["orange-dark"]!,
+  drain: PALETTE.teal!,
+  conjunctiva: "#f2d4cf",
+  macula: PALETTE.gold!,
+  fovea: PALETTE["orange-dark"]!,
+  disc: "#f6e6bd",
+  // The brain inside: gray matter, the fluid spaces, and the plexus
+  // that makes the fluid.
+  gray_matter: "#c9a7a3",
+  csf: "#9fc9e3",
+  choroid_plexus: "#c4626a",
+  // The deep structures, each its own color, as textbooks draw them.
+  caudate: PALETTE["blue-light"]!,
+  putamen: PALETTE["pink-light"]!,
+  pallidus: PALETTE["purple-light"]!,
+  thalamus: PALETTE["green-light"]!,
+  hippocampus: PALETTE["yellow-light"]!,
+  amygdala: PALETTE["orange-light"]!,
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */
@@ -195,6 +239,51 @@ export function decodeLoop(s: string): Vec[] {
     out.push([x / 2, y / 2]);
   }
   return out;
+}
+
+/**
+ * How much of a figure each part is: its outline's area over all its
+ * parts', by key, so a search can tell the figure a part is the subject
+ * of from one it is only in. The skeleton drawn faintly behind an organ
+ * figure (system "context") is no part of what the figure shows, and
+ * counts for none. Undefined for an asset that is not an anatomy figure.
+ */
+export function partShares(asset: Asset): Record<string, number> | undefined {
+  if (asset.family !== "anatomy" || asset.kind !== "figure") {
+    return undefined;
+  }
+  const body = asset.body as FigureDrawing;
+  const context = new Set(
+    asset.parts.filter((p) => p.system === "context").map((p) => p.key),
+  );
+  const areas = new Map<string, number>();
+  for (const part of body.parts) {
+    if (context.has(part.key)) {
+      continue;
+    }
+    // Holes are wound the other way, so the signed areas' sum is the
+    // part's own, whichever way its outer loops go.
+    let signed = 0;
+    for (const loop of part.d) {
+      const pts = decodeLoop(loop);
+      for (let i = 0; i < pts.length; i++) {
+        const [x0, y0] = pts[i]!;
+        const [x1, y1] = pts[(i + 1) % pts.length]!;
+        signed += x0 * y1 - x1 * y0;
+      }
+    }
+    areas.set(part.key, (areas.get(part.key) ?? 0) + Math.abs(signed) / 2);
+  }
+  const total = [...areas.values()].reduce((a, b) => a + b, 0);
+  if (total === 0) {
+    return undefined;
+  }
+  return Object.fromEntries(
+    [...areas].map(([key, area]) => [
+      key,
+      Math.round((area / total) * 1000) / 1000,
+    ]),
+  );
 }
 
 /** Chaikin's corner cutting on a closed loop, twice. */
@@ -264,8 +353,20 @@ const props = z.object({
 
 type Props = z.infer<typeof props>;
 
-/** How far a part that isn't highlighted fades toward the background. */
-const FADE = 0.62;
+/**
+ * How far a part that isn't highlighted fades: it is drawn at this
+ * opacity, so the page shows through it in either theme. Mixed toward
+ * the dark background, as it once was, a faded part went darker on a
+ * light page, not paler.
+ */
+const FADED = 0.38;
+
+/**
+ * How faint a figure's context is, the skeleton behind an organ system:
+ * there to place the organs by, never to be read for itself, unless
+ * highlighted.
+ */
+const CONTEXT = 0.22;
 
 /**
  * The side of a figure a node draws: the left's own drawing, or the
@@ -342,7 +443,6 @@ function draw(p: Props, ctx: RenderContext): Element[] {
     shapes.set(loops, { size: p.size, at: [ax, ay], path });
     return path;
   };
-  const bg = PALETTE.background!;
   const hidden = new Set(p.hide ?? []);
   const lit = p.highlight === undefined ? null : new Set(p.highlight);
   const width = Math.max(0.012, p.size * 0.0028);
@@ -358,14 +458,20 @@ function draw(p: Props, ctx: RenderContext): Element[] {
         ? (PALETTE[asked] ?? asked)
         : (SYSTEMS[system] ?? PALETTE.red!);
     const faded = lit !== null && !lit.has(part.key);
-    const tones = tonesOf(faded ? mix(base, bg, FADE) : base);
+    const opacity =
+      system === "context" && lit?.has(part.key) !== true
+        ? CONTEXT
+        : faded
+          ? FADED
+          : 1;
+    const tones = tonesOf(base);
     const outline = shape(part.d);
     // A body's colors are its own, as skin's are: every part keeps them
     // in every theme, its dark outline holding its edge on a light page.
     // Restated, pale tissue turns dark (bone olive, a valve black).
     const own = { trueColor: true };
     out.push(
-      group({ key: part.key }, [
+      group({ key: part.key, ...(opacity < 1 ? { opacity } : {}) }, [
         path(outline, { key: "fill", ...own, fill: tones.base, stroke: null }),
         ...(part.shadow.length === 0
           ? []
@@ -393,9 +499,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
               path(shape(part.section), {
                 key: "section",
                 ...own,
-                fill: faded
-                  ? mix(SECTIONS[system] ?? tones.lit, bg, FADE)
-                  : (SECTIONS[system] ?? tones.lit),
+                fill: SECTIONS[system] ?? tones.lit,
                 stroke: edgeOf(tones.base),
                 width: width * 0.6,
               }),

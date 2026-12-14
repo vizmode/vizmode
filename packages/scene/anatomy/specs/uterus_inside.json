@@ -1,0 +1,81 @@
+{
+  "title": "The uterus cut down its middle, from the left side",
+  "view": "left",
+  "width": 1000,
+  "glb": "hra-uterus-female/3d-vh-f-uterus.glb",
+  "clip": {
+    "parts": [
+      "fundus",
+      "body_of_uterus",
+      "lower_uterine_segment",
+      "cervix",
+      "internal_os",
+      "external_os"
+    ],
+    "margin": 3
+  },
+  "cut": {
+    "parts": [
+      "fundus",
+      "body_of_uterus",
+      "lower_uterine_segment",
+      "cervix",
+      "internal_os",
+      "external_os"
+    ],
+    "at": 0.5
+  },
+  "parts": [
+    {
+      "key": "fundus",
+      "name": "Fundus (top of the womb)",
+      "system": "uterus",
+      "nodes": ["VH_F_fundus_of_uterus"],
+      "fma": ["FMA17561"]
+    },
+    {
+      "key": "body_of_uterus",
+      "name": "Body of the womb",
+      "system": "uterus",
+      "nodes": ["VH_F_body_of_uterus", "VH_F_cornua"],
+      "fma": ["FMA17739", "FMA77053"]
+    },
+    {
+      "key": "lower_uterine_segment",
+      "name": "Lower uterine segment",
+      "system": "uterus_lower",
+      "nodes": ["VH_F_lower_uterine_segment"],
+      "fma": ["FMA17752"]
+    },
+    {
+      "key": "cervix",
+      "name": "Cervix (neck of the womb)",
+      "system": "cervix",
+      "nodes": ["VH_F_cervicovaginal_junction", "VH_F_cervix"],
+      "fma": ["FMA17740"]
+    },
+    {
+      "key": "internal_os",
+      "name": "Internal os (the cervix's inner opening)",
+      "system": "os",
+      "nodes": ["VH_F_internal_cervical_os"],
+      "fma": ["FMA17747"]
+    },
+    {
+      "key": "external_os",
+      "name": "External os (the cervix's opening to the vagina)",
+      "system": "os",
+      "nodes": ["VH_F_external_cervical_os"],
+      "fma": ["FMA76836"]
+    }
+  ],
+  "regions": ["pelvis"],
+  "systems": ["reproductive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

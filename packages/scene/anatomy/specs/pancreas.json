@@ -1,0 +1,95 @@
+{
+  "title": "The pancreas, with the duodenum and spleen, from the front",
+  "view": "front",
+  "regions": ["abdomen"],
+  "systems": ["digestive", "cardiovascular"],
+  "clip": {
+    "elements": [
+      "FJ1895",
+      "FJ1896",
+      "FJ2561",
+      "FJ2562",
+      "FJ2573",
+      "FJ2629",
+      "FJ2630",
+      "FJ3419",
+      "FJ3420",
+      "FJ3430",
+      "FJ3433",
+      "FJ3444",
+      "FJ3501",
+      "FJ3502",
+      "FJ3544",
+      "FJ3640",
+      "FJ3641"
+    ],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "duodenum",
+      "name": "Duodenum",
+      "system": "gut",
+      "elements": ["FJ2573"],
+      "fma": ["FMA7206"]
+    },
+    {
+      "key": "left_gastro_epiploic_artery",
+      "name": "Left gastro-epiploic artery",
+      "system": "oxygenated",
+      "elements": ["FJ3501"],
+      "fma": ["FMA14796"]
+    },
+    {
+      "key": "left_gastroepiploic_vein",
+      "name": "Left gastroepiploic vein",
+      "system": "deoxygenated",
+      "elements": ["FJ3502"],
+      "fma": ["FMA15390"]
+    },
+    {
+      "key": "pancreas",
+      "name": "Pancreas",
+      "system": "gland",
+      "elements": ["FJ1895", "FJ1896", "FJ2629", "FJ2630"],
+      "fma": ["FMA7198", "FMA10419", "FMA63103", "FMA63120"]
+    },
+    {
+      "key": "spleen",
+      "name": "Spleen",
+      "system": "spleen",
+      "elements": ["FJ2561"],
+      "fma": ["FMA7196"]
+    },
+    {
+      "key": "splenic_artery",
+      "name": "Splenic artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ2562",
+        "FJ3419",
+        "FJ3420",
+        "FJ3430",
+        "FJ3433",
+        "FJ3444",
+        "FJ3544",
+        "FJ3640"
+      ],
+      "fma": ["FMA14773", "FMA14787", "FMA14790", "FMA14792", "FMA14793"]
+    },
+    {
+      "key": "splenic_vein",
+      "name": "Splenic vein",
+      "system": "deoxygenated",
+      "elements": ["FJ3641"],
+      "fma": ["FMA14331"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

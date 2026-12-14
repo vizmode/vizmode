@@ -1,0 +1,95 @@
+{
+  "title": "The brain from above, by lobe",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "right_frontal_lobe",
+      "right_parietal_lobe",
+      "right_temporal_lobe",
+      "right_occipital_lobe",
+      "left_frontal_lobe",
+      "left_parietal_lobe",
+      "left_temporal_lobe",
+      "left_occipital_lobe",
+      "cerebellum",
+      "right_white_matter_of_cerebral_hemisphere",
+      "left_white_matter_of_cerebral_hemisphere"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "right_frontal_lobe",
+      "name": "Right frontal lobe",
+      "system": "frontal",
+      "elements": ["FJ1745", "FJ1788", "FJ1794", "FJ1801", "FJ1834"],
+      "fma": ["FMA72657", "FMA72655", "FMA256194", "FMA72661", "FMA72653"]
+    },
+    {
+      "key": "right_parietal_lobe",
+      "name": "Right parietal lobe",
+      "system": "parietal",
+      "elements": ["FJ1733", "FJ1798", "FJ1836", "FJ1842"],
+      "fma": ["FMA72669", "FMA72665", "FMA72671", "FMA72667"]
+    },
+    {
+      "key": "right_temporal_lobe",
+      "name": "Right temporal lobe",
+      "system": "temporal",
+      "elements": ["FJ1747", "FJ1784", "FJ1790", "FJ1838", "FJ1840"],
+      "fma": ["FMA72687", "FMA72689", "FMA72685", "FMA72800", "FMA72804"]
+    },
+    {
+      "key": "right_occipital_lobe",
+      "name": "Right occipital lobe",
+      "system": "occipital",
+      "elements": ["FJ1792"],
+      "fma": ["FMA72975"]
+    },
+    {
+      "key": "left_frontal_lobe",
+      "name": "Left frontal lobe",
+      "system": "frontal",
+      "elements": ["FJ1744", "FJ1787", "FJ1793", "FJ1800", "FJ1833"],
+      "fma": ["FMA72658", "FMA72656", "FMA256194", "FMA72662", "FMA72654"]
+    },
+    {
+      "key": "left_parietal_lobe",
+      "name": "Left parietal lobe",
+      "system": "parietal",
+      "elements": ["FJ1732", "FJ1797", "FJ1835", "FJ1841"],
+      "fma": ["FMA72670", "FMA72666", "FMA72672", "FMA72668"]
+    },
+    {
+      "key": "left_temporal_lobe",
+      "name": "Left temporal lobe",
+      "system": "temporal",
+      "elements": ["FJ1746", "FJ1783", "FJ1789", "FJ1837", "FJ1839"],
+      "fma": ["FMA72688", "FMA72690", "FMA72686", "FMA72801", "FMA72805"]
+    },
+    {
+      "key": "left_occipital_lobe",
+      "name": "Left occipital lobe",
+      "system": "occipital",
+      "elements": ["FJ1791"],
+      "fma": ["FMA72976"]
+    },
+    {
+      "key": "cerebellum",
+      "name": "Cerebellum",
+      "system": "cerebellum",
+      "elements": ["FJ1781", "FJ1830"],
+      "fma": ["FMA67944"]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

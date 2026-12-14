@@ -101,14 +101,56 @@ void suite("the catalog", () => {
     assert.equal((await names("knee"))[0], "knee");
     assert.equal((await names("knee from the side"))[0], "knee_side");
     assert.equal((await names("kneecap"))[0], "knee");
-    assert.equal((await names("bronchi"))[0], "airways");
+    // The figures whose subject is the thing asked for come first: the
+    // bronchial tree before the airways, the bile ducts before the gut.
+    assert.equal((await names("bronchi"))[0], "bronchial_tree");
+    assert.ok((await names("bronchi")).includes("airways"));
     assert.equal((await names("lungs inside"))[0], "lungs_inside");
-    assert.equal((await names("gallbladder"))[0], "digestive");
+    assert.equal((await names("gallbladder"))[0], "bile_ducts");
     assert.equal((await names("liver lobes"))[0], "liver");
-    assert.deepEqual(await names("frontal lobe", 1), ["brain"]);
-    assert.equal((await names("retina"))[0], "eye_inside");
-    assert.equal((await names("bladder"))[0], "kidneys");
+    // The brain's figures by lobe each have it, by side or not.
+    const [lobe] = await names("frontal lobe", 1);
+    assert.ok(
+      entry(lobe!).parts.some((p) =>
+        /^((right|left)_)?frontal_lobe$/.test(p.key),
+      ),
+      lobe,
+    );
+    assert.equal((await names("retina"))[0], "retina");
+    assert.equal((await names("eye in section"))[0], "eye_inside");
+    // The bladder: first a figure of the urinary tract that draws it.
+    const bladder = entry((await names("bladder"))[0]!);
+    assert.ok(
+      bladder.parts.some((p) => p.key === "bladder"),
+      bladder.name,
+    );
+    assert.ok(bladder.systems?.includes("urinary") === true, bladder.name);
     assert.ok((await names("leg bones", 5)).includes("leg"));
+    // A figure wholly of the parts named, over one they are only in.
+    assert.deepEqual(await names("radius and ulna", 2), [
+      "forearm",
+      "forearm_side",
+    ]);
+    assert.equal((await names("humerus"))[0], "upper_arm");
+    assert.equal((await names("femur"))[0], "thigh");
+    // A system asked for alone: the figure of it alone, and of the most
+    // of the body.
+    assert.equal((await names("skeletal system"))[0], "skeleton");
+    for (const name of await names("circulatory system", 2)) {
+      assert.deepEqual(entry(name).systems, ["cardiovascular"], name);
+    }
+    assert.equal((await names("bones"))[0], "skeleton");
+    // A system's word is met by a figure of that system, never by its
+    // parts' names alone.
+    for (const name of await names("bones of the back", 3)) {
+      assert.ok(entry(name).systems?.includes("skeletal") === true, name);
+    }
+    // "Of the back" is a place; "from the back" is a view.
+    const ofBack = await names("bones of the back", 3);
+    assert.ok(
+      ofBack.every((n) => entry(n).regions?.includes("back") === true),
+      ofBack.join(", "),
+    );
     // By a source's term for a part: every figure with the right femur.
     const withFemur = figures().filter((e) => e.terms.includes("FMA24474"));
     assert.ok(withFemur.length >= 5);
@@ -123,10 +165,31 @@ void suite("the catalog", () => {
     assert.deepEqual(await names("spaceship"), []);
     assert.deepEqual(await names("the of a"), []);
     // An operator in a query is a word, never FTS5 syntax.
-    assert.deepEqual((await names('heart" OR "*', 2)).sort(), [
-      "heart",
-      "heart_inside",
-    ]);
+    const quoted = await names('heart" OR "*', 3);
+    assert.equal(quoted[0], "heart");
+    for (const name of quoted) {
+      assert.ok(
+        entry(name).title.toLowerCase().includes("heart") ||
+          entry(name).parts.some((p) => p.key.includes("heart")),
+        name,
+      );
+    }
+  });
+
+  void test("measures how much of a figure each part is", () => {
+    const forearm = entry("forearm");
+    const shares = forearm.parts.map((p) => p.share ?? 0);
+    assert.ok(
+      Math.abs(shares.reduce((a, b) => a + b, 0) - 1) < 0.01,
+      "the shares make the whole",
+    );
+    const share = (key: string) =>
+      forearm.parts.find((p) => p.key === key)!.share!;
+    assert.ok(
+      share("radius") + share("ulna") > 0.5,
+      "the forearm is its bones",
+    );
+    assert.ok(share("radius") > share("capitate"));
   });
 
   void test("resolves names to their current versions, and no others", async () => {
@@ -180,13 +243,15 @@ void suite("the catalog", () => {
   });
 
   void test("leaves a retired asset out of search and resolution", async () => {
-    const all = figures().map((e) =>
-      e.name === "brain" ? { ...e, standing: "retired" as const } : e,
-    );
-    const c = sqlCatalog(index(all));
-    assert.ok(
-      !(await c.search("brain", { limit: 12 })).some((x) => x.name === "brain"),
-    );
-    assert.deepEqual(await c.resolve(["brain"]), {});
+    // "brain" is retired: it labeled the superior parietal lobule as
+    // white matter. Search finds the brain's other figures instead.
+    assert.equal(entry("brain").standing, "retired");
+    const found = await names("brain", 12);
+    assert.ok(!found.includes("brain"), found.join(", "));
+    assert.ok(found.includes("brain_lobes"), found.join(", "));
+    assert.deepEqual(await catalog.resolve(["brain"]), {});
+    assert.deepEqual(Object.keys(await catalog.resolve(["brain_lobes"])), [
+      "brain_lobes",
+    ]);
   });
 });

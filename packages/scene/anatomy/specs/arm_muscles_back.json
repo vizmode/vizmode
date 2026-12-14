@@ -1,0 +1,97 @@
+{
+  "title": "The right upper arm's muscles, from behind",
+  "view": "back",
+  "width": 1000,
+  "midline": -0.6556,
+  "clip": {
+    "parts": [
+      "triceps_brachii",
+      "biceps_brachii",
+      "anconeus",
+      "brachialis",
+      "coracobrachialis"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "triceps_brachii",
+      "name": "Triceps",
+      "system": "muscle",
+      "elements": ["FJ1477", "FJ1479", "FJ1480"],
+      "fma": ["FMA37689"]
+    },
+    {
+      "key": "biceps_brachii",
+      "name": "Biceps",
+      "system": "muscle",
+      "elements": ["FJ1478", "FJ1512"],
+      "fma": ["FMA37671"]
+    },
+    {
+      "key": "anconeus",
+      "name": "Anconeus",
+      "system": "muscle",
+      "elements": ["FJ1485"],
+      "fma": ["FMA37705"]
+    },
+    {
+      "key": "brachialis",
+      "name": "Brachialis",
+      "system": "muscle",
+      "elements": ["FJ1486"],
+      "fma": ["FMA37668"]
+    },
+    {
+      "key": "coracobrachialis",
+      "name": "Coracobrachialis",
+      "system": "muscle",
+      "elements": ["FJ1488"],
+      "fma": ["FMA37665"]
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "elements": ["FJ3384"],
+      "fma": ["FMA13395"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "elements": ["FJ3391"],
+      "fma": ["FMA23467"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "elements": ["FJ3349"],
+      "fma": ["FMA23464"]
+    },
+    {
+      "key": "clavicle",
+      "name": "Collarbone (clavicle)",
+      "system": "bone",
+      "elements": ["FJ3362"],
+      "fma": ["FMA13322"]
+    },
+    {
+      "key": "humerus",
+      "name": "Upper arm bone (humerus)",
+      "system": "bone",
+      "elements": ["FJ3368"],
+      "fma": ["FMA23130"]
+    }
+  ],
+  "regions": ["upper limb"],
+  "systems": ["muscular"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

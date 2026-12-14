@@ -1,0 +1,66 @@
+{
+  "title": "The left breast's milk glands and ducts, from the front, its fat taken away",
+  "view": "front",
+  "width": 1000,
+  "glb": "hra-mammary-gland-female-left/3d-vh-f-mammary-gland-l.glb",
+  "clip": {
+    "parts": [
+      "fat",
+      "lobes",
+      "milk_ducts",
+      "suspensory_ligaments",
+      "areola",
+      "nipple"
+    ],
+    "margin": 4
+  },
+  "parts": [
+    {
+      "key": "lobes",
+      "name": "Milk-making lobes (mammary lobes)",
+      "system": "breast_lobe",
+      "nodes": ["VH_F_mammary_lobes_L"],
+      "fma": ["FMA76440"]
+    },
+    {
+      "key": "milk_ducts",
+      "name": "Milk ducts (lactiferous ducts)",
+      "system": "milk_duct",
+      "nodes": [
+        "VH_F_main_lactiferous_ducts_L",
+        "VH_F_main_lactiferous_sinuses_L"
+      ],
+      "fma": ["FMA58006", "FMA58088"]
+    },
+    {
+      "key": "suspensory_ligaments",
+      "name": "Suspensory ligaments",
+      "system": "ligament",
+      "nodes": ["VH_F_suspensory_ligaments_L"],
+      "fma": ["FMA58040"]
+    },
+    {
+      "key": "areola",
+      "name": "Areola",
+      "system": "areola",
+      "nodes": ["VH_F_areolar_tubercles_L", "VH_F_areola_L"],
+      "fma": ["FMA58090", "FMA67920"]
+    },
+    {
+      "key": "nipple",
+      "name": "Nipple",
+      "system": "nipple",
+      "nodes": ["VH_F_nipple_L"],
+      "fma": ["FMA223695"]
+    }
+  ],
+  "regions": ["thorax"],
+  "systems": ["reproductive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

@@ -20,19 +20,22 @@
       "key": "main_bronchi",
       "name": "Windpipe and main bronchi",
       "system": "airway",
-      "nodes": ["VH_M_bronchus"]
+      "nodes": ["VH_M_bronchus"],
+      "fma": ["FMA7394", "FMA7405"]
     },
     {
       "key": "lobar_bronchi",
       "name": "Lobar bronchi",
       "system": "airway",
-      "nodes": ["VH_M_lobar_bronchus_L", "VH_M_lobar_bronchi_R"]
+      "nodes": ["VH_M_lobar_bronchus_L", "VH_M_lobar_bronchi_R"],
+      "fma": ["FMA7406"]
     },
     {
       "key": "segmental_bronchi",
       "name": "Segmental bronchi",
       "system": "airway",
-      "nodes": ["VH_M_tertiary_bronchi_L", "VH_M_tertiary_bronchi_R"]
+      "nodes": ["VH_M_tertiary_bronchi_L", "VH_M_tertiary_bronchi_R"],
+      "fma": ["FMA7407"]
     }
   ]
 }

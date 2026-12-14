@@ -261,3 +261,24 @@ The skeleton (worktree-agent-a18b6c8ca86597307: 57 new figures, hip, hip_side an
   - **A tie-break:** with no view asked, the front view wins a tie.
 - **Tests that named today's figures** now say what a result must be: core's catalog test and the hosted catalog test.
 - **Still weak:** "radius and ulna" ranks the elbow before the forearm. Both have both bones, and nothing in the query says which figure is whole.
+
+## 2026-12-14: what a figure is of
+
+"Radius and ulna" tied five figures at 24.5: the elbow, upper arm, forearm, wrist and hand all have both bones as parts. Nothing in a figure says which parts are its subject and which are context, but the drawing does: how much of it each part takes up.
+
+- **The share:** scene's `partShares` measures each part's outline area (holes subtracted, as they wind the other way) over the figure's. The faint context skeleton behind an organ figure counts for none. The index computes it and carries it in each entry's parts; no asset changes, so no version changes.
+- **The score:** a figure gains up to 6 for the share of it the query's words name. A word that names every part of a figure, as "bones" may, tells none apart and counts for none there.
+- **Measured:** "radius and ulna" → forearm, forearm_side, then the elbow's two. "humerus" → upper_arm; "femur" → thigh; "scapula" → shoulder_back; "patella" → knee. Every earlier ranking in core's catalog test holds.
+- **Rebuilt:** the local index's format goes to 2, so every index on disk is built again. The hosted publish compares each entry's JSON, so the next deploy rewrites every current entry with its shares.
+- **Still missing, a class's words:** "carpal bones" finds nothing of the wrist, as no part is named "carpal": the hamate is a carpal bone only in FMA's hierarchy. Indexing each part under its FMA classes' plain names (carpal bone, metacarpal, phalanx, vertebra, rib) would let a class word find the figure; it belongs to the anatomy pipeline, which has FMA.
+
+## 2026-12-14: places and systems in a query
+
+With the organ systems' and the muscles' figures in (step 4), four queries went wrong. Each fix is a rule about what a word in a query means:
+
+- **"Muscles of the back"** read "back" as a view and found the lower leg from behind. A view's word that is also a region (today, only "back") is a place after "of", before a possessive ("the back's"), or alone. A place is met only by the regions a figure is filed under, never by a part's name ("Back of the skull" no longer answers it), and more by a figure of that place alone than by one with many regions: the spine, for "bones of the back", over the skeleton.
+- **"Muscular system"** matched "system" in "tear system". "System" is a stop word, and a system's word now has its plain one as an alternate (muscular, muscles; skeletal, bones). A query that names only a system gains for a figure of that system alone, of the most regions: the whole body's muscles, the veins and arteries.
+- **"Bones of the back"** found the back's muscles, whose figure draws bones as parts. A system's word is met by a figure filed under that system, never by its parts' names, and it names no part for the share of a figure (the skeleton's bones are all "… bone").
+- **The figure's own name** is met only by the query's own words, never by an alternate: "bones" has "skeleton" in mind, but "bones of the foot" is not the skeleton.
+- **"Blood"** names the circulatory system, so "blood vessels" finds the veins and arteries, and "blood supply of the brain" the brain's arteries.
+- **Measured** against the step-4 figures: "radius and ulna" → forearm; "humerus" → upper_arm; "biceps" → arm_muscles; "hamstrings" → thigh_muscles_back; "bronchi" → bronchial_tree; "liver" → liver; "heart" → heart; "skeletal system" and "bones" → skeleton. "Nervous system" finds nervous-system figures, the ventricles first; nothing yet says the brain is the system's center.

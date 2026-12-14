@@ -1,0 +1,139 @@
+{
+  "title": "The male reproductive organs, from the front",
+  "view": "front",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "right_testis",
+      "left_testis",
+      "right_epididymis",
+      "left_epididymis",
+      "right_vas_deferens",
+      "left_vas_deferens",
+      "right_seminal_vesicle",
+      "left_seminal_vesicle",
+      "prostate",
+      "corpus_cavernosum",
+      "corpus_spongiosum",
+      "glans",
+      "urethra"
+    ],
+    "margin": 25
+  },
+  "parts": [
+    {
+      "key": "right_testis",
+      "name": "Right testicle (testis)",
+      "system": "gonad",
+      "elements": ["FJ3142"],
+      "fma": ["FMA7211"]
+    },
+    {
+      "key": "left_testis",
+      "name": "Left testicle (testis)",
+      "system": "gonad",
+      "elements": ["FJ3138"],
+      "fma": ["FMA7212"]
+    },
+    {
+      "key": "right_epididymis",
+      "name": "Right epididymis",
+      "system": "duct",
+      "elements": ["FJ3141"],
+      "fma": ["FMA18256"]
+    },
+    {
+      "key": "left_epididymis",
+      "name": "Left epididymis",
+      "system": "duct",
+      "elements": ["FJ3136"],
+      "fma": ["FMA18257"]
+    },
+    {
+      "key": "right_vas_deferens",
+      "name": "Right vas deferens (sperm duct)",
+      "system": "duct",
+      "elements": ["FJ3140"],
+      "fma": ["FMA19235"]
+    },
+    {
+      "key": "left_vas_deferens",
+      "name": "Left vas deferens (sperm duct)",
+      "system": "duct",
+      "elements": ["FJ3135"],
+      "fma": ["FMA19236"]
+    },
+    {
+      "key": "right_seminal_vesicle",
+      "name": "Right seminal vesicle",
+      "system": "gland",
+      "elements": ["FJ3143"],
+      "fma": ["FMA19387"]
+    },
+    {
+      "key": "left_seminal_vesicle",
+      "name": "Left seminal vesicle",
+      "system": "gland",
+      "elements": ["FJ3137"],
+      "fma": ["FMA19388"]
+    },
+    {
+      "key": "prostate",
+      "name": "Prostate",
+      "system": "prostate",
+      "elements": ["FJ3139"],
+      "fma": ["FMA9600"]
+    },
+    {
+      "key": "corpus_cavernosum",
+      "name": "Corpus cavernosum (the penis's erectile body)",
+      "system": "erectile",
+      "elements": ["FJ3132"],
+      "fma": ["FMA19618"]
+    },
+    {
+      "key": "glans",
+      "name": "Glans (head of the penis)",
+      "system": "erectile_spongy",
+      "elements": ["FJ3134"],
+      "fma": ["FMA18247"]
+    },
+    {
+      "key": "urethra",
+      "name": "Urethra",
+      "system": "urinary",
+      "elements": ["FJ3148"],
+      "fma": ["FMA19667"]
+    },
+    {
+      "key": "right_hip_bone",
+      "name": "Right hip bone",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "left_hip_bone",
+      "name": "Left hip bone",
+      "system": "bone",
+      "elements": ["FJ3288"],
+      "fma": ["FMA16587"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"]
+    }
+  ],
+  "regions": ["pelvis"],
+  "systems": ["reproductive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

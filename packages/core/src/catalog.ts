@@ -17,6 +17,7 @@
  * Pure: no Node or Worker APIs. A host gives the database (CatalogDb).
  */
 
+import { partShares } from "@vizmode/scene";
 import type { Asset, AssetPin, Side, Standing } from "@vizmode/scene/catalog";
 
 /** An asset as the index holds it: its head, and its current version. */
@@ -33,6 +34,8 @@ export interface CatalogEntry {
     readonly key: string;
     readonly name: string;
     readonly system?: string;
+    /** How much of the drawing it is, 0 to 1 (scene's partShares). */
+    readonly share?: number;
   }[];
   /** The source vocabularies' terms for its parts: "FMA24474". */
   readonly terms: readonly string[];
@@ -146,6 +149,7 @@ export function entryOf(
       }
     }
   }
+  const shares = partShares(asset);
   return {
     name: asset.name,
     family: asset.family,
@@ -159,6 +163,7 @@ export function entryOf(
       key: p.key,
       name: p.name,
       ...(p.system === undefined ? {} : { system: p.system }),
+      ...(shares?.[p.key] === undefined ? {} : { share: shares[p.key] }),
     })),
     terms: [...terms],
     sources: asset.sources.map((s) => s.id),
@@ -269,6 +274,11 @@ const STOP = new Set([
   "show",
   "showing",
   "shows",
+  // A possessive's ending: "the back's".
+  "s",
+  // "The muscular system": its system's word says it.
+  "system",
+  "systems",
   "the",
   "to",
   "view",
@@ -305,6 +315,25 @@ const VIEW_ASKED: Readonly<Record<string, string>> = {
   cross: "section",
 };
 
+/** The body's systems, as assets are filed under them. */
+const BODY_SYSTEMS: ReadonlySet<string> = new Set([
+  "cardiovascular",
+  "digestive",
+  "endocrine",
+  "integumentary",
+  "lymphatic",
+  "muscular",
+  "nervous",
+  "reproductive",
+  "respiratory",
+  "sensory",
+  "skeletal",
+  "urinary",
+]);
+
+/** The views' words that are also regions of the body. */
+const PLACE_VIEWS: ReadonlySet<string> = new Set(["back"]);
+
 /** Plain words for the regions and systems assets are filed under. */
 const ALSO: Readonly<Record<string, readonly string[]>> = {
   leg: ["lower limb"],
@@ -321,10 +350,14 @@ const ALSO: Readonly<Record<string, readonly string[]>> = {
   circulatory: ["cardiovascular"],
   circulation: ["cardiovascular"],
   vessels: ["cardiovascular"],
+  blood: ["cardiovascular"],
   breathing: ["respiratory"],
   gut: ["digestive"],
   nerves: ["nervous"],
   muscles: ["muscular"],
+  // A system's own word, and the plain one its figures are named by.
+  muscular: ["muscles"],
+  skeletal: ["bones", "skeleton"],
 };
 
 /** What a query asks for. */
@@ -333,6 +366,11 @@ export interface Query {
   readonly words: readonly (readonly string[])[];
   readonly side?: Side;
   readonly view?: string;
+  /**
+   * Regions it names with a view's word, "of the back": met only by the
+   * regions an asset is filed under, never by a part's name.
+   */
+  readonly places?: readonly string[];
   /** The words joined as a name would be: "knee_side". */
   readonly asName: string;
 }
@@ -353,13 +391,24 @@ export function parseQuery(text: string): Query {
   const words: string[][] = [];
   let side: Side | undefined;
   let view: string | undefined;
-  for (const w of all) {
+  const places: string[] = [];
+  for (const [i, w] of all.entries()) {
     if (w === "left" || w === "right") {
       side = w;
       continue;
     }
     // "side" is a view unless it is the only word, and after "inner"
     // or "outer" only says which side.
+    // "Of the back", "the back's", or "back" alone: a place, not where
+    // it is seen from.
+    const before = all[i - 1] === "the" ? all[i - 2] : all[i - 1];
+    const place =
+      PLACE_VIEWS.has(w) &&
+      (before === "of" || all[i + 1] === "s" || all.length === 1);
+    if (VIEW_ASKED[w] !== undefined && place) {
+      places.push(w);
+      continue;
+    }
     if (VIEW_ASKED[w] !== undefined && all.length > 1) {
       view = w === "side" && view !== undefined ? view : VIEW_ASKED[w];
       continue;
@@ -373,6 +422,7 @@ export function parseQuery(text: string): Query {
     words,
     ...(side === undefined ? {} : { side }),
     ...(view === undefined ? {} : { view }),
+    ...(places.length === 0 ? {} : { places }),
     asName: all.join("_"),
   };
 }
@@ -397,6 +447,9 @@ export function ftsMatch(q: Query): string | null {
           : `(${words.map((w) => `${quoted(w)}*`).join(" AND ")})`,
       );
     }
+  }
+  for (const place of q.places ?? []) {
+    terms.add(`${quoted(place)}*`);
   }
   if (q.side !== undefined) {
     terms.add(quoted(q.side));
@@ -434,6 +487,97 @@ const WEIGHTS = {
   terms: 3,
 } as const;
 
+/**
+ * What a figure wholly of the parts a query names gains over one they
+ * are only in: the forearm's figure, for "radius and ulna", over the
+ * elbow's, which has them too.
+ */
+const SUBJECT = 6;
+
+/**
+ * How much of an entry's drawing the parts a query names are, 0 to 1.
+ * A word that names every part, as "bones" may, tells none apart, and
+ * counts for none.
+ */
+function namedShare(e: CatalogEntry, q: Query): number {
+  const parts = e.parts.filter((p) => p.share !== undefined);
+  if (parts.length === 0) {
+    return 0;
+  }
+  // A word that names the figure itself, as "heart" the heart's, names
+  // the whole of it.
+  const own = wordsOf(e.name.replace(/_/g, " "));
+  // Its own words only: an alternate, as "skeleton" for "bones", names
+  // no figure.
+  const asked = [
+    ...q.words.flatMap((group) => wordsOf(group[0] ?? "")),
+    ...(q.places ?? []),
+  ];
+  if (own.every((o) => asked.some((a) => meets(o, a)))) {
+    return 1;
+  }
+  const words = parts.map((p) =>
+    wordsOf(`${p.key.replace(/_/g, " ")} ${p.name}`),
+  );
+  const named = new Set<number>();
+  // A word for the figure's system, as "bones" for the skeleton's, says
+  // what it all is, and names no part.
+  const systems = (e.systems ?? []).flatMap(wordsOf);
+  for (const group of q.words) {
+    if (
+      group.some((alt) =>
+        wordsOf(alt).every((a) => systems.some((w) => meets(w, a))),
+      )
+    ) {
+      continue;
+    }
+    const met = parts
+      .map((_, i) => i)
+      .filter((i) =>
+        group.some((alt) =>
+          wordsOf(alt).every((a) => words[i]!.some((w) => meets(w, a))),
+        ),
+      );
+    if (met.length < parts.length) {
+      for (const i of met) {
+        named.add(i);
+      }
+    }
+  }
+  let share = 0;
+  for (const i of named) {
+    share += parts[i]!.share!;
+  }
+  return Math.min(share, 1);
+}
+
+/**
+ * For a query that names only a system, "the muscular system", what a
+ * figure of that system alone, and of more of the body, gains: the
+ * whole body's muscles over the arm's, and the arteries over the
+ * diaphragm, which has two of them.
+ */
+function wholeSystem(e: CatalogEntry, q: Query): number {
+  const systems = e.systems ?? [];
+  if (
+    q.words.length === 0 ||
+    systems.length === 0 ||
+    (q.places?.length ?? 0) > 0
+  ) {
+    return 0;
+  }
+  const words = systems.flatMap(wordsOf);
+  const only = q.words.every((group) =>
+    group.some((alt) =>
+      wordsOf(alt).every((a) => words.some((w) => meets(w, a))),
+    ),
+  );
+  if (!only) {
+    return 0;
+  }
+  return 2 / systems.length + Math.min(e.regions?.length ?? 0, 6) / 2;
+}
+
 /** How well an entry answers a query: 0 for not at all. */
 export function scoreOf(e: CatalogEntry, q: Query): number {
   const cols = columns(e);
@@ -442,8 +586,23 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   ) as Record<keyof typeof WEIGHTS, string[]>;
   let matched = 0;
   let found = 0;
+  const systems = (e.systems ?? []).flatMap(wordsOf);
   for (const group of q.words) {
     let best = 0;
+    // A system's word, "bones", is met by a figure of that system, never
+    // by its parts' names: the back's muscles are drawn on bones, and
+    // are no answer to "the bones of the back".
+    if (group.some((alt) => BODY_SYSTEMS.has(alt))) {
+      if (
+        group.some((alt) =>
+          wordsOf(alt).every((a) => systems.some((w) => meets(w, a))),
+        )
+      ) {
+        matched += 1;
+        found += WEIGHTS.places;
+      }
+      continue;
+    }
     for (const alt of group) {
       const altWords = wordsOf(alt);
       for (const [col, weight] of Object.entries(WEIGHTS) as [
@@ -460,11 +619,22 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       found += best;
     }
   }
-  const groups = q.words.length;
+  const regions = (e.regions ?? []).flatMap(wordsOf);
+  for (const place of q.places ?? []) {
+    if (regions.some((w) => meets(w, place))) {
+      // More for a figure of that place than for one that has it among
+      // many: the spine's, for "the back", over the skeleton's.
+      matched += 1;
+      found += WEIGHTS.places + WEIGHTS.places / (e.regions?.length ?? 1);
+    }
+  }
+  const groups = q.words.length + (q.places?.length ?? 0);
   if (groups > 0 && matched === 0) {
     return 0;
   }
   let score = groups === 0 ? 0 : 20 * (matched / groups) + found / groups;
+  score += SUBJECT * namedShare(e, q);
+  score += wholeSystem(e, q);
   if (q.asName === e.name) {
     score += 50;
   }

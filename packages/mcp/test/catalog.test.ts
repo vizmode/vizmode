@@ -80,11 +80,15 @@ void suite(
         entries: { name: string; version: string }[];
       };
       assert.equal(index.format, 1);
-      // The index names each asset's current version; kept ones are
-      // served but never listed.
+      // The index names each offered asset's current version; kept and
+      // retired ones are served but never listed.
       assert.equal(
         index.entries.length,
-        assetFiles().filter((f) => f.current).length,
+        assetFiles().filter(
+          (f) =>
+            f.current &&
+            (JSON.parse(f.text) as { standing: string }).standing !== "retired",
+        ).length,
       );
       assert.equal(index.entries.find((e) => e.name === "knee")?.version, knee);
       // A version kept for the stories that pin it is served as well,

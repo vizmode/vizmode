@@ -1,0 +1,117 @@
+{
+  "title": "The left eye's nerves in the orbit, from above",
+  "view": "top",
+  "clip": {
+    "parts": [
+      "sclera",
+      "cornea",
+      "iris",
+      "optic_nerve",
+      "lacrimal_gland",
+      "oculomotor_nerve",
+      "trochlear_nerve",
+      "ophthalmic_nerve",
+      "frontal_nerve",
+      "lacrimal_nerve",
+      "nasociliary_nerve",
+      "ciliary_ganglion"
+    ],
+    "margin": 4
+  },
+  "width": 1000,
+  "parts": [
+    {
+      "key": "sclera",
+      "name": "Sclera (the white)",
+      "system": "sclera",
+      "elements": ["FJ1317"],
+      "fma": ["FMA58272"]
+    },
+    {
+      "key": "cornea",
+      "name": "Cornea",
+      "system": "cornea",
+      "elements": ["FJ1289"],
+      "fma": ["FMA58240"]
+    },
+    {
+      "key": "optic_nerve",
+      "name": "Optic nerve",
+      "system": "nerve",
+      "elements": ["FJ1313", "FJ1772"],
+      "fma": ["FMA50878"]
+    },
+    {
+      "key": "lacrimal_gland",
+      "name": "Tear gland (lacrimal gland)",
+      "system": "gland",
+      "elements": ["FJ1299"],
+      "fma": ["FMA59103"]
+    },
+    {
+      "key": "oculomotor_nerve",
+      "name": "Oculomotor nerve's branches",
+      "system": "nerve",
+      "elements": ["FJ1293", "FJ1321"],
+      "fma": ["FMA52577", "FMA52575"]
+    },
+    {
+      "key": "trochlear_nerve",
+      "name": "Trochlear nerve",
+      "system": "nerve",
+      "elements": ["FJ1330"],
+      "fma": ["FMA50882"]
+    },
+    {
+      "key": "ophthalmic_nerve",
+      "name": "Ophthalmic nerve",
+      "system": "nerve",
+      "elements": ["FJ1312"],
+      "fma": ["FMA52623"]
+    },
+    {
+      "key": "frontal_nerve",
+      "name": "Frontal nerve",
+      "system": "nerve",
+      "elements": ["FJ1290", "FJ1325", "FJ1326"],
+      "fma": ["FMA52640", "FMA52657", "FMA52644"]
+    },
+    {
+      "key": "lacrimal_nerve",
+      "name": "Lacrimal nerve",
+      "system": "nerve",
+      "elements": ["FJ1300"],
+      "fma": ["FMA52630"]
+    },
+    {
+      "key": "nasociliary_nerve",
+      "name": "Nasociliary nerve",
+      "system": "nerve",
+      "elements": ["FJ1283", "FJ1296", "FJ1310", "FJ1311", "FJ1315", "FJ1318"],
+      "fma": [
+        "FMA52677",
+        "FMA52699",
+        "FMA52670",
+        "FMA52674",
+        "FMA52716",
+        "FMA82735"
+      ]
+    },
+    {
+      "key": "ciliary_ganglion",
+      "name": "Ciliary ganglion",
+      "system": "nerve",
+      "elements": ["FJ1288", "FJ1319"],
+      "fma": ["FMA53550", "FMA7041"]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["sensory", "nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

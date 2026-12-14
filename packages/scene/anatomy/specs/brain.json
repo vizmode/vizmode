@@ -79,5 +79,9 @@
       "system": "white_matter",
       "concepts": ["white matter of left cerebral hemisphere"]
     }
-  ]
+  ],
+  "retired": {
+    "at": "2026-12-14",
+    "why": "it labels the superior parietal lobule as white matter; brain_lobes draws the brain by lobe with the parietal lobe whole"
+  }
 }

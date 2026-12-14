@@ -1,0 +1,77 @@
+{
+  "title": "The brain's ventricles, from the left side",
+  "view": "left",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "lateral_ventricle",
+      "interventricular_foramen",
+      "third_ventricle",
+      "cerebral_aqueduct",
+      "fourth_ventricle",
+      "central_canal_of_spinal_cord",
+      "choroid_plexus_of_cerebral_hemisphere"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "lateral_ventricle",
+      "name": "Lateral ventricle",
+      "system": "csf",
+      "elements": ["FJ1767", "FJ1814"],
+      "fma": ["FMA78450", "FMA78449"]
+    },
+    {
+      "key": "interventricular_foramen",
+      "name": "Interventricular foramen",
+      "system": "csf",
+      "elements": ["FJ1752"],
+      "fma": ["FMA75351"]
+    },
+    {
+      "key": "third_ventricle",
+      "name": "Third ventricle",
+      "system": "csf",
+      "elements": ["FJ1730"],
+      "fma": ["FMA78454"]
+    },
+    {
+      "key": "cerebral_aqueduct",
+      "name": "Cerebral aqueduct",
+      "system": "csf",
+      "elements": ["FJ1738"],
+      "fma": ["FMA78467"]
+    },
+    {
+      "key": "fourth_ventricle",
+      "name": "Fourth ventricle",
+      "system": "csf",
+      "elements": ["FJ1731"],
+      "fma": ["FMA78469"]
+    },
+    {
+      "key": "central_canal_of_spinal_cord",
+      "name": "Central canal (top of the spinal cord's)",
+      "system": "csf",
+      "elements": ["FJ1737"],
+      "fma": ["FMA78497"]
+    },
+    {
+      "key": "choroid_plexus_of_cerebral_hemisphere",
+      "name": "Choroid plexus (makes the brain's fluid)",
+      "system": "choroid_plexus",
+      "elements": ["FJ1755", "FJ1803"],
+      "fma": ["FMA61934"]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

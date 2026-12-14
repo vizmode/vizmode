@@ -1,0 +1,508 @@
+{
+  "title": "The aorta in the abdomen and its branches, from the front",
+  "view": "front",
+  "regions": ["abdomen", "pelvis"],
+  "systems": ["cardiovascular"],
+  "clip": {
+    "elements": [
+      "FJ1846",
+      "FJ1916",
+      "FJ1928",
+      "FJ1932",
+      "FJ2011",
+      "FJ2013",
+      "FJ2025",
+      "FJ2034",
+      "FJ2038",
+      "FJ2042",
+      "FJ2043",
+      "FJ2045",
+      "FJ2046",
+      "FJ2049",
+      "FJ2052",
+      "FJ2053",
+      "FJ2054",
+      "FJ2386",
+      "FJ2562",
+      "FJ3075",
+      "FJ3076",
+      "FJ3077",
+      "FJ3078",
+      "FJ3081",
+      "FJ3091",
+      "FJ3092",
+      "FJ3093",
+      "FJ3095",
+      "FJ3106",
+      "FJ3107",
+      "FJ3114",
+      "FJ3115",
+      "FJ3116",
+      "FJ3117",
+      "FJ3399",
+      "FJ3401",
+      "FJ3406",
+      "FJ3409",
+      "FJ3410",
+      "FJ3414",
+      "FJ3419",
+      "FJ3420",
+      "FJ3421",
+      "FJ3428",
+      "FJ3430",
+      "FJ3432",
+      "FJ3433",
+      "FJ3437",
+      "FJ3439",
+      "FJ3442",
+      "FJ3444",
+      "FJ3446",
+      "FJ3458",
+      "FJ3459",
+      "FJ3460",
+      "FJ3461",
+      "FJ3462",
+      "FJ3463",
+      "FJ3464",
+      "FJ3467",
+      "FJ3473",
+      "FJ3474",
+      "FJ3475",
+      "FJ3476",
+      "FJ3481",
+      "FJ3494",
+      "FJ3499",
+      "FJ3501",
+      "FJ3514",
+      "FJ3515",
+      "FJ3516",
+      "FJ3517",
+      "FJ3518",
+      "FJ3519",
+      "FJ3520",
+      "FJ3532",
+      "FJ3534",
+      "FJ3542",
+      "FJ3544",
+      "FJ3546",
+      "FJ3553",
+      "FJ3557",
+      "FJ3558",
+      "FJ3559",
+      "FJ3560",
+      "FJ3561",
+      "FJ3562",
+      "FJ3563",
+      "FJ3565",
+      "FJ3573",
+      "FJ3574",
+      "FJ3575",
+      "FJ3576",
+      "FJ3581",
+      "FJ3582",
+      "FJ3584",
+      "FJ3590",
+      "FJ3594",
+      "FJ3596",
+      "FJ3617",
+      "FJ3619",
+      "FJ3620",
+      "FJ3621",
+      "FJ3622",
+      "FJ3623",
+      "FJ3624",
+      "FJ3625",
+      "FJ3626",
+      "FJ3638",
+      "FJ3640",
+      "FJ3644",
+      "FJ3656"
+    ],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "abdominal_aorta",
+      "name": "Abdominal aorta",
+      "system": "oxygenated",
+      "elements": ["FJ1932"],
+      "fma": ["FMA3789"]
+    },
+    {
+      "key": "anterior_superior_pancreaticoduodenal_artery",
+      "name": "Anterior superior pancreaticoduodenal artery",
+      "system": "oxygenated",
+      "elements": ["FJ3409"],
+      "fma": ["FMA14782"]
+    },
+    {
+      "key": "appendicular_artery",
+      "name": "Appendicular artery",
+      "system": "oxygenated",
+      "elements": ["FJ3410"],
+      "fma": ["FMA14818"]
+    },
+    {
+      "key": "ascending_branch_of_inferior_branch_of_ileocolic_artery",
+      "name": "Ascending branch of inferior branch of ileocolic artery",
+      "system": "oxygenated",
+      "elements": ["FJ3414"],
+      "fma": ["FMA14820"]
+    },
+    {
+      "key": "ascending_branch_of_left_colic_artery",
+      "name": "Ascending branch of left colic artery",
+      "system": "oxygenated",
+      "elements": ["FJ3399"],
+      "fma": ["FMA14828"]
+    },
+    {
+      "key": "celiac_trunk",
+      "name": "Celiac trunk",
+      "system": "oxygenated",
+      "elements": ["FJ1846", "FJ2013", "FJ3421"],
+      "fma": ["FMA50737", "FMA14812"]
+    },
+    {
+      "key": "common_hepatic_artery",
+      "name": "Common hepatic artery",
+      "system": "oxygenated",
+      "elements": ["FJ3078", "FJ3081", "FJ3594"],
+      "fma": ["FMA14771", "FMA14772", "FMA14776"]
+    },
+    {
+      "key": "ileocolic_artery",
+      "name": "Ileocolic artery",
+      "system": "oxygenated",
+      "elements": ["FJ2034", "FJ3406", "FJ3439", "FJ3553"],
+      "fma": ["FMA14815", "FMA14816", "FMA14817", "FMA14819"]
+    },
+    {
+      "key": "inferior_mesenteric_artery",
+      "name": "Inferior mesenteric artery",
+      "system": "oxygenated",
+      "elements": ["FJ3442", "FJ3656"],
+      "fma": ["FMA14750", "FMA14832"]
+    },
+    {
+      "key": "inferior_pancreaticoduodenal_artery",
+      "name": "Inferior pancreaticoduodenal artery",
+      "system": "oxygenated",
+      "elements": ["FJ3401", "FJ3446", "FJ3546"],
+      "fma": ["FMA14805", "FMA70479", "FMA70480"]
+    },
+    {
+      "key": "left_colic_artery",
+      "name": "Left colic artery",
+      "system": "oxygenated",
+      "elements": ["FJ3428", "FJ3494"],
+      "fma": ["FMA14826", "FMA14829"]
+    },
+    {
+      "key": "left_common_iliac_artery",
+      "name": "Left common iliac artery",
+      "system": "oxygenated",
+      "elements": ["FJ3464"],
+      "fma": ["FMA14766"]
+    },
+    {
+      "key": "left_gastric_artery",
+      "name": "Left gastric artery",
+      "system": "oxygenated",
+      "elements": ["FJ3499"],
+      "fma": ["FMA14768"]
+    },
+    {
+      "key": "left_hepatic_artery",
+      "name": "Left hepatic artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ3077",
+        "FJ3091",
+        "FJ3092",
+        "FJ3093",
+        "FJ3095",
+        "FJ3106",
+        "FJ3107"
+      ],
+      "fma": [
+        "FMA14779",
+        "FMA70449",
+        "FMA70450",
+        "FMA70452",
+        "FMA70453",
+        "FMA70455",
+        "FMA70457"
+      ]
+    },
+    {
+      "key": "left_inferior_phrenic_artery",
+      "name": "Left inferior phrenic artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ3514",
+        "FJ3515",
+        "FJ3516",
+        "FJ3517",
+        "FJ3518",
+        "FJ3519",
+        "FJ3520"
+      ],
+      "fma": ["FMA14747"]
+    },
+    {
+      "key": "left_renal_artery",
+      "name": "Left renal artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ2046",
+        "FJ2049",
+        "FJ2052",
+        "FJ2053",
+        "FJ2054",
+        "FJ3458",
+        "FJ3459",
+        "FJ3460",
+        "FJ3461",
+        "FJ3462",
+        "FJ3463",
+        "FJ3467",
+        "FJ3473",
+        "FJ3474",
+        "FJ3475",
+        "FJ3476",
+        "FJ3481"
+      ],
+      "fma": [
+        "FMA14753",
+        "FMA66364",
+        "FMA69266",
+        "FMA70487",
+        "FMA70490",
+        "FMA70493",
+        "FMA86341",
+        "FMA86347",
+        "FMA86349"
+      ]
+    },
+    {
+      "key": "left_testicular_artery",
+      "name": "Left testicular artery",
+      "system": "oxygenated",
+      "elements": ["FJ3532"],
+      "fma": ["FMA14760"]
+    },
+    {
+      "key": "marginal_artery_of_colon",
+      "name": "Marginal artery of colon",
+      "system": "oxygenated",
+      "elements": ["FJ3534"],
+      "fma": ["FMA14831"]
+    },
+    {
+      "key": "marginal_colic_artery",
+      "name": "Marginal colic artery",
+      "system": "oxygenated",
+      "elements": ["FJ2025"],
+      "fma": ["FMA14824"]
+    },
+    {
+      "key": "middle_colic_artery",
+      "name": "Middle colic artery",
+      "system": "oxygenated",
+      "elements": ["FJ3542"],
+      "fma": ["FMA14810"]
+    },
+    {
+      "key": "posterior_superior_pancreaticoduodenal_artery",
+      "name": "Posterior superior pancreaticoduodenal artery",
+      "system": "oxygenated",
+      "elements": ["FJ3557"],
+      "fma": ["FMA14784"]
+    },
+    {
+      "key": "right_colic_artery",
+      "name": "Right colic artery",
+      "system": "oxygenated",
+      "elements": ["FJ3590"],
+      "fma": ["FMA14811"]
+    },
+    {
+      "key": "right_common_iliac_artery",
+      "name": "Right common iliac artery",
+      "system": "oxygenated",
+      "elements": ["FJ3565"],
+      "fma": ["FMA14765"]
+    },
+    {
+      "key": "right_gastro_epiploic_artery",
+      "name": "Right gastro-epiploic artery",
+      "system": "oxygenated",
+      "elements": ["FJ3596"],
+      "fma": ["FMA14781"]
+    },
+    {
+      "key": "right_hepatic_artery",
+      "name": "Right hepatic artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ1916",
+        "FJ2386",
+        "FJ3075",
+        "FJ3076",
+        "FJ3114",
+        "FJ3115",
+        "FJ3116",
+        "FJ3117"
+      ],
+      "fma": [
+        "FMA14778",
+        "FMA70442",
+        "FMA70443",
+        "FMA70445",
+        "FMA70446",
+        "FMA70447",
+        "FMA70456"
+      ]
+    },
+    {
+      "key": "right_inferior_phrenic_artery",
+      "name": "Right inferior phrenic artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ3619",
+        "FJ3620",
+        "FJ3621",
+        "FJ3622",
+        "FJ3623",
+        "FJ3624",
+        "FJ3625",
+        "FJ3626"
+      ],
+      "fma": ["FMA14746"]
+    },
+    {
+      "key": "right_renal_artery",
+      "name": "Right renal artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ2038",
+        "FJ2042",
+        "FJ2043",
+        "FJ2045",
+        "FJ3558",
+        "FJ3559",
+        "FJ3560",
+        "FJ3561",
+        "FJ3562",
+        "FJ3563",
+        "FJ3573",
+        "FJ3574",
+        "FJ3575",
+        "FJ3576",
+        "FJ3581",
+        "FJ3582",
+        "FJ3584"
+      ],
+      "fma": [
+        "FMA14752",
+        "FMA66363",
+        "FMA69265",
+        "FMA70486",
+        "FMA70489",
+        "FMA70492",
+        "FMA86340",
+        "FMA86346",
+        "FMA86348"
+      ]
+    },
+    {
+      "key": "right_testicular_artery",
+      "name": "Right testicular artery",
+      "system": "oxygenated",
+      "elements": ["FJ3617"],
+      "fma": ["FMA14759"]
+    },
+    {
+      "key": "sigmoid_artery",
+      "name": "Sigmoid artery",
+      "system": "oxygenated",
+      "elements": ["FJ3638"],
+      "fma": ["FMA14830"]
+    },
+    {
+      "key": "splenic_artery",
+      "name": "Splenic artery",
+      "system": "oxygenated",
+      "elements": [
+        "FJ2562",
+        "FJ3419",
+        "FJ3420",
+        "FJ3430",
+        "FJ3433",
+        "FJ3444",
+        "FJ3501",
+        "FJ3544",
+        "FJ3640"
+      ],
+      "fma": [
+        "FMA14773",
+        "FMA14787",
+        "FMA14790",
+        "FMA14792",
+        "FMA14793",
+        "FMA14796"
+      ]
+    },
+    {
+      "key": "superior_mesenteric_artery",
+      "name": "Superior mesenteric artery",
+      "system": "oxygenated",
+      "elements": ["FJ1928", "FJ2011", "FJ3437"],
+      "fma": ["FMA14749", "FMA14809"]
+    },
+    {
+      "key": "trunk_of_gastroduodenal_artery",
+      "name": "Trunk of gastroduodenal artery",
+      "system": "oxygenated",
+      "elements": ["FJ3432"],
+      "fma": ["FMA76574"]
+    },
+    {
+      "key": "trunk_of_superior_mesenteric_artery",
+      "name": "Trunk of superior mesenteric artery",
+      "system": "oxygenated",
+      "elements": ["FJ3644"],
+      "fma": ["FMA66358"]
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "behind": true,
+      "elements": [
+        "FJ3152",
+        "FJ3157",
+        "FJ3159",
+        "FJ3162",
+        "FJ3165",
+        "FJ3168",
+        "FJ3212",
+        "FJ3214",
+        "FJ3215",
+        "FJ3216",
+        "FJ3217",
+        "FJ3288",
+        "FJ3393"
+      ],
+      "fma": ["FMA23881"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    }
+  ]
+}

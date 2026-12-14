@@ -1,0 +1,86 @@
+{
+  "title": "The brain from the left side, by lobe",
+  "view": "left",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "frontal_lobe",
+      "parietal_lobe",
+      "temporal_lobe",
+      "occipital_lobe",
+      "cerebellum"
+    ],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "frontal_lobe",
+      "name": "Frontal lobe",
+      "system": "frontal",
+      "elements": ["FJ1744", "FJ1787", "FJ1793", "FJ1800", "FJ1833"],
+      "fma": ["FMA72658", "FMA72656", "FMA256194", "FMA72662", "FMA72654"]
+    },
+    {
+      "key": "parietal_lobe",
+      "name": "Parietal lobe",
+      "system": "parietal",
+      "elements": ["FJ1732", "FJ1797", "FJ1835", "FJ1841"],
+      "fma": ["FMA72670", "FMA72666", "FMA72672", "FMA72668"]
+    },
+    {
+      "key": "temporal_lobe",
+      "name": "Temporal lobe",
+      "system": "temporal",
+      "elements": ["FJ1746", "FJ1783", "FJ1789", "FJ1837", "FJ1839"],
+      "fma": ["FMA72688", "FMA72690", "FMA72686", "FMA72801", "FMA72805"]
+    },
+    {
+      "key": "occipital_lobe",
+      "name": "Occipital lobe",
+      "system": "occipital",
+      "elements": ["FJ1791"],
+      "fma": ["FMA72976"]
+    },
+    {
+      "key": "cerebellum",
+      "name": "Cerebellum",
+      "system": "cerebellum",
+      "elements": ["FJ1781"],
+      "fma": ["FMA67944"]
+    },
+    {
+      "key": "brainstem",
+      "name": "Brainstem",
+      "system": "brainstem",
+      "elements": [
+        "FJ1736",
+        "FJ1761",
+        "FJ1762",
+        "FJ1770",
+        "FJ1774",
+        "FJ1779",
+        "FJ1775",
+        "FJ1769"
+      ],
+      "fma": [
+        "FMA73462",
+        "FMA73464",
+        "FMA73435",
+        "FMA61993",
+        "FMA62394",
+        "FMA73423",
+        "FMA67943",
+        "FMA62004"
+      ]
+    }
+  ],
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}
