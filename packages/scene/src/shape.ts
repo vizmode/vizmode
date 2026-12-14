@@ -62,6 +62,8 @@ export interface Shaped {
   readonly box: Box;
   /** Boxes of the terms TeX keyed with `\cssId`, by id. */
   readonly parts: Readonly<Record<string, Box>>;
+  /** Each line of a text as it wraps, as written; absent for math. */
+  readonly lines?: readonly string[];
   /** Characters of text that no bundled font draws, left out. */
   readonly missing?: readonly string[];
   /**
@@ -228,6 +230,8 @@ interface Gap {
 interface Token {
   readonly runs: Run[];
   width: number;
+  /** The characters it sets, as written. */
+  text: string;
 }
 
 /** A line of a paragraph, in reading order. */
@@ -236,6 +240,8 @@ interface Line {
   width: number;
   /** How many tokens it has, each set off from the one before. */
   tokens: number;
+  /** The characters it sets, as written, a space between words. */
+  text: string;
 }
 
 /** A glyph placed on its line. */
@@ -889,7 +895,7 @@ export class Shaper {
         start = end;
       }
       const tokens: Token[] = [];
-      let token: Token = { runs: [], width: 0 };
+      let token: Token = { runs: [], width: 0, text: "" };
       let from = 0;
       for (let i = 1; i <= chars.length; i++) {
         const breaks =
@@ -903,11 +909,12 @@ export class Shaper {
           const r = run(chars.slice(from, i), picked[from]!, levels[from]!);
           token.runs.push(r);
           token.width += r.width;
+          token.text += chars.slice(from, i).join("");
           from = i;
         }
         if (breaks) {
           tokens.push(token);
-          token = { runs: [], width: 0 };
+          token = { runs: [], width: 0, text: "" };
         }
       }
       tokens.push(token);
@@ -923,7 +930,7 @@ export class Shaper {
       const chars = Array.from(paragraph);
       const levels = bidiLevels(chars);
       const cjk = hasCjk(paragraph);
-      let line: Line = { items: [], width: 0, tokens: 0 };
+      let line: Line = { items: [], width: 0, tokens: 0, text: "" };
       let start = 0;
       for (let i = 0; i <= chars.length; i++) {
         if (i < chars.length && chars[i] !== " ") {
@@ -943,11 +950,13 @@ export class Shaper {
             line.width + gap + t.width > o.maxWidth
           ) {
             lines.push(line);
-            line = { items: [], width: 0, tokens: 0 };
+            line = { items: [], width: 0, tokens: 0, text: "" };
           } else if (gap > 0) {
             line.items.push({ gap, level: levels[start - 1] ?? 0 });
             line.width += gap;
+            line.text += " ";
           }
+          line.text += t.text;
           line.items.push(...t.runs);
           line.width += t.width;
           line.tokens++;
@@ -1048,6 +1057,7 @@ export class Shaper {
       glyphs,
       box,
       parts: {},
+      lines: lines.map((l) => l.text),
       ...(missing.size === 0 ? {} : { missing: [...missing] }),
       ...(unloaded.size === 0 ? {} : { unloaded: [...unloaded] }),
     };

@@ -22,7 +22,8 @@ import type { Vec } from "./geometry.ts";
 import * as P from "./path.ts";
 import { splitPart } from "./scene.ts";
 
-const end = z.union([z.tuple([z.number(), z.number()]), z.string()]);
+/** A point [x, y], or a node, its anchor or its part: "seed.bottom". */
+export const end = z.union([z.tuple([z.number(), z.number()]), z.string()]);
 
 const props = z.object({
   /** A point [x, y], or a node, its anchor or its part: "seed.bottom". */
@@ -50,8 +51,15 @@ const HEAD_HALF = 0.07;
 const LABEL_GAP = 0.1;
 const POINT_GAP = 0.06;
 
-/** Where an end is: a point as given, or a named point's place now. */
-function resolve(e: Props["from"], ctx: RenderContext): Vec | undefined {
+/**
+ * Where an end is: a point as given, or a named point's place now, a
+ * node's middle, its anchor, or its part's middle. Undefined for a
+ * name the evaluator has already reported missing.
+ */
+export function resolve(
+  e: z.infer<typeof end>,
+  ctx: RenderContext,
+): Vec | undefined {
   if (typeof e !== "string") {
     return e;
   }

@@ -46,6 +46,7 @@ const NEUTRAL: ReadonlySet<string> = new Set([
   "Connector",
   "Callouts",
   "Dimension",
+  "Angle",
   "Arc",
   "Dot",
   "Dots",

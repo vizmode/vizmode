@@ -86,6 +86,7 @@ export const KEY_PROPS: Readonly<Record<string, readonly KeyProp[]>> = {
   Bubble: ["text", "to", "kind"],
   Icon: [["name", "one figures/things lists"], "level", "label"],
   Dimension: ["from", "to", "label"],
+  Angle: ["from", "vertex", "to", "readout", "right"],
   Image: ["src", "width", "caption"],
   Button: ["param", "label"],
   Trail: ["point", "span"],

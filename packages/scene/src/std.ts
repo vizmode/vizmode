@@ -95,6 +95,7 @@ import type { Leaving, Side } from "./spread.ts";
 import { moveStart, sideOf, slotsOn, tidy } from "./spread.ts";
 import { Bubble } from "./bubble.ts";
 import { Card } from "./card.ts";
+import { Angle } from "./angle.ts";
 import { Dimension } from "./dimension.ts";
 import { MIN_TEXT_SIZE } from "./lint.ts";
 import { ALIASES } from "./aliases.ts";
@@ -4930,6 +4931,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Bubble", Bubble],
   ["Icon", Icon],
   ["Dimension", Dimension],
+  ["Angle", Angle],
   ["Image", Image],
   ["Button", Button],
   ["Trail", Trail],

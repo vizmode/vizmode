@@ -1169,3 +1169,58 @@ The key, decided: a label is keyed by its "to" without the node, as the guide's 
 **Checks:** `pnpm check` and `pnpm lint` are clean. 42 test files that touch Callouts, versions, anchors, labels or the guides ran: 706 of 706 passed (scene's Callouts, cutaway, versions, beat, lint, labels and diagrams files among them; host-local's callouts-layout, part-paths, overlap, idioms and reach; core's guides, guide-pages and validate). The full suite and e2e are left to the merge. No test reached ElevenLabs or Anthropic.
 
 **Left:** a label into a version stands off the whole row of versions unless "around" names the version ("knee.ext"). Making the version the default figure would change every versioned figure's labels, and labels between versions would need the neighbor version as an obstacle. It is not done here.
+
+## Angle, a Table's backing, and measuring wrapped text: #221, #225, #238 (2026-12-14)
+
+Three issues from the hosted sessions of 2026-12-13, as narrowed in their triage comments.
+
+### Angle (#221)
+
+Dimension measures lengths, and nothing measured angles. A session drawing knees for clinicians built its arcs and right-angle marks by hand. `Angle` (`scene/src/angle.ts`) is Dimension's sibling, and it is registered and taught wherever Dimension is: the registry (std.ts), the neutral set of the words-only check (drawing.ts), the manual's key props (key-props.ts), and the labels guide's MEASUREMENTS section, with both component lists that name Dimension.
+
+- **Points.** `from`, `vertex` and `to` are each a point or a named point, resolved exactly as Dimension resolves its ends. Dimension's `end` schema and `resolve` are now exported and shared, not copied. The angle follows the points as they move, and so does its readout.
+- **What it measures.** The angle between the sides, from 0 to 180°. The sweep is the arctangent of the cross and dot products, which is exact at 0 and 180°, where acos is not. Which way round the points are given does not matter.
+- **The readout.** `"readout": true` sets the measured angle after any label, separated by a space (`"label": "θ ="` gives "θ = 60°"). From 10° up it shows whole degrees. Below 10°, a degree is a tenth of the angle or more, so it shows tenths, and drops a ".0": "6.4°", "3°". That keeps a 3° angle given as coordinates from reading "3.0°" or "2.9999°".
+- **The right-angle mark.** `"right": true` draws a square in the corner along the sides, 0.28 on a side, or `radius`, and never more than 0.4 of the shorter side. If the points are more than 0.5° from 90°, the component warns on the `right` prop with the measured angle, because a square there would say 90°. The mark follows the sides, so it never claims a square the geometry lacks.
+- **Small angles stay true.** Nothing stretches the angle. Legibility comes from the radius alone. An angle that is not small gets an arc of 0.6, or half the shorter side if that is less. As the angle shrinks, the radius grows until the arc is 0.3 long. It never reaches past 0.9 of the shorter side, where the arc would leave the sides it measures. A 3° angle with sides of 4 gets an arc of radius 3.6, about 0.19 long, and the arc's ends lie exactly on the sides. The magnified inset was declined in triage, so there is none.
+- **The label.** By default it sits on the bisector, just beyond the arc or mark, where its box fits between the sides. Where it does not fit, as with any label on a 3° angle, it goes outside the angle, beside the arc's end. It takes the side it would sit above, and stays clear of that side's line. It is never shrunk, so it stays at its `size` (0.3 by default), above the minimum text size. A smaller `size` is the author's choice, and the legibility check warns of it as it does anywhere.
+- **No jumps while the points move.** Whether the label sits inside or outside, and on which side, is a steady choice (`ctx.steady`), made at rest at each end of an animate. In between, the label glides round the vertex from one place to the other, turning the shorter way, instead of jumping. In the first film of a 10° angle opening to 120°, the label jumped from outside the angle to inside between two frames. In the second, gliding in a straight line, it cut across the wedge. Gliding round the vertex reads as one motion. The component declares `steady` only for nodes that have a label or readout.
+- **Draw-in and keys.** The arc (`arc`) or square (`square`), the label (`label`) and, with `"sides": true`, the two sides (`sideFrom`, `sideTo`) are keyed elements. They draw in and move as Dimension's do. Anchors: `vertex` and `mid`, the middle of the arc, or the square's far corner.
+- **A side with no length** (a point on the vertex) has no direction. The component warns on that prop and draws nothing, rather than failing the beat, since a moving point may pass through the vertex.
+- **The manual's budget.** The manual was 44,984 characters, and its limit is 45,000. Angle's line alone was 241. Two describes now end their first sentence sooner, dropping nothing, as #198 did for three others: Angle's ("An angle marked at a corner.") and Dial's ("The phase of a repeating cycle."). The manual is now 44,957 characters.
+
+**Looked at** with the local CLI in a scratch session (`VIZMODE_TTS=off`). A Dot-driven 10° to 120° angle (`θ =` with a readout, sides drawn, animated by a param), a right angle, and a 3° angle with sides of 4, in dark and light. I filmed the swing three times while fixing the label's motion. Then I drew a close region of the 3° angle: its arc is a short tick near the sides' ends, and its "3°" sits above the upper side. The labels read in both themes.
+
+### A Table's backing (#225)
+
+`"backing": true` gives a Table a panel in the background's color, behind every row. It is keyed `backing` and drawn first, so a drawing beneath does not show through its unstriped rows. The panel is the table's own box, with a 0.06 corner radius, so nothing it paints lies outside where the table is placed. Its fill is `"background"`, which the light theme restates as white, as every background-colored paint is.
+
+The lint needed no change to accept it: the `Opaque` occlusion already treats a later opaque fill as hiding what lies beneath it. A line drawn beneath a table's words used to be told to give the text a "halo", which a Table does not take. For a Table's text, the warning now says to give it `"backing": true`.
+
+**A defect found on the way.** The first frame of a backed table over a dark filled blob warned: `"backed.backing" is drawn over "field.outline" in a color too close to it to be seen apart (#191919 on #1f3a37)`. The contrast check judged the panel as a part of a drawing. But a patch of the background's own color, with no stroke, is the ground showing through, not a part to tell apart from what it hides. `judged` in contrast.ts now passes such a patch (`ground`), as it already passed halos, the text backing's knockout among them. A hole drawn in the background's color is the same case.
+
+**Looked at** in dark and light: a plain and a backed table over a filled blob crossed by a line, and a table in a Row beside a figure. The backed table hides the blob and the line beneath it in both themes; its panel is the page's own color, so it reads as the page.
+
+The guide's TABLES section now says to set a table beside a figure in a Row, or in a Column for one above the other, with `{"fit": true}` on the layout's place. It also says that the readout gives every node's box after the beat, so nothing about a table's size need be predicted, and when to use backing. `beside` and `fit` props on Table itself were declined in triage.
+
+### Measuring wrapped text (#238)
+
+`ctx.measure(el)` still gives the layout box. For a single text element, it now also gives `lines`, each line as the text wraps at its `maxWidth`, and `height`, the lines' height together (`y1 - y0`). A component can then stack rows of real text instead of guessing how many lines each takes. The shaper keeps each line's characters as it wraps (`Shaped.lines`): a space between words, none between the pieces of a Chinese or Japanese word, and in reading order for right-to-left text. A list or group of elements is still measured as a box alone. The type is `MeasuredBox` in component.ts.
+
+The components guide shows it stacking rows, the example tested as written. The guide's SHARED CODE section now says to split a long component into modules (its geometry, its palette, a part drawn many times) and keep the component that draws them short. One very long source sent whole is easily cut off on the way and arrives as JSON that does not parse. Taking a library entry from a file was declined in triage.
+
+### Tests
+
+- `scene/test/angle.test.ts`, 8 tests:
+  - the readout's format;
+  - the arc's span the shorter way round;
+  - a large angle's label inside it and clear of the arc;
+  - a 3° angle's long true arc and outside label at full size;
+  - the right mark, and its warning at 84°;
+  - following named Dots, with the readout changing;
+  - following a param with stable keys;
+  - a zero-length side warning without failing.
+- `scene/test/table.test.ts`, "Table backing": a line beneath a table's words warns and names backing. With backing, nothing warns, over a line or a dark or bright filled drawing. The panel comes first, is exactly the table's box, opaque, and white in the light theme.
+- `scene/test/reference.test.ts`, 2 tests: measure's lines and height, the guide's row-stacking example (rows do not overlap), and line breaks and right-to-left wrapping.
+
+**Checks:** build, check and lint are clean. Targeted tests passed: 150 across the Angle, Table, element-reference, Dimension, contrast, lint, memo and Dial tests in scene; key props, guides, guide pages, search, library, drawing and readout boxes in core; and mcp's model-text, which holds the hosted and local manuals equal. Another 119 passed across the shaper-adjacent scene tests (hinges, lazy math, region SVG, scripts, symbols, Callouts) and host-local's mcp tests. No test reached ElevenLabs or Anthropic. The full suite and e2e are left for the merge.
