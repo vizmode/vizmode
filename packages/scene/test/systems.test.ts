@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suite, test } from "node:test";
 import type { Lists } from "../scripts/skeleton.ts";
+import { MISPLACED } from "../scripts/anatomy.ts";
 import {
+  ATLAS_TERMS,
   FIGURES as DEFS,
   colorOf,
   naming,
   sided,
   tissueOf,
+  together,
   wholeOf,
 } from "../scripts/systems.ts";
 import type { Figure } from "../src/atlas.ts";
@@ -147,6 +150,51 @@ void suite("the organ systems' figures", () => {
           [...keys].sort(),
           `${def.name}: a drawing's keys differ from its head's`,
         );
+      }
+    }
+  });
+
+  void test("the Human Reference Atlas's parts each have FMA concepts, every one checked", () => {
+    for (const name of [
+      "lungs",
+      "lungs_inside",
+      "liver",
+      "airways",
+      "kidney_inside",
+    ]) {
+      const f = read(name);
+      assert.equal(f.sources[0]!.id, "hra", name);
+      for (const p of f.parts) {
+        const fma = p.terms?.fma ?? [];
+        assert.ok(fma.length > 0, `${name}.${p.key} has no concept`);
+        for (const id of fma) {
+          assert.ok(id in ATLAS_TERMS, `${name}.${p.key}: ${id} unchecked`);
+        }
+      }
+    }
+  });
+
+  void test("boxes lie together within STRAY, the largest set first, each other set with its distance", () => {
+    const at = (x: number, z: number): [number[], number[]] => [
+      [x, 0, z],
+      [x + 10, 10, z + 50],
+    ];
+    // A vessel down the calf in three pieces, and one in the other thigh.
+    const sets = together([at(0, 0), at(0, 60), at(0, 120), at(200, 400)]);
+    assert.deepEqual(
+      sets.map((s) => [...s]),
+      [[0, 1, 2], [3]],
+    );
+    assert.equal(sets[0]!.distance, 0);
+    assert.ok(Math.abs(sets[1]!.distance - Math.hypot(190, 230)) < 1e-9);
+  });
+
+  void test("no figure draws a mesh that lies where its concept is not", () => {
+    const specs = new URL("../anatomy/specs/", import.meta.url);
+    for (const file of fs.readdirSync(specs)) {
+      const text = fs.readFileSync(new URL(file, specs), "utf8");
+      for (const el of Object.keys(MISPLACED)) {
+        assert.ok(!text.includes(`"${el}"`), `${file} draws ${el}`);
       }
     }
   });

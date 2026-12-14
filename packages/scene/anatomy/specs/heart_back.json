@@ -54,21 +54,12 @@
       "key": "left_brachiocephalic_vein",
       "name": "Left brachiocephalic vein",
       "system": "deoxygenated",
-      "elements": [
-        "FJ1986",
-        "FJ2217",
-        "FJ2250",
-        "FJ3482",
-        "FJ3485",
-        "FJ3486",
-        "FJ3530"
-      ],
+      "elements": ["FJ1986", "FJ2217", "FJ2250", "FJ3482", "FJ3485", "FJ3486"],
       "fma": [
         "FMA4761",
         "FMA13331",
         "FMA4762",
         "FMA4763",
-        "FMA4785",
         "FMA4797",
         "FMA50860"
       ]

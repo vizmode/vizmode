@@ -122,9 +122,11 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   coronary: PALETTE.orange!,
   vein: PALETTE["blue-dark"]!,
   bone: PALETTE["gold-light"]!,
-  // The skeleton behind an organ system, to place it by: bone, drawn
-  // faint (CONTEXT).
-  context: PALETTE["gold-light"]!,
+  // The skeleton behind an organ system, to place it by, drawn faint
+  // (CONTEXT): a neutral gray, never bone's cream, which at low opacity
+  // over a dark page reads olive. A neutral shows the page through it in
+  // either theme.
+  context: PALETTE["gray-light"]!,
   // Enamel, whiter than bone.
   tooth: TOOTH,
   cartilage: CARTILAGE,

@@ -25,7 +25,8 @@
         "FJ2181",
         "FJ2182",
         "FJ2193",
-        "FJ2199",
+        "FJ2194",
+        "FJ2200",
         "FJ2201",
         "FJ2202",
         "FJ2207",
@@ -50,7 +51,6 @@
         "FJ2128",
         "FJ2183",
         "FJ2184",
-        "FJ2186",
         "FJ2187",
         "FJ2188",
         "FJ2189",
@@ -71,7 +71,7 @@
       },
       "fma": {
         "right": ["FMA44336"],
-        "left": ["FMA44337"]
+        "left": ["FMA44336", "FMA44337"]
       }
     },
     {
@@ -84,7 +84,7 @@
       },
       "fma": {
         "right": ["FMA51042"],
-        "left": ["FMA51043"]
+        "left": ["FMA51042", "FMA51043"]
       }
     },
     {
@@ -97,7 +97,7 @@
       },
       "fma": {
         "right": ["FMA44881"],
-        "left": ["FMA44882"]
+        "left": ["FMA44881", "FMA44882"]
       }
     },
     {
@@ -110,7 +110,20 @@
       },
       "fma": {
         "right": ["FMA21188", "FMA44918"],
-        "left": ["FMA21189", "FMA44919"]
+        "left": ["FMA21188", "FMA21189", "FMA44919"]
+      }
+    },
+    {
+      "key": "fibular_vein",
+      "name": "Fibular vein",
+      "system": "deoxygenated",
+      "elements": {
+        "right": ["FJ2194", "FJ2200"],
+        "left": ["FJ2184", "FJ2187"]
+      },
+      "fma": {
+        "right": ["FMA44885"],
+        "left": ["FMA44885", "FMA44886"]
       }
     },
     {
@@ -123,7 +136,7 @@
       },
       "fma": {
         "right": ["FMA44887"],
-        "left": ["FMA44888"]
+        "left": ["FMA44887", "FMA44888"]
       }
     },
     {
@@ -136,7 +149,7 @@
       },
       "fma": {
         "right": ["FMA21379"],
-        "left": ["FMA21380"]
+        "left": ["FMA21379", "FMA21380"]
       }
     },
     {
@@ -149,7 +162,7 @@
       },
       "fma": {
         "right": ["FMA18912"],
-        "left": ["FMA18913"]
+        "left": ["FMA18912", "FMA18913"]
       }
     },
     {
@@ -162,7 +175,7 @@
       },
       "fma": {
         "right": ["FMA44920"],
-        "left": ["FMA44922"]
+        "left": ["FMA44920", "FMA44922"]
       }
     },
     {
@@ -184,11 +197,11 @@
       "system": "deoxygenated",
       "elements": {
         "right": ["FJ2171"],
-        "left": ["FJ2117", "FJ2184", "FJ2187"]
+        "left": ["FJ2117"]
       },
       "fma": {
         "right": ["FMA44328"],
-        "left": ["FMA44329", "FMA44886"]
+        "left": ["FMA44328", "FMA44329"]
       }
     },
     {
@@ -201,7 +214,7 @@
       },
       "fma": {
         "right": ["FMA44338"],
-        "left": ["FMA44339"]
+        "left": ["FMA44338", "FMA44339"]
       }
     },
     {
@@ -214,33 +227,7 @@
       },
       "fma": {
         "right": ["FMA44334"],
-        "left": ["FMA44335"]
-      }
-    },
-    {
-      "key": "tributary_of_deep_palmar_venous_arch",
-      "name": "Tributary of deep palmar venous arch",
-      "system": "deoxygenated",
-      "elements": {
-        "right": ["FJ2199"],
-        "left": ["FJ2186"]
-      },
-      "fma": {
-        "right": ["FMA62504"],
-        "left": ["FMA62504"]
-      }
-    },
-    {
-      "key": "tributary_of_plantar_venous_arch",
-      "name": "Tributary of plantar venous arch",
-      "system": "deoxygenated",
-      "elements": {
-        "right": ["FJ2160", "FJ2165"],
-        "left": ["FJ2113", "FJ2115"]
-      },
-      "fma": {
-        "right": ["FMA44499"],
-        "left": ["FMA44499"]
+        "left": ["FMA44334", "FMA44335"]
       }
     },
     {

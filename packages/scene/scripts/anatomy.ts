@@ -278,6 +278,29 @@ interface Mesh {
  */
 let concepts: Map<string, { fma: string; els: string[] }> | null = null;
 
+/**
+ * BodyParts3D's meshes that lie where their concept is not, by file id:
+ * drawn, each would be named for a place it isn't. No figure draws them.
+ * Found by systems.ts's `strays`, each checked by where its box lies.
+ */
+export const MISPLACED: Readonly<Record<string, string>> = {
+  // The right anterior segmental (pulmonary) artery's two meshes lie
+  // beside the right kidney, 20 cm below the lung.
+  FJ2041: "right anterior segmental artery",
+  FJ2044: "right anterior segmental artery",
+  // One of the right fibular vein's three meshes lies in the left thigh,
+  // 30 cm from the others, which run down the right calf.
+  FJ2190: "right fibular vein",
+  // Named for the hand's deep palmar venous arch, these two lie in the
+  // soles of the feet, one in each.
+  FJ2186: "tributary of deep palmar venous arch",
+  FJ2199: "tributary of deep palmar venous arch",
+  // The right ascending lumbar vein's mesh lies on the body's left and
+  // the left's on its right.
+  FJ3589: "right ascending lumbar vein",
+  FJ3493: "left ascending lumbar vein",
+};
+
 function listed(data: string): Map<string, { fma: string; els: string[] }> {
   if (concepts !== null) {
     return concepts;
@@ -294,6 +317,9 @@ function listed(data: string): Map<string, { fma: string; els: string[] }> {
       .split("\n")
       .slice(1)) {
       const [fma, name, el] = line.split("\t") as [string, string, string];
+      if (el in MISPLACED) {
+        continue;
+      }
       const c = concepts.get(name) ?? { fma, els: [] };
       if (!c.els.includes(el)) {
         c.els.push(el);
@@ -931,7 +957,14 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   // sternum"); or else, by the English name in its header, among
   // either archive's (the optic nerve and the choroid are part-of
   // meshes).
-  const find = (c: string, what: string): { file: string; fma: string }[] => {
+  const find = (c: string, what: string): { file: string; fma: string }[] =>
+    anywhere(c, what).filter(
+      (m) => !(path.basename(m.file, ".obj") in MISPLACED),
+    );
+  const anywhere = (
+    c: string,
+    what: string,
+  ): { file: string; fma: string }[] => {
     const els = byConcept.get(c);
     if (els !== undefined) {
       return els.map((f) => ({
@@ -961,7 +994,10 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
         }
         return found;
       });
-      return { spec: p, meshes, fma: [] as string[] };
+      // The atlas names its nodes by UBERON: their FMA concepts are
+      // given, each UBERON term's FMA cross-reference checked against
+      // FMA's label (systems.ts --check).
+      return { spec: p, meshes, fma: [...((p.fma ?? []) as string[])] };
     }
     const found = [
       ...(p.concepts ?? []).flatMap((c) => find(c, p.key)),

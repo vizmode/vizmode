@@ -54,8 +54,8 @@
       "key": "left_brachiocephalic_vein",
       "name": "Left brachiocephalic vein",
       "system": "deoxygenated",
-      "elements": ["FJ3482", "FJ3485", "FJ3530"],
-      "fma": ["FMA4761", "FMA4762", "FMA4785"]
+      "elements": ["FJ3482", "FJ3485"],
+      "fma": ["FMA4761", "FMA4762"]
     },
     {
       "key": "left_common_carotid_artery",

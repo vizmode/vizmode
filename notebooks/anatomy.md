@@ -454,6 +454,99 @@ A key is the name in snake case, at most 64 characters (the asset contract): "la
 
 **Left, and why:**
 
-- **The functional tissue units** (nephron, alveolus, liver lobule) are in the Human Reference Atlas only as 2D illustrations (SVG). They need an importer that rasterizes each named group to a label image for the tracer. That is a pipeline of its own, so none is drawn yet.
-- **FMA ids on the Human Reference Atlas's parts** (lungs, liver, airways, kidney_inside): the atlas names its parts by UBERON. An FMA id for each needs FMA's own labels searched and checked, which was not done here.
+- **The functional tissue units** (nephron, alveolus, liver lobule) are in the Human Reference Atlas only as 2D illustrations (SVG). They need an importer of their own, written up below (the review round, 2026-12-14).
+- **FMA ids on the Human Reference Atlas's parts**: done in the review round, below.
 - **The pleura:** in neither source.
+
+## 2026-12-14: the review of step 4's figures (#240)
+
+The coordinator's review of the organ systems' sheets found six faults. Each is fixed at its cause. The new sheets are `systems-a/sheets-2/` in the session's scratch.
+
+**A misplaced mesh in pulmonary_vessels.** A blue piece lay below the lungs, labeled "Arteries of the right upper lobe". It was FJ2041 and FJ2044, the right anterior segmental (pulmonary) artery's two meshes, which lie beside the right kidney. The census already left that concept out (`MISPLACED`, by concept). But the right upper lobe's part was a fold of its lobe's arteries by pattern, and the fold reached the meshes through the lobe's other concepts. So the census was the wrong place for the exclusion.
+
+- **`MISPLACED` moved into the pipeline** (`scripts/anatomy.ts`), by mesh, not by concept. Every lookup leaves those meshes out: a concept's meshes, the lists, the headers and the census. A spec can't draw one by any route.
+- **Two more found by the check below:**
+  - FJ2190, one of the right fibular vein's three meshes, lies in the left thigh, 30 cm from the other two;
+  - FJ2186 and FJ2199, named "tributary of deep palmar venous arch" (the hand), lie in the soles of the feet. leg_veins drew them as a part named for the hand. The check can't find a mesh that lies with the rest under a wrong name; it was seen in a trace.
+- **The ascending lumbar veins** (FJ3589, FJ3493), each on the other's side, stay excluded, now by mesh.
+
+**The stray check**, `node scripts/systems.ts --strays` (also run by `--check`). It covers every BodyParts3D spec, this system's and the skeleton's, 100 of the 105 specs, each side of a sided one. It links boxes that come within 75 mm of each other (`STRAY`), and reports every set apart from the largest:
+
+- a part whose meshes fall into more than one set;
+- a figure whose parts fall into more than one set.
+
+75 mm is wider than any true gap in one structure: the carotid's and the internal iliac's pieces are 61 mm apart. Before the fixes, it found:
+
+- in great_vessels and heart_back, the left brachiocephalic vein's FJ3530, 300 to 363 mm away. That mesh is the left superior epigastric vein, a branch reached through the left internal thoracic vein, which BodyParts3D lacks;
+- in veins, the right fibular vein's FJ2190, 295 mm away;
+- with the right anterior segmental artery added back as a probe, its meshes, 211 mm from the rest of the right upper lobe's arteries.
+
+Now it finds none.
+
+- **A part keeps only what lies with its own** (`attached` in `scripts/systems.ts`): a part's structures linked the same way, keeping the set that holds the part's own concept. The superior epigastric vein drawn as a piece of the brachiocephalic, 30 cm down the chest wall, is gone that way. It is not misplaced, only unattached.
+
+**The limb figures' labels.** Each was drawn alone, each side, in both themes, with the labels the review named. Alone, nothing collides or clips:
+
+- "Pectoral branch of thoraco-acromial artery" and "Axillary artery" stand apart;
+- "Descending genicular artery" is printed once;
+- "Anterior interosseous artery" is whole.
+
+The faults were the vetting layout's, two sides side by side at half width each, not the figures'.
+
+**The context skeleton** was bone's cream at 0.22 opacity, which over the dark page reads olive. It is now the palette's `gray-light`, a neutral, judged in both themes on the organ figures: gray over near-black, pale gray over white.
+
+**urinary_tract_side:**
+
+- **It drew both sides from the right,** so the far side's adrenal gland was labeled beside the near kidney. A figure of both sides seen from one side now draws only that side's paired structures and the middle's. Its title says "A man's right kidney and urinary tract, from the right".
+- **The long line from the bladder** is the urethra (FJ3148, FMA19667). BodyParts3D's body is a man's, and the urethra runs on through the penis, which no figure draws. It belongs, so it stays, named "Urethra, through the penis" so it reads as what it is.
+
+**A label's dot on its own part** (`src/callouts.ts`, `startOn`). A leader leaves its part where the line from the part's middle toward the label meets the part's outline, then moves 15% of the way in toward the middle of the shape it met. For a branching shape, a tree of vessels, the middle of its box lies off it, and 15% in can leave the shape, landing on whatever is drawn across it. The dot now stays on its own shape: where 15% in leaves it, the dot sits in the middle of the line's first stretch inside the shape. A test draws a thin fork with a bar across it; without the fix the dot lands on the bar. In pulmonary_vessels, each dot now sits on its own lobe's vessels. (The pulmonary arteries are blue there and the veins red, by the oxygen they carry.)
+
+**FMA ids on the Human Reference Atlas's parts.** The atlas's crosswalks map each model node to UBERON. Each was downloaded to `~/.vizmode/data/anatomy/hra-crosswalk-<organ>/`, with the UBERON terms from OLS in `uberon-xrefs/`. Each part takes its UBERON term's FMA cross-reference, checked against FMA's label in `--check`. Where UBERON gives none, or the part is more or less than its node, it takes FMA's concept for what the part's name says. The table, with the reasons, is `ATLAS_TERMS` in `scripts/systems.ts`:
+
+- the lungs' lobes: UBERON's cross-references, FMA7333, 7383, 7337, 7370, 7371; the tracheobronchial tree, FMA7393;
+- airways:
+  - VH_M_bronchus (UBERON "bronchus") draws the windpipe and the main bronchi, so FMA7394 Trachea and FMA7405 Main bronchus;
+  - the lobar bronchi have no cross-reference, so FMA7406 Lobar bronchus;
+  - the segmental bronchi, FMA7407;
+- kidney_inside:
+  - capsule, FMA66610 "Fibrous capsule of kidney";
+  - cortex, FMA74285 and FMA17633 (renal column);
+  - pyramids, FMA258874 "Renal pyramid of left kidney" (the figure is the left kidney);
+  - papillae, FMA15622;
+  - the hilum node, which fills the sinus, FMA15610 and FMA284412, and is now named "Renal hilum and sinus, where vessels and the ureter enter";
+- liver:
+  - the right lobe, FMA13362 "Right lobe of liver (classical)" and FMA14500, the medial segment it holds;
+  - the left lobe, left of the falciform ligament, FMA14501 "Lateral segment of left lobe of liver";
+  - quadrate, FMA13364; caudate, FMA13365; falciform ligament, FMA15823; round ligament, FMA14079 "Ligamentum teres of liver".
+
+**Checks:**
+
+- `--check`: names, sides, strays and the atlas's terms are clean. The exception, as before, is FMA50532 and FMA50533, the anterior spinal arteries, which are not in OLS's FMA.
+- Coverage: 54 of the vessels' 635 structures are in no figure, up from 52. The two added are the plantar venous arch's tributaries, right and left. They now fall just below leg_veins' keying threshold, where the dorsal venous arch, which the misnamed "palmar" foot meshes had hidden, is keyed again.
+- leg_veins gains the fibular vein, keyed now that its mesh in the other thigh is gone.
+
+### The tissue units: what their importer needs (to start cold)
+
+The Human Reference Atlas draws its functional tissue units as 2D illustrations, not 3D models. So they need an importer of their own, beside `scripts/anatomy.ts`'s mesh path. Everything below was looked at on this computer.
+
+- **The data** (downloaded, CC BY 4.0), in `~/.vizmode/data/anatomy/hra-ftu/`:
+  - `2d-ftu-kidney-nephron.svg` (1.9 MB, 9,016 paths, 901 groups);
+  - `2d-ftu-kidney-renal-corpuscle.svg` (4.5 MB, one embedded `<image>`, which must be dropped or the corpuscle redrawn);
+  - `2d-ftu-liver-liver-lobule.svg` (1.7 MB, two insets);
+  - `2d-ftu-lung-pulmonary-alveolus.svg` (0.5 MB);
+  - `2d-ftu-small-intestine-villus.svg` (2.0 MB);
+  - `ftu-illustrations.json`, the catalog of 27 units. Each unit's `mapping` lists its nodes, each with `svg_group_id`, `svg_id`, `representation_of` (a Cell Ontology or UBERON IRI) and `label`. The other 22 units' SVGs are at the catalog's `illustration_files` URLs.
+- **The structure:** each SVG has a `Crosswalk` group, then one top-level `<g id>` per structure or cell type: `Distal_Convoluted_Tubule`, `Thick_Ascending_Limb_Of_Loop_Of_Henle` or `Renal_Corpuscle` in the nephron, `Hepatocyte` or `Kupffer_Cell` in the lobule, `Type_I_Pneumocyte` in the alveolus. Numbered repeats are `Renal_Corpuscle_1` and so on. Illustrator escapes appear in ids (`_x5F_` is `_`). The alveolus also has unnamed `g101`-style groups, which are art, not parts.
+- **The method:** the same as the 3D path after projection. Make a label image, trace it into loops (`contours`, `simplify`, `smooth`, `encode` in `scripts/anatomy.ts`), and write the figure with `writeFigure`.
+  - Rasterize each named group alone, in a flat label color, its fills and strokes forced to that color and every other group hidden, at about 1000 px on the long side.
+  - Composite the groups in document order, so a later group covers an earlier one, as the illustration does.
+  - The rasterizer: neither resvg nor rsvg-convert is installed. ImageMagick (`magick`) and Inkscape are. Inkscape's `--export-id=<id> --export-id-only` renders one group, which suits this. Or install resvg (`brew install resvg`), which is faster and deterministic. Keep the downloads untrusted: write the recolored SVG to scratch, and run the rasterizer on it from another directory.
+  - The illustrations' own shading is not wanted. The house style shades from the label image, as for meshes, with `light` from the region's distance to its edge, there being no depth.
+- **Names and terms:** each part's key comes from its `svg_group_id` (lowercased, `_x5F_` unescaped); its name is the catalog's `label`, put in plain words (FMA's or a textbook's, as LAY does). Its terms:
+  - for a structure, UBERON's FMA cross-reference, found as done for the 3D organs above (OLS's UBERON record, then the FMA label checked by `checkTerms`);
+  - for a cell type, a Cell Ontology id, which has no FMA equivalent for most cells. The asset contract's `terms` would need a `cl` field, a change to `src/catalog.ts` and its test.
+- **Fold to what a story points at:** the nephron's ~150 mapped nodes are too many to label. Fold them by segment (corpuscle, proximal tubule, loop of Henle's limbs, distal tubule, collecting duct), as the vessel figures fold by territory. Fold the lobule by cell type: hepatocytes, sinusoids, Kupffer and stellate cells, and the portal triad's vessels and duct.
+- **Scale and view:** an illustration has no millimeters. The figure's `views` is `["illustration"]` and its `regions` are the organ's. Add a `scale` note to the asset if the contract gains one.
+- **Vetting:** as for every figure, through the real component with Callouts, both themes, at story sizes, from the local CLI.
+

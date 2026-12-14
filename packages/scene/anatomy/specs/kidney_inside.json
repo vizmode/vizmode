@@ -25,13 +25,15 @@
       "key": "capsule",
       "name": "Renal capsule",
       "system": "kidney",
-      "nodes": ["VH_M_kidney_capsule_L"]
+      "nodes": ["VH_M_kidney_capsule_L"],
+      "fma": ["FMA66610"]
     },
     {
       "key": "cortex",
       "name": "Cortex",
       "system": "kidney",
-      "nodes": ["VH_M_outer_cortex_of_kidney_L", "VH_M_renal_column_L"]
+      "nodes": ["VH_M_outer_cortex_of_kidney_L", "VH_M_renal_column_L"],
+      "fma": ["FMA74285", "FMA17633"]
     },
     {
       "key": "pyramids",
@@ -47,7 +49,8 @@
         "VH_M_renal_pyramid_L_g",
         "VH_M_renal_pyramid_L_h",
         "VH_M_renal_pyramid_L_i"
-      ]
+      ],
+      "fma": ["FMA258874"]
     },
     {
       "key": "papillae",
@@ -63,13 +66,15 @@
         "VH_M_renal_papilla_L_g",
         "VH_M_renal_papilla_L_h",
         "VH_M_renal_papilla_L_i"
-      ]
+      ],
+      "fma": ["FMA15622"]
     },
     {
       "key": "hilum",
-      "name": "Renal sinus, where vessels and the ureter enter",
+      "name": "Renal hilum and sinus, where vessels and the ureter enter",
       "system": "fat",
-      "nodes": ["VH_M_hilum_of_kidney_L"]
+      "nodes": ["VH_M_hilum_of_kidney_L"],
+      "fma": ["FMA15610", "FMA284412"]
     }
   ]
 }

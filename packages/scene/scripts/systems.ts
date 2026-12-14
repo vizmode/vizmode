@@ -34,7 +34,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodeLoop } from "../src/atlas.ts";
 import type { FigureFile, FigureSpec, PartSpec, View } from "./anatomy.ts";
-import { drawFigure, unseen, writeFigure } from "./anatomy.ts";
+import { MISPLACED, drawFigure, unseen, writeFigure } from "./anatomy.ts";
 import type { Bone, Lists } from "./skeleton.ts";
 import { bounds, census as bones, checkTerms, readLists } from "./skeleton.ts";
 
@@ -312,19 +312,6 @@ function lyingSide(data: string, el: string): Side | null {
   return lo[0]! > 1 ? "left" : hi[0]! < -1 ? "right" : null;
 }
 
-/**
- * Concepts whose meshes lie where the concept is not, left out of every
- * figure, since drawn they would be named for the wrong place: checked
- * by where each mesh's box lies (`--check`, and by eye).
- */
-export const MISPLACED: Readonly<Record<string, string>> = {
-  // Its two meshes lie beside the right kidney, 20 cm below the lung.
-  FMA8620: "right anterior segmental artery",
-  // The right's mesh lies on the body's left, the left's on its right.
-  FMA4843: "right ascending lumbar vein",
-  FMA4950: "left ascending lumbar vein",
-};
-
 /** A system's census: each structure its regions and classes hold. */
 export interface Census {
   readonly structures: Structure[];
@@ -351,6 +338,9 @@ export function censusOf(
   }
   const byConcept = new Map<string, string[]>();
   for (const el of [...els].sort()) {
+    if (el in MISPLACED) {
+      continue;
+    }
     const c = own.get(el);
     if (c !== undefined) {
       byConcept.set(c, [...(byConcept.get(c) ?? []), el]);
@@ -368,9 +358,6 @@ export function censusOf(
   const elsewhere: string[] = [];
   for (const [fma, list] of byConcept) {
     const term = lists.name.get(fma)!;
-    if (fma in MISPLACED) {
-      continue;
-    }
     const tissue = tissueOf(term);
     if (tissue === undefined) {
       untyped.push(term);
@@ -625,6 +612,10 @@ export const LAY: readonly (
   [/^celiac artery$/, "Celiac trunk"],
   [/^hepatic portal vein$/, "Portal vein"],
   [/^urinary bladder$/, "Bladder"],
+  // A man's (BodyParts3D's body is a man's): it runs on through the
+  // penis, which no figure draws, a line from the bladder down and
+  // forward that reads as nothing unless its name says where it goes.
+  [/^urethra$/, "Urethra, through the penis", "urethra"],
   [/^caudate lobe of liver$/, "Caudate lobe (segment I)"],
   [/^hepatovenous segment (\w+)$/, "Liver segment $1"],
   [/^trunk of left coronary artery$/, "Left main coronary artery"],
@@ -864,9 +855,19 @@ function drawnOn(src: Source, def: FigureDef, side: Side | null): Structure[] {
       pool.set(s.id, s);
     }
   }
+  // A figure of both sides seen from one side draws that side's paired
+  // structures and the middle's, never the far side's, which would be
+  // named beside the near one's as if both faced the viewer.
+  const far =
+    def.sides !== true && (def.view === "right" || def.view === "left")
+      ? def.view === "right"
+        ? "left"
+        : "right"
+      : null;
   return [...pool.values()].filter(
     (s) =>
       (side === null || s.lies === null || s.lies === side) &&
+      (far === null || s.lies !== far) &&
       (def.tissues === undefined || def.tissues.includes(s.tissue)) &&
       (def.colors === undefined || def.colors.includes(s.system)) &&
       within(src, s, def.include, side) &&
@@ -934,6 +935,51 @@ function lodged(
       return mid >= region[0][i]! && mid <= region[1][i]!;
     });
   });
+}
+
+/**
+ * A part's structures that lie together with its own: they are linked
+ * where their boxes come within STRAY of each other, and the part keeps
+ * the linked set that holds its own concept, or the largest. A branch
+ * whose link to the part's own is a vessel the source lacks, as the
+ * left superior epigastric vein with no left internal thoracic vein to
+ * join it to the brachiocephalic, is left out: drawn, it would be a
+ * piece of the part far from the rest of it.
+ */
+function attached(
+  src: Source,
+  node: string,
+  structures: readonly Structure[],
+): Structure[] {
+  const boxes = structures.map((s) => boxOf(src.data, s.els));
+  const set = structures.map((_, i) => i);
+  const root = (i: number): number => {
+    while (true) {
+      if (set[i] === i) {
+        return i;
+      }
+      i = set[i]!;
+    }
+  };
+  for (let i = 0; i < structures.length; i++) {
+    for (let j = i + 1; j < structures.length; j++) {
+      if (gap(boxes[i]!, boxes[j]!) <= STRAY) {
+        set[root(j)] = root(i);
+      }
+    }
+  }
+  const sets = new Map<number, Structure[]>();
+  structures.forEach((s, i) => {
+    sets.set(root(i), [...(sets.get(root(i)) ?? []), s]);
+  });
+  const all = [...sets.values()];
+  if (all.length === 0) {
+    return [];
+  }
+  const own = all.find((g) => g.some((s) => s.id === node));
+  const size = (g: readonly Structure[]) =>
+    g.reduce((n, s) => n + s.els.length, 0);
+  return own ?? all.reduce((a, b) => (size(b) > size(a) ? b : a));
 }
 
 /** What a part shows: its area and its box, in its figure's pixels. */
@@ -1294,8 +1340,8 @@ export function specOf(def: FigureDef, src: Source): FigureSpec {
     /** A fold's own name, where it names a place. */
     readonly name?: string;
     readonly system: string;
-    readonly els: Map<string, string[]>;
-    readonly fma: Map<string, string[]>;
+    readonly named: boolean;
+    readonly structures: Map<string, Structure[]>;
   }
   const groups = new Map<string, Group>();
   measured.forEach((m, i) => {
@@ -1321,17 +1367,25 @@ export function specOf(def: FigureDef, src: Source): FigureSpec {
         node,
         ...(named === null ? {} : { name: named.name }),
         system: s.system,
-        els: new Map(),
-        fma: new Map(),
+        named: named !== null,
+        structures: new Map(),
       };
-      g.els.set(which, [...(g.els.get(which) ?? []), ...s.els]);
-      // A place's concept is not what the part is: its structures are.
-      const f = g.fma.get(which) ?? (named === null ? [fmaOf(node)] : []);
-      if (!f.includes(s.fma)) f.push(s.fma);
-      g.fma.set(which, f);
+      g.structures.set(which, [...(g.structures.get(which) ?? []), s]);
       groups.set(key, g);
     }
   });
+  // Each part's meshes and concepts, on each side: only those that lie
+  // together with the part's own (attached).
+  const els = (g: Group, which: string) =>
+    attached(src, g.node, g.structures.get(which) ?? []).flatMap((s) => s.els);
+  const fmas = (g: Group, which: string) => {
+    // A place's concept is not what the part is: its structures are.
+    const f = g.named ? [] : [fmaOf(g.node)];
+    for (const s of attached(src, g.node, g.structures.get(which) ?? [])) {
+      if (!f.includes(s.fma)) f.push(s.fma);
+    }
+    return f;
+  };
   const parts: PartSpec[] = [...groups]
     .sort(([a], [b]) => a.localeCompare(b))
     .flatMap(([key, g]): PartSpec[] => {
@@ -1343,8 +1397,8 @@ export function specOf(def: FigureDef, src: Source): FigureSpec {
       );
       const name = g.name ?? n0;
       if (def.sides === true) {
-        const right = g.els.get("right") ?? [];
-        const left = g.els.get("left") ?? [];
+        const right = els(g, "right");
+        const left = els(g, "left");
         if (right.length === 0 || left.length === 0) {
           return [];
         }
@@ -1354,7 +1408,7 @@ export function specOf(def: FigureDef, src: Source): FigureSpec {
             name,
             system: g.system,
             elements: { right: right.sort(), left: left.sort() },
-            fma: { right: g.fma.get("right")!, left: g.fma.get("left")! },
+            fma: { right: fmas(g, "right"), left: fmas(g, "left") },
           },
         ];
       }
@@ -1363,8 +1417,8 @@ export function specOf(def: FigureDef, src: Source): FigureSpec {
           key,
           name,
           system: g.system,
-          elements: g.els.get("both")!.sort(),
-          fma: g.fma.get("both")!,
+          elements: els(g, "both").sort(),
+          fma: fmas(g, "both"),
         },
       ];
     });
@@ -1945,7 +1999,7 @@ export const FIGURES: readonly FigureDef[] = [
   // ----- The kidneys and urinary tract -----
   {
     name: "urinary_tract_side",
-    title: "The kidneys and urinary tract, from the right",
+    title: "A man's right kidney and urinary tract, from the right",
     view: "right",
     regions: ["abdomen", "pelvis"],
     systems: ["kidneys and urinary tract"],
@@ -2110,6 +2164,141 @@ function bothSides<T>(
   return "right" in v ? [...v.right, ...v.left] : v;
 }
 
+/** How far apart two boxes are, in millimeters: 0 where they meet. */
+function gap(a: Box, b: Box): number {
+  let d = 0;
+  for (let i = 0; i < 3; i++) {
+    const g = Math.max(0, a[0][i]! - b[1][i]!, b[0][i]! - a[1][i]!);
+    d += g * g;
+  }
+  return Math.sqrt(d);
+}
+
+/** Two boxes' union. */
+function joinBoxes(a: Box, b: Box): Box {
+  return [
+    [0, 1, 2].map((i) => Math.min(a[0][i]!, b[0][i]!)),
+    [0, 1, 2].map((i) => Math.max(a[1][i]!, b[1][i]!)),
+  ];
+}
+
+/**
+ * How far a mesh may lie from the rest of what it is drawn with before
+ * it is taken for one in the wrong place: farther than any gap between
+ * the parts of one structure, as the arm's arteries from the hand's.
+ */
+const STRAY = 75;
+
+/**
+ * Every BodyParts3D figure's meshes that lie far from the rest, in
+ * words: a mesh of a part farther than STRAY from the part's other
+ * meshes, and a part farther than STRAY from the rest of its figure. A
+ * misplaced mesh, as the source's right anterior segmental pulmonary
+ * artery beside the right kidney, is drawn where it lies, named as what
+ * it is not; this finds it in any figure, the skeleton's too.
+ */
+export function strays(src: Source): string[] {
+  const out: string[] = [];
+  const dir = path.join(ROOT, "specs");
+  for (const file of fs.readdirSync(dir).sort()) {
+    const spec = JSON.parse(
+      fs.readFileSync(path.join(dir, file), "utf8"),
+    ) as FigureSpec;
+    if (spec.glb !== undefined) {
+      continue;
+    }
+    const name = file.replace(/\.json$/, "");
+    for (const side of spec.sides === true
+      ? (["right", "left"] as const)
+      : [null]) {
+      const parts = spec.parts
+        .filter((p) => p.system !== "context")
+        .map((p) => {
+          const els =
+            p.elements === undefined
+              ? (p.concepts ?? []).flatMap((c) => [
+                  ...meshesOfName(
+                    src.lists,
+                    side === null ? c : c.replaceAll("{side}", side),
+                  ),
+                ])
+              : "right" in p.elements
+                ? p.elements[side ?? "right"]
+                : p.elements;
+          return { key: p.key, els: [...new Set(els)] };
+        })
+        .filter((p) => p.els.length > 0);
+      const where = `${name}${side === null ? "" : ` (${side})`}`;
+      // A part's meshes in sets that lie together; all but the largest
+      // set are strays, however many meshes lie together in one.
+      for (const p of parts) {
+        const sets = together(p.els.map((el) => boxOf(src.data, [el])));
+        for (const set of sets.slice(1)) {
+          out.push(
+            `${where}.${p.key}: its meshes ${set.map((k) => p.els[k]).join(", ")} lie ${set.distance.toFixed(0)} mm from the part's others`,
+          );
+        }
+      }
+      // The figure's parts the same way.
+      const sets = together(parts.map((p) => boxOf(src.data, p.els)));
+      for (const set of sets.slice(1)) {
+        out.push(
+          `${where}: its parts ${set.map((k) => parts[k]!.key).join(", ")} lie ${set.distance.toFixed(0)} mm from the rest of the figure`,
+        );
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Boxes in sets that lie together, linked where two come within STRAY,
+ * the largest set first; each other set with its distance from the
+ * largest.
+ */
+export function together(
+  boxes: readonly Box[],
+): (number[] & { distance: number })[] {
+  const set = boxes.map((_, i) => i);
+  const root = (i: number): number => {
+    while (true) {
+      if (set[i] === i) {
+        return i;
+      }
+      i = set[i]!;
+    }
+  };
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      if (gap(boxes[i]!, boxes[j]!) <= STRAY) {
+        set[root(j)] = root(i);
+      }
+    }
+  }
+  const sets = new Map<number, number[]>();
+  boxes.forEach((_, i) => {
+    sets.set(root(i), [...(sets.get(root(i)) ?? []), i]);
+  });
+  const all = [...sets.values()].sort((a, b) => b.length - a.length);
+  const boxOfSet = (s: readonly number[]) =>
+    s.map((i) => boxes[i]!).reduce(joinBoxes);
+  return all.map((s, i) =>
+    Object.assign(s, {
+      distance: i === 0 ? 0 : gap(boxOfSet(s), boxOfSet(all[0]!)),
+    }),
+  );
+}
+
+/** A concept's meshes by its name, none for a name the source lacks. */
+function meshesOfName(lists: Lists, term: string): ReadonlySet<string> {
+  // As anatomy.ts draws it: never a misplaced mesh.
+  return new Set(
+    [...(lists.id.has(term) ? meshesOf(lists, term) : [])].filter(
+      (el) => !(el in MISPLACED),
+    ),
+  );
+}
+
 /**
  * Concepts whose BodyParts3D term FMA has since renamed, its id the
  * same, with FMA's label, which the part's lay name follows.
@@ -2117,6 +2306,86 @@ function bothSides<T>(
 const RENAMED: Readonly<Record<string, string>> = {
   FMA3807: "Conus branch of right coronary artery",
 };
+
+/**
+ * The FMA concepts given the Human Reference Atlas's parts, by id, each
+ * with FMA's label. The atlas names its nodes by UBERON (its crosswalk,
+ * node to term); each is the UBERON term's FMA cross-reference, or where
+ * UBERON gives none (its lobar bronchi) or the part is more or less than
+ * the node, FMA's concept for what the part's name says:
+ *
+ * - VH_M_bronchus (UBERON "bronchus") draws the windpipe and both main
+ *   bronchi, so Trachea and Main bronchus, not Bronchus;
+ * - the lobar bronchi, UBERON's of each lung with no cross-reference,
+ *   are FMA's Lobar bronchus;
+ * - the kidney is the left one, so its pyramids are FMA's of the left
+ *   kidney, under UBERON's Renal pyramid;
+ * - VH_M_hilum_of_kidney_L (UBERON "hilum of kidney") fills the renal
+ *   sinus behind the hilum, so Hilum of kidney and Renal sinus;
+ * - the liver's "left lobe" is the classical one, left of the falciform
+ *   ligament (UBERON "liver left lateral lobe"), FMA's Lateral segment;
+ *   its right lobe holds the medial segment, beside the quadrate lobe.
+ */
+export const ATLAS_TERMS: Readonly<Record<string, string>> = {
+  FMA7393: "Tracheobronchial tree",
+  FMA7394: "Trachea",
+  FMA7405: "Main bronchus",
+  FMA7406: "Lobar bronchus",
+  FMA7407: "Segmental bronchus",
+  FMA7333: "Upper lobe of right lung",
+  FMA7383: "Middle lobe of right lung",
+  FMA7337: "Lower lobe of right lung",
+  FMA7370: "Upper lobe of left lung",
+  FMA7371: "Lower lobe of left lung",
+  FMA66610: "Fibrous capsule of kidney",
+  FMA74285: "Outer cortex of kidney",
+  FMA17633: "Renal column",
+  FMA258874: "Renal pyramid of left kidney",
+  FMA15622: "Renal papilla",
+  FMA15610: "Hilum of kidney",
+  FMA284412: "Renal sinus",
+  FMA13362: "Right lobe of liver (classical)",
+  FMA14500: "Medial segment of left lobe of liver",
+  FMA14501: "Lateral segment of left lobe of liver",
+  FMA13364: "Quadrate lobe of liver",
+  FMA13365: "Caudate lobe of liver",
+  FMA15823: "Falciform ligament",
+  FMA14079: "Ligamentum teres of liver",
+};
+
+/**
+ * The Human Reference Atlas's figures, checked: every part has FMA
+ * concepts, each one of ATLAS_TERMS, whose labels are FMA's.
+ */
+async function checkAtlas(src: Source): Promise<string[]> {
+  const out: string[] = [];
+  const terms = new Map<string, string>();
+  const dir = path.join(ROOT, "specs");
+  for (const file of fs.readdirSync(dir).sort()) {
+    const spec = JSON.parse(
+      fs.readFileSync(path.join(dir, file), "utf8"),
+    ) as FigureSpec;
+    if (spec.glb === undefined) {
+      continue;
+    }
+    for (const part of spec.parts) {
+      const fmas = part.fma === undefined ? [] : bothSides(part.fma);
+      if (fmas.length === 0) {
+        out.push(`${file}: ${part.key} has no FMA concept`);
+      }
+      for (const fma of fmas) {
+        const term = ATLAS_TERMS[fma];
+        if (term === undefined) {
+          out.push(`${file}: ${part.key}'s ${fma} is not in ATLAS_TERMS`);
+        } else {
+          terms.set(fma, term);
+        }
+      }
+    }
+  }
+  out.push(...(await checkTerms(src.data, terms)));
+  return out;
+}
 
 /**
  * Every figure's spec as drawn, checked: each concept's term is FMA's
@@ -2178,6 +2447,8 @@ export async function check(src: Source): Promise<string[]> {
   for (const fma of Object.keys(RENAMED)) {
     terms.delete(fma);
   }
+  out.push(...strays(src));
+  out.push(...(await checkAtlas(src)));
   out.push(...(await checkTerms(src.data, terms)));
   for (const [name, c] of src.census) {
     const missed = c.structures.filter((st) =>
@@ -2186,9 +2457,11 @@ export async function check(src: Source): Promise<string[]> {
     if (missed.length > 0) {
       console.log(
         `${name}: ${missed.length} of ${c.structures.length} structures in no figure (${missed
-          .slice(0, 12)
+          .slice(0, process.argv.includes("--all") ? undefined : 12)
           .map((st) => st.term)
-          .join(", ")}${missed.length > 12 ? ", …" : ""})`,
+          .join(
+            ", ",
+          )}${missed.length > 12 && !process.argv.includes("--all") ? ", …" : ""})`,
       );
     }
   }
@@ -2256,6 +2529,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       );
     }
     process.exit(0);
+  }
+  if (args.includes("--strays")) {
+    const found = strays(src);
+    console.log(found.length === 0 ? "no strays" : found.join("\n"));
+    process.exit(found.length === 0 ? 0 : 1);
   }
   if (args.includes("--check")) {
     const problems = await check(src);
