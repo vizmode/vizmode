@@ -236,9 +236,451 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         system: "cerebellum",
       },
       {
-        key: "white_matter",
+        key: "brainstem",
+        name: "Brainstem",
+        system: "brainstem",
+      },
+    ],
+  },
+  brain_base: {
+    title: "The brain from below",
+    view: "bottom",
+    width: 1000,
+    height: 1256,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "right_frontal_lobe",
+        name: "Right frontal lobe",
+        system: "frontal",
+      },
+      {
+        key: "right_parietal_lobe",
+        name: "Right parietal lobe",
+        system: "parietal",
+      },
+      {
+        key: "right_temporal_lobe",
+        name: "Right temporal lobe",
+        system: "temporal",
+      },
+      {
+        key: "right_occipital_lobe",
+        name: "Right occipital lobe",
+        system: "occipital",
+      },
+      {
+        key: "right_limbic_lobe",
+        name: "Right limbic lobe",
+        system: "gray_matter",
+      },
+      {
+        key: "left_frontal_lobe",
+        name: "Left frontal lobe",
+        system: "frontal",
+      },
+      {
+        key: "left_parietal_lobe",
+        name: "Left parietal lobe",
+        system: "parietal",
+      },
+      {
+        key: "left_temporal_lobe",
+        name: "Left temporal lobe",
+        system: "temporal",
+      },
+      {
+        key: "left_occipital_lobe",
+        name: "Left occipital lobe",
+        system: "occipital",
+      },
+      {
+        key: "left_limbic_lobe",
+        name: "Left limbic lobe",
+        system: "gray_matter",
+      },
+      {
+        key: "cerebellum",
+        name: "Cerebellum",
+        system: "cerebellum",
+      },
+      {
+        key: "midbrain",
+        name: "Midbrain",
+        system: "brainstem",
+      },
+      {
+        key: "pons",
+        name: "Pons",
+        system: "brainstem",
+      },
+      {
+        key: "medulla_oblongata",
+        name: "Medulla oblongata (lowest part of the brainstem)",
+        system: "brainstem",
+      },
+      {
+        key: "right_optic_nerve",
+        name: "Right optic nerve",
+        system: "nerve",
+      },
+      {
+        key: "left_optic_nerve",
+        name: "Left optic nerve",
+        system: "nerve",
+      },
+      {
+        key: "right_optic_tract",
+        name: "Right optic tract",
+        system: "nerve",
+      },
+      {
+        key: "left_optic_tract",
+        name: "Left optic tract",
+        system: "nerve",
+      },
+      {
+        key: "optic_chiasm",
+        name: "Optic chiasm (where the optic nerves cross)",
+        system: "nerve",
+      },
+      {
+        key: "pituitary_gland",
+        name: "Pituitary gland",
+        system: "gland",
+      },
+      {
+        key: "mammillary_body",
+        name: "Mammillary body",
+        system: "gray_matter",
+      },
+      {
+        key: "hypothalamus",
+        name: "Hypothalamus",
+        system: "gray_matter",
+      },
+      {
+        key: "right_white_matter_of_cerebral_hemisphere",
+        name: "Right white matter",
+        system: "white_matter",
+      },
+      {
+        key: "left_white_matter_of_cerebral_hemisphere",
+        name: "Left white matter",
+        system: "white_matter",
+      },
+    ],
+  },
+  brain_deep: {
+    title:
+      "Deep inside the brain: the basal ganglia, thalamus and hippocampus, from the left side",
+    view: "left",
+    width: 1000,
+    height: 1452,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "caudate_nucleus",
+        name: "Caudate nucleus",
+        system: "caudate",
+      },
+      {
+        key: "putamen",
+        name: "Putamen",
+        system: "putamen",
+      },
+      {
+        key: "thalamus",
+        name: "Thalamus",
+        system: "thalamus",
+      },
+      {
+        key: "hippocampus",
+        name: "Hippocampus",
+        system: "hippocampus",
+      },
+      {
+        key: "amygdala",
+        name: "Amygdala",
+        system: "amygdala",
+      },
+      {
+        key: "brainstem",
+        name: "Brainstem",
+        system: "brainstem",
+      },
+    ],
+  },
+  brain_deep_top: {
+    title:
+      "Deep inside the brain, from above: the basal ganglia, thalamus and hippocampus",
+    view: "top",
+    width: 1000,
+    height: 979,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "right_caudate_nucleus",
+        name: "Right caudate nucleus",
+        system: "caudate",
+      },
+      {
+        key: "left_caudate_nucleus",
+        name: "Left caudate nucleus",
+        system: "caudate",
+      },
+      {
+        key: "right_putamen",
+        name: "Right putamen",
+        system: "putamen",
+      },
+      {
+        key: "left_putamen",
+        name: "Left putamen",
+        system: "putamen",
+      },
+      {
+        key: "right_globus_pallidus",
+        name: "Right globus pallidus",
+        system: "pallidus",
+      },
+      {
+        key: "left_globus_pallidus",
+        name: "Left globus pallidus",
+        system: "pallidus",
+      },
+      {
+        key: "right_thalamus",
+        name: "Right thalamus",
+        system: "thalamus",
+      },
+      {
+        key: "left_thalamus",
+        name: "Left thalamus",
+        system: "thalamus",
+      },
+      {
+        key: "right_hippocampus",
+        name: "Right hippocampus",
+        system: "hippocampus",
+      },
+      {
+        key: "left_hippocampus",
+        name: "Left hippocampus",
+        system: "hippocampus",
+      },
+      {
+        key: "right_amygdala",
+        name: "Right amygdala",
+        system: "amygdala",
+      },
+      {
+        key: "left_amygdala",
+        name: "Left amygdala",
+        system: "amygdala",
+      },
+      {
+        key: "brainstem",
+        name: "Brainstem",
+        system: "brainstem",
+      },
+    ],
+  },
+  brain_inside: {
+    title: "Inside the brain: cut down the middle, seen from the left",
+    view: "left",
+    width: 1000,
+    height: 927,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "frontal_lobe",
+        name: "Frontal lobe",
+        system: "frontal",
+      },
+      {
+        key: "parietal_lobe",
+        name: "Parietal lobe",
+        system: "parietal",
+      },
+      {
+        key: "temporal_lobe",
+        name: "Temporal lobe",
+        system: "temporal",
+      },
+      {
+        key: "occipital_lobe",
+        name: "Occipital lobe",
+        system: "occipital",
+      },
+      {
+        key: "cingulate_gyrus",
+        name: "Cingulate gyrus",
+        system: "gray_matter",
+      },
+      {
+        key: "parahippocampal_gyrus",
+        name: "Parahippocampal gyrus",
+        system: "gray_matter",
+      },
+      {
+        key: "corpus_callosum",
+        name: "Corpus callosum (bridge between the halves)",
+        system: "white_matter",
+      },
+      {
+        key: "septum_of_telencephalon",
+        name: "Septum pellucidum",
+        system: "white_matter",
+      },
+      {
+        key: "thalamus",
+        name: "Thalamus",
+        system: "thalamus",
+      },
+      {
+        key: "hypothalamus",
+        name: "Hypothalamus",
+        system: "gray_matter",
+      },
+      {
+        key: "mammillary_body",
+        name: "Mammillary body",
+        system: "gray_matter",
+      },
+      {
+        key: "pituitary_gland",
+        name: "Pituitary gland",
+        system: "gland",
+      },
+      {
+        key: "pineal_body",
+        name: "Pineal gland",
+        system: "gland",
+      },
+      {
+        key: "anterior_commissure",
+        name: "Anterior commissure",
+        system: "white_matter",
+      },
+      {
+        key: "posterior_commissure",
+        name: "Posterior commissure",
+        system: "white_matter",
+      },
+      {
+        key: "optic_chiasm",
+        name: "Optic chiasm (where the optic nerves cross)",
+        system: "nerve",
+      },
+      {
+        key: "third_ventricle",
+        name: "Third ventricle",
+        system: "csf",
+      },
+      {
+        key: "cerebral_aqueduct",
+        name: "Cerebral aqueduct",
+        system: "csf",
+      },
+      {
+        key: "fourth_ventricle",
+        name: "Fourth ventricle",
+        system: "csf",
+      },
+      {
+        key: "central_canal_of_spinal_cord",
+        name: "Central canal (top of the spinal cord's)",
+        system: "csf",
+      },
+      {
+        key: "interventricular_foramen",
+        name: "Interventricular foramen",
+        system: "csf",
+      },
+      {
+        key: "fornix",
+        name: "Fornix",
+        system: "white_matter",
+      },
+      {
+        key: "cerebellum",
+        name: "Cerebellum",
+        system: "cerebellum",
+      },
+      {
+        key: "midbrain",
+        name: "Midbrain",
+        system: "brainstem",
+      },
+      {
+        key: "pons",
+        name: "Pons",
+        system: "brainstem",
+      },
+      {
+        key: "medulla_oblongata",
+        name: "Medulla oblongata (lowest part of the brainstem)",
+        system: "brainstem",
+      },
+      {
+        key: "white_matter_of_cerebral_hemisphere",
         name: "White matter",
         system: "white_matter",
+      },
+    ],
+  },
+  brain_top: {
+    title: "The brain from above, by lobe",
+    view: "top",
+    width: 1000,
+    height: 1256,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "right_frontal_lobe",
+        name: "Right frontal lobe",
+        system: "frontal",
+      },
+      {
+        key: "right_parietal_lobe",
+        name: "Right parietal lobe",
+        system: "parietal",
+      },
+      {
+        key: "right_temporal_lobe",
+        name: "Right temporal lobe",
+        system: "temporal",
+      },
+      {
+        key: "right_occipital_lobe",
+        name: "Right occipital lobe",
+        system: "occipital",
+      },
+      {
+        key: "left_frontal_lobe",
+        name: "Left frontal lobe",
+        system: "frontal",
+      },
+      {
+        key: "left_parietal_lobe",
+        name: "Left parietal lobe",
+        system: "parietal",
+      },
+      {
+        key: "left_temporal_lobe",
+        name: "Left temporal lobe",
+        system: "temporal",
+      },
+      {
+        key: "left_occipital_lobe",
+        name: "Left occipital lobe",
+        system: "occipital",
+      },
+      {
+        key: "cerebellum",
+        name: "Cerebellum",
+        system: "cerebellum",
       },
     ],
   },
@@ -569,6 +1011,166 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  eye_angle: {
+    title:
+      "The eye's drainage angle, where the cornea meets the iris, cut through its top",
+    view: "left",
+    width: 1000,
+    height: 875,
+    source: "hra",
+    parts: [
+      {
+        key: "cornea",
+        name: "Cornea",
+        system: "cornea",
+      },
+      {
+        key: "aqueous_humor",
+        name: "Aqueous humor (the front chamber's fluid)",
+        system: "humor",
+      },
+      {
+        key: "iris",
+        name: "Iris",
+        system: "iris",
+      },
+      {
+        key: "lens",
+        name: "Lens",
+        system: "lens",
+      },
+      {
+        key: "zonule",
+        name: "Zonule (fibers that hold the lens)",
+        system: "ligament",
+      },
+      {
+        key: "ciliary_body",
+        name: "Ciliary body (focuses the lens, makes the fluid)",
+        system: "ciliary",
+      },
+      {
+        key: "trabecular_meshwork",
+        name: "Trabecular meshwork (where fluid drains)",
+        system: "drain",
+      },
+      {
+        key: "schlemms_canal",
+        name: "Schlemm's canal (carries the fluid away)",
+        system: "csf",
+      },
+      {
+        key: "limbus",
+        name: "Limbus (where the cornea meets the white)",
+        system: "sclera",
+      },
+      {
+        key: "sclera",
+        name: "Sclera (the white)",
+        system: "sclera",
+      },
+      {
+        key: "conjunctiva",
+        name: "Conjunctiva (the clear lining)",
+        system: "conjunctiva",
+      },
+      {
+        key: "vitreous",
+        name: "Vitreous humor",
+        system: "humor",
+      },
+      {
+        key: "retina",
+        name: "Retina",
+        system: "retina",
+      },
+      {
+        key: "choroid",
+        name: "Choroid",
+        system: "choroid",
+      },
+    ],
+  },
+  eye_front_inside: {
+    title:
+      "The front of the eye, cut through its middle: where its fluid drains",
+    view: "left",
+    width: 1000,
+    height: 1704,
+    source: "hra",
+    parts: [
+      {
+        key: "cornea",
+        name: "Cornea",
+        system: "cornea",
+      },
+      {
+        key: "aqueous_humor",
+        name: "Aqueous humor (the front chamber's fluid)",
+        system: "humor",
+      },
+      {
+        key: "iris",
+        name: "Iris",
+        system: "iris",
+      },
+      {
+        key: "lens",
+        name: "Lens",
+        system: "lens",
+      },
+      {
+        key: "zonule",
+        name: "Zonule (fibers that hold the lens)",
+        system: "ligament",
+      },
+      {
+        key: "ciliary_body",
+        name: "Ciliary body (focuses the lens, makes the fluid)",
+        system: "ciliary",
+      },
+      {
+        key: "trabecular_meshwork",
+        name: "Trabecular meshwork (where fluid drains)",
+        system: "drain",
+      },
+      {
+        key: "schlemms_canal",
+        name: "Schlemm's canal (carries the fluid away)",
+        system: "csf",
+      },
+      {
+        key: "limbus",
+        name: "Limbus (where the cornea meets the white)",
+        system: "sclera",
+      },
+      {
+        key: "sclera",
+        name: "Sclera (the white)",
+        system: "sclera",
+      },
+      {
+        key: "conjunctiva",
+        name: "Conjunctiva (the clear lining)",
+        system: "conjunctiva",
+      },
+      {
+        key: "vitreous",
+        name: "Vitreous humor",
+        system: "humor",
+      },
+      {
+        key: "retina",
+        name: "Retina",
+        system: "retina",
+      },
+      {
+        key: "choroid",
+        name: "Choroid",
+        system: "choroid",
+      },
+    ],
+  },
   eye_inside: {
     title: "Inside the eye, from the side",
     view: "left",
@@ -602,6 +1204,11 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         system: "lens",
       },
       {
+        key: "zonule",
+        name: "Zonule (fibers that hold the lens)",
+        system: "ligament",
+      },
+      {
         key: "vitreous",
         name: "Vitreous body",
         system: "humor",
@@ -625,6 +1232,188 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "eye_muscles",
         name: "Eye muscles",
         system: "muscle",
+      },
+    ],
+  },
+  eye_muscles: {
+    title: "The left eye's muscles, from above",
+    view: "top",
+    width: 1000,
+    height: 1421,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sclera",
+        name: "Sclera (the white)",
+        system: "sclera",
+      },
+      {
+        key: "cornea",
+        name: "Cornea",
+        system: "cornea",
+      },
+      {
+        key: "optic_nerve",
+        name: "Optic nerve",
+        system: "nerve",
+      },
+      {
+        key: "superior_rectus",
+        name: "Superior rectus (turns the eye up)",
+        system: "muscle",
+      },
+      {
+        key: "inferior_rectus",
+        name: "Inferior rectus (turns the eye down)",
+        system: "muscle",
+      },
+      {
+        key: "medial_rectus",
+        name: "Medial rectus (turns the eye toward the nose)",
+        system: "muscle",
+      },
+      {
+        key: "lateral_rectus",
+        name: "Lateral rectus (turns the eye outward)",
+        system: "muscle",
+      },
+      {
+        key: "superior_oblique",
+        name: "Superior oblique",
+        system: "muscle",
+      },
+      {
+        key: "inferior_oblique",
+        name: "Inferior oblique",
+        system: "muscle",
+      },
+      {
+        key: "trochlea",
+        name: "Trochlea (the superior oblique's pulley)",
+        system: "ligament",
+      },
+    ],
+  },
+  eye_muscles_side: {
+    title: "The left eye's muscles, from the outer side",
+    view: "left",
+    width: 1000,
+    height: 653,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sclera",
+        name: "Sclera (the white)",
+        system: "sclera",
+      },
+      {
+        key: "cornea",
+        name: "Cornea",
+        system: "cornea",
+      },
+      {
+        key: "optic_nerve",
+        name: "Optic nerve",
+        system: "nerve",
+      },
+      {
+        key: "superior_rectus",
+        name: "Superior rectus (turns the eye up)",
+        system: "muscle",
+      },
+      {
+        key: "inferior_rectus",
+        name: "Inferior rectus (turns the eye down)",
+        system: "muscle",
+      },
+      {
+        key: "lateral_rectus",
+        name: "Lateral rectus (turns the eye outward)",
+        system: "muscle",
+      },
+      {
+        key: "superior_oblique",
+        name: "Superior oblique",
+        system: "muscle",
+      },
+      {
+        key: "inferior_oblique",
+        name: "Inferior oblique",
+        system: "muscle",
+      },
+      {
+        key: "levator_palpebrae_superioris",
+        name: "Eyelid-lifting muscle (levator palpebrae)",
+        system: "muscle",
+      },
+      {
+        key: "trochlea",
+        name: "Trochlea (the superior oblique's pulley)",
+        system: "ligament",
+      },
+    ],
+  },
+  eye_nerves: {
+    title: "The left eye's nerves in the orbit, from above",
+    view: "top",
+    width: 1000,
+    height: 2235,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sclera",
+        name: "Sclera (the white)",
+        system: "sclera",
+      },
+      {
+        key: "cornea",
+        name: "Cornea",
+        system: "cornea",
+      },
+      {
+        key: "optic_nerve",
+        name: "Optic nerve",
+        system: "nerve",
+      },
+      {
+        key: "lacrimal_gland",
+        name: "Tear gland (lacrimal gland)",
+        system: "gland",
+      },
+      {
+        key: "oculomotor_nerve",
+        name: "Oculomotor nerve's branches",
+        system: "nerve",
+      },
+      {
+        key: "trochlear_nerve",
+        name: "Trochlear nerve",
+        system: "nerve",
+      },
+      {
+        key: "ophthalmic_nerve",
+        name: "Ophthalmic nerve",
+        system: "nerve",
+      },
+      {
+        key: "frontal_nerve",
+        name: "Frontal nerve",
+        system: "nerve",
+      },
+      {
+        key: "lacrimal_nerve",
+        name: "Lacrimal nerve",
+        system: "nerve",
+      },
+      {
+        key: "nasociliary_nerve",
+        name: "Nasociliary nerve",
+        system: "nerve",
+      },
+      {
+        key: "ciliary_ganglion",
+        name: "Ciliary ganglion",
+        system: "nerve",
       },
     ],
   },
@@ -2834,6 +3623,46 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "right_hip_bone",
         name: "Right hip bone (one half of the pelvis)",
         system: "bone",
+      },
+    ],
+  },
+  retina: {
+    title:
+      "The back of the eye (the retina), as a doctor sees it through the pupil",
+    view: "front",
+    width: 1000,
+    height: 1004,
+    source: "hra",
+    parts: [
+      {
+        key: "sclera",
+        name: "Sclera (the white)",
+        system: "sclera",
+      },
+      {
+        key: "retina",
+        name: "Retina",
+        system: "retina",
+      },
+      {
+        key: "macula",
+        name: "Macula (sharp central vision)",
+        system: "macula",
+      },
+      {
+        key: "fovea",
+        name: "Fovea (the macula's center)",
+        system: "fovea",
+      },
+      {
+        key: "optic_disc",
+        name: "Optic disc (where the nerve leaves)",
+        system: "disc",
+      },
+      {
+        key: "choroid",
+        name: "Choroid",
+        system: "choroid",
       },
     ],
   },
@@ -6119,6 +6948,521 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
       },
     ],
   },
+  spinal_cord: {
+    title:
+      "The spinal cord by segment, with the disks of the spine, from behind",
+    view: "back",
+    width: 168,
+    height: 2000,
+    source: "hra",
+    parts: [
+      {
+        key: "c1_segment",
+        name: "C1 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c2_segment",
+        name: "C2 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c3_segment",
+        name: "C3 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c4_segment",
+        name: "C4 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c5_segment",
+        name: "C5 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c6_segment",
+        name: "C6 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c7_segment",
+        name: "C7 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c8_segment",
+        name: "C8 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "t1_segment",
+        name: "T1 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t2_segment",
+        name: "T2 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t3_segment",
+        name: "T3 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t4_segment",
+        name: "T4 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t5_segment",
+        name: "T5 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t6_segment",
+        name: "T6 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t7_segment",
+        name: "T7 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t8_segment",
+        name: "T8 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t9_segment",
+        name: "T9 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t10_segment",
+        name: "T10 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t11_segment",
+        name: "T11 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t12_segment",
+        name: "T12 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "l1_segment",
+        name: "L1 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "l2_segment",
+        name: "L2 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "l3_segment",
+        name: "L3 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "l4_segment",
+        name: "L4 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "l5_segment",
+        name: "L5 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "s1_segment",
+        name: "S1 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "s2_segment",
+        name: "S2 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "s3_segment",
+        name: "S3 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "s4_segment",
+        name: "S4 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "s5_segment",
+        name: "S5 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "disk_c2_c3",
+        name: "Disk between C2 and C3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c3_c4",
+        name: "Disk between C3 and C4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t7_t8",
+        name: "Disk between T7 and T8",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t5_t6",
+        name: "Disk between T5 and T6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t3_t4",
+        name: "Disk between T3 and T4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l2_l3",
+        name: "Disk between L2 and L3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+    ],
+  },
+  spinal_cord_side: {
+    title:
+      "The spinal cord by segment, with the disks of the spine, from the left side",
+    view: "left",
+    width: 411,
+    height: 2000,
+    source: "hra",
+    parts: [
+      {
+        key: "c1_segment",
+        name: "C1 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c2_segment",
+        name: "C2 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c3_segment",
+        name: "C3 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c4_segment",
+        name: "C4 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c5_segment",
+        name: "C5 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c6_segment",
+        name: "C6 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c7_segment",
+        name: "C7 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "c8_segment",
+        name: "C8 segment of the spinal cord (neck)",
+        system: "nerve",
+      },
+      {
+        key: "t1_segment",
+        name: "T1 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t2_segment",
+        name: "T2 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t3_segment",
+        name: "T3 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t4_segment",
+        name: "T4 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t5_segment",
+        name: "T5 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t6_segment",
+        name: "T6 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t7_segment",
+        name: "T7 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t8_segment",
+        name: "T8 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t9_segment",
+        name: "T9 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t10_segment",
+        name: "T10 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t11_segment",
+        name: "T11 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "t12_segment",
+        name: "T12 segment of the spinal cord (chest)",
+        system: "nerve",
+      },
+      {
+        key: "l1_segment",
+        name: "L1 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "l2_segment",
+        name: "L2 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "l3_segment",
+        name: "L3 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "l4_segment",
+        name: "L4 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "l5_segment",
+        name: "L5 segment of the spinal cord (lower back)",
+        system: "nerve",
+      },
+      {
+        key: "s1_segment",
+        name: "S1 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "s2_segment",
+        name: "S2 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "s3_segment",
+        name: "S3 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "s4_segment",
+        name: "S4 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "s5_segment",
+        name: "S5 segment of the spinal cord (base of the spine)",
+        system: "nerve",
+      },
+      {
+        key: "disk_c2_c3",
+        name: "Disk between C2 and C3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c3_c4",
+        name: "Disk between C3 and C4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c4_c5",
+        name: "Disk between C4 and C5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c5_c6",
+        name: "Disk between C5 and C6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c6_c7",
+        name: "Disk between C6 and C7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_c7_t1",
+        name: "Disk between C7 and T1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t12_l1",
+        name: "Disk between T12 and L1",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t11_t12",
+        name: "Disk between T11 and T12",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t10_t11",
+        name: "Disk between T10 and T11",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t9_t10",
+        name: "Disk between T9 and T10",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t8_t9",
+        name: "Disk between T8 and T9",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t7_t8",
+        name: "Disk between T7 and T8",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t6_t7",
+        name: "Disk between T6 and T7",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t5_t6",
+        name: "Disk between T5 and T6",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t4_t5",
+        name: "Disk between T4 and T5",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t3_t4",
+        name: "Disk between T3 and T4",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t2_t3",
+        name: "Disk between T2 and T3",
+        system: "cartilage",
+      },
+      {
+        key: "disk_t1_t2",
+        name: "Disk between T1 and T2",
+        system: "cartilage",
+      },
+      {
+        key: "disk_l1_l2",
+        name: "Disk between L1 and L2",
+        system: "cartilage",
+      },
+    ],
+  },
   spine: {
     title: "The spine, from the front",
     view: "front",
@@ -6808,6 +8152,60 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "disk_t12_l1",
         name: "Disk between T12 and L1",
         system: "cartilage",
+      },
+    ],
+  },
+  tear_system: {
+    title: "The left eye's tear system, from the front",
+    view: "front",
+    width: 1000,
+    height: 1272,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "sclera",
+        name: "Sclera (the white)",
+        system: "sclera",
+      },
+      {
+        key: "cornea",
+        name: "Cornea",
+        system: "cornea",
+      },
+      {
+        key: "upper_tarsal_plate",
+        name: "Upper eyelid's plate (tarsus)",
+        system: "ligament",
+      },
+      {
+        key: "lower_tarsal_plate",
+        name: "Lower eyelid's plate (tarsus)",
+        system: "ligament",
+      },
+      {
+        key: "lacrimal_gland",
+        name: "Tear gland (lacrimal gland)",
+        system: "gland",
+      },
+      {
+        key: "lacrimal_lake",
+        name: "Lacrimal lake (where tears pool)",
+        system: "humor",
+      },
+      {
+        key: "lacrimal_canaliculus",
+        name: "Tear canals (lacrimal canaliculi)",
+        system: "urinary",
+      },
+      {
+        key: "lacrimal_sac",
+        name: "Tear sac (lacrimal sac)",
+        system: "urinary",
+      },
+      {
+        key: "nasolacrimal_duct",
+        name: "Tear duct to the nose (nasolacrimal duct)",
+        system: "urinary",
       },
     ],
   },
@@ -8505,6 +9903,192 @@ export const FIGURES: Readonly<Record<string, FigureEntry>> = {
         key: "metacarpal_1",
         name: "Thumb's hand bone (first metacarpal)",
         system: "bone",
+      },
+    ],
+  },
+  ventricles: {
+    title: "The brain's ventricles, from the left side",
+    view: "left",
+    width: 1000,
+    height: 1094,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "lateral_ventricle",
+        name: "Lateral ventricle",
+        system: "csf",
+      },
+      {
+        key: "interventricular_foramen",
+        name: "Interventricular foramen",
+        system: "csf",
+      },
+      {
+        key: "third_ventricle",
+        name: "Third ventricle",
+        system: "csf",
+      },
+      {
+        key: "cerebral_aqueduct",
+        name: "Cerebral aqueduct",
+        system: "csf",
+      },
+      {
+        key: "fourth_ventricle",
+        name: "Fourth ventricle",
+        system: "csf",
+      },
+      {
+        key: "central_canal_of_spinal_cord",
+        name: "Central canal (top of the spinal cord's)",
+        system: "csf",
+      },
+      {
+        key: "choroid_plexus_of_cerebral_hemisphere",
+        name: "Choroid plexus (makes the brain's fluid)",
+        system: "choroid_plexus",
+      },
+    ],
+  },
+  ventricles_front: {
+    title: "The brain's ventricles, from the front",
+    view: "front",
+    width: 1000,
+    height: 1483,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "right_lateral_ventricle",
+        name: "Right lateral ventricle",
+        system: "csf",
+      },
+      {
+        key: "left_lateral_ventricle",
+        name: "Left lateral ventricle",
+        system: "csf",
+      },
+      {
+        key: "third_ventricle",
+        name: "Third ventricle",
+        system: "csf",
+      },
+      {
+        key: "cerebral_aqueduct",
+        name: "Cerebral aqueduct",
+        system: "csf",
+      },
+      {
+        key: "fourth_ventricle",
+        name: "Fourth ventricle",
+        system: "csf",
+      },
+      {
+        key: "central_canal_of_spinal_cord",
+        name: "Central canal (top of the spinal cord's)",
+        system: "csf",
+      },
+      {
+        key: "choroid_plexus_of_cerebral_hemisphere",
+        name: "Choroid plexus (makes the brain's fluid)",
+        system: "choroid_plexus",
+      },
+    ],
+  },
+  ventricles_top: {
+    title: "The brain's ventricles, from above",
+    view: "top",
+    width: 1000,
+    height: 1356,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "right_lateral_ventricle",
+        name: "Right lateral ventricle",
+        system: "csf",
+      },
+      {
+        key: "left_lateral_ventricle",
+        name: "Left lateral ventricle",
+        system: "csf",
+      },
+      {
+        key: "third_ventricle",
+        name: "Third ventricle",
+        system: "csf",
+      },
+      {
+        key: "fourth_ventricle",
+        name: "Fourth ventricle",
+        system: "csf",
+      },
+      {
+        key: "choroid_plexus_of_cerebral_hemisphere",
+        name: "Choroid plexus (makes the brain's fluid)",
+        system: "choroid_plexus",
+      },
+    ],
+  },
+  visual_pathway: {
+    title: "From the eyes to the brain: the visual pathway, from above",
+    view: "top",
+    width: 1000,
+    height: 1877,
+    source: "bodyparts3d",
+    parts: [
+      {
+        key: "right_eye",
+        name: "Right eye",
+        system: "sclera",
+      },
+      {
+        key: "left_eye",
+        name: "Left eye",
+        system: "sclera",
+      },
+      {
+        key: "right_optic_nerve",
+        name: "Right optic nerve",
+        system: "nerve",
+      },
+      {
+        key: "left_optic_nerve",
+        name: "Left optic nerve",
+        system: "nerve",
+      },
+      {
+        key: "optic_chiasm",
+        name: "Optic chiasm (where the optic nerves cross)",
+        system: "nerve",
+      },
+      {
+        key: "right_optic_tract",
+        name: "Right optic tract",
+        system: "nerve",
+      },
+      {
+        key: "left_optic_tract",
+        name: "Left optic tract",
+        system: "nerve",
+      },
+      {
+        key: "right_lateral_geniculate_body",
+        name: "Right lateral geniculate body (relay to the visual cortex)",
+        system: "gray_matter",
+      },
+      {
+        key: "left_lateral_geniculate_body",
+        name: "Left lateral geniculate body (relay to the visual cortex)",
+        system: "gray_matter",
+      },
+      {
+        key: "right_occipital_lobe",
+        name: "Right occipital lobe (where seeing happens)",
+        system: "occipital",
+      },
+      {
+        key: "left_occipital_lobe",
+        name: "Left occipital lobe (where seeing happens)",
+        system: "occipital",
       },
     ],
   },

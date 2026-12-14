@@ -149,7 +149,7 @@ export function sided(term: string): { side: Side | null; kind: string } {
 }
 
 /** Every leaf of the is-a tree beneath a concept, by FMA id. */
-function leaves(lists: Lists, root: string): string[] {
+export function leaves(lists: Lists, root: string): string[] {
   const out: string[] = [];
   const stack = [root];
   const seen = new Set<string>();
@@ -1096,7 +1096,7 @@ const ROOT = path.join(
  * Each concept's label in FMA itself, by id, from the EBI's Ontology
  * Lookup Service, kept in --data's fma-labels.json so a check asks once.
  */
-async function fmaLabels(
+export async function fmaLabels(
   data: string,
   ids: readonly string[],
 ): Promise<Map<string, string | null>> {

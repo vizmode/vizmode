@@ -63,6 +63,12 @@ export interface PartSpec {
    */
   readonly nodes?: readonly string[];
   /**
+   * Only the half of its meshes on this side of the body's midline
+   * (FigureSpec's `midline`), triangle by triangle: for one mesh that
+   * holds both sides, as BodyParts3D's outer ears are one mesh.
+   */
+  readonly half?: "right" | "left";
+  /**
    * FMA concepts given, for a part no mesh is (a joint), or by side,
    * `{"right": […], "left": […]}`, in a figure drawn for each.
    */
@@ -123,12 +129,15 @@ export interface FigureSpec {
    * Cut the figure to the box round these parts, widened by margin (mm).
    * A joint's part (`meet`) frames where its parts meet; `concepts`
    * frame the box by meshes the figure doesn't draw, as the eye frames
-   * its socket.
+   * its socket. `window` keeps a piece of that box, as fractions of it
+   * from its left and its top ([left, top, right, bottom]), to show a
+   * detail of a ring, as the eye's drainage angle at its top.
    */
   readonly clip?: {
     readonly parts?: readonly string[];
     readonly concepts?: readonly string[];
     readonly margin: number;
+    readonly window?: readonly [number, number, number, number];
   };
   /** The image's width in pixels; 1000 unless said. */
   readonly width?: number;
@@ -140,9 +149,11 @@ export interface FigureSpec {
   /**
    * A Human Reference Atlas glTF model to draw from instead of
    * BodyParts3D, by its path under the data directory
-   * ("hra-lung/3d-vh-m-lung.glb"); its parts name `nodes`.
+   * ("hra-lung/3d-vh-m-lung.glb"), or several of one body's models,
+   * which the Atlas places in that body's one frame (the uterus, the
+   * tubes and the ovaries); its parts name `nodes`.
    */
-  readonly glb?: string;
+  readonly glb?: string | readonly string[];
   /**
    * A cutaway: these parts are cut by a plane square to the view, `at`
    * of the way into them from the front (0.5, halfway), and what lies in
@@ -152,6 +163,13 @@ export interface FigureSpec {
   readonly cut?: {
     readonly parts: readonly string[];
     readonly at: number;
+    /**
+     * The plane's depth in millimeters, in place of `at`: along the
+     * view's axis toward the viewer, in the source's frame (for a view
+     * from the left, BodyParts3D's x, toward the body's left), as a cut
+     * down the body's midline needs.
+     */
+    readonly plane?: number;
     /**
      * Parts whose half in front of the plane is taken away with no cut
      * face: a mesh that isn't closed, as a nerve the model ends short,
@@ -170,6 +188,12 @@ export interface FigureSpec {
   readonly section?: {
     readonly through: readonly [string, string, string];
   };
+  /**
+   * Where the body's midline lies across (mm, the source's x), which
+   * parts' `half` keeps to one side of: BodyParts3D's halves meet at
+   * about −0.66 mm. 0 unless said.
+   */
+  readonly midline?: number;
 }
 
 /** A figure as the component draws it. */
@@ -236,7 +260,7 @@ function meshNames(
   return best;
 }
 
-interface Mesh {
+export interface Mesh {
   readonly pos: Float64Array;
   readonly idx: Uint32Array;
 }
@@ -395,9 +419,19 @@ function readGlb(file: string): Map<string, Mesh[]> {
     }
     return out;
   };
-  const meshOf = (index: number): Mesh[] =>
+  // A node's place in the model, its transform composed with its
+  // parents': column-major, as glTF writes it. Most nodes have none.
+  const meshOf = (index: number, m: readonly number[] | null): Mesh[] =>
     (json.meshes[index]?.primitives ?? []).map((pr) => {
       const g = read(pr.attributes.POSITION, "position");
+      if (m !== null) {
+        for (let i = 0; i < g.length; i += 3) {
+          const [x, y, z] = [g[i]!, g[i + 1]!, g[i + 2]!];
+          g[i] = m[0]! * x + m[4]! * y + m[8]! * z + m[12]!;
+          g[i + 1] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!;
+          g[i + 2] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
+        }
+      }
       const pos = new Float64Array(g.length);
       for (let i = 0; i < g.length; i += 3) {
         pos[i] = g[i]! * 1000;
@@ -411,24 +445,17 @@ function readGlb(file: string): Map<string, Mesh[]> {
       return { pos, idx };
     });
   const out = new Map<string, Mesh[]>();
-  const walk = (i: number): Mesh[] => {
+  const walk = (i: number, parent: readonly number[] | null): Mesh[] => {
     const node = json.nodes[i];
     if (node === undefined) {
       throw new Error(`${file}: no node ${i}`);
     }
-    if (
-      node.matrix !== undefined ||
-      node.translation !== undefined ||
-      node.rotation !== undefined ||
-      node.scale !== undefined
-    ) {
-      throw new Error(
-        `${file}: node ${node.name} has a transform, which this reader does not apply`,
-      );
-    }
+    const own = transformOf(node);
+    const m =
+      own === null ? parent : parent === null ? own : multiply(parent, own);
     const mine = [
-      ...(node.mesh === undefined ? [] : meshOf(node.mesh)),
-      ...((node.children ?? []) as number[]).flatMap(walk),
+      ...(node.mesh === undefined ? [] : meshOf(node.mesh, m)),
+      ...((node.children ?? []) as number[]).flatMap((c) => walk(c, m)),
     ];
     if (typeof node.name === "string") {
       out.set(node.name, mine);
@@ -436,9 +463,66 @@ function readGlb(file: string): Map<string, Mesh[]> {
     return mine;
   };
   for (const root of json.scenes[json.scene ?? 0]?.nodes ?? []) {
-    walk(root);
+    walk(root, null);
   }
   return out;
+}
+
+/** Two 4×4 matrices' product, column-major. */
+function multiply(a: readonly number[], b: readonly number[]): number[] {
+  const out = Array.from({ length: 16 }, () => 0);
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 4; r++) {
+      for (let k = 0; k < 4; k++) {
+        out[c * 4 + r]! += a[k * 4 + r]! * b[c * 4 + k]!;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * A glTF node's own transform as a column-major 4×4 matrix: its
+ * `matrix`, or translation × rotation × scale; null for none.
+ */
+export function transformOf(node: {
+  readonly matrix?: unknown;
+  readonly translation?: unknown;
+  readonly rotation?: unknown;
+  readonly scale?: unknown;
+}): number[] | null {
+  if (Array.isArray(node.matrix)) {
+    return node.matrix as number[];
+  }
+  if (
+    node.translation === undefined &&
+    node.rotation === undefined &&
+    node.scale === undefined
+  ) {
+    return null;
+  }
+  const [tx, ty, tz] = (node.translation as number[] | undefined) ?? [0, 0, 0];
+  const [x, y, z, w] = (node.rotation as number[] | undefined) ?? [0, 0, 0, 1];
+  const [sx, sy, sz] = (node.scale as number[] | undefined) ?? [1, 1, 1];
+  // The rotation's matrix, each column scaled.
+  return [
+    (1 - 2 * (y! * y! + z! * z!)) * sx!,
+    2 * (x! * y! + z! * w!) * sx!,
+    2 * (x! * z! - y! * w!) * sx!,
+    0,
+    2 * (x! * y! - z! * w!) * sy!,
+    (1 - 2 * (x! * x! + z! * z!)) * sy!,
+    2 * (y! * z! + x! * w!) * sy!,
+    0,
+    2 * (x! * z! + y! * w!) * sz!,
+    2 * (y! * z! - x! * w!) * sz!,
+    (1 - 2 * (x! * x! + y! * y!)) * sz!,
+    0,
+    tx!,
+    ty!,
+    tz!,
+    1,
+  ];
 }
 
 /**
@@ -480,6 +564,25 @@ function parseObj(file: string): Mesh {
     }
   }
   return { pos: Float64Array.from(pos), idx: Uint32Array.from(idx) };
+}
+
+/**
+ * A mesh's triangles on one side of the body's midline, x = at: the
+ * body's right is BodyParts3D's −x. A triangle goes by its middle.
+ */
+export function halfOf(m: Mesh, side: "right" | "left", at: number): Mesh {
+  const idx: number[] = [];
+  for (let t = 0; t < m.idx.length; t += 3) {
+    const x =
+      (m.pos[m.idx[t]! * 3]! +
+        m.pos[m.idx[t + 1]! * 3]! +
+        m.pos[m.idx[t + 2]! * 3]!) /
+      3;
+    if (x < at === (side === "right")) {
+      idx.push(m.idx[t]!, m.idx[t + 1]!, m.idx[t + 2]!);
+    }
+  }
+  return { pos: m.pos, idx: Uint32Array.from(idx) };
 }
 
 // ----- Tracing ----------------------------------------------------------------
@@ -878,7 +981,13 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     byConcept.set(n.name, list);
   }
   const model =
-    spec.glb === undefined ? null : readGlb(path.join(data, spec.glb));
+    spec.glb === undefined
+      ? null
+      : new Map(
+          (typeof spec.glb === "string" ? [spec.glb] : spec.glb).flatMap(
+            (g) => [...readGlb(path.join(data, g))],
+          ),
+        );
   // A concept is found among the is-a meshes by its most specific
   // name; or else as a concept either list names, every mesh it has
   // (the manubrium is a mesh whose most specific name is "zone of
@@ -906,16 +1015,40 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     }
     return named;
   };
-  const parts = spec.parts.map((p) => {
+  // A model's node holds every mesh beneath it, so a part that names a
+  // node and another that names a node beneath it share meshes: each
+  // goes to the part that holds the fewest, the more particular.
+  const held = spec.parts.map((p) =>
+    model === null
+      ? []
+      : (p.nodes ?? []).flatMap((n) => {
+          const found = model.get(n);
+          if (found === undefined) {
+            throw new Error(`${name}: ${p.key}: the model has no node "${n}"`);
+          }
+          return found;
+        }),
+  );
+  const claim = new Map<Mesh, number>();
+  for (const [i, meshes] of held.entries()) {
+    for (const m of meshes) {
+      const other = claim.get(m);
+      if (other === undefined || held[other]!.length > meshes.length) {
+        claim.set(m, i);
+      }
+    }
+  }
+  const parts = spec.parts.map((p, i) => {
     if (model !== null) {
-      const meshes = (p.nodes ?? []).flatMap((n) => {
-        const found = model.get(n);
-        if (found === undefined) {
-          throw new Error(`${name}: ${p.key}: the model has no node "${n}"`);
-        }
-        return found;
-      });
-      return { spec: p, meshes, fma: [] as string[] };
+      const meshes = held[i]!.filter((m) => claim.get(m) === i);
+      return {
+        spec: p,
+        meshes:
+          p.half === undefined
+            ? meshes
+            : meshes.map((m) => halfOf(m, p.half!, spec.midline ?? 0)),
+        fma: (p.fma ?? []) as string[],
+      };
     }
     const found = [
       ...(p.concepts ?? []).flatMap((c) => find(c, p.key)),
@@ -928,7 +1061,11 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
         return { file, fma: (p.fma as string[] | undefined)?.[0] ?? "" };
       }),
     ];
-    const meshes = found.map((f) => readObj(f.file));
+    const meshes = found
+      .map((f) => readObj(f.file))
+      .map((m) =>
+        p.half === undefined ? m : halfOf(m, p.half, spec.midline ?? 0),
+      );
     if (p.fma !== undefined && !Array.isArray(p.fma)) {
       throw new Error(
         `${name}: ${p.key} gives an FMA concept by side, and needs "sides"`,
@@ -1114,6 +1251,18 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   maxX += margin;
   minY -= margin;
   maxY += margin;
+  const window = spec.clip?.window;
+  if (window !== undefined) {
+    const [l, t, r, b] = window;
+    const w = maxX - minX;
+    const h = maxY - minY;
+    [minX, maxX, minY, maxY] = [
+      minX + l * w,
+      minX + r * w,
+      maxY - b * h,
+      maxY - t * h,
+    ];
+  }
   const unit =
     spec.height === undefined
       ? (maxX - minX) / (spec.width ?? 1000)
@@ -1148,7 +1297,9 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
         }
       }
     }
-    cutD = frame !== null ? spec.cut.at : near - spec.cut.at * (near - far);
+    cutD =
+      spec.cut.plane ??
+      (frame !== null ? spec.cut.at : near - spec.cut.at * (near - far));
   }
 
   // The label image, depth-tested. A cut part draws only what is behind

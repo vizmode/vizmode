@@ -1,0 +1,58 @@
+{
+  "title": "The back of the eye (the retina), as a doctor sees it through the pupil",
+  "view": "front",
+  "glb": "hra-eye-male-left/3d-vh-m-eye-l.glb",
+  "width": 1000,
+  "clip": {
+    "parts": ["retina"],
+    "margin": 1
+  },
+  "cut": {
+    "parts": ["sclera", "choroid", "retina"],
+    "at": 0.75
+  },
+  "parts": [
+    {
+      "key": "sclera",
+      "name": "Sclera (the white)",
+      "system": "sclera",
+      "nodes": ["VH_M_sclera_L"],
+      "fma": ["FMA58272"]
+    },
+    {
+      "key": "retina",
+      "name": "Retina",
+      "system": "retina",
+      "nodes": ["VH_M_retina_L", "VH_M_ora_serrata_of_retina_L"],
+      "fma": ["FMA58303", "FMA58602"]
+    },
+    {
+      "key": "macula",
+      "name": "Macula (sharp central vision)",
+      "system": "macula",
+      "nodes": ["VH_M_macula_lutea_L"],
+      "fma": ["FMA58639"]
+    },
+    {
+      "key": "fovea",
+      "name": "Fovea (the macula's center)",
+      "system": "fovea",
+      "nodes": ["VH_M_fovea_L"],
+      "fma": ["FMA58663"]
+    },
+    {
+      "key": "optic_disc",
+      "name": "Optic disc (where the nerve leaves)",
+      "system": "disc",
+      "nodes": ["VH_M_optic_disc_L"],
+      "fma": ["FMA58636"]
+    },
+    {
+      "key": "choroid",
+      "name": "Choroid",
+      "system": "choroid",
+      "nodes": ["VH_M_optic_choroid_L"],
+      "fma": ["FMA58300"]
+    }
+  ]
+}

@@ -1,0 +1,396 @@
+{
+  "title": "The spinal cord by segment, with the disks of the spine, from behind",
+  "view": "back",
+  "height": 2000,
+  "glb": [
+    "hra-spinal-cord-male/3d-vh-m-spinal-cord.glb",
+    "hra-intervertebral-disk-male/3d-vh-m-intervertebral-disk.glb"
+  ],
+  "clip": {
+    "parts": [
+      "c1_segment",
+      "c2_segment",
+      "c3_segment",
+      "c4_segment",
+      "c5_segment",
+      "c6_segment",
+      "c7_segment",
+      "c8_segment",
+      "t1_segment",
+      "t2_segment",
+      "t3_segment",
+      "t4_segment",
+      "t5_segment",
+      "t6_segment",
+      "t7_segment",
+      "t8_segment",
+      "t9_segment",
+      "t10_segment",
+      "t11_segment",
+      "t12_segment",
+      "l1_segment",
+      "l2_segment",
+      "l3_segment",
+      "l4_segment",
+      "l5_segment",
+      "s1_segment",
+      "s2_segment",
+      "s3_segment",
+      "s4_segment",
+      "s5_segment"
+    ],
+    "margin": 10
+  },
+  "parts": [
+    {
+      "key": "c1_segment",
+      "name": "C1 segment of the spinal cord (neck)",
+      "system": "nerve",
+      "nodes": ["VH_M_C1_segment_of_cervical_spinal_cord"],
+      "fma": ["FMA71179"]
+    },
+    {
+      "key": "c2_segment",
+      "name": "C2 segment of the spinal cord (neck)",
+      "system": "nerve",
+      "nodes": ["VH_M_C2_segment_of_cervical_spinal_cord"],
+      "fma": ["FMA71180"]
+    },
+    {
+      "key": "c3_segment",
+      "name": "C3 segment of the spinal cord (neck)",
+      "system": "nerve",
+      "nodes": ["VH_M_C3_segment_of_cervical_spinal_cord"],
+      "fma": ["FMA71181"]
+    },
+    {
+      "key": "c4_segment",
+      "name": "C4 segment of the spinal cord (neck)",
+      "system": "nerve",
+      "nodes": ["VH_M_C4_segment_of_cervical_spinal_cord"],
+      "fma": ["FMA71182"]
+    },
+    {
+      "key": "c5_segment",
+      "name": "C5 segment of the spinal cord (neck)",
+      "system": "nerve",
+      "nodes": ["VH_M_C5_segment_of_cervical_spinal_cord"],
+      "fma": ["FMA71183"]
+    },
+    {
+      "key": "c6_segment",
+      "name": "C6 segment of the spinal cord (neck)",
+      "system": "nerve",
+      "nodes": ["VH_M_C6_segment_of_cervical_spinal_cord"],
+      "fma": ["FMA71184"]
+    },
+    {
+      "key": "c7_segment",
+      "name": "C7 segment of the spinal cord (neck)",
+      "system": "nerve",
+      "nodes": ["VH_M_C7_segment_of_cervical_spinal_cord"],
+      "fma": ["FMA71185"]
+    },
+    {
+      "key": "c8_segment",
+      "name": "C8 segment of the spinal cord (neck)",
+      "system": "nerve",
+      "nodes": ["VH_M_C8_segment_of_cervical_spinal_cord"],
+      "fma": ["FMA71186"]
+    },
+    {
+      "key": "t1_segment",
+      "name": "T1 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_first_thoracic_spinal_cord_segment"],
+      "fma": ["FMA62421"]
+    },
+    {
+      "key": "t2_segment",
+      "name": "T2 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_second_thoracic_spinal_cord_segment"],
+      "fma": ["FMA62422"]
+    },
+    {
+      "key": "t3_segment",
+      "name": "T3 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_third_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71169"]
+    },
+    {
+      "key": "t4_segment",
+      "name": "T4 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_fourth_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71170"]
+    },
+    {
+      "key": "t5_segment",
+      "name": "T5 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_fifth_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71171"]
+    },
+    {
+      "key": "t6_segment",
+      "name": "T6 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_sixth_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71172"]
+    },
+    {
+      "key": "t7_segment",
+      "name": "T7 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_seventh_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71173"]
+    },
+    {
+      "key": "t8_segment",
+      "name": "T8 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_eighth_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71174"]
+    },
+    {
+      "key": "t9_segment",
+      "name": "T9 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_ninth_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71175"]
+    },
+    {
+      "key": "t10_segment",
+      "name": "T10 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_tenth_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71176"]
+    },
+    {
+      "key": "t11_segment",
+      "name": "T11 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_eleventh_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71177"]
+    },
+    {
+      "key": "t12_segment",
+      "name": "T12 segment of the spinal cord (chest)",
+      "system": "nerve",
+      "nodes": ["VH_M_twelfth_thoracic_spinal_cord_segment"],
+      "fma": ["FMA71178"]
+    },
+    {
+      "key": "l1_segment",
+      "name": "L1 segment of the spinal cord (lower back)",
+      "system": "nerve",
+      "nodes": ["VH_M_first_lumbar_spinal_cord_segment"],
+      "fma": ["FMA71187"]
+    },
+    {
+      "key": "l2_segment",
+      "name": "L2 segment of the spinal cord (lower back)",
+      "system": "nerve",
+      "nodes": ["VH_M_second_lumbar_spinal_cord_segment"],
+      "fma": ["FMA71188"]
+    },
+    {
+      "key": "l3_segment",
+      "name": "L3 segment of the spinal cord (lower back)",
+      "system": "nerve",
+      "nodes": ["VH_M_third_lumbar_spinal_cord_segment"],
+      "fma": ["FMA71189"]
+    },
+    {
+      "key": "l4_segment",
+      "name": "L4 segment of the spinal cord (lower back)",
+      "system": "nerve",
+      "nodes": ["VH_M_fourth_lumbar_spinal_cord_segment"],
+      "fma": ["FMA71190"]
+    },
+    {
+      "key": "l5_segment",
+      "name": "L5 segment of the spinal cord (lower back)",
+      "system": "nerve",
+      "nodes": ["VH_M_fifth_lumbar_spinal_cord_segment"],
+      "fma": ["FMA71191"]
+    },
+    {
+      "key": "s1_segment",
+      "name": "S1 segment of the spinal cord (base of the spine)",
+      "system": "nerve",
+      "nodes": ["VH_M_first_sacral_spinal_cord_segment"],
+      "fma": ["FMA256625"]
+    },
+    {
+      "key": "s2_segment",
+      "name": "S2 segment of the spinal cord (base of the spine)",
+      "system": "nerve",
+      "nodes": ["VH_M_second_sacral_spinal_cord_segment"],
+      "fma": ["FMA256627"]
+    },
+    {
+      "key": "s3_segment",
+      "name": "S3 segment of the spinal cord (base of the spine)",
+      "system": "nerve",
+      "nodes": ["VH_M_third_sacral_spinal_cord_segment"],
+      "fma": ["FMA256629"]
+    },
+    {
+      "key": "s4_segment",
+      "name": "S4 segment of the spinal cord (base of the spine)",
+      "system": "nerve",
+      "nodes": ["VH_M_fourth_sacral_spinal_cord_segment"],
+      "fma": ["FMA256631"]
+    },
+    {
+      "key": "s5_segment",
+      "name": "S5 segment of the spinal cord (base of the spine)",
+      "system": "nerve",
+      "nodes": ["VH_M_fifth_sacral_spinal_cord_segment"],
+      "fma": ["FMA256633"]
+    },
+    {
+      "key": "disk_c2_c3",
+      "name": "Disk between C2 and C3",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_axis"],
+      "fma": ["FMA25058"]
+    },
+    {
+      "key": "disk_c3_c4",
+      "name": "Disk between C3 and C4",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_third_cervical_vertebra"],
+      "fma": ["FMA13896"]
+    },
+    {
+      "key": "disk_c4_c5",
+      "name": "Disk between C4 and C5",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_fourth_cervical_vertebra"],
+      "fma": ["FMA13897"]
+    },
+    {
+      "key": "disk_c5_c6",
+      "name": "Disk between C5 and C6",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_fifth_cervical_vertebra"],
+      "fma": ["FMA13898"]
+    },
+    {
+      "key": "disk_c6_c7",
+      "name": "Disk between C6 and C7",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_sixth_cervical_vertebra"],
+      "fma": ["FMA13899"]
+    },
+    {
+      "key": "disk_c7_t1",
+      "name": "Disk between C7 and T1",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_seventh_cervical_vertebra"],
+      "fma": ["FMA13900"]
+    },
+    {
+      "key": "disk_t12_l1",
+      "name": "Disk between T12 and L1",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_twelfth_thoracic_vertebra"],
+      "fma": ["FMA13509"]
+    },
+    {
+      "key": "disk_t11_t12",
+      "name": "Disk between T11 and T12",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_eleventh_thoracic_vertebra"],
+      "fma": ["FMA13508"]
+    },
+    {
+      "key": "disk_t10_t11",
+      "name": "Disk between T10 and T11",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_tenth_thoracic_vertebra"],
+      "fma": ["FMA13507"]
+    },
+    {
+      "key": "disk_t9_t10",
+      "name": "Disk between T9 and T10",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_ninth_thoracic_vertebra"],
+      "fma": ["FMA13506"]
+    },
+    {
+      "key": "disk_t8_t9",
+      "name": "Disk between T8 and T9",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_eighth_thoracic_vertebra"],
+      "fma": ["FMA13505"]
+    },
+    {
+      "key": "disk_t7_t8",
+      "name": "Disk between T7 and T8",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_seventh_thoracic_vertebra"],
+      "fma": ["FMA13504"]
+    },
+    {
+      "key": "disk_t6_t7",
+      "name": "Disk between T6 and T7",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_sixth_thoracic_vertebra"],
+      "fma": ["FMA13503"]
+    },
+    {
+      "key": "disk_t5_t6",
+      "name": "Disk between T5 and T6",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_fifth_thoracic_vertebra"],
+      "fma": ["FMA13502"]
+    },
+    {
+      "key": "disk_t4_t5",
+      "name": "Disk between T4 and T5",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_fourth_thoracic_vertebra"],
+      "fma": ["FMA13501"]
+    },
+    {
+      "key": "disk_t3_t4",
+      "name": "Disk between T3 and T4",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_third_thoracic_vertebra"],
+      "fma": ["FMA13500"]
+    },
+    {
+      "key": "disk_t2_t3",
+      "name": "Disk between T2 and T3",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_second_thoracic_vertebra"],
+      "fma": ["FMA13495"]
+    },
+    {
+      "key": "disk_t1_t2",
+      "name": "Disk between T1 and T2",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_first_thoracic_vertebra"],
+      "fma": ["FMA10458"]
+    },
+    {
+      "key": "disk_l2_l3",
+      "name": "Disk between L2 and L3",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_second_lumbar_vertebra"],
+      "fma": ["FMA16034"]
+    },
+    {
+      "key": "disk_l1_l2",
+      "name": "Disk between L1 and L2",
+      "system": "cartilage",
+      "nodes": ["VH_M_intervertebral_disk_of_first_lumbar_vertebra"],
+      "fma": ["FMA16033"]
+    }
+  ]
+}

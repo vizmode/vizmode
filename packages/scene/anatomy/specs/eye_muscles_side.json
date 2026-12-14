@@ -1,0 +1,94 @@
+{
+  "title": "The left eye's muscles, from the outer side",
+  "view": "left",
+  "clip": {
+    "parts": [
+      "sclera",
+      "cornea",
+      "iris",
+      "optic_nerve",
+      "superior_rectus",
+      "inferior_rectus",
+      "medial_rectus",
+      "lateral_rectus",
+      "superior_oblique",
+      "inferior_oblique",
+      "levator_palpebrae_superioris",
+      "trochlea"
+    ],
+    "margin": 4
+  },
+  "width": 1000,
+  "parts": [
+    {
+      "key": "sclera",
+      "name": "Sclera (the white)",
+      "system": "sclera",
+      "elements": ["FJ1317"],
+      "fma": ["FMA58272"]
+    },
+    {
+      "key": "cornea",
+      "name": "Cornea",
+      "system": "cornea",
+      "elements": ["FJ1289"],
+      "fma": ["FMA58240"]
+    },
+    {
+      "key": "optic_nerve",
+      "name": "Optic nerve",
+      "system": "nerve",
+      "elements": ["FJ1313", "FJ1772"],
+      "fma": ["FMA50878"]
+    },
+    {
+      "key": "superior_rectus",
+      "name": "Superior rectus (turns the eye up)",
+      "system": "muscle",
+      "elements": ["FJ1323"],
+      "fma": ["FMA49045"]
+    },
+    {
+      "key": "inferior_rectus",
+      "name": "Inferior rectus (turns the eye down)",
+      "system": "muscle",
+      "elements": ["FJ1295"],
+      "fma": ["FMA49047"]
+    },
+    {
+      "key": "lateral_rectus",
+      "name": "Lateral rectus (turns the eye outward)",
+      "system": "muscle",
+      "elements": ["FJ1304"],
+      "fma": ["FMA49055"]
+    },
+    {
+      "key": "superior_oblique",
+      "name": "Superior oblique",
+      "system": "muscle",
+      "elements": ["FJ1322"],
+      "fma": ["FMA49053"]
+    },
+    {
+      "key": "inferior_oblique",
+      "name": "Inferior oblique",
+      "system": "muscle",
+      "elements": ["FJ1294"],
+      "fma": ["FMA49051"]
+    },
+    {
+      "key": "levator_palpebrae_superioris",
+      "name": "Eyelid-lifting muscle (levator palpebrae)",
+      "system": "muscle",
+      "elements": ["FJ1306"],
+      "fma": ["FMA49049"]
+    },
+    {
+      "key": "trochlea",
+      "name": "Trochlea (the superior oblique's pulley)",
+      "system": "ligament",
+      "elements": ["FJ1329"],
+      "fma": ["FMA49068"]
+    }
+  ]
+}

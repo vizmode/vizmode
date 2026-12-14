@@ -328,3 +328,83 @@ The bones keep their ivory in both themes, and the joint its pearl. The labels l
 - **Clean now:** the jaw, the foot from above and the foot from its inner side. The two sets keep apart.
 - **The whole arm from the side:** its sets keep apart. One warning remains, from the vetting layout: a label 0.9 from the bottom, where captions go.
 - **The hand, front and side:** two hands side by side, with six labels each, did not fit a 16-unit frame. The labels ran off the edge and through the other hand, numbered or not, as a legend needs the room the other hand takes. That is the vetting layout's limit, not the figure's: a story about a hand shows one hand. Each side drawn alone reads cleanly, labels and all.
+
+## 2026-12-14: the brain, spinal cord and eye, from the sources' own trees (#240, step 4)
+
+The skeleton's generator is now general. `scripts/systems.ts` runs a system at a time (`node packages/scene/scripts/systems.ts nervous eye --census --draw --check`). Each system, in `scripts/systems/`, gives a census of what its source holds, its figures, and the reason for each structure it leaves out. `--check` fails on a structure left out with no reason, compares each BodyParts3D term with FMA's label, and measures every right/left pair as a mirror.
+- **The census** is every mesh under the system's root concepts, from both of BodyParts3D's trees, named by the concept whose name its file gives (else its most particular), and sided by its term or by where it lies against the model's midline (x = −0.66 mm). Atlas models add their nodes, sided by `_L`/`_R`.
+- **A part's FMA id** comes from BodyParts3D's concept, or for an Atlas node from FMA's exact label in EBI's OLS, kept in the data directory's `fma-search.json` so a figure asks once.
+- **Specs are written formatted** (oxfmt), as the index already was.
+
+**The pipeline learned six things,** none of which changes an existing figure (lungs, liver, heart_inside, eye_inside and brain were redrawn byte for byte before the new figures were made):
+- **An Atlas node's transform is applied.** The reader threw on any; the prostate's vas deferens carries translation, rotation and scale.
+- **Several Atlas models in one figure,** `glb` as a list, for one body's organs in its one frame.
+- **`half`,** a part's triangles on one side of the midline, for a mesh that spans both sides (the external ear).
+- **`cut.plane`,** a cut at a depth in mm rather than a fraction, to cut the brain on its midline.
+- **`clip.window`,** a piece of the frame, as fractions of it, to show a detail of a ring (the eye's drainage angle).
+- **A node beneath another, drawn as its own part, leaves the other's.** An Atlas node holds every mesh beneath it, so the retina held the macula, fovea and optic disc. A mesh two parts hold now goes to the part holding fewest.
+
+**The sources' two sides mirror each other, and the skeleton's check missed it.** `--check` measures each pair as surfaces: the right's triangles mirrored about the plane that best fits the pair, then each left vertex's distance to them.
+- **The brain:** 78 of its 89 pairs lie within 0.5 mm of their mirror at the 90th percentile, and the other 11 within 1.3 mm. The halves are one half mirrored and remeshed. The brain's midline structures (cerebellum, pons, medulla, midbrain, hypothalamus) are two halves under one concept, cut flat at the midline.
+- **The eye:** BodyParts3D's two eyes, muscles, eyelid plates, tear ducts and orbit nerves are mirrors too (90% within 0.15 to 1 mm). The Atlas's eyes are mirrors with every part's triangle count the same.
+- **The skeleton:** measured the same way, 61 of its 105 bone, cartilage and tooth pairs lie within 0.5 mm of their mirror (the fifth rib 0.03 mm, the femur 0.30, the patella 0.33, the scapula 0.32); others are distinct (the tibia 1.31, the humerus 1.91, the radius 3.0). The entry above says "None mirrors its right: at most 0.0% of a left's vertices lie on its right's mirrored vertices." That test asked for exact vertices mirrored about x = 0. It misses a mirror about the model's true midline, x ≈ −0.66, and a mirror remeshed, so its claim is wrong. The sided figures still draw each side from its own meshes, which is all the guide promises; whether the skeleton's right and left figures should say that many of their bones are mirrors is the coordinator's call, and nothing here changes them.
+
+### The brain and spinal cord
+
+**The census (nervous):** the source names 219 structures; 145 are drawn in 12 figures, 74 left out.
+- **The brain** is BodyParts3D's, FJ1730 to FJ1843, by gyrus. The lobes come from the part-of tree, with three of the source's slips mended by rule:
+  - the orbital gyrus is filed in no lobe; it is the frontal lobe's;
+  - the superior temporal gyrus's two parts sit under an is-a class only; they are the temporal lobe's;
+  - the parahippocampal gyrus is filed both ways; it is drawn with the limbic lobe (the cingulate gyrus's).
+- **The superior parietal lobule exists** (FJ1835/FJ1836). The entry of 2026-12-13 said it did not, and the brain figure had drawn its gap as white matter. With it, the parietal lobe is whole and `brain` no longer has a `white_matter` part: its key is gone.
+- **The spinal cord is the Atlas's.** BodyParts3D holds only the top 36 mm of the cord's central canal. The Atlas's male cord comes by segment, C1 to S5, and its intervertebral disks are in the same frame; FMA names the segments "C5 segment" and so on (FMA71183).
+- **Nerves:** BodyParts3D holds only the orbit's, which are drawn with the eye.
+
+**Figures, each from one source:**
+- **BodyParts3D:**
+  - **`brain`, `brain_top`, `brain_base`:** by lobe, with the cerebellum and brainstem; from below, the optic nerves, chiasm and tracts, the pituitary, mammillary bodies and pons.
+  - **`brain_inside`:** cut on the midline, the right half seen from the left, with 27 parts.
+  - **`brain_deep`, `brain_deep_top`:** the caudate, putamen, thalamus, hippocampus and amygdala, each its own color as textbooks draw them, with the brainstem.
+  - **`ventricles`, `ventricles_top`, `ventricles_front`:** the fluid spaces and the choroid plexus.
+  - **`visual_pathway`:** from above, eye to occipital lobe.
+- **The Atlas:** `spinal_cord` from behind and `spinal_cord_side` from the left, 30 segments with the disks.
+
+**Changed for reading well:**
+- **`brain_deep`** first drew the internal capsule and lateral ventricles; they wrap the deep structures and hid them, and all of it was one gray-pink. Now each structure has its own color, and the capsule and ventricles are left to their own figures.
+- **`spinal_cord`** from the front put the disks over the cord; it is drawn from behind.
+
+**Left out, and why:**
+- the eye's nerves (32 of the census, both sides), drawn with the eye;
+- the nucleus pulposus (21), inside its disk;
+- 13 structures too small to point at in a figure of the whole brain (the habenula, stria terminalis, medial geniculate body …);
+- the insula, under the opercula in every whole-brain view;
+- the internal capsule, which hides the deep structures;
+- the tentorium;
+- the left fornix (the midline cut shows the right half's);
+- the lowest two lumbar disks, below the cord's end.
+
+### The eye
+
+**Drawn from one side, the left,** since both sources' eyes are mirrors. The census: 97 structures (BodyParts3D's eye and the Atlas's two eyes); 46 drawn in 8 figures, 51 left out, nearly all the right eyes.
+- **BodyParts3D:**
+  - **`eye_inside`:** as before, now with the zonule.
+  - **`eye_muscles`:** from above, without the eyelid's lifting muscle, which would hide the superior rectus.
+  - **`eye_muscles_side`:** from the outer side, with the lifting muscle.
+  - **`eye_nerves`:** the orbit's nerves from above.
+  - **`tear_system`:** from the front, the tear gland, eyelid plates, canals, sac and duct to the nose.
+- **The Atlas,** for what BodyParts3D lacks:
+  - **`eye_front_inside`:** the front of the eye cut through its middle, with the ciliary body, trabecular meshwork, Schlemm's canal, limbus and conjunctiva.
+  - **`eye_angle`:** the drainage angle up close, at the top of that cut.
+  - **`retina`:** the back of the eye from the front, with the macula, fovea and optic disc, the disc on the nose's side.
+- **FMA ids for the Atlas's parts:** found by FMA's own labels ("Left scleral venous sinus" for Schlemm's canal, "Left fovea centralis", "Humor of left vitreous body"). FMA has no trabecular meshwork, and files the ciliary processes by no side, so those carry none.
+- **Left out:**
+  - the right eyes;
+  - the check ligaments, behind the muscles;
+  - the pupil, a hole the iris draws.
+
+**Vetted:** each figure was drawn through the real component in both themes, with eight to fourteen labels, and looked at; the lint was clean on every one. A test checks the left eye from the front has its tear gland outward and its optic disc toward the nose, and a brain from the left its front on the viewer's left. Sheets: the scratchpad's `systems-b/nervous_{dark,light}.png` and `eye_{dark,light}.png`.
+
+**Size:**
+- **The brain and cord:** 98 KB of figures and 50 KB of specs.
+- **The eye:** 54 KB and 19 KB.
+- **The index** grew 37 KB.

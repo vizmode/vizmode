@@ -1,0 +1,146 @@
+{
+  "title": "Deep inside the brain, from above: the basal ganglia, thalamus and hippocampus",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "right_caudate_nucleus",
+      "left_caudate_nucleus",
+      "right_putamen",
+      "left_putamen",
+      "right_globus_pallidus",
+      "left_globus_pallidus",
+      "right_thalamus",
+      "left_thalamus",
+      "right_hippocampus",
+      "left_hippocampus",
+      "right_amygdala",
+      "left_amygdala",
+      "brainstem"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "right_caudate_nucleus",
+      "name": "Right caudate nucleus",
+      "system": "caudate",
+      "elements": ["FJ1802"],
+      "fma": ["FMA72826"]
+    },
+    {
+      "key": "left_caudate_nucleus",
+      "name": "Left caudate nucleus",
+      "system": "caudate",
+      "elements": ["FJ1754"],
+      "fma": ["FMA72827"]
+    },
+    {
+      "key": "right_putamen",
+      "name": "Right putamen",
+      "system": "putamen",
+      "elements": ["FJ1823"],
+      "fma": ["FMA72828"]
+    },
+    {
+      "key": "left_putamen",
+      "name": "Left putamen",
+      "system": "putamen",
+      "elements": ["FJ1776"],
+      "fma": ["FMA72829"]
+    },
+    {
+      "key": "right_globus_pallidus",
+      "name": "Right globus pallidus",
+      "system": "pallidus",
+      "elements": ["FJ1805"],
+      "fma": ["FMA72830"]
+    },
+    {
+      "key": "left_globus_pallidus",
+      "name": "Left globus pallidus",
+      "system": "pallidus",
+      "elements": ["FJ1757"],
+      "fma": ["FMA72831"]
+    },
+    {
+      "key": "right_thalamus",
+      "name": "Right thalamus",
+      "system": "thalamus",
+      "elements": ["FJ1827"],
+      "fma": ["FMA258714"]
+    },
+    {
+      "key": "left_thalamus",
+      "name": "Left thalamus",
+      "system": "thalamus",
+      "elements": ["FJ1782"],
+      "fma": ["FMA258716"]
+    },
+    {
+      "key": "right_hippocampus",
+      "name": "Right hippocampus",
+      "system": "hippocampus",
+      "elements": ["FJ1807"],
+      "fma": ["FMA72713"]
+    },
+    {
+      "key": "left_hippocampus",
+      "name": "Left hippocampus",
+      "system": "hippocampus",
+      "elements": ["FJ1759"],
+      "fma": ["FMA72714"]
+    },
+    {
+      "key": "right_amygdala",
+      "name": "Right amygdala",
+      "system": "amygdala",
+      "elements": ["FJ1829"],
+      "fma": ["FMA72832"]
+    },
+    {
+      "key": "left_amygdala",
+      "name": "Left amygdala",
+      "system": "amygdala",
+      "elements": ["FJ1753"],
+      "fma": ["FMA72833"]
+    },
+    {
+      "key": "brainstem",
+      "name": "Brainstem",
+      "system": "brainstem",
+      "elements": [
+        "FJ1735",
+        "FJ1736",
+        "FJ1761",
+        "FJ1762",
+        "FJ1770",
+        "FJ1774",
+        "FJ1779",
+        "FJ1809",
+        "FJ1810",
+        "FJ1817",
+        "FJ1821",
+        "FJ1826",
+        "FJ1775",
+        "FJ1822",
+        "FJ1769",
+        "FJ1831"
+      ],
+      "fma": [
+        "FMA73462",
+        "FMA73461",
+        "FMA73464",
+        "FMA73435",
+        "FMA61993",
+        "FMA62394",
+        "FMA73423",
+        "FMA73463",
+        "FMA73434",
+        "FMA73422",
+        "FMA67943",
+        "FMA62004"
+      ]
+    }
+  ]
+}

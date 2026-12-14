@@ -261,6 +261,25 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   lens: "#f3e7bd",
   choroid: "#7d3b34",
   retina: "#e8907a",
+  // The front of the eye and the back, as the Atlas parts them.
+  ciliary: PALETTE["orange-dark"]!,
+  drain: PALETTE.teal!,
+  conjunctiva: "#f2d4cf",
+  macula: PALETTE.gold!,
+  fovea: PALETTE["orange-dark"]!,
+  disc: "#f6e6bd",
+  // The brain inside: gray matter, the fluid spaces, and the plexus
+  // that makes the fluid.
+  gray_matter: "#c9a7a3",
+  csf: "#9fc9e3",
+  choroid_plexus: "#c4626a",
+  // The deep structures, each its own color, as textbooks draw them.
+  caudate: PALETTE["blue-light"]!,
+  putamen: PALETTE["pink-light"]!,
+  pallidus: PALETTE["purple-light"]!,
+  thalamus: PALETTE["green-light"]!,
+  hippocampus: PALETTE["yellow-light"]!,
+  amygdala: PALETTE["orange-light"]!,
 };
 
 /** A cut face's color, by system: paler than the part, as cut tissue is. */

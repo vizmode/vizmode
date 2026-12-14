@@ -1,0 +1,100 @@
+{
+  "title": "From the eyes to the brain: the visual pathway, from above",
+  "view": "top",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "right_eye",
+      "left_eye",
+      "right_optic_nerve",
+      "left_optic_nerve",
+      "optic_chiasm",
+      "right_optic_tract",
+      "left_optic_tract",
+      "right_lateral_geniculate_body",
+      "left_lateral_geniculate_body",
+      "right_occipital_lobe",
+      "left_occipital_lobe"
+    ],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "right_eye",
+      "name": "Right eye",
+      "system": "sclera",
+      "elements": ["FJ1340", "FJ1368"],
+      "fma": ["FMA58239", "FMA58271"]
+    },
+    {
+      "key": "left_eye",
+      "name": "Left eye",
+      "system": "sclera",
+      "elements": ["FJ1289", "FJ1317"],
+      "fma": ["FMA58240", "FMA58272"]
+    },
+    {
+      "key": "right_optic_nerve",
+      "name": "Right optic nerve",
+      "system": "nerve",
+      "elements": ["FJ1364", "FJ1819"],
+      "fma": ["FMA50875"]
+    },
+    {
+      "key": "left_optic_nerve",
+      "name": "Left optic nerve",
+      "system": "nerve",
+      "elements": ["FJ1313", "FJ1772"],
+      "fma": ["FMA50878"]
+    },
+    {
+      "key": "optic_chiasm",
+      "name": "Optic chiasm (where the optic nerves cross)",
+      "system": "nerve",
+      "elements": ["FJ1771", "FJ1818"],
+      "fma": ["FMA62045"]
+    },
+    {
+      "key": "right_optic_tract",
+      "name": "Right optic tract",
+      "system": "nerve",
+      "elements": ["FJ1820"],
+      "fma": ["FMA62382"]
+    },
+    {
+      "key": "left_optic_tract",
+      "name": "Left optic tract",
+      "system": "nerve",
+      "elements": ["FJ1773"],
+      "fma": ["FMA67936"]
+    },
+    {
+      "key": "right_lateral_geniculate_body",
+      "name": "Right lateral geniculate body (relay to the visual cortex)",
+      "system": "gray_matter",
+      "elements": ["FJ1813"],
+      "fma": ["FMA73303"]
+    },
+    {
+      "key": "left_lateral_geniculate_body",
+      "name": "Left lateral geniculate body (relay to the visual cortex)",
+      "system": "gray_matter",
+      "elements": ["FJ1766"],
+      "fma": ["FMA73304"]
+    },
+    {
+      "key": "right_occipital_lobe",
+      "name": "Right occipital lobe (where seeing happens)",
+      "system": "occipital",
+      "elements": ["FJ1792"],
+      "fma": ["FMA72975"]
+    },
+    {
+      "key": "left_occipital_lobe",
+      "name": "Left occipital lobe (where seeing happens)",
+      "system": "occipital",
+      "elements": ["FJ1791"],
+      "fma": ["FMA72976"]
+    }
+  ]
+}
