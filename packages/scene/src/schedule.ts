@@ -47,6 +47,16 @@ export const SWING = 0.4;
 /** Quiet after the last line before a beat counts as finished. */
 export const TAIL = 0.6;
 
+/**
+ * The quiet after a line marked `rest`, in seconds, in place of the
+ * breath that follows any other: long enough for a viewer to reach the
+ * control the line invites them to try, short enough not to read as a
+ * stall. One length for every story and audience, the player's to set;
+ * a beat says only where a rest goes, never how long, since beats have
+ * no seconds. It follows the line's real audio, as the breath does.
+ */
+export const REST = 2.5;
+
 /** Character timing for a line's audio, in seconds from its start. */
 export interface LineTiming {
   /** Start time of each character of the line's text. */
@@ -66,6 +76,8 @@ export interface ScheduledLine {
   readonly spoken: boolean;
   /** Where the line's claim comes from, when it says. */
   readonly cite?: Citation;
+  /** Whether a rest follows the line: `REST` seconds of quiet. */
+  readonly rest?: true;
 }
 
 export interface ScheduledChange {
@@ -117,8 +129,10 @@ export function estimateDuration(text: string, speed = 1): number {
 /**
  * Resolves a folded beat's cues against line timing. `timing` holds
  * whatever lines have audio; the rest are estimated, at the pace the
- * story's audience is spoken to, which also sets the rest between
- * lines.
+ * story's audience is spoken to, which also sets the breath between
+ * lines. A line marked `rest` is followed by `REST` instead, before the
+ * next line or the beat's end, and whatever is timed to come later
+ * moves with it.
  */
 export function schedule(
   folded: Pick<Folded, "lines" | "cues">,
@@ -155,8 +169,9 @@ export function schedule(
       words,
       spoken: t !== undefined,
       ...(line.cite === undefined ? {} : { cite: line.cite }),
+      ...(line.rest === true ? { rest: true } : {}),
     });
-    cursor = start + duration + pace.gap;
+    cursor = start + duration + (line.rest === true ? REST : pace.gap);
   }
   const lineById = new Map(lines.map((l) => [l.id, l]));
 
@@ -233,7 +248,9 @@ export function schedule(
   // A note rings past where it is let go, and the chapter waits for it
   // rather than cut it off as the next begins.
   const duration = Math.max(
-    lastLine === undefined ? 0 : lastLine.end + TAIL,
+    lastLine === undefined
+      ? 0
+      : lastLine.end + (lastLine.rest === true ? REST : TAIL),
     ...ordered.map((c) => c.end + (c.cue.play === true ? NOTE_RELEASE : 0)),
   );
   return { lines, changes: ordered, duration };

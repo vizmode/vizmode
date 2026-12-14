@@ -117,6 +117,12 @@ export interface SayStep {
   /** The story's sources the line's claim comes from; see `Citation`. */
   readonly cite?: string | readonly string[];
   readonly confidence?: Confidence;
+  /**
+   * A short quiet after the line, the scene live, for the viewer to
+   * reach the control the line invites them to try. Its length is the
+   * player's (`REST` in schedule.ts): the beat says only where it goes.
+   */
+  readonly rest?: boolean;
 }
 
 export interface AddStep extends Timing {
@@ -401,6 +407,8 @@ export interface Line {
   readonly words: readonly Word[];
   /** Where the line's claim comes from, when it says. */
   readonly cite?: Citation;
+  /** Whether a short quiet follows the line (`SayStep.rest`). */
+  readonly rest?: true;
 }
 
 export interface Word {
@@ -1101,6 +1109,7 @@ export function foldBeat(
         words: wordsOf(text),
         ...(text === step.say ? {} : { say: step.say }),
         ...(cite === undefined ? {} : { cite }),
+        ...(step.rest === true ? { rest: true } : {}),
       });
     } else if ("add" in step) {
       for (const node of asList(step.add)) {
