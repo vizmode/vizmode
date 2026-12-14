@@ -83,7 +83,7 @@ Each decision in the brief held against the numbers above; the measurements chos
 - The first time a submission names an asset the story has no pin for, the session resolves it (`#takeAssets`). It takes the catalog's current version (`Host.catalog.resolve`) or, with no catalog, the one this build ships.
 - A name the story's committed beats drew before pins keeps the version they drew.
 - After that the pin stands. A new version in the catalog changes no story until it is told to take it: `{"story": {"assets": "newest"}}` checks the call with the newest version of everything the story draws and, on commit, restamps every beat, as a change of audience does.
-- Drafts pin as pictures do: at the call.
+- A call is checked and drawn with pins of its own; the story takes them only in the commit (see the fix below). A draft keeps the versions it was checked with, and its commit takes them.
 - Every engine job carries the table (`assets` beside `images`). The evaluator draws `pinOf(table, name)`, and the memo and the stills cache key on it.
 
 **Stories made before pins** draw what they drew. `scene/src/catalog-legacy.ts`, `LEGACY_PINS`, names the version each figure had when figures became assets. The migration writes it and only ever adds to it. A beat with no table, or a name its table lacks, draws that version.
@@ -136,7 +136,7 @@ Playback merges each beat's table into the player and starts fetching each pinne
 - The deploy runs it before it deploys the Workers, and checks it in memory in a dry run, which CI runs on every push. `scripts/dev.ts` publishes into wrangler's local state.
 
 **Local.** `host-local/src/catalog.ts`'s `LocalCatalog` uses the same contract and the same SQL.
-- Its index is the seed's figures with the site's index over them, `<site>/catalog/index.json`, kept for a day in `$VIZMODE_HOME/catalog/index.json`, in an in-memory SQLite.
+- Its index is the seed's figures with the site's index over them, `<site>/catalog/index.json`, kept for a day in `$VIZMODE_HOME/catalog/index.json`, in SQLite kept on disk (see the startup entry below).
 - Objects come from the seed, then the cache `$VIZMODE_HOME/catalog/objects/<name>/<version>.json`, then the site, checked against the digest and the contract before they are kept.
 - `resolve` fetches each version it pins into the cache, and a copied story fetches its pins (`forkInto`), so the engine's process, which never reaches the network, finds them on disk.
 - Only `vizmode serve` and the CLI make a catalog that reaches the site (`catalogFromEnv`, VIZMODE_SITE as scene_new uses it). `localHost` without one gets the seed's alone, so no test reaches the network. A site out of reach leaves the seed and the cache: it works offline.
@@ -174,7 +174,7 @@ Drawn again from the same records after the change, all 14 PNGs are byte-identic
 
 - The answer stays near 1 to 2.4 thousand characters whatever the count, against the listing's 160,700 at 1,000 and 1.6 million at 10,000.
 - The slow queries are those whose words match thousands of entries ("bones of the hand", "cranial nerves"): FTS5 orders every match by bm25 before the 200 candidates are ranked. It is within a tool call's time, and D1's own index does the same work at the edge.
-- The local index is built in memory once a process, 22 s at 10,000 on this loaded machine. Past a few thousand assets it should be kept on disk beside the cached index.json and rebuilt only when that changes. That is not needed for step 3's skeleton.
+- The local index was built in memory once a process, 22 s at 10,000 on this loaded machine. It is now kept on disk; the entry below has what that saves.
 - The players carry nothing per asset now: the 535 bytes a figure of every player's bundle are gone.
 
 **What the hosted deploy needs.** Nothing to create:
@@ -183,3 +183,81 @@ Drawn again from the same records after the change, all 14 PNGs are byte-identic
 - the deploy runs the publish before the Workers. To publish without a deploy: `node packages/mcp/scripts/catalog.ts publish --production`.
 
 The program's next figures, the skeleton's (step 3), merge in today's format. After they merge, run `node packages/scene/scripts/migrate-figures.ts`: it converts them, pins them in `LEGACY_PINS` (no story draws them yet, so that only names their first version), and deletes the `atlas-index.ts` their branch brings back.
+
+## 2026-12-14: a refused call changes no pins
+
+**The defect:** a call with `{"story": {"assets": "newest"}}` that was refused left the newest versions held (`#repin`) until the next call. In between, every picture, readout and view of the story drew the newest versions it had not taken. A refused beat that named a figure for the first time was worse: `#pinAssets` wrote the pin into the record before the beat was checked, so it stayed for good. A draft did the same. Both broke the rule that a beat commits whole or is rejected.
+
+**Reproduced first** (`host-local/test/pins.test.ts`, against a fixture catalog and a redrawn knee in the run's cache). All three tests failed before the fix:
+- a refused "newest" call leaves the pins, the stored record and every beat's table as they were;
+- a refused beat pins nothing it named;
+- a draft pins nothing until it commits.
+
+**The fix:**
+- The pins a call is checked with are the call's own (`#asked`). Every turn that can check or draw a beat (submit, draft, the `#inTurn` work behind frames, films and sheets of a draft) starts and ends without them (`#call`).
+- The story takes them in the commit itself (`#takeAsked`, in `#submit` and `#commitSet`), after `#kept`. So a save that fails puts them back (`#restore`), and `{"undo": true}` takes them back with the change set.
+- **Drafts keep their own:** a draft keeps the versions it pinned (`Draft.assets`), and its commit, a revision and a picture of it draw those versions, even if the catalog has moved on. A draft stands for what it showed. The third test checks this.
+
+## 2026-12-14: the local index on disk
+
+**What a start cost before:** a first search built the whole index in memory. That is per process, every time: every `vizmode serve`, CLI call and engine start. The site's index was a fixture kept fresh in the catalog's folder, and the seed's 15 figures were added on top. Times are the first search after `new LocalCatalog`, so they include the build, on a machine at load average 250.
+
+| site entries | first search, before | cold build, after | warm start, after |
+|---:|---:|---:|---:|
+| 0 (seed only) | 58 to 437 ms | 108 ms | 63 to 103 ms |
+| 1,000 | 1.3 to 1.4 s | 1.2 s | 19 to 171 ms |
+| 10,000 | 12.6 to 13.9 s | 6.8 s | 230 to 394 ms |
+
+**After:**
+- The index is `index-<key>.sqlite` in the catalog's folder (`$VIZMODE_HOME/catalog`; with no folder given, the seed-only catalog of tests and fallbacks keeps it in the system's temporary folder, never in the home).
+- The key is a digest of:
+  - the index's format (`INDEX_FORMAT` and the schema's text);
+  - the seed's files, their names and bytes;
+  - the site's index as kept.
+- A start opens the index that matches. Only when the seed or the site's index changed does it build a new one, beside it first, then renamed into place, with the old ones removed. A disk that can't keep one gets an index in memory, as before.
+- **The cold build is about twice as fast** because it now runs in one transaction.
+- **What remains of a warm start** is mostly the first query, on a cold page cache: 260 ms for "left femur side view" over 10,000 entries, 42 ms the second time. Reading and hashing the 5.8 MB index.json takes 7.5 ms and opening the database 1 ms.
+- **Keying by the seed's content** means reading every seed file: 84 to 180 ms at 1,000 files of 7 KB, and about 1 s at 10,000. So the seed's digest is kept beside the index (`seed.json`), with the files' names, sizes and times it was taken over, and taken again only when one of those changes. Listing those costs 12 to 120 ms at 1,000 files and 82 to 376 ms at 10,000.
+
+## 2026-12-14: merging with the skeleton
+
+The skeleton (worktree-agent-a18b6c8ca86597307: 57 new figures, hip, hip_side and leg redrawn, still in the old format) **does not merge cleanly** with this branch. It conflicts in 9 files: guides.ts, atlas.ts, atlas.test.ts, anatomy.ts, specs/leg.json, figures/hip.json, figures/hip_side.json, figures/leg.json, and atlas-index.ts (deleted here, regenerated there). The resolution is on the branch `scratch-assets-skeleton`: this branch with the skeleton merged in. Merged into main after the skeleton, it is clean.
+
+**How each conflict was resolved:**
+- **Figures:** the skeleton's redraws, for the migration to convert. `LEGACY_PINS` keeps the versions stories drew, which the migration writes into `kept/` from git's history.
+- **atlas-index.ts:** the skeleton's, for the migration to check and delete.
+- **atlas.ts:** assets, with the skeleton's tooth color and its error for a figure of many parts.
+- **guides.ts:** search, not a list, with the skeleton's paragraphs on how bones are keyed and on views.
+- **anatomy.ts:** one asset writer, `writeFigure`, which `skeleton.ts` now uses in place of `writeIndex`. A spec the skeleton generator writes again keeps its regions, systems and checks.
+- **The 57 new specs** gain:
+  - regions, by figure;
+  - systems, `["skeletal"]`;
+  - `checked`, from the skeleton notebook's vetting: each drawn through the component, labeled, in both themes.
+
+  So they migrate as checked and are filed for search.
+- **skeleton.test.ts and atlas.test.ts** read figures as assets.
+
+**The migration, run in the scratch tree only** (not committed):
+- It converted 60 figures and found 12 already assets.
+- It kept the three versions stories had pinned and the skeleton redrew: `kept/hip/70f07de6a679ad3e.json`, `kept/hip_side/5c5f71d0c09e233a.json` and `kept/leg/b1d9030eeb7bf31d.json`.
+- That first needed a fix: `keepPinned` ran git from its own folder, where a path given after `--` is read from that folder, so it never found a redrawn figure's pinned version.
+- Over the migrated 72 figures, the scene, core, viewer and host-local tests touched pass (125; 35 of them again after the scratch branch was rebuilt on this branch's last commits), and check and lint are clean (the scratch tree's site was not built, so its Astro types were missing).
+
+**Search over the 72**, first results:
+
+| query | first results |
+|---|---|
+| left femur side view | thigh_side, hip_side, knee_side |
+| skull base | skull_base |
+| foot from the inner side | foot_inner |
+| pelvis from above | pelvis_top |
+| left hand | hand, hand_side |
+| lumbar vertebra | lumbar_vertebra |
+| c7 | cervical_spine |
+| ribs | thorax_back, thorax, thorax_side |
+
+- This needed two changes to search:
+  - **New view words:** above, below, base and inner. "Inner" had meant a section; "inside" and "cutaway" still do.
+  - **A tie-break:** with no view asked, the front view wins a tie.
+- **Tests that named today's figures** now say what a result must be: core's catalog test and the hosted catalog test.
+- **Still weak:** "radius and ulna" ranks the elbow before the forearm. Both have both bones, and nothing in the query says which figure is whole.
