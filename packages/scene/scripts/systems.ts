@@ -33,8 +33,9 @@ import { MIRRORED, censusOf, mirrorStat } from "./systems/common.ts";
 import { SYSTEM as EAR } from "./systems/ear.ts";
 import { SYSTEM as EYE } from "./systems/eye.ts";
 import { SYSTEM as NERVOUS } from "./systems/nervous.ts";
+import { SYSTEM as REPRODUCTIVE } from "./systems/reproductive.ts";
 
-export const SYSTEMS: readonly System[] = [NERVOUS, EYE, EAR];
+export const SYSTEMS: readonly System[] = [NERVOUS, EYE, EAR, REPRODUCTIVE];
 
 export const ROOT = path.join(
   path.dirname(fileURLToPath(import.meta.url)),

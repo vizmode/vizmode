@@ -1,0 +1,82 @@
+{
+  "title": "The prostate by zone, from the left side",
+  "view": "left",
+  "width": 1000,
+  "glb": "hra-prostate-male/3d-vh-m-prostate.glb",
+  "clip": {
+    "parts": [
+      "peripheral_zone",
+      "transition_zone",
+      "central_zone",
+      "anterior_stroma",
+      "urethra_crest",
+      "ejaculatory_ducts",
+      "seminal_vesicles",
+      "right_vas_deferens",
+      "left_vas_deferens"
+    ],
+    "margin": 3
+  },
+  "parts": [
+    {
+      "key": "peripheral_zone",
+      "name": "Peripheral zone (where most cancers start)",
+      "system": "zone_peripheral",
+      "nodes": [
+        "VH_M_peripheral_zone_of_prostate_R",
+        "VH_M_peripheral_zone_of_prostate_L"
+      ],
+      "fma": ["FMA19587"]
+    },
+    {
+      "key": "central_zone",
+      "name": "Central zone",
+      "system": "zone_central",
+      "nodes": [
+        "VH_M_central_zone_of_prostate_R",
+        "VH_M_central_zone_of_prostate_L"
+      ],
+      "fma": ["FMA74231"]
+    },
+    {
+      "key": "anterior_stroma",
+      "name": "Anterior fibromuscular stroma",
+      "system": "ligament",
+      "nodes": [
+        "VH_M_anterior_fibromuscular_stroma_L",
+        "VH_M_anterior_fibromuscular_stroma_R"
+      ],
+      "fma": ["FMA74238"]
+    },
+    {
+      "key": "seminal_vesicles",
+      "name": "Seminal vesicles",
+      "system": "gland",
+      "nodes": ["VH_M_seminal_vesicle"],
+      "fma": ["FMA19386"]
+    },
+    {
+      "key": "right_vas_deferens",
+      "name": "Right vas deferens (sperm duct)",
+      "system": "duct",
+      "nodes": ["VH_M_vas_deferens_R"],
+      "fma": ["FMA19235"]
+    },
+    {
+      "key": "left_vas_deferens",
+      "name": "Left vas deferens (sperm duct)",
+      "system": "duct",
+      "nodes": ["VH_M_vas_deferens_L"],
+      "fma": ["FMA19236"]
+    }
+  ],
+  "regions": ["pelvis"],
+  "systems": ["reproductive"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

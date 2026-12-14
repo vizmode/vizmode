@@ -51,6 +51,18 @@ const FIGURES = {
     "retina",
   ],
   ear: ["ear"],
+  reproductive: [
+    "male_reproductive",
+    "male_reproductive_side",
+    "prostate",
+    "prostate_side",
+    "prostate_inside",
+    "female_reproductive",
+    "female_reproductive_side",
+    "uterus_inside",
+    "breast",
+    "breast_inside",
+  ],
 };
 
 /** A part's middle, in its figure's pixels: x to the viewer's right, y down. */
@@ -120,6 +132,28 @@ void suite("the systems' figures", () => {
     assert.ok(middle(ear, "auricle")[1] < middle(ear, "mandible")[1]);
   });
 
+  void test("the reproductive organs lie on the sides their views put them", () => {
+    // From the front, the body's right is on the viewer's left.
+    const male = read("male_reproductive");
+    assert.ok(middle(male, "right_testis")[0] < middle(male, "left_testis")[0]);
+    assert.ok(middle(male, "prostate")[1] < middle(male, "glans")[1]);
+    const female = read("female_reproductive");
+    assert.ok(middle(female, "right_ovary")[0] < middle(female, "uterus")[0]);
+    assert.ok(middle(female, "left_ovary")[0] > middle(female, "uterus")[0]);
+    assert.ok(middle(female, "uterus")[1] < middle(female, "cervix")[1]);
+    // From above, front up and the right on the viewer's right: the
+    // stroma lies in front, the peripheral zone behind it.
+    const zones = read("prostate_inside");
+    assert.ok(
+      middle(zones, "right_anterior_stroma")[1] <
+        middle(zones, "right_central_zone")[1],
+    );
+    assert.ok(
+      middle(zones, "right_peripheral_zone")[0] >
+        middle(zones, "left_peripheral_zone")[0],
+    );
+  });
+
   void test("the systems' figures each name their source, and an Atlas figure its parts' FMA concepts where FMA has them", () => {
     for (const name of [
       "spinal_cord",
@@ -127,6 +161,10 @@ void suite("the systems' figures", () => {
       "eye_front_inside",
       "eye_angle",
       "retina",
+      "prostate",
+      "female_reproductive",
+      "uterus_inside",
+      "breast_inside",
     ]) {
       assert.equal(asset(name).sources[0]!.id, "hra");
       const f = read(name);
@@ -142,13 +180,14 @@ void suite("the systems' figures", () => {
       "visual_pathway",
       "eye_muscles",
       "tear_system",
+      "male_reproductive",
     ]) {
       assert.equal(asset(name).sources[0]!.id, "bodyparts3d");
     }
   });
 
   void test("each is filed by its region and system for search, and was checked", () => {
-    for (const name of [...FIGURES.nervous, ...FIGURES.eye, ...FIGURES.ear]) {
+    for (const name of Object.values(FIGURES).flat()) {
       const a = asset(name);
       assert.ok(a.regions !== undefined && a.regions.length > 0, name);
       assert.ok(a.systems !== undefined && a.systems.length > 0, name);
@@ -159,6 +198,9 @@ void suite("the systems' figures", () => {
     }
     for (const name of [...FIGURES.eye, ...FIGURES.ear]) {
       assert.ok(asset(name).systems?.includes("sensory") === true, name);
+    }
+    for (const name of FIGURES.reproductive) {
+      assert.ok(asset(name).systems?.includes("reproductive") === true, name);
     }
   });
 });

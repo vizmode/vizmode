@@ -420,3 +420,38 @@ The skeleton's generator is now general. `scripts/systems.ts` runs a system at a
 - **Vetted** in both themes with eight labels; the lint was clean.
 
 The ear's two halves are one mesh, so they can't be measured as a pair, and the side drawn is the left, as the brain's and the eye's are.
+
+### The reproductive organs
+
+**The census:** 76 structures; 54 drawn in 10 figures, 22 left out.
+- **The male organs are BodyParts3D's,** whose trees file them under no reproductive system, so the census starts from their own kinds: testis, epididymis, deferent duct, seminal vesicle, prostate, the corpora, the glans, and the penis's and testicles' vessels.
+- **The female organs are the Human Reference Atlas's female body** (the Visible Human female). Its uterus, uterine tubes, ovaries, pelvis and mammary glands share one frame: drawn together, the uterus sits behind the pubis and the ovaries by the pelvis's side walls, as they should. BodyParts3D is a man's body and has none.
+- **The prostate by zone is the Atlas's male body's,** with transforms on its vas deferens (the reader now applies them).
+
+**The sides, measured:** the testes, epididymides and seminal vesicles are near mirrors but not quite (90% within 0.6 to 1.4 mm); the deferent ducts and testicular vessels take paths of their own; the dorsal arteries of the penis are mirrors (0.32 mm). The front figures draw both sides from their own meshes, keyed `right_`/`left_`.
+
+**Figures, each from one source:**
+- **BodyParts3D:** `male_reproductive` from the front on the hip bones and sacrum, and `male_reproductive_side` from the left with the left's own organs and the sacrum's left half.
+- **The Atlas:**
+  - `prostate` from the front and `prostate_side`, by zone, with the seminal vesicles and the vasa deferentia;
+  - `prostate_inside`, cut across from above, the zones as an MRI shows them, though from above (the right on the viewer's right, as every top view here is);
+  - `female_reproductive` from the front, in the whole female pelvis;
+  - `female_reproductive_side`: the uterus, left tube and ovary from the left, without bones, since the hip bone stands in front of them and the sacrum alone floated;
+  - `uterus_inside`, cut down its middle;
+  - `breast`, the left breast from the front with its fat taken away, so its lobes and ducts show; and `breast_inside`, cut down its middle, the nipple and areola whole at the front.
+
+**FMA ids:** by FMA's own labels: "Lower uterine segment", "Internal cervical os", "Fimbria of left uterine tube", "Lobular fat of left breast", "Set of lobes of mammary gland", and the female pelvis's "Left ilium", "Left ischium" and "Left pubis" for each hip bone's three. Every part of every reproductive figure has one.
+
+**Left out:**
+- the penis's and testicles' vessels, thin and behind the organs, left to a figure of vessels;
+- the Atlas prostate's apex and base, drawn as its zones, and its ducts inside them;
+- the pelvis's spongy bone, inside the compact;
+- the tube's abdominal opening, drawn as the tube's end;
+- the right breast (drawn from the left).
+
+**Vetted:** each figure drawn through the component in both themes with eight labels, looked at, and the lint clean. Changed for reading well:
+- the female pelvis was framed round the organs, which cut its bones square; it frames the whole pelvis;
+- the breast from the front drew only its fat; the fat is taken away;
+- the female side view had drawn two parts, the hip bone hiding the rest.
+
+The placenta (the Atlas's full-term placenta) is not drawn: it is a pregnancy's organ, not the reproductive system's, and has no body frame to put it in.
