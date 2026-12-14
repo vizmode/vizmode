@@ -78,7 +78,7 @@ import { compileIntegrand } from "./integral.ts";
 import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
 import { FILL_MAX_GAP, isSize, sizeScale, solveLayout } from "./layout.ts";
-import { isStandard, lint, lintBounds } from "./lint.ts";
+import { MIN_TEXT_SIZE, isStandard, lint, lintBounds } from "./lint.ts";
 import { TITLE } from "./beat.ts";
 import { citeMarks } from "./cite.ts";
 import type {
@@ -1498,6 +1498,9 @@ function evaluatePass(
     const layouts = new Map<string, Deferred>();
     const within = new Map<string, SolvedPlace[]>();
     const drawn = new Map<string, Drawn>();
+    // The components already warned of a name both an anchor and a
+    // keyed element, so each is told once.
+    const warnedNames = new Set<string>();
     const fail = (id: string, err: unknown): void => {
       if (err instanceof PendingError) {
         pending.push(err.ready);
@@ -1522,10 +1525,24 @@ function evaluatePass(
       layoutBox?: Box,
     ): void => {
       const { node, comp, props } = d;
-      const drawing = () =>
-        d.versions === undefined
-          ? flatten(id, renderNode(node, comp, props, ctx, d.env), d.env)
-          : flattenVersions(id, node, comp, d.versions);
+      // For a node drawn as versions: each version's anchors, named
+      // under the version, "knee.ext.distal"; its parts come with its
+      // drawing.
+      let named: VersionNames | undefined;
+      const drawing = () => {
+        if (d.versions === undefined) {
+          return flatten(id, renderNode(node, comp, props, ctx, d.env), d.env);
+        }
+        const made = flattenVersions(
+          id,
+          node,
+          comp,
+          d.versions,
+          options.minTextSize ?? MIN_TEXT_SIZE,
+        );
+        named = made.named;
+        return made.flat;
+      };
       // What the node's renders cost, for the check (`Frame.renders`).
       let flat: Flattened;
       if (options.lint === false) {
@@ -1544,19 +1561,23 @@ function evaluatePass(
           : flat.marks.filter(
               (m) => !hidden.some((name) => inElement(m, name)),
             );
-      let anchors: Record<string, Vec> = {};
+      let anchors: Record<string, Vec> = { ...named?.anchors };
       if (comp.anchors !== undefined && d.versions === undefined) {
-        try {
-          refillLoopBudget();
-          anchors = { ...comp.anchors(props, ctx) };
-        } catch (err) {
-          throw new RenderError(
-            `${node.use} threw computing its anchors: ${messageOf(err)}`,
-          );
-        }
+        anchors = anchorsOf(node, comp, props, ctx);
+      }
+      if (options.lint !== false && !isStandard(node.use, library)) {
+        sharedNames(
+          id,
+          node.use,
+          d.versions === undefined ? anchors : (named?.own ?? {}),
+          d.versions?.[0]?.version.name,
+          flat.marks,
+          warnedNames,
+          issues,
+        );
       }
       // Anchors that do not wholly show, as a place behind a globe.
-      let shown: Record<string, number> | undefined;
+      let shown: Record<string, number> | undefined = named?.shown;
       if (comp.shown !== undefined && d.versions === undefined) {
         refillLoopBudget();
         const partly = Object.entries(comp.shown(props, ctx)).filter(
@@ -3040,6 +3061,79 @@ function versionsOf(
 }
 
 /**
+ * A component's anchors for a node, or a RenderError naming the
+ * component when its code throws.
+ */
+function anchorsOf(
+  node: SceneNode,
+  comp: Component,
+  props: unknown,
+  ctx: RenderContext,
+): Record<string, Vec> {
+  try {
+    refillLoopBudget();
+    return { ...comp.anchors?.(props, ctx) };
+  } catch (err) {
+    throw new RenderError(
+      `${node.use} threw computing its anchors: ${messageOf(err)}`,
+    );
+  }
+}
+
+/**
+ * Warns of names a component gives both an anchor and a keyed element
+ * of its drawing, once per component. Each wins where it is the kind of
+ * thing wanted: the anchor where a point is, a place, @node.name and a
+ * Bubble's tail; the element where a drawing is, a label's leader, a
+ * Connector's end, focus, pulse and a remove.
+ */
+function sharedNames(
+  id: string,
+  use: string,
+  anchors: Readonly<Record<string, Vec>>,
+  version: string | undefined,
+  marks: readonly Mark[],
+  warned: Set<string>,
+  issues: Issue[],
+): void {
+  if (warned.has(use)) {
+    return;
+  }
+  const names = Object.keys(anchors);
+  if (names.length === 0) {
+    return;
+  }
+  const keyed = new Set(elementKeysOf(marks, id));
+  const both = names.filter((n) => keyed.has(n));
+  if (both.length === 0) {
+    return;
+  }
+  warned.add(use);
+  const list = both.map((n) => `"${n}"`).join(", ");
+  // Named as written for this node: under a version, "knee.ext.tip".
+  const one = version === undefined ? both[0]! : `${version}.${both[0]!}`;
+  const own = both[0]!;
+  issues.push({
+    severity: "warning",
+    node: id,
+    message: `${use} names ${both.length === 1 ? `${list} both an anchor and a keyed element` : `${list} both anchors and keyed elements`} of its drawing, so "${id}.${one}" means two things: a place, @${id}.${one} and a Bubble take the anchor, a point; a Callouts label, a Connector, focus, pulse and a remove take the element, a drawing. Rename one in ${use}, the anchor "${own}Point" or the element "${own}Shape", so each name means one thing`,
+  });
+}
+
+/**
+ * What a node drawn as versions names inside each version, under the
+ * version's name, "knee.ext.distal": the anchors and anchors partly
+ * shown its component gives for that version, where the version
+ * stands; its parts are the drawing's (`flattenVersions`). `own` is the first version's anchors under their own
+ * names, for the check of names both an anchor and an element.
+ */
+interface VersionNames {
+  readonly anchors: Readonly<Record<string, Vec>>;
+  readonly shown?: Readonly<Record<string, number>>;
+  readonly own: Readonly<Record<string, Vec>>;
+}
+
+/**
  * Draws each version of a node side by side, in the component's own
  * coordinates, each keyed under its name, so "pan/low/…" matches
  * itself from frame to frame while the others move.
@@ -3049,14 +3143,22 @@ function versionsOf(
  * drawing's box. So their axes, pans and lines of code line up with
  * each other, and a version whose drawing grows or shrinks with a
  * param stays where it is instead of jostling the rest. Each label
- * sits centered over its drawing, at one height for all.
+ * sits centered over its drawing, at one height for all, and never
+ * smaller on screen than `minText`, the smallest text the check takes:
+ * on a node scaled down, it is drawn larger in the node's units, as
+ * the first pass measured the node's scale (`ctx.placement()`).
+ *
+ * What the component names inside a version, its anchors, declared
+ * parts and anchors partly shown, are named under the version, where
+ * it stands: "knee.ext.distal", as its keyed elements are.
  */
 function flattenVersions(
   id: string,
   node: SceneNode,
   comp: Component,
   versions: readonly VersionDrawing[],
-): Flattened {
+  minText: number,
+): { flat: Flattened; named: VersionNames } {
   const drawings = versions.map((v) => {
     const flat = flatten(
       id,
@@ -3077,17 +3179,46 @@ function flattenVersions(
             group({ key: v.version.name }, [
               text(said, {
                 key: "versionLabel",
-                size: VERSION_LABEL_SIZE,
+                size: versionLabelSize(v.ctx, minText),
                 align: "center",
                 valign: "bottom",
               }),
             ]),
             v.env,
           );
+    const anchors =
+      comp.anchors === undefined ? {} : anchorsOf(node, comp, v.props, v.ctx);
+    let parts: Record<string, Box> = { ...flat.parts };
+    if (comp.parts !== undefined) {
+      refillLoopBudget();
+      for (const [name, b] of Object.entries(comp.parts(v.props, v.ctx))) {
+        parts[name] = { x0: b[0], y0: b[1], x1: b[2], y1: b[3] };
+      }
+    }
+    let shown: Record<string, number> = {};
+    if (comp.shown !== undefined) {
+      refillLoopBudget();
+      shown = Object.fromEntries(
+        Object.entries(comp.shown(v.props, v.ctx))
+          .filter(([, k]) => k < 1)
+          .map(([k, n]) => [k, Math.max(0, n)]),
+      );
+    }
+    // The parts flatten found are keyed under the version already.
+    const prefix = `${v.version.name}.`;
+    parts = Object.fromEntries(
+      Object.entries(parts).map(([k, b]) => [
+        k.startsWith(prefix) ? k : `${prefix}${k}`,
+        b,
+      ]),
+    );
     return {
       v,
       flat,
       label,
+      anchors,
+      parts,
+      shown,
       box: isEmpty(box) ? { x0: 0, y0: 0, x1: 0, y1: 0 } : box,
     };
   });
@@ -3110,9 +3241,12 @@ function flattenVersions(
     parts: {},
     warnings: [],
   };
+  const anchors: Record<string, Vec> = {};
+  const shown: Record<string, number> = {};
   let box = EMPTY_BOX;
   drawings.forEach((d, i) => {
-    const shift = translate((i - middle) * step, 0);
+    const dx = (i - middle) * step;
+    const shift = translate(dx, 0);
     const moved = new Map<Clip, Clip>();
     out.marks.push(...d.flat.marks.map((m) => moveMark(m, shift, moved)));
     out.warnings.push(...d.flat.warnings);
@@ -3122,10 +3256,43 @@ function flattenVersions(
       out.marks.push(...d.label.marks.map((m) => moveMark(m, over)));
       own = union(own, transformBox(over, d.label.box));
     }
-    out.parts[d.v.version.name] = own;
+    const name = d.v.version.name;
+    out.parts[name] = own;
+    for (const [k, b] of Object.entries(d.parts)) {
+      out.parts[k] = transformBox(shift, b);
+    }
+    for (const [k, [x, y]] of Object.entries(d.anchors)) {
+      anchors[`${name}.${k}`] = [x + dx, y];
+    }
+    for (const [k, n] of Object.entries(d.shown)) {
+      shown[`${name}.${k}`] = n;
+    }
     box = union(box, own);
   });
-  return { ...out, box };
+  return {
+    flat: { ...out, box },
+    named: {
+      anchors,
+      ...(Object.keys(shown).length === 0 ? {} : { shown }),
+      own: drawings[0]?.anchors ?? {},
+    },
+  };
+}
+
+/**
+ * The size of a version's label in its node's units: VERSION_LABEL_SIZE,
+ * or larger on a node drawn smaller, so it is never under `minText` in
+ * the scene, as Callouts labels never are, whatever the node's scale.
+ */
+function versionLabelSize(ctx: RenderContext, minText: number): number {
+  const m = ctx.placement();
+  if (m === undefined) {
+    return VERSION_LABEL_SIZE;
+  }
+  const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+  return scale > 0
+    ? Math.max(VERSION_LABEL_SIZE, minText / scale)
+    : VERSION_LABEL_SIZE;
 }
 
 /**

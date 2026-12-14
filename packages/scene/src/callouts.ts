@@ -39,7 +39,7 @@
 import type { Ink, InkMark, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
-import { CAPTION_ROOM, EDGE_ROOM, isOpen } from "./lint.ts";
+import { CAPTION_ROOM, EDGE_ROOM, isOpen, liningOf } from "./lint.ts";
 import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, FRAME, intersects, isEmpty, union } from "./geometry.ts";
@@ -212,7 +212,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most; a label to several parts or to a point needs a "key" of its own: {"to": ["wall.a", "wall.b"], "text": "walls", "key": "walls"} is one label with a leader to each, and a point [x, y] in scene units labels a spot with no part of its own. around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", kept while its leader runs clear there, otherwise the side the part is nearest; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. Where a leader would run through another part or across another leader, the labels try the other sides, inside and the nearest clear spot themselves. A label is laid out once, from the drawing at rest: as a clock jitters the drawing it holds still, as an animate moves it it travels smoothly, and only its leader follows its part. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: true puts a numbered badge on each part and lists the labels in a legend beside the drawing, for parts too many or too deep for leaders to reach. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"); a whole node, "heart", opens all of it. Each label is keyed by its part\'s own key, its "to" without the node ("cell.core" is keyed "core", not "cell.core"), or by its "key", so "focus": "labels.core" lights one, "drop": ["core"] takes it out and {"labels": {"core": {"show": 1}}} in a set changes it. "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
+    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most; a label to several parts or to a point needs a "key" of its own: {"to": ["wall.a", "wall.b"], "text": "walls", "key": "walls"} is one label with a leader to each, and a point [x, y] in scene units labels a spot with no part of its own. around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", kept while its leader runs clear there, otherwise the side the part is nearest, with a warning saying why it was refused; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. Where a leader would run through another part or across another leader, the labels try the other sides, inside and the nearest clear spot themselves. A label is laid out once, from the drawing at rest: as a clock jitters the drawing it holds still, as an animate moves it it travels smoothly, and only its leader follows its part. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: true puts a numbered badge on each part and lists the labels in a legend beside the drawing, for parts too many or too deep for leaders to reach. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"); a whole node, "heart", opens all of it. Each label is keyed by its "to" without the node ("cell.core" is keyed "core", "knee.ext.cDist" in a version "ext.cDist"), or by its "key", so "focus": "labels.core" lights one, "drop": ["core"] takes it out and {"labels": {"core": {"show": 1}}} in a set changes it, alone or with "drop" and "add". "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
   props: z.object({
     labels: z.array(labelSchema),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -328,6 +328,12 @@ export const Callouts = component({
       // drawn there by no name, is laid out with the rest as it is now.
       layout = lay();
     }
+    for (const it of items) {
+      const refused = layout.get(it.key)?.refused;
+      if (refused !== undefined && it.shown) {
+        ctx.warn(refused, `labels[${it.number - 1}].side`);
+      }
+    }
     // In the order written, so a label keeps its place among its
     // siblings as others come and go.
     return items.map((it): Element => {
@@ -404,6 +410,12 @@ type Placement = (
 ) & {
   /** How much it shows on its way to another side, from 0 to 1. */
   readonly fade?: number;
+  /**
+   * For a label given a side that stands elsewhere: why that side was
+   * refused, "there its leader would run along \"knee.cutT\"", and
+   * what to do, for a warning the author can act on.
+   */
+  readonly refused?: string;
 };
 
 /** Every label's place, by its key. */
@@ -645,6 +657,24 @@ function layOut(items: readonly Item[], p: Style, drawing: Drawing): Layout {
     best = resolve(shownItems, first, best, p, drawing);
   }
   const out = new Map(best.placements);
+  // A label given a side that stands elsewhere says why, so the author
+  // can make room for it there rather than take it out.
+  shownItems.forEach((it, i) => {
+    const asked = it.label.side;
+    const at = out.get(it.key);
+    if (
+      asked === "auto" ||
+      asked === "inside" ||
+      at === undefined ||
+      (!at.inside && at.side === asked)
+    ) {
+      return;
+    }
+    out.set(it.key, {
+      ...at,
+      refused: refusal(shownItems, i, asked, best, p, drawing),
+    });
+  });
   // A hidden label keeps its key, drawn clear, so focus and pulse can
   // name it and it fades in where it will stand rather than appear
   // from nowhere; it takes no room from the labels that show.
@@ -711,6 +741,12 @@ interface Arranged {
   readonly moved: number;
   /** How long its leaders run in all: of two that mislead alike, the shorter reads better. */
   readonly length: number;
+  /** The choices it was laid out by, label by label. */
+  readonly choices: readonly Choice[];
+  /** Each label's leaders, one or one to each of its parts. */
+  readonly paths: readonly (readonly (readonly Vec[])[])[];
+  /** Each label's box. */
+  readonly boxes: readonly Box[];
 }
 
 /**
@@ -897,6 +933,9 @@ function arrange(
     costs,
     moved,
     length,
+    choices,
+    paths,
+    boxes,
   };
 }
 
@@ -912,6 +951,98 @@ function better(a: Arranged, b: Arranged): boolean {
       (a.moved < b.moved ||
         (a.moved === b.moved && a.length < b.length - 1e-6)))
   );
+}
+
+/** How a side is said in a message: "on the left", "above". */
+function onSide(side: Side): string {
+  return side === "left" || side === "right" ? `on the ${side}` : side;
+}
+
+/**
+ * Why a label given a side stands elsewhere, and what to do: what its
+ * place there, level with its part, would mislead at with the other
+ * labels where they stand. Out of the frame, over a node beside the
+ * figure, its leader through or along another part, across another
+ * leader or another label's words, or another label's leader across
+ * it; failing those, that the labels beside it would mislead more.
+ */
+function refusal(
+  items: readonly Item[],
+  i: number,
+  side: Side,
+  best: Arranged,
+  p: Style,
+  drawing: Drawing,
+): string {
+  const it = items[i]!;
+  const at = best.placements.get(it.key);
+  const now =
+    at === undefined || at.inside ? "beside its part" : onSide(at.side);
+  const head = `its label "${it.key}" stands ${now}, not ${onSide(side)} as its "side" asks: ${onSide(side)}`;
+  const drop = `or leave out its "side" to let it stand where it reads clear`;
+  const b = start(side, it.end.point, it.figure, it.w, it.h, it.gap);
+  if (!fits(b, side)) {
+    return `${head} it would run out of the frame; give the figure room ${onSide(side)}, ${drop}`;
+  }
+  const covered = drawing
+    .obstacles(it.figure)
+    .find((o) => overlaps(b, o.box, PAD));
+  if (covered !== undefined) {
+    return `${head} it would lie over "${covered.node}"; move "${covered.node}" away, ${drop}`;
+  }
+  const trial = arrange(
+    items,
+    best.choices.map((c, k) => (k === i ? { side, slide: 0 } : c)),
+    p,
+    drawing,
+  );
+  const mine = trial.paths[i]!;
+  const blocked = new Map<string, Blocker["how"]>();
+  for (const [k, path] of mine.entries()) {
+    for (const b of drawing.blockers(path, it.ends[k]!).values()) {
+      if (!blocked.has(b.name)) {
+        blocked.set(b.name, b.how);
+      }
+    }
+  }
+  if (blocked.size > 0) {
+    const named = (how: Blocker["how"]) =>
+      [...blocked].filter(([, h]) => h === how).map(([n]) => `"${n}"`);
+    const runs = (["through", "along"] as const)
+      .filter((how) => named(how).length > 0)
+      .map((how) => `${how} ${named(how).join(" and ")}`)
+      .join(" and ");
+    const all = [...blocked.keys()].map((n) => `"${n}"`).join(", ");
+    return `${head} its leader would run ${runs}; where crossing ${blocked.size === 1 ? "it" : "them"} is meant, add ${all} to the Callouts' "open", ${drop}`;
+  }
+  const lines = mine.filter((path) => path.length >= 2);
+  for (const [j, other] of items.entries()) {
+    if (j === i) {
+      continue;
+    }
+    const theirs = trial.paths[j]!.filter((path) => path.length >= 2);
+    const crossing = lines.some((path) =>
+      theirs.some((q) => crossed(path, [q as Vec[]]) > 0),
+    );
+    if (crossing) {
+      return `${head} its leader would cross the leader of "${other.key}"; give "${other.key}" a side that keeps the two apart, ${drop}`;
+    }
+    if (lines.some((path) => runsInto(path, trial.boxes[j]!))) {
+      return `${head} its leader would run across the label "${other.key}"; give "${other.key}" another side, ${drop}`;
+    }
+    if (theirs.some((path) => runsInto(path, trial.boxes[i]!))) {
+      return `${head} the leader of "${other.key}" would run across it; give "${other.key}" another side, ${drop}`;
+    }
+  }
+  if (trial.costs[i]! > 0) {
+    return `${head} the labels there would push it out of the frame or onto a node beside the figure; give the figure room ${onSide(side)}, ${drop}`;
+  }
+  const crowded = items.find(
+    (_, j) => j !== i && trial.costs[j]! > best.costs[j]!,
+  );
+  return crowded === undefined
+    ? `${head} the labels around it read clearer with it where it is; ${drop.replace(/^or /, "")}`
+    : `${head} it would leave the label "${crowded.key}" no clear place; give "${crowded.key}" another side, ${drop}`;
 }
 
 /** How near another label's dot a leader may pass before it seems to end there. */
@@ -3122,6 +3253,22 @@ interface Piece {
   readonly part: string;
 }
 
+/** A node beside a figure that its labels keep off, and the box they keep off. */
+interface Obstacle {
+  readonly box: Box;
+  readonly point: Vec;
+  readonly node?: string;
+}
+
+/**
+ * A part a leader misleads at, and how: running through it or along
+ * its edge. `name` is how a message names it, "knee.ext.femur".
+ */
+interface Blocker {
+  readonly how: "through" | "along";
+  readonly name: string;
+}
+
 /**
  * The nodes around the labels, as the labels must keep clear of them:
  * whole, as boxes the labels stay off, and mark by mark, as parts a
@@ -3132,12 +3279,12 @@ class Drawing {
   /** The leaders' width, which a leader running along an edge adds to. */
   readonly #width: number;
   #pieces: Piece[] | undefined;
-  readonly #obstacles = new Map<string, { box: Box; point: Vec }[]>();
+  readonly #obstacles = new Map<string, Obstacle[]>();
   /**
    * What each leader tried misleads at, by its part and its points: a
    * search for a clear layout tries the same leader in many layouts.
    */
-  readonly #blocked = new Map<string, Set<string>>();
+  readonly #blocked = new Map<string, Map<string, Blocker>>();
 
   /** What the leaders may cross; see the "open" prop. */
   readonly #open: readonly string[];
@@ -3189,7 +3336,7 @@ class Drawing {
    * or a title above it. One that reaches into the figure is part of
    * it, or holds it, and the labels stand outside it already.
    */
-  obstacles(figure: Box): readonly { box: Box; point: Vec }[] {
+  obstacles(figure: Box): readonly Obstacle[] {
     const key = `${figure.x0} ${figure.y0} ${figure.x1} ${figure.y1}`;
     let out = this.#obstacles.get(key);
     if (out === undefined) {
@@ -3204,11 +3351,11 @@ class Drawing {
         if (labels.length > 0) {
           for (const box of labels) {
             if (!intersects(box, figure)) {
-              out.push({ box, point: middle(box) });
+              out.push({ box, point: middle(box), node });
             }
           }
         } else if (!intersects(whole, figure)) {
-          out.push({ box: whole, point: middle(whole) });
+          out.push({ box: whole, point: middle(whole), node });
         }
       }
       this.#obstacles.set(key, out);
@@ -3225,7 +3372,7 @@ class Drawing {
    * for a label on what a magnifier shows, the rest of what it shows:
    * the lens's background, which its leader must cross to get out.
    */
-  blockers(points: readonly Vec[], end: End): Set<string> {
+  blockers(points: readonly Vec[], end: End): ReadonlyMap<string, Blocker> {
     const key = `${end.node}.${end.part ?? ""} ${end.edge === true} ${points.join(" ")}`;
     let out = this.#blocked.get(key);
     if (out === undefined) {
@@ -3235,8 +3382,41 @@ class Drawing {
     return out;
   }
 
-  #blockersOf(points: readonly Vec[], end: End): Set<string> {
-    const out = new Set<string>();
+  /** The cutaways drawn, by node and key, "t/inside". */
+  #cutaways: Set<string> | undefined;
+
+  /**
+   * A mark's part as a message names it: by its keys as far as they
+   * share the labeled part's path and one more, so the femur beside a
+   * condyle in the version "ext" is "knee.ext.femur", not all of "ext";
+   * inside a cutaway, by the cutaway's key and its own, "t.inside.spine",
+   * as the check names it; elsewhere by its first key, "er.upper", or
+   * the node where it is keyed by none.
+   */
+  #nameOf(node: string, key: string, end: End): string {
+    const keys = key.split("/").filter((k) => !AUTO_KEY.test(k));
+    if (keys.length === 0) {
+      return node;
+    }
+    this.#cutaways ??= new Set(
+      this.pieces
+        .filter((p) => p.mark.opening === true)
+        .map((p) => `${p.node}/${p.mark.key.split("/")[0]}`),
+    );
+    const chain =
+      end.node === node && end.part !== undefined ? end.part.split(".") : [];
+    let shared = 0;
+    while (shared < chain.length - 1 && keys[shared] === chain[shared]) {
+      shared++;
+    }
+    if (shared === 0 && this.#cutaways.has(`${node}/${keys[0]}`)) {
+      shared = 1;
+    }
+    return `${node}.${keys.slice(0, shared + 1).join(".")}`;
+  }
+
+  #blockersOf(points: readonly Vec[], end: End): Map<string, Blocker> {
+    const out = new Map<string, Blocker>();
     const [start] = points;
     let box = EMPTY_BOX;
     for (const [x, y] of points) {
@@ -3261,6 +3441,19 @@ class Drawing {
         cutInto.set(node, index);
       }
     }
+    // A leader may cross the outline of a shape that holds its part,
+    // and so a thin line lining that outline, a membrane inside a shell
+    // or a crack along it, as the check lets it (lint.ts, lintLeaders).
+    let holders: InkMark[] | undefined;
+    const lines = (mark: InkMark): boolean => {
+      if (mark.area) {
+        return false;
+      }
+      holders ??= this.pieces.flatMap(({ mark: h }) =>
+        h.area && !h.text && encloses(h, start![0], start![1]) ? [h] : [],
+      );
+      return holders.some((h) => liningOf(mark, h));
+    };
     for (const { node, mark, part, index } of this.pieces) {
       if (
         out.has(part) ||
@@ -3270,7 +3463,8 @@ class Drawing {
         index < (cutInto.get(node) ?? -1) ||
         isOpen(this.#open, node, mark.key) ||
         isSpeck(mark) ||
-        !intersects(grownBy(mark.box, mark.width), near)
+        !intersects(grownBy(mark.box, mark.width), near) ||
+        lines(mark)
       ) {
         continue;
       }
@@ -3281,12 +3475,18 @@ class Drawing {
           through = crossings([mark], points[i - 1]!, points[i]!).length > 0;
         }
         if (through) {
-          out.add(part);
+          out.set(part, {
+            how: "through",
+            name: this.#nameOf(node, mark.key, end),
+          });
           continue;
         }
       }
       if (!mark.text && runAlong(points, this.#width, mark) >= SKIM_RUN) {
-        out.add(part);
+        out.set(part, {
+          how: "along",
+          name: this.#nameOf(node, mark.key, end),
+        });
       }
     }
     return out;
@@ -3343,16 +3543,31 @@ function owns(end: End, node: string, key: string): boolean {
   );
 }
 
-/** Whether a mark's keys, "er/upper/path0", include one: the same as splitting them, without. */
+/**
+ * Whether a mark's keys, "er/upper/path0", include a part's: its one
+ * key, or its path of keys through nested groups or a version,
+ * "ext.cDist", each inside the one before (parts.ts, elementEnd).
+ */
 function hasKey(key: string, part: string): boolean {
-  const at = key.indexOf(part);
-  if (at < 0) {
-    return false;
+  if (!part.includes(".")) {
+    const at = key.indexOf(part);
+    if (at < 0) {
+      return false;
+    }
+    return key.length === part.length || key.split("/").includes(part);
   }
-  if (key.length === part.length) {
+  const keys = key.split("/");
+  if (keys.includes(part)) {
     return true;
   }
-  return key.split("/").includes(part);
+  let at = -1;
+  for (const k of part.split(".")) {
+    at = keys.indexOf(k, at + 1);
+    if (at < 0) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** A mark's part, for counting what a leader meets: "er.upper", or "er". */

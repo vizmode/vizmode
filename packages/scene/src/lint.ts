@@ -1419,7 +1419,7 @@ const LINING_WIDTH = 0.12;
  * LINING, and its own width, of the outline at four in five of its
  * points.
  */
-function liningOf(line: InkMark, shape: InkMark): boolean {
+export function liningOf(line: InkMark, shape: InkMark): boolean {
   if (line.width > LINING_WIDTH) {
     return false;
   }

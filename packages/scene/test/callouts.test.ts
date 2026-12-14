@@ -11,7 +11,14 @@ import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
-import { STANDARD_COMPONENTS, circle, group, rect, text } from "../src/std.ts";
+import {
+  STANDARD_COMPONENTS,
+  circle,
+  group,
+  line,
+  rect,
+  text,
+} from "../src/std.ts";
 import { labelSides } from "../src/callouts.ts";
 
 void suite("Callouts described", () => {
@@ -79,12 +86,35 @@ const Stub = component({
   ],
 });
 
+/**
+ * A bone with a cut line across it that ends past its left side, as the
+ * cut lines of #224's report did.
+ */
+const Cut = component({
+  props: z.object({}),
+  render: () => [
+    rect(0.6, 3, { key: "bone", fill: "#335", stroke: null }),
+    line([-1.2, 0.3], [0.3, 0.3], { key: "cutT", width: 0.08, color: "#fff" }),
+  ],
+});
+
+/** A slab with a heavy rod under it, to be drawn as versions. */
+const Rod = component({
+  props: z.object({}),
+  render: () => [
+    rect(2, 0.5, { key: "slab", fill: "#335", stroke: null }),
+    line([-1, -1], [1, -1], { key: "rod", width: 0.12, color: "#fff" }),
+  ],
+});
+
 const LIBRARY = new Map<string, Component>([
   ...STANDARD_COMPONENTS,
   ["Organ", Organ],
   ["Wide", Wide],
   ["Pair", Pair],
   ["Stub", Stub],
+  ["Cut", Cut],
+  ["Rod", Rod],
 ]);
 
 function scene(nodes: SceneNode[]): Scene {
@@ -1631,5 +1661,88 @@ void suite("Callouts to several parts, and to a point (#191)", () => {
       1,
       "one line in the legend",
     );
+  });
+});
+
+void suite("Callouts say why a side given was refused (#224)", () => {
+  /** The warnings on the labels that a side was refused, by their prop. */
+  const refused = (f: Frame) =>
+    f.issues
+      .filter((i) => i.node === "labels" && i.prop?.endsWith(".side") === true)
+      .map((i) => `${i.prop}: ${i.message}`);
+
+  void test("a label sent elsewhere names the part its leader would cross there, and how to let it", () => {
+    const knee: SceneNode = { id: "knee", use: "Cut" };
+    // Pinned to the cut line's left end, a leader to the right runs
+    // through the bone.
+    const label = { to: "knee.cutT", text: "cut", side: "right", at: "left" };
+    const f = run(scene([knee, callouts([label])]));
+    assert.deepEqual(errors(f), []);
+    assert.notEqual(labelSides(f).get("labels.cutT"), "right");
+    assert.deepEqual(refused(f), [
+      'labels[0].side: its label "cutT" stands beside its part, not on the right as its "side" asks: on the right its leader would run through "knee.bone"; where crossing it is meant, add "knee.bone" to the Callouts\' "open", or leave out its "side" to let it stand where it reads clear',
+    ]);
+    // Done as it says, the label stands where it was asked to, unwarned.
+    const opened = run(
+      scene([knee, callouts([label], { open: ["knee.bone"] })]),
+    );
+    assert.equal(labelSides(opened).get("labels.cutT"), "right");
+    assert.deepEqual(refused(opened), []);
+    assert.deepEqual(warnings(opened, "labels"), []);
+  });
+
+  void test("a side that would run out of the frame says so", () => {
+    const f = run(
+      scene([
+        { ...organ, place: { origin: [-6.6, 0] } },
+        callouts([{ to: "organ.tip", text: "tip", side: "left" }]),
+      ]),
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(refused(f), [
+      'labels[0].side: its label "tip" stands beside its part, not on the left as its "side" asks: on the left it would run out of the frame; give the figure room on the left, or leave out its "side" to let it stand where it reads clear',
+    ]);
+  });
+
+  void test("a side kept, and auto, say nothing", () => {
+    const f = run(
+      scene([
+        organ,
+        callouts([
+          { to: "organ.core", text: "core", side: "left" },
+          { to: "organ.tip", text: "tip" },
+        ]),
+      ]),
+    );
+    assert.deepEqual(refused(f), []);
+  });
+
+  void test("a leader to a part inside a version is its own part's, as it is outside one", () => {
+    // Pinned to the rod's left end, the leader to the right runs along
+    // the rod itself. It had been taken for another part in a version,
+    // its path "a.rod" never matched, so the label was sent elsewhere
+    // "to clear" its own part.
+    const rod = (versions: boolean): SceneNode => ({
+      id: "v",
+      use: "Rod",
+      ...(versions
+        ? { versions: [{ name: "a" }, { name: "b" }] }
+        : { place: { origin: [0, 0] } }),
+    });
+    for (const versions of [false, true]) {
+      const to = versions ? "v.a.rod" : "v.rod";
+      const key = versions ? "a.rod" : "rod";
+      const f = run(
+        scene([
+          rod(versions),
+          callouts([{ to, text: "rod", side: "right", at: "left" }], {
+            around: versions ? "v.a" : "v",
+          }),
+        ]),
+      );
+      assert.deepEqual(errors(f), []);
+      assert.equal(labelSides(f).get(`labels.${key}`), "right", to);
+      assert.deepEqual(warnings(f, "labels"), [], to);
+    }
   });
 });

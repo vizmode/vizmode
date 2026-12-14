@@ -1,14 +1,20 @@
 /**
  * Names inside a node: "nucleus.pore".
  *
- * A name inside a node is one of three things, looked up in this order:
- * a declared part, a box the component names through `parts()` or a
- * TeX term keyed with `\cssId`; an anchor, a point the component names
- * through `anchors()`; or a keyed element of its drawing, every mark
- * whose key path passes through that key. The last needs nothing from
- * the component's author but stable keys, which components give anyway
- * so that morphs match, so a drawing keyed "nucleolus" can be pointed
- * at, placed against, focused and pulsed by that name.
+ * A name inside a node is one of three things: a declared part, a box
+ * the component names through `parts()` or a TeX term keyed with
+ * `\cssId`; an anchor, a point the component names through
+ * `anchors()`; or a keyed element of its drawing, every mark whose key
+ * path passes through that key. The last needs nothing from the
+ * component's author but stable keys, which components give anyway so
+ * that morphs match, so a drawing keyed "nucleolus" can be pointed at,
+ * placed against, focused and pulsed by that name.
+ *
+ * A name both an anchor and a keyed element means each where its kind
+ * is wanted: the anchor where a point is, a place, @node.name and a
+ * Bubble's tail; the element where a drawing is, a Callouts label, a
+ * Connector's end, focus, pulse and a remove. The evaluator warns of a
+ * story's own component that names both alike (`sharedNames`).
  */
 
 import type { RGBA } from "./color.ts";

@@ -2293,6 +2293,24 @@ function listKeys(n: SceneNode, prop: string, library: Library): ListKeys {
 }
 
 /**
+ * What to say of a key no item of a list has, where the name is near
+ * one it has: "tab.tokens" for the item whose "to" it is, keyed
+ * "tokens"; "cDist" for the item to "side.ext.cDist", keyed by its
+ * whole name inside its node, "ext.cDist"; or a key spelled alike.
+ */
+function keyHint(name: string, have: readonly string[]): string {
+  const own = name.slice(name.indexOf(".") + 1);
+  if (name.includes(".") && have.includes(own)) {
+    return ` (an item to a part is keyed by its "to" without the node: "${own}")`;
+  }
+  const within = have.filter((k) => k.endsWith(`.${name}`));
+  if (within.length > 0) {
+    return ` (an item to a part inside a version or a group is keyed by its "to" without the node, its whole name inside the node: ${within.map((k) => `"${k}"`).join(" or ")})`;
+  }
+  return suggest(name, have);
+}
+
+/**
  * Applies a list edit: drops the items keyed as "drop" lists, each by
  * its key in the list as it was, then adds each item of "add", in place
  * of the item with its key if there is one, so a label's text can
@@ -2340,12 +2358,7 @@ function editList(
       const at = keys.findIndex((k, i) => k === name && !dropped.has(i));
       if (at < 0) {
         const have = keys.filter((k): k is string => k !== undefined);
-        // "tab.tokens" for the item whose "to" it is, keyed "tokens".
-        const own = name.slice(name.indexOf(".") + 1);
-        const hint =
-          name.includes(".") && have.includes(own)
-            ? ` (an item to a part is keyed by the part's own key, its "to" without the node: "${own}")`
-            : suggest(name, have);
+        const hint = keyHint(name, have);
         throw new BeatError(
           `${where}: "drop" names "${name}", but no item of "${prop}" is keyed so${hint}; ${have.length > 0 ? `its keys are ${have.map((k) => `"${k}"`).join(", ")}` : items.length === 0 ? "it is empty" : "none of its items has a key"}`,
         );
@@ -2410,25 +2423,74 @@ function editRecord(
 }
 
 /**
- * Whether a set's value for a keyed list changes its entries by key,
- * merged as props are, {"labels": {"la": {"show": 1}}}, rather than
- * standing for the whole list: an object, not an expression, and not
- * a list edit, {"add": [...], "drop": [...]}, whose fields are lists.
- * An entry keyed "add" merges as any other, {"add": {"show": 1}}.
+ * A set's value for a keyed list taken as changes to its entries rather
+ * than the whole list: an object, not an expression, whose "add" (a
+ * list of items) and "drop" (a list of keys) edit the list, and whose
+ * other fields merge into the entries they name, as props merge,
+ * {"labels": {"la": {"show": 1}}}. Any of the three may come with the
+ * others: {"drop": ["yolk"], "la": {"show": 1}}. An entry keyed "add"
+ * or "drop" merges as any other, {"add": {"show": 1}}, since its value
+ * is no list. Undefined where the value stands for the whole list.
  */
-function isEntryMerge(
+function keyedChange(
   current: PropValue | undefined,
   v: PropValue,
-): v is Readonly<Record<string, PropValue>> {
+):
+  | {
+      readonly edit: ListEdit;
+      readonly merge: Readonly<Record<string, PropValue>>;
+    }
+  | undefined {
   if (!Array.isArray(current) || !isRecord(v) || isExpression(v)) {
-    return false;
+    return undefined;
   }
-  const { add, drop } = v as { add?: unknown; drop?: unknown };
-  return !(
-    isListEdit(v) &&
-    (add === undefined || Array.isArray(add)) &&
-    (drop === undefined || Array.isArray(drop))
+  const edit: { add?: readonly PropValue[]; drop?: readonly string[] } = {};
+  const merge: Record<string, PropValue> = {};
+  for (const [name, value] of Object.entries(v)) {
+    if (name === "add" && Array.isArray(value)) {
+      edit.add = value;
+    } else if (name === "drop" && Array.isArray(value)) {
+      edit.drop = value as readonly string[];
+    } else {
+      merge[name] = value;
+    }
+  }
+  return { edit, merge };
+}
+
+/**
+ * Applies a keyed change to a list: its drops, then its merges, then
+ * its additions, so a merge names an entry that stays and an item added
+ * with the key of one merged replaces it where it stands. An entry both
+ * dropped and merged into is refused, as the two contradict.
+ */
+function changeList(
+  n: SceneNode,
+  prop: string,
+  current: readonly PropValue[],
+  change: NonNullable<ReturnType<typeof keyedChange>>,
+  keysOf: ListKeys,
+): PropValue {
+  const { edit, merge } = change;
+  const both = (edit.drop ?? []).filter(
+    (name) => typeof name === "string" && name in merge,
   );
+  if (both.length > 0) {
+    throw new BeatError(
+      `node "${n.id}": prop "${prop}": "${both[0]}" is both dropped and changed in one set; drop it, or change it`,
+    );
+  }
+  let list: PropValue = current;
+  if (edit.drop !== undefined) {
+    list = editList(n, prop, list, { drop: edit.drop }, keysOf);
+  }
+  if (Object.keys(merge).length > 0) {
+    list = mergeEntries(n, prop, list as readonly PropValue[], merge, keysOf);
+  }
+  if (edit.add !== undefined) {
+    list = editList(n, prop, list, { add: edit.add }, keysOf);
+  }
+  return list;
 }
 
 /**
@@ -2453,11 +2515,7 @@ function mergeEntries(
   for (const [name, change] of Object.entries(merge)) {
     const at = keys.indexOf(name);
     if (at < 0) {
-      const own = name.slice(name.indexOf(".") + 1);
-      const hint =
-        name.includes(".") && have.includes(own)
-          ? ` (an item to a part is keyed by the part's own key, its "to" without the node: "${own}")`
-          : suggest(name, have);
+      const hint = keyHint(name, have);
       throw new BeatError(
         `${where}: {"${prop}": {"${name}": {…}}} changes the item keyed "${name}", but no item of "${prop}" is keyed so${hint}; ${have.length > 0 ? `its keys are ${have.map((k) => `"${k}"`).join(", ")}` : current.length === 0 ? "it is empty" : "none of its items has a key"}. To put a new one in, {"${prop}": {"add": [{…}]}}`,
       );
@@ -2508,12 +2566,15 @@ function setNode(n: SceneNode, step: SetStep, library: Library): SceneNode {
     }
     if (v === null) {
       delete props[k];
-    } else if (isEntryMerge(props[k], v)) {
-      props[k] = mergeEntries(
+      continue;
+    }
+    const change = keyedChange(props[k], v);
+    if (change !== undefined) {
+      props[k] = changeList(
         n,
         k,
         props[k] as readonly PropValue[],
-        v,
+        change,
         listKeys(n, k, library),
       );
     } else if (isListEdit(v)) {
