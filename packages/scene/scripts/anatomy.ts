@@ -143,6 +143,12 @@ export interface FigureSpec {
     readonly how: string;
   }[];
   /**
+   * Why the figure is no longer offered, and since when: its asset
+   * stands "retired", so search and a new story's names pass it by,
+   * while a story that drew it keeps its version (notebooks/assets.md).
+   */
+  readonly retired?: { readonly at: string; readonly why: string };
+  /**
    * Drawn twice, the body's right and its left, each from that side's
    * own meshes ("{side}" in a concept's name), never one mirrored: a
    * body is not symmetric, and a mirror would draw one side's bone as
@@ -1700,8 +1706,8 @@ export function unseen(spec: FigureSpec, figure: FigureFile): string[] {
 /**
  * Writes a figure as its asset (figure-asset.ts) into anatomy/figures/:
  * made today, unless the drawing is the one already there, whose making
- * stands, so the same drawing is the same version; a new version
- * follows the one it replaces.
+ * stands, so the same drawing with the same head is the same version; a
+ * new version follows the one it replaces.
  */
 export function writeFigure(
   name: string,
@@ -1718,10 +1724,20 @@ export function writeFigure(
     at: new Date().toISOString().slice(0, 10),
   };
   let asset = figureAsset(figure, spec, today);
-  if (isAsset(had) && JSON.stringify(had.body) === JSON.stringify(asset.body)) {
-    asset = figureAsset(figure, spec, had.provenance.made);
-  } else if (isAsset(had)) {
-    asset = { ...asset, follows: assetBytes(had).version };
+  if (isAsset(had)) {
+    // The same drawing keeps its making, and the version it follows.
+    if (JSON.stringify(had.body) === JSON.stringify(asset.body)) {
+      asset = {
+        ...figureAsset(figure, spec, had.provenance.made),
+        ...(had.follows === undefined ? {} : { follows: had.follows }),
+      };
+    }
+    // Anything else new, its drawing or its standing, follows the one
+    // it replaces.
+    const before = assetBytes(had);
+    if (assetBytes(asset).version !== before.version) {
+      asset = { ...asset, follows: before.version };
+    }
   }
   const written = assetBytes(asset);
   fs.writeFileSync(file, written.text);

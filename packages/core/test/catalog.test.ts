@@ -191,13 +191,15 @@ void suite("the catalog", () => {
   });
 
   void test("leaves a retired asset out of search and resolution", async () => {
-    const all = figures().map((e) =>
-      e.name === "brain" ? { ...e, standing: "retired" as const } : e,
-    );
-    const c = sqlCatalog(index(all));
-    assert.ok(
-      !(await c.search("brain", { limit: 12 })).some((x) => x.name === "brain"),
-    );
-    assert.deepEqual(await c.resolve(["brain"]), {});
+    // "brain" is retired: it labeled the superior parietal lobule as
+    // white matter. Search finds the brain's other figures instead.
+    assert.equal(entry("brain").standing, "retired");
+    const found = await names("brain", 12);
+    assert.ok(!found.includes("brain"), found.join(", "));
+    assert.ok(found.includes("brain_lobes"), found.join(", "));
+    assert.deepEqual(await catalog.resolve(["brain"]), {});
+    assert.deepEqual(Object.keys(await catalog.resolve(["brain_lobes"])), [
+      "brain_lobes",
+    ]);
   });
 });

@@ -321,8 +321,8 @@ function brainFigures(b: Brain): Figure[] {
   // "brain", drew the superior parietal lobule's place as white matter,
   // as the lobule was missed; the lobe is whole here, so the figure has
   // no white_matter part, and a figure's next version keeps every key of
-  // the one it follows. So it is an asset of its own, and "brain" stands
-  // as it was.
+  // the one it follows. So it is an asset of its own, and "brain" is
+  // retired (its spec says why); stories that drew it keep its version.
   figures.push({
     name: "brain_lobes",
     spec: spec(
