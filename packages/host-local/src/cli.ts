@@ -11,7 +11,8 @@
  *         b2; {"commit": "d3f9a2b"} commits a draft, as scene_beat does
  *         any change set scene_beat takes: {"before": "chip", …},
  *         {"remove": "adc"}, {"move": "stack", "before": "fetch"},
- *         {"beats": [...]}, {"story": {…}}, {"undo": true}
+ *         {"beats": [...]}, {"story": {…}}, {"undo": true};
+ *         {"discard": "d3f9a2b"} drops a draft
  *     vizmode beat --draft <beat.json|-|{json}> [--replace b2] [-o end.png]
  *                  [--region x0,y0,x1,y1] [-s session]
  *         keep the change as a draft, and draw its end;
@@ -213,6 +214,21 @@ async function runCommand(): Promise<void> {
         fail("usage: vizmode beat <beat.json|-|{json}>");
       }
       const input = await readInput(arg);
+      if (typeof input === "object" && input !== null && "discard" in input) {
+        const result = await (await open()).discard(input);
+        if (!result.ok) {
+          console.log(
+            ["rejected:", ...result.errors.map((e) => `error: ${e}`)].join(
+              "\n",
+            ),
+          );
+          process.exitCode = 1;
+          break;
+        }
+        console.log(`ok: discarded ${result.discarded.join(" · ")}`);
+        console.log(result.drafts === "" ? "no draft is left" : result.drafts);
+        break;
+      }
       if (
         values.draft === true ||
         (typeof input === "object" && input !== null && "draft" in input)

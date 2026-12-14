@@ -56,7 +56,10 @@ void suite("guides", () => {
     assert.match(threeD, /A strand keeps its width all along/);
     assert.match(threeD, /WOUND ROUND AN AXIS: Helix/);
     const diagrams = guideText("diagrams", STANDARD_COMPONENTS);
-    assert.match(diagrams, /"parts": "gear" lists each keyed element/);
+    assert.match(
+      diagrams,
+      /"parts": "gear", of a beat or a draft by its id, lists each keyed element/,
+    );
     assert.match(diagrams, /"helix\.r\*" is the one that shows most/);
     assert.match(
       diagrams,
@@ -64,7 +67,7 @@ void suite("guides", () => {
     );
     assert.match(
       guideText("motion", STANDARD_COMPONENTS),
-      /give its draft "at": the words to draw it at/,
+      /give scene_frame its draft's id and "at": the words to draw it at/,
     );
   });
 

@@ -118,7 +118,7 @@ export default component({
     );
     assert.deepEqual(third.warnings, []);
     assert.deepEqual(third.notes, [
-      `Disc changes in b3, and b2 would look different with the new one, so it keeps the Disc it was committed with, and "d", on screen as b3 begins, switches to the new Disc at its start, with no transition. To bring every beat from Disc's first use to the new one, send the change with a "replace" of the beat that first uses it`,
+      `Disc changes in b3, and b2 would look different with the new one, so it keeps the Disc it was committed with, and "d", on screen as b3 begins, switches to the new Disc at its start, with no transition. To bring it to the new one too, send "reach": "story" beside the change, or, once it is committed, {"replace": "b2"} alone`,
     ]);
     ok(await s.submit({ replace: "b1" }));
     const gold =

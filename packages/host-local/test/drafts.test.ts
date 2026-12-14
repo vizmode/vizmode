@@ -636,13 +636,13 @@ void suite("calls sent together (#185)", () => {
     const s = await session();
     assert.equal(
       errorsOf(await s.submit({ commit: "d000000" })),
-      `commit: this story has no draft "d000000": a story keeps its latest ${DRAFTS_KEPT} drafts, so an older one is gone, and a draft of another story is never this one's. It has no draft now. Send the beat whole, with "draft": true to draft it again, or without it to commit it`,
+      `commit: this story has no draft "d000000": a story keeps its latest ${DRAFTS_KEPT} drafts, so an older one is gone, as is one discarded, and a draft of another story is never this one's. It has no draft now. Send the beat whole, with "draft": true to draft it again, or without it to commit it`,
     );
     const a = drafted(await s.draft({ ...december, draft: true }));
     const b = drafted(await s.draft({ ...days, draft: true }));
     assert.equal(
       errorsOf(await s.draft({ draft: "d000000", edits: [] })),
-      `draft: this story has no draft "d000000": a story keeps its latest ${DRAFTS_KEPT} drafts, so an older one is gone, and a draft of another story is never this one's. Its drafts now are ${a} ("In December the north leans away.", as the first beat), ${b} ("The tilt changes day length too.", as the first beat). Send the beat whole, with "draft": true to draft it again, or without it to commit it`,
+      `draft: this story has no draft "d000000": a story keeps its latest ${DRAFTS_KEPT} drafts, so an older one is gone, as is one discarded, and a draft of another story is never this one's. Its drafts now are ${a} ("In December the north leans away.", as the first beat), ${b} ("The tilt changes day length too.", as the first beat). Send the beat whole, with "draft": true to draft it again, or without it to commit it`,
     );
     // A draft of another story is not this one's.
     const other = await session();
@@ -684,6 +684,140 @@ void suite("calls sent together (#185)", () => {
     drafted(await s.draft({ ...BEAT, draft: true }));
     assert.match(errorsOf(await s.submit({ checked: true })), /checked/);
     assert.equal(s.record.beats.length, 0);
+  });
+});
+
+void suite("a draft read back and discarded (#220)", () => {
+  void test("a draft reads back as stored, the text its edits change, with its own components after it", async () => {
+    const s = await session();
+    const disc = { add: { id: "d", use: "Disc", props: { r: 0.5 } } };
+    const id = drafted(
+      await s.draft({
+        id: "disc",
+        library: { Disc: DISC },
+        script: [{ say: "A disc." }, disc],
+        draft: true,
+      }),
+    );
+    const shown = s.draftShown(id)!;
+    assert.equal(shown.id, id);
+    assert.equal(shown.committed, undefined);
+    assert.equal(
+      shown.text,
+      `{"id": "disc",\n "script": [\n  {"say":"A disc."},\n  {"add":{"id":"d","use":"Disc","props":{"r":0.5}}}\n ]}`,
+    );
+    assert.deepEqual(shown.components, { Disc: DISC });
+    assert.deepEqual(shown.data, []);
+    // An edit copied from the text applies.
+    drafted(
+      await s.draft({
+        draft: id,
+        edits: [{ old: '"props":{"r":0.5}', new: '"props":{"r":0.8}' }],
+      }),
+    );
+    assert.match(s.draftShown(id)!.text, /"props":\{"r":0\.8\}/);
+    // Committed, it names the beat it became.
+    ok(await s.submit({ commit: id }));
+    assert.equal(s.draftShown(id)?.committed, "disc");
+    assert.equal(s.draftShown("d000000"), undefined);
+  });
+
+  void test("a draft of a list reads back as each operation, labeled", async () => {
+    const s = await session();
+    ok(await s.submit(BEAT));
+    const id = drafted(
+      await s.draft({
+        beats: [
+          { script: [{ say: "Another." }, dot("c", 3)] },
+          { replace: "b1", edits: [{ old: "side by side", new: "apart" }] },
+        ],
+        draft: true,
+      }),
+    );
+    const text = s.draftShown(id)!.text;
+    assert.match(text, /^beats\[0\] \(a new beat\):\n\{"script": \[\n/);
+    assert.match(
+      text,
+      /\n\nbeats\[1\] \("replace": "b1"\):\n\{"replace":"b1",/,
+    );
+  });
+
+  void test("a discard drops drafts, stored, and nothing else changes", async () => {
+    const s = await session();
+    ok(await s.submit(BEAT));
+    const a = drafted(
+      await s.draft({
+        script: [{ say: "One more." }, dot("c", 3)],
+        draft: true,
+      }),
+    );
+    const b = drafted(
+      await s.draft({
+        script: [{ say: "Or this." }, dot("c", -3)],
+        draft: true,
+      }),
+    );
+    const c = drafted(
+      await s.draft({
+        script: [{ say: "Or that." }, dot("c", 2)],
+        draft: true,
+      }),
+    );
+    const record = JSON.stringify(s.record);
+    const r = await s.discard({ discard: a });
+    assert.deepEqual(r, {
+      ok: true,
+      discarded: [`${a} ("One more.", after b1)`],
+      drafts: `drafts (the user sees none): ${b} ("Or this.", after b1) · ${c} ("Or that.", after b1); {"commit": "<id>"} commits one, {"draft": "<id>", "edits": [...]} revises one, {"discard": "<id>"} drops one; scene_get "beat": "<id>" reads one`,
+    });
+    assert.equal(JSON.stringify(s.record), record);
+    // Gone for good: a commit or a revision of it is told so.
+    assert.match(
+      errorsOf(await s.submit({ commit: a })),
+      /^commit: this story has no draft "d[0-9a-f]{6}": a story keeps its latest \d+ drafts, so an older one is gone, as is one discarded/,
+    );
+    // A list goes whole, or not at all.
+    const refused = await s.discard({ discard: [b, "d000000"] });
+    assert.match(
+      errorsOf(refused),
+      /^discard: this story has no draft "d000000"/,
+    );
+    assert.deepEqual(
+      s.drafts().map((d) => d.id),
+      [b, c],
+    );
+    const both = await s.discard({ discard: [b, c] });
+    assert.ok(both.ok);
+    assert.equal(both.drafts, "");
+    assert.equal(s.draftsLine(), "");
+    // Stored: a restart finds none.
+    const restarted = await Session.open(
+      s.record.id,
+      localHost({ session: s.record.id, shaper, tts: null, root }),
+    );
+    assert.deepEqual(restarted.drafts(), []);
+  });
+
+  void test("a discard is refused for a committed draft, with other keys, and in any other shape", async () => {
+    const s = await session();
+    const id = drafted(await s.draft({ ...BEAT, draft: true }));
+    ok(await s.submit({ commit: id }));
+    assert.equal(
+      errorsOf(await s.discard({ discard: id })),
+      `discard: draft ${id} is committed already, as b1, so there is no draft to discard; {"remove": "b1"} takes b1 out of the story`,
+    );
+    const open = drafted(
+      await s.draft({ script: [{ say: "More." }, dot("c", 3)], draft: true }),
+    );
+    assert.match(
+      errorsOf(await s.discard({ discard: open, commit: open })),
+      /^commit: \{"discard": …\} goes alone/,
+    );
+    assert.match(
+      errorsOf(await s.discard({ discard: [] })),
+      /^discard: send \{"discard": "d3f9a2b"\} alone, or a list of drafts' ids/,
+    );
+    assert.equal(s.drafts().at(-1)?.id, open);
   });
 });
 
@@ -910,6 +1044,57 @@ void suite("answers of drafts and commits, over MCP", () => {
       assert.match(
         drawn.text,
         /^error: large: scene_frame draws a draft at words, values or parts/m,
+      );
+    } finally {
+      await client.close();
+    }
+  });
+
+  void test("scene_get reads a draft back, and scene_beat discards one (#220)", async () => {
+    const { client, call } = await serve("drafts-read-discard");
+    try {
+      const d = await call("scene_beat", {
+        ...said("The first dot.", "a", -3),
+        draft: true,
+      });
+      assert.equal(d.isError, false, d.text);
+      const id = idIn(d.text);
+      const read = await call("scene_get", { beat: id });
+      assert.equal(read.isError, false, read.text);
+      assert.equal(
+        read.text,
+        `draft ${id} ("The first dot.", as the first beat) as stored, one step per line, steps counted from 1; the user has not seen it. To change it, send scene_beat {"draft": "${id}", "edits": [{"old", "new"}]} to this text, or {"commit": "${id}", "edits": [...]} to commit it changed; {"discard": "${id}"} drops it.\n\n{"script": [\n  {"say":"The first dot."},\n  {"add":{"id":"a","use":"Dot","props":{"at":[-3,0]}}}\n ]}`,
+      );
+      // An edit written from what was read applies.
+      const edited = await call("scene_beat", {
+        draft: id,
+        edits: [{ old: '"at":[-3,0]', new: '"at":[-2,0]' }],
+      });
+      assert.equal(edited.isError, false, edited.text);
+      assert.match(
+        (await call("scene_get")).text,
+        new RegExp(
+          `\ndrafts \\(the user sees none\\): ${id} \\("The first dot\\.", as the first beat\\);`,
+        ),
+      );
+      const gone = await call("scene_beat", { discard: id });
+      assert.equal(gone.isError, false, gone.text);
+      assert.equal(
+        gone.text,
+        `ok: discarded draft ${id} ("The first dot.", as the first beat). The story's beats are as they were, and the user saw nothing.\nThe story has no draft now.`,
+      );
+      assert.doesNotMatch((await call("scene_get")).text, /\ndrafts /);
+      const missing = await call("scene_get", { beat: id });
+      assert.equal(missing.isError, true);
+      assert.equal(
+        missing.text,
+        `beat: nothing has been committed yet, so there is no beat "${id}"`,
+      );
+      const again = await call("scene_beat", { discard: id });
+      assert.equal(again.isError, true);
+      assert.match(
+        again.text,
+        /^rejected; no draft was discarded\. Fix these and resubmit:\nerror: discard: this story has no draft/,
       );
     } finally {
       await client.close();
